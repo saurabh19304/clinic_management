@@ -11,8 +11,8 @@ const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
 
-  const authDate = useAuth();
-  const currUserData = authDate?.currUser;
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
   console.log("currUserData", currUserData);
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState("1");
   useEffect(() => {
@@ -41,7 +41,8 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
         navigate(menu[i].route);
       };
     }
-    menus.push(obj);
+    console.log(currUserData?.roles?.id, "currUserData?.roles?.id");
+    if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
   }
 
   console.log(defaultSelectedMenu, "uyfg");

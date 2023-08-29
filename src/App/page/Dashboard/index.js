@@ -246,11 +246,9 @@ const Dashboard = () => {
     formRef.current.resetFields();
   };
 
-  const disabledDates = ["2023-08-30", "2023-09-05", "2023-09-12"];
-
   // This function will disable past dates and dates from the array
   const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day"); // Get today's date
+    const today = dayjs().startOf("day");
 
     // Disable dates from the array and past dates
     return (
@@ -268,17 +266,7 @@ const Dashboard = () => {
           }}
           defaultValue={dayjs()}
         />
-        {currUserData?.roles?.id !== 1 ? (
-          <Button
-            onClick={() => {
-              setShowModal(true);
-            }}
-            icon={<UserAddOutlined />}
-            type="primary"
-          >
-            Add E-Queue
-          </Button>
-        ) : (
+        {currUserData?.roles?.id === 1 && (
           <Button
             onClick={() => {
               navigate("web-scrape");
@@ -403,7 +391,7 @@ const Dashboard = () => {
           </Tabs.TabPane>
         </Tabs>
         <div
-          className="d-flex justify-content-end my-2"
+          className="d-flex justify-content-end mb-2 mt-1"
           onClick={() =>
             fetchQueue({
               date: selectedDate.format("YYYY-MM-DD"),
@@ -421,78 +409,6 @@ const Dashboard = () => {
           />
         </div>
       </div>
-      {/* ADD EQUEUE */}
-      <Modal
-        open={showModal}
-        closeIcon={null}
-        title={<h5>Add E-Queue</h5>}
-        footer={[
-          <Button onClick={onCloseModal}>Close</Button>,
-          <Button htmlType="submit" form="equeueForm" type="primary">
-            Submit
-          </Button>,
-        ]}
-      >
-        <Form
-          ref={formRef}
-          layout="vertical"
-          id="equeueForm"
-          onFinish={addEqueue}
-        >
-          <Row gutter={24}>
-            <Col md={24}>
-              <Form.Item
-                name={"date"}
-                label={""}
-                // rules={[{ required: true, message: "Select Date!" }]}
-              >
-                <div className="">
-                  <Calendar
-                    // disabledDate={(date) => date.isBefore(dayjs(), "day")}
-                    // disabledDate={DisabledDateCalendar}
-                    disabledDate={disableDates}
-                    fullscreen={false}
-                    onChange={onDateChange}
-                  />
-                </div>
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"limit"}
-                label={"Appointment Limit"}
-                rules={[
-                  { required: true, message: "Enter appointment limit!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"average_time"}
-                label={"Average Checkup Time"}
-                rules={[
-                  { required: true, message: "Enter average checkup time!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"doctor_visiting_time"}
-                label={"Doctor Visiting Time"}
-                rules={[
-                  { required: true, message: "Enter doctor visiting time!" },
-                ]}
-              >
-                <TimePicker use12Hours format="h:mm a" className="w-100" />
-              </Form.Item>
-            </Col>
-          </Row>
-        </Form>
-      </Modal>
     </>
   );
 };
