@@ -22,7 +22,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
   const [docList, setDocList] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(storedData?.selctedDoctor);
   const [docLoading, setDocLoading] = useState(false);
-
+  console.log(storedData, "storedData");
   useEffect(() => {
     if (authValue?.currUser) {
       console.log(authValue?.currUser, "oiuytr");

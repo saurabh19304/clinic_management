@@ -6,9 +6,14 @@ import MyMobile from "../../../UtilComponents/MyMobile";
 import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu } from "../DashbordMenu";
+import { useAuth } from "../../../../../context/auth-context";
 const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
+
+  const authDate = useAuth();
+  const currUserData = authDate?.currUser;
+  console.log("currUserData", currUserData);
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState("1");
   useEffect(() => {
     let pathname = window.location.pathname;
@@ -38,6 +43,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     }
     menus.push(obj);
   }
+
   console.log(defaultSelectedMenu, "uyfg");
   return (
     <React.Fragment>
