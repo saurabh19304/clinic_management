@@ -22,6 +22,7 @@ import React, { useEffect, useRef, useState } from "react";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import {
   LeftCircleFilled,
+  RedoOutlined,
   RightCircleFilled,
   RightCircleOutlined,
   RightOutlined,
@@ -31,16 +32,23 @@ import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
 import { useData } from "../../../context/data-context";
+import { useNavigate } from "react-router";
+import { useAuth } from "../../../context/auth-context";
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const dataValue = useData();
+  const authDate = useAuth();
   const storedData = dataValue?.dataState;
+  const currUserData = authDate?.currUser;
+
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedTab, setSelectedTab] = useState("0");
+  const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [showModal, setShowModal] = useState(false);
   const [equeueDate, setEqueueDate] = useState(dayjs());
+  const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const { selectedDoctor, selectedBranch } = storedData;
   const formRef = useRef();
   useEffect(() => {
@@ -49,6 +57,7 @@ const Dashboard = () => {
         date: selectedDate.format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
+    fetchEQueueInfo();
   }, [selectedDate, selectedDoctor, selectedBranch]);
 
   // FETCH EQUEUE DATA
@@ -62,6 +71,7 @@ const Dashboard = () => {
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
   };
+
   // UPDATE EQUEUE DATA
   const movePatient = (patient, value) => {
     const payload = {
@@ -221,9 +231,32 @@ const Dashboard = () => {
       .finally(() => {});
   };
 
+  const fetchEQueueInfo = () => {
+    axios
+      .get(`/apiV1/e-queue/?doctor=${selectedDoctor}`)
+      .then((res) => {
+        console.log(res?.data, "res of get equeue");
+        setEqueueCreatedFor(res?.data?.map((each) => each?.date));
+      })
+      .catch((err) => console.log(err));
+  };
+
   const onCloseModal = () => {
     setShowModal(false);
     formRef.current.resetFields();
+  };
+
+  const disabledDates = ["2023-08-30", "2023-09-05", "2023-09-12"];
+
+  // This function will disable past dates and dates from the array
+  const disableDates = (currentDate) => {
+    const today = dayjs().startOf("day"); // Get today's date
+
+    // Disable dates from the array and past dates
+    return (
+      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
+      currentDate.isBefore(today, "day")
+    );
   };
 
   return (
@@ -235,22 +268,33 @@ const Dashboard = () => {
           }}
           defaultValue={dayjs()}
         />
-        <Button
-          onClick={() => {
-            setShowModal(true);
-          }}
-          icon={<UserAddOutlined />}
-          type="primary"
-        >
-          Add E-Queue
-        </Button>
+        {currUserData?.roles?.id !== 1 ? (
+          <Button
+            onClick={() => {
+              setShowModal(true);
+            }}
+            icon={<UserAddOutlined />}
+            type="primary"
+          >
+            Add E-Queue
+          </Button>
+        ) : (
+          <Button
+            onClick={() => {
+              navigate("web-scrape");
+            }}
+            icon={<UserAddOutlined />}
+            type="primary"
+          >
+            Web Scrape
+          </Button>
+        )}
       </div>
-      {/* <div className="d-flex" style={{ overflowX: "scroll" }}>
+      <div className="d-flex" style={{ overflowX: "scroll" }}>
         <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between"
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between rounded-3"
           style={{
             minWidth: "200px",
-            borderRadius: 0,
           }}
         >
           <h6 className="text-right">
@@ -262,10 +306,9 @@ const Dashboard = () => {
           </div>
         </Card>
         <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between"
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
-            borderRadius: 0,
           }}
         >
           <h6 className="text-right">
@@ -277,10 +320,9 @@ const Dashboard = () => {
           </div>
         </Card>
         <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between"
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
-            borderRadius: 0,
           }}
         >
           <h6 className="text-right">
@@ -292,10 +334,9 @@ const Dashboard = () => {
           </div>
         </Card>
         <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between"
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
-            borderRadius: 0,
           }}
         >
           <h6 className="text-right">
@@ -307,10 +348,9 @@ const Dashboard = () => {
           </div>
         </Card>
         <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between"
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
-            borderRadius: 0,
           }}
         >
           <h6 className="text-right">
@@ -321,8 +361,10 @@ const Dashboard = () => {
             <h6 className="text-right th-fw-300">Doctors</h6>
           </div>
         </Card>
-      </div> */}
+      </div>
+
       {/* EQUEUE INFO */}
+
       <div className="my-3">
         <Tabs
           onChange={(key) => {
@@ -360,6 +402,24 @@ const Dashboard = () => {
             />
           </Tabs.TabPane>
         </Tabs>
+        <div
+          className="d-flex justify-content-end my-2"
+          onClick={() =>
+            fetchQueue({
+              date: selectedDate.format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            })
+          }
+        >
+          <RedoOutlined
+            className="rounded-circle p-1 th-pointer"
+            style={{
+              color: "#ffffff",
+
+              backgroundColor: "#222C3C",
+            }}
+          />
+        </div>
       </div>
       {/* ADD EQUEUE */}
       <Modal
@@ -388,7 +448,9 @@ const Dashboard = () => {
               >
                 <div className="">
                   <Calendar
-                    disabledDate={(date) => date.isBefore(dayjs(), "day")}
+                    // disabledDate={(date) => date.isBefore(dayjs(), "day")}
+                    // disabledDate={DisabledDateCalendar}
+                    disabledDate={disableDates}
                     fullscreen={false}
                     onChange={onDateChange}
                   />

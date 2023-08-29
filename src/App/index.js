@@ -33,6 +33,21 @@ const routes = [
     exact: true,
     Component: lazy(() => import("./page/Dashboard")),
   },
+  {
+    path: "/doctors",
+    exact: true,
+    Component: lazy(() => import("./page/Doctors")),
+  },
+  {
+    path: "/pause-equeue",
+    exact: true,
+    Component: lazy(() => import("./page/PauseEqueue")),
+  },
+  {
+    path: "/web-scrape",
+    exact: true,
+    Component: lazy(() => import("./page/WebScrape")),
+  },
 ];
 
 function App() {
