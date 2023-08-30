@@ -13,7 +13,8 @@ function WebScrape() {
     axios
       .get("apiV1/medicine-catlog-scrap/", { params: values })
       .then((response) => {
-        message?.success("Scraped successfully!");
+        message?.success(response?.data?.message);
+        console.log(response?.data?.message, "response");
         form.resetFields();
       })
       .catch((error) => {
