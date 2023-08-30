@@ -41,7 +41,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
         navigate(menu[i].route);
       };
     }
-    console.log(currUserData?.roles?.id, "currUserData?.roles?.id");
     if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
   }
 

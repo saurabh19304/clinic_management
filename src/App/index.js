@@ -16,6 +16,7 @@ import axios from "axios";
 import { BASE_URL } from "./utils/apiConfig";
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
+import { useAuth } from "../context/auth-context";
 
 axios.defaults.baseURL = BASE_URL;
 axios.defaults.headers.common["Authorization"] = localStorage["token"]
@@ -27,31 +28,39 @@ const routes = [
     path: "/",
     exact: true,
     Component: lazy(() => import("./page/Dashboard")),
+    roles: [4],
   },
   {
     path: "/dashboard",
     exact: true,
     Component: lazy(() => import("./page/Dashboard")),
+    roles: [4],
   },
   {
     path: "/doctors",
     exact: true,
     Component: lazy(() => import("./page/Doctors")),
+    roles: [4],
   },
   {
     path: "/pause-equeue",
     exact: true,
     Component: lazy(() => import("./page/PauseEqueue")),
+    roles: [4],
   },
   {
     path: "/web-scrape",
     exact: true,
     Component: lazy(() => import("./page/WebScrape")),
+    roles: [1],
   },
 ];
 
 function App() {
   const location = useLocation();
+
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
 
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
@@ -85,18 +94,21 @@ function App() {
               {/* <Route exact path="register" element={<RegisterPage />} /> */}
             </Route>
             <Route element={<PrivateRoutes />}>
-              {routes.map(({ path, Component, exact }, index) => (
-                <Route
-                  path={path}
-                  key={path}
-                  exact={exact}
-                  element={
-                    <Suspense fallback={<Spin />}>
-                      <Component />
-                    </Suspense>
-                  }
-                />
-              ))}
+              {routes?.map(({ path, Component, exact, roles }, index) => {
+                // if (roles?.includes(currUserData?.roles?.id))
+                return (
+                  <Route
+                    path={path}
+                    key={path}
+                    exact={exact}
+                    element={
+                      <Suspense fallback={<Spin />}>
+                        <Component />
+                      </Suspense>
+                    }
+                  />
+                );
+              })}
             </Route>
           </Routes>
         </div>

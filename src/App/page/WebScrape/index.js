@@ -1,22 +1,40 @@
-import { Button, Form, Input } from "antd";
-import React from "react";
+import { Button, Form, Input, message } from "antd";
+import axios from "axios";
+import React, { useState } from "react";
 
 function WebScrape() {
   const [form] = Form.useForm();
+  const [loading, setLoading] = useState();
+
+  const onSubmit = (values) => {
+    setLoading(true);
+    // console.log(value, "value");
+    // return;
+    axios
+      .get("apiV1/medicine-catlog-scrap/", { params: values })
+      .then((response) => {
+        message?.success("Scraped successfully!");
+        form.resetFields();
+      })
+      .catch((error) => {
+        console.log(error?.message);
+      })
+      .finally(() => setLoading(false));
+  };
 
   return (
     <div>
-      <Form name="syncForm" form={form} onFinish={"onSubmit"} layout="vertical">
+      <Form name="syncForm" form={form} onFinish={onSubmit} layout="vertical">
         <Form.Item
-          label="Curl-1"
-          name="curl_1"
+          label="Refer"
+          name="refer"
           rules={[{ required: true, message: "Please enter CURL-1!" }]}
         >
           <Input type="text" />
         </Form.Item>
         <Form.Item
-          label="Curl-2"
-          name="curl_2"
+          label="Composition Id"
+          name="composition_id"
           rules={[{ required: true, message: "Please enter CURL-2!" }]}
         >
           <Input type="text" />
