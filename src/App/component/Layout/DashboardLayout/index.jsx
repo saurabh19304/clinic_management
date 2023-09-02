@@ -1,12 +1,15 @@
 import React, { useState } from "react";
-import { Breadcrumb, Layout, theme } from "antd";
+import { Breadcrumb, FloatButton, Layout, Modal, theme } from "antd";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import Footer from "./Footer";
+import { CalendarOutlined } from "@ant-design/icons";
+import AppointmentModal from "../../AppointmentModal";
 
 const { Content } = Layout;
 const DashboardLayout = ({ children, visible }) => {
   const [collapsed, setCollapsed] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const {
     token: { colorBgContainer },
   } = theme.useToken();
@@ -36,6 +39,21 @@ const DashboardLayout = ({ children, visible }) => {
         </Content>
         <Footer />
       </Layout>
+      <FloatButton
+        style={{
+          height: "60px",
+          width: "60px",
+        }}
+        onClick={() => setModalOpen(true)}
+        type="primary"
+        icon={<CalendarOutlined />}
+      />
+      <AppointmentModal
+        modalVisible={modalOpen}
+        closeModal={() => {
+          setModalOpen(false);
+        }}
+      />
     </Layout>
   ) : (
     children

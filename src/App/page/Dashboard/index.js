@@ -361,6 +361,20 @@ const Dashboard = () => {
           activeKey={selectedTab}
           defaultActiveKey="0"
           size={"large"}
+          tabBarExtraContent={
+            <Button
+              onClick={() =>
+                fetchQueue({
+                  date: selectedDate.format("YYYY-MM-DD"),
+                  doctor: selectedDoctor,
+                })
+              }
+              loading={loading}
+              shape="circle"
+              type="primary"
+              icon={<RedoOutlined />}
+            />
+          }
         >
           <Tabs.TabPane tab="Delay" key={"0"}>
             <Table
@@ -390,24 +404,6 @@ const Dashboard = () => {
             />
           </Tabs.TabPane>
         </Tabs>
-        <div
-          className="d-flex justify-content-end mb-2 mt-1"
-          onClick={() =>
-            fetchQueue({
-              date: selectedDate.format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
-            })
-          }
-        >
-          <RedoOutlined
-            className="rounded-circle p-1 th-pointer"
-            style={{
-              color: "#ffffff",
-
-              backgroundColor: "#222C3C",
-            }}
-          />
-        </div>
       </div>
     </>
   );

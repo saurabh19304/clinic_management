@@ -12,7 +12,21 @@
 h1,h2,h3,h4,h5,h6{
   margin: 0;
 }
+::-webkit-scrollbar {
+  width: 3px !important; /* Set the width of the scrollbar */
+  
+}
 
+::-webkit-scrollbar-thumb {
+  background-color: #888 !important; /* Color of the scrollbar thumb */
+  border-radius: 3px !important;
+}
+
+::-webkit-scrollbar-track {
+  width: 3px !important;
+  border-radius: 3px !important;
+  background-color: #f0f0f0; /* Color of the scrollbar track */
+}
 body {
   overflow-x: hidden !important;
   -ms-overflow-style: none !important; /* IE and Edge */

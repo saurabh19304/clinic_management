@@ -2,8 +2,6 @@
 
 import {
   DashboardOutlined,
-  PauseCircleOutlined,
-  OrderedListOutlined,
   UsergroupAddOutlined,
   InteractionOutlined,
 } from "@ant-design/icons";
@@ -26,7 +24,7 @@ export const menu = [
   {
     key: "3",
     icon: <InteractionOutlined />,
-    label: "Pause-Equeue",
+    label: "Manage Equeue",
     route: "/pause-equeue",
     roles: [4],
   },

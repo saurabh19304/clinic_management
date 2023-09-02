@@ -6,6 +6,9 @@ const initialData = {
   currentAddress: JSON.parse(localStorage.getItem("currentAddress")),
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
+  selectedDoctorDetails: JSON.parse(
+    localStorage.getItem("selectedDoctorDetails")
+  ),
 };
 
 const dataReducer = (state, action) => {
