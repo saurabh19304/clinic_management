@@ -84,6 +84,13 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
                 value: res.data[0]?.id,
               },
             });
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "selectedDoctorDetails",
+                value: res.data[0],
+              },
+            });
           }
         }
       })
@@ -102,13 +109,20 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
     });
   };
 
-  const handleDoc = (newDoc) => {
+  const handleDoc = (newDoc, details) => {
     setSelectedDoc(newDoc);
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
         key: "selectedDoctor",
         value: newDoc,
+      },
+    });
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "selectedDoctorDetails",
+        value: details?.details,
       },
     });
   };
@@ -134,7 +148,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
     </Select.Option>
   ));
   let docOptions = docList?.map((each) => (
-    <Select.Option key={each?.id} value={each?.id}>
+    <Select.Option key={each?.id} value={each?.id} details={each}>
       {`${each?.first_name ?? ""} ${each?.middle_name ?? ""} ${
         each?.last_name ?? ""
       }`}

@@ -1,0 +1,4 @@
+
+   .th-full-screen-modal   .ant-modal {
+    max-width: calc(100vw - 12px) !important;
+   }

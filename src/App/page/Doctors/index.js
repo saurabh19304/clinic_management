@@ -41,7 +41,7 @@ function Doctors() {
       title: "Experience",
       key: "total_experience",
       dataIndex: "total_experience",
-
+      render: (data) => <span>{data} Years</span>,
       width: "25px",
     },
     {
@@ -77,12 +77,14 @@ function Doctors() {
   return (
     <div>
       {" "}
+      <h5 className="pb-3">Doctor List</h5>
       <Table
         scroll={{ x: "max-content" }}
         showHeader
         columns={columns}
         loading={branchLoading}
         dataSource={branchInfo}
+        pagination={{ pageSize: 3 }}
       />
     </div>
   );

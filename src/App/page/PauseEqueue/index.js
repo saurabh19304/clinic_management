@@ -107,12 +107,12 @@ function PauseEqueue() {
 
   const columns = [
     {
-      title: "date",
+      title: "Date",
       key: "date",
       dataIndex: "date",
     },
     {
-      title: "limit",
+      title: "Limit",
       key: "limit",
       dataIndex: "limit",
     },
@@ -137,7 +137,8 @@ function PauseEqueue() {
   console.log(allDateEqueueInfo, "allDateEqueueInfo");
   return (
     <div>
-      <div className="d-flex justify-content-end">
+      <div className="d-flex justify-content-between align-items-center">
+        <h5>E-Queue</h5>
         <Button
           className="my-2"
           onClick={() => {
