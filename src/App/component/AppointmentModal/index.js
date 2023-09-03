@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import PatientForm from "./PatientForm";
 import "./index.css";
 import AppointmentForm from "./AppointmentForm";
+import MyDesktop from "../UtilComponents/MyDesktop";
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
@@ -28,21 +29,19 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           className="th-full-screen-modal"
         >
           <div className="py-3">
-            <Steps
-              current={currentStep}
-              onChange={(key) => {
-                console.log(key);
-                setCurrentStep(key);
-              }}
-              items={[
-                {
-                  title: "Patient Form",
-                },
-                {
-                  title: "Appointment Details",
-                },
-              ]}
-            />
+            <MyDesktop>
+              <Steps
+                current={currentStep}
+                items={[
+                  {
+                    title: "Patient Form",
+                  },
+                  {
+                    title: "Appointment Details",
+                  },
+                ]}
+              />
+            </MyDesktop>
             <div className="mt-2">
               {currentStep === 0 && (
                 <PatientForm
