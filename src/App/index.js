@@ -49,9 +49,21 @@ const routes = [
     roles: [4],
   },
   {
-    path: "/web-scrape",
+    path: "/prescription",
     exact: true,
-    Component: lazy(() => import("./page/WebScrape")),
+    Component: lazy(() => import("./page/PrescriptionModel")),
+    roles: [4],
+  },
+  {
+    path: "/drug-list",
+    exact: true,
+    Component: lazy(() => import("./page/DrugList")),
+    roles: [1],
+  },
+  {
+    path: "/admin-dashboard",
+    exact: true,
+    Component: lazy(() => import("./page/AdminDashboard")),
     roles: [1],
   },
 ];
@@ -95,7 +107,6 @@ function App() {
             </Route>
             <Route element={<PrivateRoutes />}>
               {routes?.map(({ path, Component, exact, roles }, index) => {
-                // if (roles?.includes(currUserData?.roles?.id))
                 return (
                   <Route
                     path={path}
@@ -103,7 +114,9 @@ function App() {
                     exact={exact}
                     element={
                       <Suspense fallback={<Spin />}>
-                        <Component />
+                        {roles?.includes(Number(currUserData?.roles?.id)) && (
+                          <Component />
+                        )}
                       </Suspense>
                     }
                   />

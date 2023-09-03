@@ -40,7 +40,6 @@ const Dashboard = () => {
   const dataValue = useData();
   const authDate = useAuth();
   const storedData = dataValue?.dataState;
-  const currUserData = authDate?.currUser;
 
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -266,17 +265,6 @@ const Dashboard = () => {
           }}
           defaultValue={dayjs()}
         />
-        {currUserData?.roles?.id === 1 && (
-          <Button
-            onClick={() => {
-              navigate("web-scrape");
-            }}
-            icon={<UserAddOutlined />}
-            type="primary"
-          >
-            Web Scrape
-          </Button>
-        )}
       </div>
       <div className="d-flex" style={{ overflowX: "scroll" }}>
         <Card

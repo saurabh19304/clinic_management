@@ -14,6 +14,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
   const authValue = useAuth();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
+  const currUserData = authValue?.currUser;
+
   const [branchList, setBranchList] = useState([]);
   const [selectedBranch, setSelectedBranch] = useState(
     storedData?.selectedBranch
@@ -174,25 +176,29 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
           }}
         />
         <Space>
-          <Select
-            loading={branchLoading}
-            value={selectedBranch}
-            style={{ width: 150 }}
-            className="mr-3"
-            placeholder="Branch"
-            onChange={handleBranch}
-          >
-            {branchOptions}
-          </Select>
-          <Select
-            loading={docLoading}
-            value={selectedDoc}
-            onChange={handleDoc}
-            style={{ width: 150 }}
-            placeholder="Doctor"
-          >
-            {docOptions}
-          </Select>
+          {currUserData?.roles?.id !== 1 && (
+            <div>
+              <Select
+                loading={branchLoading}
+                value={selectedBranch}
+                style={{ width: 150 }}
+                className="mr-3"
+                placeholder="Branch"
+                onChange={handleBranch}
+              >
+                {branchOptions}
+              </Select>
+              <Select
+                loading={docLoading}
+                value={selectedDoc}
+                onChange={handleDoc}
+                style={{ width: 150 }}
+                placeholder="Doctor"
+              >
+                {docOptions}
+              </Select>
+            </div>
+          )}
           <Dropdown
             menu={{
               items: menu,

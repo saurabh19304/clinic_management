@@ -1,0 +1,297 @@
+import {
+  Button,
+  Drawer,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  message,
+} from "antd";
+import axios from "axios";
+import React, { useEffect, useState } from "react";
+import {
+  UploadOutlined,
+  DeleteOutlined,
+  EditOutlined,
+} from "@ant-design/icons";
+import TextArea from "antd/es/input/TextArea";
+
+function DrugList() {
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [drugList, setDrugList] = useState([]);
+
+  const [openDrawer, setOpenDrawer] = useState(false);
+  const [editId, setEditId] = useState(null);
+  useEffect(() => {
+    fetchDrugList();
+  }, []);
+
+  const fetchDrugList = () => {
+    setLoading(true);
+
+    axios
+      .get("apiV1/medicine-catlog/")
+      .then((res) => {
+        console.log(res);
+        setDrugList(res?.data);
+      })
+      .catch((err) => {
+        console.log(err?.message);
+      })
+      .finally(() => setLoading(false));
+  };
+  const onSubmit = (values) => {
+    axios
+      .get("apiV1/medicine-catlog-scrap/", { params: values })
+      .then((response) => {
+        message?.success(response?.data?.message);
+        console.log(response?.data?.message, "response");
+        form.resetFields();
+      })
+      .catch((error) => {
+        console.log(error?.message);
+      });
+  };
+
+  const addDrugHandler = (values) => {
+    const formData = new FormData();
+    Object.keys(values)?.map((key, index) => {
+      if (values[key] === undefined) {
+        values[key] = null;
+      } else {
+        formData.append(key, values[key]);
+      }
+    });
+
+    if (editId) {
+      axios
+        .put(`apiV1/medicine-catlog/${editId}/`, formData)
+        .then((res) => {
+          console.log(res?.data, "drugList");
+          fetchDrugList();
+          onDrawerClose(true);
+          message.success("Drug updated successfully!");
+        })
+        .catch((error) =>
+          message.error(
+            error?.response?.data?.message ?? "Something went wrong!"
+          )
+        );
+    } else {
+      formData.append("status", true);
+
+      axios
+        .post("apiV1/medicine-catlog/", formData)
+        .then((res) => {
+          message.success("Drug added successfully!");
+          onDrawerClose(true);
+          fetchDrugList();
+        })
+        .catch((error) =>
+          message.error(
+            error?.response?.data?.message ?? "Something went wrong!"
+          )
+        );
+    }
+  };
+
+  const onUpdate = (record) => {
+    const { id } = record;
+    console.log("record", record);
+    const DrugToBeEdit = drugList.find((drug) => drug.id === id);
+    setOpenDrawer(true);
+    setEditId(id);
+    form.setFieldsValue({
+      product_name: DrugToBeEdit.product_name,
+      manufacturer: DrugToBeEdit.manufacturer,
+      composition_name: DrugToBeEdit.composition_name,
+      drug_form: DrugToBeEdit.drug_form,
+    });
+  };
+
+  const onDrawerClose = () => {
+    setOpenDrawer(false);
+    form.resetFields();
+    setEditId(null);
+  };
+
+  const columns = [
+    {
+      title: "Product Name",
+      key: "product_name",
+      dataIndex: "product_name",
+      width: "200px",
+    },
+    {
+      title: "Manufacturer",
+      key: "manufacturer",
+      dataIndex: "manufacturer",
+      width: "250px",
+    },
+    {
+      title: "Drug Form",
+      key: "drug_form",
+      dataIndex: "drug_form",
+      width: "150px",
+      // render: (text) => <Text className="truncate-lines">{text}</Text>,
+    },
+    {
+      title: "Composition Name",
+      key: "composition_name",
+      dataIndex: "composition_name",
+      width: "400px",
+      // render: (text) => <Text className="truncate-lines">{text}</Text>,
+    },
+
+    {
+      title: "Action",
+      key: "action",
+      render: (_, record) => (
+        <Space>
+          {/* <Popconfirm
+            title="Are you sure you want to delete?"
+            // onConfirm={() => onDelete(record)}
+          >
+            <Tag role="button" icon={<DeleteOutlined />} color="error">
+              Delete
+            </Tag>
+          </Popconfirm> */}
+          <Tag
+            role="button"
+            color="warning"
+            icon={<EditOutlined />}
+            onClick={() => onUpdate(record)}
+          >
+            Edit
+          </Tag>
+        </Space>
+      ),
+    },
+  ];
+  return (
+    <div>
+      <div className="d-flex justify-content-between my-1">
+        <h4>Drug List</h4>
+        <div>
+          <Button type="primary" onClick={() => setIsModalOpen(true)}>
+            + Bulk Upload
+          </Button>
+          <Button
+            className="mx-1"
+            onClick={() => {
+              setOpenDrawer(true);
+            }}
+          >
+            {" "}
+            + Add Drug
+          </Button>
+        </div>
+      </div>
+      <Table
+        loading={loading}
+        columns={columns}
+        dataSource={drugList}
+        scroll={{ x: "max-content" }}
+      />
+      <Drawer
+        title={`${!editId ? "Add" : "Edit"} Drug`}
+        closable={false}
+        onClose={onDrawerClose}
+        open={openDrawer}
+        footer={[
+          <Button className="mr-2" onClick={onDrawerClose}>
+            Cancel
+          </Button>,
+          <Button type="primary" htmlType="submit" form="addDrugForm">
+            {!editId ? "Submit" : "Edit"}
+          </Button>,
+        ]}
+      >
+        <Form
+          name="addDrugForm"
+          form={form}
+          onFinish={addDrugHandler}
+          layout="vertical"
+        >
+          <Form.Item
+            label="Product Name"
+            placeholder="Product Name"
+            name="product_name"
+            rules={[{ required: true, message: "Please enter Product Name!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Manufacturer"
+            placeholder="Manufacturer"
+            name="manufacturer"
+            rules={[{ required: true, message: "Please enter Manufacturer !" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Drug Form"
+            placeholder="Drug Form"
+            name="drug_form"
+            rules={[{ required: true, message: "Please enter Drug Form!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Composition Name"
+            placeholder="Composition Name"
+            name="composition_name"
+            rules={[
+              { required: true, message: "Please enter Composition Name!" },
+            ]}
+          >
+            {/* <Input type="text" /> */}
+            <TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Drawer>
+      <Modal
+        title={"Scrape"}
+        open={isModalOpen}
+        onOk={() => {
+          setIsModalOpen(false);
+        }}
+        onCancel={() => {
+          setIsModalOpen(false);
+        }}
+        footer={null}
+      >
+        <Form name="syncForm" form={form} onFinish={onSubmit} layout="vertical">
+          <Form.Item
+            label="Refer"
+            name="refer"
+            rules={[{ required: true, message: "Please enter CURL-1!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Composition Id"
+            name="composition_id"
+            rules={[{ required: true, message: "Please enter CURL-2!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <div className="d-flex justify-content-end">
+            <Button type="primary" htmlType="submit" form="syncForm">
+              Submit
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+export default DrugList;
