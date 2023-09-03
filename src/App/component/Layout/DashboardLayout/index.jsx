@@ -5,9 +5,13 @@ import Topbar from "./Topbar";
 import Footer from "./Footer";
 import { CalendarOutlined } from "@ant-design/icons";
 import AppointmentModal from "../../AppointmentModal";
+import { useAuth } from "../../../../context/auth-context";
 
 const { Content } = Layout;
 const DashboardLayout = ({ children, visible }) => {
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
+
   const [collapsed, setCollapsed] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const {
@@ -39,15 +43,17 @@ const DashboardLayout = ({ children, visible }) => {
         </Content>
         <Footer />
       </Layout>
-      <FloatButton
-        style={{
-          height: "60px",
-          width: "60px",
-        }}
-        onClick={() => setModalOpen(true)}
-        type="primary"
-        icon={<CalendarOutlined />}
-      />
+      {currUserData?.roles?.id !== 1 && (
+        <FloatButton
+          style={{
+            height: "60px",
+            width: "60px",
+          }}
+          onClick={() => setModalOpen(true)}
+          type="primary"
+          icon={<CalendarOutlined />}
+        />
+      )}
       <AppointmentModal
         modalVisible={modalOpen}
         closeModal={() => {

@@ -4,6 +4,7 @@ import {
   DashboardOutlined,
   UsergroupAddOutlined,
   InteractionOutlined,
+  BookOutlined,
 } from "@ant-design/icons";
 
 export const menu = [
@@ -27,5 +28,26 @@ export const menu = [
     label: "Manage Equeue",
     route: "/pause-equeue",
     roles: [4],
+  },
+  // {
+  //   key: "4",
+  //   icon: <BookOutlined />,
+  //   label: "PrescriptionModel",
+  //   route: "/prescription",
+  //   roles: [4],
+  // },
+  {
+    key: "5",
+    icon: <DashboardOutlined />,
+    label: "Admin Dashboard",
+    route: "/admin-dashboard",
+    roles: [1],
+  },
+  {
+    key: "6",
+    icon: <DashboardOutlined />,
+    label: "Drug List",
+    route: "/drug-list",
+    roles: [1],
   },
 ];
