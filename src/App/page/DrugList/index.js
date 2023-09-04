@@ -116,6 +116,19 @@ function DrugList() {
     });
   };
 
+  const onDelete = (record) => {
+    const { id } = record;
+
+    axios
+      .put(`apiV1/medicine-catlog/${id}/`, { status: false })
+      .then((res) => {
+        fetchDrugList();
+      })
+      .catch((error) =>
+        message.error(error?.response?.data?.message ?? "Something went wrong!")
+      );
+  };
+
   const onDrawerClose = () => {
     setOpenDrawer(false);
     form.resetFields();
@@ -155,14 +168,14 @@ function DrugList() {
       key: "action",
       render: (_, record) => (
         <Space>
-          {/* <Popconfirm
+          <Popconfirm
             title="Are you sure you want to delete?"
-            // onConfirm={() => onDelete(record)}
+            onConfirm={() => onDelete(record)}
           >
             <Tag role="button" icon={<DeleteOutlined />} color="error">
               Delete
             </Tag>
-          </Popconfirm> */}
+          </Popconfirm>
           <Tag
             role="button"
             color="warning"
