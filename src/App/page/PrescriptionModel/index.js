@@ -1,4 +1,4 @@
-import { DeleteOutlined } from "@ant-design/icons";
+import { CloseOutlined, DeleteOutlined } from "@ant-design/icons";
 import {
   Input,
   Form,
@@ -9,16 +9,22 @@ import {
   NumericInput,
   Divider,
   AutoComplete,
+  Upload,
+  message,
+  DatePicker,
 } from "antd";
 
 import { UploadOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useState, useRef } from "react";
+import dayjs from "dayjs";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
   const { Option } = Select;
-  const [symptomField, setSymptomField] = useState("");
+  const [symptomRowCount, setSymptomRowCount] = useState(0);
+  const [symptomFieldValue, setSymptomFieldValue] = useState("");
+  const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
 
   const [summaryField, setSummaryField] = useState("");
@@ -35,6 +41,7 @@ function PrescriptionModel() {
 
   const [rowCount, setRowCount] = useState(0);
   const [prescription, setPrescription] = useState([]);
+
   const [adviceField, setAdviceField] = useState("");
   const [advice, setAdvice] = useState([]);
   const [adviceTagList, setAdviceTagList] = useState([]);
@@ -43,25 +50,21 @@ function PrescriptionModel() {
   const [instruction, setInstruction] = useState([]);
   const [instructionTagList, setInstructionTagList] = useState([]);
 
-  const [image, setImage] = useState(null);
-
-  const handleAddRow = (newPrep) => {
-    setRowCount(rowCount + 1);
-    setPrescription([...prescription, { title: "", link: "" }]);
-  };
-
   const [value, setValue] = useState("");
   const [options, setOptions] = useState([]);
+
+  const [prescriptionImgDocs, setPrescriptionImgDocs] = useState([]);
+
+  const [selectedDate, setSelectedDate] = useState(dayjs());
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (value?.length > 2) {
         handleSearch(value);
       }
-      // setOptions(filteredOptions);
-    }, 300); // Adjust the debounce time as needed (e.g., 300ms)
-
+    }, 300);
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
   }, [value]);
+
   const handleSearch = (searchText) => {
     axios
       .get(`apiV1/medicine-catlog/?search=${searchText}`)
@@ -77,7 +80,6 @@ function PrescriptionModel() {
       })
       .catch((err) => console.log(err));
   };
-
   const onSelect = (selectedValue, selectedDrug) => {
     console.log(selectedValue, "selectedValue", selectedDrug);
     setValue(selectedValue);
@@ -105,6 +107,47 @@ function PrescriptionModel() {
     setRowCount(rowCount - 1);
   };
 
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (symptomFieldValue?.length > 2) {
+        handleSymptomSearch(symptomFieldValue);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+  }, [symptomFieldValue]);
+
+  const handleSymptomSearch = (searchText) => {
+    axios
+      .get(`apiV1/symptomes-catlog/?search=${searchText}`)
+      .then((res) => {
+        console.log(res);
+        const options = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setSymptomOptions(options);
+      })
+      .catch((err) => console.log(err));
+  };
+
+  const onSymptomSelect = (selectedValue, selectedDrug) => {
+    console.log(selectedValue, "selectedValue", selectedDrug);
+    setSymptomFieldValue(selectedValue);
+    setSymptoms([...symptoms, selectedValue]);
+    setSymptomFieldValue("");
+    setSymptomOptions([]);
+  };
+
+  const handleRemoveSymptoms = (index) => {
+    const updatedRowStates = [...symptoms];
+    updatedRowStates.splice(index, 1);
+    setSymptoms(updatedRowStates);
+    setSymptomRowCount(symptomRowCount - 1);
+  };
+
   const handlePropertyChange = (index, property, value) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
@@ -112,55 +155,33 @@ function PrescriptionModel() {
   };
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
-  const [days, setDays] = useState(0);
+  const [days, setDays] = useState(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
-  const [capturedImage, setCapturedImage] = useState(null);
 
-  const handlePermissionGranted = () => {
-    setPermissionGranted(true);
+  const props = {
+    name: "file",
+    customRequest: ({ file, onSuccess, onError }) => {
+      // You can customize the request here
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "prescription");
+
+      axios
+        .post("apiV1/upload-to-aws/", formData, {})
+        .then((response) => {
+          // Handle a successful uploa
+          console.log(response?.data, "res");
+          setPrescriptionImgDocs([...prescriptionImgDocs, response?.data]);
+          message.success(`${file.name} file uploaded successfully`);
+          onSuccess();
+        })
+        .catch((error) => {
+          // Handle errors
+          message.error(`${file.name} file upload failed.`);
+          onError(error);
+        });
+    },
   };
-
-  const capturePhoto = () => {
-    if (!permissionGranted) {
-      console.error("Camera permission not granted.");
-      return;
-    }
-
-    const webcam = webcamRef.current;
-    if (webcam) {
-      const capturedDataUrl = webcam.getScreenshot();
-
-      // Convert Data URL to binary
-      const binaryImage = dataURLToBinary(capturedDataUrl);
-
-      setCapturedImage(binaryImage);
-    }
-  };
-
-  const webcamRef = React.useRef(null);
-
-  // Helper function to convert Data URL to binary
-  const dataURLToBinary = (dataURL) => {
-    const base64String = dataURL.split(",")[1];
-    const binaryString = atob(base64String);
-    const byteArray = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      byteArray[i] = binaryString.charCodeAt(i);
-    }
-    return byteArray;
-  };
-
-  // Helper function to convert binary to Data URL , for clicked image from camera
-  const binaryToDataURL = (binaryData) => {
-    const byteArray = new Uint8Array(binaryData);
-    let binaryString = "";
-    for (let i = 0; i < byteArray.length; i++) {
-      binaryString += String.fromCharCode(byteArray[i]);
-    }
-    const base64String = btoa(binaryString);
-    return `data:image/png;base64,${base64String}`;
-  };
-  console.log(capturedImage);
 
   useEffect(() => {
     if (summaries?.length === 0) {
@@ -222,6 +243,7 @@ function PrescriptionModel() {
   }, []);
 
   console.log(prescription, "prescription");
+  console.log(prescriptionImgDocs, "prescriptionImgDocs");
 
   return (
     <div className="th-container">
@@ -232,42 +254,53 @@ function PrescriptionModel() {
           <div className="mb-2 border rounded p-2">
             <div className="d-flex mb-1 justify-content-between align-items-center">
               <h5 className="">Complaint/ Symptoms-</h5>
-              <i class="fas fa-file-image th-pointer"></i>
+              <Upload
+                {...props}
+                onRemove={(file) => {
+                  const newPrescriptionImgDocsList =
+                    prescriptionImgDocs?.filter(
+                      (each) => !each.includes(file?.name)
+                    );
+                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                }}
+              >
+                <Button icon={<UploadOutlined />} />
+              </Upload>
             </div>
             <div>
               <div
-                className={`d-flex ${
-                  symptoms?.length > 0 ? "border" : ""
-                } p-2 mb-2 rounded`}
+                className={`
+                ${symptoms?.length > 0 ? "border" : ""} p-2 mb-2 rounded`}
                 style={{ flexWrap: "wrap" }}
               >
                 {symptoms?.map((each, index) => (
-                  <div className="mx-3" key={index}>
-                    &#8226; {each}
+                  <div className="d-flex align-items-center ">
+                    <div className="mx-3" key={index}>
+                      &#8226; {each}
+                    </div>
+                    {/* <h5
+                      className="th-pointer"
+                      style={{ color: "red" }}
+                    >
+                      X
+                    </h5> */}
+                    <CloseOutlined
+                      onClick={() => handleRemoveSymptoms(index)}
+                    />
                   </div>
                 ))}
               </div>
-              <Select
-                // value={selectedValue}
-                // onChange={handleSelectChange}
+              <AutoComplete
+                className="w-100 my-2"
+                value={symptomFieldValue}
+                options={symptomOptions}
                 style={{ width: 200 }}
-              >
-                <Option value="option1">Option 1</Option>
-                <Option value="option2">Option 2</Option>
-                <Option value="option3">Option 3</Option>
-              </Select>
-              {/* <AutoComplete
-              className="w-50 my-2"
-              value={value}
-              options={options}
-              style={{ width: 200 }}
-              onSearch={handleSearch}
-              onSelect={onSelect}
-              placeholder="Search Drug..."
-              onChange={(newValue) => {
-                setValue(newValue);
-              }} 
-            /> */}
+                onSelect={onSymptomSelect}
+                placeholder="Search Symptoms..."
+                onChange={(newValue) => {
+                  setSymptomFieldValue(newValue);
+                }}
+              />
             </div>
           </div>
 
@@ -276,7 +309,18 @@ function PrescriptionModel() {
           <div className="mb-2 border rounded p-2">
             <div className="d-flex mb-1 justify-content-between align-items-center ">
               <h5 className="">Summary</h5>
-              <i class="fas fa-file-image th-pointer"></i>
+              <Upload
+                {...props}
+                onRemove={(file) => {
+                  const newPrescriptionImgDocsList =
+                    prescriptionImgDocs?.filter(
+                      (each) => !each.includes(file?.name)
+                    );
+                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                }}
+              >
+                <Button icon={<UploadOutlined />} />
+              </Upload>{" "}
             </div>
             <div>
               <div
@@ -337,7 +381,18 @@ function PrescriptionModel() {
           <div className="mb-2 border rounded p-2">
             <div className="d-flex mb-1 justify-content-between align-items-center ">
               <h5 className="">Observation</h5>
-              <i class="fas fa-file-image th-pointer"></i>
+              <Upload
+                {...props}
+                onRemove={(file) => {
+                  const newPrescriptionImgDocsList =
+                    prescriptionImgDocs?.filter(
+                      (each) => !each.includes(file?.name)
+                    );
+                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                }}
+              >
+                <Button icon={<UploadOutlined />} />
+              </Upload>{" "}
             </div>
             <div>
               <div
@@ -402,7 +457,18 @@ function PrescriptionModel() {
           <div className="mb-2 border rounded p-2">
             <div className="d-flex mb-1 justify-content-between align-items-center ">
               <h5 className="">Diagnosis</h5>
-              <i class="fas fa-file-image th-pointer"></i>
+              <Upload
+                {...props}
+                onRemove={(file) => {
+                  const newPrescriptionImgDocsList =
+                    prescriptionImgDocs?.filter(
+                      (each) => !each.includes(file?.name)
+                    );
+                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                }}
+              >
+                <Button icon={<UploadOutlined />} />
+              </Upload>{" "}
             </div>
             <div>
               <div
@@ -459,10 +525,10 @@ function PrescriptionModel() {
             </div>
           </div>
         </div>
-        <Divider />
+        {/* <Divider /> */}
 
         <div className="border rounded p-1">
-          <p className="">Prescription*</p>
+          <h5 className="">Prescription*</h5>
           <div
             style={{
               overflowX: "auto",
@@ -565,7 +631,7 @@ function PrescriptionModel() {
                       </Select>
                     </td>
                     <td
-                      className="th-12 d-flex justify-content-between align-items-center"
+                      className="th-12 d-flex justify-content-between align-items-center p-2 mb-2"
                       style={{ color: "#0997FF" }}
                     >
                       <Input
@@ -600,17 +666,17 @@ function PrescriptionModel() {
                 ))}
               </table>
             )}
+
             <AutoComplete
-              className="w-50 my-2"
+              className="w-100 my-2"
               value={value}
               options={options}
               style={{ width: 200 }}
-              // onSearch={handleSearch}
               onSelect={onSelect}
               placeholder="Search Drug..."
               onChange={(newValue) => {
                 setValue(newValue);
-              }} // Add this onChange handler
+              }}
             />
           </div>
         </div>
@@ -619,55 +685,21 @@ function PrescriptionModel() {
       <Divider className="" />
 
       <div className="mb-2 border rounded p-2">
-        <p className="mb-1">Files</p>
+        <h5 className="">Files</h5>
+
         <div className="d-flex justify-content-around align-items-center">
-          {/* <button>Take Picture</button> */}
-          {/* <Input
-            onChange={(e) => {
-              setImage(e.target.files[0]);
+          <Upload
+            {...props}
+            onRemove={(file) => {
+              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+                (each) => !each.includes(file?.name)
+              );
+              setPrescriptionImgDocs(newPrescriptionImgDocsList);
             }}
-            prefix={<i class="fas fa-upload th-pointer" />}
-            type="file"
-            multiple
           >
-          </Input> */}
-          <Button
-            onChange={(e) => {
-              setImage(e.target.files[0]);
-            }}
-            icon={<UploadOutlined />}
-          >
-            Select Files
-          </Button>
+            <Button icon={<UploadOutlined />}>Click to Upload</Button>
+          </Upload>
         </div>
-
-        {/* ........open Camera code.......... */}
-
-        {/* <div>
-          {!permissionGranted ? (
-            <button onClick={handlePermissionGranted}>
-              Grant Camera Permission
-            </button>
-          ) : (
-            <div>
-              <Webcam
-                ref={webcamRef}
-                screenshotFormat="image/png"
-                videoConstraints={{
-                  facingMode: "environment", // Use the back camera (if available)
-                }}
-                style={{ width: "100px" }}
-              />
-              <button onClick={capturePhoto}>Capture Photo</button>
-              {capturedImage && (
-                <div>
-                  <p>Image captured as binary:</p>
-                  <img src={binaryToDataURL(capturedImage)} alt="Captured" />
-                </div>
-              )}
-            </div>
-          )}
-        </div> */}
       </div>
 
       <Divider className="" />
@@ -677,7 +709,17 @@ function PrescriptionModel() {
       <div className="mb-2 border rounded p-2">
         <div className="d-flex mb-1 justify-content-between align-items-center ">
           <h5 className="">Advice</h5>
-          <i class="fas fa-file-image th-pointer"></i>
+          <Upload
+            {...props}
+            onRemove={(file) => {
+              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+                (each) => !each.includes(file?.name)
+              );
+              setPrescriptionImgDocs(newPrescriptionImgDocsList);
+            }}
+          >
+            <Button icon={<UploadOutlined />} />
+          </Upload>{" "}
         </div>
         <div>
           <div
@@ -738,7 +780,17 @@ function PrescriptionModel() {
       <div className="mb-2 border rounded p-2">
         <div className="d-flex mb-1 justify-content-between align-items-center ">
           <h5 className="">Instruction</h5>
-          <i class="fas fa-file-image th-pointer"></i>
+          <Upload
+            {...props}
+            onRemove={(file) => {
+              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+                (each) => !each.includes(file?.name)
+              );
+              setPrescriptionImgDocs(newPrescriptionImgDocsList);
+            }}
+          >
+            <Button icon={<UploadOutlined />} />
+          </Upload>{" "}
         </div>
         <div>
           <div
@@ -804,6 +856,7 @@ function PrescriptionModel() {
             onChange={(e) => {
               console.log("radio checked", e.target.value);
               setNextFollowUp(e.target.value);
+              setDays(null);
             }}
             value={nextFollowUp}
           >
@@ -823,7 +876,16 @@ function PrescriptionModel() {
                 maxLength={3}
               />
             </Radio>
-            <Radio value={2}>By Date</Radio>
+            <div>
+              <Radio value={2}>By Date</Radio>
+              <DatePicker
+                onChange={(e) => {
+                  setSelectedDate(e);
+                  setDays(null);
+                }}
+                defaultValue={dayjs()}
+              />
+            </div>
           </Radio.Group>
         </div>
       </div>
