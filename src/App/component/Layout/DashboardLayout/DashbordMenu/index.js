@@ -29,13 +29,13 @@ export const menu = [
     route: "/pause-equeue",
     roles: [4],
   },
-  // {
-  //   key: "4",
-  //   icon: <BookOutlined />,
-  //   label: "PrescriptionModel",
-  //   route: "/prescription",
-  //   roles: [4],
-  // },
+  {
+    key: "4",
+    icon: <BookOutlined />,
+    label: "PrescriptionModel",
+    route: "/prescription",
+    roles: [4],
+  },
   {
     key: "5",
     icon: <DashboardOutlined />,
