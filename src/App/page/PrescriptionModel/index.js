@@ -1,12 +1,10 @@
 import { CloseOutlined, DeleteOutlined } from "@ant-design/icons";
 import {
   Input,
-  Form,
   Button,
   Select,
   Tag,
   Radio,
-  NumericInput,
   Divider,
   AutoComplete,
   Upload,
@@ -14,46 +12,60 @@ import {
   DatePicker,
 } from "antd";
 
-import { UploadOutlined } from "@ant-design/icons";
+import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useState, useRef } from "react";
 import dayjs from "dayjs";
+import { Avatar } from "antd";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
   const { Option } = Select;
+
   const [symptomRowCount, setSymptomRowCount] = useState(0);
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
+  const [symptomFile, setSymptomsFile] = useState([]);
 
   const [summaryField, setSummaryField] = useState("");
   const [summaries, setSummaries] = useState([]);
   const [summaryTagList, setSummaryTagList] = useState([]);
+  const [summaryFile, setSummaryFile] = useState([]);
 
   const [observationField, setObservationField] = useState("");
   const [observations, setObservations] = useState([]);
   const [observationTagList, setObservationTagList] = useState([]);
+  const [observationFile, setObservationFile] = useState([]);
 
   const [diagnosisField, setDiagnosisField] = useState("");
   const [diagnosis, setDiagnosis] = useState([]);
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
+  const [diagnosisFile, setDiagnosisFile] = useState([]);
 
-  const [rowCount, setRowCount] = useState(0);
   const [prescription, setPrescription] = useState([]);
+  const [options, setOptions] = useState([]);
+  const [value, setValue] = useState("");
+  const [rowCount, setRowCount] = useState(0);
+
+  const [files, setFiles] = useState([]);
 
   const [adviceField, setAdviceField] = useState("");
   const [advice, setAdvice] = useState([]);
   const [adviceTagList, setAdviceTagList] = useState([]);
+  const [adviceFile, setAdviceFile] = useState([]);
 
   const [instructionField, setInstructionField] = useState("");
   const [instruction, setInstruction] = useState([]);
   const [instructionTagList, setInstructionTagList] = useState([]);
-
-  const [value, setValue] = useState("");
-  const [options, setOptions] = useState([]);
+  const [instructionFile, setInstructionFile] = useState([]);
 
   const [prescriptionImgDocs, setPrescriptionImgDocs] = useState([]);
+
+  const [labTestRowCount, setLabTestRowCount] = useState(0);
+  const [labTestFieldValue, setLabTestFieldValue] = useState("");
+  const [labTestOptions, setLabTestOptions] = useState([]);
+  const [labTest, setLabTest] = useState([]);
 
   const [selectedDate, setSelectedDate] = useState(dayjs());
   useEffect(() => {
@@ -89,6 +101,7 @@ function PrescriptionModel() {
         id: selectedDrug?.data?.id,
         drug_name: selectedValue,
         type: selectedDrug?.data?.drug_form,
+        compositionName: selectedDrug?.data?.composition_name,
         number_of_tablets: null,
         frequency: "",
         Intake: "",
@@ -134,7 +147,6 @@ function PrescriptionModel() {
   };
 
   const onSymptomSelect = (selectedValue, selectedDrug) => {
-    console.log(selectedValue, "selectedValue", selectedDrug);
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
     setSymptomFieldValue("");
@@ -148,6 +160,46 @@ function PrescriptionModel() {
     setSymptomRowCount(symptomRowCount - 1);
   };
 
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (labTestFieldValue?.length > 2) {
+        handleLabTestSearch(labTestFieldValue);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when labTestFieldValue changes
+  }, [labTestFieldValue]);
+
+  const handleLabTestSearch = (searchText) => {
+    axios
+      .get(`apiV1/lab-test-catlog/?search=${searchText}`)
+      .then((res) => {
+        console.log(res);
+        const options = res?.data?.map((each) => {
+          return {
+            value: each?.name,
+            data: each,
+          };
+        });
+        setLabTestOptions(options);
+      })
+      .catch((err) => console.log(err));
+  };
+
+  const onLabTestSelect = (selectedValue) => {
+    setLabTestFieldValue(selectedValue);
+    setLabTest([...labTest, selectedValue]);
+    setLabTestFieldValue("");
+    setLabTestOptions([]);
+  };
+
+  const handleRemoveLabTest = (index) => {
+    const updatedRowStates = [...labTest];
+    updatedRowStates.splice(index, 1);
+    setLabTest(updatedRowStates);
+    setLabTestRowCount(labTestRowCount - 1);
+  };
+
   const handlePropertyChange = (index, property, value) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
@@ -156,27 +208,40 @@ function PrescriptionModel() {
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
   const [days, setDays] = useState(null);
-  const [permissionGranted, setPermissionGranted] = useState(false);
 
   const props = {
     name: "file",
-    customRequest: ({ file, onSuccess, onError }) => {
-      // You can customize the request here
+    customRequest: ({ file, onSuccess, onError, data }) => {
+      const key = data?.key;
+      console.log(key, "key");
+      // return;
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", "prescription");
 
       axios
-        .post("apiV1/upload-to-aws/", formData, {})
+        .post("apiV1/upload-to-aws/", formData)
         .then((response) => {
-          // Handle a successful uploa
           console.log(response?.data, "res");
-          setPrescriptionImgDocs([...prescriptionImgDocs, response?.data]);
+          if (key == "symptom") {
+            setSymptomsFile([...symptomFile, response?.data]);
+          } else if (key == "summary") {
+            setSummaryFile([...summaryFile, response?.data]);
+          } else if (key == "observation") {
+            setObservationFile([...observationFile, response?.data]);
+          } else if (key == "diagnosis") {
+            setDiagnosisFile([...diagnosisFile, response?.data]);
+          } else if (key == "files") {
+            setFiles([...files, response?.data]);
+          } else if (key == "advice") {
+            setAdviceFile([...adviceFile, response?.data]);
+          } else if (key == "instruction") {
+            setInstructionFile([...instructionFile, response?.data]);
+          }
           message.success(`${file.name} file uploaded successfully`);
           onSuccess();
         })
         .catch((error) => {
-          // Handle errors
           message.error(`${file.name} file upload failed.`);
           onError(error);
         });
@@ -243,10 +308,180 @@ function PrescriptionModel() {
   }, []);
 
   console.log(prescription, "prescription");
-  console.log(prescriptionImgDocs, "prescriptionImgDocs");
+  console.log(symptomFile, "symptomFile");
+  console.log(summaryFile, "summaryFile");
+  console.log(observationFile, "observationFile");
+  console.log(diagnosisFile, "diagnosisFile");
+  console.log(files, "files");
+  console.log(adviceFile, "adviceFile");
+  console.log(instructionFile, "instructionFile");
 
   return (
     <div className="th-container">
+      {/* .......Patient Info....... */}
+
+      {/* <div className="border rounded p-2 d-flex justify-content-around flex-wrap">
+        <div style={{ border: "1px solid red" }} className="w-25 h-100">
+          <Avatar size={120} icon={<UserOutlined />} />
+          <h5 className="my-2">Rakesh Nandre</h5>
+          <div className="d-flex flex-column  alilgn-items-center ">
+            <p>Age : {"28"} </p>
+            <p>Sex :{"M"}</p>
+            <p>Address : {"Mumbai Maharastra"}</p>
+          </div>
+        </div>
+        <div className="w-75 h-100 " style={{ border: "1px solid green" }}>
+          <h5 className="text-center">Vital Signs</h5>
+          <p className="text-center th-12">Primary Sign</p>
+
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Weight(Kg)</p>
+            <Input
+              // onChange={(e) => {
+              //   setSummaryField(e.target.value);
+              // }}
+
+              // value={summaryField}
+              style={{ width: 50 }}
+            />
+          </div>
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Blood Pressure (B.P)</p>
+            <div className="d-flex align-items-center justify-content-center">
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 50 }}
+              />
+              <p> / </p>
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 50 }}
+              />
+              <p>mmHg</p>
+            </div>
+          </div>
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Pulse(Heart beats)</p>
+            <div className="d-flex align-items-center justify-content-center">
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 50 }}
+              />
+              <p>/min</p>
+            </div>
+          </div>
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Body Temperature</p>
+            <div className="d-flex align-items-center justify-content-center">
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 50 }}
+              />
+              <Select>
+                <Option value="c">°C</Option>
+                <Option value="f">°F</Option>
+              </Select>
+            </div>
+          </div>
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Respiratary Rate (Breaths)</p>
+            <div className="d-flex align-items-center justify-content-center">
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 50 }}
+              />
+              <p>/min</p>
+            </div>
+          </div>
+          <div className=" mt-1 d-flex align-items-center justify-content-around ">
+            <p>Height</p>
+            <div className="d-flex align-items-center justify-content-center">
+              <Input
+                // onChange={(e) => {
+                //   setSummaryField(e.target.value);
+                // }}
+
+                // value={summaryField}
+                style={{ width: 57 }}
+              />
+              <Select>
+                <Option value="cm">cm</Option>
+                <Option value="m">m</Option>
+                <Option value="inch">inch</Option>
+              </Select>
+            </div>
+          </div>
+          <div>
+            <p className="text-center th-12">(other Sign)</p>
+            <div className=" mt-1 d-flex align-items-center justify-content-around ">
+              <p>Menstrual cycle</p>
+              <div className="d-flex align-items-center justify-content-center">
+                <Input
+                  // onChange={(e) => {
+                  //   setSummaryField(e.target.value);
+                  // }}
+
+                  // value={summaryField}
+                  style={{ width: 50 }}
+                />
+                <p>/MC</p>
+              </div>
+            </div>
+            <div className=" mt-1 d-flex align-items-center justify-content-around ">
+              <p>Blood Glucose level</p>
+              <div className="d-flex align-items-center justify-content-center">
+                <Input
+                  // onChange={(e) => {
+                  //   setSummaryField(e.target.value);
+                  // }}
+
+                  // value={summaryField}
+                  style={{ width: 50 }}
+                />
+                <p>mg/dL</p>
+              </div>
+            </div>
+            <div className=" mt-1 d-flex align-items-center justify-content-around ">
+              <p>Blood Group</p>
+              <Select
+                // value={each?.frequency}
+                // onChange={(e) => handlePropertyChange(index, "frequency", e)}
+                style={{ width: 50 }}
+              >
+                <Option value="a+">A+</Option>
+                <Option value="a-">A-</Option>
+                <Option value="b+">B+</Option>
+                <Option value="b-">B-</Option>
+                <Option value="o+">O+</Option>
+                <Option value="o-">O-</Option>
+                <Option value="ab+">AB+</Option>
+                <Option value="ab-">AB+</Option>
+              </Select>
+            </div>
+          </div>
+        </div>
+      </div> */}
+
       {/* .....Clinical Notes...... */}
       <h4 className="py-2">Clinical Notes</h4>
       <div>
@@ -256,12 +491,12 @@ function PrescriptionModel() {
               <h5 className="">Complaint/ Symptoms-</h5>
               <Upload
                 {...props}
+                data={{ key: "symptom" }}
                 onRemove={(file) => {
-                  const newPrescriptionImgDocsList =
-                    prescriptionImgDocs?.filter(
-                      (each) => !each.includes(file?.name)
-                    );
-                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                  const newSymptom = symptomFile?.filter(
+                    (each) => !each.includes(file?.name)
+                  );
+                  setSymptomsFile(newSymptom);
                 }}
               >
                 <Button icon={<UploadOutlined />} />
@@ -278,12 +513,7 @@ function PrescriptionModel() {
                     <div className="mx-3" key={index}>
                       &#8226; {each}
                     </div>
-                    {/* <h5
-                      className="th-pointer"
-                      style={{ color: "red" }}
-                    >
-                      X
-                    </h5> */}
+
                     <CloseOutlined
                       onClick={() => handleRemoveSymptoms(index)}
                     />
@@ -311,12 +541,12 @@ function PrescriptionModel() {
               <h5 className="">Summary</h5>
               <Upload
                 {...props}
+                data={{ key: "summary" }}
                 onRemove={(file) => {
-                  const newPrescriptionImgDocsList =
-                    prescriptionImgDocs?.filter(
-                      (each) => !each.includes(file?.name)
-                    );
-                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                  const newSummaryList = summaryFile?.filter(
+                    (each) => !each.includes(file?.name)
+                  );
+                  setSummaryFile(newSummaryList);
                 }}
               >
                 <Button icon={<UploadOutlined />} />
@@ -383,12 +613,12 @@ function PrescriptionModel() {
               <h5 className="">Observation</h5>
               <Upload
                 {...props}
+                data={{ key: "observation" }}
                 onRemove={(file) => {
-                  const newPrescriptionImgDocsList =
-                    prescriptionImgDocs?.filter(
-                      (each) => !each.includes(file?.name)
-                    );
-                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                  const newObservationList = observationFile?.filter(
+                    (each) => !each.includes(file?.name)
+                  );
+                  setObservationFile(newObservationList);
                 }}
               >
                 <Button icon={<UploadOutlined />} />
@@ -459,12 +689,12 @@ function PrescriptionModel() {
               <h5 className="">Diagnosis</h5>
               <Upload
                 {...props}
+                data={{ key: "diagnosis" }}
                 onRemove={(file) => {
-                  const newPrescriptionImgDocsList =
-                    prescriptionImgDocs?.filter(
-                      (each) => !each.includes(file?.name)
-                    );
-                  setPrescriptionImgDocs(newPrescriptionImgDocsList);
+                  const newDiagnosisList = diagnosisFile?.filter(
+                    (each) => !each.includes(file?.name)
+                  );
+                  setDiagnosisFile(newDiagnosisList);
                 }}
               >
                 <Button icon={<UploadOutlined />} />
@@ -567,7 +797,10 @@ function PrescriptionModel() {
                 {prescription?.map((each, index) => (
                   <tr className="border rounded">
                     <td className="th-12 p-2">{each?.type}</td>
-                    <td className="th-12">{each?.drug_name}</td>
+                    <div className="d-flex flex-column">
+                      <td className="th-12">{each?.drug_name}</td>
+                      <td className="th-10 ">{each?.compositionName}</td>
+                    </div>
                     <td className="th-12" style={{ color: "#0997FF" }}>
                       Oral
                       <Input
@@ -584,8 +817,7 @@ function PrescriptionModel() {
                       />
                       Tablet(s)
                     </td>
-                    {/* <td className="th-12">
-                </td> */}
+
                     <td className="th-12" style={{ color: "#0997FF" }}>
                       <Select
                         value={each?.frequency}
@@ -690,11 +922,12 @@ function PrescriptionModel() {
         <div className="d-flex justify-content-around align-items-center">
           <Upload
             {...props}
+            data={{ key: "files" }}
             onRemove={(file) => {
-              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+              const newFiles = files?.filter(
                 (each) => !each.includes(file?.name)
               );
-              setPrescriptionImgDocs(newPrescriptionImgDocsList);
+              setFiles(newFiles);
             }}
           >
             <Button icon={<UploadOutlined />}>Click to Upload</Button>
@@ -711,11 +944,12 @@ function PrescriptionModel() {
           <h5 className="">Advice</h5>
           <Upload
             {...props}
+            data={{ key: "advice" }}
             onRemove={(file) => {
-              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+              const newAdviceList = adviceFile?.filter(
                 (each) => !each.includes(file?.name)
               );
-              setPrescriptionImgDocs(newPrescriptionImgDocsList);
+              setAdviceFile(newAdviceList);
             }}
           >
             <Button icon={<UploadOutlined />} />
@@ -782,11 +1016,12 @@ function PrescriptionModel() {
           <h5 className="">Instruction</h5>
           <Upload
             {...props}
+            data={{ key: "instruction" }}
             onRemove={(file) => {
-              const newPrescriptionImgDocsList = prescriptionImgDocs?.filter(
+              const newInstructionList = instructionFile?.filter(
                 (each) => !each.includes(file?.name)
               );
-              setPrescriptionImgDocs(newPrescriptionImgDocsList);
+              setInstructionFile(newInstructionList);
             }}
           >
             <Button icon={<UploadOutlined />} />
@@ -892,23 +1127,49 @@ function PrescriptionModel() {
 
       <Divider className="" />
 
-      <div>
+      {/* ......Instruction Stamp....... */}
+
+      {/* <div>
         <div className="d-flex justify-content-between align-items-center">
           <p className="mb-1">Instruction stamp</p>
           <button>+ Add New</button>
         </div>
-        <div></div>
+      </div> */}
+
+      {/* .....Lab Test..... */}
+      <div className="mb-2 border rounded p-2">
+        <div className="d-flex flex-column mb-1 ">
+          <h5 className="">Lab Test</h5>
+          <div
+            className={`
+                ${labTest?.length > 0 ? "border" : ""} p-2 my-2 rounded`}
+            style={{ flexWrap: "wrap" }}
+          >
+            {labTest?.map((each, index) => (
+              <div className="d-flex align-items-center ">
+                <div className="mx-3" key={index}>
+                  &#8226; {each}
+                </div>
+
+                <CloseOutlined onClick={() => handleRemoveLabTest(index)} />
+              </div>
+            ))}
+          </div>
+          <AutoComplete
+            className="w-100 my-2"
+            value={labTestFieldValue}
+            options={labTestOptions}
+            style={{ width: 200 }}
+            onSelect={onLabTestSelect}
+            placeholder="Search Labtest Name..."
+            onChange={(newValue) => {
+              setLabTestFieldValue(newValue);
+            }}
+          />
+        </div>
       </div>
     </div>
   );
 }
-
-// function formatByteArray(byteArray) {
-//   return byteArray.reduce(
-//     (formattedString, byte) =>
-//       formattedString + byte.toString(16).padStart(2, "0") + " ",
-//     ""
-//   );
-// }
 
 export default PrescriptionModel;
