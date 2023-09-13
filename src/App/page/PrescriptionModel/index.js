@@ -320,7 +320,7 @@ function PrescriptionModel() {
     <div className="th-container">
       {/* .......Patient Info....... */}
 
-      {/* <div className="border rounded p-2 d-flex justify-content-around flex-wrap">
+      <div className="border rounded p-2 d-flex justify-content-around flex-wrap">
         <div style={{ border: "1px solid red" }} className="w-25 h-100">
           <Avatar size={120} icon={<UserOutlined />} />
           <h5 className="my-2">Rakesh Nandre</h5>
@@ -480,7 +480,7 @@ function PrescriptionModel() {
             </div>
           </div>
         </div>
-      </div> */}
+      </div>
 
       {/* .....Clinical Notes...... */}
       <h4 className="py-2">Clinical Notes</h4>
