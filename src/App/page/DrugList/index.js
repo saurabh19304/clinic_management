@@ -1,5 +1,6 @@
 import {
   Button,
+  Divider,
   Drawer,
   Form,
   Input,
@@ -49,7 +50,7 @@ function DrugList() {
   };
   const onSubmit = (values) => {
     axios
-      .get("apiV1/medicine-catlog-scrap/", { params: values })
+      .post("apiV1/medicine-catlog-scrap/", { params: values })
       .then((response) => {
         message?.success(response?.data?.message);
         console.log(response?.data?.message, "response");
@@ -113,6 +114,14 @@ function DrugList() {
       manufacturer: DrugToBeEdit.manufacturer,
       composition_name: DrugToBeEdit.composition_name,
       drug_form: DrugToBeEdit.drug_form,
+
+      drug_form: DrugToBeEdit.drug_form,
+      shedule: DrugToBeEdit.shedule,
+      therapeutic_class: DrugToBeEdit.therapeutic_class,
+      prescription: DrugToBeEdit.prescription,
+      route_of_administration: DrugToBeEdit.route_of_administration,
+      intake: DrugToBeEdit.intake,
+      storage: DrugToBeEdit.storage,
     });
   };
 
@@ -265,13 +274,68 @@ function DrugList() {
               { required: true, message: "Please enter Composition Name!" },
             ]}
           >
-            {/* <Input type="text" /> */}
             <TextArea rows={3} />
           </Form.Item>
+
+          <Form.Item
+            label="Shedule"
+            name="shedule"
+            rules={[{ required: true, message: "Please enter Shedule!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Therapeutic Class"
+            name="therapeutic_class"
+            rules={[
+              { required: true, message: "Please enter Therapeutic Class!" },
+            ]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Prescription"
+            name="prescription"
+            rules={[{ required: true, message: "Please enter Prescription!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Route Of Administration"
+            name="route_of_administration"
+            rules={[
+              {
+                required: true,
+                message: "Please enter Route Of Administration!",
+              },
+            ]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Intake"
+            name="intake"
+            rules={[{ required: true, message: "Please enter Intake!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Storage"
+            name="storage"
+            rules={[{ required: true, message: "Please enter Storage!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          {/*  */}
         </Form>
       </Drawer>
       <Modal
-        title={"Scrape"}
+        title={"Add Bulk Drugs"}
         open={isModalOpen}
         onOk={() => {
           setIsModalOpen(false);
@@ -293,6 +357,84 @@ function DrugList() {
             label="Composition Id"
             name="composition_id"
             rules={[{ required: true, message: "Please enter CURL-2!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          {/* .. */}
+          <Divider />
+          <div className="d-flex">
+            <Form.Item
+              label="Drug Form"
+              className="w-50"
+              name="drug_form"
+              rules={[{ required: true, message: "Please enter Drug Form!" }]}
+            >
+              <Input type="text" />
+            </Form.Item>
+
+            <Form.Item
+              label="Shedule"
+              className="w-50 ml-1"
+              name="shedule"
+              rules={[{ required: true, message: "Please enter Shedule!" }]}
+            >
+              <Input type="text" />
+            </Form.Item>
+          </div>
+          <div className="d-flex">
+            <Form.Item
+              label="Therapeutic Class"
+              className="w-50 "
+              name="therapeutic_class"
+              rules={[
+                { required: true, message: "Please enter Therapeutic Class!" },
+              ]}
+            >
+              <Input type="text" />
+            </Form.Item>
+
+            <Form.Item
+              label="Prescription"
+              className="w-50 ml-1"
+              name="prescription"
+              rules={[
+                { required: true, message: "Please enter Prescription!" },
+              ]}
+            >
+              <Input type="text" />
+            </Form.Item>
+          </div>
+          <div className="d-flex">
+            <Form.Item
+              label="Route Of Administration"
+              className="w-50"
+              name="route_of_administration"
+              rules={[
+                {
+                  required: true,
+                  message: "Please enter Route Of Administration!",
+                },
+              ]}
+            >
+              <Input type="text" />
+            </Form.Item>
+
+            <Form.Item
+              label="Intake"
+              className="w-50 ml-1"
+              name="intake"
+              rules={[{ required: true, message: "Please enter Intake!" }]}
+            >
+              <Input type="text" />
+            </Form.Item>
+          </div>
+
+          <Form.Item
+            label="Storage"
+            name="storage"
+            className="w-50"
+            rules={[{ required: true, message: "Please enter Storage!" }]}
           >
             <Input type="text" />
           </Form.Item>
