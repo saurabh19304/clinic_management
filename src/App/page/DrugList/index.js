@@ -60,7 +60,7 @@ function DrugList() {
     axios
       .post("apiV1/medicine-catlog-scrap/", formData)
       .then((response) => {
-        message?.success(response?.data?.["message: "]);
+        message?.success(response?.data?.message);
         console.log(response?.data, "response");
         form.resetFields();
       })
