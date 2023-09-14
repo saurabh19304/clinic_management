@@ -49,11 +49,19 @@ function DrugList() {
       .finally(() => setLoading(false));
   };
   const onSubmit = (values) => {
+    const formData = new FormData();
+    Object.keys(values)?.map((key, index) => {
+      if (values[key] === undefined) {
+        values[key] = null;
+      } else {
+        formData.append(key, values[key]);
+      }
+    });
     axios
-      .post("apiV1/medicine-catlog-scrap/", { params: values })
+      .post("apiV1/medicine-catlog-scrap/", formData)
       .then((response) => {
-        message?.success(response?.data?.message);
-        console.log(response?.data?.message, "response");
+        message?.success(response?.data?.["message: "]);
+        console.log(response?.data, "response");
         form.resetFields();
       })
       .catch((error) => {
@@ -368,7 +376,7 @@ function DrugList() {
               label="Drug Form"
               className="w-50"
               name="drug_form"
-              rules={[{ required: true, message: "Please enter Drug Form!" }]}
+              rules={[{ message: "Please enter Drug Form!" }]}
             >
               <Input type="text" />
             </Form.Item>
@@ -377,7 +385,7 @@ function DrugList() {
               label="Shedule"
               className="w-50 ml-1"
               name="shedule"
-              rules={[{ required: true, message: "Please enter Shedule!" }]}
+              rules={[{ message: "Please enter Shedule!" }]}
             >
               <Input type="text" />
             </Form.Item>
@@ -387,9 +395,7 @@ function DrugList() {
               label="Therapeutic Class"
               className="w-50 "
               name="therapeutic_class"
-              rules={[
-                { required: true, message: "Please enter Therapeutic Class!" },
-              ]}
+              rules={[{ message: "Please enter Therapeutic Class!" }]}
             >
               <Input type="text" />
             </Form.Item>
@@ -398,9 +404,7 @@ function DrugList() {
               label="Prescription"
               className="w-50 ml-1"
               name="prescription"
-              rules={[
-                { required: true, message: "Please enter Prescription!" },
-              ]}
+              rules={[{ message: "Please enter Prescription!" }]}
             >
               <Input type="text" />
             </Form.Item>
@@ -412,7 +416,6 @@ function DrugList() {
               name="route_of_administration"
               rules={[
                 {
-                  required: true,
                   message: "Please enter Route Of Administration!",
                 },
               ]}
@@ -424,7 +427,7 @@ function DrugList() {
               label="Intake"
               className="w-50 ml-1"
               name="intake"
-              rules={[{ required: true, message: "Please enter Intake!" }]}
+              rules={[{ message: "Please enter Intake!" }]}
             >
               <Input type="text" />
             </Form.Item>
@@ -434,7 +437,7 @@ function DrugList() {
             label="Storage"
             name="storage"
             className="w-50"
-            rules={[{ required: true, message: "Please enter Storage!" }]}
+            rules={[{ message: "Please enter Storage!" }]}
           >
             <Input type="text" />
           </Form.Item>
