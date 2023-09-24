@@ -25,6 +25,7 @@ import {
   Row,
   Col,
   Table,
+  Space,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -33,11 +34,16 @@ import React, { useEffect, useState, useRef } from "react";
 import dayjs from "dayjs";
 import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
+import PrescriptionPreview from "./PrescriptionPreview";
+import ReactDOMServer from "react-dom/server";
+import welldone from "../../assest/images/welldone.png";
+import { useNavigate } from "react-router-dom";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
   const { Option } = Select;
   const formRef = useRef();
+  const navigate = useNavigate();
   const dataValue = useData();
   const [patient, setPatient] = useState(null);
   const [patientModal, setPatientModal] = useState(true);
@@ -46,6 +52,7 @@ function PrescriptionModel() {
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState();
   const [submitLoading, setSubmitLoading] = useState(false);
+  const [previewModal, setPreviewModal] = useState(false);
 
   const [vitalSign, setVitalSign] = useState({
     weight: "",
@@ -133,7 +140,6 @@ function PrescriptionModel() {
     axios
       .get(`apiV1/medicine-catlog/?search=${searchText}`)
       .then((res) => {
-        console.log(res);
         const options = res?.data?.map((each) => {
           return {
             value: each?.product_name,
@@ -145,7 +151,6 @@ function PrescriptionModel() {
       .catch((err) => console.log(err));
   };
   const onSelect = (selectedValue, selectedDrug) => {
-    console.log(selectedValue, "selectedValue", selectedDrug);
     setValue(selectedValue);
     setPrescription([
       ...prescription,
@@ -186,7 +191,6 @@ function PrescriptionModel() {
     axios
       .get(`apiV1/symptomes-catlog/?search=${searchText}`)
       .then((res) => {
-        console.log(res);
         const options = res?.data?.map((each) => {
           return {
             value: each?.symptomes,
@@ -226,7 +230,6 @@ function PrescriptionModel() {
     axios
       .get(`apiV1/lab-test-catlog/?search=${searchText}`)
       .then((res) => {
-        console.log(res);
         const options = res?.data?.map((each) => {
           return {
             value: each?.name,
@@ -265,7 +268,6 @@ function PrescriptionModel() {
     name: "file",
     customRequest: ({ file, onSuccess, onError, data }) => {
       const key = data?.key;
-      console.log(key, "key");
       // return;
       const formData = new FormData();
       formData.append("file", file);
@@ -274,7 +276,6 @@ function PrescriptionModel() {
       axios
         .post("apiV1/upload-to-aws/", formData)
         .then((response) => {
-          console.log(response?.data, "res");
           if (key == "symptom") {
             setSymptomsFile([...symptomFile, response?.data]);
           } else if (key == "summary") {
@@ -414,7 +415,6 @@ function PrescriptionModel() {
   };
 
   const onChangeVitalSign = (e) => {
-    console.log(e);
     setVitalSign({
       ...vitalSign,
       [e.name]: e.value,
@@ -992,7 +992,6 @@ function PrescriptionModel() {
                             className="w-50 mx-1"
                             // value={each?.durationNumber}
                             onChange={(e) => {
-                              console.log(e.target.value, "edc");
                               handlePropertyChange(
                                 index,
                                 "number_of_tablets",
@@ -1061,7 +1060,6 @@ function PrescriptionModel() {
                             className="w-25 mr-1"
                             // value={each?.durationNumber}
                             onChange={(e) => {
-                              console.log(e.target.value, "edc");
                               handlePropertyChange(
                                 index,
                                 "durationNumber",
@@ -1283,7 +1281,6 @@ function PrescriptionModel() {
               <Radio.Group
                 className="d-flex align-items-center"
                 onChange={(e) => {
-                  console.log("radio checked", e.target.value);
                   setNextFollowUp(e.target.value);
                   setDays(null);
                 }}
@@ -1366,11 +1363,13 @@ function PrescriptionModel() {
         <div className="col-md-12 text-right">
           <Button
             loading={submitLoading}
-            onClick={onSubmit}
+            onClick={() => {
+              setPreviewModal(true);
+            }}
             type="primary"
             icon={<SendOutlined />}
           >
-            Submit
+            Preview & Submit
           </Button>
         </div>
       </div>
@@ -1414,6 +1413,197 @@ function PrescriptionModel() {
           loading={patientLoading}
           columns={columns}
           pagination={{ pageSize: 6 }}
+        />
+      </Modal>
+      <Modal
+        open={previewModal}
+        onCancel={() => {
+          setPreviewModal(false);
+        }}
+        title={"Preview Prescription"}
+        width={window.innerWidth}
+        className="th-full-screen-modal"
+        footer={
+          <Space>
+            <Button
+              onClick={() => {
+                setPreviewModal(false);
+              }}
+            >
+              Edit Again
+            </Button>
+            <Button
+              type="primary"
+              onClick={() => {
+                const printContents =
+                  document.getElementById("prescription").innerHTML;
+                const newWindow = window.open("", "_blank");
+                newWindow.document.write(`
+                <html>
+                  <head>
+                    <title>Print Window</title>
+                    <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
+                    <style>
+                      /* Apply print-specific styles here */
+                      @media print {
+                        body {
+                          background-color: white;
+                        }
+                        .container{
+                          /* border: 1px solid black; */
+                              width: 100%;
+                              /* height: 100vh; */
+                      
+                      font-family: 'Inter', sans-serif;
+                            }
+                            .image-table {
+                          border-collapse: collapse;
+                          width: 100%;
+                          padding: 5%;
+                        }
+                      
+                        .image-table tr td {
+                          padding: 10px;
+                          text-align: -webkit-right;
+                          vertical-align: bottom;
+                        }
+                      
+                        .image-table tr td img {
+                          display: block;
+                          height: 100px;
+                          src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
+                        }
+                      
+                        .image-table tr td h1{
+                            padding: 0;
+                            margin: 0;
+                        }
+                      
+                        .bill-to-table{
+                            width: 100%;
+                            border: 1;
+                        }
+                      
+                        .all-border{
+                          border: 1px solid black;
+                        }
+                      
+                        .no-border{
+                          border: none;
+                        }
+                      
+                        .left-border{
+                          border-left: 1px solid black;
+                        }
+                      
+                        .right-border{
+                          border-right: 1px solid black;
+                        }
+                      
+                        .bottom-border{
+                          border-bottom: 1px solid black;
+                        }
+                      
+                        .top-border{
+                          border-top: 1px solid black;
+                        }
+                      
+                        .no-left-border{
+                          border-left: none;
+                        }
+                      
+                        .no-right-border{
+                          border-right: none;
+                        }
+                      
+                        .no-top-border{
+                          border-top: none;
+                        }
+                      
+                        .no-bottom-border{
+                          border-bottom: none;
+                        }
+                      
+                        p{
+                          margin-top: 0.5rem !important;
+                          margin: 0px;
+                          font-size: 14px !important;
+                        }
+                      
+                        .p-1{
+                          padding: 0.3rem !important;
+                          padding-right: 1.5rem !important;
+                        }
+                      
+                        .bg-color{
+                          background: #f4f4f4;
+                        }
+                      
+                        @media print {
+                          .bg-color{
+                          background: white;
+                        }
+                      
+                        }
+                      
+                        .th-red-line{
+                        /* margin-top: 20px; */
+                        background-color: #FE0000;
+                        height: 1.5px;
+                      }
+                      .th-blue-line{
+                        /* margin-bottom: 20px; */
+                        background-color: #01549A;
+                        height: 3px;
+                      }
+                      
+                      .th-black-line{
+                        margin-top: 15px;
+                        margin-bottom: 15px;
+                        background-color: #000;
+                        height: 2px;
+                      }
+                      }
+                    </style>
+                  </head>
+                  <body>
+                    <!-- Add the content you want to print here -->
+                    ${ReactDOMServer.renderToString(
+                      <PrescriptionPreview
+                        patient={patient}
+                        doctor={dataValue?.dataState?.selectedDoctorDetails}
+                        vitalSigns={vitalSign}
+                        diagnosis={diagnosis}
+                        summary={summaries}
+                        prescription={prescription}
+                        image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+                      />
+                    )}
+                  </body>
+                </html>
+              `);
+                newWindow.document.close();
+                newWindow.print();
+                newWindow.close();
+                onSubmit();
+                setPreviewModal(false);
+                navigate(`/dashboard`);
+              }}
+              icon={<SendOutlined />}
+            >
+              Submit & Send
+            </Button>
+          </Space>
+        }
+      >
+        <PrescriptionPreview
+          patient={patient}
+          doctor={dataValue?.dataState?.selectedDoctorDetails}
+          vitalSigns={vitalSign}
+          diagnosis={diagnosis}
+          summary={summaries}
+          prescription={prescription}
+          image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
         />
       </Modal>
     </div>

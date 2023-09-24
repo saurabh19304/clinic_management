@@ -1,0 +1,302 @@
+import React from "react";
+import "./index.css";
+import moment from "moment";
+function PrescriptionPreview({
+  patient,
+  doctor,
+  vitalSigns,
+  diagnosis,
+  summary,
+  prescription,
+  image,
+}) {
+  return (
+    <div className="container bg-white" id="prescription">
+      <table className="image-table">
+        <tr>
+          <td style={{ textAlign: "start" }}>
+            <p style={{ fontWeight: "600", fontSize: "18px !important" }}>
+              Dr.{" "}
+              {(
+                doctor?.first_name +
+                " " +
+                doctor?.middle_name +
+                " " +
+                doctor?.last_name
+              )?.toUpperCase()}
+            </p>
+            <p style={{ fontWeight: "500" }}>
+              {doctor?.practice_speciality__speciality?.toUpperCase()}
+            </p>
+            <p style={{ fontWeight: "500" }}>
+              REG NO : {doctor?.registration_no}
+            </p>
+            <p style={{ maxWidth: "400px", fontSize: "12px !important" }}>
+              {doctor?.qualification?.toUpperCase()}
+            </p>
+          </td>
+          <td></td>
+          <td>
+            <img src={image} alt="First Image" />
+          </td>
+        </tr>
+      </table>
+      <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+      <div className="th-red-line"></div>
+      <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
+      <table
+        className="bill-to-table"
+        style={{ width: "100%", marginBottom: "20px" }}
+      >
+        <tbody>
+          <tr>
+            <td
+              style={{
+                width: "50%",
+                paddingLeft: "2%",
+                verticalAlign: "baseline",
+              }}
+            >
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        width: "20%",
+                        textAlign: "start",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <p>Reg No.</p>
+                    </td>
+                    <td style={{ width: "5%" }}>
+                      <p>:</p>
+                    </td>
+                    <td style={{ textAlign: "start" }}>
+                      <p>{patient?.id}</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style={{
+                        width: "30%",
+                        textAlign: "start",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <p>Name</p>
+                    </td>
+                    <td style={{ width: "5%" }}>
+                      <p>:</p>
+                    </td>
+                    <td style={{ textAlign: "start" }}>
+                      <p>
+                        {(
+                          patient?.first_name +
+                          " " +
+                          patient?.middle_name +
+                          " " +
+                          patient?.last_name
+                        )?.toUpperCase()}
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style={{
+                        width: "20%",
+                        textAlign: "start",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <p>Age / Gender</p>
+                    </td>
+                    <td style={{ width: "5%" }}>
+                      <p>:</p>
+                    </td>
+                    <td style={{ textAlign: "start" }}>
+                      <p>
+                        {patient?.age} YEARS / {patient?.gender?.toUpperCase()}
+                      </p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+            <td
+              style={{
+                width: "50%",
+                paddingLeft: "2%",
+                verticalAlign: "baseline",
+              }}
+            >
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        width: "20%",
+                        textAlign: "start",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <p>Date</p>
+                    </td>
+                    <td style={{ width: "5%" }}>
+                      <p>:</p>
+                    </td>
+                    <td style={{ textAlign: "start" }}>
+                      <p>{moment().format("DD/MM/YYYY")}</p>
+                    </td>
+                  </tr>
+                  {(patient?.weight || vitalSigns?.weight) && (
+                    <tr>
+                      <td
+                        style={{
+                          width: "30%",
+                          textAlign: "start",
+                          marginTop: "1rem",
+                        }}
+                      >
+                        <p>Wt</p>
+                      </td>
+                      <td style={{ width: "5%" }}>
+                        <p>:</p>
+                      </td>
+                      <td style={{ textAlign: "start" }}>
+                        <p>{patient?.weight ?? vitalSigns?.weight}</p>
+                      </td>
+                    </tr>
+                  )}
+                  {vitalSigns?.high_bp && vitalSigns?.low_bp && (
+                    <tr>
+                      <td
+                        style={{
+                          width: "20%",
+                          textAlign: "start",
+                          marginTop: "1rem",
+                        }}
+                      >
+                        <p>BP</p>
+                      </td>
+                      <td style={{ width: "5%" }}>
+                        <p>:</p>
+                      </td>
+                      <td style={{ textAlign: "start" }}>
+                        <p>
+                          {vitalSigns?.high_bp}/{vitalSigns?.low_bp}
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div className="th-black-line"></div>
+      <div style={{ paddingLeft: "5px" }}>
+        <span style={{ fontWeight: "600" }}>DIAGNOSIS :</span>{" "}
+        <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+          {diagnosis?.join(",")}
+        </span>
+      </div>
+      <div className="th-black-line"></div>
+      <div style={{ paddingLeft: "5px" }}>
+        <span style={{ fontWeight: "600" }}>SUMMARY :</span>{" "}
+        <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+          {summary?.join(",")}
+        </span>
+      </div>
+      <div className="th-black-line"></div>
+      <table
+        className="bg-color"
+        style={{
+          width: "100%",
+          paddingTop: "10px",
+          paddingBottom: "10px",
+          paddingLeft: "5px",
+        }}
+      >
+        <tbody>
+          <tr>
+            <td style={{ width: "5%", fontSize: "14px", fontWeight: "600" }}>
+              No.
+            </td>
+            <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
+              Drug name
+            </td>
+            <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
+              Instruction
+            </td>
+            <td style={{ width: "15%", fontSize: "14px", fontWeight: "600" }}>
+              Days
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table style={{ width: "100%", paddingLeft: "5px" }}>
+        <tbody>
+          {prescription?.map((each, index) => (
+            <tr key={index}>
+              <td style={{ width: "5%", fontSize: "14px" }}>
+                <p>{index + 1}</p>
+              </td>
+              <td style={{ width: "40%", fontSize: "14px" }}>
+                <p>{each?.drug_name?.toUpperCase()}</p>
+                <p style={{ fontSize: "12px !important" }}>
+                  ({each?.compositionName?.toUpperCase()})
+                </p>
+              </td>
+              <td style={{ width: "40%", fontSize: "14px" }}>
+                {each?.frequency?.toUpperCase()} {each?.Intake?.toUpperCase()}
+              </td>
+              <td style={{ width: "15%", fontSize: "14px" }}>
+                {each?.durationNumber} days
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <footer>
+        <div className="" style={{ marginTop: "50px", width: " 100%" }}>
+          <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+          <div className="th-red-line"></div>
+          <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
+          <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
+            {"Welldone Healthcare Private Limited"?.toUpperCase()}
+          </div>
+          <div
+            style={{
+              fontSize: "10px !important",
+              paddingLeft: "5px",
+              color: "rgba(0, 0, 0, 0.40)",
+            }}
+          >
+            <p style={{ fontSize: "12px !important" }}>
+              {" "}
+              CIN: U85100MH2021PTC354141
+            </p>
+          </div>
+          <div
+            style={{
+              fontSize: "10px !important",
+              paddingLeft: "5px",
+              color: "rgba(0, 0, 0, 0.40)",
+            }}
+          >
+            <p style={{ fontSize: "12px !important" }}>
+              {"G.NO.91/1, PRASAD NAGAR, BHADANE TAL.SAKRI, Dhule, Dhule, Maharashtra, India, 424304 7757080066"?.toUpperCase()}
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default PrescriptionPreview;
