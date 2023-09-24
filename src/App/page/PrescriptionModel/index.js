@@ -404,7 +404,7 @@ function PrescriptionModel() {
     axios
       .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
       .then((res) => {
-        setPatientList(res?.data);
+        setPatientList(res?.data?.result);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
