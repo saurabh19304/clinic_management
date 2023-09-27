@@ -9,6 +9,12 @@ function PrescriptionPreview({
   summary,
   prescription,
   image,
+  clinicDetails,
+  selectedFormat,
+  revisit,
+  tests,
+  instruction,
+  advice,
 }) {
   return (
     <div className="container bg-white" id="prescription">
@@ -261,16 +267,47 @@ function PrescriptionPreview({
           ))}
         </tbody>
       </table>
-
+      {selectedFormat !== "general" && (
+        <>
+          <div className="th-black-line"></div>
+          <div style={{ paddingLeft: "5px" }}>
+            <span style={{ fontWeight: "600" }}>NEXT VISIT :</span>{" "}
+            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+              {revisit}
+            </span>
+          </div>
+          <div className="th-black-line"></div>
+          <div style={{ paddingLeft: "5px" }}>
+            <span style={{ fontWeight: "600" }}>TESTS :</span>{" "}
+            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+              {tests?.join(", ")}
+            </span>
+          </div>
+          <div className="th-black-line"></div>
+          <div style={{ paddingLeft: "5px" }}>
+            <span style={{ fontWeight: "600" }}>ADVICE :</span>{" "}
+            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+              {advice?.join(", ")}
+            </span>
+          </div>
+          <div className="th-black-line"></div>
+          <div style={{ paddingLeft: "5px" }}>
+            <span style={{ fontWeight: "600" }}>SPECIAL INSTRUCTIONS :</span>{" "}
+            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+              {instruction?.join(", ")}
+            </span>
+          </div>
+        </>
+      )}
       <footer>
         <div className="" style={{ marginTop: "50px", width: " 100%" }}>
           <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
           <div className="th-red-line"></div>
           <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
           <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
-            {"Welldone Healthcare Private Limited"?.toUpperCase()}
+            {clinicDetails?.branch?.toUpperCase()}
           </div>
-          <div
+          {/* <div
             style={{
               fontSize: "10px !important",
               paddingLeft: "5px",
@@ -281,7 +318,7 @@ function PrescriptionPreview({
               {" "}
               CIN: U85100MH2021PTC354141
             </p>
-          </div>
+          </div> */}
           <div
             style={{
               fontSize: "10px !important",
@@ -290,7 +327,7 @@ function PrescriptionPreview({
             }}
           >
             <p style={{ fontSize: "12px !important" }}>
-              {"G.NO.91/1, PRASAD NAGAR, BHADANE TAL.SAKRI, Dhule, Dhule, Maharashtra, India, 424304 7757080066"?.toUpperCase()}
+              {clinicDetails?.owner_details__address?.toUpperCase()}
             </p>
           </div>
         </div>

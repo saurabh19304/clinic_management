@@ -5,6 +5,7 @@ import {
   UsergroupAddOutlined,
   InteractionOutlined,
   BookOutlined,
+  SettingOutlined,
 } from "@ant-design/icons";
 
 export const menu = [
@@ -49,5 +50,12 @@ export const menu = [
     label: "Drug List",
     route: "/drug-list",
     roles: [1],
+  },
+  {
+    key: "7",
+    icon: <SettingOutlined />,
+    label: "Config",
+    route: "/config",
+    roles: [1, 4],
   },
 ];

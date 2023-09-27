@@ -66,6 +66,12 @@ const routes = [
     Component: lazy(() => import("./page/AdminDashboard")),
     roles: [1],
   },
+  {
+    path: "/config",
+    exact: true,
+    Component: lazy(() => import("./page/Config")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {

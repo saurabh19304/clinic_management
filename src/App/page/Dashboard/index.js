@@ -21,6 +21,8 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import {
+  FilePdfFilled,
+  FilePdfOutlined,
   LeftCircleFilled,
   RedoOutlined,
   RightCircleFilled,
@@ -183,21 +185,47 @@ const Dashboard = () => {
             </Tag>
           )}
           {selectedTab === "2" && (
-            <Tag
-              role="button"
-              className="th-14"
-              icon={<LeftCircleFilled />}
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: moment()?.format("YYYY-MM-DD"),
-                  is_accepted: false,
-                  is_delayed: false,
-                });
-              }}
-            >
-              Move back to queue
-            </Tag>
+            <>
+              <Tag
+                role="button"
+                className="th-14"
+                icon={<LeftCircleFilled />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: moment()?.format("YYYY-MM-DD"),
+                    is_accepted: false,
+                    is_delayed: false,
+                  });
+                }}
+              >
+                Move back to queue
+              </Tag>
+              <Tag
+                onClick={() => {
+                  let obj = {
+                    id: data?.patient,
+                    first_name: data?.patient__first_name,
+                    last_name: data?.patient__last_name,
+                    middle_name: data?.patient__middle_name,
+                    gender: data?.patient__gender,
+                    age: data?.patient__age,
+                    blood_group: data?.patient__blood_group,
+                    weight: data?.patient__weight,
+                  };
+                  navigate(`/prescription`, {
+                    state: {
+                      patient: obj,
+                    },
+                  });
+                }}
+                className="th-14"
+                role="button"
+                icon={<FilePdfFilled />}
+              >
+                Create Prescription
+              </Tag>
+            </>
           )}
         </Space>
       ),
