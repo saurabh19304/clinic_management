@@ -305,7 +305,7 @@ function PrescriptionPreview({
           <div className="th-red-line"></div>
           <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
           <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
-            {clinicDetails?.branch?.toUpperCase()}
+            {clinicDetails?.establishment_name?.toUpperCase()}
           </div>
           {/* <div
             style={{
