@@ -1,7 +1,12 @@
-import { FileOutlined, FilePdfOutlined } from "@ant-design/icons";
+import {
+  FileOutlined,
+  FilePdfOutlined,
+  QrcodeOutlined,
+} from "@ant-design/icons";
 import { Tabs } from "antd";
 import React from "react";
 import PrescriptionConfig from "./Prescription";
+import DoctorQr from "./DoctorQr";
 const onChange = (key) => {
   console.log(key);
 };
@@ -16,6 +21,16 @@ const items = [
     ),
     children: <PrescriptionConfig />,
   },
+  // {
+  //   key: "2",
+  //   label: (
+  //     <span>
+  //       <QrcodeOutlined />
+  //       Doctor QR
+  //     </span>
+  //   ),
+  //   children: <DoctorQr />,
+  // },
 ];
 
 const Config = () => {

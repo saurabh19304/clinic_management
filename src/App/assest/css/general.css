@@ -9,12 +9,16 @@
 
   --color-primary: #293648;
 }
-h1,h2,h3,h4,h5,h6{
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin: 0;
 }
 ::-webkit-scrollbar {
   width: 3px !important; /* Set the width of the scrollbar */
-  
 }
 
 ::-webkit-scrollbar-thumb {
@@ -127,6 +131,26 @@ body {
   height: 600px !important;
   width: 100%;
 }
+.qr-code-container {
+  position: relative;
+  width: 200px; /* Adjust as needed */
+  height: 200px; /* Adjust as needed */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.qr-code {
+  width: 100%;
+  height: 100%;
+}
+
+.icon {
+  position: absolute;
+  width: 40px; /* Adjust the icon/image size */
+  height: 40px; /* Adjust the icon/image size */
+}
+
 .overlayy {
   position: absolute;
   top: 0;
