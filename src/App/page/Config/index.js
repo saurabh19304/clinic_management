@@ -22,16 +22,16 @@ const items = [
     ),
     children: <PrescriptionConfig />,
   },
-  // {
-  //   key: "2",
-  //   label: (
-  //     <span>
-  //       <QrcodeOutlined />
-  //       Doctor QR
-  //     </span>
-  //   ),
-  //   children: <DoctorQr />,
-  // },
+  {
+    key: "2",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Doctor QR
+      </span>
+    ),
+    children: <DoctorQr />,
+  },
   // {
   //   key: "3",
   //   label: (

@@ -58,6 +58,7 @@ const Dashboard = () => {
   const { selectedDoctor, selectedBranch } = storedData;
 
   //Payment State
+  const [docServicesList, setDocServicesList] = useState([]);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [totalPayment, setTotalPayment] = useState(0);
   const [selectedServices, setSelectedServices] = useState([]);
@@ -72,6 +73,7 @@ const Dashboard = () => {
         doctor: selectedDoctor,
       });
     fetchEQueueInfo();
+    fetchDocProfile();
   }, [selectedDate, selectedDoctor, selectedBranch]);
 
   // FETCH EQUEUE DATA
@@ -110,6 +112,18 @@ const Dashboard = () => {
       });
   };
 
+  // DOC PROFILE for SERVICES LIST
+  const fetchDocProfile = () => {
+    axios
+      .get(
+        `/apiV1/doctors-profile/?slug=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`
+      )
+      .then((res) => {
+        console.log(res?.data?.service_charge, "doc info");
+        setDocServicesList(res?.data?.service_charge);
+      });
+  };
+
   const showpaymentModal = () => {
     setIsPaymentModalOpen(true);
   };
@@ -133,22 +147,6 @@ const Dashboard = () => {
       selectedServices.splice(indexToRemove, 1);
     }
   };
-  console.log(totalPayment, "totalPayment");
-  console.log(selectedServices, "selectedServices");
-  const services = [
-    {
-      service: "Consultation",
-      charge: 1000,
-    },
-    {
-      service: "ECG",
-      charge: 700,
-    },
-    {
-      service: "Sampling",
-      charge: 500,
-    },
-  ];
 
   const paymentMode = [
     {
@@ -173,7 +171,7 @@ const Dashboard = () => {
             lineHeight: 2,
           }}
         >
-          {services?.map((each) => (
+          {docServicesList?.map((each) => (
             <div
               className="d-flex rounded my-1 px-1 w-100 justify-content-between"
               style={{
@@ -248,12 +246,18 @@ const Dashboard = () => {
         >
           {selectedPaymentOption?.id === 1 ? (
             <>
-              <p>Scan the QR code for Payment</p>
+              <p>
+                Scan the QR code for Payment of{" "}
+                {totalPayment + extraServiceCharge}
+              </p>
               <img src={QRcodeImage} alt="qr" width={"30%"} />
             </>
           ) : (
             <>
-              <p>Collect cash for Payment</p>
+              <p>
+                Collect cash for Payment of
+                {totalPayment + extraServiceCharge}
+              </p>
               <img src={SuccessImage} alt="qr" width={"50%"} />
             </>
           )}

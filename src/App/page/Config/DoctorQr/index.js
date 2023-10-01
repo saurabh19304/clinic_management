@@ -9,10 +9,8 @@ import { Button } from "antd";
 import { useData } from "../../../../context/data-context";
 function DoctorQr() {
   const dataValue = useData();
-  console.log(dataValue?.dataState, "datavalue");
-  const url = `https://welldonehealth.in/book-appointment?doctor=${
-    dataValue?.dataState?.selectedDoctorDetails?.slug
-  }&branch=${"sakri-dhule"}`;
+  console.log(dataValue?.dataState?.selectedBranchDetails?.slug, "datavalue");
+  const url = `https://welldonehealth.in/book-appointment?doctor=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`;
 
   const downloadQRCode = () => {
     const canvas = document.querySelector("#my-qrCode canvas");
@@ -35,7 +33,7 @@ function DoctorQr() {
         <QRCode value={url} className="qr-code" />
 
         {/* Render the icon/image */}
-        <img src={QrIcon} alt="Icon" className="icon" />
+        {/* <img src={QrIcon} alt="Icon" className="icon" /> */}
       </div>
       <Button type="primary" onClick={downloadQRCode}>
         Download
