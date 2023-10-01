@@ -8,7 +8,9 @@ import { useData } from "../../../../context/data-context";
 function PrescriptionConfig() {
   const dataValue = useData();
   const prescriptionFormat = dataValue?.dataState?.prescriptionFormat;
-  const [selectedFormat, setSelectedFormat] = useState("general");
+  const prescriptionLayout = dataValue?.dataState?.prescriptionLayout;
+  const [selectedFormat, setSelectedFormat] = useState(prescriptionFormat);
+  const [showLayout, setShowLayout] = useState(prescriptionLayout ?? true);
   useEffect(() => {
     if (prescriptionFormat) {
       setSelectedFormat(prescriptionFormat);
@@ -26,6 +28,25 @@ function PrescriptionConfig() {
   return (
     <React.Fragment>
       <Card className="th-bg-grey-1">
+        <div className="mb-4">
+          <h6>Have Your Own Layout?</h6>
+          <Checkbox
+            onChange={(e) => {
+              dataValue.dispatch({
+                type: "SET_STATE",
+                payload: {
+                  key: "prescriptionLayout",
+                  value: !e.target.checked,
+                },
+              });
+              setShowLayout(e.target.checked);
+            }}
+            value={!showLayout}
+            className="mt-1"
+          >
+            Hide Header & Footer
+          </Checkbox>
+        </div>
         <h6>Select Prescription Format</h6>
         <div className="d-flex flex-wrap mt-5 ">
           <div className="position-relative mr-md-5 mb-5">

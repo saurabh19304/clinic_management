@@ -1,8 +1,10 @@
 import {
+  CaretRightOutlined,
   CloseCircleOutlined,
   CloseOutlined,
   DeleteOutlined,
   DownOutlined,
+  HistoryOutlined,
   InfoCircleFilled,
   LeftOutlined,
   MinusOutlined,
@@ -33,6 +35,7 @@ import {
   Steps,
   Tooltip,
   Image,
+  Collapse,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -46,6 +49,7 @@ import ReactDOMServer from "react-dom/server";
 import welldone from "../../assest/images/welldone.png";
 import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
+import moment from "moment";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -64,6 +68,8 @@ function PrescriptionModel() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [previewModal, setPreviewModal] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [historyModal, setHistoryModal] = useState(false);
+  const [history, setHistory] = useState([]);
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -175,7 +181,7 @@ function PrescriptionModel() {
         id: selectedDrug?.data?.id,
         drug_name: selectedValue,
         type: selectedDrug?.data?.drug_form,
-        compositionName: selectedDrug?.data?.composition_name,
+        composition_name: selectedDrug?.data?.composition_name,
         number_of_tablets: null,
         frequency: "",
         Intake: "",
@@ -482,6 +488,61 @@ function PrescriptionModel() {
     },
   ];
 
+  const getHistoryItems = () => {
+    const arr = [];
+    for (let i = 0; i < history?.length; i++) {
+      let obj = {
+        key: i + 1,
+        label: moment(history[i]?.created_at).format("Do MMMM, YYYY"),
+        style: {
+          marginBottom: 24,
+          borderRadius: 10,
+          border: "none",
+        },
+      };
+      let children = null;
+      let { prescription } = history[i];
+      if (
+        history[i]?.prescription &&
+        typeof history[i]?.prescription === "object"
+      ) {
+        children = (
+          <PrescriptionPreview
+            patient={patient}
+            doctor={dataValue?.dataState?.selectedDoctorDetails}
+            vitalSigns={prescription?.vital_sign}
+            diagnosis={prescription?.diagnosis}
+            summary={prescription?.summary}
+            prescription={prescription?.prescription ?? []}
+            clinicDetails={dataValue?.dataState?.selectedBranchDetails}
+            selectedFormat={dataValue?.dataState?.prescriptionFormat}
+            instruction={prescription?.instruction}
+            tests={prescription?.lab_test}
+            revisit={prescription?.next_follow_up}
+            advice={prescription?.advice}
+            image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+          />
+        );
+      } else {
+        children = <span>No Data Found</span>;
+      }
+      obj.children = children;
+      arr.push(obj);
+    }
+    return arr;
+  };
+
+  const fetchPrescriptionHistory = (params = {}) => {
+    axios
+      .get(`apiV1/prescription/`, { params: { ...params } })
+      .then((res) => {
+        setHistory(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+      });
+  };
+
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -490,7 +551,7 @@ function PrescriptionModel() {
           <div className="row justify-content-center flex-wrap ">
             <div className=" col-md-4">
               <Avatar size={60} icon={<UserOutlined />} />
-              <h5 className="my-2 text-capitalize">
+              <h5 className="mt-1 text-capitalize">
                 {patient?.first_name + " " + patient?.last_name}
               </h5>
               <div className="d-flex flex-column  alilgn-items-center ">
@@ -622,7 +683,22 @@ function PrescriptionModel() {
                     <p className=" th-16 th-fw-500">Primary Sign</p>
                   </div>
                   <div className="col-md-4">
-                    <Form.Item label="Weight(Kg)">
+                    <Form.Item
+                      label="Weight(Kg)"
+                      name={"weight"}
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && value > 700) {
+                              return Promise.reject(
+                                "Weight cannot be greater than 700"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
                       <InputNumber
                         onChange={(e) =>
                           onChangeVitalSign({ name: "weight", value: e })
@@ -634,38 +710,91 @@ function PrescriptionModel() {
                     </Form.Item>
                   </div>
                   <div className="col-md-4">
-                    <Form.Item label="Blood Pressure (mmHg)">
+                    <Form.Item label="Blood Pressure (mmHg)" name={"bp"}>
                       <div className="w-100 d-flex align-items-center justify-content-center">
-                        <InputNumber
-                          onChange={(e) =>
-                            onChangeVitalSign({ name: "high_bp", value: e })
-                          }
-                          value={vitalSign?.high_bp}
+                        <Form.Item
+                          label=""
+                          className="m-0"
                           style={{ width: "45%" }}
-                        />
+                          name={"low_bp"}
+                          rules={[
+                            {
+                              validator(_, value) {
+                                if (value && (value < 50 || value > 300)) {
+                                  return Promise.reject(
+                                    "Systolic BP should be between 50 & 300"
+                                  );
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
+                        >
+                          <InputNumber
+                            onChange={(e) =>
+                              onChangeVitalSign({ name: "low_bp", value: e })
+                            }
+                            value={vitalSign?.low_bp}
+                          />
+                        </Form.Item>
                         <MinusOutlined
                           style={{ fontSize: "24px", width: "10%" }}
                           rotate={100}
                         />
-                        <InputNumber
-                          onChange={(e) =>
-                            onChangeVitalSign({ name: "low_bp", value: e })
-                          }
-                          value={vitalSign?.low_bp}
+                        <Form.Item
+                          label=""
+                          className="m-0"
                           style={{ width: "45%" }}
-                        />
+                          name={"high_bp"}
+                          rules={[
+                            {
+                              validator(_, value) {
+                                if (value && (value < 25 || value > 200)) {
+                                  return Promise.reject(
+                                    "Diastolic BP should be between 25 & 200"
+                                  );
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
+                        >
+                          <InputNumber
+                            onChange={(e) =>
+                              onChangeVitalSign({ name: "high_bp", value: e })
+                            }
+                            value={vitalSign?.high_bp}
+                          />
+                        </Form.Item>
                       </div>
                     </Form.Item>
                   </div>
                   <div className="col-md-4">
-                    <Form.Item label="Pulse(Heart beat / min)">
+                    <Form.Item
+                      name={"pulse"}
+                      label="Pulse(Heart beat / min)"
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && (value < 10 || value > 200)) {
+                              return Promise.reject(
+                                "Pulse should be between 10 & 200"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
                       <div className="w-100 d-flex align-items-center justify-content-center">
                         <InputNumber
-                          // onChange={(e) => {
-                          //   setSummaryField(e.target.value);
-                          // }}
-
-                          // value={summaryField}
+                          onChange={(e) =>
+                            onChangeVitalSign({
+                              name: "pulse",
+                              value: e,
+                            })
+                          }
+                          value={vitalSign?.pulse}
                           className="w-100"
                         />
                       </div>
@@ -688,7 +817,22 @@ function PrescriptionModel() {
                     </Form.Item>
                   </div>
                   <div className="col-md-4">
-                    <Form.Item label="Respiratory Rate (Breaths/min)">
+                    <Form.Item
+                      label="Respiratory Rate (Breaths/min)"
+                      name={"respiratory_rate"}
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && (value < 10 || value > 70)) {
+                              return Promise.reject(
+                                "Respiration rate should be between 10 & 70"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
                       <InputNumber
                         onChange={(e) =>
                           onChangeVitalSign({
@@ -791,15 +935,28 @@ function PrescriptionModel() {
           </div>
         )}
         <div className="d-flex justify-content-end">
-          <Button
-            shape="circle"
-            type="primary"
-            size="small"
-            icon={<DownOutlined rotate={showDetails ? 180 : 0} />}
-            onClick={() => {
-              setShowDetails((prev) => !prev);
-            }}
-          />
+          <Space>
+            <Button
+              onClick={() => {
+                setHistoryModal(true);
+                fetchPrescriptionHistory({ patient: patient?.id });
+              }}
+              type="primary"
+              size="small"
+              icon={<HistoryOutlined />}
+            >
+              Prescription History
+            </Button>
+            <Button
+              shape="circle"
+              type="primary"
+              size="small"
+              icon={<DownOutlined rotate={showDetails ? 180 : 0} />}
+              onClick={() => {
+                setShowDetails((prev) => !prev);
+              }}
+            />
+          </Space>
         </div>
       </div>
       <Steps
@@ -831,14 +988,14 @@ function PrescriptionModel() {
       />
       <div
         className="w-100"
-        style={{ height: "200px", overflowY: "scroll", overflowX: "hidden" }}
+        style={{ height: "250px", overflowY: "scroll", overflowX: "hidden" }}
       >
         <div className="">
           <div className="w-100">
             {/* .....Clinical Notes...... */}
             {currentStep == 0 && (
               <>
-                <h4 className="m-0 py-2 pt-4">Clinical Notes</h4>
+                <h4 className="m-0 py-2 pt-1">Clinical Notes</h4>
                 <div>
                   <div className="">
                     <div className="mb-4 border rounded th-bg-grey-1 p-2 w-100 th-bg-grey-1">
@@ -1151,41 +1308,23 @@ function PrescriptionModel() {
                       }}
                     >
                       <tr>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "5%" }}
-                        >
+                        <th className="th-12" style={{ width: "5%" }}>
                           Type
                         </th>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "30%" }}
-                        >
+                        <th className="th-12" style={{ width: "30%" }}>
                           Drug Name
                           <br /> & Composition
                         </th>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "20%" }}
-                        >
+                        <th className="th-12" style={{ width: "20%" }}>
                           Route of Administration
                         </th>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "15%" }}
-                        >
+                        <th className="th-12" style={{ width: "15%" }}>
                           Dosage frequency
                         </th>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "15%" }}
-                        >
+                        <th className="th-12" style={{ width: "15%" }}>
                           Intake
                         </th>
-                        <th
-                          className="th-12"
-                          style={{ textAlign: "center", width: "15%" }}
-                        >
+                        <th className="th-12" style={{ width: "15%" }}>
                           Duration
                         </th>
                       </tr>
@@ -1194,12 +1333,17 @@ function PrescriptionModel() {
                           <td className="th-12 p-2" style={{ width: "5%" }}>
                             {each?.type}
                           </td>
-                          <td className="th-12" style={{ width: "30%" }}>
-                            <div>
-                              {each?.drug_name}
-                              <Tooltip title={each?.composition_name}>
-                                <InfoCircleFilled />
-                              </Tooltip>
+                          <td className="th-12 " style={{ width: "30%" }}>
+                            <div className="">{each?.drug_name}</div>
+                            {console.log(each?.composition_name, "iuytfrd")}
+                            <div
+                              className="th-10"
+                              style={{
+                                maxWidth: "200px",
+                                whiteSpace: "normal",
+                              }}
+                            >
+                              {each?.composition_name}
                             </div>
                           </td>
                           <td className="th-12" style={{ color: "#0997FF" }}>
@@ -1702,6 +1846,25 @@ function PrescriptionModel() {
         />
       </Modal>
       <Modal
+        open={historyModal}
+        onCancel={() => {
+          setHistoryModal(false);
+        }}
+        title={"Prescription History"}
+        width={window.innerWidth}
+        className="th-full-screen-modal"
+        footer={null}
+      >
+        <Collapse
+          bordered={false}
+          defaultActiveKey={[]}
+          expandIcon={({ isActive }) => (
+            <CaretRightOutlined rotate={isActive ? 90 : 0} />
+          )}
+          items={getHistoryItems(history)}
+        />
+      </Modal>
+      <Modal
         open={previewModal}
         onCancel={() => {
           setPreviewModal(false);
@@ -1868,6 +2031,7 @@ function PrescriptionModel() {
                         selectedFormat={
                           dataValue?.dataState?.prescriptionFormat
                         }
+                        layout={dataValue?.dataState?.prescriptionLayout}
                         instruction={instruction}
                         tests={labTest}
                         revisit={
@@ -1905,6 +2069,7 @@ function PrescriptionModel() {
           prescription={prescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           selectedFormat={dataValue?.dataState?.prescriptionFormat}
+          layout={dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest}
           revisit={
