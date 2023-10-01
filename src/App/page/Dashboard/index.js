@@ -2,21 +2,21 @@ import {
   Avatar,
   Badge,
   Button,
-  Calendar,
   Card,
-  Carousel,
-  Col,
   DatePicker,
+  Divider,
   Form,
+  Input,
   InputNumber,
   Modal,
   Row,
   Space,
+  Steps,
   Table,
   Tabs,
   Tag,
-  TimePicker,
   message,
+  theme,
 } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
@@ -24,6 +24,7 @@ import {
   FilePdfFilled,
   FilePdfOutlined,
   LeftCircleFilled,
+  QrcodeOutlined,
   RedoOutlined,
   RightCircleFilled,
   RightCircleOutlined,
@@ -36,9 +37,13 @@ import dayjs from "dayjs";
 import { useData } from "../../../context/data-context";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
-
+import QRcodeImage from "../../assest/images/QRCode.png";
+import SuccessImage from "../../assest/images/success.jpg";
 const Dashboard = () => {
   const navigate = useNavigate();
+  const formRef = useRef();
+  const { token } = theme.useToken();
+
   const dataValue = useData();
   const authDate = useAuth();
   const storedData = dataValue?.dataState;
@@ -51,7 +56,15 @@ const Dashboard = () => {
   const [equeueDate, setEqueueDate] = useState(dayjs());
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const { selectedDoctor, selectedBranch } = storedData;
-  const formRef = useRef();
+
+  //Payment State
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [totalPayment, setTotalPayment] = useState(0);
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [extraServiceCharge, setExtraServiceCharge] = useState(null);
+  const [current, setCurrent] = useState(0);
+  const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
+
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -95,6 +108,178 @@ const Dashboard = () => {
           error?.response?.data?.message ?? "Something went wrong!"
         );
       });
+  };
+
+  const showpaymentModal = () => {
+    setIsPaymentModalOpen(true);
+  };
+
+  const handlePaymentCancel = () => {
+    setIsPaymentModalOpen(false);
+    setTotalPayment(0);
+    setSelectedServices([]);
+    setExtraServiceCharge(null);
+    setSelectedPaymentOption(null);
+    setCurrent(0);
+  };
+
+  const addHandler = (item) => {
+    if (!selectedServices?.includes(item?.service)) {
+      setTotalPayment((prev) => prev + item?.charge);
+      setSelectedServices([...selectedServices, item?.service]);
+    } else {
+      setTotalPayment((prev) => prev - item?.charge);
+      const indexToRemove = selectedServices.indexOf(item?.service);
+      selectedServices.splice(indexToRemove, 1);
+    }
+  };
+  console.log(totalPayment, "totalPayment");
+  console.log(selectedServices, "selectedServices");
+  const services = [
+    {
+      service: "Consultation",
+      charge: 1000,
+    },
+    {
+      service: "ECG",
+      charge: 700,
+    },
+    {
+      service: "Sampling",
+      charge: 500,
+    },
+  ];
+
+  const paymentMode = [
+    {
+      name: "Scan QR Code",
+      id: 1,
+      icon: <QrcodeOutlined />,
+    },
+    {
+      name: "Cash Payment",
+      id: 2,
+      icon: "₹",
+    },
+  ];
+
+  const steps = [
+    {
+      title: "Services",
+      content: (
+        <div
+          className="m-1"
+          style={{
+            lineHeight: 2,
+          }}
+        >
+          {services?.map((each) => (
+            <div
+              className="d-flex rounded my-1 px-1 w-100 justify-content-between"
+              style={{
+                border: selectedServices?.includes(each?.service)
+                  ? "1px solid green"
+                  : "1px solid grey",
+                backgroundColor: selectedServices?.includes(each?.service)
+                  ? "#DDF2D1"
+                  : "",
+              }}
+              onClick={() => addHandler(each)}
+            >
+              <p>{each?.service}</p>
+              <p>₹ {each?.charge}</p>
+            </div>
+          ))}
+          <div className="d-flex rounded my-2 px-1 w-100 justify-content-between">
+            <p>Other charges for services</p>
+            <p>
+              ₹{" "}
+              <InputNumber
+                className=""
+                value={extraServiceCharge}
+                onChange={(e) => {
+                  setExtraServiceCharge(e);
+                }}
+              />
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Mode",
+      content: (
+        <div
+          className="m-1"
+          style={{
+            lineHeight: 2,
+          }}
+        >
+          {paymentMode?.map((each) => (
+            <div
+              key={each?.id}
+              className="d-flex rounded my-1 px-1 w-100 justify-content-between"
+              style={{
+                border:
+                  selectedPaymentOption?.name == each?.name
+                    ? "1px solid green"
+                    : "1px solid grey",
+                backgroundColor:
+                  selectedPaymentOption?.name == each?.name ? "#DDF2D1" : "",
+              }}
+              onClick={() => setSelectedPaymentOption(each)}
+            >
+              <p>
+                {each?.icon} {each?.name}
+              </p>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: "Pay",
+      content: (
+        <div
+          className="m-1"
+          style={{
+            lineHeight: 2,
+          }}
+        >
+          {selectedPaymentOption?.id === 1 ? (
+            <>
+              <p>Scan the QR code for Payment</p>
+              <img src={QRcodeImage} alt="qr" width={"30%"} />
+            </>
+          ) : (
+            <>
+              <p>Collect cash for Payment</p>
+              <img src={SuccessImage} alt="qr" width={"50%"} />
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const next = () => {
+    setCurrent(current + 1);
+  };
+  const prev = () => {
+    setCurrent(current - 1);
+  };
+  const items = steps.map((item) => ({
+    key: item.title,
+    title: item.title,
+  }));
+  const contentStyle = {
+    lineHeight: "260px",
+    textAlign: "center",
+    color: token.colorTextTertiary,
+    backgroundColor: token.colorFillAlter,
+    borderRadius: token.borderRadiusLG,
+    border: `1px dashed ${token.colorBorder}`,
+    marginTop: 16,
   };
 
   const columns = [
@@ -168,6 +353,15 @@ const Dashboard = () => {
               Delay Patient
             </Tag>
           )}
+          <Tag
+            role="button"
+            className="th-14"
+            type="primary"
+            color="red"
+            onClick={showpaymentModal}
+          >
+            Unpaid
+          </Tag>
           {selectedTab === "1" && (
             <Tag
               role="button"
@@ -199,7 +393,7 @@ const Dashboard = () => {
                   });
                 }}
               >
-                Move back to queue
+                Move to queue
               </Tag>
               <Tag
                 onClick={() => {
@@ -223,7 +417,7 @@ const Dashboard = () => {
                 role="button"
                 icon={<FilePdfFilled />}
               >
-                Create Prescription
+                Create Pres
               </Tag>
             </>
           )}
@@ -284,6 +478,7 @@ const Dashboard = () => {
     );
   };
 
+  console.log(selectedPaymentOption, "selectedPaymentOption");
   return (
     <>
       <div className="d-flex justify-content-between">
@@ -420,6 +615,116 @@ const Dashboard = () => {
             />
           </Tabs.TabPane>
         </Tabs>
+        <Modal
+          title="Charge of Services Fees*"
+          open={isPaymentModalOpen}
+          onCancel={handlePaymentCancel}
+          footer={null}
+          className=""
+        >
+          <>
+            <Steps current={current} items={items} />
+            <div style={contentStyle}>{steps[current].content}</div>
+            <div
+              style={{
+                marginTop: 24,
+              }}
+            >
+              {/* {current < steps.length - 1 && (
+                <Button type="primary" onClick={() => next()}>
+                  Next
+                </Button>
+              )} */}
+              {console.log(current, "current")}
+              {current < 1 && (
+                <Button
+                  style={{
+                    backgroundColor: "#FFC619",
+                  }}
+                  className="w-100"
+                  onClick={() => next()}
+                >
+                  <b>Proceed with {totalPayment + extraServiceCharge}</b>
+                </Button>
+              )}
+
+              {current === 1 && (
+                <Button
+                  style={{
+                    backgroundColor: "#FFC619",
+                  }}
+                  className="w-100 my-1"
+                  onClick={() => next()}
+                >
+                  <b>Proceed</b>
+                </Button>
+              )}
+
+              {current > 0 && (
+                <Button
+                  style={{
+                    margin: "0 8px",
+                  }}
+                  onClick={() => prev()}
+                >
+                  Previous
+                </Button>
+              )}
+              {current === steps.length - 1 && (
+                <Button
+                  style={{
+                    backgroundColor: "#FFC619",
+                  }}
+                  onClick={() => {
+                    handlePaymentCancel();
+                    message.success("Payment completed!");
+                  }}
+                >
+                  Thank You
+                </Button>
+              )}
+            </div>
+          </>
+          {/* {services?.map((each) => (
+            <div
+              className="d-flex rounded my-1 px-1 w-100 justify-content-between"
+              style={{
+                border: selectedServices?.includes(each?.service)
+                  ? "1px solid green"
+                  : "1px solid grey",
+                backgroundColor: selectedServices?.includes(each?.service)
+                  ? "#DDF2D1"
+                  : "",
+              }}
+              onClick={() => addHandler(each)}
+            >
+              <p>{each?.service}</p>
+              <p>₹ {each?.charge}</p>
+            </div>
+          ))}
+          <div className="d-flex rounded my-2 px-1 w-100 justify-content-between">
+            <p>Other charges for services</p>
+            <p>
+              ₹{" "}
+              <InputNumber
+                className=""
+                value={extraServiceCharge}
+                onChange={(e) => {
+                  setExtraServiceCharge(e);
+                }}
+              />
+            </p>
+          </div>
+
+          <Button
+            style={{
+              backgroundColor: "#FFC619",
+            }}
+            className="w-100"
+          >
+            <b>Pay {totalPayment + extraServiceCharge}</b>
+          </Button> */}
+        </Modal>
       </div>
     </>
   );
