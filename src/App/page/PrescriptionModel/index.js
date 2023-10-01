@@ -2,12 +2,15 @@ import {
   CloseCircleOutlined,
   CloseOutlined,
   DeleteOutlined,
+  DownOutlined,
+  InfoCircleFilled,
   LeftOutlined,
   MinusOutlined,
   RightCircleOutlined,
   RightOutlined,
   SearchOutlined,
   SendOutlined,
+  UpOutlined,
 } from "@ant-design/icons";
 import {
   Input,
@@ -28,6 +31,8 @@ import {
   Table,
   Space,
   Steps,
+  Tooltip,
+  Image,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -39,6 +44,7 @@ import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
 import ReactDOMServer from "react-dom/server";
 import welldone from "../../assest/images/welldone.png";
+import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
 // import Webcam from "react-webcam";
 
@@ -57,7 +63,7 @@ function PrescriptionModel() {
   const [patientLoading, setPatientLoading] = useState();
   const [submitLoading, setSubmitLoading] = useState(false);
   const [previewModal, setPreviewModal] = useState(false);
-
+  const [showDetails, setShowDetails] = useState(false);
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -274,16 +280,18 @@ function PrescriptionModel() {
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
   const [days, setDays] = useState(null);
-
+  const [fileLoading, setFileLoading] = useState(false);
   const props = {
     name: "file",
-    customRequest: ({ file, onSuccess, onError, data }) => {
+    customRequest: (props) => {
+      const { file, onSuccess, onError, data } = props;
       const key = data?.key;
+      console.log(props, "data");
       // return;
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", "prescription");
-
+      setFileLoading(true);
       axios
         .post("apiV1/upload-to-aws/", formData)
         .then((response) => {
@@ -308,7 +316,8 @@ function PrescriptionModel() {
         .catch((error) => {
           message.error(`${file.name} file upload failed.`);
           onError(error);
-        });
+        })
+        .finally(() => setFileLoading(false));
     },
   };
 
@@ -476,42 +485,121 @@ function PrescriptionModel() {
   return (
     <div className="">
       {/* .......Patient Info....... */}
-      <Steps
-        current={currentStep}
-        className="mb-3"
-        onChange={null}
-        items={[
-          {
-            title: "Vital Signs",
-          },
-          {
-            title: "Clinical Notes",
-            // icon: <SolutionOutlined />,
-          },
-          {
-            title: "Prescription",
-            // icon: <LoadingOutlined />,
-          },
-          {
-            title: "Files",
-            // icon: <SmileOutlined />,
-          },
-          {
-            title: "Instructions",
-            // icon: <SmileOutlined />,
-          },
-          {
-            title: "Tests",
-            // icon: <SmileOutlined />,
-          },
-        ]}
-      />
-      <div
-        className="w-100"
-        style={{ height: "400px", overflowY: "scroll", overflowX: "hidden" }}
-      >
-        {currentStep == 0 && patient && (
-          <div className="border rounded p-3 row justify-content-center flex-wrap th-bg-grey-1">
+      <div className="border rounded py-2 px-3 th-bg-grey-1 mb-2">
+        {!showDetails && (
+          <div className="row justify-content-center flex-wrap ">
+            <div className=" col-md-4">
+              <Avatar size={60} icon={<UserOutlined />} />
+              <h5 className="my-2 text-capitalize">
+                {patient?.first_name + " " + patient?.last_name}
+              </h5>
+              <div className="d-flex flex-column  alilgn-items-center ">
+                <p className="m-0 pb-1">Age : {patient?.age} </p>
+                <p className="m-0 pb-1 text-capitalize">
+                  Sex : {patient?.gender}
+                </p>
+                {/* <p>Address : {"Mumbai Maharastra"}</p> */}
+              </div>
+            </div>
+            <div className="h-100 col-md-8 mt-3">
+              <div className="row align-items-center">
+                <div className="col-md-4 py-2">
+                  <span>
+                    <i className="th-grey fas fa-weight mx-2"></i>
+                    {vitalSign?.weight}kg
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <i className="th-grey fas fa-temperature-high mx-2">
+                      {vitalSign?.temperature} ° C
+                    </i>
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.menstrual}M/c
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/811/811932.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.low_bp}/{vitalSign?.high_bp} mm/hg
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2833/2833035.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.respiratory_rate}/min
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.glucose_level} mg/DL
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.pulse}/min
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2330/2330995.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.height}
+                    {vitalSign?.height_unit}
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.blood_group}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {showDetails && (
+          <div className="row justify-content-center flex-wrap ">
             <div className=" col-md-4">
               <Avatar size={120} icon={<UserOutlined />} />
               <h5 className="my-2 text-capitalize">
@@ -588,7 +676,10 @@ function PrescriptionModel() {
                       <div className="w-100 d-flex align-items-center justify-content-center">
                         <InputNumber
                           onChange={(e) =>
-                            onChangeVitalSign({ name: "temperature", value: e })
+                            onChangeVitalSign({
+                              name: "temperature",
+                              value: e,
+                            })
                           }
                           value={vitalSign?.temperature}
                           className="w-100"
@@ -699,11 +790,53 @@ function PrescriptionModel() {
             </div>
           </div>
         )}
-
+        <div className="d-flex justify-content-end">
+          <Button
+            shape="circle"
+            type="primary"
+            size="small"
+            icon={<DownOutlined rotate={showDetails ? 180 : 0} />}
+            onClick={() => {
+              setShowDetails((prev) => !prev);
+            }}
+          />
+        </div>
+      </div>
+      <Steps
+        current={currentStep}
+        className="mb-3"
+        onChange={null}
+        items={[
+          {
+            title: "Clinical Notes",
+            // icon: <SolutionOutlined />,
+          },
+          {
+            title: "Prescription",
+            // icon: <LoadingOutlined />,
+          },
+          {
+            title: "Files",
+            // icon: <SmileOutlined />,
+          },
+          {
+            title: "Instructions",
+            // icon: <SmileOutlined />,
+          },
+          {
+            title: "Tests",
+            // icon: <SmileOutlined />,
+          },
+        ]}
+      />
+      <div
+        className="w-100"
+        style={{ height: "200px", overflowY: "scroll", overflowX: "hidden" }}
+      >
         <div className="">
           <div className="w-100">
             {/* .....Clinical Notes...... */}
-            {currentStep == 1 && (
+            {currentStep == 0 && (
               <>
                 <h4 className="m-0 py-2 pt-4">Clinical Notes</h4>
                 <div>
@@ -1000,7 +1133,7 @@ function PrescriptionModel() {
               </>
             )}
 
-            {currentStep == 2 && (
+            {currentStep == 1 && (
               <div className="border rounded p-1 mt-3 th-bg-grey-1">
                 <h5 className="">Prescription*</h5>
                 <div
@@ -1018,33 +1151,57 @@ function PrescriptionModel() {
                       }}
                     >
                       <tr>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "5%" }}
+                        >
                           Type
                         </th>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "30%" }}
+                        >
                           Drug Name
                           <br /> & Composition
                         </th>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "20%" }}
+                        >
                           Route of Administration
                         </th>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "15%" }}
+                        >
                           Dosage frequency
                         </th>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "15%" }}
+                        >
                           Intake
                         </th>
-                        <th className="th-12" style={{ textAlign: "center" }}>
+                        <th
+                          className="th-12"
+                          style={{ textAlign: "center", width: "15%" }}
+                        >
                           Duration
                         </th>
                       </tr>
                       {prescription?.map((each, index) => (
                         <tr className="border rounded">
-                          <td className="th-12 p-2">{each?.type}</td>
-                          <div className="d-flex flex-column">
-                            <td className="th-12">{each?.drug_name}</td>
-                            <td className="th-10 ">{each?.compositionName}</td>
-                          </div>
+                          <td className="th-12 p-2" style={{ width: "5%" }}>
+                            {each?.type}
+                          </td>
+                          <td className="th-12" style={{ width: "30%" }}>
+                            <div>
+                              {each?.drug_name}
+                              <Tooltip title={each?.composition_name}>
+                                <InfoCircleFilled />
+                              </Tooltip>
+                            </div>
+                          </td>
                           <td className="th-12" style={{ color: "#0997FF" }}>
                             Oral
                             <Input
@@ -1162,7 +1319,7 @@ function PrescriptionModel() {
               </div>
             )}
 
-            {currentStep == 3 && (
+            {currentStep == 2 && (
               <div className="mb-4 border rounded th-bg-grey-1 p-2">
                 <h5 className="">Files</h5>
 
@@ -1170,20 +1327,68 @@ function PrescriptionModel() {
                   <Upload
                     {...props}
                     data={{ key: "files" }}
-                    onRemove={(file) => {
-                      const newFiles = files?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setFiles(newFiles);
-                    }}
+                    // onRemove={(file) => {
+                    //   const newFiles = files?.filter(
+                    //     (each) => !each.includes(file?.name)
+                    //   );
+                    //   setFiles(newFiles);
+                    // }}
+                    showUploadList={false}
                   >
-                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
+                    <Button loading={fileLoading} icon={<UploadOutlined />}>
+                      Click to Upload
+                    </Button>
                   </Upload>
+                </div>
+                <div className="row">
+                  {files?.map((each) => {
+                    let fileType = each?.split(".").pop();
+                    let isPdf = fileType === "pdf";
+                    let isImage =
+                      fileType === "jpg" ||
+                      fileType === "png" ||
+                      fileType === "jpeg";
+                    return (
+                      <div className="col-md-4 col-sm-6 col-12 py-2">
+                        <div className="d-flex justify-content-between align-items-center my-1">
+                          <p className="m-0">{each?.split("/").pop()}</p>
+                          <DeleteOutlined
+                            onClick={() => {
+                              const newFiles = files?.filter(
+                                (file) => file !== each
+                              );
+                              setFiles(newFiles);
+                            }}
+                          />
+                        </div>
+                        {isImage && (
+                          <Image
+                            src={each}
+                            className="w-100"
+                            style={{ objectFit: "contain" }}
+                          />
+                        )}
+                        {isPdf && (
+                          <a href={each} target="__blank">
+                            <img
+                              src={PdfImg}
+                              alt="pdf"
+                              width="100%"
+                              style={{
+                                maxHeight: "300px",
+                                objectFit: "contain",
+                              }}
+                            />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {currentStep == 4 && (
+            {currentStep == 3 && (
               <>
                 {/* Advice */}
                 <div className="mb-4 border rounded th-bg-grey-1 p-2">
@@ -1391,7 +1596,7 @@ function PrescriptionModel() {
       </div> */}
 
             {/* .....Lab Test..... */}
-            {currentStep == 5 && (
+            {currentStep == 4 && (
               <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
                 <div className="d-flex flex-column mb-1 ">
                   <h5 className="">Lab Test</h5>
@@ -1442,7 +1647,7 @@ function PrescriptionModel() {
         <Button
           loading={submitLoading}
           onClick={() => {
-            if (currentStep == 5) {
+            if (currentStep == 4) {
               setPreviewModal(true);
             } else {
               setCurrentStep((prev) => prev + 1);
