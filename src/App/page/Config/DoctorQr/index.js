@@ -28,6 +28,7 @@ function DoctorQr() {
 
   return (
     <>
+      <h3>Your Doctor Profile Qr</h3>
       <div className="qr-code-container" id="my-qrCode">
         {/* Generate and render the QR code */}
         <QRCode value={url} className="qr-code" />

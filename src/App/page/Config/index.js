@@ -8,6 +8,7 @@ import React from "react";
 import PrescriptionConfig from "./Prescription";
 import DoctorQr from "./DoctorQr";
 import Billing from "./Billing";
+import PaymentQr from "./PaymentQr";
 const onChange = (key) => {
   console.log(key);
 };
@@ -32,6 +33,11 @@ const items = [
     ),
     children: <DoctorQr />,
   },
+  // {
+  //   key: "3",
+  //   label: <span>₹ Payment QR</span>,
+  //   children: <PaymentQr />,
+  // },
   // {
   //   key: "3",
   //   label: (

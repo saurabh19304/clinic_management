@@ -58,6 +58,7 @@ const Dashboard = () => {
   const { selectedDoctor, selectedBranch } = storedData;
 
   //Payment State
+  const [selectedPatientId, setSelectedPatientId] = useState(null);
   const [docServicesList, setDocServicesList] = useState([]);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [totalPayment, setTotalPayment] = useState(0);
@@ -361,10 +362,14 @@ const Dashboard = () => {
             role="button"
             className="th-14"
             type="primary"
-            color="red"
-            onClick={showpaymentModal}
+            color={data?.is_paid ? "green" : "red"}
+            onClick={() => {
+              showpaymentModal();
+              setSelectedPatientId(data?.id);
+              console.log("first", data?.id);
+            }}
           >
-            Unpaid
+            {data?.is_paid ? "Paid" : "Unpaid"}
           </Tag>
           {selectedTab === "1" && (
             <Tag
@@ -466,6 +471,19 @@ const Dashboard = () => {
       .catch((err) => console.log(err));
   };
 
+  const onThankYou = (id, status) => {
+    handlePaymentCancel();
+    axios
+      .put(`/apiV1/appointment/${id}/`, { is_paid: status })
+      .then((res) => {
+        fetchQueue();
+        message.success("Payment completed!");
+      })
+      .catch((error) =>
+        message.error(error?.response?.data?.message ?? "Something went wrong!")
+      );
+  };
+
   const onCloseModal = () => {
     setShowModal(false);
     formRef.current.resetFields();
@@ -483,6 +501,7 @@ const Dashboard = () => {
   };
 
   console.log(selectedPaymentOption, "selectedPaymentOption");
+  console.log(selectedPatientId, "selectedPatientId");
   return (
     <>
       <div className="d-flex justify-content-between">
@@ -680,8 +699,7 @@ const Dashboard = () => {
                     backgroundColor: "#FFC619",
                   }}
                   onClick={() => {
-                    handlePaymentCancel();
-                    message.success("Payment completed!");
+                    onThankYou(selectedPatientId, true);
                   }}
                 >
                   Thank You
