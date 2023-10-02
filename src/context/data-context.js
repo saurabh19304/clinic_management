@@ -8,6 +8,8 @@ const initialData = {
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
   prescriptionFormat:
     JSON.parse(localStorage.getItem("prescriptionFormat")) ?? "general",
+  prescriptionLayout:
+    JSON.parse(localStorage.getItem("prescriptionLayout")) ?? true,
   selectedDoctorDetails: JSON.parse(
     localStorage.getItem("selectedDoctorDetails")
   ),

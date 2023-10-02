@@ -33,7 +33,7 @@ const DashboardLayout = ({ children, visible }) => {
         <Content
           style={{
             margin: "24px 16px",
-            padding: 24,
+            padding: 10,
             maxHeight: "76vh",
             overflowY: "scroll",
             background: colorBgContainer,

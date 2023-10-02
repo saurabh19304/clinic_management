@@ -15,41 +15,47 @@ function PrescriptionPreview({
   tests,
   instruction,
   advice,
+  layout,
 }) {
+  console.log(prescription, "prescription hai");
   return (
     <div className="container bg-white" id="prescription">
-      <table className="image-table">
-        <tr>
-          <td style={{ textAlign: "start" }}>
-            <p style={{ fontWeight: "600", fontSize: "18px !important" }}>
-              Dr.{" "}
-              {(
-                doctor?.first_name +
-                " " +
-                doctor?.middle_name +
-                " " +
-                doctor?.last_name
-              )?.toUpperCase()}
-            </p>
-            <p style={{ fontWeight: "500" }}>
-              {doctor?.practice_speciality__speciality?.toUpperCase()}
-            </p>
-            <p style={{ fontWeight: "500" }}>
-              REG NO : {doctor?.registration_no}
-            </p>
-            <p style={{ maxWidth: "400px", fontSize: "12px !important" }}>
-              {doctor?.qualification?.toUpperCase()}
-            </p>
-          </td>
-          <td></td>
-          <td>
-            <img src={image} alt="First Image" />
-          </td>
-        </tr>
-      </table>
-      <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
-      <div className="th-red-line"></div>
-      <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
+      {layout && (
+        <>
+          <table className="image-table">
+            <tr>
+              <td style={{ textAlign: "start" }}>
+                <p style={{ fontWeight: "600", fontSize: "18px !important" }}>
+                  Dr.{" "}
+                  {(
+                    doctor?.first_name +
+                    " " +
+                    doctor?.middle_name +
+                    " " +
+                    doctor?.last_name
+                  )?.toUpperCase()}
+                </p>
+                <p style={{ fontWeight: "500" }}>
+                  {doctor?.practice_speciality__speciality?.toUpperCase()}
+                </p>
+                <p style={{ fontWeight: "500" }}>
+                  REG NO : {doctor?.registration_no}
+                </p>
+                <p style={{ maxWidth: "400px", fontSize: "12px !important" }}>
+                  {doctor?.qualification?.toUpperCase()}
+                </p>
+              </td>
+              <td></td>
+              <td>
+                <img src={image} alt="First Image" />
+              </td>
+            </tr>
+          </table>
+          <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+          <div className="th-red-line"></div>
+          <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
+        </>
+      )}
       <table
         className="bill-to-table"
         style={{ width: "100%", marginBottom: "20px" }}
@@ -267,6 +273,7 @@ function PrescriptionPreview({
           ))}
         </tbody>
       </table>
+
       {selectedFormat !== "general" && (
         <>
           <div className="th-black-line"></div>
@@ -299,39 +306,42 @@ function PrescriptionPreview({
           </div>
         </>
       )}
-      <footer>
-        <div className="" style={{ marginTop: "50px", width: " 100%" }}>
-          <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
-          <div className="th-red-line"></div>
-          <div className="th-blue-line" style={{ marginBottom: "20px" }}></div>
-          <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
-            {clinicDetails?.establishment_name?.toUpperCase()}
+      <table style={{ width: "100%", paddingLeft: "5px" }}>
+        <tr>
+          <td style={{ width: "50%" }}></td>
+          <td style={{ width: "50%" }}>
+            <div className="text-right" style={{ marginTop: "100px" }}>
+              <h6 className="th-fw-600">SIGN & STAMP</h6>
+            </div>
+          </td>
+        </tr>
+      </table>
+      {layout && (
+        <footer>
+          <div className="" style={{ marginTop: "50px", width: " 100%" }}>
+            <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+            <div className="th-red-line"></div>
+            <div
+              className="th-blue-line"
+              style={{ marginBottom: "20px" }}
+            ></div>
+            <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
+              {clinicDetails?.establishment_name?.toUpperCase()}
+            </div>
+            <div
+              style={{
+                fontSize: "10px !important",
+                paddingLeft: "5px",
+                color: "rgba(0, 0, 0, 0.40)",
+              }}
+            >
+              <p style={{ fontSize: "12px !important" }}>
+                {clinicDetails?.owner_details__address?.toUpperCase()}
+              </p>
+            </div>
           </div>
-          {/* <div
-            style={{
-              fontSize: "10px !important",
-              paddingLeft: "5px",
-              color: "rgba(0, 0, 0, 0.40)",
-            }}
-          >
-            <p style={{ fontSize: "12px !important" }}>
-              {" "}
-              CIN: U85100MH2021PTC354141
-            </p>
-          </div> */}
-          <div
-            style={{
-              fontSize: "10px !important",
-              paddingLeft: "5px",
-              color: "rgba(0, 0, 0, 0.40)",
-            }}
-          >
-            <p style={{ fontSize: "12px !important" }}>
-              {clinicDetails?.owner_details__address?.toUpperCase()}
-            </p>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }
