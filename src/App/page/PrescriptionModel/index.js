@@ -8,6 +8,7 @@ import {
   InfoCircleFilled,
   LeftOutlined,
   MinusOutlined,
+  PlusOutlined,
   RightCircleOutlined,
   RightOutlined,
   SearchOutlined,
@@ -129,18 +130,9 @@ function PrescriptionModel() {
   const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
-
-  const handlePhotoChange = (event) => {
-    const file = event.target.files[0];
-    setAvatar(file);
-    let allowedExtension = ["image/jpeg", "image/jpg", "image/png"];
-    let imgType = event.target?.files[0]?.type;
-    if (allowedExtension.indexOf(imgType) === -1) {
-      message.error("Only image(.jpeg, .jpg, .png) is acceptable!");
-      return;
-    }
-    setSelectedImage(URL.createObjectURL(file));
-  };
+  const [instructionChoices, setInstructionChoices] = useState([]);
+  const [dosageChoices, setDosageChoices] = useState([]);
+  const [routeChoices, setRouteChoices] = useState([]);
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
@@ -148,6 +140,7 @@ function PrescriptionModel() {
     } else {
       setPatientModal(true);
     }
+    fetchMedicineSettings();
   }, []);
   const [selectedDate, setSelectedDate] = useState(dayjs());
   useEffect(() => {
@@ -158,6 +151,25 @@ function PrescriptionModel() {
     }, 300);
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
   }, [value]);
+
+  const fetchMedicineSettings = () => {
+    const { selectedDoctor } = dataValue?.dataState;
+    axios
+      .get("apiV1/medicine-settings/", { params: { doctor: selectedDoctor } })
+      .then((response) => {
+        setInstructionChoices(
+          response.data?.filter((e) => e?.setting_type === "instruction")
+        );
+        setDosageChoices(
+          response.data?.filter((e) => e?.setting_type === "dosage_frequency")
+        );
+        setRouteChoices(
+          response.data?.filter(
+            (e) => e?.setting_type === "route_of_administration"
+          )
+        );
+      });
+  };
 
   const handleSearch = (searchText) => {
     axios
@@ -184,9 +196,18 @@ function PrescriptionModel() {
         composition_name: selectedDrug?.data?.composition_name,
         number_of_tablets: null,
         frequency: "",
+        frequency_obj: "",
         Intake: "",
+        Intake_obj: "",
         durationNumber: null,
         duration: "",
+        new_dosage: "",
+        new_route: "",
+        new_route_type: "",
+        new_route_sub_type: "",
+        new_instruction: "",
+        route_of_administration: "",
+        route_obj: "",
       },
     ]);
     setValue("");
@@ -278,10 +299,63 @@ function PrescriptionModel() {
     setLabTestRowCount(labTestRowCount - 1);
   };
 
-  const handlePropertyChange = (index, property, value) => {
+  const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
+    if (object) {
+      if (property === "route_of_administration") {
+        updatedPrescription[index]["route_obj"] = object?.obj;
+      } else if (property === "frequency") {
+        updatedPrescription[index]["frequency_obj"] = object?.obj;
+      } else if (property === "Intake") {
+        updatedPrescription[index]["Intake_obj"] = object?.obj;
+      }
+    }
     setPrescription(updatedPrescription);
+  };
+
+  const handleAddNewSetting = (
+    index,
+    property_type,
+    property,
+    parent,
+    description
+  ) => {
+    const { selectedDoctor } = dataValue?.dataState;
+    const updatedPrescription = [...prescription];
+    let value = updatedPrescription[index][property];
+    let formData = new FormData();
+    formData.append("title", value);
+    formData.append("setting_type", property_type);
+    if (property_type === "route_of_administration") {
+      formData.append("description", updatedPrescription[index][description]);
+      formData.append(
+        "description1",
+        updatedPrescription[index]["new_route_sub_type"]
+      );
+    }
+    formData.append("status", true);
+    formData.append("doctor", selectedDoctor);
+    axios
+      .post(`/apiV1/medicine-settings/`, formData)
+      .then((res) => {
+        fetchMedicineSettings();
+        updatedPrescription[index][property] = "";
+        updatedPrescription[index][parent] = res.data?.id;
+        if (property_type === "route_of_administration") {
+          updatedPrescription[index][description] = "";
+          updatedPrescription[index]["route_obj"] = res?.data;
+          updatedPrescription[index]["new_route_sub_type"] = "";
+        }
+        setPrescription(updatedPrescription);
+        message.success("Medicine setting added successfully");
+      })
+      .catch((res) => {
+        message.error(
+          res?.response?.data?.message ??
+            "Medicine setting not added successfully"
+        );
+      });
   };
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
@@ -988,7 +1062,7 @@ function PrescriptionModel() {
       />
       <div
         className="w-100"
-        style={{ height: "250px", overflowY: "scroll", overflowX: "hidden" }}
+        style={{ height: "350px", overflowY: "scroll", overflowX: "hidden" }}
       >
         <div className="">
           <div className="w-100">
@@ -1346,31 +1420,172 @@ function PrescriptionModel() {
                               {each?.composition_name}
                             </div>
                           </td>
-                          <td className="th-12" style={{ color: "#0997FF" }}>
-                            Oral
-                            <Input
-                              className="w-50 mx-1"
-                              // value={each?.durationNumber}
-                              onChange={(e) => {
-                                handlePropertyChange(
-                                  index,
-                                  "number_of_tablets",
-                                  e.target.value
-                                );
-                              }}
-                            />
-                            Tablet(s)
+                          <td className="th-12">
+                            {each?.route_of_administration ? (
+                              <div style={{ color: "#0997FF" }}>
+                                {each?.route_obj?.title}
+                                <Input
+                                  className="w-50 mx-1"
+                                  // value={each?.durationNumber}
+                                  onChange={(e) => {
+                                    handlePropertyChange(
+                                      index,
+                                      "number_of_tablets",
+                                      e.target.value
+                                    );
+                                  }}
+                                />
+                                {each?.route_obj?.description1}
+                              </div>
+                            ) : (
+                              <div>
+                                <Select
+                                  value={each?.route_of_administration}
+                                  onChange={(e, obj) =>
+                                    handlePropertyChange(
+                                      index,
+                                      "route_of_administration",
+                                      e,
+                                      obj
+                                    )
+                                  }
+                                  style={{ width: 210 }}
+                                  dropdownRender={(menu) => (
+                                    <>
+                                      {menu}
+                                      <Divider
+                                        style={{
+                                          margin: "8px 0",
+                                        }}
+                                      />
+                                      <Space
+                                        className="w-100"
+                                        direction="vertical"
+                                      >
+                                        <Input
+                                          placeholder="Please enter category"
+                                          value={each?.new_route_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        <Input
+                                          placeholder="eg. Tablet"
+                                          value={each?.new_route_sub_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_sub_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        <Input
+                                          placeholder="Please enter Description"
+                                          value={each?.new_route}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+
+                                        <Button
+                                          // type="primary"
+                                          className="w-100"
+                                          icon={<PlusOutlined />}
+                                          onClick={(e) =>
+                                            handleAddNewSetting(
+                                              index,
+                                              "route_of_administration",
+                                              "new_route_type",
+                                              "route_of_administration",
+                                              "new_route"
+                                            )
+                                          }
+                                        >
+                                          Add item
+                                        </Button>
+                                      </Space>
+                                    </>
+                                  )}
+                                >
+                                  {routeChoices?.map((route) => (
+                                    <Option
+                                      obj={route}
+                                      value={route?.id}
+                                      key={route?.id}
+                                    >
+                                      {route?.description} ({route?.title})
+                                    </Option>
+                                  ))}
+                                </Select>
+                              </div>
+                            )}
                           </td>
 
                           <td className="th-12" style={{ color: "#0997FF" }}>
                             <Select
                               value={each?.frequency}
-                              onChange={(e) =>
-                                handlePropertyChange(index, "frequency", e)
+                              onChange={(e, obj) =>
+                                handlePropertyChange(index, "frequency", e, obj)
                               }
                               style={{ width: 210 }}
+                              dropdownRender={(menu) => (
+                                <>
+                                  {menu}
+                                  <Divider
+                                    style={{
+                                      margin: "8px 0",
+                                    }}
+                                  />
+                                  <Space className="w-100" direction="vertical">
+                                    <Input
+                                      placeholder="Please enter dosage"
+                                      value={each?.new_dosage}
+                                      onChange={(e) =>
+                                        handlePropertyChange(
+                                          index,
+                                          "new_dosage",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                    <Button
+                                      // type="primary"
+                                      className="w-100"
+                                      icon={<PlusOutlined />}
+                                      onClick={(e) =>
+                                        handleAddNewSetting(
+                                          index,
+                                          "dosage_frequency",
+                                          "new_dosage",
+                                          "frequency"
+                                        )
+                                      }
+                                    >
+                                      Add item
+                                    </Button>
+                                  </Space>
+                                </>
+                              )}
                             >
-                              <Option value="twice daily 1-0-1">
+                              {dosageChoices?.map((dosage) => (
+                                <Option
+                                  obj={dosage}
+                                  value={dosage?.id}
+                                  key={dosage?.id}
+                                >
+                                  {dosage?.title}
+                                </Option>
+                              ))}
+                              {/* <Option value="twice daily 1-0-1">
                                 twice daily 1-0-1
                               </Option>
                               <Option value="three times a day 1-1-1">
@@ -1397,33 +1612,88 @@ function PrescriptionModel() {
                               </Option>
                               <Option value="immediately">immediately</Option>
                               <Option value="once a week">once a week</Option>
-                              <Option value="twice a week">twice a week</Option>
+                              <Option value="twice a week">twice a week</Option> */}
                             </Select>
                           </td>
                           <td className="th-12" style={{ color: "#0997FF" }}>
                             <Select
                               value={each?.Intake}
-                              onChange={(e) =>
-                                handlePropertyChange(index, "Intake", e)
+                              onChange={(e, obj) =>
+                                handlePropertyChange(index, "Intake", e, obj)
                               }
                               style={{ width: 120 }}
+                              dropdownRender={(menu) => (
+                                <>
+                                  {menu}
+                                  {/* <Divider
+                                    style={{
+                                      margin: "8px 0",
+                                      
+                                    }}
+                                  /> */}
+                                  <div
+                                    className="my-2"
+                                    style={{
+                                      height: "4px",
+                                      background: "#f4f4f4",
+                                    }}
+                                  ></div>
+                                  <Space className="w-100" direction="vertical">
+                                    <Input
+                                      placeholder="Add Instruction"
+                                      value={each?.new_instruction}
+                                      onChange={(e) =>
+                                        handlePropertyChange(
+                                          index,
+                                          "new_instruction",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                    <Button
+                                      // type="primary"
+                                      className="w-100"
+                                      icon={<PlusOutlined />}
+                                      onClick={(e) =>
+                                        handleAddNewSetting(
+                                          index,
+                                          "instruction",
+                                          "new_instruction",
+                                          "Intake"
+                                        )
+                                      }
+                                    >
+                                      Add
+                                    </Button>
+                                  </Space>
+                                </>
+                              )}
                             >
-                              <Option value="After Food">After Food</Option>
-                              <Option value="Before Food">Before Food</Option>
+                              {instructionChoices?.map((instruction) => (
+                                <Option
+                                  obj={instruction}
+                                  value={instruction?.id}
+                                  key={instruction?.id}
+                                >
+                                  {instruction?.title}
+                                </Option>
+                              ))}
+                              {/* <Option value="After Food">After Food</Option>
+                              <Option value="Before Food">Before Food</Option> */}
                             </Select>
                           </td>
                           <td
                             className="th-12 d-flex justify-content-between align-items-center p-2 mb-2"
                             style={{ color: "#0997FF" }}
                           >
-                            <Input
+                            <InputNumber
                               className="w-25 mr-1"
                               // value={each?.durationNumber}
                               onChange={(e) => {
                                 handlePropertyChange(
                                   index,
                                   "durationNumber",
-                                  e.target.value
+                                  e
                                 );
                               }}
                             />
@@ -1807,12 +2077,12 @@ function PrescriptionModel() {
         open={patientModal}
         onCancel={() => {
           if (!patient) {
-            return;
+            navigate("/");
           }
           setPatientModal(false);
         }}
         style={{ top: "20px" }}
-        closable={false}
+        // closable={false}
         title={<h5>Select Patient</h5>}
         footer={null}
         centered={false}
