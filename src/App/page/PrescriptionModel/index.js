@@ -123,8 +123,6 @@ function PrescriptionModel() {
   const [instructionTagList, setInstructionTagList] = useState([]);
   const [instructionFile, setInstructionFile] = useState([]);
 
-  const [prescriptionImgDocs, setPrescriptionImgDocs] = useState([]);
-
   const [labTestRowCount, setLabTestRowCount] = useState(0);
   const [labTestFieldValue, setLabTestFieldValue] = useState("");
   const [labTestOptions, setLabTestOptions] = useState([]);
@@ -482,14 +480,23 @@ function PrescriptionModel() {
       advice_file: adviceFile,
       instruction: instruction,
       instruction_file: instructionFile,
-      next_follow_up: nextFollowUp,
       lab_test: labTest,
     };
+    if (days !== null) {
+      prescriptionData["next_follow_up"] = dayjs()
+        .add(days, "day")
+        .format("YYYY-MM-DD");
+    } else {
+      prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
+    }
     formValue.prescription = prescriptionData;
+
     axios
       .post(`/apiV1/prescription/`, formValue)
       .then((res) => {
         message.success("Prescription Created Successfully!");
+        setPreviewModal(false);
+        navigate(`/dashboard`);
       })
       .catch((res) => {
         message.error(res?.response?.data?.message ?? "Something went wrong!");
@@ -616,6 +623,11 @@ function PrescriptionModel() {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
   };
+
+  console.log(days, "days");
+  console.log(selectedDate, "selectedDate");
+  console.log(nextFollowUp, "nextFollowUp");
+  console.log(prescription, "prescription");
 
   return (
     <div className="">
@@ -2320,8 +2332,6 @@ function PrescriptionModel() {
                 newWindow.print();
                 newWindow.close();
                 onSubmit();
-                setPreviewModal(false);
-                navigate(`/dashboard`);
               }}
               icon={<SendOutlined />}
             >
