@@ -55,6 +55,12 @@ const routes = [
     roles: [4],
   },
   {
+    path: "/prescription-history",
+    exact: true,
+    Component: lazy(() => import("./page/PrescriptionHistory")),
+    roles: [4],
+  },
+  {
     path: "/drug-list",
     exact: true,
     Component: lazy(() => import("./page/DrugList")),
@@ -65,6 +71,12 @@ const routes = [
     exact: true,
     Component: lazy(() => import("./page/AdminDashboard")),
     roles: [1],
+  },
+  {
+    path: "/config",
+    exact: true,
+    Component: lazy(() => import("./page/Config")),
+    roles: [1, 4],
   },
 ];
 

@@ -1,12 +1,19 @@
 import {
+  CaretRightOutlined,
   CloseCircleOutlined,
   CloseOutlined,
   DeleteOutlined,
+  DownOutlined,
+  HistoryOutlined,
+  InfoCircleFilled,
+  LeftOutlined,
   MinusOutlined,
+  PlusOutlined,
   RightCircleOutlined,
   RightOutlined,
   SearchOutlined,
   SendOutlined,
+  UpOutlined,
 } from "@ant-design/icons";
 import {
   Input,
@@ -26,6 +33,10 @@ import {
   Col,
   Table,
   Space,
+  Steps,
+  Tooltip,
+  Image,
+  Collapse,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -37,23 +48,29 @@ import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
 import ReactDOMServer from "react-dom/server";
 import welldone from "../../assest/images/welldone.png";
-import { useNavigate } from "react-router-dom";
+import PdfImg from "../../assest/images/pdf.png";
+import { useLocation, useNavigate } from "react-router-dom";
+import moment from "moment";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
   const { Option } = Select;
   const formRef = useRef();
   const navigate = useNavigate();
+  const location = useLocation();
   const dataValue = useData();
   const [patient, setPatient] = useState(null);
-  const [patientModal, setPatientModal] = useState(true);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [patientModal, setPatientModal] = useState(false);
   const [avatar, setAvatar] = useState();
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState();
   const [submitLoading, setSubmitLoading] = useState(false);
   const [previewModal, setPreviewModal] = useState(false);
-
+  const [showDetails, setShowDetails] = useState(false);
+  const [historyModal, setHistoryModal] = useState(false);
+  const [history, setHistory] = useState([]);
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -106,26 +123,23 @@ function PrescriptionModel() {
   const [instructionTagList, setInstructionTagList] = useState([]);
   const [instructionFile, setInstructionFile] = useState([]);
 
-  const [prescriptionImgDocs, setPrescriptionImgDocs] = useState([]);
-
   const [labTestRowCount, setLabTestRowCount] = useState(0);
   const [labTestFieldValue, setLabTestFieldValue] = useState("");
   const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
-
-  const handlePhotoChange = (event) => {
-    const file = event.target.files[0];
-    setAvatar(file);
-    let allowedExtension = ["image/jpeg", "image/jpg", "image/png"];
-    let imgType = event.target?.files[0]?.type;
-    if (allowedExtension.indexOf(imgType) === -1) {
-      message.error("Only image(.jpeg, .jpg, .png) is acceptable!");
-      return;
+  const [instructionChoices, setInstructionChoices] = useState([]);
+  const [dosageChoices, setDosageChoices] = useState([]);
+  const [routeChoices, setRouteChoices] = useState([]);
+  useEffect(() => {
+    if (location?.state?.patient) {
+      setPatient(location?.state?.patient);
+      setPatientModal(false);
+    } else {
+      setPatientModal(true);
     }
-    setSelectedImage(URL.createObjectURL(file));
-  };
-
+    fetchMedicineSettings();
+  }, []);
   const [selectedDate, setSelectedDate] = useState(dayjs());
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -135,6 +149,25 @@ function PrescriptionModel() {
     }, 300);
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
   }, [value]);
+
+  const fetchMedicineSettings = () => {
+    const { selectedDoctor } = dataValue?.dataState;
+    axios
+      .get("apiV1/medicine-settings/", { params: { doctor: selectedDoctor } })
+      .then((response) => {
+        setInstructionChoices(
+          response.data?.filter((e) => e?.setting_type === "instruction")
+        );
+        setDosageChoices(
+          response.data?.filter((e) => e?.setting_type === "dosage_frequency")
+        );
+        setRouteChoices(
+          response.data?.filter(
+            (e) => e?.setting_type === "route_of_administration"
+          )
+        );
+      });
+  };
 
   const handleSearch = (searchText) => {
     axios
@@ -158,12 +191,21 @@ function PrescriptionModel() {
         id: selectedDrug?.data?.id,
         drug_name: selectedValue,
         type: selectedDrug?.data?.drug_form,
-        compositionName: selectedDrug?.data?.composition_name,
+        composition_name: selectedDrug?.data?.composition_name,
         number_of_tablets: null,
         frequency: "",
+        frequency_obj: "",
         Intake: "",
+        Intake_obj: "",
         durationNumber: null,
         duration: "",
+        new_dosage: "",
+        new_route: "",
+        new_route_type: "",
+        new_route_sub_type: "",
+        new_instruction: "",
+        route_of_administration: "",
+        route_obj: "",
       },
     ]);
     setValue("");
@@ -255,24 +297,79 @@ function PrescriptionModel() {
     setLabTestRowCount(labTestRowCount - 1);
   };
 
-  const handlePropertyChange = (index, property, value) => {
+  const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
+    if (object) {
+      if (property === "route_of_administration") {
+        updatedPrescription[index]["route_obj"] = object?.obj;
+      } else if (property === "frequency") {
+        updatedPrescription[index]["frequency_obj"] = object?.obj;
+      } else if (property === "Intake") {
+        updatedPrescription[index]["Intake_obj"] = object?.obj;
+      }
+    }
     setPrescription(updatedPrescription);
+  };
+
+  const handleAddNewSetting = (
+    index,
+    property_type,
+    property,
+    parent,
+    description
+  ) => {
+    const { selectedDoctor } = dataValue?.dataState;
+    const updatedPrescription = [...prescription];
+    let value = updatedPrescription[index][property];
+    let formData = new FormData();
+    formData.append("title", value);
+    formData.append("setting_type", property_type);
+    if (property_type === "route_of_administration") {
+      formData.append("description", updatedPrescription[index][description]);
+      formData.append(
+        "description1",
+        updatedPrescription[index]["new_route_sub_type"]
+      );
+    }
+    formData.append("status", true);
+    formData.append("doctor", selectedDoctor);
+    axios
+      .post(`/apiV1/medicine-settings/`, formData)
+      .then((res) => {
+        fetchMedicineSettings();
+        updatedPrescription[index][property] = "";
+        updatedPrescription[index][parent] = res.data?.id;
+        if (property_type === "route_of_administration") {
+          updatedPrescription[index][description] = "";
+          updatedPrescription[index]["route_obj"] = res?.data;
+          updatedPrescription[index]["new_route_sub_type"] = "";
+        }
+        setPrescription(updatedPrescription);
+        message.success("Medicine setting added successfully");
+      })
+      .catch((res) => {
+        message.error(
+          res?.response?.data?.message ??
+            "Medicine setting not added successfully"
+        );
+      });
   };
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
   const [days, setDays] = useState(null);
-
+  const [fileLoading, setFileLoading] = useState(false);
   const props = {
     name: "file",
-    customRequest: ({ file, onSuccess, onError, data }) => {
+    customRequest: (props) => {
+      const { file, onSuccess, onError, data } = props;
       const key = data?.key;
+      console.log(props, "data");
       // return;
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", "prescription");
-
+      setFileLoading(true);
       axios
         .post("apiV1/upload-to-aws/", formData)
         .then((response) => {
@@ -297,7 +394,8 @@ function PrescriptionModel() {
         .catch((error) => {
           message.error(`${file.name} file upload failed.`);
           onError(error);
-        });
+        })
+        .finally(() => setFileLoading(false));
     },
   };
 
@@ -382,14 +480,23 @@ function PrescriptionModel() {
       advice_file: adviceFile,
       instruction: instruction,
       instruction_file: instructionFile,
-      next_follow_up: nextFollowUp,
       lab_test: labTest,
     };
+    if (days !== null) {
+      prescriptionData["next_follow_up"] = dayjs()
+        .add(days, "day")
+        .format("YYYY-MM-DD");
+    } else {
+      prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
+    }
     formValue.prescription = prescriptionData;
+
     axios
       .post(`/apiV1/prescription/`, formValue)
       .then((res) => {
         message.success("Prescription Created Successfully!");
+        setPreviewModal(false);
+        navigate(`/dashboard`);
       })
       .catch((res) => {
         message.error(res?.response?.data?.message ?? "Something went wrong!");
@@ -462,927 +569,1532 @@ function PrescriptionModel() {
     },
   ];
 
+  const getHistoryItems = () => {
+    const arr = [];
+    for (let i = 0; i < history?.length; i++) {
+      let obj = {
+        key: i + 1,
+        label: moment(history[i]?.created_at).format("Do MMMM, YYYY"),
+        style: {
+          marginBottom: 24,
+          borderRadius: 10,
+          border: "none",
+        },
+      };
+      let children = null;
+      let { prescription } = history[i];
+      if (
+        history[i]?.prescription &&
+        typeof history[i]?.prescription === "object"
+      ) {
+        children = (
+          <PrescriptionPreview
+            patient={patient}
+            doctor={dataValue?.dataState?.selectedDoctorDetails}
+            vitalSigns={prescription?.vital_sign}
+            diagnosis={prescription?.diagnosis}
+            summary={prescription?.summary}
+            prescription={prescription?.prescription ?? []}
+            clinicDetails={dataValue?.dataState?.selectedBranchDetails}
+            selectedFormat={dataValue?.dataState?.prescriptionFormat}
+            instruction={prescription?.instruction}
+            tests={prescription?.lab_test}
+            revisit={prescription?.next_follow_up}
+            advice={prescription?.advice}
+            image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+          />
+        );
+      } else {
+        children = <span>No Data Found</span>;
+      }
+      obj.children = children;
+      arr.push(obj);
+    }
+    return arr;
+  };
+
+  const fetchPrescriptionHistory = (params = {}) => {
+    axios
+      .get(`apiV1/prescription/`, { params: { ...params } })
+      .then((res) => {
+        setHistory(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+      });
+  };
+
+  console.log(days, "days");
+  console.log(selectedDate, "selectedDate");
+  console.log(nextFollowUp, "nextFollowUp");
+  console.log(prescription, "prescription");
+
   return (
     <div className="">
       {/* .......Patient Info....... */}
-
-      {patient && (
-        <div className="border rounded p-3 row justify-content-center flex-wrap th-bg-grey-1">
-          <div className=" col-md-4">
-            <Avatar size={120} icon={<UserOutlined />} />
-            <h5 className="my-2 text-capitalize">
-              {patient?.first_name + " " + patient?.last_name}
-            </h5>
-            <div className="d-flex flex-column  alilgn-items-center ">
-              <p className="m-0 pb-1">Age : {patient?.age} </p>
-              <p className="m-0 pb-1 text-capitalize">
-                Sex : {patient?.gender}
-              </p>
-              {/* <p>Address : {"Mumbai Maharastra"}</p> */}
+      <div className="border rounded py-2 px-3 th-bg-grey-1 mb-2">
+        {!showDetails && (
+          <div className="row justify-content-center flex-wrap ">
+            <div className=" col-md-4">
+              <Avatar size={60} icon={<UserOutlined />} />
+              <h5 className="mt-1 text-capitalize">
+                {patient?.first_name + " " + patient?.last_name}
+              </h5>
+              <div className="d-flex flex-column  alilgn-items-center ">
+                <p className="m-0 pb-1">Age : {patient?.age} </p>
+                <p className="m-0 pb-1 text-capitalize">
+                  Sex : {patient?.gender}
+                </p>
+                {/* <p>Address : {"Mumbai Maharastra"}</p> */}
+              </div>
+            </div>
+            <div className="h-100 col-md-8 mt-3">
+              <div className="row align-items-center">
+                <div className="col-md-4 py-2">
+                  <span>
+                    <i className="th-grey fas fa-weight mx-2"></i>
+                    {vitalSign?.weight}kg
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <i className="th-grey fas fa-temperature-high mx-2">
+                      {vitalSign?.temperature} ° C
+                    </i>
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.menstrual}M/c
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/811/811932.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.low_bp}/{vitalSign?.high_bp} mm/hg
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2833/2833035.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.respiratory_rate}/min
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.glucose_level} mg/DL
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.pulse}/min
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2330/2330995.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.height}
+                    {vitalSign?.height_unit}
+                  </span>
+                </div>
+                <div className="col-md-4 py-2">
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {vitalSign?.blood_group}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="h-100 col-md-8 mt-3">
-            <h5 className="text-center">Vital Signs</h5>
+        )}
+        {showDetails && (
+          <div className="row justify-content-center flex-wrap ">
+            <div className=" col-md-4">
+              <Avatar size={120} icon={<UserOutlined />} />
+              <h5 className="my-2 text-capitalize">
+                {patient?.first_name + " " + patient?.last_name}
+              </h5>
+              <div className="d-flex flex-column  alilgn-items-center ">
+                <p className="m-0 pb-1">Age : {patient?.age} </p>
+                <p className="m-0 pb-1 text-capitalize">
+                  Sex : {patient?.gender}
+                </p>
+                {/* <p>Address : {"Mumbai Maharastra"}</p> */}
+              </div>
+            </div>
+            <div className="h-100 col-md-8 mt-3">
+              <h5 className="text-center">Vital Signs</h5>
 
-            <Form layout="vertical">
-              <div className="row align-items-center">
-                <div className="col-md-12">
-                  <p className=" th-16 th-fw-500">Primary Sign</p>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Weight(Kg)">
-                    <InputNumber
-                      onChange={(e) =>
-                        onChangeVitalSign({ name: "weight", value: e })
-                      }
-                      name="weight"
-                      className="w-100"
-                      value={vitalSign.weight}
-                    />
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Blood Pressure (mmHg)">
-                    <div className="w-100 d-flex align-items-center justify-content-center">
+              <Form layout="vertical">
+                <div className="row align-items-center">
+                  <div className="col-md-12">
+                    <p className=" th-16 th-fw-500">Primary Sign</p>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item
+                      label="Weight(Kg)"
+                      name={"weight"}
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && value > 700) {
+                              return Promise.reject(
+                                "Weight cannot be greater than 700"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
                       <InputNumber
                         onChange={(e) =>
-                          onChangeVitalSign({ name: "high_bp", value: e })
+                          onChangeVitalSign({ name: "weight", value: e })
                         }
-                        value={vitalSign?.high_bp}
-                        style={{ width: "45%" }}
-                      />
-                      <MinusOutlined
-                        style={{ fontSize: "24px", width: "10%" }}
-                        rotate={100}
-                      />
-                      <InputNumber
-                        onChange={(e) =>
-                          onChangeVitalSign({ name: "low_bp", value: e })
-                        }
-                        value={vitalSign?.low_bp}
-                        style={{ width: "45%" }}
-                      />
-                    </div>
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Pulse(Heart beat / min)">
-                    <div className="w-100 d-flex align-items-center justify-content-center">
-                      <InputNumber
-                        // onChange={(e) => {
-                        //   setSummaryField(e.target.value);
-                        // }}
-
-                        // value={summaryField}
+                        name="weight"
                         className="w-100"
+                        value={vitalSign.weight}
                       />
-                    </div>
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Body Temperature(°F)">
-                    <div className="w-100 d-flex align-items-center justify-content-center">
-                      <InputNumber
-                        onChange={(e) =>
-                          onChangeVitalSign({ name: "temperature", value: e })
-                        }
-                        value={vitalSign?.temperature}
-                        className="w-100"
-                      />
-                    </div>
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Respiratory Rate (Breaths/min)">
-                    <InputNumber
-                      onChange={(e) =>
-                        onChangeVitalSign({
-                          name: "respiratory_rate",
-                          value: e,
-                        })
-                      }
-                      value={vitalSign?.respiratory_rate}
-                      className="w-100"
-                    />
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Height">
-                    <div className="d-flex align-items-center justify-content-center">
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Blood Pressure (mmHg)" name={"bp"}>
+                      <div className="w-100 d-flex align-items-center justify-content-center">
+                        <Form.Item
+                          label=""
+                          className="m-0"
+                          style={{ width: "45%" }}
+                          name={"low_bp"}
+                          rules={[
+                            {
+                              validator(_, value) {
+                                if (value && (value < 50 || value > 300)) {
+                                  return Promise.reject(
+                                    "Systolic BP should be between 50 & 300"
+                                  );
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
+                        >
+                          <InputNumber
+                            onChange={(e) =>
+                              onChangeVitalSign({ name: "low_bp", value: e })
+                            }
+                            value={vitalSign?.low_bp}
+                          />
+                        </Form.Item>
+                        <MinusOutlined
+                          style={{ fontSize: "24px", width: "10%" }}
+                          rotate={100}
+                        />
+                        <Form.Item
+                          label=""
+                          className="m-0"
+                          style={{ width: "45%" }}
+                          name={"high_bp"}
+                          rules={[
+                            {
+                              validator(_, value) {
+                                if (value && (value < 25 || value > 200)) {
+                                  return Promise.reject(
+                                    "Diastolic BP should be between 25 & 200"
+                                  );
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
+                        >
+                          <InputNumber
+                            onChange={(e) =>
+                              onChangeVitalSign({ name: "high_bp", value: e })
+                            }
+                            value={vitalSign?.high_bp}
+                          />
+                        </Form.Item>
+                      </div>
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item
+                      name={"pulse"}
+                      label="Pulse(Heart beat / min)"
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && (value < 10 || value > 200)) {
+                              return Promise.reject(
+                                "Pulse should be between 10 & 200"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
+                      <div className="w-100 d-flex align-items-center justify-content-center">
+                        <InputNumber
+                          onChange={(e) =>
+                            onChangeVitalSign({
+                              name: "pulse",
+                              value: e,
+                            })
+                          }
+                          value={vitalSign?.pulse}
+                          className="w-100"
+                        />
+                      </div>
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Body Temperature(°F)">
+                      <div className="w-100 d-flex align-items-center justify-content-center">
+                        <InputNumber
+                          onChange={(e) =>
+                            onChangeVitalSign({
+                              name: "temperature",
+                              value: e,
+                            })
+                          }
+                          value={vitalSign?.temperature}
+                          className="w-100"
+                        />
+                      </div>
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item
+                      label="Respiratory Rate (Breaths/min)"
+                      name={"respiratory_rate"}
+                      rules={[
+                        {
+                          validator(_, value) {
+                            if (value && (value < 10 || value > 70)) {
+                              return Promise.reject(
+                                "Respiration rate should be between 10 & 70"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
                       <InputNumber
                         onChange={(e) =>
                           onChangeVitalSign({
-                            name: "height",
+                            name: "respiratory_rate",
                             value: e,
                           })
                         }
-                        value={vitalSign?.height}
-                        className="w-50"
+                        value={vitalSign?.respiratory_rate}
+                        className="w-100"
                       />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Height">
+                      <div className="d-flex align-items-center justify-content-center">
+                        <InputNumber
+                          onChange={(e) =>
+                            onChangeVitalSign({
+                              name: "height",
+                              value: e,
+                            })
+                          }
+                          value={vitalSign?.height}
+                          className="w-50"
+                        />
+                        <Select
+                          onChange={(e) =>
+                            onChangeVitalSign({
+                              name: "height_unit",
+                              value: e,
+                            })
+                          }
+                          value={vitalSign?.height_unit}
+                          className="w-50"
+                        >
+                          <Option value="cm">cm</Option>
+                          <Option value="m">m</Option>
+                          <Option value="inch">inch</Option>
+                        </Select>
+                      </div>
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-12">
+                    <p className=" th-16 th-fw-500">Other Signs</p>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Menstrual cycle(/MC)">
+                      <InputNumber
+                        onChange={(e) =>
+                          onChangeVitalSign({
+                            name: "menstrual",
+                            value: e,
+                          })
+                        }
+                        value={vitalSign?.menstrual}
+                        className="w-100"
+                      />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Blood Glucose level(mg/dL)">
+                      <InputNumber
+                        onChange={(e) =>
+                          onChangeVitalSign({
+                            name: "glucose_level",
+                            value: e,
+                          })
+                        }
+                        value={vitalSign?.glucose_level}
+                        className="w-100"
+                      />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-4">
+                    <Form.Item label="Blood Group">
                       <Select
                         onChange={(e) =>
                           onChangeVitalSign({
-                            name: "height_unit",
+                            name: "blood_group",
                             value: e,
                           })
                         }
-                        value={vitalSign?.height_unit}
-                        className="w-50"
+                        value={vitalSign?.blood_group}
+                        className="w-100"
                       >
-                        <Option value="cm">cm</Option>
-                        <Option value="m">m</Option>
-                        <Option value="inch">inch</Option>
+                        <Option value="a+">A+</Option>
+                        <Option value="a-">A-</Option>
+                        <Option value="b+">B+</Option>
+                        <Option value="b-">B-</Option>
+                        <Option value="o+">O+</Option>
+                        <Option value="o-">O-</Option>
+                        <Option value="ab+">AB+</Option>
+                        <Option value="ab-">AB+</Option>
                       </Select>
+                    </Form.Item>
+                  </div>
+                </div>
+              </Form>
+            </div>
+          </div>
+        )}
+        <div className="d-flex justify-content-end">
+          <Space>
+            <Button
+              onClick={() => {
+                setHistoryModal(true);
+                fetchPrescriptionHistory({ patient: patient?.id });
+              }}
+              type="primary"
+              size="small"
+              icon={<HistoryOutlined />}
+            >
+              Prescription History
+            </Button>
+            <Button
+              shape="circle"
+              type="primary"
+              size="small"
+              icon={<DownOutlined rotate={showDetails ? 180 : 0} />}
+              onClick={() => {
+                setShowDetails((prev) => !prev);
+              }}
+            />
+          </Space>
+        </div>
+      </div>
+      <Steps
+        current={currentStep}
+        className="mb-3"
+        onChange={null}
+        items={[
+          {
+            title: "Clinical Notes",
+            // icon: <SolutionOutlined />,
+          },
+          {
+            title: "Prescription",
+            // icon: <LoadingOutlined />,
+          },
+          {
+            title: "Files",
+            // icon: <SmileOutlined />,
+          },
+          {
+            title: "Instructions",
+            // icon: <SmileOutlined />,
+          },
+          {
+            title: "Tests",
+            // icon: <SmileOutlined />,
+          },
+        ]}
+      />
+      <div
+        className="w-100"
+        style={{ height: "350px", overflowY: "scroll", overflowX: "hidden" }}
+      >
+        <div className="">
+          <div className="w-100">
+            {/* .....Clinical Notes...... */}
+            {currentStep == 0 && (
+              <>
+                <h4 className="m-0 py-2 pt-1">Clinical Notes</h4>
+                <div>
+                  <div className="">
+                    <div className="mb-4 border rounded th-bg-grey-1 p-2 w-100 th-bg-grey-1">
+                      <div className="d-flex mb-1 justify-content-between align-items-center">
+                        <h5 className="">Complaint/ Symptoms-</h5>
+                        <Upload
+                          {...props}
+                          data={{ key: "symptom" }}
+                          onRemove={(file) => {
+                            const newSymptom = symptomFile?.filter(
+                              (each) => !each.includes(file?.name)
+                            );
+                            setSymptomsFile(newSymptom);
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />} />
+                        </Upload>
+                      </div>
+                      <div>
+                        <div
+                          className={`
+                ${symptoms?.length > 0 ? "border" : ""} p-2 mb-2 rounded`}
+                          style={{ flexWrap: "wrap" }}
+                        >
+                          {symptoms?.map((each, index) => (
+                            <div className="d-flex align-items-center ">
+                              <div className="mx-3" key={index}>
+                                &#8226; {each}
+                              </div>
+
+                              <CloseOutlined
+                                onClick={() => handleRemoveSymptoms(index)}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <AutoComplete
+                          className="w-100 my-2"
+                          value={symptomFieldValue}
+                          options={symptomOptions}
+                          style={{ width: 200 }}
+                          onSelect={onSymptomSelect}
+                          placeholder="Search Symptoms..."
+                          onChange={(newValue) => {
+                            setSymptomFieldValue(newValue);
+                          }}
+                        />
+                      </div>
                     </div>
-                  </Form.Item>
+
+                    {/* Summary */}
+
+                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                      <div className="d-flex mb-1 justify-content-between align-items-center ">
+                        <h5 className="">Summary</h5>
+                        <Upload
+                          {...props}
+                          data={{ key: "summary" }}
+                          onRemove={(file) => {
+                            const newSummaryList = summaryFile?.filter(
+                              (each) => !each.includes(file?.name)
+                            );
+                            setSummaryFile(newSummaryList);
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />} />
+                        </Upload>{" "}
+                      </div>
+                      <div>
+                        <div
+                          className={` ${
+                            summaries?.length > 0 ? "border" : ""
+                          } p-2 mb-2 rounded`}
+                          style={{ flexWrap: "wrap" }}
+                        >
+                          {summaries?.map((each, index) => (
+                            <div className="mx-3" key={index}>
+                              &#8226; {each}
+                            </div>
+                          ))}
+                        </div>
+                        <Input
+                          onChange={(e) => {
+                            setSummaryField(e.target.value);
+                          }}
+                          onKeyPress={(e) => {
+                            if (e.key === "Enter" && summaryField?.length > 0) {
+                              e.preventDefault();
+                              setSummaries([...summaries, summaryField.trim()]);
+                              summaryTagList?.length > 0
+                                ? localStorage.setItem(
+                                    "summary-taglist",
+                                    JSON.stringify([
+                                      ...summaries,
+                                      ...summaryTagList,
+                                      summaryField.trim(),
+                                    ])
+                                  )
+                                : localStorage.setItem(
+                                    "summary-taglist",
+                                    JSON.stringify([
+                                      ...summaries,
+                                      summaryField.trim(),
+                                    ])
+                                  );
+                              setSummaryField("");
+                            }
+                          }}
+                          value={summaryField}
+                          placeholder="Write Summary here..."
+                        />
+
+                        {summaryTagList?.map((each) => (
+                          <Tag
+                            color="blue"
+                            onClick={() => {
+                              setSummaryField(each);
+                            }}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Observation */}
+
+                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                      <div className="d-flex mb-1 justify-content-between align-items-center ">
+                        <h5 className="">Observation</h5>
+                        <Upload
+                          {...props}
+                          data={{ key: "observation" }}
+                          onRemove={(file) => {
+                            const newObservationList = observationFile?.filter(
+                              (each) => !each.includes(file?.name)
+                            );
+                            setObservationFile(newObservationList);
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />} />
+                        </Upload>{" "}
+                      </div>
+                      <div>
+                        <div
+                          className={` ${
+                            observations?.length > 0 ? "border" : ""
+                          } p-2 mb-2 rounded`}
+                          style={{ flexWrap: "wrap" }}
+                        >
+                          {observations?.map((each, index) => (
+                            <div className="mx-3" key={index}>
+                              &#8226; {each}
+                            </div>
+                          ))}
+                        </div>
+
+                        <Input
+                          onChange={(e) => {
+                            setObservationField(e.target.value);
+                          }}
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              observationField?.length > 0
+                            ) {
+                              e.preventDefault();
+                              setObservations([
+                                ...observations,
+                                observationField.trim(),
+                              ]);
+
+                              observationTagList?.length > 0
+                                ? localStorage.setItem(
+                                    "observation-taglist",
+                                    JSON.stringify([
+                                      ...observations,
+                                      ...observationTagList,
+                                      observationField.trim(),
+                                    ])
+                                  )
+                                : localStorage.setItem(
+                                    "observation-taglist",
+                                    JSON.stringify([
+                                      ...observations,
+                                      observationField.trim(),
+                                    ])
+                                  );
+                              setObservationField("");
+                            }
+                          }}
+                          value={observationField}
+                          placeholder="Write Observation here..."
+                        />
+                        {observationTagList?.map((each) => (
+                          <Tag
+                            color="blue"
+                            onClick={() => {
+                              setObservationField(each);
+                            }}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Diagnosis */}
+
+                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                      <div className="d-flex mb-1 justify-content-between align-items-center ">
+                        <h5 className="">Diagnosis</h5>
+                        <Upload
+                          {...props}
+                          data={{ key: "diagnosis" }}
+                          onRemove={(file) => {
+                            const newDiagnosisList = diagnosisFile?.filter(
+                              (each) => !each.includes(file?.name)
+                            );
+                            setDiagnosisFile(newDiagnosisList);
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />} />
+                        </Upload>{" "}
+                      </div>
+                      <div>
+                        <div
+                          className={` ${
+                            diagnosis?.length > 0 ? "border" : ""
+                          } p-2 mb-2 rounded`}
+                          style={{ flexWrap: "wrap" }}
+                        >
+                          {diagnosis?.map((each, index) => (
+                            <div className="mx-3" key={index}>
+                              &#8226; {each}
+                            </div>
+                          ))}
+                        </div>
+
+                        <Input
+                          onChange={(e) => {
+                            setDiagnosisField(e.target.value);
+                          }}
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              diagnosisField?.length > 0
+                            ) {
+                              e.preventDefault();
+                              setDiagnosis([
+                                ...diagnosis,
+                                diagnosisField.trim(),
+                              ]);
+
+                              diagnosisTagList?.length > 0
+                                ? localStorage.setItem(
+                                    "diagnosis-taglist",
+                                    JSON.stringify([
+                                      ...diagnosis,
+                                      ...diagnosisTagList,
+                                      diagnosisField.trim(),
+                                    ])
+                                  )
+                                : localStorage.setItem(
+                                    "diagnosis-taglist",
+                                    JSON.stringify([
+                                      ...diagnosis,
+                                      diagnosisField.trim(),
+                                    ])
+                                  );
+                              setDiagnosisField("");
+                            }
+                          }}
+                          value={diagnosisField}
+                          placeholder="Write Diagnosis here..."
+                        />
+                        {diagnosisTagList?.map((each) => (
+                          <Tag
+                            color="blue"
+                            onClick={() => {
+                              setDiagnosisField(each);
+                            }}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  {/* <Divider /> */}
                 </div>
-                <div className="col-md-12">
-                  <p className=" th-16 th-fw-500">Other Signs</p>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Menstrual cycle(/MC)">
-                    <InputNumber
-                      onChange={(e) =>
-                        onChangeVitalSign({
-                          name: "menstrual",
-                          value: e,
-                        })
-                      }
-                      value={vitalSign?.menstrual}
+              </>
+            )}
+
+            {currentStep == 1 && (
+              <div className="border rounded p-1 mt-3 th-bg-grey-1">
+                <h5 className="">Prescription*</h5>
+                <div
+                  style={{
+                    overflowX: "auto",
+                    // maxWidth: "100%",
+                  }}
+                >
+                  {prescription?.length > 0 && (
+                    <table
                       className="w-100"
-                    />
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Blood Glucose level(mg/dL)">
-                    <InputNumber
-                      onChange={(e) =>
-                        onChangeVitalSign({
-                          name: "glucose_level",
-                          value: e,
-                        })
-                      }
-                      value={vitalSign?.glucose_level}
-                      className="w-100"
-                    />
-                  </Form.Item>
-                </div>
-                <div className="col-md-4">
-                  <Form.Item label="Blood Group">
-                    <Select
-                      onChange={(e) =>
-                        onChangeVitalSign({
-                          name: "blood_group",
-                          value: e,
-                        })
-                      }
-                      value={vitalSign?.blood_group}
-                      className="w-100"
+                      style={{
+                        width: "100%",
+                        whiteSpace: "nowrap",
+                      }}
                     >
-                      <Option value="a+">A+</Option>
-                      <Option value="a-">A-</Option>
-                      <Option value="b+">B+</Option>
-                      <Option value="b-">B-</Option>
-                      <Option value="o+">O+</Option>
-                      <Option value="o-">O-</Option>
-                      <Option value="ab+">AB+</Option>
-                      <Option value="ab-">AB+</Option>
-                    </Select>
-                  </Form.Item>
+                      <tr>
+                        <th className="th-12" style={{ width: "5%" }}>
+                          Type
+                        </th>
+                        <th className="th-12" style={{ width: "30%" }}>
+                          Drug Name
+                          <br /> & Composition
+                        </th>
+                        <th className="th-12" style={{ width: "20%" }}>
+                          Route of Administration
+                        </th>
+                        <th className="th-12" style={{ width: "15%" }}>
+                          Dosage frequency
+                        </th>
+                        <th className="th-12" style={{ width: "15%" }}>
+                          Intake
+                        </th>
+                        <th className="th-12" style={{ width: "15%" }}>
+                          Duration
+                        </th>
+                      </tr>
+                      {prescription?.map((each, index) => (
+                        <tr className="border rounded">
+                          <td className="th-12 p-2" style={{ width: "5%" }}>
+                            {each?.type}
+                          </td>
+                          <td className="th-12 " style={{ width: "30%" }}>
+                            <div className="">{each?.drug_name}</div>
+                            {console.log(each?.composition_name, "iuytfrd")}
+                            <div
+                              className="th-10"
+                              style={{
+                                maxWidth: "200px",
+                                whiteSpace: "normal",
+                              }}
+                            >
+                              {each?.composition_name}
+                            </div>
+                          </td>
+                          <td className="th-12">
+                            {each?.route_of_administration ? (
+                              <div style={{ color: "#0997FF" }}>
+                                {each?.route_obj?.title}
+                                <Input
+                                  className="w-50 mx-1"
+                                  // value={each?.durationNumber}
+                                  onChange={(e) => {
+                                    handlePropertyChange(
+                                      index,
+                                      "number_of_tablets",
+                                      e.target.value
+                                    );
+                                  }}
+                                />
+                                {each?.route_obj?.description1}
+                              </div>
+                            ) : (
+                              <div>
+                                <Select
+                                  value={each?.route_of_administration}
+                                  onChange={(e, obj) =>
+                                    handlePropertyChange(
+                                      index,
+                                      "route_of_administration",
+                                      e,
+                                      obj
+                                    )
+                                  }
+                                  style={{ width: 210 }}
+                                  dropdownRender={(menu) => (
+                                    <>
+                                      {menu}
+                                      <Divider
+                                        style={{
+                                          margin: "8px 0",
+                                        }}
+                                      />
+                                      <Space
+                                        className="w-100"
+                                        direction="vertical"
+                                      >
+                                        <Input
+                                          placeholder="Please enter category"
+                                          value={each?.new_route_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        <Input
+                                          placeholder="eg. Tablet"
+                                          value={each?.new_route_sub_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_sub_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        <Input
+                                          placeholder="Please enter Description"
+                                          value={each?.new_route}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+
+                                        <Button
+                                          // type="primary"
+                                          className="w-100"
+                                          icon={<PlusOutlined />}
+                                          onClick={(e) =>
+                                            handleAddNewSetting(
+                                              index,
+                                              "route_of_administration",
+                                              "new_route_type",
+                                              "route_of_administration",
+                                              "new_route"
+                                            )
+                                          }
+                                        >
+                                          Add item
+                                        </Button>
+                                      </Space>
+                                    </>
+                                  )}
+                                >
+                                  {routeChoices?.map((route) => (
+                                    <Option
+                                      obj={route}
+                                      value={route?.id}
+                                      key={route?.id}
+                                    >
+                                      {route?.description} ({route?.title})
+                                    </Option>
+                                  ))}
+                                </Select>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="th-12" style={{ color: "#0997FF" }}>
+                            <Select
+                              value={each?.frequency}
+                              onChange={(e, obj) =>
+                                handlePropertyChange(index, "frequency", e, obj)
+                              }
+                              style={{ width: 210 }}
+                              dropdownRender={(menu) => (
+                                <>
+                                  {menu}
+                                  <Divider
+                                    style={{
+                                      margin: "8px 0",
+                                    }}
+                                  />
+                                  <Space className="w-100" direction="vertical">
+                                    <Input
+                                      placeholder="Please enter dosage"
+                                      value={each?.new_dosage}
+                                      onChange={(e) =>
+                                        handlePropertyChange(
+                                          index,
+                                          "new_dosage",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                    <Button
+                                      // type="primary"
+                                      className="w-100"
+                                      icon={<PlusOutlined />}
+                                      onClick={(e) =>
+                                        handleAddNewSetting(
+                                          index,
+                                          "dosage_frequency",
+                                          "new_dosage",
+                                          "frequency"
+                                        )
+                                      }
+                                    >
+                                      Add item
+                                    </Button>
+                                  </Space>
+                                </>
+                              )}
+                            >
+                              {dosageChoices?.map((dosage) => (
+                                <Option
+                                  obj={dosage}
+                                  value={dosage?.id}
+                                  key={dosage?.id}
+                                >
+                                  {dosage?.title}
+                                </Option>
+                              ))}
+                              {/* <Option value="twice daily 1-0-1">
+                                twice daily 1-0-1
+                              </Option>
+                              <Option value="three times a day 1-1-1">
+                                three times a day 1-1-1
+                              </Option>
+                              <Option value="four times day 1-1-1-1">
+                                four times day 1-1-1-1
+                              </Option>
+                              <Option value="every four hour">
+                                every four hour
+                              </Option>
+                              <Option value="every 2 hour">every 2 hour</Option>
+                              <Option value="every other hour">
+                                every other hour
+                              </Option>
+                              <Option value="every day 1-0-0">
+                                every day 1-0-0
+                              </Option>
+                              <Option value="every other day">
+                                every other day
+                              </Option>
+                              <Option value="three times a week">
+                                three times a week
+                              </Option>
+                              <Option value="immediately">immediately</Option>
+                              <Option value="once a week">once a week</Option>
+                              <Option value="twice a week">twice a week</Option> */}
+                            </Select>
+                          </td>
+                          <td className="th-12" style={{ color: "#0997FF" }}>
+                            <Select
+                              value={each?.Intake}
+                              onChange={(e, obj) =>
+                                handlePropertyChange(index, "Intake", e, obj)
+                              }
+                              style={{ width: 120 }}
+                              dropdownRender={(menu) => (
+                                <>
+                                  {menu}
+                                  {/* <Divider
+                                    style={{
+                                      margin: "8px 0",
+                                      
+                                    }}
+                                  /> */}
+                                  <div
+                                    className="my-2"
+                                    style={{
+                                      height: "4px",
+                                      background: "#f4f4f4",
+                                    }}
+                                  ></div>
+                                  <Space className="w-100" direction="vertical">
+                                    <Input
+                                      placeholder="Add Instruction"
+                                      value={each?.new_instruction}
+                                      onChange={(e) =>
+                                        handlePropertyChange(
+                                          index,
+                                          "new_instruction",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                    <Button
+                                      // type="primary"
+                                      className="w-100"
+                                      icon={<PlusOutlined />}
+                                      onClick={(e) =>
+                                        handleAddNewSetting(
+                                          index,
+                                          "instruction",
+                                          "new_instruction",
+                                          "Intake"
+                                        )
+                                      }
+                                    >
+                                      Add
+                                    </Button>
+                                  </Space>
+                                </>
+                              )}
+                            >
+                              {instructionChoices?.map((instruction) => (
+                                <Option
+                                  obj={instruction}
+                                  value={instruction?.id}
+                                  key={instruction?.id}
+                                >
+                                  {instruction?.title}
+                                </Option>
+                              ))}
+                              {/* <Option value="After Food">After Food</Option>
+                              <Option value="Before Food">Before Food</Option> */}
+                            </Select>
+                          </td>
+                          <td
+                            className="th-12 d-flex justify-content-between align-items-center p-2 mb-2"
+                            style={{ color: "#0997FF" }}
+                          >
+                            <InputNumber
+                              className="w-25 mr-1"
+                              // value={each?.durationNumber}
+                              onChange={(e) => {
+                                handlePropertyChange(
+                                  index,
+                                  "durationNumber",
+                                  e
+                                );
+                              }}
+                            />
+                            <Select
+                              value={each?.duration}
+                              onChange={(e) =>
+                                handlePropertyChange(index, "duration", e)
+                              }
+                              style={{ width: 120 }}
+                            >
+                              <Option value="Days(s)">Days(s)</Option>
+                              <Option value="Week(s)">Week(s)</Option>
+                              <Option value="Month(s)">Month(s)</Option>
+                            </Select>
+                            <DeleteOutlined
+                              style={{ color: "red" }}
+                              onClick={() => handleRemovePrescrip(index)}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </table>
+                  )}
+
+                  <AutoComplete
+                    className="w-100 my-2"
+                    value={value}
+                    options={options}
+                    style={{ width: 200 }}
+                    onSelect={onSelect}
+                    placeholder="Search Drug..."
+                    onChange={(newValue) => {
+                      setValue(newValue);
+                    }}
+                  />
                 </div>
               </div>
-            </Form>
-          </div>
-        </div>
-      )}
+            )}
 
-      <div className="row">
-        <div className="w-100">
-          {/* .....Clinical Notes...... */}
-          <h4 className="m-0 py-2 pt-4">Clinical Notes</h4>
-          <div>
-            <div className="">
-              <div className="mb-4 border rounded th-bg-grey-1 p-2 w-100 th-bg-grey-1">
-                <div className="d-flex mb-1 justify-content-between align-items-center">
-                  <h5 className="">Complaint/ Symptoms-</h5>
+            {currentStep == 2 && (
+              <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                <h5 className="">Files</h5>
+
+                <div className="d-flex justify-content-around align-items-center">
                   <Upload
                     {...props}
-                    data={{ key: "symptom" }}
-                    onRemove={(file) => {
-                      const newSymptom = symptomFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setSymptomsFile(newSymptom);
-                    }}
+                    data={{ key: "files" }}
+                    // onRemove={(file) => {
+                    //   const newFiles = files?.filter(
+                    //     (each) => !each.includes(file?.name)
+                    //   );
+                    //   setFiles(newFiles);
+                    // }}
+                    showUploadList={false}
                   >
-                    <Button icon={<UploadOutlined />} />
+                    <Button loading={fileLoading} icon={<UploadOutlined />}>
+                      Click to Upload
+                    </Button>
                   </Upload>
                 </div>
-                <div>
-                  <div
-                    className={`
-                ${symptoms?.length > 0 ? "border" : ""} p-2 mb-2 rounded`}
-                    style={{ flexWrap: "wrap" }}
-                  >
-                    {symptoms?.map((each, index) => (
-                      <div className="d-flex align-items-center ">
+                <div className="row">
+                  {files?.map((each) => {
+                    let fileType = each?.split(".").pop();
+                    let isPdf = fileType === "pdf";
+                    let isImage =
+                      fileType === "jpg" ||
+                      fileType === "png" ||
+                      fileType === "jpeg";
+                    return (
+                      <div className="col-md-4 col-sm-6 col-12 py-2">
+                        <div className="d-flex justify-content-between align-items-center my-1">
+                          <p className="m-0">{each?.split("/").pop()}</p>
+                          <DeleteOutlined
+                            onClick={() => {
+                              const newFiles = files?.filter(
+                                (file) => file !== each
+                              );
+                              setFiles(newFiles);
+                            }}
+                          />
+                        </div>
+                        {isImage && (
+                          <Image
+                            src={each}
+                            className="w-100"
+                            style={{ objectFit: "contain" }}
+                          />
+                        )}
+                        {isPdf && (
+                          <a href={each} target="__blank">
+                            <img
+                              src={PdfImg}
+                              alt="pdf"
+                              width="100%"
+                              style={{
+                                maxHeight: "300px",
+                                objectFit: "contain",
+                              }}
+                            />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {currentStep == 3 && (
+              <>
+                {/* Advice */}
+                <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                  <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <h5 className="">Advice</h5>
+                    <Upload
+                      {...props}
+                      data={{ key: "advice" }}
+                      onRemove={(file) => {
+                        const newAdviceList = adviceFile?.filter(
+                          (each) => !each.includes(file?.name)
+                        );
+                        setAdviceFile(newAdviceList);
+                      }}
+                    >
+                      <Button icon={<UploadOutlined />} />
+                    </Upload>{" "}
+                  </div>
+                  <div>
+                    <div
+                      className={` ${
+                        advice?.length > 0 ? "border" : ""
+                      } p-2 mb-2 rounded`}
+                      style={{ flexWrap: "wrap" }}
+                    >
+                      {advice?.map((each, index) => (
                         <div className="mx-3" key={index}>
                           &#8226; {each}
                         </div>
+                      ))}
+                    </div>
+                    <Input
+                      onChange={(e) => {
+                        setAdviceField(e.target.value);
+                      }}
+                      onKeyPress={(e) => {
+                        if (e.key === "Enter" && adviceField?.length > 0) {
+                          e.preventDefault();
+                          setAdvice([...advice, adviceField.trim()]);
+                          adviceTagList?.length > 0
+                            ? localStorage.setItem(
+                                "advice-taglist",
+                                JSON.stringify([
+                                  ...advice,
+                                  ...adviceTagList,
+                                  adviceField.trim(),
+                                ])
+                              )
+                            : localStorage.setItem(
+                                "advice-taglist",
+                                JSON.stringify([...advice, adviceField.trim()])
+                              );
+                          setAdviceField("");
+                        }
+                      }}
+                      value={adviceField}
+                      placeholder="Write Advice here..."
+                    />
 
-                        <CloseOutlined
-                          onClick={() => handleRemoveSymptoms(index)}
+                    {adviceTagList?.map((each) => (
+                      <Tag
+                        color="blue"
+                        onClick={() => {
+                          setAdviceField(each);
+                        }}
+                      >
+                        {each}
+                      </Tag>
+                    ))}
+                  </div>
+                </div>
+
+                {/* .....Special instruction....... */}
+
+                <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                  <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <h5 className="">Instruction</h5>
+                    <Upload
+                      {...props}
+                      data={{ key: "instruction" }}
+                      onRemove={(file) => {
+                        const newInstructionList = instructionFile?.filter(
+                          (each) => !each.includes(file?.name)
+                        );
+                        setInstructionFile(newInstructionList);
+                      }}
+                    >
+                      <Button icon={<UploadOutlined />} />
+                    </Upload>{" "}
+                  </div>
+                  <div>
+                    <div
+                      className={` ${
+                        instruction?.length > 0 ? "border" : ""
+                      } p-2 mb-2 rounded`}
+                      style={{ flexWrap: "wrap" }}
+                    >
+                      {instruction?.map((each, index) => (
+                        <div className="mx-3" key={index}>
+                          &#8226; {each}
+                        </div>
+                      ))}
+                    </div>
+                    <Input
+                      onChange={(e) => {
+                        setInstructionField(e.target.value);
+                      }}
+                      onKeyPress={(e) => {
+                        if (e.key === "Enter" && instructionField?.length > 0) {
+                          e.preventDefault();
+                          setInstruction([
+                            ...instruction,
+                            instructionField.trim(),
+                          ]);
+                          instructionTagList?.length > 0
+                            ? localStorage.setItem(
+                                "instruction-taglist",
+                                JSON.stringify([
+                                  ...instruction,
+                                  ...instructionTagList,
+                                  instructionField.trim(),
+                                ])
+                              )
+                            : localStorage.setItem(
+                                "instruction-taglist",
+                                JSON.stringify([
+                                  ...instruction,
+                                  instructionField.trim(),
+                                ])
+                              );
+                          setInstructionField("");
+                        }
+                      }}
+                      value={instructionField}
+                      placeholder="Write Instruction here..."
+                    />
+
+                    {instructionTagList?.map((each) => (
+                      <Tag
+                        color="blue"
+                        onClick={() => {
+                          setInstructionField(each);
+                        }}
+                      >
+                        {each}
+                      </Tag>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ....Next follow up.... */}
+
+                <div>
+                  <p className="mb-1"> Next follow up</p>
+                  <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                    <Radio.Group
+                      className="d-flex align-items-center"
+                      onChange={(e) => {
+                        setNextFollowUp(e.target.value);
+                        setDays(null);
+                      }}
+                      value={nextFollowUp}
+                    >
+                      <Radio
+                        value={1}
+                        className="d-flex  justify-content-between align-items-center"
+                      >
+                        By Days
+                        <Input
+                          className="ml-1"
+                          onChange={(e) => {
+                            setDays(e.target.value);
+                          }}
+                          type="number"
+                          style={{
+                            width: 50,
+                          }}
+                          // onBlur={handleBlur}
+                          maxLength={3}
+                        />
+                      </Radio>
+                      <div>
+                        <Radio value={2}>By Date</Radio>
+                        <DatePicker
+                          onChange={(e) => {
+                            setSelectedDate(e);
+                            setDays(null);
+                          }}
+                          defaultValue={dayjs()}
                         />
                       </div>
-                    ))}
+                    </Radio.Group>
                   </div>
-                  <AutoComplete
-                    className="w-100 my-2"
-                    value={symptomFieldValue}
-                    options={symptomOptions}
-                    style={{ width: 200 }}
-                    onSelect={onSymptomSelect}
-                    placeholder="Search Symptoms..."
-                    onChange={(newValue) => {
-                      setSymptomFieldValue(newValue);
-                    }}
-                  />
                 </div>
-              </div>
+              </>
+            )}
 
-              {/* Summary */}
+            {/* ......Instruction Stamp....... */}
 
-              <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                <div className="d-flex mb-1 justify-content-between align-items-center ">
-                  <h5 className="">Summary</h5>
-                  <Upload
-                    {...props}
-                    data={{ key: "summary" }}
-                    onRemove={(file) => {
-                      const newSummaryList = summaryFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setSummaryFile(newSummaryList);
-                    }}
-                  >
-                    <Button icon={<UploadOutlined />} />
-                  </Upload>{" "}
-                </div>
-                <div>
-                  <div
-                    className={` ${
-                      summaries?.length > 0 ? "border" : ""
-                    } p-2 mb-2 rounded`}
-                    style={{ flexWrap: "wrap" }}
-                  >
-                    {summaries?.map((each, index) => (
-                      <div className="mx-3" key={index}>
-                        &#8226; {each}
-                      </div>
-                    ))}
-                  </div>
-                  <Input
-                    onChange={(e) => {
-                      setSummaryField(e.target.value);
-                    }}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && summaryField?.length > 0) {
-                        e.preventDefault();
-                        setSummaries([...summaries, summaryField.trim()]);
-                        summaryTagList?.length > 0
-                          ? localStorage.setItem(
-                              "summary-taglist",
-                              JSON.stringify([
-                                ...summaries,
-                                ...summaryTagList,
-                                summaryField.trim(),
-                              ])
-                            )
-                          : localStorage.setItem(
-                              "summary-taglist",
-                              JSON.stringify([
-                                ...summaries,
-                                summaryField.trim(),
-                              ])
-                            );
-                        setSummaryField("");
-                      }
-                    }}
-                    value={summaryField}
-                    placeholder="Write Summary here..."
-                  />
-
-                  {summaryTagList?.map((each) => (
-                    <Tag
-                      color="blue"
-                      onClick={() => {
-                        setSummaryField(each);
-                      }}
-                    >
-                      {each}
-                    </Tag>
-                  ))}
-                </div>
-              </div>
-
-              {/* Observation */}
-
-              <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                <div className="d-flex mb-1 justify-content-between align-items-center ">
-                  <h5 className="">Observation</h5>
-                  <Upload
-                    {...props}
-                    data={{ key: "observation" }}
-                    onRemove={(file) => {
-                      const newObservationList = observationFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setObservationFile(newObservationList);
-                    }}
-                  >
-                    <Button icon={<UploadOutlined />} />
-                  </Upload>{" "}
-                </div>
-                <div>
-                  <div
-                    className={` ${
-                      observations?.length > 0 ? "border" : ""
-                    } p-2 mb-2 rounded`}
-                    style={{ flexWrap: "wrap" }}
-                  >
-                    {observations?.map((each, index) => (
-                      <div className="mx-3" key={index}>
-                        &#8226; {each}
-                      </div>
-                    ))}
-                  </div>
-
-                  <Input
-                    onChange={(e) => {
-                      setObservationField(e.target.value);
-                    }}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && observationField?.length > 0) {
-                        e.preventDefault();
-                        setObservations([
-                          ...observations,
-                          observationField.trim(),
-                        ]);
-
-                        observationTagList?.length > 0
-                          ? localStorage.setItem(
-                              "observation-taglist",
-                              JSON.stringify([
-                                ...observations,
-                                ...observationTagList,
-                                observationField.trim(),
-                              ])
-                            )
-                          : localStorage.setItem(
-                              "observation-taglist",
-                              JSON.stringify([
-                                ...observations,
-                                observationField.trim(),
-                              ])
-                            );
-                        setObservationField("");
-                      }
-                    }}
-                    value={observationField}
-                    placeholder="Write Observation here..."
-                  />
-                  {observationTagList?.map((each) => (
-                    <Tag
-                      color="blue"
-                      onClick={() => {
-                        setObservationField(each);
-                      }}
-                    >
-                      {each}
-                    </Tag>
-                  ))}
-                </div>
-              </div>
-
-              {/* Diagnosis */}
-
-              <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                <div className="d-flex mb-1 justify-content-between align-items-center ">
-                  <h5 className="">Diagnosis</h5>
-                  <Upload
-                    {...props}
-                    data={{ key: "diagnosis" }}
-                    onRemove={(file) => {
-                      const newDiagnosisList = diagnosisFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setDiagnosisFile(newDiagnosisList);
-                    }}
-                  >
-                    <Button icon={<UploadOutlined />} />
-                  </Upload>{" "}
-                </div>
-                <div>
-                  <div
-                    className={` ${
-                      diagnosis?.length > 0 ? "border" : ""
-                    } p-2 mb-2 rounded`}
-                    style={{ flexWrap: "wrap" }}
-                  >
-                    {diagnosis?.map((each, index) => (
-                      <div className="mx-3" key={index}>
-                        &#8226; {each}
-                      </div>
-                    ))}
-                  </div>
-
-                  <Input
-                    onChange={(e) => {
-                      setDiagnosisField(e.target.value);
-                    }}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && diagnosisField?.length > 0) {
-                        e.preventDefault();
-                        setDiagnosis([...diagnosis, diagnosisField.trim()]);
-
-                        diagnosisTagList?.length > 0
-                          ? localStorage.setItem(
-                              "diagnosis-taglist",
-                              JSON.stringify([
-                                ...diagnosis,
-                                ...diagnosisTagList,
-                                diagnosisField.trim(),
-                              ])
-                            )
-                          : localStorage.setItem(
-                              "diagnosis-taglist",
-                              JSON.stringify([
-                                ...diagnosis,
-                                diagnosisField.trim(),
-                              ])
-                            );
-                        setDiagnosisField("");
-                      }
-                    }}
-                    value={diagnosisField}
-                    placeholder="Write Diagnosis here..."
-                  />
-                  {diagnosisTagList?.map((each) => (
-                    <Tag
-                      color="blue"
-                      onClick={() => {
-                        setDiagnosisField(each);
-                      }}
-                    >
-                      {each}
-                    </Tag>
-                  ))}
-                </div>
-              </div>
-            </div>
-            {/* <Divider /> */}
-
-            <div className="border rounded p-1">
-              <h5 className="">Prescription*</h5>
-              <div
-                style={{
-                  overflowX: "auto",
-                  // maxWidth: "100%",
-                }}
-              >
-                {prescription?.length > 0 && (
-                  <table
-                    className="w-100"
-                    style={{
-                      width: "100%",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    <tr>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Type
-                      </th>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Drug Name
-                        <br /> & Composition
-                      </th>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Route of Administration
-                      </th>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Dosage frequency
-                      </th>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Intake
-                      </th>
-                      <th className="th-12" style={{ textAlign: "center" }}>
-                        Duration
-                      </th>
-                    </tr>
-                    {prescription?.map((each, index) => (
-                      <tr className="border rounded">
-                        <td className="th-12 p-2">{each?.type}</td>
-                        <div className="d-flex flex-column">
-                          <td className="th-12">{each?.drug_name}</td>
-                          <td className="th-10 ">{each?.compositionName}</td>
-                        </div>
-                        <td className="th-12" style={{ color: "#0997FF" }}>
-                          Oral
-                          <Input
-                            className="w-50 mx-1"
-                            // value={each?.durationNumber}
-                            onChange={(e) => {
-                              handlePropertyChange(
-                                index,
-                                "number_of_tablets",
-                                e.target.value
-                              );
-                            }}
-                          />
-                          Tablet(s)
-                        </td>
-
-                        <td className="th-12" style={{ color: "#0997FF" }}>
-                          <Select
-                            value={each?.frequency}
-                            onChange={(e) =>
-                              handlePropertyChange(index, "frequency", e)
-                            }
-                            style={{ width: 210 }}
-                          >
-                            <Option value="twice daily 1-0-1">
-                              twice daily 1-0-1
-                            </Option>
-                            <Option value="three times a day 1-1-1">
-                              three times a day 1-1-1
-                            </Option>
-                            <Option value="four times day 1-1-1-1">
-                              four times day 1-1-1-1
-                            </Option>
-                            <Option value="every four hour">
-                              every four hour
-                            </Option>
-                            <Option value="every 2 hour">every 2 hour</Option>
-                            <Option value="every other hour">
-                              every other hour
-                            </Option>
-                            <Option value="every day 1-0-0">
-                              every day 1-0-0
-                            </Option>
-                            <Option value="every other day">
-                              every other day
-                            </Option>
-                            <Option value="three times a week">
-                              three times a week
-                            </Option>
-                            <Option value="immediately">immediately</Option>
-                            <Option value="once a week">once a week</Option>
-                            <Option value="twice a week">twice a week</Option>
-                          </Select>
-                        </td>
-                        <td className="th-12" style={{ color: "#0997FF" }}>
-                          <Select
-                            value={each?.Intake}
-                            onChange={(e) =>
-                              handlePropertyChange(index, "Intake", e)
-                            }
-                            style={{ width: 120 }}
-                          >
-                            <Option value="After Food">After Food</Option>
-                            <Option value="Before Food">Before Food</Option>
-                          </Select>
-                        </td>
-                        <td
-                          className="th-12 d-flex justify-content-between align-items-center p-2 mb-2"
-                          style={{ color: "#0997FF" }}
-                        >
-                          <Input
-                            className="w-25 mr-1"
-                            // value={each?.durationNumber}
-                            onChange={(e) => {
-                              handlePropertyChange(
-                                index,
-                                "durationNumber",
-                                e.target.value
-                              );
-                            }}
-                          />
-                          <Select
-                            value={each?.duration}
-                            onChange={(e) =>
-                              handlePropertyChange(index, "duration", e)
-                            }
-                            style={{ width: 120 }}
-                          >
-                            <Option value="Days(s)">Days(s)</Option>
-                            <Option value="Week(s)">Week(s)</Option>
-                            <Option value="Month(s)">Month(s)</Option>
-                          </Select>
-                          <DeleteOutlined
-                            style={{ color: "red" }}
-                            onClick={() => handleRemovePrescrip(index)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </table>
-                )}
-
-                <AutoComplete
-                  className="w-100 my-2"
-                  value={value}
-                  options={options}
-                  style={{ width: 200 }}
-                  onSelect={onSelect}
-                  placeholder="Search Drug..."
-                  onChange={(newValue) => {
-                    setValue(newValue);
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <Divider className="" />
-
-          <div className="mb-4 border rounded th-bg-grey-1 p-2">
-            <h5 className="">Files</h5>
-
-            <div className="d-flex justify-content-around align-items-center">
-              <Upload
-                {...props}
-                data={{ key: "files" }}
-                onRemove={(file) => {
-                  const newFiles = files?.filter(
-                    (each) => !each.includes(file?.name)
-                  );
-                  setFiles(newFiles);
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Click to Upload</Button>
-              </Upload>
-            </div>
-          </div>
-
-          <Divider className="" />
-
-          {/* Advice */}
-
-          <div className="mb-4 border rounded th-bg-grey-1 p-2">
-            <div className="d-flex mb-1 justify-content-between align-items-center ">
-              <h5 className="">Advice</h5>
-              <Upload
-                {...props}
-                data={{ key: "advice" }}
-                onRemove={(file) => {
-                  const newAdviceList = adviceFile?.filter(
-                    (each) => !each.includes(file?.name)
-                  );
-                  setAdviceFile(newAdviceList);
-                }}
-              >
-                <Button icon={<UploadOutlined />} />
-              </Upload>{" "}
-            </div>
-            <div>
-              <div
-                className={` ${
-                  advice?.length > 0 ? "border" : ""
-                } p-2 mb-2 rounded`}
-                style={{ flexWrap: "wrap" }}
-              >
-                {advice?.map((each, index) => (
-                  <div className="mx-3" key={index}>
-                    &#8226; {each}
-                  </div>
-                ))}
-              </div>
-              <Input
-                onChange={(e) => {
-                  setAdviceField(e.target.value);
-                }}
-                onKeyPress={(e) => {
-                  if (e.key === "Enter" && adviceField?.length > 0) {
-                    e.preventDefault();
-                    setAdvice([...advice, adviceField.trim()]);
-                    adviceTagList?.length > 0
-                      ? localStorage.setItem(
-                          "advice-taglist",
-                          JSON.stringify([
-                            ...advice,
-                            ...adviceTagList,
-                            adviceField.trim(),
-                          ])
-                        )
-                      : localStorage.setItem(
-                          "advice-taglist",
-                          JSON.stringify([...advice, adviceField.trim()])
-                        );
-                    setAdviceField("");
-                  }
-                }}
-                value={adviceField}
-                placeholder="Write Advice here..."
-              />
-
-              {adviceTagList?.map((each) => (
-                <Tag
-                  color="blue"
-                  onClick={() => {
-                    setAdviceField(each);
-                  }}
-                >
-                  {each}
-                </Tag>
-              ))}
-            </div>
-          </div>
-
-          {/* .....Special instruction....... */}
-
-          <div className="mb-4 border rounded th-bg-grey-1 p-2">
-            <div className="d-flex mb-1 justify-content-between align-items-center ">
-              <h5 className="">Instruction</h5>
-              <Upload
-                {...props}
-                data={{ key: "instruction" }}
-                onRemove={(file) => {
-                  const newInstructionList = instructionFile?.filter(
-                    (each) => !each.includes(file?.name)
-                  );
-                  setInstructionFile(newInstructionList);
-                }}
-              >
-                <Button icon={<UploadOutlined />} />
-              </Upload>{" "}
-            </div>
-            <div>
-              <div
-                className={` ${
-                  instruction?.length > 0 ? "border" : ""
-                } p-2 mb-2 rounded`}
-                style={{ flexWrap: "wrap" }}
-              >
-                {instruction?.map((each, index) => (
-                  <div className="mx-3" key={index}>
-                    &#8226; {each}
-                  </div>
-                ))}
-              </div>
-              <Input
-                onChange={(e) => {
-                  setInstructionField(e.target.value);
-                }}
-                onKeyPress={(e) => {
-                  if (e.key === "Enter" && instructionField?.length > 0) {
-                    e.preventDefault();
-                    setInstruction([...instruction, instructionField.trim()]);
-                    instructionTagList?.length > 0
-                      ? localStorage.setItem(
-                          "instruction-taglist",
-                          JSON.stringify([
-                            ...instruction,
-                            ...instructionTagList,
-                            instructionField.trim(),
-                          ])
-                        )
-                      : localStorage.setItem(
-                          "instruction-taglist",
-                          JSON.stringify([
-                            ...instruction,
-                            instructionField.trim(),
-                          ])
-                        );
-                    setInstructionField("");
-                  }
-                }}
-                value={instructionField}
-                placeholder="Write Instruction here..."
-              />
-
-              {instructionTagList?.map((each) => (
-                <Tag
-                  color="blue"
-                  onClick={() => {
-                    setInstructionField(each);
-                  }}
-                >
-                  {each}
-                </Tag>
-              ))}
-            </div>
-          </div>
-
-          {/* ....Next follow up.... */}
-
-          <div>
-            <p className="mb-1"> Next follow up</p>
-            <div className="mb-4 border rounded th-bg-grey-1 p-2">
-              <Radio.Group
-                className="d-flex align-items-center"
-                onChange={(e) => {
-                  setNextFollowUp(e.target.value);
-                  setDays(null);
-                }}
-                value={nextFollowUp}
-              >
-                <Radio
-                  value={1}
-                  className="d-flex  justify-content-between align-items-center"
-                >
-                  By Days
-                  <Input
-                    className="ml-1"
-                    onChange={(e) => setDays(e.target.value)}
-                    type="number"
-                    style={{
-                      width: 50,
-                    }}
-                    // onBlur={handleBlur}
-                    maxLength={3}
-                  />
-                </Radio>
-                <div>
-                  <Radio value={2}>By Date</Radio>
-                  <DatePicker
-                    onChange={(e) => {
-                      setSelectedDate(e);
-                      setDays(null);
-                    }}
-                    defaultValue={dayjs()}
-                  />
-                </div>
-              </Radio.Group>
-            </div>
-          </div>
-
-          <Divider className="" />
-
-          {/* ......Instruction Stamp....... */}
-
-          {/* <div>
+            {/* <div>
         <div className="d-flex justify-content-between align-items-center">
           <p className="mb-1">Instruction stamp</p>
           <button>+ Add New</button>
         </div>
       </div> */}
 
-          {/* .....Lab Test..... */}
-          <div className="mb-4 border rounded th-bg-grey-1 p-2">
-            <div className="d-flex flex-column mb-1 ">
-              <h5 className="">Lab Test</h5>
-              <div
-                className={`
+            {/* .....Lab Test..... */}
+            {currentStep == 4 && (
+              <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
+                <div className="d-flex flex-column mb-1 ">
+                  <h5 className="">Lab Test</h5>
+                  <div
+                    className={`
                 ${labTest?.length > 0 ? "border" : ""} p-2 my-2 rounded`}
-                style={{ flexWrap: "wrap" }}
-              >
-                {labTest?.map((each, index) => (
-                  <div className="d-flex align-items-center ">
-                    <div className="mx-3" key={index}>
-                      &#8226; {each}
-                    </div>
+                    style={{ flexWrap: "wrap" }}
+                  >
+                    {labTest?.map((each, index) => (
+                      <div className="d-flex align-items-center ">
+                        <div className="mx-3" key={index}>
+                          &#8226; {each}
+                        </div>
 
-                    <CloseOutlined onClick={() => handleRemoveLabTest(index)} />
+                        <CloseOutlined
+                          onClick={() => handleRemoveLabTest(index)}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
+                  <AutoComplete
+                    className="w-100 my-2"
+                    value={labTestFieldValue}
+                    options={labTestOptions}
+                    style={{ width: 200 }}
+                    onSelect={onLabTestSelect}
+                    placeholder="Search Labtest Name..."
+                    onChange={(newValue) => {
+                      setLabTestFieldValue(newValue);
+                    }}
+                  />
+                </div>
               </div>
-              <AutoComplete
-                className="w-100 my-2"
-                value={labTestFieldValue}
-                options={labTestOptions}
-                style={{ width: 200 }}
-                onSelect={onLabTestSelect}
-                placeholder="Search Labtest Name..."
-                onChange={(newValue) => {
-                  setLabTestFieldValue(newValue);
-                }}
-              />
-            </div>
+            )}
           </div>
         </div>
-        <div className="col-md-12 text-right">
-          <Button
-            loading={submitLoading}
-            onClick={() => {
+      </div>
+      <div className=" d-flex justify-content-between text-right mt-2">
+        <Button
+          onClick={() => {
+            setCurrentStep((prev) => prev - 1);
+          }}
+          icon={<LeftOutlined />}
+          disabled={currentStep == 0}
+        >
+          Previous
+        </Button>
+        <Button
+          loading={submitLoading}
+          onClick={() => {
+            if (currentStep == 4) {
               setPreviewModal(true);
-            }}
-            type="primary"
-            icon={<SendOutlined />}
-          >
-            Preview & Submit
-          </Button>
-        </div>
+            } else {
+              setCurrentStep((prev) => prev + 1);
+            }
+          }}
+          type="primary"
+          icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
+        >
+          {currentStep == 5 ? "Preview & Submit" : "Next"}
+        </Button>
       </div>
       <Modal
         open={patientModal}
         onCancel={() => {
           if (!patient) {
-            return;
+            navigate("/");
           }
           setPatientModal(false);
         }}
         style={{ top: "20px" }}
-        closable={false}
+        // closable={false}
         title={<h5>Select Patient</h5>}
         footer={null}
         centered={false}
@@ -1413,6 +2125,25 @@ function PrescriptionModel() {
           loading={patientLoading}
           columns={columns}
           pagination={{ pageSize: 6 }}
+        />
+      </Modal>
+      <Modal
+        open={historyModal}
+        onCancel={() => {
+          setHistoryModal(false);
+        }}
+        title={"Prescription History"}
+        width={window.innerWidth}
+        className="th-full-screen-modal"
+        footer={null}
+      >
+        <Collapse
+          bordered={false}
+          defaultActiveKey={[]}
+          expandIcon={({ isActive }) => (
+            <CaretRightOutlined rotate={isActive ? 90 : 0} />
+          )}
+          items={getHistoryItems(history)}
         />
       </Modal>
       <Modal
@@ -1576,6 +2307,21 @@ function PrescriptionModel() {
                         diagnosis={diagnosis}
                         summary={summaries}
                         prescription={prescription}
+                        clinicDetails={
+                          dataValue?.dataState?.selectedBranchDetails
+                        }
+                        selectedFormat={
+                          dataValue?.dataState?.prescriptionFormat
+                        }
+                        layout={dataValue?.dataState?.prescriptionLayout}
+                        instruction={instruction}
+                        tests={labTest}
+                        revisit={
+                          days
+                            ? `After ${days} days`
+                            : `On ${selectedDate?.format("DD MMM YYYY")}`
+                        }
+                        advice={advice}
                         image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
                       />
                     )}
@@ -1586,8 +2332,6 @@ function PrescriptionModel() {
                 newWindow.print();
                 newWindow.close();
                 onSubmit();
-                setPreviewModal(false);
-                navigate(`/dashboard`);
               }}
               icon={<SendOutlined />}
             >
@@ -1603,6 +2347,17 @@ function PrescriptionModel() {
           diagnosis={diagnosis}
           summary={summaries}
           prescription={prescription}
+          clinicDetails={dataValue?.dataState?.selectedBranchDetails}
+          selectedFormat={dataValue?.dataState?.prescriptionFormat}
+          layout={dataValue?.dataState?.prescriptionLayout}
+          instruction={instruction}
+          tests={labTest}
+          revisit={
+            days
+              ? `After ${days} days`
+              : `On ${selectedDate?.format("DD MMM YYYY")}`
+          }
+          advice={advice}
           image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
         />
       </Modal>

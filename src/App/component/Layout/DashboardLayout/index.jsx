@@ -33,15 +33,15 @@ const DashboardLayout = ({ children, visible }) => {
         <Content
           style={{
             margin: "24px 16px",
-            padding: 24,
-            maxHeight: "76vh",
+            marginBottom: "0px",
+            padding: 10,
             overflowY: "scroll",
             background: colorBgContainer,
           }}
         >
           {children}
         </Content>
-        <Footer />
+        {/* <Footer /> */}
       </Layout>
       {currUserData?.roles?.id !== 1 && (
         <FloatButton

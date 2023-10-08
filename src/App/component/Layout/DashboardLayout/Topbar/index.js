@@ -57,6 +57,13 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
                 value: res.data[0]?.id,
               },
             });
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "selectedBranchDetails",
+                value: res.data[0],
+              },
+            });
           }
         }
       })
@@ -100,13 +107,20 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
       .finally(() => setDocLoading(false));
   };
 
-  const handleBranch = (newBranch) => {
+  const handleBranch = (newBranch, branchDetails) => {
     setSelectedBranch(newBranch);
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
         key: "selectedBranch",
         value: newBranch,
+      },
+    });
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "selectedBranchDetails",
+        value: branchDetails?.branch,
       },
     });
   };
@@ -145,7 +159,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
   ];
 
   let branchOptions = branchList?.map((each) => (
-    <Select.Option key={each?.id} value={each?.id}>
+    <Select.Option key={each?.id} value={each?.id} branch={each}>
       {each?.branch}
     </Select.Option>
   ));
