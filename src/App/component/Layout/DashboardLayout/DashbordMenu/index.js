@@ -7,6 +7,7 @@ import {
   BookOutlined,
   SettingOutlined,
   HistoryOutlined,
+  DollarOutlined,
 } from "@ant-design/icons";
 
 export const menu = [
@@ -64,6 +65,13 @@ export const menu = [
     icon: <HistoryOutlined />,
     label: "Prescription History",
     route: "/prescription-history",
+    roles: [1, 4],
+  },
+  {
+    key: "9",
+    icon: <DollarOutlined />,
+    label: "Billing",
+    route: "/billing",
     roles: [1, 4],
   },
 ];
