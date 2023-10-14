@@ -7,7 +7,7 @@ import { Tabs } from "antd";
 import React from "react";
 import PrescriptionConfig from "./Prescription";
 import DoctorQr from "./DoctorQr";
-import Billing from "./Billing";
+import Billing from "../Billing";
 import PaymentQr from "./PaymentQr";
 const onChange = (key) => {
   console.log(key);
@@ -37,16 +37,6 @@ const items = [
   //   key: "3",
   //   label: <span>₹ Payment QR</span>,
   //   children: <PaymentQr />,
-  // },
-  // {
-  //   key: "3",
-  //   label: (
-  //     <span>
-  //       <FilePdfOutlined />
-  //       Billing
-  //     </span>
-  //   ),
-  //   children: <Billing />,
   // },
 ];
 
