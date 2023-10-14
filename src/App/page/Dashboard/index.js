@@ -110,7 +110,7 @@ const Dashboard = () => {
           date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
           date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
 
-          doctor: 92,
+          doctor: selectedDoctor,
         });
       })
       .catch((error) => {
