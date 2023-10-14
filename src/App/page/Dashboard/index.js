@@ -18,6 +18,7 @@ import {
   message,
   theme,
 } from "antd";
+// import { DatePicker, Space } from 'antd';
 import React, { useEffect, useRef, useState } from "react";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import {
@@ -40,6 +41,8 @@ import { useAuth } from "../../../context/auth-context";
 import QRcodeImage from "../../assest/images/QRCode.png";
 import SuccessImage from "../../assest/images/success.jpg";
 const Dashboard = () => {
+  const { RangePicker } = DatePicker;
+
   const navigate = useNavigate();
   const formRef = useRef();
   const { token } = theme.useToken();
@@ -51,7 +54,7 @@ const Dashboard = () => {
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState("1");
-  const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [selectedDate, setSelectedDate] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [equeueDate, setEqueueDate] = useState(dayjs());
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
@@ -70,7 +73,8 @@ const Dashboard = () => {
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
-        date: selectedDate.format("YYYY-MM-DD"),
+        date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
     fetchEQueueInfo();
@@ -102,7 +106,10 @@ const Dashboard = () => {
       .then((res) => {
         message.success("E-queue updated successfully!");
         fetchQueue({
-          date: moment().format("YYYY-MM-DD"),
+          // date: moment().format("YYYY-MM-DD"),
+          date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+
           doctor: 92,
         });
       })
@@ -292,7 +299,7 @@ const Dashboard = () => {
       title: "Patient Name",
       key: "patient__first_name",
       render: (data) => (
-        <span className="pr-3">
+        <div className="">
           <Badge
             size="small"
             color={getRandomColor(data?.equeue_no)}
@@ -301,8 +308,13 @@ const Dashboard = () => {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
-        </span>
+        </div>
       ),
+    },
+    {
+      title: "Date",
+      key: "appointment_date",
+      dataIndex: "appointment_date",
     },
     {
       title: "Patient Age",
@@ -314,11 +326,7 @@ const Dashboard = () => {
       key: "doctor__first_name",
       dataIndex: "doctor__first_name",
     },
-    {
-      title: "Reason",
-      key: "reason",
-      dataIndex: "reason",
-    },
+
     {
       title: "Action",
       key: "action",
@@ -332,7 +340,7 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 movePatient(data?.id, {
-                  date: moment()?.format("YYYY-MM-DD"),
+                  date: data?.appointment_date,
                   is_accepted: true,
                   is_delayed: false,
                 });
@@ -349,7 +357,7 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 movePatient(data?.id, {
-                  date: moment()?.format("YYYY-MM-DD"),
+                  date: data?.appointment_date,
                   is_accepted: false,
                   is_delayed: true,
                 });
@@ -378,7 +386,7 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 movePatient(data?.id, {
-                  date: moment()?.format("YYYY-MM-DD"),
+                  date: data?.appointment_date,
                   is_accepted: true,
                   is_delayed: false,
                 });
@@ -499,17 +507,22 @@ const Dashboard = () => {
       currentDate.isBefore(today, "day")
     );
   };
-
-  console.log(selectedPaymentOption, "selectedPaymentOption");
-  console.log(selectedPatientId, "selectedPatientId");
+  const rowClassName = (record, index) => {
+    // Check a condition to apply the red background color
+    if (true) {
+      return "backgroundColor: red"; // This is the class name you can style in your CSS
+    }
+    return ""; // Return an empty string for other rows
+  };
+  const dateFormat = "YYYY-MM-DD";
   return (
     <>
       <div className="d-flex justify-content-between">
-        <DatePicker
+        <RangePicker
           onChange={(e) => {
             setSelectedDate(e);
           }}
-          defaultValue={dayjs()}
+          defaultValue={[dayjs(), dayjs()]}
         />
       </div>
       <div className="d-flex" style={{ overflowX: "scroll" }}>
@@ -537,7 +550,7 @@ const Dashboard = () => {
             <i class="th-16 fas fa-hand-paper pr-2 th-18"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">0</h2>
+            <h2 className="th-fw-400 pr-1">{queue?.accepted_count}</h2>
             <h6 className="text-right th-fw-300">Attended</h6>
           </div>
         </Card>
@@ -551,7 +564,8 @@ const Dashboard = () => {
             <i class="th-16 fas fa-user-clock pr-2"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">0</h2>
+            <h2 className="th-fw-400 pr-1">{queue?.delayed_count}</h2>
+
             <h6 className="text-right th-fw-300">Delays</h6>
           </div>
         </Card>
@@ -565,7 +579,7 @@ const Dashboard = () => {
             <i class="th-16 fas fa-users pr-2"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">0</h2>
+            <h2 className="th-fw-400 pr-1">{queue?.equeue_count}</h2>
             <h6 className="text-right th-fw-300">In Queue</h6>
           </div>
         </Card>
@@ -599,7 +613,9 @@ const Dashboard = () => {
             <Button
               onClick={() =>
                 fetchQueue({
-                  date: selectedDate.format("YYYY-MM-DD"),
+                  date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+                  date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+
                   doctor: selectedDoctor,
                 })
               }
