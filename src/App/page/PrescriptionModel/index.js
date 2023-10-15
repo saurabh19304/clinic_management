@@ -37,6 +37,7 @@ import {
   Tooltip,
   Image,
   Collapse,
+  Empty,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -59,6 +60,7 @@ function PrescriptionModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
+  const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [patientModal, setPatientModal] = useState(false);
@@ -617,6 +619,9 @@ function PrescriptionModel() {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
+        if (res.data.length > 0) {
+          setNoData(true);
+        }
         setHistory(res?.data);
       })
       .catch((err) => {
@@ -2137,14 +2142,18 @@ function PrescriptionModel() {
         className="th-full-screen-modal"
         footer={null}
       >
-        <Collapse
-          bordered={false}
-          defaultActiveKey={[]}
-          expandIcon={({ isActive }) => (
-            <CaretRightOutlined rotate={isActive ? 90 : 0} />
-          )}
-          items={getHistoryItems(history)}
-        />
+        {noData ? (
+          <Empty />
+        ) : (
+          <Collapse
+            bordered={false}
+            defaultActiveKey={[]}
+            expandIcon={({ isActive }) => (
+              <CaretRightOutlined rotate={isActive ? 90 : 0} />
+            )}
+            items={getHistoryItems(history)}
+          />
+        )}
       </Modal>
       <Modal
         open={previewModal}

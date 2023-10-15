@@ -332,7 +332,9 @@ const Dashboard = () => {
       key: "action",
       fixed: "right",
       render: (data) => (
-        <Space>
+        <Space
+          className={data?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"}
+        >
           {selectedTab === "0" && (
             <Tag
               role="button"
@@ -633,6 +635,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.delayed}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Queue" key={"1"}>
@@ -642,6 +647,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.equeue}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Done" key={"2"}>
@@ -651,6 +659,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.accepted}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
         </Tabs>
