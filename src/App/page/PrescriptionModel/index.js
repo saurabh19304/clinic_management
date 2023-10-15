@@ -152,21 +152,21 @@ function PrescriptionModel() {
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
-    axios
-      .get("apiV1/medicine-settings/", { params: { doctor: selectedDoctor } })
-      .then((response) => {
-        setInstructionChoices(
-          response.data?.filter((e) => e?.setting_type === "instruction")
-        );
-        setDosageChoices(
-          response.data?.filter((e) => e?.setting_type === "dosage_frequency")
-        );
-        setRouteChoices(
-          response.data?.filter(
-            (e) => e?.setting_type === "route_of_administration"
-          )
-        );
-      });
+    axios.get("apiV1/medicine-settings/").then((response) => {
+      setInstructionChoices(
+        response.data?.filter((e) => e?.setting_type === "instruction")
+      );
+      setDosageChoices(
+        response.data?.filter((e) => e?.setting_type === "dosage_frequency")
+      );
+      setRouteChoices(
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "route_of_administration" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
+      );
+    });
   };
 
   const handleSearch = (searchText) => {
