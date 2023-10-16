@@ -372,6 +372,9 @@ const Dashboard = () => {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
+          <span>
+            <i className="fas fa-clinic-medical th-primary mx-2"></i>
+          </span>
         </div>
       ),
     },
@@ -693,6 +696,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.delayed}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Queue" key={"1"}>
@@ -702,6 +708,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.equeue}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Done" key={"2"}>
@@ -711,6 +720,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.accepted}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
         </Tabs>
