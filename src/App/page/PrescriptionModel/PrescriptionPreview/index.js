@@ -16,6 +16,7 @@ function PrescriptionPreview({
   instruction,
   advice,
   layout,
+  layoutMargin = 0,
 }) {
   console.log(prescription, "prescription hai");
   return (
@@ -57,8 +58,12 @@ function PrescriptionPreview({
         </>
       )}
       <table
-        className="bill-to-table"
-        style={{ width: "100%", marginBottom: "20px" }}
+        className="bill-to-table th-layout-margin"
+        style={{
+          width: "100%",
+          marginBottom: "20px",
+          marginTop: `${layoutMargin}px`,
+        }}
       >
         <tbody>
           <tr>

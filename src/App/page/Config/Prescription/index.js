@@ -9,8 +9,10 @@ function PrescriptionConfig() {
   const dataValue = useData();
   const prescriptionFormat = dataValue?.dataState?.prescriptionFormat;
   const prescriptionLayout = dataValue?.dataState?.prescriptionLayout;
+  const pageSize = dataValue?.dataState?.pageSize;
   const [selectedFormat, setSelectedFormat] = useState(prescriptionFormat);
   const [showLayout, setShowLayout] = useState(prescriptionLayout ?? true);
+  const [page_size, setPageSize] = useState(pageSize ?? "A4");
   useEffect(() => {
     if (prescriptionFormat) {
       setSelectedFormat(prescriptionFormat);
@@ -47,6 +49,31 @@ function PrescriptionConfig() {
             Hide Header & Footer
           </Checkbox>
         </div>
+
+        <div className="mb-4">
+          <h6>Page Size</h6>
+          <Radio.Group
+            onChange={(e) => {
+              setPageSize(e.target.value);
+              dataValue.dispatch({
+                type: "SET_STATE",
+                payload: {
+                  key: "pageSize",
+                  value: e.target.value,
+                },
+              });
+            }}
+            className="pt-2"
+          >
+            <Radio value={"A4"} key={"A4"}>
+              A4
+            </Radio>
+            <Radio value={"A5"} key={"A5"}>
+              A5
+            </Radio>
+          </Radio.Group>
+        </div>
+
         <h6>Select Prescription Format</h6>
         <div className="d-flex flex-wrap mt-5 ">
           <div className="position-relative mr-md-5 mb-5">

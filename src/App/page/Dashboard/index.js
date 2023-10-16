@@ -308,6 +308,9 @@ const Dashboard = () => {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
+          <span>
+            <i className="fas fa-clinic-medical th-primary mx-2"></i>
+          </span>
         </div>
       ),
     },
@@ -332,9 +335,7 @@ const Dashboard = () => {
       key: "action",
       fixed: "right",
       render: (data) => (
-        <Space
-          className={data?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"}
-        >
+        <Space>
           {selectedTab === "0" && (
             <Tag
               role="button"

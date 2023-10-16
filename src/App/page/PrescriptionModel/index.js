@@ -60,6 +60,8 @@ function PrescriptionModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
+  const pageSize = dataValue?.dataState?.pageSize;
+  const [layoutMargin, setLayoutMargin] = useState(0);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -2185,6 +2187,9 @@ function PrescriptionModel() {
                     <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
                     <style>
                       /* Apply print-specific styles here */
+                      @page {
+                        size: ${pageSize};
+                      }                      
                       @media print {
                         body {
                           background-color: white;
@@ -2217,6 +2222,10 @@ function PrescriptionModel() {
                         .image-table tr td h1{
                             padding: 0;
                             margin: 0;
+                        }
+
+                        .th-layout-margin{
+                          margin-top: ${layoutMargin}px;
                         }
                       
                         .bill-to-table{
@@ -2310,6 +2319,7 @@ function PrescriptionModel() {
                     <!-- Add the content you want to print here -->
                     ${ReactDOMServer.renderToString(
                       <PrescriptionPreview
+                        layoutMargin={layoutMargin}
                         patient={patient}
                         doctor={dataValue?.dataState?.selectedDoctorDetails}
                         vitalSigns={vitalSign}
@@ -2349,6 +2359,15 @@ function PrescriptionModel() {
           </Space>
         }
       >
+        <Form.Item
+          label={<span className="th-16">Layout Top Margin in px</span>}
+        >
+          <InputNumber
+            value={layoutMargin}
+            placeholder=""
+            onChange={(e) => setLayoutMargin(e)}
+          />
+        </Form.Item>
         <PrescriptionPreview
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
@@ -2361,6 +2380,7 @@ function PrescriptionModel() {
           layout={dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest}
+          layoutMargin={layoutMargin}
           revisit={
             days
               ? `After ${days} days`
