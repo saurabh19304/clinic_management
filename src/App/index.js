@@ -67,6 +67,12 @@ const routes = [
     roles: [4],
   },
   {
+    path: "/payment-status",
+    exact: true,
+    Component: lazy(() => import("./page/PaymentStatus")),
+    roles: [4],
+  },
+  {
     path: "/drug-list",
     exact: true,
     Component: lazy(() => import("./page/DrugList")),
