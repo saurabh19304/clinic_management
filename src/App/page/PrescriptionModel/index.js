@@ -37,6 +37,7 @@ import {
   Tooltip,
   Image,
   Collapse,
+  Empty,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -59,6 +60,9 @@ function PrescriptionModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
+  const pageSize = dataValue?.dataState?.pageSize;
+  const [layoutMargin, setLayoutMargin] = useState(0);
+  const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [patientModal, setPatientModal] = useState(false);
@@ -152,21 +156,21 @@ function PrescriptionModel() {
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
-    axios
-      .get("apiV1/medicine-settings/", { params: { doctor: selectedDoctor } })
-      .then((response) => {
-        setInstructionChoices(
-          response.data?.filter((e) => e?.setting_type === "instruction")
-        );
-        setDosageChoices(
-          response.data?.filter((e) => e?.setting_type === "dosage_frequency")
-        );
-        setRouteChoices(
-          response.data?.filter(
-            (e) => e?.setting_type === "route_of_administration"
-          )
-        );
-      });
+    axios.get("apiV1/medicine-settings/").then((response) => {
+      setInstructionChoices(
+        response.data?.filter((e) => e?.setting_type === "instruction")
+      );
+      setDosageChoices(
+        response.data?.filter((e) => e?.setting_type === "dosage_frequency")
+      );
+      setRouteChoices(
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "route_of_administration" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
+      );
+    });
   };
 
   const handleSearch = (searchText) => {
@@ -617,6 +621,9 @@ function PrescriptionModel() {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
+        if (res.data.length > 0) {
+          setNoData(true);
+        }
         setHistory(res?.data);
       })
       .catch((err) => {
@@ -2137,14 +2144,18 @@ function PrescriptionModel() {
         className="th-full-screen-modal"
         footer={null}
       >
-        <Collapse
-          bordered={false}
-          defaultActiveKey={[]}
-          expandIcon={({ isActive }) => (
-            <CaretRightOutlined rotate={isActive ? 90 : 0} />
-          )}
-          items={getHistoryItems(history)}
-        />
+        {noData ? (
+          <Empty />
+        ) : (
+          <Collapse
+            bordered={false}
+            defaultActiveKey={[]}
+            expandIcon={({ isActive }) => (
+              <CaretRightOutlined rotate={isActive ? 90 : 0} />
+            )}
+            items={getHistoryItems(history)}
+          />
+        )}
       </Modal>
       <Modal
         open={previewModal}
@@ -2176,6 +2187,9 @@ function PrescriptionModel() {
                     <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
                     <style>
                       /* Apply print-specific styles here */
+                      @page {
+                        size: ${pageSize};
+                      }                      
                       @media print {
                         body {
                           background-color: white;
@@ -2208,6 +2222,10 @@ function PrescriptionModel() {
                         .image-table tr td h1{
                             padding: 0;
                             margin: 0;
+                        }
+
+                        .th-layout-margin{
+                          margin-top: ${layoutMargin}px;
                         }
                       
                         .bill-to-table{
@@ -2301,6 +2319,7 @@ function PrescriptionModel() {
                     <!-- Add the content you want to print here -->
                     ${ReactDOMServer.renderToString(
                       <PrescriptionPreview
+                        layoutMargin={layoutMargin}
                         patient={patient}
                         doctor={dataValue?.dataState?.selectedDoctorDetails}
                         vitalSigns={vitalSign}
@@ -2340,6 +2359,15 @@ function PrescriptionModel() {
           </Space>
         }
       >
+        <Form.Item
+          label={<span className="th-16">Layout Top Margin in px</span>}
+        >
+          <InputNumber
+            value={layoutMargin}
+            placeholder=""
+            onChange={(e) => setLayoutMargin(e)}
+          />
+        </Form.Item>
         <PrescriptionPreview
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
@@ -2352,6 +2380,7 @@ function PrescriptionModel() {
           layout={dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest}
+          layoutMargin={layoutMargin}
           revisit={
             days
               ? `After ${days} days`

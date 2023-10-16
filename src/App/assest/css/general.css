@@ -805,3 +805,11 @@ button[disabled] {
 .ant-menu .ant-menu-item {
   border-radius: 4px !important;
 }
+
+.th-bg-clinic{
+  background: #ece9f9 !important;
+}
+
+.th-bg-equeue{
+  background: #e7f5f0 !important;
+}

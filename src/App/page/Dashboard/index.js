@@ -316,15 +316,7 @@ const Dashboard = () => {
             lineHeight: 2,
           }}
         >
-          {selectedPaymentOption?.id === 1 ? (
-            <>
-              <p>
-                Scan the QR code for Payment of{" "}
-                {totalPayment + extraServiceCharge}
-              </p>
-              <img src={QRcodeImage} alt="qr" width={"30%"} />
-            </>
-          ) : (
+          {
             <>
               <p>
                 Collect cash for Payment of
@@ -332,7 +324,7 @@ const Dashboard = () => {
               </p>
               <img src={SuccessImage} alt="qr" width={"50%"} />
             </>
-          )}
+          }
         </div>
       ),
     },
@@ -372,6 +364,9 @@ const Dashboard = () => {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
+          <span>
+            <i className="fas fa-clinic-medical th-primary mx-2"></i>
+          </span>
         </div>
       ),
     },
@@ -561,7 +556,12 @@ const Dashboard = () => {
     axios
       .put(`/apiV1/appointment/${id}/`, { is_paid: status })
       .then((res) => {
-        fetchQueue();
+        fetchQueue({
+          date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+
+          doctor: selectedDoctor,
+        });
         message.success("Payment completed!");
       })
       .catch((error) =>
@@ -575,6 +575,7 @@ const Dashboard = () => {
   };
 
   console.log(totalPayment, "totalpayment");
+  console.log(selectedPaymentOption, "selectedPaymentOption");
   return (
     <>
       <div className="d-flex justify-content-between">
@@ -693,6 +694,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.delayed}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Queue" key={"1"}>
@@ -702,6 +706,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.equeue}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
           <Tabs.TabPane tab="Done" key={"2"}>
@@ -711,6 +718,9 @@ const Dashboard = () => {
               columns={columns}
               loading={loading}
               dataSource={queue?.accepted}
+              rowClassName={(record, index) =>
+                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+              }
             />
           </Tabs.TabPane>
         </Tabs>
@@ -753,8 +763,14 @@ const Dashboard = () => {
                     backgroundColor: "#FFC619",
                   }}
                   className="w-100 my-1"
-                  // onClick={() => next()}
-                  onClick={handleAppointment}
+                  // onClick={() => }
+                  onClick={() => {
+                    if (selectedPaymentOption?.id === 1) {
+                      handleAppointment();
+                    } else if (selectedPaymentOption?.id === 2) {
+                      next();
+                    }
+                  }}
                 >
                   <b>Proceed</b>
                 </Button>

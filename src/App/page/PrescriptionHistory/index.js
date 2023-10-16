@@ -3,7 +3,16 @@ import {
   HistoryOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Collapse, Input, Modal, Table, message } from "antd";
+import {
+  Avatar,
+  Button,
+  Collapse,
+  Empty,
+  Input,
+  Modal,
+  Table,
+  message,
+} from "antd";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
@@ -17,6 +26,7 @@ function PrescriptionHistory() {
   const [patient, setPatient] = useState();
   const [history, setHistory] = useState([]);
   const [historyModal, setHistoryModal] = useState(false);
+  const [noData, setNoData] = useState(true);
   const dataValue = useData();
   useEffect(() => {}, []);
   const handleSearchPatient = (params = {}) => {
@@ -38,6 +48,11 @@ function PrescriptionHistory() {
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
         setHistory(res?.data);
+        if (res?.data?.length === 0) {
+          setNoData(true);
+        } else {
+          setNoData(false);
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
@@ -118,7 +133,7 @@ function PrescriptionHistory() {
         <Button
           size="small"
           onClick={() => {
-            setPatient(data?.id);
+            setPatient(data);
             setHistoryModal(true);
             fetchPrescriptionHistory({ patient: data?.id });
           }}
@@ -168,14 +183,18 @@ function PrescriptionHistory() {
         className="th-full-screen-modal"
         footer={null}
       >
-        <Collapse
-          bordered={false}
-          defaultActiveKey={[]}
-          expandIcon={({ isActive }) => (
-            <CaretRightOutlined rotate={isActive ? 90 : 0} />
-          )}
-          items={getHistoryItems(history)}
-        />
+        {noData ? (
+          <Empty />
+        ) : (
+          <Collapse
+            bordered={false}
+            defaultActiveKey={[]}
+            expandIcon={({ isActive }) => (
+              <CaretRightOutlined rotate={isActive ? 90 : 0} />
+            )}
+            items={getHistoryItems(history)}
+          />
+        )}
       </Modal>
     </React.Fragment>
   );

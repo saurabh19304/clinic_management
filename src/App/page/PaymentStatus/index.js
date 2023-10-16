@@ -34,7 +34,7 @@ function PaymentStatus() {
           setPaymentStatus(res?.data?.code);
         }
         setTimeout(() => {
-          navigate("/history");
+          navigate("/");
         }, 3000);
         setLoading(false);
       })
