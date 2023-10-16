@@ -40,6 +40,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
 import QRcodeImage from "../../assest/images/QRCode.png";
 import SuccessImage from "../../assest/images/success.jpg";
+import { toInteger } from "lodash";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -61,7 +62,7 @@ const Dashboard = () => {
   const { selectedDoctor, selectedBranch } = storedData;
 
   //Payment State
-  const [selectedPatientId, setSelectedPatientId] = useState(null);
+  const [selectedPatient, setSelectedPatient] = useState(null);
   const [docServicesList, setDocServicesList] = useState([]);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [totalPayment, setTotalPayment] = useState(0);
@@ -134,6 +135,69 @@ const Dashboard = () => {
 
   const showpaymentModal = () => {
     setIsPaymentModalOpen(true);
+  };
+
+  const handlePayment = (appointmentId, amount) => {
+    setLoading(true);
+    const formData = new FormData();
+
+    formData.append("patient", selectedPatient?.patient);
+    formData.append("doctor", selectedDoctor);
+    formData.append("branch", selectedBranch);
+    formData.append("amount", toInteger(totalPayment + extraServiceCharge));
+    // formData.append("amount", 1);
+    formData.append("contact", toInteger(selectedPatient?.contact));
+    formData.append("appointment", selectedPatient?.id);
+    formData.append("url", "https://clinic.welldonehealth.in");
+
+    axios
+      .post(`apiV1/payment/`, formData)
+      .then((res) => {
+        console.log("res of hanlde payment", res?.data);
+        if (res?.data?.success == true) {
+          // navigate(res?.data?.data?.instrumentResponse?.redirectInfo?.url);
+          window.location.href =
+            res?.data?.data?.instrumentResponse?.redirectInfo?.url;
+        }
+      })
+      .catch((err) => {
+        console.log("err", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  const handleAppointment = () => {
+    setLoading(true);
+
+    const payload = {
+      amount: totalPayment + extraServiceCharge,
+      appointment_date: selectedPatient?.appointment_date,
+      branch: selectedBranch,
+      date: dayjs().format("YYYY-MM-DD"),
+      doctor: selectedDoctor,
+      is_equeue: true,
+      is_first_visit: false,
+      patient: selectedPatient?.patient,
+      payment_method: "online",
+      slot: null,
+    };
+    axios
+      .post(`apiV1/appointment/`, {
+        ...payload,
+      })
+      .then((res) => {
+        console.log("res handleAppointment", res);
+        handlePayment(res?.data?.id, res?.data?.amount);
+      })
+      .catch((err) => {
+        console.log("err", err?.response);
+        setLoading(false);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   };
 
   const handlePaymentCancel = () => {
@@ -376,8 +440,8 @@ const Dashboard = () => {
             color={data?.is_paid ? "green" : "red"}
             onClick={() => {
               showpaymentModal();
-              setSelectedPatientId(data?.id);
-              console.log("first", data?.id);
+              setSelectedPatient(data);
+              console.log("first", data);
             }}
           >
             {data?.is_paid ? "Paid" : "Unpaid"}
@@ -484,6 +548,19 @@ const Dashboard = () => {
 
   const onThankYou = (id, status) => {
     handlePaymentCancel();
+    const payload = {
+      amount: totalPayment + extraServiceCharge,
+      appointment_date: "2023-10-15",
+      branch: selectedBranch,
+      date: "2023-10-15",
+      doctor: selectedDoctor,
+      is_equeue: true,
+      is_first_visit: false,
+      patient: 337,
+      payment_method: "cash",
+      slot: null,
+      is_paid: status,
+    };
     axios
       .put(`/apiV1/appointment/${id}/`, { is_paid: status })
       .then((res) => {
@@ -500,24 +577,7 @@ const Dashboard = () => {
     formRef.current.resetFields();
   };
 
-  // This function will disable past dates and dates from the array
-  const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day");
-
-    // Disable dates from the array and past dates
-    return (
-      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
-      currentDate.isBefore(today, "day")
-    );
-  };
-  const rowClassName = (record, index) => {
-    // Check a condition to apply the red background color
-    if (true) {
-      return "backgroundColor: red"; // This is the class name you can style in your CSS
-    }
-    return ""; // Return an empty string for other rows
-  };
-  const dateFormat = "YYYY-MM-DD";
+  console.log(totalPayment, "totalpayment");
   return (
     <>
       <div className="d-flex justify-content-between">
@@ -705,7 +765,8 @@ const Dashboard = () => {
                     backgroundColor: "#FFC619",
                   }}
                   className="w-100 my-1"
-                  onClick={() => next()}
+                  // onClick={() => next()}
+                  onClick={handleAppointment}
                 >
                   <b>Proceed</b>
                 </Button>
@@ -727,7 +788,7 @@ const Dashboard = () => {
                     backgroundColor: "#FFC619",
                   }}
                   onClick={() => {
-                    onThankYou(selectedPatientId, true);
+                    onThankYou(selectedPatient?.id, true);
                   }}
                 >
                   Thank You
