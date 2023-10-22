@@ -7,6 +7,7 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
+import { SettingOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
@@ -54,24 +55,48 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           onCollapse={() => {
             setCollapsed(!collapsed);
           }}
-          style={{ background: "#222C3C" }}
+          style={{
+            background: "#222C3C",
+            maxHeight: "98vh",
+            overflowY: "scroll",
+            overflowX: "hidden",
+          }}
+          zeroWidthTriggerStyle={{
+            width: "78px",
+          }}
         >
-          <Space
-            className="demo-logo-vertical p-2 py-3 text-center text-white d-flex justify-content-center"
-            align="end"
-            style={{ letterSpacing: "1px", fontSize: "16px", gap: 2.2 }}
-          >
-            <img src={Logo} height={30} />
-            {!collapsed && "ellDone"}
-          </Space>
-          <Menu
-            theme="dark"
-            className=""
-            style={{ background: "#222C3C" }}
-            mode="inline"
-            selectedKeys={[defaultSelectedMenu]}
-            items={menus}
-          />
+          <div className="d-flex flex-column justify-content-between h-100">
+            <div className="">
+              <Space
+                className="demo-logo-vertical p-2 py-3 text-center text-white d-flex justify-content-center"
+                align="end"
+                style={{ letterSpacing: "1px", fontSize: "16px", gap: 2.2 }}
+              >
+                <img src={Logo} height={30} />
+                {!collapsed && "ellDone"}
+              </Space>
+              <Menu
+                theme="dark"
+                className=""
+                style={{ background: "#222C3C" }}
+                mode="inline"
+                selectedKeys={[defaultSelectedMenu]}
+                items={menus}
+              />
+            </div>
+            <div className="d-flex gap-3 px-4 th-pointer">
+              <div
+                onClick={() => {
+                  navigate(`/config`);
+                }}
+                className=" p-0 "
+                style={{ color: "#C7CACE" }}
+              >
+                <SettingOutlined className="th-16" />
+                {!collapsed && <span className="px-2">Config</span>}
+              </div>
+            </div>
+          </div>
         </Sider>
       </MyDesktop>
       <MyMobile>

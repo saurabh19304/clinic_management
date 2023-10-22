@@ -12,13 +12,13 @@ const DashboardLayout = ({ children, visible }) => {
   const authData = useAuth();
   const currUserData = authData?.currUser;
 
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const {
     token: { colorBgContainer },
   } = theme.useToken();
   return visible ? (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout style={{ height: "100vh" }}>
       <Sidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}
@@ -29,6 +29,7 @@ const DashboardLayout = ({ children, visible }) => {
           colorBgContainer={colorBgContainer}
           setCollapsed={setCollapsed}
           collapsed={collapsed}
+          modalOpen={() => setModalOpen(true)}
         />
         <Content
           style={{
@@ -43,17 +44,7 @@ const DashboardLayout = ({ children, visible }) => {
         </Content>
         {/* <Footer /> */}
       </Layout>
-      {currUserData?.roles?.id !== 1 && (
-        <FloatButton
-          style={{
-            height: "60px",
-            width: "60px",
-          }}
-          onClick={() => setModalOpen(true)}
-          type="primary"
-          icon={<CalendarOutlined />}
-        />
-      )}
+
       <AppointmentModal
         modalVisible={modalOpen}
         closeModal={() => {

@@ -53,13 +53,13 @@ export const menu = [
     route: "/drug-list",
     roles: [1],
   },
-  {
-    key: "7",
-    icon: <SettingOutlined />,
-    label: "Config",
-    route: "/config",
-    roles: [1, 4],
-  },
+  // {
+  //   key: "7",
+  //   icon: <SettingOutlined />,
+  //   label: "Config",
+  //   route: "/config",
+  //   roles: [1, 4],
+  // },
   {
     key: "8",
     icon: <HistoryOutlined />,

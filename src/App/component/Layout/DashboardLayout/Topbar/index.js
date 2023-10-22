@@ -1,16 +1,27 @@
 import React, { useEffect, useState } from "react";
 import {
+  CalendarOutlined,
+  FilterOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Layout, Button, Avatar, Dropdown, Space, Select, message } from "antd";
+import {
+  Layout,
+  Button,
+  Avatar,
+  Dropdown,
+  Space,
+  Select,
+  message,
+  Drawer,
+} from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import axios from "axios";
 import { useData } from "../../../../../context/data-context";
 const { Header } = Layout;
-const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
+const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
@@ -22,6 +33,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
   );
   const [branchLoading, setBranchLoading] = useState(false);
   const [docList, setDocList] = useState([]);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState(storedData?.selctedDoctor);
   const [docLoading, setDocLoading] = useState(false);
   console.log(storedData, "storedData");
@@ -170,6 +182,40 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
       }`}
     </Select.Option>
   ));
+
+  const filterMenu = [
+    {
+      label: (
+        <Select
+          loading={branchLoading}
+          value={selectedBranch}
+          style={{ width: 150 }}
+          className="mr-3"
+          placeholder="Branch"
+          size="small"
+          onChange={handleBranch}
+        >
+          {branchOptions}
+        </Select>
+      ),
+      key: "1",
+    },
+    {
+      label: (
+        <Select
+          loading={docLoading}
+          value={selectedDoc}
+          onChange={handleDoc}
+          style={{ width: 150 }}
+          placeholder="Doctor"
+          size="small"
+        >
+          {docOptions}
+        </Select>
+      ),
+      key: "2",
+    },
+  ];
   return (
     <React.Fragment>
       <Header
@@ -191,27 +237,60 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
         />
         <Space>
           {currUserData?.roles?.id !== 1 && (
-            <div>
-              <Select
-                loading={branchLoading}
-                value={selectedBranch}
-                style={{ width: 150 }}
-                className="mr-3"
-                placeholder="Branch"
-                onChange={handleBranch}
-              >
-                {branchOptions}
-              </Select>
-              <Select
-                loading={docLoading}
-                value={selectedDoc}
-                onChange={handleDoc}
-                style={{ width: 150 }}
-                placeholder="Doctor"
-              >
-                {docOptions}
-              </Select>
-            </div>
+            <>
+              <div className="d-none d-md-block">
+                <Select
+                  loading={branchLoading}
+                  value={selectedBranch}
+                  style={{ width: 150 }}
+                  className="mr-3"
+                  placeholder="Branch"
+                  onChange={handleBranch}
+                >
+                  {branchOptions}
+                </Select>
+                <Select
+                  loading={docLoading}
+                  value={selectedDoc}
+                  onChange={handleDoc}
+                  style={{ width: 150 }}
+                  placeholder="Doctor"
+                >
+                  {docOptions}
+                </Select>
+              </div>
+              <div className="d-block d-md-none">
+                <Avatar
+                  onClick={() => {
+                    setFilterOpen(true);
+                  }}
+                  style={{ backgroundColor: "tomato" }}
+                  size={35}
+                  icon={<FilterOutlined />}
+                />
+              </div>
+            </>
+          )}
+          {currUserData?.roles?.id !== 1 && (
+            <>
+              <div className="d-none d-md-block">
+                <Button
+                  onClick={modalOpen}
+                  type="primary"
+                  icon={<CalendarOutlined />}
+                >
+                  Add Appointment
+                </Button>
+              </div>
+              <div className="d-block d-md-none">
+                <Avatar
+                  onClick={modalOpen}
+                  type="primary"
+                  style={{ backgroundColor: "#293648" }}
+                  icon={<CalendarOutlined />}
+                />
+              </div>
+            </>
           )}
           <Dropdown
             menu={{
@@ -230,6 +309,40 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed }) => {
           </Dropdown>
         </Space>
       </Header>
+      <Drawer
+        open={filterOpen}
+        onClose={() => {
+          setFilterOpen(false);
+        }}
+        placement="top"
+        title="Filters"
+        closeIcon={null}
+      >
+        <Space direction="vertical" className="w-100">
+          <Select
+            loading={branchLoading}
+            value={selectedBranch}
+            style={{ width: 150 }}
+            className="w-100"
+            placeholder="Branch"
+            onChange={handleBranch}
+            size="large"
+          >
+            {branchOptions}
+          </Select>
+          <Select
+            loading={docLoading}
+            value={selectedDoc}
+            onChange={handleDoc}
+            className="w-100"
+            style={{ width: 150 }}
+            placeholder="Doctor"
+            size="large"
+          >
+            {docOptions}
+          </Select>
+        </Space>
+      </Drawer>
     </React.Fragment>
   );
 };
