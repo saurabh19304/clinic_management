@@ -1,4 +1,4 @@
-import { Card, Checkbox, Image, Radio } from "antd";
+import { Card, Checkbox, Image, InputNumber, Radio } from "antd";
 import React, { useEffect, useState } from "react";
 import GPPrescription from "../../../assest/images/prescription_gp.png";
 import SPPrescription from "../../../assest/images/prescription_sp.png";
@@ -10,9 +10,11 @@ function PrescriptionConfig() {
   const prescriptionFormat = dataValue?.dataState?.prescriptionFormat;
   const prescriptionLayout = dataValue?.dataState?.prescriptionLayout;
   const pageSize = dataValue?.dataState?.pageSize;
+  const layoutTopMargin = dataValue?.dataState?.layoutTopMargin;
   const [selectedFormat, setSelectedFormat] = useState(prescriptionFormat);
   const [showLayout, setShowLayout] = useState(prescriptionLayout ?? true);
   const [page_size, setPageSize] = useState(pageSize ?? "A4");
+  const [topMargin, setTopMargin] = useState(layoutTopMargin);
   useEffect(() => {
     if (prescriptionFormat) {
       setSelectedFormat(prescriptionFormat);
@@ -72,6 +74,24 @@ function PrescriptionConfig() {
               A5
             </Radio>
           </Radio.Group>
+        </div>
+
+        <div className="mb-4">
+          <h6>Layout Top Margin</h6>
+          <InputNumber
+            className="mt-2"
+            value={topMargin}
+            onChange={(e) => {
+              setTopMargin(e);
+              dataValue.dispatch({
+                type: "SET_STATE",
+                payload: {
+                  key: "layoutTopMargin",
+                  value: e,
+                },
+              });
+            }}
+          />
         </div>
 
         <h6>Select Prescription Format</h6>

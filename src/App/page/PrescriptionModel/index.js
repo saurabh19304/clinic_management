@@ -61,7 +61,7 @@ function PrescriptionModel() {
   const location = useLocation();
   const dataValue = useData();
   const pageSize = dataValue?.dataState?.pageSize;
-  const [layoutMargin, setLayoutMargin] = useState(0);
+  const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -2474,7 +2474,7 @@ function PrescriptionModel() {
           </Space>
         }
       >
-        <Form.Item
+        {/* <Form.Item
           label={<span className="th-16">Layout Top Margin in px</span>}
         >
           <InputNumber
@@ -2482,7 +2482,7 @@ function PrescriptionModel() {
             placeholder=""
             onChange={(e) => setLayoutMargin(e)}
           />
-        </Form.Item>
+        </Form.Item> */}
         <PrescriptionPreview
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
