@@ -54,6 +54,7 @@ export default function AppointmentForm({ patientDetails, closeModal }) {
       date: equeueData?.find((i) => i.id == selectedEqueue)?.date,
       appointment_date: equeueData?.find((i) => i.id == selectedEqueue)?.date,
       patient: patientDetails?.id,
+      is_clinic_booking: true,
     };
     axios
       .post(`apiV1/appointment/`, payload)
