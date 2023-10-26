@@ -61,7 +61,7 @@ function PrescriptionModel() {
   const location = useLocation();
   const dataValue = useData();
   const pageSize = dataValue?.dataState?.pageSize;
-  const [layoutMargin, setLayoutMargin] = useState(0);
+  const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -75,6 +75,7 @@ function PrescriptionModel() {
   const [showDetails, setShowDetails] = useState(false);
   const [historyModal, setHistoryModal] = useState(false);
   const [history, setHistory] = useState([]);
+  const [routeText, setRouteText] = useState(false);
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -232,6 +233,29 @@ function PrescriptionModel() {
 
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
   }, [symptomFieldValue]);
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (routeText?.length > 2) {
+        handleRouteSearch(routeText);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+  }, [routeText]);
+
+  const handleRouteSearch = (route) => {
+    let params = {
+      search: route,
+      setting_type: "route_of_administration",
+    };
+    axios
+      .get(`apiV1/medicine-settings/`, { params: { ...params } })
+      .then((res) => {
+        setRouteChoices(res.data);
+      })
+      .catch((err) => console.log(err));
+  };
 
   const handleSymptomSearch = (searchText) => {
     axios
@@ -1385,7 +1409,7 @@ function PrescriptionModel() {
 
             {currentStep == 1 && (
               <div className="border rounded p-1 mt-3 th-bg-grey-1">
-                <h5 className="">Prescription*</h5>
+                <h5 className="my-2 mb-4">Prescription*</h5>
                 <div
                   style={{
                     overflowX: "auto",
@@ -1404,11 +1428,11 @@ function PrescriptionModel() {
                         <th className="th-12" style={{ width: "5%" }}>
                           Type
                         </th>
-                        <th className="th-12" style={{ width: "30%" }}>
+                        <th className="th-12" style={{ width: "20%" }}>
                           Drug Name
                           <br /> & Composition
                         </th>
-                        <th className="th-12" style={{ width: "20%" }}>
+                        <th className="th-12" style={{ width: "30%" }}>
                           Route of Administration
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
@@ -1426,9 +1450,8 @@ function PrescriptionModel() {
                           <td className="th-12 p-2" style={{ width: "5%" }}>
                             {each?.type}
                           </td>
-                          <td className="th-12 " style={{ width: "30%" }}>
+                          <td className="th-12 " style={{ width: "20%" }}>
                             <div className="">{each?.drug_name}</div>
-                            {console.log(each?.composition_name, "iuytfrd")}
                             <div
                               className="th-10"
                               style={{
@@ -1439,7 +1462,7 @@ function PrescriptionModel() {
                               {each?.composition_name}
                             </div>
                           </td>
-                          <td className="th-12">
+                          <td className="th-12" style={{ width: "30%" }}>
                             {each?.route_of_administration ? (
                               <div style={{ color: "#0997FF" }}>
                                 {each?.route_obj?.title}
@@ -1454,11 +1477,103 @@ function PrescriptionModel() {
                                     );
                                   }}
                                 />
-                                {each?.route_obj?.description1}
+                                {each?.route_obj?.description}
                               </div>
                             ) : (
                               <div>
-                                <Select
+                                <AutoComplete
+                                  className="w-100 my-2"
+                                  value={routeText}
+                                  style={{ width: 200 }}
+                                  onSelect={(e, obj) =>
+                                    handlePropertyChange(
+                                      index,
+                                      "route_of_administration",
+                                      e,
+                                      obj
+                                    )
+                                  }
+                                  placeholder="Search Route..."
+                                  onChange={(newValue) => {
+                                    setRouteText(newValue);
+                                  }}
+                                  dropdownRender={(menu) => (
+                                    <>
+                                      {menu}
+                                      <Divider
+                                        style={{
+                                          margin: "8px 0",
+                                        }}
+                                      />
+                                      <Space
+                                        className="w-100"
+                                        direction="vertical"
+                                      >
+                                        <Input
+                                          placeholder="Please enter category"
+                                          value={each?.new_route_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        {/* <Input
+                                          placeholder="eg. Tablet"
+                                          value={each?.new_route_sub_type}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route_sub_type",
+                                              e.target.value
+                                            )
+                                          }
+                                        /> */}
+                                        <Input
+                                          placeholder="Please enter Description"
+                                          value={each?.new_route}
+                                          onChange={(e) =>
+                                            handlePropertyChange(
+                                              index,
+                                              "new_route",
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+
+                                        <Button
+                                          // type="primary"
+                                          className="w-100"
+                                          icon={<PlusOutlined />}
+                                          onClick={(e) =>
+                                            handleAddNewSetting(
+                                              index,
+                                              "route_of_administration",
+                                              "new_route_type",
+                                              "route_of_administration",
+                                              "new_route"
+                                            )
+                                          }
+                                        >
+                                          Add item
+                                        </Button>
+                                      </Space>
+                                    </>
+                                  )}
+                                >
+                                  {routeChoices?.map((route) => (
+                                    <Option
+                                      obj={route}
+                                      value={route?.id}
+                                      key={route?.id}
+                                    >
+                                      {route?.description} ({route?.title})
+                                    </Option>
+                                  ))}
+                                </AutoComplete>
+                                {/* <Select
                                   value={each?.route_of_administration}
                                   onChange={(e, obj) =>
                                     handlePropertyChange(
@@ -1544,7 +1659,7 @@ function PrescriptionModel() {
                                       {route?.description} ({route?.title})
                                     </Option>
                                   ))}
-                                </Select>
+                                </Select> */}
                               </div>
                             )}
                           </td>
@@ -2359,7 +2474,7 @@ function PrescriptionModel() {
           </Space>
         }
       >
-        <Form.Item
+        {/* <Form.Item
           label={<span className="th-16">Layout Top Margin in px</span>}
         >
           <InputNumber
@@ -2367,7 +2482,7 @@ function PrescriptionModel() {
             placeholder=""
             onChange={(e) => setLayoutMargin(e)}
           />
-        </Form.Item>
+        </Form.Item> */}
         <PrescriptionPreview
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
