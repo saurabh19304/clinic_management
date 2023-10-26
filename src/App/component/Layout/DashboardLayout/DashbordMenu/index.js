@@ -59,6 +59,7 @@ export const menu = [
     label: "Config",
     route: "/config",
     roles: [1, 4],
+    className: "d-block d-md-none",
   },
   {
     key: "8",

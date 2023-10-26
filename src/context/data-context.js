@@ -7,6 +7,7 @@ const initialData = {
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
   pageSize: JSON.parse(localStorage.getItem("pageSize")) ?? "A4",
+  layoutTopMargin: JSON.parse(localStorage.getItem("layoutTopMargin")) ?? 0,
   prescriptionFormat:
     JSON.parse(localStorage.getItem("prescriptionFormat")) ?? "general",
   prescriptionLayout:

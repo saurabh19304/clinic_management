@@ -264,8 +264,8 @@ function PrescriptionPreview({
               </td>
               <td style={{ width: "40%", fontSize: "14px" }}>
                 <p>{each?.drug_name?.toUpperCase()}</p>
-                <p style={{ fontSize: "12px !important" }}>
-                  ({each?.compositionName?.toUpperCase()})
+                <p style={{ fontSize: "11px !important" }}>
+                  ({each?.composition_name?.toUpperCase()})
                 </p>
               </td>
               <td style={{ width: "40%", fontSize: "14px" }}>
