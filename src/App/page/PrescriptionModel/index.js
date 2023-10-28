@@ -672,7 +672,7 @@ function PrescriptionModel() {
     } else if (currentStep === 1) {
       if (prescription.length === 0) {
         message.error("Prescribe atleast one medicine!");
-        return true;
+        return false;
       }
       if (
         prescription?.filter(
@@ -684,7 +684,7 @@ function PrescriptionModel() {
         )?.length > 0
       ) {
         message.error("Each field is required against a medicine!");
-        return true;
+        return false;
       }
     } else if (currentStep === 3) {
       if (!selectedDate && !days) {
