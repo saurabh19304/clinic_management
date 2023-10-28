@@ -1,21 +1,35 @@
 import React, { useRef, useEffect } from "react";
 
-import { Button, Table, Tag } from "antd";
+import {
+  Button,
+  Checkbox,
+  Col,
+  DatePicker,
+  Drawer,
+  Form,
+  Input,
+  Row,
+  Space,
+  Table,
+  Tag,
+  message,
+} from "antd";
 import { useData } from "../../../context/data-context";
-import { EyeOutlined } from "@ant-design/icons";
+import { EditOutlined, EyeOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import axios from "axios";
+import moment from "moment";
+import dayjs from "dayjs";
 function PayOut() {
+  const [form] = Form.useForm();
   const dataValue = useData();
-  console.log(dataValue, "dataValue");
   const [payOutList, setPayOutList] = useState([]);
-
   const [loading, setLoading] = useState(false);
-
+  const [editDrawer, setEditDrawer] = useState(false);
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
-
+  const [editData, setEditData] = useState();
   useEffect(() => {
     fetchPayOut({ page: 1 });
   }, []);
@@ -31,13 +45,20 @@ function PayOut() {
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
   };
-
+  const onUpdate = (data) => {
+    setEditData(data);
+    setEditDrawer(true);
+    form.setFieldsValue({
+      is_paid: data?.is_paid,
+      paid_date: dayjs(data?.paid_date),
+      transaction_no: data?.transaction_no,
+    });
+  };
   const columns = [
     {
-      title: "Id",
-      key: "id",
-      dataIndex: "id",
-      width: "100px",
+      title: "Branch",
+      key: "branch_name",
+      dataIndex: "branch_name",
     },
 
     {
@@ -45,14 +66,18 @@ function PayOut() {
       key: "start_date",
       dataIndex: "start_date",
       width: "150px",
-      // render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+      render: (data) => (
+        <span className="">{moment(data)?.format("DD MMM, YYYY")}</span>
+      ),
     },
     {
       title: "End Date",
       key: "end_date",
       dataIndex: "end_date",
       width: "150px",
-      // render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+      render: (data) => (
+        <span className="">{moment(data)?.format("DD MMM, YYYY")}</span>
+      ),
     },
     {
       title: "Status",
@@ -72,16 +97,6 @@ function PayOut() {
       key: "paid_amount",
       dataIndex: "paid_amount",
       width: "150px",
-      render: (data) => (
-        <Tag
-          role="button"
-          color="blue"
-          icon={<EyeOutlined />}
-          // onClick={() => onUpdate(record)}
-        >
-          {data ? "Paid" : "Unpaid"}
-        </Tag>
-      ),
     },
     {
       title: "Total Online Booking",
@@ -89,59 +104,133 @@ function PayOut() {
       dataIndex: "total_online_booking",
       width: "150px",
     },
-
     {
-      title: "Patient Name",
-      key: "patient_info",
-      dataIndex: "patient_info",
-      width: "250px",
-      render: (text) => (
-        <span className="">
-          {text?.first_name} {text?.last_name}
-        </span>
+      title: "Action",
+      key: "action",
+      render: (_, record) => (
+        <Tag
+          role="button"
+          color="blue"
+          icon={<EditOutlined />}
+          onClick={() => onUpdate(record)}
+        >
+          Add Details
+        </Tag>
       ),
     },
-
-    {
-      title: "Patient Number",
-      key: "patient_info",
-      dataIndex: "patient_info",
-      width: "350px",
-      render: (text) => <div className="">{text?.phone}</div>,
-    },
-    // {
-    //   title: "Receipt",
-    //   key: "action",
-    //   render: (_, record) => (
-    //     <Tag
-    //       role="button"
-    //       color="blue"
-    //       icon={<EyeOutlined />}
-    //       // onClick={() => onUpdate(record)}
-    //     >
-    //       View
-    //     </Tag>
-    //   ),
-    // },
   ];
+
+  const handleClose = () => {
+    setEditDrawer(false);
+    setEditData(null);
+    form.resetFields();
+  };
+
+  const handleSubmit = (values) => {
+    axios
+      .put(`apiV1/payment-settlement/${editData?.id}/`, {
+        ...values,
+        paid_date: dayjs(values.paid_date).format("YYYY-MM-DD"),
+      })
+      .then((res) => {
+        message.success("Details updated!");
+        handleClose();
+        fetchPayOut({
+          page: 1,
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+
   return (
-    <Table
-      loading={loading}
-      columns={columns}
-      dataSource={payOutList}
-      scroll={{ x: "max-content" }}
-      pagination={{
-        showSizeChanger: false,
-        defaultPageSize: 20,
-        total: totalCount,
-        onChange: (current) => {
-          setPage({ page: current });
-          fetchPayOut({
-            page: current,
-          });
-        },
-      }}
-    />
+    <React.Fragment>
+      <Table
+        loading={loading}
+        columns={columns}
+        dataSource={payOutList}
+        scroll={{ x: "max-content" }}
+        pagination={{
+          showSizeChanger: false,
+          defaultPageSize: 20,
+          total: totalCount,
+          onChange: (current) => {
+            setPage({ page: current });
+            fetchPayOut({
+              page: current,
+            });
+          },
+        }}
+      />
+      <Drawer
+        title={
+          <div>
+            <div>Add Details</div>
+            <div className="th-12">{editData?.branch_name}</div>
+          </div>
+        }
+        open={editDrawer}
+        onClose={handleClose}
+        closeIcon={false}
+        footer={
+          <Space>
+            <Button onClick={handleClose}>Cancel</Button>
+            <Button htmlType="submit" form="detailForm" type="primary">
+              Submit
+            </Button>
+          </Space>
+        }
+      >
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={handleSubmit}
+          id="detailForm"
+        >
+          <Row gutter={16}>
+            <Col md={24}>
+              <Form.Item
+                label={"Paid Status"}
+                name={"is_paid"}
+                valuePropName="checked"
+                initialValue={false}
+                rules={[
+                  { required: true, message: "Payment Status is required!" },
+                ]}
+              >
+                <Checkbox>Is Paid?</Checkbox>
+              </Form.Item>
+            </Col>
+            <Col md={24}>
+              <Form.Item
+                label={"Date of payment"}
+                name={"paid_date"}
+                rules={[
+                  { required: true, message: "Date of payment is required!" },
+                ]}
+              >
+                <DatePicker className="w-100" format={"YYYY-MM-DD"} />
+              </Form.Item>
+            </Col>
+            <Col md={24}>
+              <Form.Item
+                label={"Transaction Number"}
+                name={"transaction_no"}
+                rules={[
+                  {
+                    required: true,
+                    message: "Transaction Number is required!",
+                  },
+                ]}
+              >
+                <Input className="w-100" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Drawer>
+    </React.Fragment>
   );
 }
 

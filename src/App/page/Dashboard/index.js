@@ -389,7 +389,7 @@ const Dashboard = () => {
     {
       title: "Action",
       key: "action",
-      fixed: "right",
+      // fixed: "right",
       render: (data) => (
         <Space>
           {selectedTab === "0" && (
@@ -400,7 +400,7 @@ const Dashboard = () => {
               onClick={() => {
                 movePatient(data?.id, {
                   date: data?.appointment_date,
-                  is_accepted: true,
+                  is_accepted: false,
                   is_delayed: false,
                 });
               }}

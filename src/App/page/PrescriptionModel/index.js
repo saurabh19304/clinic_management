@@ -1,19 +1,15 @@
 import {
   CaretRightOutlined,
-  CloseCircleOutlined,
   CloseOutlined,
   DeleteOutlined,
   DownOutlined,
   HistoryOutlined,
-  InfoCircleFilled,
   LeftOutlined,
   MinusOutlined,
   PlusOutlined,
-  RightCircleOutlined,
   RightOutlined,
   SearchOutlined,
   SendOutlined,
-  UpOutlined,
 } from "@ant-design/icons";
 import {
   Input,
@@ -29,12 +25,9 @@ import {
   InputNumber,
   Form,
   Modal,
-  Row,
-  Col,
   Table,
   Space,
   Steps,
-  Tooltip,
   Image,
   Collapse,
   Empty,
@@ -132,7 +125,6 @@ function PrescriptionModel() {
   const [labTestFieldValue, setLabTestFieldValue] = useState("");
   const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
-  const [selectedImage, setSelectedImage] = useState(null);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
   const [routeChoices, setRouteChoices] = useState([]);

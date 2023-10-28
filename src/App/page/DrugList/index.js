@@ -30,18 +30,23 @@ function DrugList() {
 
   const [openDrawer, setOpenDrawer] = useState(false);
   const [editId, setEditId] = useState(null);
+
+  //pagination states
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(null);
   useEffect(() => {
-    fetchDrugList();
+    fetchDrugList({ page: 1 });
   }, []);
 
-  const fetchDrugList = () => {
+  const fetchDrugList = (params = {}) => {
     setLoading(true);
 
     axios
-      .get("apiV1/medicine-catlog/")
+      .get("apiV1/medicine-catlog/", { params: { ...params } })
       .then((res) => {
         console.log(res);
-        setDrugList(res?.data);
+        setDrugList(res?.data?.results);
+        setTotalCount(res?.data?.count);
       })
       .catch((err) => {
         console.log(err?.message);
@@ -84,7 +89,7 @@ function DrugList() {
         .put(`apiV1/medicine-catlog/${editId}/`, formData)
         .then((res) => {
           console.log(res?.data, "drugList");
-          fetchDrugList();
+          fetchDrugList({ page: 1 });
           onDrawerClose(true);
           message.success("Drug updated successfully!");
         })
@@ -101,7 +106,7 @@ function DrugList() {
         .then((res) => {
           message.success("Drug added successfully!");
           onDrawerClose(true);
-          fetchDrugList();
+          fetchDrugList({ page: 1 });
         })
         .catch((error) =>
           message.error(
@@ -228,7 +233,18 @@ function DrugList() {
         loading={loading}
         columns={columns}
         dataSource={drugList}
-        scroll={{ x: "max-content" }}
+        scroll={{ x: "max-content", y: 400 }}
+        pagination={{
+          showSizeChanger: false,
+          defaultPageSize: 50,
+          total: totalCount,
+          onChange: (current) => {
+            setPage({ page: current });
+            fetchDrugList({
+              page: current,
+            });
+          },
+        }}
       />
       <Drawer
         title={`${!editId ? "Add" : "Edit"} Drug`}
