@@ -384,8 +384,10 @@ function PrescriptionModel() {
     customRequest: (props) => {
       const { file, onSuccess, onError, data } = props;
       const key = data?.key;
-      console.log(props, "data");
-      // return;
+      if (file.size > 2 * 1024 * 1024) {
+        message.error("Enter file with size less than 2MB");
+        return;
+      }
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", "prescription");
@@ -651,6 +653,47 @@ function PrescriptionModel() {
   console.log(selectedDate, "selectedDate");
   console.log(nextFollowUp, "nextFollowUp");
   console.log(prescription, "prescription");
+
+  const validateStep = () => {
+    if (currentStep === 0) {
+      if (
+        symptomFile?.length === 0 &&
+        symptoms?.length === 0 &&
+        diagnosisFile?.length === 0 &&
+        diagnosis?.length === 0 &&
+        summaryFile?.length === 0 &&
+        summaries?.length === 0 &&
+        observationFile?.length === 0 &&
+        observations?.length === 0
+      ) {
+        message.error("Either enter summary or symptom or diagnosis!");
+        return false;
+      }
+    } else if (currentStep === 1) {
+      if (prescription.length === 0) {
+        message.error("Prescribe atleast one medicine!");
+        return true;
+      }
+      if (
+        prescription?.filter(
+          (each) =>
+            !each?.number_of_tablets ||
+            !each?.frequency ||
+            !each?.Intake ||
+            !each?.durationNumber
+        )?.length > 0
+      ) {
+        message.error("Each field is required against a medicine!");
+        return true;
+      }
+    } else if (currentStep === 3) {
+      if (!selectedDate && !days) {
+        message.error("Schedule next followup!");
+        return false;
+      }
+    }
+    return true;
+  };
 
   return (
     <div className="">
@@ -1460,7 +1503,7 @@ function PrescriptionModel() {
                                 {each?.route_obj?.title}
                                 <Input
                                   className="w-50 mx-1"
-                                  // value={each?.durationNumber}
+                                  value={each?.number_of_tablets}
                                   onChange={(e) => {
                                     handlePropertyChange(
                                       index,
@@ -1814,7 +1857,7 @@ function PrescriptionModel() {
                           >
                             <InputNumber
                               className="w-25 mr-1"
-                              // value={each?.durationNumber}
+                              value={each?.durationNumber}
                               onChange={(e) => {
                                 handlePropertyChange(
                                   index,
@@ -2106,6 +2149,7 @@ function PrescriptionModel() {
                           style={{
                             width: 50,
                           }}
+                          value={days}
                           // onBlur={handleBlur}
                           maxLength={3}
                         />
@@ -2187,10 +2231,12 @@ function PrescriptionModel() {
         <Button
           loading={submitLoading}
           onClick={() => {
-            if (currentStep == 4) {
-              setPreviewModal(true);
-            } else {
-              setCurrentStep((prev) => prev + 1);
+            if (validateStep()) {
+              if (currentStep == 4) {
+                setPreviewModal(true);
+              } else {
+                setCurrentStep((prev) => prev + 1);
+              }
             }
           }}
           type="primary"
