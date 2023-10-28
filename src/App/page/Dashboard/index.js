@@ -168,37 +168,37 @@ const Dashboard = () => {
       });
   };
 
-  const handleAppointment = () => {
-    setLoading(true);
+  // const handleAppointment = () => {
+  //   setLoading(true);
 
-    const payload = {
-      amount: totalPayment + extraServiceCharge,
-      appointment_date: selectedPatient?.appointment_date,
-      branch: selectedBranch,
-      date: dayjs().format("YYYY-MM-DD"),
-      doctor: selectedDoctor,
-      is_equeue: true,
-      is_first_visit: false,
-      patient: selectedPatient?.patient,
-      payment_method: "online",
-      slot: null,
-    };
-    axios
-      .post(`apiV1/appointment/`, {
-        ...payload,
-      })
-      .then((res) => {
-        console.log("res handleAppointment", res);
-        handlePayment(res?.data?.id, res?.data?.amount);
-      })
-      .catch((err) => {
-        console.log("err", err?.response);
-        setLoading(false);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
+  //   const payload = {
+  //     amount: totalPayment + extraServiceCharge,
+  //     appointment_date: selectedPatient?.appointment_date,
+  //     branch: selectedBranch,
+  //     date: dayjs().format("YYYY-MM-DD"),
+  //     doctor: selectedDoctor,
+  //     is_equeue: true,
+  //     is_first_visit: false,
+  //     patient: selectedPatient?.patient,
+  //     payment_method: "online",
+  //     slot: null,
+  //   };
+  //   axios
+  //     .post(`apiV1/appointment/`, {
+  //       ...payload,
+  //     })
+  //     .then((res) => {
+  //       console.log("res handleAppointment", res);
+  //       handlePayment(res?.data?.id, res?.data?.amount);
+  //     })
+  //     .catch((err) => {
+  //       console.log("err", err?.response);
+  //       setLoading(false);
+  //     })
+  //     .finally(() => {
+  //       setLoading(false);
+  //     });
+  // };
 
   const handlePaymentCancel = () => {
     setIsPaymentModalOpen(false);
