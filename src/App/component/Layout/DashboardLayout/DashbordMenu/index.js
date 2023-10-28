@@ -75,4 +75,11 @@ export const menu = [
     route: "/billing",
     roles: [1, 4],
   },
+  {
+    key: "10",
+    icon: <DollarOutlined />,
+    label: "Pay-out",
+    route: "/pay-out",
+    roles: [1, 4],
+  },
 ];
