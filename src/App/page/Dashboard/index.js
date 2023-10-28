@@ -25,6 +25,7 @@ import {
   FilePdfFilled,
   FilePdfOutlined,
   LeftCircleFilled,
+  LeftOutlined,
   QrcodeOutlined,
   RedoOutlined,
   RightCircleFilled,
@@ -41,6 +42,8 @@ import { useAuth } from "../../../context/auth-context";
 import QRcodeImage from "../../assest/images/QRCode.png";
 import SuccessImage from "../../assest/images/success.jpg";
 import { toInteger } from "lodash";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import MyMobile from "../../component/UtilComponents/MyMobile";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -364,9 +367,6 @@ const Dashboard = () => {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
-          <span>
-            <i className="fas fa-clinic-medical th-primary mx-2"></i>
-          </span>
         </div>
       ),
     },
@@ -431,9 +431,11 @@ const Dashboard = () => {
             type="primary"
             color={data?.is_paid ? "green" : "red"}
             onClick={() => {
-              showpaymentModal();
-              setSelectedPatient(data);
-              console.log("first", data);
+              if (!data?.is_paid) {
+                showpaymentModal();
+                setSelectedPatient(data);
+                console.log("first", data);
+              }
             }}
           >
             {data?.is_paid ? "Paid" : "Unpaid"}
@@ -498,6 +500,146 @@ const Dashboard = () => {
             </>
           )}
         </Space>
+      ),
+    },
+  ];
+
+  const mobileColumns = [
+    {
+      title: "Patient Name",
+      key: "patient__first_name",
+      render: (data) => (
+        <div className="">
+          <Badge
+            size="small"
+            color={getRandomColor(data?.equeue_no)}
+            count={data?.equeue_no}
+          >
+            <Avatar size={"small"}>
+              {data?.patient__first_name?.substring(0, 1)}
+            </Avatar>
+          </Badge>{" "}
+          <span className="pl-2">{data?.patient__first_name}</span>
+        </div>
+      ),
+    },
+    {
+      title: "Action",
+      key: "action",
+      // fixed: "right",
+      render: (data) => (
+        <div
+          className={
+            "w-100 d-flex " +
+            (selectedTab === "0"
+              ? "justify-content-end"
+              : "justify-content-between")
+          }
+          direction="horizontal"
+        >
+          {selectedTab === "0" && (
+            <Button
+              size="small"
+              shape="circle"
+              icon={<RightOutlined />}
+              type="primary"
+              onClick={() => {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: false,
+                  is_delayed: false,
+                });
+              }}
+            ></Button>
+          )}
+          {selectedTab === "1" && (
+            <>
+              <Button
+                size="small"
+                shape="circle"
+                icon={<LeftOutlined />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: false,
+                    is_delayed: true,
+                  });
+                }}
+              ></Button>
+              <Tag
+                className="th-10 "
+                type="primary"
+                color={data?.is_paid ? "green" : "red"}
+                onClick={() => {
+                  if (!data?.is_paid) {
+                    showpaymentModal();
+                    setSelectedPatient(data);
+                  }
+                }}
+              >
+                {data?.is_paid ? "Paid" : "Unpaid"}
+              </Tag>
+            </>
+          )}
+
+          {selectedTab === "1" && (
+            <Button
+              size="small"
+              shape="circle"
+              type="primary"
+              onClick={() => {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: true,
+                  is_delayed: false,
+                });
+              }}
+              icon={<RightOutlined />}
+            ></Button>
+          )}
+          {selectedTab === "2" && (
+            <>
+              <Button
+                size="small"
+                shape="circle"
+                icon={<LeftOutlined />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: moment()?.format("YYYY-MM-DD"),
+                    is_accepted: false,
+                    is_delayed: false,
+                  });
+                }}
+              />
+              <Button
+                size="small"
+                shape="circle"
+                icon={<FilePdfOutlined />}
+                danger
+                // type="primary"
+                onClick={() => {
+                  let obj = {
+                    id: data?.patient,
+                    first_name: data?.patient__first_name,
+                    last_name: data?.patient__last_name,
+                    middle_name: data?.patient__middle_name,
+                    gender: data?.patient__gender,
+                    age: data?.patient__age,
+                    blood_group: data?.patient__blood_group,
+                    weight: data?.patient__weight,
+                  };
+                  navigate(`/prescription`, {
+                    state: {
+                      patient: obj,
+                    },
+                  });
+                }}
+              />
+            </>
+          )}
+        </div>
       ),
     },
   ];
@@ -688,40 +830,79 @@ const Dashboard = () => {
           }
         >
           <Tabs.TabPane tab="Delay" key={"0"}>
-            <Table
-              scroll={{ x: "max-content" }}
-              showHeader
-              columns={columns}
-              loading={loading}
-              dataSource={queue?.delayed}
-              rowClassName={(record, index) =>
-                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-              }
-            />
+            <MyDesktop>
+              <Table
+                scroll={{ x: "max-content" }}
+                columns={columns}
+                loading={loading}
+                dataSource={queue?.delayed}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyDesktop>
+            <MyMobile>
+              <Table
+                scroll={{ x: "max-content" }}
+                showHeader={false}
+                columns={mobileColumns}
+                loading={loading}
+                dataSource={queue?.delayed}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyMobile>
           </Tabs.TabPane>
           <Tabs.TabPane tab="Queue" key={"1"}>
-            <Table
-              scroll={{ x: "max-content" }}
-              showHeader
-              columns={columns}
-              loading={loading}
-              dataSource={queue?.equeue}
-              rowClassName={(record, index) =>
-                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-              }
-            />
+            <MyDesktop>
+              <Table
+                scroll={{ x: "max-content" }}
+                columns={columns}
+                loading={loading}
+                dataSource={queue?.equeue}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyDesktop>
+            <MyMobile>
+              <Table
+                scroll={{ x: "max-content" }}
+                showHeader={false}
+                columns={mobileColumns}
+                loading={loading}
+                dataSource={queue?.equeue}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyMobile>
           </Tabs.TabPane>
           <Tabs.TabPane tab="Done" key={"2"}>
-            <Table
-              scroll={{ x: "max-content" }}
-              showHeader
-              columns={columns}
-              loading={loading}
-              dataSource={queue?.accepted}
-              rowClassName={(record, index) =>
-                record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-              }
-            />
+            <MyDesktop>
+              <Table
+                scroll={{ x: "max-content" }}
+                columns={columns}
+                loading={loading}
+                dataSource={queue?.accepted}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyDesktop>
+            <MyMobile>
+              <Table
+                scroll={{ x: "max-content" }}
+                showHeader={false}
+                columns={mobileColumns}
+                loading={loading}
+                dataSource={queue?.accepted}
+                rowClassName={(record, index) =>
+                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                }
+              />
+            </MyMobile>
           </Tabs.TabPane>
         </Tabs>
         <Modal

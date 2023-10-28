@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Breadcrumb, FloatButton, Layout, Modal, theme } from "antd";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -6,8 +6,57 @@ import Footer from "./Footer";
 import { CalendarOutlined } from "@ant-design/icons";
 import AppointmentModal from "../../AppointmentModal";
 import { useAuth } from "../../../../context/auth-context";
+import { useLocation } from "react-router-dom";
 
 const { Content } = Layout;
+function ChatwootScript() {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname === "/config") {
+      const existingScript = document.getElementById("chatwoot-script");
+      if (existingScript) {
+        return;
+      }
+      const existingDiv = document.querySelector(".woot--bubble-holder");
+      console.log(existingDiv?.style, "visible");
+      if (existingDiv) {
+        existingDiv.style.visibility = "visible";
+      }
+      const script = document.createElement("script");
+      script.id = "chatwoot-script";
+      script.src = "https://app.chatwoot.com/packs/js/sdk.js";
+      script.defer = true;
+      script.async = true;
+
+      script.onload = function () {
+        window.chatwootSDK.run({
+          websiteToken: "W6j2iQri2XxTdJYC8AvrYbc7",
+          baseUrl: "https://app.chatwoot.com",
+        });
+      };
+
+      document.body.appendChild(script);
+    } else {
+      const existingScript = document.getElementById("chatwoot-script");
+      const existingDiv = document.querySelector(".woot--bubble-holder");
+      const existingDiv1 = document.querySelector(".woot-widget-holder");
+
+      if (existingScript) {
+        existingScript.parentNode.removeChild(existingScript);
+      }
+      if (existingDiv) {
+        existingDiv.style.visibility = "hidden";
+      }
+      if (existingDiv1) {
+        // existingDiv1.parentNode.removeChild(existingDiv1);
+      }
+    }
+  }, [location.pathname]);
+
+  return null; // This component doesn't render anything to the DOM
+}
+
 const DashboardLayout = ({ children, visible }) => {
   const authData = useAuth();
   const currUserData = authData?.currUser;
@@ -17,6 +66,7 @@ const DashboardLayout = ({ children, visible }) => {
   const {
     token: { colorBgContainer },
   } = theme.useToken();
+
   return visible ? (
     <Layout style={{ height: "100vh" }}>
       <Sidebar
@@ -31,6 +81,7 @@ const DashboardLayout = ({ children, visible }) => {
           collapsed={collapsed}
           modalOpen={() => setModalOpen(true)}
         />
+        <ChatwootScript />
         <Content
           style={{
             margin: "24px 16px",

@@ -34,14 +34,7 @@ function Billing() {
 
   const columns = [
     {
-      title: "Id",
-      key: "id",
-      dataIndex: "id",
-      width: "100px",
-    },
-
-    {
-      title: "Payment Mode",
+      title: "Appoinment Mode",
       key: "gateway_transaction_id",
       dataIndex: "gateway_transaction_id",
       width: "150px",
