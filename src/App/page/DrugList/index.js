@@ -233,7 +233,7 @@ function DrugList() {
         loading={loading}
         columns={columns}
         dataSource={drugList}
-        scroll={{ x: "max-content", y: 400 }}
+        scroll={{ x: "max-content", y: 500 }}
         pagination={{
           showSizeChanger: false,
           defaultPageSize: 50,
