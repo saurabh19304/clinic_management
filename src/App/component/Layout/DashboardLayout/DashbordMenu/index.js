@@ -8,6 +8,7 @@ import {
   SettingOutlined,
   HistoryOutlined,
   DollarOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 
 export const menu = [
@@ -32,11 +33,18 @@ export const menu = [
     route: "/pause-equeue",
     roles: [4],
   },
+  // {
+  //   key: "4",
+  //   icon: <BookOutlined />,
+  //   label: "PrescriptionModel",
+  //   route: "/prescription",
+  //   roles: [4],
+  // },
   {
     key: "4",
-    icon: <BookOutlined />,
-    label: "PrescriptionModel",
-    route: "/prescription",
+    icon: <UserOutlined />,
+    label: "Patient Profile",
+    route: "/patient-profile",
     roles: [4],
   },
   {

@@ -109,11 +109,11 @@ function PrescriptionPreview({
                     <td style={{ textAlign: "start" }}>
                       <p>
                         {(
-                          patient?.first_name +
+                          (patient?.first_name ?? "") +
                           " " +
-                          patient?.middle_name +
+                          (patient?.middle_name ?? "") +
                           " " +
-                          patient?.last_name
+                          (patient?.last_name ?? "")
                         )?.toUpperCase()}
                       </p>
                     </td>

@@ -1,0 +1,307 @@
+import {
+  Avatar,
+  Button,
+  Collapse,
+  Empty,
+  Modal,
+  Space,
+  Spin,
+  Table,
+  Tabs,
+  Tag,
+  message,
+} from "antd";
+import React, { useEffect, useState } from "react";
+import { useData } from "../../../context/data-context";
+import dayjs from "dayjs";
+import axios from "axios";
+import {
+  CaretRightOutlined,
+  HistoryOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
+import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
+import { useNavigate } from "react-router-dom";
+
+function PatientProfile() {
+  const dataValue = useData();
+  // const authDate = useAuth();
+  const navigate = useNavigate();
+  const storedData = dataValue?.dataState;
+  const { selectedDoctor, selectedBranch } = storedData;
+  const [selectedTab, setSelectedTab] = useState("0");
+  const [recentQueue, setRecentQueue] = useState([]);
+  const [todayQueue, setTodayQueue] = useState([]);
+  const [allQueue, setAllQueue] = useState([]);
+  const [recentLoading, setRecentLoading] = useState(false);
+  const [allLoading, setAllLoading] = useState(false);
+  const [todayLoading, setTodayLoading] = useState(true);
+  const [patient, setPatient] = useState();
+  const [history, setHistory] = useState([]);
+  const [historyModal, setHistoryModal] = useState(false);
+  const [noData, setNoData] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  useEffect(() => {
+    fetchTodayQueue({
+      date_gte: dayjs().format("YYYY-MM-DD"),
+      date_lte: dayjs().format("YYYY-MM-DD"),
+      doctor: selectedDoctor,
+    });
+  }, []);
+  // FETCH EQUEUE DATA
+  const fetchTodayQueue = (params = {}) => {
+    setTodayLoading(true);
+    axios
+      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .then((res) => {
+        setTodayQueue(res.data?.accepted);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setTodayLoading(false));
+  };
+
+  const fetchRecentQueue = (params = {}) => {
+    setRecentLoading(true);
+    axios
+      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .then((res) => {
+        setRecentQueue(res.data?.accepted);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setRecentLoading(false));
+  };
+
+  const fetchAllQueue = (params = {}) => {
+    setAllLoading(true);
+    axios
+      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .then((res) => {
+        setRecentQueue(res.data?.accepted);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setAllLoading(false));
+  };
+
+  const fetchPrescriptionHistory = (params = {}) => {
+    setHistoryLoading(true);
+    axios
+      .get(`apiV1/prescription/`, { params: { ...params } })
+      .then((res) => {
+        setHistory(res?.data);
+        if (res?.data?.length === 0) {
+          setNoData(true);
+        } else {
+          setNoData(false);
+        }
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+      })
+      .finally(() => {
+        setHistoryLoading(false);
+      });
+  };
+  const columns = [
+    {
+      title: "Patient Name",
+      key: "patient__first_name",
+      render: (data) => (
+        <div className="">
+          <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
+          <span className="pl-2">{data?.patient__first_name}</span>
+        </div>
+      ),
+    },
+    {
+      title: "Date",
+      key: "appointment_date",
+      dataIndex: "appointment_date",
+    },
+    {
+      title: "Patient Age",
+      key: "patient__age",
+      dataIndex: "patient__age",
+    },
+    {
+      title: "Doctor Name",
+      key: "doctor__first_name",
+      dataIndex: "doctor__first_name",
+    },
+
+    {
+      title: "Action",
+      key: "action",
+      // fixed: "right",
+      render: (data) => (
+        <Space>
+          <Tag
+            onClick={() => {
+              setPatient({
+                age: data?.patient__age,
+                blood_group: data?.patient__blood_group,
+                first_name: data?.patient__first_name,
+                gender: data?.patient__gender,
+                id: data?.patient,
+                last_name: data?.patient__last_name,
+                middle_name: data?.patient__middle_name,
+                weight: data?.patient__weight,
+              });
+              setHistoryModal(true);
+              fetchPrescriptionHistory({ patient: data?.patient });
+            }}
+            icon={<HistoryOutlined />}
+            role="button"
+          >
+            History
+          </Tag>
+        </Space>
+      ),
+    },
+  ];
+
+  const getHistoryItems = () => {
+    const arr = [];
+    for (let i = 0; i < history?.length; i++) {
+      let obj = {
+        key: i + 1,
+        label: dayjs(history[i]?.created_at).format("D MMMM, YYYY"),
+        style: {
+          marginBottom: 24,
+          borderRadius: 10,
+          border: "none",
+        },
+      };
+      let children = null;
+      let { prescription } = history[i];
+      if (
+        history[i]?.prescription &&
+        typeof history[i]?.prescription === "object"
+      ) {
+        children = (
+          <PrescriptionPreview
+            patient={patient}
+            doctor={dataValue?.dataState?.selectedDoctorDetails}
+            vitalSigns={prescription?.vital_sign}
+            diagnosis={prescription?.diagnosis}
+            summary={prescription?.summary}
+            prescription={prescription?.prescription ?? []}
+            clinicDetails={dataValue?.dataState?.selectedBranchDetails}
+            selectedFormat={dataValue?.dataState?.prescriptionFormat}
+            instruction={prescription?.instruction}
+            tests={prescription?.lab_test}
+            revisit={prescription?.next_follow_up}
+            advice={prescription?.advice}
+            image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+          />
+        );
+      } else {
+        children = <span>No Data Found</span>;
+      }
+      obj.children = children;
+      arr.push(obj);
+    }
+    return arr;
+  };
+
+  return (
+    <React.Fragment>
+      <Tabs
+        onChange={(key) => {
+          setSelectedTab(key);
+          if (key == 0) {
+            fetchTodayQueue({
+              date_gte: dayjs().format("YYYY-MM-DD"),
+              date_lte: dayjs().format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          } else if (key == 1) {
+            fetchRecentQueue({
+              date_gte: dayjs(dayjs().subtract(7, "days")).format("YYYY-MM-DD"),
+              date_lte: dayjs().format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          } else {
+            fetchAllQueue({
+              doctor: selectedDoctor,
+            });
+          }
+        }}
+        activeKey={selectedTab}
+        defaultActiveKey="0"
+        size={"large"}
+      >
+        <Tabs.TabPane tab="Today" key={"0"}>
+          <Table
+            scroll={{ x: "max-content" }}
+            columns={columns}
+            loading={todayLoading}
+            dataSource={todayQueue}
+          />
+        </Tabs.TabPane>
+        <Tabs.TabPane tab="Recent" key={"1"}>
+          <Table
+            scroll={{ x: "max-content" }}
+            columns={columns}
+            loading={recentLoading}
+            dataSource={recentQueue}
+          />
+        </Tabs.TabPane>
+        {/* <Tabs.TabPane tab="All" key={"2"}></Tabs.TabPane> */}
+      </Tabs>
+      <Modal
+        open={historyModal}
+        onCancel={() => {
+          setHistoryModal(false);
+        }}
+        title={
+          <Space>
+            <h5>Prescription History</h5>
+            <Button
+              onClick={() => {
+                navigate(`/prescription`, {
+                  state: {
+                    patient: patient,
+                  },
+                });
+              }}
+              type="primary"
+              icon={<PlusOutlined />}
+              size={"small"}
+            >
+              New Case Study
+            </Button>
+          </Space>
+        }
+        width={window.innerWidth}
+        className="th-full-screen-modal"
+        footer={null}
+      >
+        {!historyLoading ? (
+          noData ? (
+            <Empty />
+          ) : (
+            <Collapse
+              bordered={false}
+              defaultActiveKey={[]}
+              expandIcon={({ isActive }) => (
+                <CaretRightOutlined rotate={isActive ? 90 : 0} />
+              )}
+              items={getHistoryItems(history)}
+            />
+          )
+        ) : (
+          <div
+            className="d-flex justify-content-center align-items-center w-100"
+            style={{
+              height: "200px",
+            }}
+          >
+            <Spin />
+          </div>
+        )}
+      </Modal>
+    </React.Fragment>
+  );
+}
+
+export default PatientProfile;
