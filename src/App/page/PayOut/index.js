@@ -20,9 +20,9 @@ import { useState } from "react";
 import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
+import { useAuth } from "../../../context/auth-context";
 function PayOut() {
   const [form] = Form.useForm();
-  const dataValue = useData();
   const [payOutList, setPayOutList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editDrawer, setEditDrawer] = useState(false);
@@ -30,8 +30,13 @@ function PayOut() {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [editData, setEditData] = useState();
+  const dataValue = useData();
+  const userData = useAuth();
+  const storedData = dataValue?.dataState;
+  const role = userData?.currUser?.roles?.id;
+  const { selectedBranch } = storedData;
   useEffect(() => {
-    fetchPayOut({ page: 1 });
+    fetchPayOut({ page: 1, branch: role == 1 ? null : selectedBranch });
   }, []);
 
   // Fetch fetchPayOut List
@@ -104,7 +109,9 @@ function PayOut() {
       dataIndex: "total_online_booking",
       width: "150px",
     },
-    {
+  ];
+  if (role == 1) {
+    columns.push({
       title: "Action",
       key: "action",
       render: (_, record) => (
@@ -117,9 +124,8 @@ function PayOut() {
           Add Details
         </Tag>
       ),
-    },
-  ];
-
+    });
+  }
   const handleClose = () => {
     setEditDrawer(false);
     setEditData(null);
