@@ -93,7 +93,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 style={{ color: "#C7CACE" }}
               >
                 <SettingOutlined className="th-16" />
-                {!collapsed && <span className="px-2">Config</span>}
+                {!collapsed && <span className="px-2">Settings</span>}
               </div>
             </div>
           </div>

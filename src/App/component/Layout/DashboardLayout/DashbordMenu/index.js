@@ -33,19 +33,28 @@ export const menu = [
     route: "/pause-equeue",
     roles: [4],
   },
-  // {
-  //   key: "4",
-  //   icon: <BookOutlined />,
-  //   label: "PrescriptionModel",
-  //   route: "/prescription",
-  //   roles: [4],
-  // },
   {
     key: "4",
     icon: <UserOutlined />,
-    label: "Patient Profile",
-    route: "/patient-profile",
+    label: "OPD",
+    route: "/",
     roles: [4],
+    children: [
+      {
+        key: "4.1",
+        icon: <UserOutlined />,
+        label: "Patient Profile",
+        route: "/patient-profile",
+        roles: [4],
+      },
+      {
+        key: "4.2",
+        icon: <HistoryOutlined />,
+        label: "Prescription History",
+        route: "/prescription-history",
+        roles: [4],
+      },
+    ],
   },
   {
     key: "5",
@@ -69,25 +78,28 @@ export const menu = [
     roles: [1, 4],
     className: "d-block d-md-none",
   },
+
   {
     key: "8",
-    icon: <HistoryOutlined />,
-    label: "Prescription History",
-    route: "/prescription-history",
-    roles: [4],
-  },
-  {
-    key: "9",
     icon: <DollarOutlined />,
-    label: "Billing",
-    route: "/billing",
+    label: "Payments ",
+    route: "/",
     roles: [4],
-  },
-  {
-    key: "10",
-    icon: <DollarOutlined />,
-    label: "Pay-out",
-    route: "/pay-out",
-    roles: [1, 4],
+    children: [
+      {
+        key: "8.1",
+        icon: <DollarOutlined />,
+        label: "Transactions",
+        route: "/billing",
+        roles: [4],
+      },
+      {
+        key: "8.2",
+        icon: <DollarOutlined />,
+        label: "Settlements",
+        route: "/pay-out",
+        roles: [1, 4],
+      },
+    ],
   },
 ];

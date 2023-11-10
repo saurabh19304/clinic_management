@@ -459,21 +459,6 @@ const Dashboard = () => {
           {selectedTab === "2" && (
             <>
               <Tag
-                role="button"
-                className="th-14"
-                icon={<LeftCircleFilled />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: moment()?.format("YYYY-MM-DD"),
-                    is_accepted: false,
-                    is_delayed: false,
-                  });
-                }}
-              >
-                Move to queue
-              </Tag>
-              <Tag
                 onClick={() => {
                   let obj = {
                     id: data?.patient,
