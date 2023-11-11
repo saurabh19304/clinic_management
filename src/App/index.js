@@ -43,6 +43,12 @@ const routes = [
     roles: [4],
   },
   {
+    path: "/equeue",
+    exact: true,
+    Component: lazy(() => import("./page/Equeue")),
+    roles: [4],
+  },
+  {
     path: "/pause-equeue",
     exact: true,
     Component: lazy(() => import("./page/PauseEqueue")),

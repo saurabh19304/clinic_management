@@ -10,6 +10,8 @@ import {
   InputNumber,
   Modal,
   Row,
+  Select,
+  Skeleton,
   Space,
   Steps,
   Table,
@@ -24,14 +26,17 @@ import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import {
   FilePdfFilled,
   FilePdfOutlined,
+  HeartOutlined,
   LeftCircleFilled,
   LeftOutlined,
+  MinusOutlined,
   QrcodeOutlined,
   RedoOutlined,
   RightCircleFilled,
   RightCircleOutlined,
   RightOutlined,
   UserAddOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
 import moment from "moment";
@@ -44,10 +49,14 @@ import SuccessImage from "../../assest/images/success.jpg";
 import { toInteger } from "lodash";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
+import { useForm } from "antd/es/form/Form";
+import SkeletonAvatar from "antd/es/skeleton/Avatar";
+import SkeletonInput from "antd/es/skeleton/Input";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
   const navigate = useNavigate();
+  const [form] = useForm();
   const formRef = useRef();
   const { token } = theme.useToken();
 
@@ -59,10 +68,13 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-  const [equeueDate, setEqueueDate] = useState(dayjs());
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const { selectedDoctor, selectedBranch } = storedData;
+
+  // VITAL STATE
+  const [vitalLoading, setVitalLoading] = useState(false);
+  const [patientVitals, setPatientVitals] = useState();
+  const [vitalModal, setVitalModal] = useState(false);
 
   //Payment State
   const [selectedPatient, setSelectedPatient] = useState(null);
@@ -73,6 +85,12 @@ const Dashboard = () => {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
+  const onChangeVitalSign = (e) => {
+    setPatientVitals({
+      ...patientVitals,
+      [e.name]: e.value,
+    });
+  };
 
   useEffect(() => {
     if (selectedDate)
@@ -236,6 +254,35 @@ const Dashboard = () => {
     },
   ];
 
+  const fetchVitals = (id) => {
+    setVitalModal(true);
+    setVitalLoading(true);
+    axios
+      .get(`apiV1/patient/${id}/`)
+      .then((response) => {
+        setPatientVitals(response.data);
+        form.setFieldsValue({
+          weight: response.data?.weight,
+          high_bp: response.data?.high_bp,
+          low_bp: response.data?.low_bp,
+          temperature: response.data?.temperature,
+          pulse: response.data?.pulse,
+          respiratory_rate: response.data?.respiratory_rate,
+          height: response.data?.height,
+          height_unit: response.data?.height_unit,
+          menstrual: response.data?.menstrual,
+          glucose_level: response.data?.glucose_level,
+          blood_group: response.data?.blood_group,
+        });
+      })
+      .catch((error) => {
+        console.log(error);
+      })
+      .finally(() => {
+        setVitalLoading(false);
+      });
+  };
+
   const steps = [
     {
       title: "Services",
@@ -392,6 +439,19 @@ const Dashboard = () => {
       // fixed: "right",
       render: (data) => (
         <Space>
+          <Tag
+            role="button"
+            className="th-14"
+            type="primary"
+            color="purple"
+            onClick={() => {
+              fetchVitals(data?.patient);
+              setVitalModal(true);
+            }}
+            icon={<HeartOutlined />}
+          >
+            Vitals
+          </Tag>
           {selectedTab === "0" && (
             <Tag
               role="button"
@@ -629,32 +689,6 @@ const Dashboard = () => {
     },
   ];
 
-  const onDateChange = (value) => {
-    setEqueueDate(value);
-  };
-
-  const addEqueue = (values) => {
-    const formValues = {
-      ...values,
-      date: equeueDate.format("YYYY-MM-DD"),
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      is_active: true,
-      doctor: selectedDoctor,
-      branch: selectedBranch,
-    };
-
-    axios
-      .post("apiV1/e-queue/", formValues)
-      .then((res) => {
-        message.success("E-Queue created successfully!");
-        onCloseModal();
-      })
-      .catch((err) => {
-        message.error(err?.response?.data ?? "Something went wrong!");
-      })
-      .finally(() => {});
-  };
-
   const fetchEQueueInfo = () => {
     axios
       .get(`/apiV1/e-queue/?doctor=${selectedDoctor}`)
@@ -696,9 +730,21 @@ const Dashboard = () => {
       );
   };
 
-  const onCloseModal = () => {
-    setShowModal(false);
-    formRef.current.resetFields();
+  const updateVitals = (formValue) => {
+    let data = formValue;
+    console.log(data);
+    axios
+      .put(`apiV1/patient/${patientVitals?.id}/`, data)
+      .then((response) => {
+        message.success("Vitals updated successfully!");
+        setPatientVitals(null);
+        setVitalModal(false);
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      });
   };
 
   console.log(totalPayment, "totalpayment");
@@ -1008,6 +1054,320 @@ const Dashboard = () => {
           </Button> */}
         </Modal>
       </div>
+      <Modal
+        open={vitalModal}
+        title={null}
+        closeIcon={null}
+        onCancel={() => {
+          setVitalModal(false);
+        }}
+        footer={[
+          <Button
+            onClick={() => {
+              setVitalModal(false);
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button htmlType="submit" form="vitalForm" type="primary">
+            Submit
+          </Button>,
+        ]}
+      >
+        <Form
+          id={"vitalForm"}
+          onFinish={updateVitals}
+          form={form}
+          layout="vertical"
+        >
+          <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
+            <div className="">
+              {vitalLoading ? (
+                <SkeletonAvatar size={60} />
+              ) : patientVitals?.avatar ? (
+                <Avatar size={60} src={patientVitals?.avatar} />
+              ) : (
+                <Avatar size={60} icon={<UserOutlined />} />
+              )}
+            </div>
+            {vitalLoading ? (
+              <div className="px-3 d-flex flex-column">
+                <SkeletonInput size="small" className="pt" />
+                <SkeletonInput size="small" className="pt-2" />
+                <SkeletonInput size="small" className="pt-2" />
+              </div>
+            ) : (
+              <div className="px-3">
+                <h6 className="m-0 text-capitalize">
+                  {patientVitals?.first_name + " " + patientVitals?.last_name}
+                </h6>
+                <div className="d-flex flex-column  alilgn-items-center ">
+                  <p className="m-0">Age : {patientVitals?.age} </p>
+                  <p className="m-0 text-capitalize">
+                    Sex : {patientVitals?.gender}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+          {vitalLoading ? (
+            <div className="row align-items-center mt-3">
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                maxHeight: "300px",
+                overflowY: "scroll",
+              }}
+              className="row align-items-center mt-3"
+            >
+              <div className="col-md-12">
+                <p className=" th-16 th-fw-500">Primary Sign</p>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Weight(Kg)"
+                  name="weight"
+                  rules={[
+                    {
+                      required: true,
+                    },
+                    {
+                      validator(_, value) {
+                        if (value && value > 700) {
+                          return Promise.reject(
+                            "Weight cannot be greater than 700"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  name={"pulse"}
+                  label="Pulse(Heart beat / min)"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 10 || value > 200)) {
+                          return Promise.reject(
+                            "Pulse should be between 10 & 200"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Low BP"
+                  name={"low_bp"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 50 || value > 300)) {
+                          return Promise.reject(
+                            "Systolic BP should be between 50 & 300"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({ name: "low_bp", value: e })
+                    // }
+                    // value={patientVitals?.low_bp}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="High BP"
+                  name={"high_bp"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 25 || value > 200)) {
+                          return Promise.reject(
+                            "Diastolic BP should be between 25 & 200"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber
+                    className="w-100"
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({ name: "high_bp", value: e })
+                    // }
+                    // value={patientVitals?.high_bp}
+                  />
+                </Form.Item>
+              </div>
+
+              <div className="col-md-6">
+                <Form.Item name={"temperature"} label="Body Temperature(°F)">
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "temperature",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.temperature}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Respiratory Rate (Breaths/min)"
+                  name={"respiratory_rate"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 10 || value > 70)) {
+                          return Promise.reject(
+                            "Respiration rate should be between 10 & 70"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "respiratory_rate",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.respiratory_rate}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label={"Height"} name="height">
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "height",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.height}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label={"Height Unit"} name="height_unit">
+                  <Select
+                    onChange={(e) =>
+                      onChangeVitalSign({
+                        name: "height_unit",
+                        value: e,
+                      })
+                    }
+                    value={patientVitals?.height_unit}
+                    className="w-100"
+                  >
+                    <Select.Option value="cm">cm</Select.Option>
+                    <Select.Option value="m">m</Select.Option>
+                    <Select.Option value="inch">inch</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-12">
+                <p className=" th-16 th-fw-500">Other Signs</p>
+              </div>
+              <div className="col-md-6">
+                <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "menstrual",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.menstrual}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  name={"glucose_level"}
+                  label="Blood Glucose level(mg/dL)"
+                >
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "glucose_level",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.glucose_level}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item name={"blood_group"} label="Blood Group">
+                  <Select
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "blood_group",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.blood_group}
+                    className="w-100"
+                  >
+                    <Select.Option value="a+">A+</Select.Option>
+                    <Select.Option value="a-">A-</Select.Option>
+                    <Select.Option value="b+">B+</Select.Option>
+                    <Select.Option value="b-">B-</Select.Option>
+                    <Select.Option value="o+">O+</Select.Option>
+                    <Select.Option value="o-">O-</Select.Option>
+                    <Select.Option value="ab+">AB+</Select.Option>
+                    <Select.Option value="ab-">AB+</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+            </div>
+          )}
+        </Form>
+      </Modal>
     </>
   );
 };

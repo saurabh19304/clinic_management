@@ -5,16 +5,10 @@ import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import SuccessImage from "../../assest/images/success.jpg";
 import {
   Button,
-  Calendar,
-  Col,
-  Form,
   InputNumber,
   message,
   Modal,
-  Row,
-  Switch,
   Table,
-  TimePicker,
   Avatar,
   Badge,
   Space,
@@ -25,7 +19,6 @@ import {
   DatePicker,
 } from "antd";
 import {
-  UserAddOutlined,
   FilePdfFilled,
   LeftCircleFilled,
   QrcodeOutlined,
@@ -39,7 +32,6 @@ import { useNavigate } from "react-router-dom";
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
   const dataValue = useData();
-  const formRef = useRef();
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
@@ -47,13 +39,7 @@ function PauseEqueue() {
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
-  const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
-  const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
-  const [equeueDate, setEqueueDate] = useState(dayjs());
-  const [loading, setLoading] = useState(false);
   const [loadingQueue, setLoadingQueue] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-
   //Payment State
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [docServicesList, setDocServicesList] = useState([]);
@@ -63,9 +49,7 @@ function PauseEqueue() {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
-  useEffect(() => {
-    fetchEQueueInfo();
-  }, [storedData]);
+
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -73,109 +57,8 @@ function PauseEqueue() {
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    fetchEQueueInfo();
     fetchDocProfile();
   }, [selectedDate, selectedDoctor, selectedBranch]);
-  const fetchEQueueInfo = () => {
-    setLoading(true);
-
-    axios
-      .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
-      .then((res) => {
-        console.log(res?.data, "res of get equeue");
-        setAllDateEqueueInfo(res?.data);
-        setEqueueCreatedFor(res?.data?.map((each) => each?.date));
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
-  const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day"); // Get today's date
-
-    // Disable dates from the array and past dates
-    return (
-      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
-      currentDate.isBefore(today, "day")
-    );
-  };
-
-  const addEqueue = (values) => {
-    const formValues = {
-      ...values,
-      date: equeueDate.format("YYYY-MM-DD"),
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      is_active: true,
-      doctor: selectedDoctor,
-      branch: selectedBranch,
-    };
-
-    axios
-      .post("apiV1/e-queue/", formValues)
-      .then((res) => {
-        message.success("E-Queue created successfully!");
-        fetchEQueueInfo();
-        onCloseModal();
-      })
-      .catch((err) => {
-        message.error(err?.response?.data ?? "Something went wrong!");
-      })
-      .finally(() => {});
-  };
-
-  const changeStatus = (record, status) => {
-    setLoading(true);
-
-    axios
-      .put(`/apiV1/e-queue/${record}/`, { is_active: status })
-      .then((res) => {
-        fetchEQueueInfo();
-        message.success("Status updated successfully!");
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      )
-      .finally(() => setLoading(false));
-  };
-
-  const onCloseModal = () => {
-    setShowModal(false);
-    formRef.current.resetFields();
-  };
-
-  const columns = [
-    {
-      title: "Date",
-      key: "date",
-      dataIndex: "date",
-    },
-    {
-      title: "Limit",
-      key: "limit",
-      dataIndex: "limit",
-    },
-
-    {
-      title: "Current Equeue",
-      key: "current_equeue",
-      dataIndex: "current_equeue",
-      width: "225px",
-    },
-    {
-      title: "Pause",
-      key: "is_active",
-      render: (record) => (
-        <Switch
-          onChange={() => changeStatus(record?.id, !record?.is_active)}
-          checked={record?.is_active}
-        />
-      ),
-    },
-  ];
 
   // FETCH EQUEUE DATA
   const fetchQueue = (params = {}) => {
@@ -233,7 +116,6 @@ function PauseEqueue() {
   };
 
   const handlePayment = (appointmentId, amount) => {
-    setLoading(true);
     const formData = new FormData();
 
     formData.append("patient", selectedPatient?.patient);
@@ -258,14 +140,10 @@ function PauseEqueue() {
       .catch((err) => {
         console.log("err", err);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => {});
   };
 
   const handleAppointment = () => {
-    setLoading(true);
-
     const payload = {
       amount: totalPayment + extraServiceCharge,
       appointment_date: selectedPatient?.appointment_date,
@@ -288,11 +166,8 @@ function PauseEqueue() {
       })
       .catch((err) => {
         console.log("err", err?.response);
-        setLoading(false);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => {});
   };
 
   const handlePaymentCancel = () => {
@@ -633,18 +508,8 @@ function PauseEqueue() {
   };
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center">
-        <h5>E-Queue</h5>
-        <Button
-          className="my-2"
-          onClick={() => {
-            setShowModal(true);
-          }}
-          icon={<UserAddOutlined />}
-          type="primary"
-        >
-          Add E-Queue
-        </Button>
+      <div className=" my-2">
+        <h5>Manage E-Queue</h5>
       </div>
 
       <div className="my-3">
@@ -797,92 +662,6 @@ function PauseEqueue() {
           </Modal>
         </div>
       </div>
-      <div className="my-3">
-        <h5>E-Queue List</h5>
-      </div>
-      <Table
-        scroll={{ x: "max-content" }}
-        showHeader
-        columns={columns}
-        loading={loading}
-        dataSource={allDateEqueueInfo}
-      />
-
-      {/* ADD EQUEUE */}
-
-      <Modal
-        open={showModal}
-        closeIcon={null}
-        title={<h5>Add E-Queue</h5>}
-        footer={[
-          <Button onClick={onCloseModal}>Close</Button>,
-          <Button htmlType="submit" form="equeueForm" type="primary">
-            Submit
-          </Button>,
-        ]}
-      >
-        <Form
-          ref={formRef}
-          layout="vertical"
-          id="equeueForm"
-          onFinish={addEqueue}
-        >
-          <Row gutter={24}>
-            <Col md={24}>
-              <Form.Item
-                name={"date"}
-                label={""}
-                // rules={[{ required: true, message: "Select Date!" }]}
-              >
-                <div className="">
-                  <Calendar
-                    // disabledDate={(date) => date.isBefore(dayjs(), "day")}
-                    // disabledDate={DisabledDateCalendar}
-                    disabledDate={disableDates}
-                    fullscreen={false}
-                    onChange={(value) => {
-                      setEqueueDate(value);
-                    }}
-                  />
-                </div>
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"limit"}
-                label={"Appointment Limit"}
-                rules={[
-                  { required: true, message: "Enter appointment limit!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"average_time"}
-                label={"Average Checkup Time"}
-                rules={[
-                  { required: true, message: "Enter average checkup time!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"doctor_visiting_time"}
-                label={"Doctor Visiting Time"}
-                rules={[
-                  { required: true, message: "Enter doctor visiting time!" },
-                ]}
-              >
-                <TimePicker use12Hours format="h:mm a" className="w-100" />
-              </Form.Item>
-            </Col>
-          </Row>
-        </Form>
-      </Modal>
     </div>
   );
 }

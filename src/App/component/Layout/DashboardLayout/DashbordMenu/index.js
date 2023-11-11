@@ -29,9 +29,25 @@ export const menu = [
   {
     key: "3",
     icon: <InteractionOutlined />,
-    label: "Manage Equeue",
-    route: "/pause-equeue",
+    label: "Reception",
+    route: "",
     roles: [4],
+    children: [
+      {
+        key: "3.1",
+        icon: <InteractionOutlined />,
+        label: "Equeue",
+        route: "/equeue",
+        roles: [4],
+      },
+      {
+        key: "3.2",
+        icon: <InteractionOutlined />,
+        label: "Manage Equeue",
+        route: "/pause-equeue",
+        roles: [4],
+      },
+    ],
   },
   {
     key: "4",
