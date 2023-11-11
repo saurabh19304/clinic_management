@@ -54,7 +54,7 @@ export const menu = [
     icon: <UserOutlined />,
     label: "OPD",
     route: "/",
-    roles: [1, 4],
+    roles: [4],
     children: [
       {
         key: "4.1",
