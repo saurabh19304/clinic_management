@@ -582,6 +582,18 @@ const Dashboard = () => {
           }
           direction="horizontal"
         >
+          <Button
+            role="button"
+            className="th-14"
+            danger
+            shape="circle"
+            size="small"
+            onClick={() => {
+              fetchVitals(data?.patient);
+              setVitalModal(true);
+            }}
+            icon={<HeartOutlined />}
+          />
           {selectedTab === "0" && (
             <Button
               size="small"
