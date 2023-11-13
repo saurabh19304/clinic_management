@@ -1,8 +1,8 @@
 import React, { useRef, useEffect } from "react";
 
-import { Button, DatePicker, Select, Table, Tag } from "antd";
+import { Button, DatePicker, Select, Table, Tag, message } from "antd";
 import { useData } from "../../../context/data-context";
-import { EyeOutlined } from "@ant-design/icons";
+import { EyeOutlined, FileExcelOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -129,18 +129,28 @@ function Billing() {
     //   ),
     // },
   ];
+
+  const downloadReport = (params = {}) => {
+    axios
+      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+      .then((res) => {
+        message.success("Download started!");
+      })
+      .catch((error) => console.log(error));
+  };
   return (
     <>
       <div className="my-3 row">
-        <div className="col-md-4">
+        <div className="col-md-4 my-2">
           <DatePicker.RangePicker
             allowClear
             onChange={(val) => {
               setDateRange(val);
             }}
+            className="w-100"
           />
         </div>
-        <div className="col-md-4">
+        <div className="col-md-4 my-2">
           <Select
             allowClear
             onChange={(e) => setPaymentMethod(e)}
@@ -151,12 +161,34 @@ function Billing() {
             <Select.Option value={"online"}>Online</Select.Option>
           </Select>
         </div>
+        <div className="col-md-4 my-2">
+          <Button
+            type="primary"
+            icon={<FileExcelOutlined />}
+            onClick={() => {
+              downloadReport({
+                doctor: dataValue?.dataState?.selectedDoctor,
+                page: 1,
+                appointment_date_gte: dateRange
+                  ? dayjs(dateRange[0]).format("YYYY-MM-DD")
+                  : null,
+                appointment_date_lte: dateRange
+                  ? dayjs(dateRange[1]).format("YYYY-MM-DD")
+                  : null,
+                payment_method: paymentMethod,
+                is_report: true,
+              });
+            }}
+          >
+            Get Report
+          </Button>
+        </div>
       </div>
       <Table
         loading={loading}
         columns={columns}
         dataSource={billingList}
-        scroll={{ x: "max-content" }}
+        scroll={{ x: "max-content", y: 380 }}
         pagination={{
           showSizeChanger: false,
           defaultPageSize: 50,

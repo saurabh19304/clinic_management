@@ -87,15 +87,6 @@ export const menu = [
     roles: [1],
   },
   {
-    key: "7",
-    icon: <SettingOutlined />,
-    label: "Config",
-    route: "/config",
-    roles: [1, 4],
-    className: "d-block d-md-none",
-  },
-
-  {
     key: "8",
     icon: <DollarOutlined />,
     label: "Payments ",
@@ -117,5 +108,13 @@ export const menu = [
         roles: [1, 4],
       },
     ],
+  },
+  {
+    key: "7",
+    icon: <SettingOutlined />,
+    label: "Settings",
+    route: "/config",
+    roles: [1, 4],
+    className: "d-block d-md-none",
   },
 ];

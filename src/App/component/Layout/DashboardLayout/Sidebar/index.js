@@ -19,7 +19,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   useEffect(() => {
     let pathname = window.location.pathname;
     let selectedMenu = menu?.filter((each) => each.route === pathname)[0];
-    console.log(selectedMenu, "uiwyfegri76tyeuw3fuiewdirt3fv2u");
     if (selectedMenu) {
       setDefaultSelectedMenu(selectedMenu?.key);
     } else {
@@ -44,8 +43,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     }
     if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
   }
-
-  console.log(defaultSelectedMenu, "uyfg");
   return (
     <React.Fragment>
       <MyDesktop>
