@@ -133,6 +133,20 @@ function PrescriptionModel() {
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
+      console.log({ weight: location?.state?.patient });
+      setVitalSign({
+        weight: location?.state?.patient?.weight,
+        high_bp: location?.state?.patient?.high_bp,
+        low_bp: location?.state?.patient?.low_bp,
+        temperature: location?.state?.patient?.temperature,
+        pulse: location?.state?.patient?.pulse,
+        respiratory_rate: location?.state?.patient?.respiratory_rate,
+        height: location?.state?.patient?.height,
+        height_unit: location?.state?.patient?.height_unit,
+        menstrual: location?.state?.patient?.menstrual,
+        glucose_level: location?.state?.patient?.glucose_level,
+        blood_group: location?.state?.patient?.blood_group,
+      });
       setPatientModal(false);
     } else {
       setPatientModal(true);
@@ -760,7 +774,7 @@ function PrescriptionModel() {
         );
       });
   };
-
+  console.log(vitalSign, "vitalSign");
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -863,7 +877,7 @@ function PrescriptionModel() {
                   </span>
                 </div>
                 <div className="col-md-4 py-2">
-                  <span>
+                  <span style={{ textTransform: "uppercase" }}>
                     <img
                       src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
                       height={20}
@@ -916,6 +930,7 @@ function PrescriptionModel() {
                           },
                         },
                       ]}
+                      initialValue={vitalSign?.weight}
                     >
                       <InputNumber
                         onChange={(e) =>
@@ -924,6 +939,7 @@ function PrescriptionModel() {
                         name="weight"
                         className="w-100"
                         value={vitalSign.weight}
+                        defaultValue={vitalSign.weight}
                       />
                     </Form.Item>
                   </div>
@@ -952,7 +968,7 @@ function PrescriptionModel() {
                             onChange={(e) =>
                               onChangeVitalSign({ name: "low_bp", value: e })
                             }
-                            value={vitalSign?.low_bp}
+                            defaultValue={vitalSign?.low_bp}
                           />
                         </Form.Item>
                         <MinusOutlined
@@ -981,7 +997,7 @@ function PrescriptionModel() {
                             onChange={(e) =>
                               onChangeVitalSign({ name: "high_bp", value: e })
                             }
-                            value={vitalSign?.high_bp}
+                            defaultValue={vitalSign?.high_bp}
                           />
                         </Form.Item>
                       </div>
@@ -1058,7 +1074,7 @@ function PrescriptionModel() {
                             value: e,
                           })
                         }
-                        value={vitalSign?.respiratory_rate}
+                        defaultValue={vitalSign?.respiratory_rate}
                         className="w-100"
                       />
                     </Form.Item>

@@ -137,14 +137,23 @@ function PatientProfile() {
           <Tag
             onClick={() => {
               setPatient({
+                id: data?.patient,
+                first_name: data?.patient__first_name,
+                middle_name: data?.patient__middle_name,
+                last_name: data?.patient__last_name,
+                gender: data?.patient__gender,
                 age: data?.patient__age,
                 blood_group: data?.patient__blood_group,
-                first_name: data?.patient__first_name,
-                gender: data?.patient__gender,
-                id: data?.patient,
-                last_name: data?.patient__last_name,
-                middle_name: data?.patient__middle_name,
                 weight: data?.patient__weight,
+                glucose_level: data?.patient__glucose_level,
+                height: data?.patient__height,
+                height_unit: data?.patient__height_unit,
+                high_bp: data?.patient__high_bp,
+                low_bp: data?.patient__low_bp,
+                menstrual: data?.patient__menstrual,
+                pulse: data?.patient__pulse,
+                respiratory_rate: data?.patient__respiratory_rate,
+                temperature: data?.patient__temperature,
               });
               setHistoryModal(true);
               fetchPrescriptionHistory({ patient: data?.patient });
