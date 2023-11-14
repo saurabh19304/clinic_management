@@ -20,14 +20,17 @@ import {
   EditOutlined,
 } from "@ant-design/icons";
 import TextArea from "antd/es/input/TextArea";
+import { useAuth } from "../../../context/auth-context";
+import { useData } from "../../../context/data-context";
 
 function DrugList() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState();
-
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [drugList, setDrugList] = useState([]);
-
+  const dataValue = useData();
   const [openDrawer, setOpenDrawer] = useState(false);
   const [editId, setEditId] = useState(null);
 
@@ -62,6 +65,7 @@ function DrugList() {
         formData.append(key, values[key]);
       }
     });
+
     axios
       .post("apiV1/medicine-catlog-scrap/", formData)
       .then((response) => {
@@ -75,6 +79,7 @@ function DrugList() {
   };
 
   const addDrugHandler = (values) => {
+    const { selectedBranch } = dataValue?.dataState;
     const formData = new FormData();
     Object.keys(values)?.map((key, index) => {
       if (values[key] === undefined) {
@@ -99,6 +104,9 @@ function DrugList() {
           )
         );
     } else {
+      if (currUserData?.roles?.id == 4) {
+        formData.append("branch", selectedBranch);
+      }
       formData.append("status", true);
 
       axios
@@ -188,6 +196,7 @@ function DrugList() {
     {
       title: "Action",
       key: "action",
+      hide: currUserData?.roles?.id == 4 ? true : false,
       render: (_, record) => (
         <Space>
           <Popconfirm
@@ -215,9 +224,11 @@ function DrugList() {
       <div className="d-flex justify-content-between my-1">
         <h4>Drug List</h4>
         <div>
-          <Button type="primary" onClick={() => setIsModalOpen(true)}>
-            + Bulk Upload
-          </Button>
+          {currUserData?.roles.id != 4 && (
+            <Button type="primary" onClick={() => setIsModalOpen(true)}>
+              + Bulk Upload
+            </Button>
+          )}
           <Button
             className="mx-1"
             onClick={() => {

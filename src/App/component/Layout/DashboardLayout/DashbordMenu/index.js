@@ -84,7 +84,7 @@ export const menu = [
     icon: <DashboardOutlined />,
     label: "Drug List",
     route: "/drug-list",
-    roles: [1],
+    roles: [1, 4],
   },
   {
     key: "8",

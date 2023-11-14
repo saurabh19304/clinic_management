@@ -88,7 +88,7 @@ const routes = [
     path: "/drug-list",
     exact: true,
     Component: lazy(() => import("./page/DrugList")),
-    roles: [1],
+    roles: [1, 4],
   },
   {
     path: "/admin-dashboard",
