@@ -5,16 +5,10 @@ import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import SuccessImage from "../../assest/images/success.jpg";
 import {
   Button,
-  Calendar,
-  Col,
-  Form,
   InputNumber,
   message,
   Modal,
-  Row,
-  Switch,
   Table,
-  TimePicker,
   Avatar,
   Badge,
   Space,
@@ -23,23 +17,35 @@ import {
   Tag,
   theme,
   DatePicker,
+  Form,
+  Select,
 } from "antd";
 import {
-  UserAddOutlined,
   FilePdfFilled,
+  FilePdfOutlined,
+  HeartOutlined,
   LeftCircleFilled,
+  LeftOutlined,
   QrcodeOutlined,
   RedoOutlined,
   RightCircleFilled,
+  RightOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { toInteger } from "lodash";
 import { useNavigate } from "react-router-dom";
+import { useForm } from "antd/es/form/Form";
+import moment from "moment";
+import SkeletonAvatar from "antd/es/skeleton/Avatar";
+import SkeletonInput from "antd/es/skeleton/Input";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import MyMobile from "../../component/UtilComponents/MyMobile";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
   const dataValue = useData();
-  const formRef = useRef();
+  const [form] = useForm();
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
@@ -47,13 +53,12 @@ function PauseEqueue() {
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
-  const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
-  const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
-  const [equeueDate, setEqueueDate] = useState(dayjs());
-  const [loading, setLoading] = useState(false);
   const [loadingQueue, setLoadingQueue] = useState(false);
-  const [showModal, setShowModal] = useState(false);
 
+  // VITAL STATE
+  const [vitalLoading, setVitalLoading] = useState(false);
+  const [patientVitals, setPatientVitals] = useState();
+  const [vitalModal, setVitalModal] = useState(false);
   //Payment State
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [docServicesList, setDocServicesList] = useState([]);
@@ -63,9 +68,7 @@ function PauseEqueue() {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
-  useEffect(() => {
-    fetchEQueueInfo();
-  }, [storedData]);
+
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -73,109 +76,8 @@ function PauseEqueue() {
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    fetchEQueueInfo();
     fetchDocProfile();
   }, [selectedDate, selectedDoctor, selectedBranch]);
-  const fetchEQueueInfo = () => {
-    setLoading(true);
-
-    axios
-      .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
-      .then((res) => {
-        console.log(res?.data, "res of get equeue");
-        setAllDateEqueueInfo(res?.data);
-        setEqueueCreatedFor(res?.data?.map((each) => each?.date));
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
-  const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day"); // Get today's date
-
-    // Disable dates from the array and past dates
-    return (
-      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
-      currentDate.isBefore(today, "day")
-    );
-  };
-
-  const addEqueue = (values) => {
-    const formValues = {
-      ...values,
-      date: equeueDate.format("YYYY-MM-DD"),
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      is_active: true,
-      doctor: selectedDoctor,
-      branch: selectedBranch,
-    };
-
-    axios
-      .post("apiV1/e-queue/", formValues)
-      .then((res) => {
-        message.success("E-Queue created successfully!");
-        fetchEQueueInfo();
-        onCloseModal();
-      })
-      .catch((err) => {
-        message.error(err?.response?.data ?? "Something went wrong!");
-      })
-      .finally(() => {});
-  };
-
-  const changeStatus = (record, status) => {
-    setLoading(true);
-
-    axios
-      .put(`/apiV1/e-queue/${record}/`, { is_active: status })
-      .then((res) => {
-        fetchEQueueInfo();
-        message.success("Status updated successfully!");
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      )
-      .finally(() => setLoading(false));
-  };
-
-  const onCloseModal = () => {
-    setShowModal(false);
-    formRef.current.resetFields();
-  };
-
-  const columns = [
-    {
-      title: "Date",
-      key: "date",
-      dataIndex: "date",
-    },
-    {
-      title: "Limit",
-      key: "limit",
-      dataIndex: "limit",
-    },
-
-    {
-      title: "Current Equeue",
-      key: "current_equeue",
-      dataIndex: "current_equeue",
-      width: "225px",
-    },
-    {
-      title: "Pause",
-      key: "is_active",
-      render: (record) => (
-        <Switch
-          onChange={() => changeStatus(record?.id, !record?.is_active)}
-          checked={record?.is_active}
-        />
-      ),
-    },
-  ];
 
   // FETCH EQUEUE DATA
   const fetchQueue = (params = {}) => {
@@ -233,7 +135,6 @@ function PauseEqueue() {
   };
 
   const handlePayment = (appointmentId, amount) => {
-    setLoading(true);
     const formData = new FormData();
 
     formData.append("patient", selectedPatient?.patient);
@@ -258,14 +159,10 @@ function PauseEqueue() {
       .catch((err) => {
         console.log("err", err);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => {});
   };
 
   const handleAppointment = () => {
-    setLoading(true);
-
     const payload = {
       amount: totalPayment + extraServiceCharge,
       appointment_date: selectedPatient?.appointment_date,
@@ -288,11 +185,8 @@ function PauseEqueue() {
       })
       .catch((err) => {
         console.log("err", err?.response);
-        setLoading(false);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => {});
   };
 
   const handlePaymentCancel = () => {
@@ -445,7 +339,7 @@ function PauseEqueue() {
     marginTop: 16,
   };
 
-  const columnsEqueue = [
+  const columns = [
     {
       title: "Patient Name",
       key: "patient__first_name",
@@ -459,9 +353,6 @@ function PauseEqueue() {
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
-          <span>
-            <i className="fas fa-clinic-medical th-primary mx-2"></i>
-          </span>
         </div>
       ),
     },
@@ -484,9 +375,22 @@ function PauseEqueue() {
     {
       title: "Action",
       key: "action",
-      fixed: "right",
+      // fixed: "right",
       render: (data) => (
         <Space>
+          <Tag
+            role="button"
+            className="th-14"
+            type="primary"
+            color="purple"
+            onClick={() => {
+              fetchVitals(data?.patient);
+              setVitalModal(true);
+            }}
+            icon={<HeartOutlined />}
+          >
+            Vitals
+          </Tag>
           {selectedTab === "0" && (
             <Tag
               role="button"
@@ -495,7 +399,7 @@ function PauseEqueue() {
               onClick={() => {
                 movePatient(data?.id, {
                   date: data?.appointment_date,
-                  is_accepted: true,
+                  is_accepted: false,
                   is_delayed: false,
                 });
               }}
@@ -530,8 +434,6 @@ function PauseEqueue() {
                 showpaymentModal();
                 setSelectedPatient(data);
                 console.log("first", data);
-              } else {
-                return;
               }
             }}
           >
@@ -555,21 +457,6 @@ function PauseEqueue() {
           )}
           {selectedTab === "2" && (
             <>
-              <Tag
-                role="button"
-                className="th-14"
-                icon={<LeftCircleFilled />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: dayjs()?.format("YYYY-MM-DD"),
-                    is_accepted: false,
-                    is_delayed: false,
-                  });
-                }}
-              >
-                Move to queue
-              </Tag>
               <Tag
                 onClick={() => {
                   let obj = {
@@ -597,6 +484,158 @@ function PauseEqueue() {
             </>
           )}
         </Space>
+      ),
+    },
+  ];
+
+  const mobileColumns = [
+    {
+      title: "Patient Name",
+      key: "patient__first_name",
+      render: (data) => (
+        <div className="">
+          <Badge
+            size="small"
+            color={getRandomColor(data?.equeue_no)}
+            count={data?.equeue_no}
+          >
+            <Avatar size={"small"}>
+              {data?.patient__first_name?.substring(0, 1)}
+            </Avatar>
+          </Badge>{" "}
+          <span className="pl-2">{data?.patient__first_name}</span>
+        </div>
+      ),
+    },
+    {
+      title: "Action",
+      key: "action",
+      // fixed: "right",
+      render: (data) => (
+        <div
+          className={
+            "w-100 d-flex " +
+            (selectedTab === "0"
+              ? "justify-content-end"
+              : "justify-content-between")
+          }
+          direction="horizontal"
+        >
+          <Button
+            role="button"
+            className="th-14"
+            danger
+            shape="circle"
+            size="small"
+            onClick={() => {
+              fetchVitals(data?.patient);
+              setVitalModal(true);
+            }}
+            icon={<HeartOutlined />}
+          />
+          {selectedTab === "0" && (
+            <Button
+              size="small"
+              shape="circle"
+              icon={<RightOutlined />}
+              type="primary"
+              onClick={() => {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: false,
+                  is_delayed: false,
+                });
+              }}
+            ></Button>
+          )}
+          {selectedTab === "1" && (
+            <>
+              <Button
+                size="small"
+                shape="circle"
+                icon={<LeftOutlined />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: false,
+                    is_delayed: true,
+                  });
+                }}
+              ></Button>
+              <Tag
+                className="th-10 "
+                type="primary"
+                color={data?.is_paid ? "green" : "red"}
+                onClick={() => {
+                  if (!data?.is_paid) {
+                    showpaymentModal();
+                    setSelectedPatient(data);
+                  }
+                }}
+              >
+                {data?.is_paid ? "Paid" : "Unpaid"}
+              </Tag>
+            </>
+          )}
+
+          {selectedTab === "1" && (
+            <Button
+              size="small"
+              shape="circle"
+              type="primary"
+              onClick={() => {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: true,
+                  is_delayed: false,
+                });
+              }}
+              icon={<RightOutlined />}
+            ></Button>
+          )}
+          {selectedTab === "2" && (
+            <>
+              <Button
+                size="small"
+                shape="circle"
+                icon={<LeftOutlined />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: moment()?.format("YYYY-MM-DD"),
+                    is_accepted: false,
+                    is_delayed: false,
+                  });
+                }}
+              />
+              <Button
+                size="small"
+                shape="circle"
+                icon={<FilePdfOutlined />}
+                danger
+                // type="primary"
+                onClick={() => {
+                  let obj = {
+                    id: data?.patient,
+                    first_name: data?.patient__first_name,
+                    last_name: data?.patient__last_name,
+                    middle_name: data?.patient__middle_name,
+                    gender: data?.patient__gender,
+                    age: data?.patient__age,
+                    blood_group: data?.patient__blood_group,
+                    weight: data?.patient__weight,
+                  };
+                  navigate(`/prescription`, {
+                    state: {
+                      patient: obj,
+                    },
+                  });
+                }}
+              />
+            </>
+          )}
+        </div>
       ),
     },
   ];
@@ -631,20 +670,55 @@ function PauseEqueue() {
         message.error(error?.response?.data?.message ?? "Something went wrong!")
       );
   };
+  const fetchVitals = (id) => {
+    setVitalModal(true);
+    setVitalLoading(true);
+    axios
+      .get(`apiV1/patient/${id}/`)
+      .then((response) => {
+        setPatientVitals(response.data);
+        form.setFieldsValue({
+          weight: response.data?.weight,
+          high_bp: response.data?.high_bp,
+          low_bp: response.data?.low_bp,
+          temperature: response.data?.temperature,
+          pulse: response.data?.pulse,
+          respiratory_rate: response.data?.respiratory_rate,
+          height: response.data?.height,
+          height_unit: response.data?.height_unit,
+          menstrual: response.data?.menstrual,
+          glucose_level: response.data?.glucose_level,
+          blood_group: response.data?.blood_group,
+        });
+      })
+      .catch((error) => {
+        console.log(error);
+      })
+      .finally(() => {
+        setVitalLoading(false);
+      });
+  };
+  const updateVitals = (formValue) => {
+    let data = formValue;
+    console.log(data);
+    axios
+      .put(`apiV1/patient/${patientVitals?.id}/`, data)
+      .then((response) => {
+        message.success("Vitals updated successfully!");
+        setPatientVitals(null);
+        setVitalModal(false);
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      });
+  };
+
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center">
-        <h5>E-Queue</h5>
-        <Button
-          className="my-2"
-          onClick={() => {
-            setShowModal(true);
-          }}
-          icon={<UserAddOutlined />}
-          type="primary"
-        >
-          Add E-Queue
-        </Button>
+      <div className=" my-2">
+        <h5>Manage E-Queue</h5>
       </div>
 
       <div className="my-3">
@@ -682,40 +756,79 @@ function PauseEqueue() {
             }
           >
             <Tabs.TabPane tab="Delay" key={"0"}>
-              <Table
-                scroll={{ x: "max-content" }}
-                showHeader
-                columns={columnsEqueue}
-                loading={loadingQueue}
-                dataSource={queue?.delayed}
-                rowClassName={(record, index) =>
-                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                }
-              />
+              <MyDesktop>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  columns={columns}
+                  loading={loadingQueue}
+                  dataSource={queue?.delayed}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyDesktop>
+              <MyMobile>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  showHeader={false}
+                  columns={mobileColumns}
+                  loading={loadingQueue}
+                  dataSource={queue?.delayed}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyMobile>
             </Tabs.TabPane>
             <Tabs.TabPane tab="Queue" key={"1"}>
-              <Table
-                scroll={{ x: "max-content" }}
-                showHeader
-                columns={columnsEqueue}
-                loading={loadingQueue}
-                dataSource={queue?.equeue}
-                rowClassName={(record, index) =>
-                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                }
-              />
+              <MyDesktop>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  columns={columns}
+                  loading={loadingQueue}
+                  dataSource={queue?.equeue}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyDesktop>
+              <MyMobile>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  showHeader={false}
+                  columns={mobileColumns}
+                  loading={loadingQueue}
+                  dataSource={queue?.equeue}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyMobile>
             </Tabs.TabPane>
             <Tabs.TabPane tab="Done" key={"2"}>
-              <Table
-                scroll={{ x: "max-content" }}
-                showHeader
-                columns={columnsEqueue}
-                loading={loadingQueue}
-                dataSource={queue?.accepted}
-                rowClassName={(record, index) =>
-                  record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                }
-              />
+              <MyDesktop>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  columns={columns}
+                  loading={loadingQueue}
+                  dataSource={queue?.accepted}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyDesktop>
+              <MyMobile>
+                <Table
+                  scroll={{ x: "max-content" }}
+                  showHeader={false}
+                  columns={mobileColumns}
+                  loading={loadingQueue}
+                  dataSource={queue?.accepted}
+                  rowClassName={(record, index) =>
+                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
+                  }
+                />
+              </MyMobile>
             </Tabs.TabPane>
           </Tabs>
           <Modal
@@ -797,90 +910,270 @@ function PauseEqueue() {
           </Modal>
         </div>
       </div>
-      <div className="my-3">
-        <h5>E-Queue List</h5>
-      </div>
-      <Table
-        scroll={{ x: "max-content" }}
-        showHeader
-        columns={columns}
-        loading={loading}
-        dataSource={allDateEqueueInfo}
-      />
-
-      {/* ADD EQUEUE */}
-
       <Modal
-        open={showModal}
+        open={vitalModal}
+        title={null}
         closeIcon={null}
-        title={<h5>Add E-Queue</h5>}
+        onCancel={() => {
+          setVitalModal(false);
+        }}
         footer={[
-          <Button onClick={onCloseModal}>Close</Button>,
-          <Button htmlType="submit" form="equeueForm" type="primary">
+          <Button
+            onClick={() => {
+              setVitalModal(false);
+            }}
+          >
+            Cancel
+          </Button>,
+          <Button htmlType="submit" form="vitalForm" type="primary">
             Submit
           </Button>,
         ]}
       >
         <Form
-          ref={formRef}
+          id={"vitalForm"}
+          onFinish={updateVitals}
+          form={form}
           layout="vertical"
-          id="equeueForm"
-          onFinish={addEqueue}
         >
-          <Row gutter={24}>
-            <Col md={24}>
-              <Form.Item
-                name={"date"}
-                label={""}
-                // rules={[{ required: true, message: "Select Date!" }]}
-              >
-                <div className="">
-                  <Calendar
-                    // disabledDate={(date) => date.isBefore(dayjs(), "day")}
-                    // disabledDate={DisabledDateCalendar}
-                    disabledDate={disableDates}
-                    fullscreen={false}
-                    onChange={(value) => {
-                      setEqueueDate(value);
-                    }}
-                  />
+          <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
+            <div className="">
+              {vitalLoading ? (
+                <SkeletonAvatar size={60} />
+              ) : patientVitals?.avatar ? (
+                <Avatar size={60} src={patientVitals?.avatar} />
+              ) : (
+                <Avatar size={60} icon={<UserOutlined />} />
+              )}
+            </div>
+            {vitalLoading ? (
+              <div className="px-3 d-flex flex-column">
+                <SkeletonInput size="small" className="pt" />
+                <SkeletonInput size="small" className="pt-2" />
+                <SkeletonInput size="small" className="pt-2" />
+              </div>
+            ) : (
+              <div className="px-3">
+                <h6 className="m-0 text-capitalize">
+                  {patientVitals?.first_name + " " + patientVitals?.last_name}
+                </h6>
+                <div className="d-flex flex-column  alilgn-items-center ">
+                  <p className="m-0">Age : {patientVitals?.age} </p>
+                  <p className="m-0 text-capitalize">
+                    Sex : {patientVitals?.gender}
+                  </p>
                 </div>
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"limit"}
-                label={"Appointment Limit"}
-                rules={[
-                  { required: true, message: "Enter appointment limit!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"average_time"}
-                label={"Average Checkup Time"}
-                rules={[
-                  { required: true, message: "Enter average checkup time!" },
-                ]}
-              >
-                <InputNumber className="w-100" min={1} />
-              </Form.Item>
-            </Col>
-            <Col md={12} sm={24}>
-              <Form.Item
-                name={"doctor_visiting_time"}
-                label={"Doctor Visiting Time"}
-                rules={[
-                  { required: true, message: "Enter doctor visiting time!" },
-                ]}
-              >
-                <TimePicker use12Hours format="h:mm a" className="w-100" />
-              </Form.Item>
-            </Col>
-          </Row>
+              </div>
+            )}
+          </div>
+          {vitalLoading ? (
+            <div className="row align-items-center mt-3">
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+              <div className="col-md-6 pt-3">
+                <SkeletonInput className="w-100" />
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                maxHeight: "300px",
+                overflowY: "scroll",
+              }}
+              className="row align-items-center mt-3"
+            >
+              <div className="col-md-12">
+                <p className=" th-16 th-fw-500">Primary Sign</p>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Weight(Kg)"
+                  name="weight"
+                  rules={[
+                    {
+                      required: true,
+                    },
+                    {
+                      validator(_, value) {
+                        if (value && value > 700) {
+                          return Promise.reject(
+                            "Weight cannot be greater than 700"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  name={"pulse"}
+                  label="Pulse(Heart beat / min)"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 10 || value > 200)) {
+                          return Promise.reject(
+                            "Pulse should be between 10 & 200"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Low BP"
+                  name={"low_bp"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 50 || value > 300)) {
+                          return Promise.reject(
+                            "Systolic BP should be between 50 & 300"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="High BP"
+                  name={"high_bp"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 25 || value > 200)) {
+                          return Promise.reject(
+                            "Diastolic BP should be between 25 & 200"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+
+              <div className="col-md-6">
+                <Form.Item name={"temperature"} label="Body Temperature(°F)">
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Respiratory Rate (Breaths/min)"
+                  name={"respiratory_rate"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 10 || value > 70)) {
+                          return Promise.reject(
+                            "Respiration rate should be between 10 & 70"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label={"Height"} name="height">
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label={"Height Unit"} name="height_unit">
+                  <Select className="w-100">
+                    <Select.Option value="cm">cm</Select.Option>
+                    <Select.Option value="m">m</Select.Option>
+                    <Select.Option value="inch">inch</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-12">
+                <p className=" th-16 th-fw-500">Other Signs</p>
+              </div>
+              <div className="col-md-6">
+                <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "menstrual",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.menstrual}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  name={"glucose_level"}
+                  label="Blood Glucose level(mg/dL)"
+                >
+                  <InputNumber
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "glucose_level",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.glucose_level}
+                    className="w-100"
+                  />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item name={"blood_group"} label="Blood Group">
+                  <Select
+                    // onChange={(e) =>
+                    //   onChangeVitalSign({
+                    //     name: "blood_group",
+                    //     value: e,
+                    //   })
+                    // }
+                    // value={patientVitals?.blood_group}
+                    className="w-100"
+                  >
+                    <Select.Option value="a+">A+</Select.Option>
+                    <Select.Option value="a-">A-</Select.Option>
+                    <Select.Option value="b+">B+</Select.Option>
+                    <Select.Option value="b-">B-</Select.Option>
+                    <Select.Option value="o+">O+</Select.Option>
+                    <Select.Option value="o-">O-</Select.Option>
+                    <Select.Option value="ab+">AB+</Select.Option>
+                    <Select.Option value="ab-">AB+</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+            </div>
+          )}
         </Form>
       </Modal>
     </div>
