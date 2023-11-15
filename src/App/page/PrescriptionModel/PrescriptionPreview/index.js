@@ -269,7 +269,7 @@ function PrescriptionPreview({
                 </p>
               </td>
               <td style={{ width: "40%", fontSize: "14px" }}>
-                {each?.frequency_obj?.title?.toUpperCase()}{" "}
+                ({each?.frequency_obj?.title?.toUpperCase()}){" "}
                 {each?.Intake_obj?.title?.toUpperCase()}
               </td>
               <td style={{ width: "15%", fontSize: "14px" }}>

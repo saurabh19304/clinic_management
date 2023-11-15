@@ -151,7 +151,8 @@ const Dashboard = () => {
       .then((res) => {
         console.log(res?.data?.service_charge, "doc info");
         setDocServicesList(res?.data?.service_charge);
-      });
+      })
+      .catch((err) => console.log(err?.message, "err"));
   };
 
   const showpaymentModal = () => {

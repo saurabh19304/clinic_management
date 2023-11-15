@@ -61,6 +61,32 @@ const AuthProvider = ({ children }) => {
     }
   };
 
+  const otpHandler = async (value) => {
+    console.log(value, "value of tokaen in otp");
+    setLoginLoading(true);
+    try {
+      // const loginResponse = await axios.post(`/token/`, value);
+      const currUserResponse = await getCurrentUser(value);
+      setToken(value);
+      setCurrUser(currUserResponse?.data);
+
+      console.log(currUserResponse, "currUserResponse");
+
+      message.success("Successfully logged in!");
+
+      if (currUserResponse?.data) {
+        localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+      }
+      localStorage.setItem("token", value);
+      // localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+    } catch (error) {
+      message.error(error?.response?.data?.message ?? "Something went wrong!");
+    } finally {
+      setLoginLoading(false);
+      window.location.reload();
+    }
+  };
+
   const logoutHandler = () => {
     setToken("");
     setCurrUser(null);
@@ -81,6 +107,7 @@ const AuthProvider = ({ children }) => {
         currUser,
         loginHandler,
         logoutHandler,
+        otpHandler,
         loginLoading,
       }}
     >
