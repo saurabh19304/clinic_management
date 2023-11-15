@@ -82,7 +82,7 @@ function PrescriptionModel() {
     glucose_level: "",
     blood_group: "",
   });
-
+  const [newSymptom, setNewSymptom] = useState();
   const [symptomRowCount, setSymptomRowCount] = useState(0);
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [symptomOptions, setSymptomOptions] = useState([]);
@@ -99,8 +99,10 @@ function PrescriptionModel() {
   const [observationTagList, setObservationTagList] = useState([]);
   const [observationFile, setObservationFile] = useState([]);
 
+  const [newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
   const [diagnosis, setDiagnosis] = useState([]);
+  const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
   const [diagnosisFile, setDiagnosisFile] = useState([]);
 
@@ -131,6 +133,20 @@ function PrescriptionModel() {
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
+      console.log({ weight: location?.state?.patient });
+      setVitalSign({
+        weight: location?.state?.patient?.weight,
+        high_bp: location?.state?.patient?.high_bp,
+        low_bp: location?.state?.patient?.low_bp,
+        temperature: location?.state?.patient?.temperature,
+        pulse: location?.state?.patient?.pulse,
+        respiratory_rate: location?.state?.patient?.respiratory_rate,
+        height: location?.state?.patient?.height,
+        height_unit: location?.state?.patient?.height_unit,
+        menstrual: location?.state?.patient?.menstrual,
+        glucose_level: location?.state?.patient?.glucose_level,
+        blood_group: location?.state?.patient?.blood_group,
+      });
       setPatientModal(false);
     } else {
       setPatientModal(true);
@@ -228,6 +244,16 @@ function PrescriptionModel() {
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
+      if (diagnosisField?.length > 2) {
+        handleDiagnosisSearch(diagnosisField);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+  }, [diagnosisField]);
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
       if (routeText?.length > 2) {
         handleRouteSearch(routeText);
       }
@@ -276,6 +302,34 @@ function PrescriptionModel() {
     updatedRowStates.splice(index, 1);
     setSymptoms(updatedRowStates);
     setSymptomRowCount(symptomRowCount - 1);
+  };
+
+  const handleRemoveDiagnosis = (index) => {
+    const updatedRowStates = [...diagnosis];
+    updatedRowStates.splice(index, 1);
+    setDiagnosis(updatedRowStates);
+  };
+
+  const handleDiagnosisSearch = (searchText) => {
+    axios
+      .get(`apiV1/symptomes-catlog/?search=${searchText}`)
+      .then((res) => {
+        const options = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setDiagnosisOptions(options);
+      })
+      .catch((err) => console.log(err));
+  };
+
+  const onDiagnosisSelect = (selectedValue, selectedDrug) => {
+    // setDiagnosisField(selectedValue);
+    setDiagnosis([...diagnosis, selectedValue]);
+    setDiagnosisField("");
+    setDiagnosisOptions([]);
   };
 
   useEffect(() => {
@@ -695,6 +749,32 @@ function PrescriptionModel() {
     return true;
   };
 
+  const handleAddSymptom = (source) => {
+    let formData = new FormData();
+    formData.append("status", true);
+    formData.append(
+      "symptomes",
+      source === "Symptom" ? newSymptom : newDiagnosis
+    );
+    axios
+      .post(`/apiV1/symptomes-catlog/`, formData)
+      .then((response) => {
+        message.success(`${source} added successfully!`);
+        setNewSymptom("");
+        setNewDiagnosis("");
+        if (source === "Symptom") {
+          onSymptomSelect(response?.data?.symptomes);
+        } else {
+          onDiagnosisSelect(response?.data?.symptomes);
+        }
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      });
+  };
+  console.log(vitalSign, "vitalSign");
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -797,7 +877,7 @@ function PrescriptionModel() {
                   </span>
                 </div>
                 <div className="col-md-4 py-2">
-                  <span>
+                  <span style={{ textTransform: "uppercase" }}>
                     <img
                       src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
                       height={20}
@@ -850,6 +930,7 @@ function PrescriptionModel() {
                           },
                         },
                       ]}
+                      initialValue={vitalSign?.weight}
                     >
                       <InputNumber
                         onChange={(e) =>
@@ -858,6 +939,7 @@ function PrescriptionModel() {
                         name="weight"
                         className="w-100"
                         value={vitalSign.weight}
+                        defaultValue={vitalSign.weight}
                       />
                     </Form.Item>
                   </div>
@@ -886,7 +968,7 @@ function PrescriptionModel() {
                             onChange={(e) =>
                               onChangeVitalSign({ name: "low_bp", value: e })
                             }
-                            value={vitalSign?.low_bp}
+                            defaultValue={vitalSign?.low_bp}
                           />
                         </Form.Item>
                         <MinusOutlined
@@ -915,7 +997,7 @@ function PrescriptionModel() {
                             onChange={(e) =>
                               onChangeVitalSign({ name: "high_bp", value: e })
                             }
-                            value={vitalSign?.high_bp}
+                            defaultValue={vitalSign?.high_bp}
                           />
                         </Form.Item>
                       </div>
@@ -992,7 +1074,7 @@ function PrescriptionModel() {
                             value: e,
                           })
                         }
-                        value={vitalSign?.respiratory_rate}
+                        defaultValue={vitalSign?.respiratory_rate}
                         className="w-100"
                       />
                     </Form.Item>
@@ -1194,6 +1276,32 @@ function PrescriptionModel() {
                           onChange={(newValue) => {
                             setSymptomFieldValue(newValue);
                           }}
+                          dropdownRender={(menu) => (
+                            <>
+                              {menu}
+                              <Divider
+                                style={{
+                                  margin: "8px 0",
+                                }}
+                              />
+                              <Space className="w-100" direction="vertical">
+                                <Input
+                                  placeholder="Please enter category"
+                                  value={newSymptom}
+                                  onChange={(e) =>
+                                    setNewSymptom(e.target.value)
+                                  }
+                                />
+                                <Button
+                                  className="w-100"
+                                  icon={<PlusOutlined />}
+                                  onClick={(e) => handleAddSymptom("Symptom")}
+                                >
+                                  Add item
+                                </Button>
+                              </Space>
+                            </>
+                          )}
                         />
                       </div>
                     </div>
@@ -1381,13 +1489,55 @@ function PrescriptionModel() {
                           style={{ flexWrap: "wrap" }}
                         >
                           {diagnosis?.map((each, index) => (
-                            <div className="mx-3" key={index}>
-                              &#8226; {each}
+                            <div className="d-flex align-items-center">
+                              <div className="mx-3" key={index}>
+                                &#8226; {each}
+                              </div>
+                              <CloseOutlined
+                                onClick={() => handleRemoveDiagnosis(index)}
+                              />
                             </div>
                           ))}
                         </div>
 
-                        <Input
+                        <AutoComplete
+                          className="w-100 my-2"
+                          value={diagnosisField}
+                          options={diagnosisOptions}
+                          style={{ width: 200 }}
+                          onSelect={onDiagnosisSelect}
+                          placeholder="Search Diagnosis..."
+                          onChange={(newValue) => {
+                            setDiagnosisField(newValue);
+                          }}
+                          dropdownRender={(menu) => (
+                            <>
+                              {menu}
+                              <Divider
+                                style={{
+                                  margin: "8px 0",
+                                }}
+                              />
+                              <Space className="w-100" direction="vertical">
+                                <Input
+                                  placeholder="Please enter category"
+                                  value={newDiagnosis}
+                                  onChange={(e) =>
+                                    setNewDiagnosis(e.target.value)
+                                  }
+                                />
+                                <Button
+                                  className="w-100"
+                                  icon={<PlusOutlined />}
+                                  onClick={(e) => handleAddSymptom("Diagnosis")}
+                                >
+                                  Add item
+                                </Button>
+                              </Space>
+                            </>
+                          )}
+                        />
+                        {/* <Input
                           onChange={(e) => {
                             setDiagnosisField(e.target.value);
                           }}
@@ -1433,7 +1583,7 @@ function PrescriptionModel() {
                           >
                             {each}
                           </Tag>
-                        ))}
+                        ))} */}
                       </div>
                     </div>
                   </div>
@@ -1474,7 +1624,7 @@ function PrescriptionModel() {
                           Dosage frequency
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
-                          Intake
+                          Instruction
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
                           Duration
@@ -1701,6 +1851,13 @@ function PrescriptionModel() {
 
                           <td className="th-12" style={{ color: "#0997FF" }}>
                             <Select
+                              showSearch
+                              optionFilterProp="children"
+                              filterOption={(input, option) =>
+                                (
+                                  option?.children?.toLowerCase() ?? ""
+                                ).includes(input)
+                              }
                               value={each?.frequency}
                               onChange={(e, obj) =>
                                 handlePropertyChange(index, "frequency", e, obj)
@@ -1754,38 +1911,17 @@ function PrescriptionModel() {
                                   {dosage?.title}
                                 </Option>
                               ))}
-                              {/* <Option value="twice daily 1-0-1">
-                                twice daily 1-0-1
-                              </Option>
-                              <Option value="three times a day 1-1-1">
-                                three times a day 1-1-1
-                              </Option>
-                              <Option value="four times day 1-1-1-1">
-                                four times day 1-1-1-1
-                              </Option>
-                              <Option value="every four hour">
-                                every four hour
-                              </Option>
-                              <Option value="every 2 hour">every 2 hour</Option>
-                              <Option value="every other hour">
-                                every other hour
-                              </Option>
-                              <Option value="every day 1-0-0">
-                                every day 1-0-0
-                              </Option>
-                              <Option value="every other day">
-                                every other day
-                              </Option>
-                              <Option value="three times a week">
-                                three times a week
-                              </Option>
-                              <Option value="immediately">immediately</Option>
-                              <Option value="once a week">once a week</Option>
-                              <Option value="twice a week">twice a week</Option> */}
                             </Select>
                           </td>
                           <td className="th-12" style={{ color: "#0997FF" }}>
                             <Select
+                              showSearch
+                              optionFilterProp="children"
+                              filterOption={(input, option) =>
+                                (
+                                  option?.children?.toLowerCase() ?? ""
+                                ).includes(input)
+                              }
                               value={each?.Intake}
                               onChange={(e, obj) =>
                                 handlePropertyChange(index, "Intake", e, obj)
@@ -1794,12 +1930,6 @@ function PrescriptionModel() {
                               dropdownRender={(menu) => (
                                 <>
                                   {menu}
-                                  {/* <Divider
-                                    style={{
-                                      margin: "8px 0",
-                                      
-                                    }}
-                                  /> */}
                                   <div
                                     className="my-2"
                                     style={{

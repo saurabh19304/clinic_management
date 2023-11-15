@@ -8,6 +8,7 @@ import {
   SettingOutlined,
   HistoryOutlined,
   DollarOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 
 export const menu = [
@@ -28,16 +29,48 @@ export const menu = [
   {
     key: "3",
     icon: <InteractionOutlined />,
-    label: "Manage Equeue",
-    route: "/pause-equeue",
+    label: "Reception",
+    route: "",
     roles: [4],
+    children: [
+      {
+        key: "3.1",
+        icon: <InteractionOutlined />,
+        label: "Equeue",
+        route: "/equeue",
+        roles: [4],
+      },
+      {
+        key: "3.2",
+        icon: <InteractionOutlined />,
+        label: "Manage Equeue",
+        route: "/pause-equeue",
+        roles: [4],
+      },
+    ],
   },
   {
     key: "4",
-    icon: <BookOutlined />,
-    label: "PrescriptionModel",
-    route: "/prescription",
+    icon: <UserOutlined />,
+    label: "OPD",
+    route: "/",
     roles: [4],
+    children: [
+      {
+        key: "4.1",
+        icon: <UserOutlined />,
+        label: "Patient Profile",
+        route: "/patient-profile",
+        roles: [4],
+      },
+      {
+        key: "4.2",
+        icon: <HistoryOutlined />,
+        label: "Prescription History",
+        route: "/prescription-history",
+        roles: [4],
+      },
+    ],
   },
   {
     key: "5",
@@ -51,35 +84,37 @@ export const menu = [
     icon: <DashboardOutlined />,
     label: "Drug List",
     route: "/drug-list",
-    roles: [1],
+    roles: [1, 4],
+  },
+  {
+    key: "8",
+    icon: <DollarOutlined />,
+    label: "Payments ",
+    route: "/",
+    roles: [4],
+    children: [
+      {
+        key: "8.1",
+        icon: <DollarOutlined />,
+        label: "Transactions",
+        route: "/billing",
+        roles: [4],
+      },
+      {
+        key: "8.2",
+        icon: <DollarOutlined />,
+        label: "Settlements",
+        route: "/pay-out",
+        roles: [1, 4],
+      },
+    ],
   },
   {
     key: "7",
     icon: <SettingOutlined />,
-    label: "Config",
+    label: "Settings",
     route: "/config",
     roles: [1, 4],
     className: "d-block d-md-none",
-  },
-  {
-    key: "8",
-    icon: <HistoryOutlined />,
-    label: "Prescription History",
-    route: "/prescription-history",
-    roles: [4],
-  },
-  {
-    key: "9",
-    icon: <DollarOutlined />,
-    label: "Billing",
-    route: "/billing",
-    roles: [4],
-  },
-  {
-    key: "10",
-    icon: <DollarOutlined />,
-    label: "Pay-out",
-    route: "/pay-out",
-    roles: [1, 4],
   },
 ];

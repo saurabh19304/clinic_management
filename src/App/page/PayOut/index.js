@@ -15,14 +15,18 @@ import {
   message,
 } from "antd";
 import { useData } from "../../../context/data-context";
-import { EditOutlined, EyeOutlined } from "@ant-design/icons";
+import {
+  EditOutlined,
+  EyeOutlined,
+  FileExcelOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
+import { useAuth } from "../../../context/auth-context";
 function PayOut() {
   const [form] = Form.useForm();
-  const dataValue = useData();
   const [payOutList, setPayOutList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editDrawer, setEditDrawer] = useState(false);
@@ -30,8 +34,13 @@ function PayOut() {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [editData, setEditData] = useState();
+  const dataValue = useData();
+  const userData = useAuth();
+  const storedData = dataValue?.dataState;
+  const role = userData?.currUser?.roles?.id;
+  const { selectedBranch } = storedData;
   useEffect(() => {
-    fetchPayOut({ page: 1 });
+    fetchPayOut({ page: 1, branch: role == 1 ? null : selectedBranch });
   }, []);
 
   // Fetch fetchPayOut List
@@ -65,7 +74,7 @@ function PayOut() {
       title: "start Date",
       key: "start_date",
       dataIndex: "start_date",
-      width: "150px",
+
       render: (data) => (
         <span className="">{moment(data)?.format("DD MMM, YYYY")}</span>
       ),
@@ -74,7 +83,7 @@ function PayOut() {
       title: "End Date",
       key: "end_date",
       dataIndex: "end_date",
-      width: "150px",
+
       render: (data) => (
         <span className="">{moment(data)?.format("DD MMM, YYYY")}</span>
       ),
@@ -83,28 +92,41 @@ function PayOut() {
       title: "Status",
       key: "is_paid",
       dataIndex: "is_paid",
-      width: "150px",
-      render: (text) => <span className="">{text ? "Paid" : "UnPaid"}</span>,
+
+      render: (text) => <span className="">{text ? "Paid" : "Not Paid"}</span>,
     },
     {
       title: "Actual Amount",
       key: "actual_amount",
       dataIndex: "actual_amount",
-      width: "150px",
     },
     {
       title: "Paid Amount",
       key: "paid_amount",
       dataIndex: "paid_amount",
-      width: "150px",
     },
     {
       title: "Total Online Booking",
       key: "total_online_booking",
       dataIndex: "total_online_booking",
-      width: "150px",
     },
     {
+      title: "Action",
+      key: "action",
+      render: (data) =>
+        data?.is_paid ? (
+          <a href={data?.report_url} target="_blank">
+            <Tag color="purple" icon={<FileExcelOutlined />}>
+              Download Report
+            </Tag>
+          </a>
+        ) : (
+          "NA"
+        ),
+    },
+  ];
+  if (role == 1) {
+    columns.push({
       title: "Action",
       key: "action",
       render: (_, record) => (
@@ -117,9 +139,8 @@ function PayOut() {
           Add Details
         </Tag>
       ),
-    },
-  ];
-
+    });
+  }
   const handleClose = () => {
     setEditDrawer(false);
     setEditData(null);
