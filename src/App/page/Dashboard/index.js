@@ -530,6 +530,16 @@ const Dashboard = () => {
                     age: data?.patient__age,
                     blood_group: data?.patient__blood_group,
                     weight: data?.patient__weight,
+                    high_bp: data?.patient__high_bp,
+                    low_bp: data?.patient__low_bp,
+                    temperature: data?.patient__temperature,
+                    pulse: data?.patient__pulse,
+                    respiratory_rate: data?.patient__respiratory_rate,
+                    height: data?.patient__height,
+                    height_unit: data?.patient__height_unit,
+                    menstrual: data?.patient__menstrual,
+                    glucose_level: data?.patient__glucose_level,
+                    blood_group: data?.patient__blood_group,
                   };
                   navigate(`/prescription`, {
                     state: {
@@ -751,6 +761,13 @@ const Dashboard = () => {
       .then((response) => {
         message.success("Vitals updated successfully!");
         setPatientVitals(null);
+        fetchQueue({
+          // date: moment().format("YYYY-MM-DD"),
+          date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+
+          doctor: selectedDoctor,
+        });
         setVitalModal(false);
       })
       .catch((error) => {
