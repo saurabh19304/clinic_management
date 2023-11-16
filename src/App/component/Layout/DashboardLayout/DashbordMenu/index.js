@@ -84,14 +84,28 @@ export const menu = [
     icon: <DashboardOutlined />,
     label: "Drug List",
     route: "/drug-list",
-    roles: [1, 4],
+    roles: [1],
+  },
+  {
+    key: "7",
+    icon: <DashboardOutlined />,
+    label: "Request Drug",
+    route: "/drug-list",
+    roles: [4],
+  },
+  {
+    key: "9",
+    icon: <DashboardOutlined />,
+    label: "Requested Drug",
+    route: "/requested-drug",
+    roles: [1],
   },
   {
     key: "8",
     icon: <DollarOutlined />,
     label: "Payments ",
     route: "/",
-    roles: [4],
+    roles: [1],
     children: [
       {
         key: "8.1",
@@ -110,7 +124,7 @@ export const menu = [
     ],
   },
   {
-    key: "7",
+    key: "10",
     icon: <SettingOutlined />,
     label: "Settings",
     route: "/config",

@@ -38,7 +38,11 @@ function DrugList() {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   useEffect(() => {
-    fetchDrugList({ page: 1 });
+    fetchDrugList({
+      page: 1,
+      branch: dataValue?.dataState?.selectedBranch,
+      is_approved: true,
+    });
   }, []);
 
   const fetchDrugList = (params = {}) => {
@@ -88,13 +92,16 @@ function DrugList() {
         formData.append(key, values[key]);
       }
     });
-
     if (editId) {
       axios
         .put(`apiV1/medicine-catlog/${editId}/`, formData)
         .then((res) => {
           console.log(res?.data, "drugList");
-          fetchDrugList({ page: 1 });
+          fetchDrugList({
+            page: 1,
+            branch: dataValue?.dataState?.selectedBranch,
+            is_approved: true,
+          });
           onDrawerClose(true);
           message.success("Drug updated successfully!");
         })
@@ -114,7 +121,11 @@ function DrugList() {
         .then((res) => {
           message.success("Drug added successfully!");
           onDrawerClose(true);
-          fetchDrugList({ page: 1 });
+          fetchDrugList({
+            page: 1,
+            branch: dataValue?.dataState?.selectedBranch,
+            is_approved: true,
+          });
         })
         .catch((error) =>
           message.error(
@@ -152,7 +163,10 @@ function DrugList() {
     axios
       .put(`apiV1/medicine-catlog/${id}/`, { status: false })
       .then((res) => {
-        fetchDrugList();
+        fetchDrugList({
+          branch: dataValue?.dataState?.selectedBranch,
+          is_approved: true,
+        });
       })
       .catch((error) =>
         message.error(error?.response?.data?.message ?? "Something went wrong!")
@@ -196,25 +210,39 @@ function DrugList() {
     {
       title: "Action",
       key: "action",
-      hide: currUserData?.roles?.id == 4 ? true : false,
+      // hide: currUserData?.roles?.id == 1 ? true : false,
       render: (_, record) => (
         <Space>
-          <Popconfirm
-            title="Are you sure you want to delete?"
-            onConfirm={() => onDelete(record)}
-          >
-            <Tag role="button" icon={<DeleteOutlined />} color="error">
-              Delete
+          {currUserData?.roles?.id == 1 && (
+            <>
+              <Popconfirm
+                title="Are you sure you want to delete?"
+                onConfirm={() => onDelete(record)}
+              >
+                <Tag role="button" icon={<DeleteOutlined />} color="error">
+                  Delete
+                </Tag>
+              </Popconfirm>
+              <Tag
+                role="button"
+                color="warning"
+                icon={<EditOutlined />}
+                onClick={() => onUpdate(record)}
+              >
+                Edit
+              </Tag>
+            </>
+          )}
+          {currUserData?.roles?.id == 4 && (
+            <Tag
+              role="button"
+              color={record?.is_approved ? "green" : "warning"}
+              // icon={<EditOutlined />}
+              onClick={() => onUpdate(record)}
+            >
+              {record?.is_approved ? "Approved" : "Pending"}
             </Tag>
-          </Popconfirm>
-          <Tag
-            role="button"
-            color="warning"
-            icon={<EditOutlined />}
-            onClick={() => onUpdate(record)}
-          >
-            Edit
-          </Tag>
+          )}
         </Space>
       ),
     },
@@ -253,6 +281,8 @@ function DrugList() {
             setPage({ page: current });
             fetchDrugList({
               page: current,
+              branch: dataValue?.dataState?.selectedBranch,
+              is_approved: true,
             });
           },
         }}
@@ -289,7 +319,7 @@ function DrugList() {
             label="Manufacturer"
             placeholder="Manufacturer"
             name="manufacturer"
-            rules={[{ required: true, message: "Please enter Manufacturer !" }]}
+            rules={[{ message: "Please enter Manufacturer !" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -305,9 +335,7 @@ function DrugList() {
             label="Composition Name"
             placeholder="Composition Name"
             name="composition_name"
-            rules={[
-              { required: true, message: "Please enter Composition Name!" },
-            ]}
+            rules={[{ message: "Please enter Composition Name!" }]}
           >
             <TextArea rows={3} />
           </Form.Item>
@@ -315,7 +343,7 @@ function DrugList() {
           <Form.Item
             label="Shedule"
             name="shedule"
-            rules={[{ required: true, message: "Please enter Shedule!" }]}
+            rules={[{ message: "Please enter Shedule!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -323,9 +351,7 @@ function DrugList() {
           <Form.Item
             label="Therapeutic Class"
             name="therapeutic_class"
-            rules={[
-              { required: true, message: "Please enter Therapeutic Class!" },
-            ]}
+            rules={[{ message: "Please enter Therapeutic Class!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -333,7 +359,7 @@ function DrugList() {
           <Form.Item
             label="Prescription"
             name="prescription"
-            rules={[{ required: true, message: "Please enter Prescription!" }]}
+            rules={[{ message: "Please enter Prescription!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -343,7 +369,6 @@ function DrugList() {
             name="route_of_administration"
             rules={[
               {
-                required: true,
                 message: "Please enter Route Of Administration!",
               },
             ]}
@@ -354,7 +379,7 @@ function DrugList() {
           <Form.Item
             label="Intake"
             name="intake"
-            rules={[{ required: true, message: "Please enter Intake!" }]}
+            rules={[{ message: "Please enter Intake!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -362,7 +387,7 @@ function DrugList() {
           <Form.Item
             label="Storage"
             name="storage"
-            rules={[{ required: true, message: "Please enter Storage!" }]}
+            rules={[{ message: "Please enter Storage!" }]}
           >
             <Input type="text" />
           </Form.Item>
