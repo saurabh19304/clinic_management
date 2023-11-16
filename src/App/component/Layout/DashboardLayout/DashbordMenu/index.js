@@ -105,7 +105,7 @@ export const menu = [
     icon: <DollarOutlined />,
     label: "Payments ",
     route: "/",
-    roles: [1],
+    roles: [1, 4],
     children: [
       {
         key: "8.1",

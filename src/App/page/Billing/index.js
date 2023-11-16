@@ -82,6 +82,13 @@ function Billing() {
       width: "150px",
     },
 
+    {
+      title: "Transaction Date",
+      key: "transaction_date",
+      dataIndex: "transaction_date",
+      width: "150px",
+    },
+
     // {
     //   title: "Bank Ref / UTR No",
     //   key: "Bank Ref / UTR No",

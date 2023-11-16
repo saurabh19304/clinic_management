@@ -468,6 +468,16 @@ function PauseEqueue() {
                     age: data?.patient__age,
                     blood_group: data?.patient__blood_group,
                     weight: data?.patient__weight,
+                    high_bp: data?.patient__high_bp,
+                    low_bp: data?.patient__low_bp,
+                    temperature: data?.patient__temperature,
+                    pulse: data?.patient__pulse,
+                    respiratory_rate: data?.patient__respiratory_rate,
+                    height: data?.patient__height,
+                    height_unit: data?.patient__height_unit,
+                    menstrual: data?.patient__menstrual,
+                    glucose_level: data?.patient__glucose_level,
+                    blood_group: data?.patient__blood_group,
                   };
                   navigate(`/prescription`, {
                     state: {
