@@ -91,6 +91,12 @@ const routes = [
     roles: [1, 4],
   },
   {
+    path: "/requested-drug",
+    exact: true,
+    Component: lazy(() => import("./page/RequestedDrug")),
+    roles: [1],
+  },
+  {
     path: "/admin-dashboard",
     exact: true,
     Component: lazy(() => import("./page/AdminDashboard")),
