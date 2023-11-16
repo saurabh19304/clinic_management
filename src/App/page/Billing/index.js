@@ -23,10 +23,10 @@ function Billing() {
     fetchBilling({
       doctor: dataValue?.dataState?.selectedDoctor,
       page: 1,
-      appointment_date_gte: dateRange
+      appointment_date__gte: dateRange
         ? dayjs(dateRange[0]).format("YYYY-MM-DD")
         : null,
-      appointment_date_lte: dateRange
+      appointment_date__lte: dateRange
         ? dayjs(dateRange[1]).format("YYYY-MM-DD")
         : null,
       payment_method: paymentMethod,
@@ -48,11 +48,18 @@ function Billing() {
 
   const columns = [
     {
-      title: "Appoinment Mode",
+      title: "Appointment Mode",
       key: "gateway_transaction_id",
       dataIndex: "gateway_transaction_id",
       width: "150px",
       render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+    },
+    {
+      title: "Payment Method",
+      key: "payment_method",
+      dataIndex: "payment_method",
+      width: "150px",
+      render: (text) => <span className="text-capitalize">{text}</span>,
     },
     {
       title: "Amount",
@@ -132,7 +139,7 @@ function Billing() {
 
   const downloadReport = (params = {}) => {
     axios
-      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+      .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
       .then((res) => {
         message.success("Download started!");
       })
@@ -169,19 +176,30 @@ function Billing() {
               downloadReport({
                 doctor: dataValue?.dataState?.selectedDoctor,
                 page: 1,
-                appointment_date_gte: dateRange
+                appointment_date__gte: dateRange
                   ? dayjs(dateRange[0]).format("YYYY-MM-DD")
                   : null,
-                appointment_date_lte: dateRange
+                appointment_date__lte: dateRange
                   ? dayjs(dateRange[1]).format("YYYY-MM-DD")
                   : null,
                 payment_method: paymentMethod,
-                is_report: true,
               });
             }}
           >
             Get Report
           </Button>
+        </div>
+      </div>
+      <div className=" my-2 d-flex align-items-center justify-content-between">
+        <div className=" d-flex w-50 px-2 align-items-center justify-content-between border th-br-3">
+          <p>Transaction Count : </p>
+          <p className="th-22 p-0 m-0"> {totalCount} </p>
+        </div>
+        <div className=" d-flex ml-2 px-2 w-50 align-items-center justify-content-between border th-br-3">
+          <p>Total Transaction Amount : </p>
+          <p className="th-22  p-0 m-0">
+            {totalCount > 0 ? billingList[0]?.total_amount : 0}{" "}
+          </p>
         </div>
       </div>
       <Table
