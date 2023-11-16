@@ -41,7 +41,6 @@ function DrugList() {
     fetchDrugList({
       page: 1,
       branch: dataValue?.dataState?.selectedBranch,
-      is_approved: true,
     });
   }, []);
 
@@ -100,7 +99,6 @@ function DrugList() {
           fetchDrugList({
             page: 1,
             branch: dataValue?.dataState?.selectedBranch,
-            is_approved: true,
           });
           onDrawerClose(true);
           message.success("Drug updated successfully!");
@@ -124,7 +122,6 @@ function DrugList() {
           fetchDrugList({
             page: 1,
             branch: dataValue?.dataState?.selectedBranch,
-            is_approved: true,
           });
         })
         .catch((error) =>
@@ -163,9 +160,10 @@ function DrugList() {
     axios
       .put(`apiV1/medicine-catlog/${id}/`, { status: false })
       .then((res) => {
+        setPage(1);
         fetchDrugList({
+          page: 1,
           branch: dataValue?.dataState?.selectedBranch,
-          is_approved: true,
         });
       })
       .catch((error) =>
@@ -282,7 +280,6 @@ function DrugList() {
             fetchDrugList({
               page: current,
               branch: dataValue?.dataState?.selectedBranch,
-              is_approved: true,
             });
           },
         }}
