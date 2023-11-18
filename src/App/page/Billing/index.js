@@ -23,6 +23,7 @@ import {
 import { useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
+import SkeletonInput from "antd/es/skeleton/Input";
 function Billing() {
   const dataValue = useData();
 
@@ -233,22 +234,36 @@ function Billing() {
       <Row gutter={18} className="my-3">
         <Col sm={12} md={6}>
           <Card bordered={false} className="h-100">
-            <Statistic
-              title="Transaction Count"
-              value={totalCount}
-              valueStyle={{ color: "#3f8600" }}
-              prefix={<ArrowUpOutlined />}
-            />
+            {loading ? (
+              <>
+                <SkeletonInput className="w-100 mb-2" />
+                <SkeletonInput />
+              </>
+            ) : (
+              <Statistic
+                title="Transaction Count"
+                value={totalCount ?? 0}
+                valueStyle={{ color: "#3f8600" }}
+                prefix={<ArrowUpOutlined />}
+              />
+            )}
           </Card>
         </Col>
         <Col sm={12} md={6}>
           <Card bordered={false} className="h-100">
-            <Statistic
-              title="Total Transaction Amount"
-              value={totalCount > 0 ? billingList[0]?.total_amount : 0}
-              valueStyle={{ color: "#3f8600" }}
-              prefix={<i class="fas fa-rupee-sign"></i>}
-            />
+            {loading ? (
+              <>
+                <SkeletonInput className="w-100 mb-2" />
+                <SkeletonInput />
+              </>
+            ) : (
+              <Statistic
+                title="Total Transaction Amount"
+                value={totalCount > 0 ? billingList[0]?.total_amount : 0}
+                valueStyle={{ color: "#3f8600" }}
+                prefix={<i class="fas fa-rupee-sign"></i>}
+              />
+            )}
           </Card>
         </Col>
       </Row>

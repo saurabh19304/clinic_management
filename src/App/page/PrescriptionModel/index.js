@@ -774,7 +774,8 @@ function PrescriptionModel() {
         );
       });
   };
-  console.log(vitalSign, "vitalSign");
+  console.log(observations, "prescription hai ye");
+
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -1222,7 +1223,11 @@ function PrescriptionModel() {
       />
       <div
         className="w-100"
-        style={{ height: "350px", overflowY: "scroll", overflowX: "hidden" }}
+        style={{
+          height: `calc(100vh - 380px)`,
+          overflowY: "scroll",
+          overflowX: "hidden",
+        }}
       >
         <div className="">
           <div className="w-100">
@@ -2609,6 +2614,8 @@ function PrescriptionModel() {
                         diagnosis={diagnosis}
                         summary={summaries}
                         prescription={prescription}
+                        observation={observations}
+                        symptoms={symptoms}
                         clinicDetails={
                           dataValue?.dataState?.selectedBranchDetails
                         }
@@ -2664,6 +2671,8 @@ function PrescriptionModel() {
           instruction={instruction}
           tests={labTest}
           layoutMargin={layoutMargin}
+          observation={observations}
+          symptoms={symptoms}
           revisit={
             days
               ? `After ${days} days`
