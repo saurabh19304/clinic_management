@@ -885,7 +885,7 @@ function PauseEqueue() {
                     // onClick={() => }
                     onClick={() => {
                       if (selectedPaymentOption?.id === 1) {
-                        handleAppointment();
+                        handlePayment();
                       } else if (selectedPaymentOption?.id === 2) {
                         next();
                       }
