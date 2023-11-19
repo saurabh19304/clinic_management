@@ -25,6 +25,7 @@ import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
 import { useAuth } from "../../../context/auth-context";
+import { saveAs } from "file-saver";
 function PayOut() {
   const [form] = Form.useForm();
   const [payOutList, setPayOutList] = useState([]);
@@ -34,6 +35,7 @@ function PayOut() {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [editData, setEditData] = useState();
+  const [downloadLoading, setDownloadLoading] = useState(false);
   const dataValue = useData();
   const userData = useAuth();
   const storedData = dataValue?.dataState;
@@ -62,6 +64,27 @@ function PayOut() {
       paid_date: dayjs(data?.paid_date),
       transaction_no: data?.transaction_no,
     });
+  };
+
+  const downloadCsv = (id, branch_name) => {
+    setDownloadLoading(true);
+    axios
+      .get(`/apiV1/payment-settlement/${id}/`)
+      .then((res) => {
+        const csvData = res.data;
+        const blob = new Blob([csvData], { type: "text/csv" });
+        saveAs(
+          blob,
+          `${branch_name?.split(" ")?.join("_")}_payment_settlement.csv`
+        );
+        message.success("Download started!");
+      })
+      .catch((error) => {
+        message.error(error.response.data.message ?? "Something went wrong!");
+      })
+      .finally((res) => {
+        setDownloadLoading(false);
+      });
   };
   const columns = [
     {
@@ -116,7 +139,13 @@ function PayOut() {
       render: (data) =>
         data?.is_paid ? (
           <a href={data?.report_url} target="_blank">
-            <Tag color="purple" icon={<FileExcelOutlined />}>
+            <Tag
+              color="purple"
+              icon={<FileExcelOutlined />}
+              onClick={() => {
+                downloadCsv(data?.id, data?.branch_name);
+              }}
+            >
               Download Report
             </Tag>
           </a>

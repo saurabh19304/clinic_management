@@ -880,7 +880,7 @@ const Dashboard = () => {
       {/* EQUEUE INFO */}
 
       <div className="my-3">
-        <Tabs
+        {/* <Tabs
           onChange={(key) => {
             setSelectedTab(key);
           }}
@@ -979,7 +979,7 @@ const Dashboard = () => {
               />
             </MyMobile>
           </Tabs.TabPane>
-        </Tabs>
+        </Tabs> */}
         <Modal
           title="Charge of Services Fees*"
           open={isPaymentModalOpen}

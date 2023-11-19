@@ -24,6 +24,7 @@ import { useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
 import SkeletonInput from "antd/es/skeleton/Input";
+import { saveAs } from "file-saver";
 function Billing() {
   const dataValue = useData();
 
@@ -37,7 +38,8 @@ function Billing() {
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
-
+  const storedData = dataValue?.dataState;
+  const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
   useEffect(() => {
     fetchBilling({
       doctor: dataValue?.dataState?.selectedDoctor,
@@ -170,13 +172,7 @@ function Billing() {
       .then((res) => {
         const csvData = res.data;
         const blob = new Blob([csvData], { type: "text/csv" });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", "filename.csv");
-        document.body.appendChild(link);
-        link.click();
-        link.parentNode.removeChild(link);
+        saveAs(blob, `${selectedDoctorDetails?.first_name}_transactions.csv`);
         message.success("Download started!");
       })
       .catch((error) => {

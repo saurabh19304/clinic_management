@@ -18,10 +18,12 @@ import {
   UploadOutlined,
   DeleteOutlined,
   EditOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
 import TextArea from "antd/es/input/TextArea";
 import { useAuth } from "../../../context/auth-context";
 import { useData } from "../../../context/data-context";
+import Search from "antd/es/input/Search";
 
 function DrugList() {
   const [form] = Form.useForm();
@@ -37,12 +39,28 @@ function DrugList() {
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [compId, setCompId] = useState([]);
+
   useEffect(() => {
     fetchDrugList({
       page: 1,
       branch: dataValue?.dataState?.selectedBranch,
     });
   }, []);
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (searchValue?.length > 2) {
+        fetchDrugList({
+          page: 1,
+          branch: dataValue?.dataState?.selectedBranch,
+          search: searchValue,
+        });
+      }
+    }, 300);
+    return () => clearTimeout(debounceTimer);
+  }, [searchValue]);
 
   const fetchDrugList = (params = {}) => {
     setLoading(true);
@@ -109,6 +127,9 @@ function DrugList() {
           )
         );
     } else {
+      if (compId) {
+        formData.append("composition", compId);
+      }
       if (currUserData?.roles?.id == 4) {
         formData.append("branch", selectedBranch);
       }
@@ -158,7 +179,7 @@ function DrugList() {
     const { id } = record;
 
     axios
-      .put(`apiV1/medicine-catlog/${id}/`, { status: false })
+      .delete(`apiV1/medicine-catlog/${id}/`)
       .then((res) => {
         setPage(1);
         fetchDrugList({
@@ -229,6 +250,20 @@ function DrugList() {
               >
                 Edit
               </Tag>
+              <Tag
+                role="button"
+                color="warning"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setOpenDrawer(true);
+                  setCompId(record.composition);
+                  form.setFieldsValue({
+                    composition_name: record.composition_name,
+                  });
+                }}
+              >
+                Create with same composition
+              </Tag>
             </>
           )}
           {currUserData?.roles?.id == 4 && (
@@ -266,6 +301,17 @@ function DrugList() {
           </Button>
         </div>
       </div>
+      <div className="row">
+        <div className="col-md-4">
+          <Input
+            placeholder="Search Composition..."
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+            }}
+            className="my-3"
+          />
+        </div>
+      </div>
       <Table
         loading={loading}
         columns={columns}
@@ -280,6 +326,7 @@ function DrugList() {
             fetchDrugList({
               page: current,
               branch: dataValue?.dataState?.selectedBranch,
+              search: searchValue,
             });
           },
         }}
@@ -332,7 +379,9 @@ function DrugList() {
             label="Composition Name"
             placeholder="Composition Name"
             name="composition_name"
-            rules={[{ message: "Please enter Composition Name!" }]}
+            rules={[
+              { required: true, message: "Please enter Composition Name!" },
+            ]}
           >
             <TextArea rows={3} />
           </Form.Item>

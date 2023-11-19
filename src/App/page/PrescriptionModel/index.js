@@ -1993,6 +1993,7 @@ function PrescriptionModel() {
                             <InputNumber
                               className="w-25 mr-1"
                               value={each?.durationNumber}
+                              min={1}
                               onChange={(e) => {
                                 handlePropertyChange(
                                   index,
@@ -2281,6 +2282,7 @@ function PrescriptionModel() {
                             setDays(e.target.value);
                           }}
                           type="number"
+                          disabled={nextFollowUp === 2}
                           style={{
                             width: 50,
                           }}
@@ -2292,6 +2294,7 @@ function PrescriptionModel() {
                       <div>
                         <Radio value={2}>By Date</Radio>
                         <DatePicker
+                          disabled={nextFollowUp === 1}
                           onChange={(e) => {
                             setSelectedDate(e);
                             setDays(null);

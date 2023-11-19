@@ -396,6 +396,11 @@ function PrescriptionPreview({
         </>
       )}
       <div className="th-black-line"></div>
+      <img
+        src="https://cdn-icons-png.flaticon.com/128/100/100504.png"
+        height={20}
+        style={{ marginBottom: "5px" }}
+      />
       <table
         className="bg-color"
         style={{
