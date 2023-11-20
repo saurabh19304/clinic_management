@@ -31,6 +31,7 @@ import {
   Image,
   Collapse,
   Empty,
+  Drawer,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -45,10 +46,13 @@ import welldone from "../../assest/images/welldone.png";
 import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
+import TextArea from "antd/es/input/TextArea";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
   const { Option } = Select;
+  const [form] = Form.useForm();
+
   const formRef = useRef();
   const navigate = useNavigate();
   const location = useLocation();
@@ -130,6 +134,9 @@ function PrescriptionModel() {
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
   const [routeChoices, setRouteChoices] = useState([]);
+
+  const [openDrawer, setOpenDrawer] = useState(false);
+
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
@@ -702,11 +709,39 @@ function PrescriptionModel() {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
   };
+  const addDrugHandler = (values) => {
+    const { selectedBranch } = dataValue?.dataState;
+    const formData = new FormData();
+    Object.keys(values)?.map((key, index) => {
+      if (values[key] === undefined) {
+        values[key] = null;
+      } else {
+        formData.append(key, values[key]);
+      }
+    });
 
-  console.log(days, "days");
-  console.log(selectedDate, "selectedDate");
-  console.log(nextFollowUp, "nextFollowUp");
-  console.log(prescription, "prescription");
+    // if (compId) {
+    //   formData.append("composition", compId);
+    // }
+    formData.append("branch", selectedBranch);
+
+    formData.append("status", true);
+
+    axios
+      .post("apiV1/medicine-catlog/", formData)
+      .then((res) => {
+        message.success("Drug added successfully!");
+        onDrawerClose(true);
+      })
+      .catch((error) =>
+        message.error(error?.response?.data?.message ?? "Something went wrong!")
+      );
+  };
+
+  const onDrawerClose = () => {
+    setOpenDrawer(false);
+    form.resetFields();
+  };
 
   const validateStep = () => {
     if (currentStep === 0) {
@@ -774,7 +809,8 @@ function PrescriptionModel() {
         );
       });
   };
-  console.log(vitalSign, "vitalSign");
+  console.log(observations, "prescription hai ye");
+
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -1222,7 +1258,11 @@ function PrescriptionModel() {
       />
       <div
         className="w-100"
-        style={{ height: "350px", overflowY: "scroll", overflowX: "hidden" }}
+        style={{
+          height: `calc(100vh - 380px)`,
+          overflowY: "scroll",
+          overflowX: "hidden",
+        }}
       >
         <div className="">
           <div className="w-100">
@@ -1259,7 +1299,6 @@ function PrescriptionModel() {
                               <div className="mx-3" key={index}>
                                 &#8226; {each}
                               </div>
-
                               <CloseOutlined
                                 onClick={() => handleRemoveSymptoms(index)}
                               />
@@ -1594,7 +1633,17 @@ function PrescriptionModel() {
 
             {currentStep == 1 && (
               <div className="border rounded p-1 mt-3 th-bg-grey-1">
-                <h5 className="my-2 mb-4">Prescription*</h5>
+                <div className="d-flex justify-content-between">
+                  <h5 className="my-2 mb-4">Prescription*</h5>
+                  <Button
+                    className="mx-1"
+                    onClick={() => {
+                      setOpenDrawer(true);
+                    }}
+                  >
+                    + Add Drug
+                  </Button>
+                </div>
                 <div
                   style={{
                     overflowX: "auto",
@@ -1988,6 +2037,7 @@ function PrescriptionModel() {
                             <InputNumber
                               className="w-25 mr-1"
                               value={each?.durationNumber}
+                              min={1}
                               onChange={(e) => {
                                 handlePropertyChange(
                                   index,
@@ -2276,6 +2326,7 @@ function PrescriptionModel() {
                             setDays(e.target.value);
                           }}
                           type="number"
+                          disabled={nextFollowUp === 2}
                           style={{
                             width: 50,
                           }}
@@ -2287,6 +2338,7 @@ function PrescriptionModel() {
                       <div>
                         <Radio value={2}>By Date</Radio>
                         <DatePicker
+                          disabled={nextFollowUp === 1}
                           onChange={(e) => {
                             setSelectedDate(e);
                             setDays(null);
@@ -2609,6 +2661,8 @@ function PrescriptionModel() {
                         diagnosis={diagnosis}
                         summary={summaries}
                         prescription={prescription}
+                        observation={observations}
+                        symptoms={symptoms}
                         clinicDetails={
                           dataValue?.dataState?.selectedBranchDetails
                         }
@@ -2664,6 +2718,8 @@ function PrescriptionModel() {
           instruction={instruction}
           tests={labTest}
           layoutMargin={layoutMargin}
+          observation={observations}
+          symptoms={symptoms}
           revisit={
             days
               ? `After ${days} days`
@@ -2673,6 +2729,116 @@ function PrescriptionModel() {
           image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
         />
       </Modal>
+      // Add Drug Drawer
+      <Drawer
+        title={"Add Drug"}
+        closable={false}
+        onClose={onDrawerClose}
+        open={openDrawer}
+        footer={[
+          <Button className="mr-2" onClick={onDrawerClose}>
+            Cancel
+          </Button>,
+          <Button type="primary" htmlType="submit" form="addDrugForm">
+            Submit
+          </Button>,
+        ]}
+      >
+        <Form
+          name="addDrugForm"
+          form={form}
+          onFinish={addDrugHandler}
+          layout="vertical"
+        >
+          <Form.Item
+            label="Product Name"
+            placeholder="Product Name"
+            name="product_name"
+            rules={[{ required: true, message: "Please enter Product Name!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Manufacturer"
+            placeholder="Manufacturer"
+            name="manufacturer"
+            rules={[{ message: "Please enter Manufacturer !" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Drug Form"
+            placeholder="Drug Form"
+            name="drug_form"
+            rules={[{ required: true, message: "Please enter Drug Form!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          <Form.Item
+            label="Composition Name"
+            placeholder="Composition Name"
+            name="composition_name"
+            rules={[
+              { required: true, message: "Please enter Composition Name!" },
+            ]}
+          >
+            <TextArea rows={3} />
+          </Form.Item>
+
+          <Form.Item
+            label="Shedule"
+            name="shedule"
+            rules={[{ message: "Please enter Shedule!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Therapeutic Class"
+            name="therapeutic_class"
+            rules={[{ message: "Please enter Therapeutic Class!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Prescription"
+            name="prescription"
+            rules={[{ message: "Please enter Prescription!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Route Of Administration"
+            name="route_of_administration"
+            rules={[
+              {
+                message: "Please enter Route Of Administration!",
+              },
+            ]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Intake"
+            name="intake"
+            rules={[{ message: "Please enter Intake!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+
+          <Form.Item
+            label="Storage"
+            name="storage"
+            rules={[{ message: "Please enter Storage!" }]}
+          >
+            <Input type="text" />
+          </Form.Item>
+          {/*  */}
+        </Form>
+      </Drawer>
     </div>
   );
 }

@@ -861,12 +861,26 @@ const Dashboard = () => {
             <h6 className="text-right th-fw-300">Doctors</h6>
           </div>
         </Card>
+        <Card
+          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
+          style={{
+            minWidth: "200px",
+          }}
+        >
+          <h6 className="text-right">
+            <i class="fas fa-rupee-sign pr-2 th-18"></i>
+          </h6>
+          <div className="d-flex align-items-baseline pt-3">
+            <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>
+            <h6 className="text-right th-fw-300">Accepted Income</h6>
+          </div>
+        </Card>
       </div>
 
       {/* EQUEUE INFO */}
 
       <div className="my-3">
-        <Tabs
+        {/* <Tabs
           onChange={(key) => {
             setSelectedTab(key);
           }}
@@ -965,7 +979,7 @@ const Dashboard = () => {
               />
             </MyMobile>
           </Tabs.TabPane>
-        </Tabs>
+        </Tabs> */}
         <Modal
           title="Charge of Services Fees*"
           open={isPaymentModalOpen}

@@ -1,24 +1,45 @@
 import React, { useRef, useEffect } from "react";
 
-import { Button, DatePicker, Select, Table, Tag, message } from "antd";
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Row,
+  Select,
+  Statistic,
+  Table,
+  Tag,
+  message,
+} from "antd";
 import { useData } from "../../../context/data-context";
-import { EyeOutlined, FileExcelOutlined } from "@ant-design/icons";
+import {
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  DollarOutlined,
+  EyeOutlined,
+  FileExcelOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
+import SkeletonInput from "antd/es/skeleton/Input";
+import { saveAs } from "file-saver";
 function Billing() {
   const dataValue = useData();
 
   const [billingList, setBillingList] = useState([]);
 
   const [loading, setLoading] = useState(false);
+  const [downloadLoading, setDownloadLoading] = useState(false);
 
   const [dateRange, setDateRange] = useState();
   const [paymentMethod, setPaymentMethod] = useState();
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
-
+  const storedData = dataValue?.dataState;
+  const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
   useEffect(() => {
     fetchBilling({
       doctor: dataValue?.dataState?.selectedDoctor,
@@ -145,12 +166,21 @@ function Billing() {
   ];
 
   const downloadReport = (params = {}) => {
+    setDownloadLoading(true);
     axios
       .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
       .then((res) => {
+        const csvData = res.data;
+        const blob = new Blob([csvData], { type: "text/csv" });
+        saveAs(blob, `${selectedDoctorDetails?.first_name}_transactions.csv`);
         message.success("Download started!");
       })
-      .catch((error) => console.log(error));
+      .catch((error) => {
+        message.error(error.response.data.message ?? "Something went wrong!");
+      })
+      .finally((res) => {
+        setDownloadLoading(false);
+      });
   };
   return (
     <>
@@ -197,18 +227,43 @@ function Billing() {
           </Button>
         </div>
       </div>
-      <div className=" my-2 d-flex align-items-center justify-content-between">
-        <div className=" d-flex w-50 px-2 align-items-center justify-content-between border th-br-3">
-          <p>Transaction Count : </p>
-          <p className="th-22 p-0 m-0"> {totalCount} </p>
-        </div>
-        <div className=" d-flex ml-2 px-2 w-50 align-items-center justify-content-between border th-br-3">
-          <p>Total Transaction Amount : </p>
-          <p className="th-22  p-0 m-0">
-            {totalCount > 0 ? billingList[0]?.total_amount : 0}{" "}
-          </p>
-        </div>
-      </div>
+      <Row gutter={18} className="my-3">
+        <Col sm={12} md={6}>
+          <Card bordered={false} className="h-100">
+            {loading ? (
+              <>
+                <SkeletonInput className="w-100 mb-2" />
+                <SkeletonInput />
+              </>
+            ) : (
+              <Statistic
+                title="Transaction Count"
+                value={totalCount ?? 0}
+                valueStyle={{ color: "#3f8600" }}
+                prefix={<ArrowUpOutlined />}
+              />
+            )}
+          </Card>
+        </Col>
+        <Col sm={12} md={6}>
+          <Card bordered={false} className="h-100">
+            {loading ? (
+              <>
+                <SkeletonInput className="w-100 mb-2" />
+                <SkeletonInput />
+              </>
+            ) : (
+              <Statistic
+                title="Total Transaction Amount"
+                value={totalCount > 0 ? billingList[0]?.total_amount : 0}
+                valueStyle={{ color: "#3f8600" }}
+                prefix={<i class="fas fa-rupee-sign"></i>}
+              />
+            )}
+          </Card>
+        </Col>
+      </Row>
+
       <Table
         loading={loading}
         columns={columns}
