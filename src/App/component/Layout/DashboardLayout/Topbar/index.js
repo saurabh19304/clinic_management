@@ -177,7 +177,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   ));
   let docOptions = docList?.map((each) => (
     <Select.Option key={each?.id} value={each?.id} details={each}>
-      {`${each?.first_name ?? ""} ${each?.middle_name ?? ""} ${
+      {`Dr. ${each?.first_name ?? ""} ${each?.middle_name ?? ""} ${
         each?.last_name ?? ""
       }`}
     </Select.Option>

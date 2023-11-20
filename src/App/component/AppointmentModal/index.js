@@ -1,17 +1,54 @@
-import { CloseCircleOutlined } from "@ant-design/icons";
-import { Modal, Steps } from "antd";
+import { CloseCircleOutlined, SearchOutlined } from "@ant-design/icons";
+import { Avatar, Button, Input, Modal, Steps, Tabs, message } from "antd";
 import React, { useState } from "react";
 import PatientForm from "./PatientForm";
 import "./index.css";
 import AppointmentForm from "./AppointmentForm";
 import MyDesktop from "../UtilComponents/MyDesktop";
+import axios from "axios";
+import TabPane from "antd/es/tabs/TabPane";
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
+
+  const [search, setSearch] = useState("");
+  const [selectedPatient, setSelectedPatient] = useState(false);
+  const [patientList, setPatientList] = useState([]);
+  const [patientLoading, setPatientLoading] = useState(false);
+
   const handleClose = () => {
     setCurrentStep(0);
     closeModal();
+    setSearch("");
+    setSelectedPatient(false);
+    setPatientList(false);
+    setPatientDetails(null);
   };
+
+  const handleSearchPatient = (params = {}) => {
+    setPatientLoading(true);
+    axios
+      .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
+      .then((res) => {
+        setPatientList(res?.data?.result);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setPatientLoading(false);
+      });
+  };
+
+  const getRandomColor = () => {
+    const letters = "0123456789ABCDEF";
+    let color = "#";
+    for (let i = 0; i < 6; i++) {
+      color += letters[Math.floor(Math.random() * 16)];
+    }
+    return color;
+  };
+
   return (
     <React.Fragment>
       <div className="">
@@ -20,7 +57,9 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           onCancel={() => {
             closeModal();
           }}
-          style={{ top: "20px" }}
+          style={{
+            top: "20px",
+          }}
           closeIcon={<CloseCircleOutlined style={{ fontSize: "25px" }} />}
           title="Add Appointment"
           footer={null}
@@ -28,39 +67,113 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           centered={false}
           className="th-full-screen-modal"
         >
-          <div className="py-3">
-            <MyDesktop>
-              <Steps
-                current={currentStep}
-                items={[
-                  {
-                    title: "Patient Form",
-                  },
-                  {
-                    title: "Appointment Details",
-                  },
-                ]}
-              />
-            </MyDesktop>
-            <div className="mt-2">
-              {currentStep === 0 && (
-                <PatientForm
-                  handleNext={() => {
-                    setCurrentStep("1");
+          <Tabs tabBarGutter={16} className="h-100">
+            <TabPane tab="Search Patient" key="1">
+              <div className="">
+                <Input
+                  onChange={(e) => {
+                    setSearch(e.target.value);
                   }}
-                  setPatientDetails={(value) => {
-                    setPatientDetails(value);
-                  }}
+                  placeholder="Search by contact"
+                  suffix={
+                    <Button
+                      className=""
+                      icon={<SearchOutlined />}
+                      onClick={() => handleSearchPatient({ contact: search })}
+                      type="primary"
+                      size="small"
+                    >
+                      Search
+                    </Button>
+                  }
                 />
-              )}
-              {currentStep == 1 && (
-                <AppointmentForm
-                  patientDetails={patientDetails}
-                  closeModal={handleClose}
-                />
-              )}
-            </div>
-          </div>
+              </div>
+              <div className="row">
+                {patientList?.length > 0 ? (
+                  patientList?.map((each) => (
+                    <div
+                      className="m-2 p-2 border th-br-5 th-pointer"
+                      onClick={() => {
+                        setSelectedPatient(true);
+                        setPatientDetails({
+                          id: each?.id,
+                        });
+                      }}
+                    >
+                      <Avatar
+                        className="mr-2"
+                        style={{ backgroundColor: getRandomColor() }}
+                      >
+                        {each?.first_name?.substring(0, 1)}
+                      </Avatar>
+                      {each?.first_name} {each?.middle_name} {each?.last_name} (
+                      {each?.relation} )
+                    </div>
+                  ))
+                ) : (
+                  <div className="d-flex align-items-center justify-content-center w-100">
+                    <p className="th-2">No Data</p>
+                  </div>
+                )}
+              </div>
+            </TabPane>
+            <TabPane tab="Create New" key="2">
+              <div className="py-3">
+                <MyDesktop>
+                  <Steps
+                    current={currentStep}
+                    items={[
+                      {
+                        title: "Patient Form",
+                      },
+                      {
+                        title: "Appointment Details",
+                      },
+                    ]}
+                  />
+                </MyDesktop>
+
+                <div className="mt-2">
+                  {currentStep === 0 && (
+                    <PatientForm
+                      handleNext={() => {
+                        setCurrentStep("1");
+                      }}
+                      setPatientDetails={(value) => {
+                        setPatientDetails(value);
+                      }}
+                    />
+                  )}
+                  {currentStep == 1 && (
+                    <AppointmentForm
+                      patientDetails={patientDetails}
+                      closeModal={handleClose}
+                    />
+                  )}
+                </div>
+              </div>
+            </TabPane>
+          </Tabs>
+        </Modal>
+        <Modal
+          open={selectedPatient}
+          onCancel={() => {
+            setSelectedPatient(false);
+          }}
+          style={{
+            height: "400px",
+            overflowY: "scroll",
+          }}
+          closeIcon={<CloseCircleOutlined style={{ fontSize: "25px" }} />}
+          title="Patient List"
+          footer={null}
+          width={window.innerWidth}
+          centered={true}
+        >
+          <AppointmentForm
+            patientDetails={patientDetails}
+            closeModal={handleClose}
+          />
         </Modal>
       </div>
     </React.Fragment>

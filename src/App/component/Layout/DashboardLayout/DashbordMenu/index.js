@@ -66,7 +66,7 @@ export const menu = [
       {
         key: "4.2",
         icon: <HistoryOutlined />,
-        label: "Prescription History",
+        label: "OPD Register",
         route: "/prescription-history",
         roles: [4],
       },
