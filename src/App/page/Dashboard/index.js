@@ -874,7 +874,7 @@ const Dashboard = () => {
           </h6>
           <div className="d-flex align-items-baseline pt-3">
             <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>
-            <h6 className="text-right th-fw-300">Accepted Payment</h6>
+            <h6 className="text-right th-fw-300">Incoming Dues</h6>
           </div>
         </Card>
       </div>
@@ -1347,7 +1347,7 @@ const Dashboard = () => {
                     value={patientVitals?.height_unit}
                     className="w-100"
                   >
-                    <Select.Option value="inch">inch</Select.Option>
+                    <Select.Option value="feet">feet</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
                   </Select>

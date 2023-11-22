@@ -1138,7 +1138,7 @@ function PrescriptionModel() {
                           value={vitalSign?.height_unit}
                           className="w-50"
                         >
-                          <Option value="inch">inch</Option>
+                          <Option value="feet">feet</Option>
                           <Option value="cm">cm</Option>
                           <Option value="m">m</Option>
                         </Select>
