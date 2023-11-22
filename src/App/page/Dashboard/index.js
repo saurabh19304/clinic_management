@@ -857,7 +857,9 @@ const Dashboard = () => {
             <i class="th-16 fas fa-user-md pr-2 th-18"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">0</h2>
+            <h2 className="th-fw-400 pr-1">
+              {dataValue?.dataState?.selectedBranchDetails?.doctor?.length}
+            </h2>
             <h6 className="text-right th-fw-300">Doctors</h6>
           </div>
         </Card>
