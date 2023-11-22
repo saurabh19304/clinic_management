@@ -34,7 +34,7 @@ function Billing() {
   const [downloadLoading, setDownloadLoading] = useState(false);
 
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
-  const [paymentMethod, setPaymentMethod] = useState();
+  const [paymentMethod, setPaymentMethod] = useState(null);
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
@@ -205,7 +205,9 @@ function Billing() {
             onChange={(e) => setPaymentMethod(e)}
             className="w-100"
             placeholder="Payment Method"
+            value={paymentMethod}
           >
+            <Select.Option value={null}>All</Select.Option>
             <Select.Option value={"cash"}>Cash</Select.Option>
             <Select.Option value={"online"}>Online</Select.Option>
           </Select>
@@ -273,7 +275,7 @@ function Billing() {
         loading={loading}
         columns={columns}
         dataSource={billingList}
-        scroll={{ x: "max-content", y: 380 }}
+        scroll={{ x: "max-content" }}
         pagination={{
           showSizeChanger: false,
           defaultPageSize: 50,
