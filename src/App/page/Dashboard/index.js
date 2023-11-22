@@ -872,7 +872,7 @@ const Dashboard = () => {
           </h6>
           <div className="d-flex align-items-baseline pt-3">
             <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>
-            <h6 className="text-right th-fw-300">Accepted Income</h6>
+            <h6 className="text-right th-fw-300">Accepted Payment</h6>
           </div>
         </Card>
       </div>

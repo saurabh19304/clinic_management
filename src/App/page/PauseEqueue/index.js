@@ -726,7 +726,7 @@ function PauseEqueue() {
         );
       });
   };
-
+  console.log(selectedServices, "selectedServices");
   return (
     <div>
       <div className=" my-2">
@@ -863,7 +863,6 @@ function PauseEqueue() {
                   Next
                 </Button>
               )} */}
-                {console.log(current, "current")}
                 {current < 1 && (
                   <Button
                     style={{
@@ -882,7 +881,6 @@ function PauseEqueue() {
                       backgroundColor: "#FFC619",
                     }}
                     className="w-100 my-1"
-                    // onClick={() => }
                     onClick={() => {
                       if (selectedPaymentOption?.id === 1) {
                         handlePayment();

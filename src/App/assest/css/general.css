@@ -71,6 +71,11 @@ body {
     display: none !important;
   }
 }
+@media (max-width: 576px) {
+  .ant-picker-panels {
+    flex-direction: column;
+  }
+}
 .expanding-div {
   background-color: #f0f0f0;
   padding: 20px;
@@ -806,10 +811,10 @@ button[disabled] {
   border-radius: 4px !important;
 }
 
-.th-bg-clinic{
+.th-bg-clinic {
   background: #ece9f9 !important;
 }
 
-.th-bg-equeue{
+.th-bg-equeue {
   background: #e7f5f0 !important;
 }
