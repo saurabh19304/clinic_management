@@ -33,7 +33,7 @@ function Billing() {
   const [loading, setLoading] = useState(false);
   const [downloadLoading, setDownloadLoading] = useState(false);
 
-  const [dateRange, setDateRange] = useState();
+  const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [paymentMethod, setPaymentMethod] = useState();
   //pagination states
   const [page, setPage] = useState(1);
@@ -189,8 +189,13 @@ function Billing() {
           <DatePicker.RangePicker
             allowClear
             onChange={(val) => {
-              setDateRange(val);
+              if (val === null) {
+                setDateRange([dayjs(), dayjs()]);
+              } else {
+                setDateRange(val);
+              }
             }}
+            value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
             className="w-100"
           />
         </div>
