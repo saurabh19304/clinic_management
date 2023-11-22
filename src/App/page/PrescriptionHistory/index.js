@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Collapse,
+  DatePicker,
   Empty,
   Input,
   Modal,
@@ -18,8 +19,11 @@ import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../context/data-context";
 import moment from "moment";
+import dayjs from "dayjs";
 
 function PrescriptionHistory() {
+  const { RangePicker } = DatePicker;
+
   const [search, setSearch] = useState();
   const [patientLoading, setPatientLoading] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -27,6 +31,8 @@ function PrescriptionHistory() {
   const [history, setHistory] = useState([]);
   const [historyModal, setHistoryModal] = useState(false);
   const [noData, setNoData] = useState(true);
+  const [selectedDate, setSelectedDate] = useState([]);
+
   const dataValue = useData();
   useEffect(() => {}, []);
   const handleSearchPatient = (params = {}) => {
@@ -146,24 +152,47 @@ function PrescriptionHistory() {
   ];
   return (
     <React.Fragment>
-      <div className="my-3 col-md-6">
-        <Input
-          onChange={(e) => {
-            setSearch(e.target.value);
-          }}
-          placeholder="Search by contact"
-          suffix={
-            <Button
-              className=""
-              icon={<SearchOutlined />}
-              onClick={() => handleSearchPatient({ contact: search })}
-              type="primary"
-              size="small"
-            >
-              Search
-            </Button>
-          }
-        />
+      <div className="row my-3">
+        <div className="my-2 col-md-6">
+          <Input
+            onChange={(e) => {
+              setSearch(e.target.value);
+            }}
+            placeholder="Search by contact"
+            suffix={
+              <Button
+                className=""
+                icon={<SearchOutlined />}
+                onClick={() =>
+                  handleSearchPatient({
+                    date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+                    date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+                    contact: search,
+                    doctor: dataValue?.dataState?.selectedDoctor,
+                  })
+                }
+                type="primary"
+                size="small"
+              >
+                Search
+              </Button>
+            }
+          />
+        </div>
+        <div className="my-2 col-md-6">
+          <RangePicker
+            onChange={(e) => {
+              setSelectedDate(e);
+              handleSearchPatient({
+                date_gte: dayjs(e[0]).format("YYYY-MM-DD"),
+                date_lte: dayjs(e[1]).format("YYYY-MM-DD"),
+                contact: search,
+                doctor: dataValue?.dataState?.selectedDoctor,
+              });
+            }}
+            defaultValue={[dayjs(), dayjs()]}
+          />
+        </div>
       </div>
       <Table
         className="my-3"

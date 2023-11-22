@@ -1117,11 +1117,15 @@ function PauseEqueue() {
                 </Form.Item>
               </div>
               <div className="col-md-6">
-                <Form.Item label={"Height Unit"} name="height_unit">
-                  <Select className="w-100">
+                <Form.Item
+                  label={"Height Unit"}
+                  initialValue="inch"
+                  name="height_unit"
+                >
+                  <Select className="w-100" defaultValue={"inch"}>
+                    <Select.Option value="inch">inch</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
-                    <Select.Option value="inch">inch</Select.Option>
                   </Select>
                 </Form.Item>
               </div>
