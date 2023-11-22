@@ -109,8 +109,7 @@ function PrescriptionHistory() {
         <span>
           <Avatar>{data?.first_name?.substring(0, 1)}</Avatar>
           <span className="pl-2">
-            {" "}
-            {data?.first_name + " " + data?.last_name}
+            {data?.first_name + " " + data?.first_name + " " + data?.last_name}
           </span>
         </span>
       ),
