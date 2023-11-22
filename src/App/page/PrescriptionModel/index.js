@@ -1138,9 +1138,9 @@ function PrescriptionModel() {
                           value={vitalSign?.height_unit}
                           className="w-50"
                         >
+                          <Option value="inch">inch</Option>
                           <Option value="cm">cm</Option>
                           <Option value="m">m</Option>
-                          <Option value="inch">inch</Option>
                         </Select>
                       </div>
                     </Form.Item>
@@ -2729,7 +2729,6 @@ function PrescriptionModel() {
           image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
         />
       </Modal>
-      // Add Drug Drawer
       <Drawer
         title={"Add Drug"}
         closable={false}

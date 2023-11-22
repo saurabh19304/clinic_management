@@ -168,6 +168,7 @@ function PrescriptionHistory() {
                     date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
                     date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
                     contact: search,
+                    doctor: dataValue?.dataState?.selectedDoctor,
                   })
                 }
                 type="primary"
@@ -186,6 +187,7 @@ function PrescriptionHistory() {
                 date_gte: dayjs(e[0]).format("YYYY-MM-DD"),
                 date_lte: dayjs(e[1]).format("YYYY-MM-DD"),
                 contact: search,
+                doctor: dataValue?.dataState?.selectedDoctor,
               });
             }}
             defaultValue={[dayjs(), dayjs()]}
