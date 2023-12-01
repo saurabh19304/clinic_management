@@ -174,10 +174,18 @@ function PrescriptionModel() {
     const { selectedDoctor } = dataValue?.dataState;
     axios.get("apiV1/medicine-settings/").then((response) => {
       setInstructionChoices(
-        response.data?.filter((e) => e?.setting_type === "instruction")
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "instruction" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
       );
       setDosageChoices(
-        response.data?.filter((e) => e?.setting_type === "dosage_frequency")
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "dosage_frequency" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
       );
       setRouteChoices(
         response.data?.filter(
@@ -579,6 +587,14 @@ function PrescriptionModel() {
       .then((res) => {
         message.success("Prescription Created Successfully!");
         setPreviewModal(false);
+        axios
+          .put(`/apiV1/appointment/${patient?.appointment_id}/`, {
+            is_prescription_generated: true,
+          })
+          .then((res) => {})
+          .catch((err) => {
+            console.log(err, "error");
+          });
         navigate(`/dashboard`);
       })
       .catch((res) => {

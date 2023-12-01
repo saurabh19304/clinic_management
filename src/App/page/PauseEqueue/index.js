@@ -464,6 +464,7 @@ function PauseEqueue() {
               <Tag
                 onClick={() => {
                   let obj = {
+                    appointment_id: data?.id,
                     id: data?.patient,
                     first_name: data?.patient__first_name,
                     last_name: data?.patient__last_name,

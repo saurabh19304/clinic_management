@@ -12,6 +12,7 @@ function PrescriptionConfig() {
   const pageSize = dataValue?.dataState?.pageSize;
   const layoutTopMargin = dataValue?.dataState?.layoutTopMargin;
   const [selectedFormat, setSelectedFormat] = useState(prescriptionFormat);
+  console.log({ prescriptionLayout, pageSize }, "helloooo");
   const [showLayout, setShowLayout] = useState(prescriptionLayout ?? true);
   const [page_size, setPageSize] = useState(pageSize ?? "A4");
   const [topMargin, setTopMargin] = useState(layoutTopMargin);
