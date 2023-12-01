@@ -27,21 +27,49 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   }, [window.location.pathname]);
 
   let menus = [];
+  // for (let i = 0; i < menu?.length; i++) {
+  //   let obj = menu[i];
+  //   if (menu[i]?.children) {
+  //     let children = menu[i]?.children;
+  //     for (let j = 0; j < children?.length; j++) {
+  //       children[j].onClick = () => {
+  //         navigate(children[j].route);
+  //       };
+  //       children[j].key = children[j].route;
+  //     }
+  //   } else if (obj?.route) {
+  //     obj.onClick = () => {
+  //       navigate(obj.route);
+  //     };
+  //   }
+  //   obj.key = obj.route;
+  //   if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
+  // }
+  let role = currUserData?.roles?.id;
   for (let i = 0; i < menu?.length; i++) {
     let obj = menu[i];
-    if (menu[i]?.children) {
+    let newChildren = [];
+    if (menu[i]?.children && menu[i]?.children?.length > 0) {
       let children = menu[i]?.children;
       for (let j = 0; j < children?.length; j++) {
         children[j].onClick = () => {
           navigate(children[j].route);
         };
+        children[j].key = children[j].route;
+        if (children[j].roles?.includes(role)) {
+          newChildren.push(children[j]);
+          console.log({ newChildren });
+        }
       }
+      obj.children = newChildren;
     } else if (menu[i]?.route) {
       menu[i].onClick = () => {
         navigate(menu[i].route);
       };
     }
-    if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
+    obj.key = menu[i]?.route;
+
+    if (obj?.roles?.includes(role)) menus.push(obj);
   }
   return (
     <React.Fragment>
@@ -77,7 +105,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 className=""
                 style={{ background: "#222C3C" }}
                 mode="inline"
-                selectedKeys={[defaultSelectedMenu]}
+                // selectedKeys={[defaultSelectedMenu]}
                 items={menus}
               />
             </div>
