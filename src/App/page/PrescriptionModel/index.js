@@ -32,6 +32,7 @@ import {
   Collapse,
   Empty,
   Drawer,
+  Tooltip,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -63,7 +64,6 @@ function PrescriptionModel() {
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [patientModal, setPatientModal] = useState(false);
-  const [avatar, setAvatar] = useState();
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState();
@@ -976,6 +976,7 @@ function PrescriptionModel() {
                         className="w-100"
                         value={vitalSign.weight}
                         defaultValue={vitalSign.weight}
+                        controls={false}
                       />
                     </Form.Item>
                   </div>
@@ -1005,6 +1006,7 @@ function PrescriptionModel() {
                               onChangeVitalSign({ name: "low_bp", value: e })
                             }
                             defaultValue={vitalSign?.low_bp}
+                            controls={false}
                           />
                         </Form.Item>
                         <MinusOutlined
@@ -1034,6 +1036,7 @@ function PrescriptionModel() {
                               onChangeVitalSign({ name: "high_bp", value: e })
                             }
                             defaultValue={vitalSign?.high_bp}
+                            controls={false}
                           />
                         </Form.Item>
                       </div>
@@ -1065,6 +1068,7 @@ function PrescriptionModel() {
                             })
                           }
                           value={vitalSign?.pulse}
+                          controls={false}
                           className="w-100"
                         />
                       </div>
@@ -1081,6 +1085,7 @@ function PrescriptionModel() {
                             })
                           }
                           value={vitalSign?.temperature}
+                          controls={false}
                           className="w-100"
                         />
                       </div>
@@ -1111,6 +1116,7 @@ function PrescriptionModel() {
                           })
                         }
                         defaultValue={vitalSign?.respiratory_rate}
+                        controls={false}
                         className="w-100"
                       />
                     </Form.Item>
@@ -1126,6 +1132,7 @@ function PrescriptionModel() {
                             })
                           }
                           value={vitalSign?.height}
+                          controls={false}
                           className="w-50"
                         />
                         <Select
@@ -1158,6 +1165,7 @@ function PrescriptionModel() {
                           })
                         }
                         value={vitalSign?.menstrual}
+                        controls={false}
                         className="w-100"
                       />
                     </Form.Item>
@@ -1687,13 +1695,15 @@ function PrescriptionModel() {
                           <td className="th-12 " style={{ width: "20%" }}>
                             <div className="">{each?.drug_name}</div>
                             <div
-                              className="th-10"
+                              className="th-10 truncate-lines"
                               style={{
                                 maxWidth: "200px",
                                 whiteSpace: "normal",
                               }}
                             >
-                              {each?.composition_name}
+                              <Tooltip title={each?.composition_name}>
+                                {each?.composition_name}
+                              </Tooltip>
                             </div>
                           </td>
                           <td className="th-12" style={{ width: "30%" }}>
@@ -2038,6 +2048,7 @@ function PrescriptionModel() {
                               className="w-25 mr-1"
                               value={each?.durationNumber}
                               min={1}
+                              controls={false}
                               onChange={(e) => {
                                 handlePropertyChange(
                                   index,

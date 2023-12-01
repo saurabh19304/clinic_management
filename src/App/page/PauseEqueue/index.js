@@ -147,6 +147,7 @@ function PauseEqueue() {
     formData.append("contact", toInteger(selectedPatient?.contact));
     formData.append("appointment", selectedPatient?.id);
     formData.append("url", "https://clinic.welldonehealth.in");
+    formData.append("services_opted", selectedServices);
 
     axios
       .post(`apiV1/payment/`, formData)
@@ -201,12 +202,12 @@ function PauseEqueue() {
   };
 
   const addHandler = (item) => {
-    if (!selectedServices?.includes(item?.service)) {
+    if (!selectedServices?.includes(item?.id)) {
       setTotalPayment((prev) => prev + item?.charge);
-      setSelectedServices([...selectedServices, item?.service]);
+      setSelectedServices([...selectedServices, item?.id]);
     } else {
       setTotalPayment((prev) => prev - item?.charge);
-      const indexToRemove = selectedServices.indexOf(item?.service);
+      const indexToRemove = selectedServices.indexOf(item?.id);
       selectedServices.splice(indexToRemove, 1);
     }
   };
@@ -236,12 +237,13 @@ function PauseEqueue() {
         >
           {docServicesList?.map((each) => (
             <div
+              key={each?.id}
               className="d-flex rounded my-1 px-1 w-100 justify-content-between"
               style={{
-                border: selectedServices?.includes(each?.service)
+                border: selectedServices?.includes(each?.id)
                   ? "1px solid green"
                   : "1px solid grey",
-                backgroundColor: selectedServices?.includes(each?.service)
+                backgroundColor: selectedServices?.includes(each?.id)
                   ? "#DDF2D1"
                   : "",
               }}
@@ -668,7 +670,10 @@ function PauseEqueue() {
       is_paid: status,
     };
     axios
-      .put(`/apiV1/appointment/${id}/`, { is_paid: status })
+      .put(`/apiV1/appointment/${id}/`, {
+        is_paid: status,
+        services_opted: selectedServices,
+      })
       .then((res) => {
         fetchQueue({
           date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
