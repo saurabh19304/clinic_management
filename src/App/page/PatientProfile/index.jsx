@@ -72,7 +72,11 @@ function PatientProfile() {
     axios
       .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
       .then((res) => {
-        setRecentQueue(res.data?.accepted);
+        setRecentQueue(
+          res.data?.accepted?.filter(
+            ({ is_prescription_generated }) => is_prescription_generated
+          )
+        );
       })
       .catch((error) => console.log(error))
       .finally(() => setRecentLoading(false));
@@ -150,6 +154,7 @@ function PatientProfile() {
           <Tag
             onClick={() => {
               setPatient({
+                appointment_id: data?.id,
                 id: data?.patient,
                 first_name: data?.patient__first_name,
                 middle_name: data?.patient__middle_name,
