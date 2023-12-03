@@ -18,7 +18,11 @@ import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 
-export default function PatientForm({ handleNext, setPatientDetails }) {
+export default function PatientForm({
+  handleNext,
+  setPatientDetails,
+  contact,
+}) {
   const formRef = useRef();
   const [avatar, setAvatar] = useState();
   const [selectedImage, setSelectedImage] = useState(null);
@@ -81,6 +85,9 @@ export default function PatientForm({ handleNext, setPatientDetails }) {
         ref={formRef}
         id="patientForm"
         layout="vertical"
+        initialValues={{
+          contact: contact,
+        }}
       >
         <Row gutter={24}>
           <Col className="py-2" md={24}>
