@@ -239,6 +239,17 @@ function Equeue() {
                 <TimePicker use12Hours format="h:mm a" className="w-100" />
               </Form.Item>
             </Col>
+            <Col md={12} sm={24}>
+              <Form.Item
+                name={"doctor_closing_time"}
+                label={"Doctor Closing Time"}
+                rules={[
+                  { required: true, message: "Enter doctor closing time!" },
+                ]}
+              >
+                <TimePicker use12Hours format="h:mm a" className="w-100" />
+              </Form.Item>
+            </Col>
           </Row>
         </Form>
       </Modal>

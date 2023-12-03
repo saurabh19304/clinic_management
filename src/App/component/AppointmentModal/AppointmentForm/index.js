@@ -6,12 +6,15 @@ import axios from "axios";
 import { Button, Col, Form, Radio, Row, Select, Skeleton, message } from "antd";
 import { CheckCircleOutlined } from "@ant-design/icons";
 
-export default function AppointmentForm({ patientDetails, closeModal }) {
+export default function AppointmentForm({
+  patientDetails,
+  closeModal,
+  contact,
+}) {
   const formRef = useRef();
   const dataValue = useData();
   const authData = useAuth();
   const storedData = dataValue?.dataState;
-  const currUserData = authData?.currUser;
   const [loading, setLoading] = useState(false);
   const [equeueData, setEqueueData] = useState([]);
   const [equeueLoading, setEqueueLoading] = useState(false);
@@ -85,7 +88,7 @@ export default function AppointmentForm({ patientDetails, closeModal }) {
             <Form.Item
               label="What’s The Reason for Your Visit?"
               name="reason"
-              rules={[{ required: true, message: "Reason is required!" }]}
+              rules={[{ message: "Reason is required!" }]}
             >
               <Select placeholder="Reason for visit" className="w-100">
                 <Select.Option value="general_consultation">

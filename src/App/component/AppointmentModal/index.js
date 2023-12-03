@@ -16,6 +16,13 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState(false);
 
+  const [activeTab, setActiveTab] = useState("1");
+
+  const handleButtonClick = () => {
+    // Switch to the second tab when the button is clicked
+    setActiveTab("2");
+  };
+
   const handleClose = () => {
     setCurrentStep(0);
     closeModal();
@@ -48,7 +55,6 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     }
     return color;
   };
-
   return (
     <React.Fragment>
       <div className="">
@@ -56,6 +62,8 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           open={modalVisible}
           onCancel={() => {
             closeModal();
+            setActiveTab("1");
+            setSearch("");
           }}
           style={{
             top: "20px",
@@ -67,13 +75,20 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           centered={false}
           className="th-full-screen-modal"
         >
-          <Tabs tabBarGutter={16} className="h-100">
+          <Tabs
+            tabBarGutter={16}
+            className="h-100"
+            activeKey={activeTab}
+            onChange={setActiveTab}
+          >
             <TabPane tab="Search Patient" key="1">
               <div className="">
                 <Input
                   onChange={(e) => {
                     setSearch(e.target.value);
                   }}
+                  value={search}
+                  maxLength={10}
                   placeholder="Search by contact"
                   suffix={
                     <Button
@@ -111,8 +126,14 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                     </div>
                   ))
                 ) : (
-                  <div className="d-flex align-items-center justify-content-center w-100">
-                    <p className="th-2">No Data</p>
+                  <div
+                    className="d-flex flex-column my-5 align-items-center justify-content-center w-100"
+                    style={{ height: "100px" }}
+                  >
+                    <p className="th-16 th-fw-500">No Patient</p>
+                    <Button onClick={handleButtonClick}>
+                      Create New Patient
+                    </Button>
                   </div>
                 )}
               </div>
@@ -142,6 +163,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                       setPatientDetails={(value) => {
                         setPatientDetails(value);
                       }}
+                      contact={search}
                     />
                   )}
                   {currentStep == 1 && (

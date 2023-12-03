@@ -271,7 +271,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
               </div>
             </>
           )}
-          {currUserData?.roles?.id !== 1 && (
+          {currUserData?.roles?.id !== 3 && (
             <>
               <div className="d-none d-md-block">
                 <Button
