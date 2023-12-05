@@ -33,18 +33,24 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   };
 
   const handleSearchPatient = (params = {}) => {
-    setPatientLoading(true);
-    axios
-      .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
-      .then((res) => {
-        setPatientList(res?.data?.result);
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setPatientLoading(false);
-      });
+    if (search?.length === 10) {
+      setPatientLoading(true);
+      axios
+        .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
+        .then((res) => {
+          setPatientList(res?.data?.result);
+        })
+        .catch((err) => {
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setPatientLoading(false);
+        });
+    } else {
+      message.error("Enter 10 Digit No.");
+    }
   };
 
   const getRandomColor = () => {

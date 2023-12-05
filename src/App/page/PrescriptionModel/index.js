@@ -48,6 +48,7 @@ import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
 import TextArea from "antd/es/input/TextArea";
+import { useAuth } from "../../../context/auth-context";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -58,6 +59,8 @@ function PrescriptionModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
   const pageSize = dataValue?.dataState?.pageSize;
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
@@ -136,7 +139,6 @@ function PrescriptionModel() {
   const [routeChoices, setRouteChoices] = useState([]);
 
   const [openDrawer, setOpenDrawer] = useState(false);
-
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
@@ -292,7 +294,9 @@ function PrescriptionModel() {
 
   const handleSymptomSearch = (searchText) => {
     axios
-      .get(`apiV1/symptomes-catlog/?search=${searchText}`)
+      .get(
+        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+      )
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -327,7 +331,9 @@ function PrescriptionModel() {
 
   const handleDiagnosisSearch = (searchText) => {
     axios
-      .get(`apiV1/symptomes-catlog/?search=${searchText}`)
+      .get(
+        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+      )
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -595,7 +601,7 @@ function PrescriptionModel() {
           .catch((err) => {
             console.log(err, "error");
           });
-        navigate(`/dashboard`);
+        navigate(-1);
       })
       .catch((res) => {
         message.error(res?.response?.data?.message ?? "Something went wrong!");
@@ -782,10 +788,8 @@ function PrescriptionModel() {
       if (
         prescription?.filter(
           (each) =>
-            !each?.number_of_tablets ||
-            !each?.frequency ||
-            !each?.Intake ||
-            !each?.durationNumber
+            // !each?.number_of_tablets ||
+            !each?.frequency || !each?.Intake || !each?.durationNumber
         )?.length > 0
       ) {
         message.error("Each field is required against a medicine!");
@@ -803,6 +807,7 @@ function PrescriptionModel() {
   const handleAddSymptom = (source) => {
     let formData = new FormData();
     formData.append("status", true);
+    formData.append("branch", dataValue?.dataState?.selectedBranch);
     formData.append(
       "symptomes",
       source === "Symptom" ? newSymptom : newDiagnosis
@@ -1431,11 +1436,15 @@ function PrescriptionModel() {
                           placeholder="Write Summary here..."
                         />
 
+                        <p className="p-0 m-0 th-4">
+                          ! Press Enter for the next line
+                        </p>
                         {summaryTagList?.map((each) => (
                           <Tag
                             color="blue"
+                            className="mt-1"
                             onClick={() => {
-                              setSummaryField(each);
+                              setSummaries([...summaries, each]);
                             }}
                           >
                             {each}
@@ -1516,8 +1525,9 @@ function PrescriptionModel() {
                         {observationTagList?.map((each) => (
                           <Tag
                             color="blue"
+                            className="mt-1"
                             onClick={() => {
-                              setObservationField(each);
+                              setObservations([...observations, each]);
                             }}
                           >
                             {each}
@@ -1695,12 +1705,15 @@ function PrescriptionModel() {
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
                           Dosage frequency
+                          <span style={{ color: "red" }}>*</span>
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
                           Instruction
+                          <span style={{ color: "red" }}>*</span>
                         </th>
                         <th className="th-12" style={{ width: "15%" }}>
                           Duration
+                          <span style={{ color: "red" }}>*</span>
                         </th>
                       </tr>
                       {prescription?.map((each, index) => (
@@ -2075,6 +2088,7 @@ function PrescriptionModel() {
                             />
                             <Select
                               value={each?.duration}
+                              // defaultValue="Days(s)"
                               onChange={(e) =>
                                 handlePropertyChange(index, "duration", e)
                               }
@@ -2241,8 +2255,9 @@ function PrescriptionModel() {
                     {adviceTagList?.map((each) => (
                       <Tag
                         color="blue"
+                        className="mt-1"
                         onClick={() => {
-                          setAdviceField(each);
+                          setAdvice([...advice, each]);
                         }}
                       >
                         {each}
