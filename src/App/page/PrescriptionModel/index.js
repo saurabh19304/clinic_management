@@ -33,6 +33,7 @@ import {
   Empty,
   Drawer,
   Tooltip,
+  Popover,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -139,6 +140,34 @@ function PrescriptionModel() {
   const [routeChoices, setRouteChoices] = useState([]);
 
   const [openDrawer, setOpenDrawer] = useState(false);
+
+  const mostUsedSymptoms = [
+    "Headache",
+    "Fever",
+    "Chills",
+    "Cough",
+    "Fatigue",
+    "Sore throat",
+    "Muscle aches",
+    "Nausea",
+    "Vomiting",
+    "Diarrhea",
+    "Dizziness",
+    "Runny nose",
+    "Nasal congestion",
+    "Sneezing",
+    "Abdominal pain",
+    "Constipation",
+    "Loss of appetite",
+    "Injury & Bleeding",
+    "Difficulty swallowing",
+    "Heartburn",
+    "Painful urination",
+    "Back pain",
+    "Dehydration",
+    "Weakness or numbness",
+  ];
+
   useEffect(() => {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
@@ -832,6 +861,15 @@ function PrescriptionModel() {
   };
   console.log(observations, "prescription hai ye");
 
+  const getRandomColor = () => {
+    const letters = "0123456789ABCDEF";
+    let color = "#";
+    for (let i = 0; i < 6; i++) {
+      color += letters[Math.floor(Math.random() * 16)];
+    }
+    return color;
+  };
+
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -1372,6 +1410,26 @@ function PrescriptionModel() {
                           )}
                         />
                       </div>
+                      <Popover
+                        content={
+                          <div>
+                            {mostUsedSymptoms?.map((each) => (
+                              <Tag
+                                className="my-1"
+                                color={getRandomColor()}
+                                onClick={() => onSymptomSelect(each)}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                        }
+                        title="Most Used"
+                        trigger="hover"
+                        placement="bottom"
+                      >
+                        <span>Most Used</span>
+                      </Popover>
                     </div>
 
                     {/* Summary */}
@@ -1572,7 +1630,6 @@ function PrescriptionModel() {
                             </div>
                           ))}
                         </div>
-
                         <AutoComplete
                           className="w-100 my-2"
                           value={diagnosisField}
@@ -1610,6 +1667,26 @@ function PrescriptionModel() {
                             </>
                           )}
                         />
+                        <Popover
+                          content={
+                            <div>
+                              {mostUsedSymptoms?.map((each) => (
+                                <Tag
+                                  className="my-1"
+                                  color={getRandomColor()}
+                                  onClick={() => onDiagnosisSelect(each)}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
+                          }
+                          title="Most Used"
+                          trigger="hover"
+                          placement="bottom"
+                        >
+                          <span>Most Used</span>
+                        </Popover>
                         {/* <Input
                           onChange={(e) => {
                             setDiagnosisField(e.target.value);
