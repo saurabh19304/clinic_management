@@ -462,37 +462,43 @@ function PauseEqueue() {
           {selectedTab === "2" && (
             <>
               <Tag
+                style={{
+                  cursor: data?.is_prescription_generated ? "default" : "",
+                }}
                 onClick={() => {
-                  let obj = {
-                    appointment_id: data?.id,
-                    id: data?.patient,
-                    first_name: data?.patient__first_name,
-                    last_name: data?.patient__last_name,
-                    middle_name: data?.patient__middle_name,
-                    gender: data?.patient__gender,
-                    age: data?.patient__age,
-                    blood_group: data?.patient__blood_group,
-                    weight: data?.patient__weight,
-                    high_bp: data?.patient__high_bp,
-                    low_bp: data?.patient__low_bp,
-                    temperature: data?.patient__temperature,
-                    pulse: data?.patient__pulse,
-                    respiratory_rate: data?.patient__respiratory_rate,
-                    height: data?.patient__height,
-                    height_unit: data?.patient__height_unit,
-                    menstrual: data?.patient__menstrual,
-                    glucose_level: data?.patient__glucose_level,
-                    blood_group: data?.patient__blood_group,
-                  };
-                  navigate(`/prescription`, {
-                    state: {
-                      patient: obj,
-                    },
-                  });
+                  if (!data?.is_prescription_generated) {
+                    let obj = {
+                      appointment_id: data?.id,
+                      id: data?.patient,
+                      first_name: data?.patient__first_name,
+                      last_name: data?.patient__last_name,
+                      middle_name: data?.patient__middle_name,
+                      gender: data?.patient__gender,
+                      age: data?.patient__age,
+                      blood_group: data?.patient__blood_group,
+                      weight: data?.patient__weight,
+                      high_bp: data?.patient__high_bp,
+                      low_bp: data?.patient__low_bp,
+                      temperature: data?.patient__temperature,
+                      pulse: data?.patient__pulse,
+                      respiratory_rate: data?.patient__respiratory_rate,
+                      height: data?.patient__height,
+                      height_unit: data?.patient__height_unit,
+                      menstrual: data?.patient__menstrual,
+                      glucose_level: data?.patient__glucose_level,
+                      blood_group: data?.patient__blood_group,
+                    };
+                    navigate(`/prescription`, {
+                      state: {
+                        patient: obj,
+                      },
+                    });
+                  }
                 }}
                 className="th-14"
                 role="button"
                 icon={<FilePdfFilled />}
+                color={data?.is_prescription_generated ? "green" : ""}
               >
                 Create Pres
               </Tag>
@@ -926,6 +932,9 @@ function PauseEqueue() {
           </Modal>
         </div>
       </div>
+
+      {/* Vital Modal */}
+
       <Modal
         open={vitalModal}
         title={null}
