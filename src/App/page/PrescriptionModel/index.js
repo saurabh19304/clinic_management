@@ -2412,7 +2412,7 @@ function PrescriptionModel() {
                       <Tag
                         color="blue"
                         onClick={() => {
-                          setInstructionField(each);
+                          setInstruction([...instruction, each]);
                         }}
                       >
                         {each}
