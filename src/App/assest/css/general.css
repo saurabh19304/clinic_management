@@ -76,6 +76,15 @@ body {
     flex-direction: column;
   }
 }
+@media (max-width: 767px) {
+  .pres-step-title {
+    display: none;
+  }
+  .vital-arrordian {
+    height: 200px;
+    overflow-y: scroll;
+  }
+}
 .expanding-div {
   background-color: #f0f0f0;
   padding: 20px;

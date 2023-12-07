@@ -866,7 +866,7 @@ function PrescriptionModel() {
       {/* .......Patient Info....... */}
       <div className="border rounded py-2 px-3 th-bg-grey-1 mb-2">
         {!showDetails && (
-          <div className="row justify-content-center flex-wrap ">
+          <div className="row justify-content-center flex-wrap vital-arrordian">
             <div className=" col-md-4">
               <Avatar size={60} icon={<UserOutlined />} />
               <h5 className="mt-1 text-capitalize">
@@ -1287,33 +1287,24 @@ function PrescriptionModel() {
           </Space>
         </div>
       </div>
+
       <Steps
         current={currentStep}
-        className="mb-3"
-        onChange={null}
-        items={[
-          {
-            title: "Clinical Notes",
-            // icon: <SolutionOutlined />,
-          },
-          {
-            title: "Prescription",
-            // icon: <LoadingOutlined />,
-          },
-          {
-            title: "Files",
-            // icon: <SmileOutlined />,
-          },
-          {
-            title: "Instructions",
-            // icon: <SmileOutlined />,
-          },
-          {
-            title: "Tests",
-            // icon: <SmileOutlined />,
-          },
-        ]}
-      />
+        className="my-3"
+        style={{ flexDirection: "row" }}
+      >
+        <Steps.Step
+          title={<span className="pres-step-title">Clinical Notes</span>}
+        />
+        <Steps.Step
+          title={<span className="pres-step-title">Prescription</span>}
+        />
+        <Steps.Step title={<span className="pres-step-title">Files</span>} />
+        <Steps.Step
+          title={<span className="pres-step-title">Instructions</span>}
+        />
+        <Steps.Step title={<span className="pres-step-title">Tests</span>} />
+      </Steps>
       <div
         className="w-100"
         style={{
@@ -1325,6 +1316,7 @@ function PrescriptionModel() {
         <div className="">
           <div className="w-100">
             {/* .....Clinical Notes...... */}
+
             {currentStep == 0 && (
               <>
                 <h4 className="m-0 py-2 pt-1">Clinical Notes</h4>
@@ -1765,7 +1757,7 @@ function PrescriptionModel() {
                           Type
                         </th>
                         <th className="th-12" style={{ width: "20%" }}>
-                          Drug Name
+                          Drug
                           <br /> & Composition
                         </th>
                         <th className="th-12" style={{ width: "30%" }}>
@@ -2069,8 +2061,14 @@ function PrescriptionModel() {
                               ))}
                             </Select>
                           </td>
-                          <td className="th-12" style={{ color: "#0997FF" }}>
+                          <td
+                            className="th-12"
+                            style={{
+                              color: "#0997FF",
+                            }}
+                          >
                             <Select
+                              className="w-100"
                               showSearch
                               optionFilterProp="children"
                               filterOption={(input, option) =>
@@ -2087,7 +2085,7 @@ function PrescriptionModel() {
                                 <>
                                   {menu}
                                   <div
-                                    className="my-2"
+                                    className="my-2 w-100"
                                     style={{
                                       height: "4px",
                                       background: "#f4f4f4",
@@ -2365,7 +2363,8 @@ function PrescriptionModel() {
                         </div>
                       ))}
                     </div>
-                    <Input
+                    <TextArea
+                      rows={4}
                       onChange={(e) => {
                         setInstructionField(e.target.value);
                       }}
