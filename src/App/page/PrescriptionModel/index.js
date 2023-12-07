@@ -2509,7 +2509,7 @@ function PrescriptionModel() {
           </div>
         </div>
       </div>
-      <div className=" d-flex justify-content-between text-right mt-2">
+      <div className=" d-flex justify-content-end text-right mt-2">
         <Button
           onClick={() => {
             setCurrentStep((prev) => prev - 1);
@@ -2520,6 +2520,7 @@ function PrescriptionModel() {
           Previous
         </Button>
         <Button
+          className="mx-3"
           loading={submitLoading}
           onClick={() => {
             if (validateStep()) {
