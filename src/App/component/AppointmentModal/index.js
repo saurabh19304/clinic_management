@@ -31,7 +31,6 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setPatientList(false);
     setPatientDetails(null);
   };
-
   const handleSearchPatient = (params = {}) => {
     if (search?.length === 10) {
       setPatientLoading(true);
@@ -74,7 +73,12 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           style={{
             top: "20px",
           }}
-          closeIcon={<CloseCircleOutlined style={{ fontSize: "25px" }} />}
+          closeIcon={
+            <CloseCircleOutlined
+              style={{ fontSize: "25px" }}
+              onClick={handleClose}
+            />
+          }
           title="Add Appointment"
           footer={null}
           width={window.innerWidth}

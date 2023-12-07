@@ -34,6 +34,7 @@ function PrescriptionHistory() {
   const [selectedDate, setSelectedDate] = useState([]);
 
   const dataValue = useData();
+  console.log(dataValue?.dataState?.selectedDoctor, "dataValue");
   useEffect(() => {}, []);
   const handleSearchPatient = (params = {}) => {
     setPatientLoading(true);
@@ -140,7 +141,10 @@ function PrescriptionHistory() {
           onClick={() => {
             setPatient(data);
             setHistoryModal(true);
-            fetchPrescriptionHistory({ patient: data?.id });
+            fetchPrescriptionHistory({
+              patient: data?.id,
+              doctor: dataValue?.dataState?.selectedDoctor,
+            });
           }}
           type="primary"
           icon={<HistoryOutlined />}
@@ -157,6 +161,18 @@ function PrescriptionHistory() {
           <Input
             onChange={(e) => {
               setSearch(e.target.value);
+            }}
+            onKeyPress={(e) => {
+              if ((e.key === "Enter") & (e.target.value?.length === 10)) {
+                // e.preventDefault();
+
+                handleSearchPatient({
+                  date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+                  date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+                  contact: search,
+                  doctor: dataValue?.dataState?.selectedDoctor,
+                });
+              }
             }}
             placeholder="Search by contact"
             suffix={
@@ -179,7 +195,10 @@ function PrescriptionHistory() {
             }
           />
         </div>
-        <div className="my-2 col-md-6">
+
+        {/* API is not Accepting any date rage that's wht commenting it */}
+
+        {/* <div className="my-2 col-md-6">
           <RangePicker
             onChange={(e) => {
               setSelectedDate(e);
@@ -192,7 +211,7 @@ function PrescriptionHistory() {
             }}
             defaultValue={[dayjs(), dayjs()]}
           />
-        </div>
+        </div> */}
       </div>
       <Table
         className="my-3"
@@ -216,7 +235,7 @@ function PrescriptionHistory() {
         ) : (
           <Collapse
             bordered={false}
-            defaultActiveKey={[]}
+            defaultActiveKey={["1"]}
             expandIcon={({ isActive }) => (
               <CaretRightOutlined rotate={isActive ? 90 : 0} />
             )}
