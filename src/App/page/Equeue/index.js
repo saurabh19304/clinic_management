@@ -65,6 +65,7 @@ function Equeue() {
       ...values,
       date: equeueDate.format("YYYY-MM-DD"),
       doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
       is_active: true,
       doctor: selectedDoctor,
       branch: selectedBranch,
