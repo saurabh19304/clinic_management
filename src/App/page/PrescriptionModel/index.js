@@ -861,15 +861,6 @@ function PrescriptionModel() {
   };
   console.log(observations, "prescription hai ye");
 
-  const getRandomColor = () => {
-    const letters = "0123456789ABCDEF";
-    let color = "#";
-    for (let i = 0; i < 6; i++) {
-      color += letters[Math.floor(Math.random() * 16)];
-    }
-    return color;
-  };
-
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -1416,7 +1407,7 @@ function PrescriptionModel() {
                             {mostUsedSymptoms?.map((each) => (
                               <Tag
                                 className="my-1"
-                                color={getRandomColor()}
+                                color="blue"
                                 onClick={() => onSymptomSelect(each)}
                               >
                                 {each}
@@ -1673,7 +1664,7 @@ function PrescriptionModel() {
                               {mostUsedSymptoms?.map((each) => (
                                 <Tag
                                   className="my-1"
-                                  color={getRandomColor()}
+                                  color="blue"
                                   onClick={() => onDiagnosisSelect(each)}
                                 >
                                   {each}
