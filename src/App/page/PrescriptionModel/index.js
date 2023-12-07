@@ -1398,7 +1398,7 @@ function PrescriptionModel() {
                           <div>
                             {mostUsedSymptoms?.map((each) => (
                               <Tag
-                                className="my-1"
+                                className="m-1 "
                                 color="blue"
                                 onClick={() => onSymptomSelect(each)}
                               >
@@ -1407,11 +1407,12 @@ function PrescriptionModel() {
                             ))}
                           </div>
                         }
-                        title="Most Used"
+                        title="Most Used Symptoms"
                         trigger="hover"
-                        placement="bottom"
+                        placement="left"
+                        overlayStyle={{ maxWidth: "400px" }}
                       >
-                        <span>Most Used</span>
+                        <span>Most Used Symptoms</span>
                       </Popover>
                     </div>
 
@@ -1664,11 +1665,12 @@ function PrescriptionModel() {
                               ))}
                             </div>
                           }
-                          title="Most Used"
+                          title="Most Used Diagnosis"
                           trigger="hover"
-                          placement="bottom"
+                          placement="left"
+                          overlayStyle={{ maxWidth: "400px" }}
                         >
-                          <span>Most Used</span>
+                          <span>Most Used Diagnosis</span>
                         </Popover>
                         {/* <Input
                           onChange={(e) => {
