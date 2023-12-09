@@ -1797,22 +1797,22 @@ function PrescriptionModel() {
                     }}
                   />
                 </div>
+                <div>
+                  {labTestOptions?.map((each) => (
+                    <Tag
+                      className="m-1 "
+                      color="blue"
+                      value={each?.data?.name}
+                      onClick={() => {
+                        onLabTestSelect(each?.data?.name);
+                      }}
+                    >
+                      {each?.data?.name}
+                    </Tag>
+                  ))}
+                </div>
               </div>
             )}
-            <div>
-              {labTestOptions?.map((each) => (
-                <Tag
-                  className="m-1 "
-                  color="blue"
-                  value={each?.data?.name}
-                  onClick={() => {
-                    onLabTestSelect(each?.data?.name);
-                  }}
-                >
-                  {each?.data?.name}
-                </Tag>
-              ))}
-            </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Layout, Menu, Drawer, Space } from "antd";
-import { useNavigate } from "react-router-dom";
+import { Layout, Menu, Drawer, Space, Modal, Button } from "antd";
+import { useLocation, useNavigate } from "react-router-dom";
 import MyDesktop from "../../../UtilComponents/MyDesktop";
 import MyMobile from "../../../UtilComponents/MyMobile";
 import "./index.css";
@@ -11,8 +11,10 @@ import { SettingOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
-
+  const location = useLocation();
   const authData = useAuth();
+  const [warningModal, setWarningModal] = useState(false);
+  const [nextRoute, setNextRoute] = useState();
   const currUserData = authData?.currUser;
   console.log("currUserData", currUserData);
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState("1");
@@ -27,24 +29,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   }, [window.location.pathname]);
 
   let menus = [];
-  // for (let i = 0; i < menu?.length; i++) {
-  //   let obj = menu[i];
-  //   if (menu[i]?.children) {
-  //     let children = menu[i]?.children;
-  //     for (let j = 0; j < children?.length; j++) {
-  //       children[j].onClick = () => {
-  //         navigate(children[j].route);
-  //       };
-  //       children[j].key = children[j].route;
-  //     }
-  //   } else if (obj?.route) {
-  //     obj.onClick = () => {
-  //       navigate(obj.route);
-  //     };
-  //   }
-  //   obj.key = obj.route;
-  //   if (obj?.roles?.includes(currUserData?.roles?.id)) menus.push(obj);
-  // }
+
   let role = currUserData?.roles?.id;
   for (let i = 0; i < menu?.length; i++) {
     let obj = menu[i];
@@ -53,18 +38,27 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
       let children = menu[i]?.children;
       for (let j = 0; j < children?.length; j++) {
         children[j].onClick = () => {
-          navigate(children[j].route);
+          if (location.pathname === "/prescription") {
+            setWarningModal(true);
+            setNextRoute(children[j].route);
+          } else {
+            navigate(children[j].route);
+          }
         };
         children[j].key = children[j].route;
         if (children[j].roles?.includes(role)) {
           newChildren.push(children[j]);
-          console.log({ newChildren });
         }
       }
       obj.children = newChildren;
     } else if (menu[i]?.route) {
       menu[i].onClick = () => {
-        navigate(menu[i].route);
+        if (location.pathname === "/prescription") {
+          setWarningModal(true);
+          setNextRoute(menu[i].route);
+        } else {
+          navigate(menu[i].route);
+        }
       };
     }
     obj.key = menu[i]?.route;
@@ -156,6 +150,31 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           />
         </Drawer>
       </MyMobile>
+      <Modal
+        title="Warning"
+        open={warningModal}
+        closable={null}
+        footer={[
+          <Button
+            onClick={() => {
+              navigate(nextRoute);
+              setWarningModal(false);
+            }}
+          >
+            Sure
+          </Button>,
+          <Button
+            onClick={() => {
+              setWarningModal(false);
+            }}
+            type="primary"
+          >
+            Cancel
+          </Button>,
+        ]}
+      >
+        All changes will be lost! Are you sure?
+      </Modal>
     </React.Fragment>
   );
 };
