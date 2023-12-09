@@ -13,7 +13,7 @@ export const MyDesktop = (props) => {
   }, []);
 
   return (
-    <React.Fragment>{windowSize >= 768 ? props.children : null}</React.Fragment>
+    <React.Fragment>{windowSize > 768 ? props.children : null}</React.Fragment>
   );
 };
 

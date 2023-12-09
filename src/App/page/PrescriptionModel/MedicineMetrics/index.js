@@ -377,7 +377,6 @@ function MedicineMetrics({
         />
         <Select
           value={medicine?.duration}
-          // defaultValue="Days(s)"
           onChange={(e) => handlePropertyChange(index, "duration", e)}
           style={{ width: 120 }}
         >
