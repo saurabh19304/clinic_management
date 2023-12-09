@@ -1107,12 +1107,7 @@ function PrescriptionModel() {
                         </Upload>{" "}
                       </div>
                       <div>
-                        <div
-                          className={` ${
-                            summaries?.length > 0 ? "border" : ""
-                          } p-2 mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
+                        <div className={`  mb-2 `} style={{ flexWrap: "wrap" }}>
                           {summaries?.map((each, index) => (
                             <Tag
                               key={index}

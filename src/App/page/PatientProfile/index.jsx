@@ -370,7 +370,7 @@ function PatientProfile() {
                         layoutMargin={layoutMargin}
                         patient={patient}
                         doctor={dataValue?.dataState?.selectedDoctorDetails}
-                        vitalSigns={prescription?.vital_sign}
+                        vitalSigns={patient}
                         diagnosis={prescription?.diagnosis}
                         summary={prescription?.summary}
                         prescription={prescription?.prescription ?? []}
@@ -385,6 +385,8 @@ function PatientProfile() {
                         revisit={prescription?.next_follow_up}
                         advice={prescription?.advice}
                         layout={dataValue?.dataState?.prescriptionLayout}
+                        observation={prescription?.observation}
+                        symptoms={prescription?.symptoms}
                         image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
                       />
                     )}
@@ -401,7 +403,7 @@ function PatientProfile() {
               layoutMargin={layoutMargin}
               patient={patient}
               doctor={dataValue?.dataState?.selectedDoctorDetails}
-              vitalSigns={prescription?.vital_sign}
+              vitalSigns={patient}
               diagnosis={prescription?.diagnosis}
               summary={prescription?.summary}
               prescription={prescription?.prescription ?? []}
@@ -411,6 +413,8 @@ function PatientProfile() {
               tests={prescription?.lab_test}
               revisit={prescription?.next_follow_up}
               advice={prescription?.advice}
+              observation={prescription?.observation}
+              symptoms={prescription?.symptoms}
               image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
             />
           </div>

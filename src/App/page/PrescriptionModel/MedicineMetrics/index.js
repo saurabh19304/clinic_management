@@ -160,12 +160,15 @@ function MedicineMetrics({
       <td className="th-12" style={{ width: "20%" }}>
         {medicine?.route_of_administration ? (
           <div
-            className="d-flex flex-wrap"
+            // className="d-flex flex-wrap"
             style={{ color: "#0997FF", maxWidth: "100%" }}
           >
-            {medicine?.route_obj?.title}
+            <Tooltip title={medicine?.route_obj?.title}>
+              {medicine?.route_obj?.title?.slice(0, 10) +
+                (medicine?.route_obj?.title?.length > 10 && "...")}
+            </Tooltip>
             <Input
-              className="w-50 mx-1"
+              className="mx-1"
               value={medicine?.number_of_tablets}
               onChange={(e) => {
                 handlePropertyChange(
@@ -174,8 +177,14 @@ function MedicineMetrics({
                   e.target.value
                 );
               }}
+              style={{
+                maxWidth: "40px",
+              }}
             />
-            {medicine?.route_obj?.description}
+            <Tooltip title={medicine?.route_obj?.description}>
+              {medicine?.route_obj?.description?.slice(0, 10) +
+                (medicine?.route_obj?.description?.length > 10 && "...")}
+            </Tooltip>
           </div>
         ) : (
           <div>

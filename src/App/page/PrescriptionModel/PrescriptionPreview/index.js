@@ -415,8 +415,11 @@ function PrescriptionPreview({
             <td style={{ width: "5%", fontSize: "14px", fontWeight: "600" }}>
               No.
             </td>
-            <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
+            <td style={{ width: "20%", fontSize: "14px", fontWeight: "600" }}>
               Drug name
+            </td>
+            <td style={{ width: "20%", fontSize: "14px", fontWeight: "600" }}>
+              Route of Administration
             </td>
             <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
               Instruction
@@ -435,13 +438,13 @@ function PrescriptionPreview({
               <td style={{ width: "5%", fontSize: "14px" }}>
                 <p>{index + 1}</p>
               </td>
-              <td style={{ width: "40%", fontSize: "14px" }}>
+              <td style={{ width: "20%", fontSize: "14px" }}>
+                <p>
+                  {each?.number_of_tablets}({each?.route_of_administration})
+                </p>
+              </td>
+              <td style={{ width: "20%", fontSize: "14px" }}>
                 <p>{each?.drug_name?.toUpperCase()}</p>
-                {each?.composition_name?.length < 150 && (
-                  <p style={{ fontSize: "11px !important" }}>
-                    ({each?.composition_name?.toUpperCase()})
-                  </p>
-                )}
               </td>
               <td style={{ width: "40%", fontSize: "14px" }}>
                 ({each?.frequency_obj?.title?.toUpperCase()}){" "}
