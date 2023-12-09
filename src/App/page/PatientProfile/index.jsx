@@ -144,7 +144,11 @@ function PatientProfile() {
       key: "doctor__first_name",
       dataIndex: "doctor__first_name",
     },
-
+    {
+      title: "Services Opted",
+      key: "services_opted",
+      dataIndex: "services_opted",
+    },
     {
       title: "Action",
       key: "action",
@@ -174,7 +178,10 @@ function PatientProfile() {
                 temperature: data?.patient__temperature,
               });
               setHistoryModal(true);
-              fetchPrescriptionHistory({ patient: data?.patient });
+              fetchPrescriptionHistory({
+                patient: data?.patient,
+                doctor: dataValue?.dataState?.selectedDoctor,
+              });
             }}
             icon={<HistoryOutlined />}
             role="button"
