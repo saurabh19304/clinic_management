@@ -17,6 +17,7 @@ import { BASE_URL } from "./utils/apiConfig";
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
 import { useAuth } from "../context/auth-context";
+import { useData } from "../context/data-context";
 
 axios.defaults.baseURL = BASE_URL;
 axios.defaults.headers.common["Authorization"] = localStorage["token"]
@@ -120,7 +121,67 @@ function App() {
   const location = useLocation();
 
   const authData = useAuth();
+  const dataValue = useData();
+
   const currUserData = authData?.currUser;
+
+  const [displayLocation, setDisplayLocation] = useState(location);
+  const [transitionStage, setTransistionStage] = useState("fadeIn");
+  useEffect(() => {
+    if (dataValue?.dataState?.selectedDoctor) {
+      fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
+    }
+  }, [dataValue?.dataState?.selectedDoctor]);
+
+  const fetchMasterSetting = (params = {}) => {
+    axios
+      .get("/apiV1/master-settings/", { params: { ...params } })
+      .then((response) => {
+        console.log(response?.data[0], "doc setting");
+        if (response?.data?.length > 0) {
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "prescriptionLayout",
+              value: response?.data[0]?.hide_header_footer,
+            },
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "pageSize",
+              value: response?.data[0]?.page_size_type,
+            },
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "prescriptionFormat",
+              value: response?.data[0]?.presciption_formate,
+            },
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "layoutTopMargin",
+              value: response?.data[0]?.top_margin,
+            },
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "layoutlogo",
+              value: response?.data[0]?.logo,
+            },
+          });
+        }
+      })
+      .catch((err) => console.log(err, "err of master setting"));
+  };
+
+  useEffect(() => {
+    if (location !== displayLocation) setTransistionStage("fadeOut");
+  }, [location, displayLocation]);
   let dashboardLinks = routes?.map((each) => each?.path);
   return (
     <React.Fragment>
