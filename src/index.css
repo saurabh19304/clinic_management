@@ -24,3 +24,39 @@ code {
     monospace;
 }
 
+table thead tr th{
+  background: #222C3C;
+  padding: 8px 8px;
+  color: white;
+  font-size: 13px;
+}
+
+table thead tr th:first-child{
+  border-top-left-radius: 4px;
+}
+table thead tr th:last-child{
+  border-top-right-radius: 4px;
+}
+table tbody tr td{
+  padding: 8px 8px;
+  height: 100%;
+}
+table tbody tr{
+  background: #fff;  
+}
+
+table tbody tr{
+  background: #fff;  
+  margin-bottom: 10px;
+}
+
+table tbody tr:last-child td:first-child{
+  border-bottom-left-radius: 4px;
+}
+table tbody tr:last-child td:last-child{
+  border-bottom-right-radius: 4px;
+}
+
+.th-hidden-scrollbar::-webkit-scrollbar{
+  display: none;
+}

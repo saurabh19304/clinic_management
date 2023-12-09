@@ -86,6 +86,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             overflowY: "scroll",
             overflowX: "hidden",
           }}
+          className="th-hidden-scrollbar"
           zeroWidthTriggerStyle={{
             width: "78px",
           }}
