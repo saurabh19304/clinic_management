@@ -2479,7 +2479,7 @@ function PrescriptionModel() {
             {currentStep == 4 && (
               <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
                 <div className="d-flex flex-column mb-1 ">
-                  <h5 className="">Lab Test</h5>
+                  <h5 className="">Diagnostic</h5>
                   <div
                     className={`
                 ${labTest?.length > 0 ? "border" : ""} p-2 my-2 rounded`}
