@@ -69,7 +69,7 @@ function PrescriptionModel() {
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(4);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -1786,7 +1786,7 @@ function PrescriptionModel() {
                   <AutoComplete
                     className="w-100 my-2"
                     value={labTestFieldValue}
-                    options={labTestOptions}
+                    // options={labTestOptions}
                     style={{ width: 200 }}
                     onSelect={onLabTestSelect}
                     placeholder="Search Labtest Name..."
