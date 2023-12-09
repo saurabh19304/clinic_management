@@ -69,7 +69,7 @@ function PrescriptionModel() {
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
-  const [currentStep, setCurrentStep] = useState(4);
+  const [currentStep, setCurrentStep] = useState(0);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
