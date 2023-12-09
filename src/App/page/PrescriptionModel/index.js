@@ -69,7 +69,7 @@ function PrescriptionModel() {
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(4);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -334,16 +334,16 @@ function PrescriptionModel() {
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (labTestFieldValue?.length > 2) {
-        handleLabTestSearch(labTestFieldValue);
+        handleLabTestSearch({ search: labTestFieldValue });
       }
     }, 300);
 
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when labTestFieldValue changes
   }, [labTestFieldValue]);
 
-  const handleLabTestSearch = (searchText) => {
+  const handleLabTestSearch = (params = {}) => {
     axios
-      .get(`apiV1/lab-test-catlog/?search=${searchText}`)
+      .get(`apiV1/lab-test-catlog/`, { params: { ...params } })
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -1791,12 +1791,27 @@ function PrescriptionModel() {
                     onSelect={onLabTestSelect}
                     placeholder="Search Labtest Name..."
                     onChange={(newValue) => {
+                      console.log(newValue, "newValue");
                       setLabTestFieldValue(newValue);
                     }}
                   />
                 </div>
               </div>
             )}
+            <div>
+              {labTestOptions?.map((each) => (
+                <Tag
+                  className="m-1 "
+                  color="blue"
+                  value={each?.data?.name}
+                  onClick={() => {
+                    onLabTestSelect(each?.data?.name);
+                  }}
+                >
+                  {each?.data?.name}
+                </Tag>
+              ))}
+            </div>
           </div>
         </div>
       </div>
