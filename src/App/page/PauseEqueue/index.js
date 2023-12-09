@@ -21,6 +21,7 @@ import {
   Select,
   Card,
   Statistic,
+  Tooltip,
 } from "antd";
 import {
   FilePdfFilled,
@@ -147,7 +148,7 @@ function PauseEqueue() {
     formData.append("contact", toInteger(selectedPatient?.contact));
     formData.append("appointment", selectedPatient?.id);
     formData.append("url", "https://clinic.welldonehealth.in");
-    formData.append("services_opted", selectedServices);
+    formData.append("services_opted", selectedServices?.join());
 
     axios
       .post(`apiV1/payment/`, formData)
@@ -202,13 +203,13 @@ function PauseEqueue() {
   };
 
   const addHandler = (item) => {
-    if (!selectedServices?.includes(item?.id)) {
+    if (!selectedServices?.includes(item?.service)) {
       setTotalPayment((prev) => prev + item?.charge);
-      setSelectedServices([...selectedServices, item?.id]);
+      setSelectedServices([...selectedServices, item?.service]);
     } else {
       setTotalPayment((prev) => prev - item?.charge);
-      const indexToRemove = selectedServices.indexOf(item?.id);
-      selectedServices.splice(indexToRemove, 1);
+      const indexToRemove = selectedServices?.indexOf(item?.service);
+      selectedServices?.splice(indexToRemove, 1);
     }
   };
 
@@ -240,10 +241,10 @@ function PauseEqueue() {
               key={each?.id}
               className="d-flex rounded my-1 px-1 w-100 justify-content-between"
               style={{
-                border: selectedServices?.includes(each?.id)
+                border: selectedServices?.includes(each?.service)
                   ? "1px solid green"
                   : "1px solid grey",
-                backgroundColor: selectedServices?.includes(each?.id)
+                backgroundColor: selectedServices?.includes(each?.service)
                   ? "#DDF2D1"
                   : "",
               }}
@@ -433,15 +434,19 @@ function PauseEqueue() {
             className="th-14"
             type="primary"
             color={data?.is_paid ? "green" : "red"}
-            onClick={() => {
-              if (!data?.is_paid) {
-                showpaymentModal();
-                setSelectedPatient(data);
-                console.log("first", data);
-              }
-            }}
           >
-            {data?.is_paid ? "Paid" : "Unpaid"}
+            <Tooltip title={data?.services_opted}>
+              <span
+                onClick={() => {
+                  if (!data?.is_paid) {
+                    showpaymentModal();
+                    setSelectedPatient(data);
+                  }
+                }}
+              >
+                {data?.is_paid ? "Paid" : "Unpaid"}
+              </span>
+            </Tooltip>
           </Tag>
           {selectedTab === "1" && (
             <Tag
@@ -585,17 +590,23 @@ function PauseEqueue() {
                 }}
               ></Button>
               <Tag
-                className="th-10 "
+                role="button"
+                className="th-14"
                 type="primary"
                 color={data?.is_paid ? "green" : "red"}
-                onClick={() => {
-                  if (!data?.is_paid) {
-                    showpaymentModal();
-                    setSelectedPatient(data);
-                  }
-                }}
               >
-                {data?.is_paid ? "Paid" : "Unpaid"}
+                <Tooltip title={data?.services_opted}>
+                  <span
+                    onClick={() => {
+                      if (!data?.is_paid) {
+                        showpaymentModal();
+                        setSelectedPatient(data);
+                      }
+                    }}
+                  >
+                    {data?.is_paid ? "Paid" : "Unpaid"}
+                  </span>
+                </Tooltip>
               </Tag>
             </>
           )}
@@ -679,7 +690,7 @@ function PauseEqueue() {
     axios
       .put(`/apiV1/appointment/${id}/`, {
         is_paid: status,
-        services_opted: selectedServices,
+        services_opted: selectedServices?.join(),
       })
       .then((res) => {
         fetchQueue({
