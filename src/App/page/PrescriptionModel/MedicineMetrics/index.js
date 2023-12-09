@@ -157,9 +157,12 @@ function MedicineMetrics({
           </Tooltip>
         </div>
       </td>
-      <td className="th-12" style={{ width: "30%" }}>
+      <td className="th-12" style={{ width: "20%" }}>
         {medicine?.route_of_administration ? (
-          <div style={{ color: "#0997FF" }}>
+          <div
+            className="d-flex flex-wrap"
+            style={{ color: "#0997FF", maxWidth: "100%" }}
+          >
             {medicine?.route_obj?.title}
             <Input
               className="w-50 mx-1"
@@ -243,7 +246,7 @@ function MedicineMetrics({
           </div>
         )}
       </td>
-      <td className="th-12" style={{ color: "#0997FF" }}>
+      <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           showSearch
           optionFilterProp="children"
@@ -301,6 +304,7 @@ function MedicineMetrics({
         className="th-12"
         style={{
           color: "#0997FF",
+          width: "25%",
         }}
       >
         <Select
@@ -365,7 +369,7 @@ function MedicineMetrics({
           ))}
         </Select>
       </td>
-      <td className="th-12" style={{ color: "#0997FF" }}>
+      <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <InputNumber
           className="w-25 mr-1"
           value={medicine?.durationNumber}

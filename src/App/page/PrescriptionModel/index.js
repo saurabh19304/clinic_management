@@ -53,6 +53,7 @@ import TextArea from "antd/es/input/TextArea";
 import { useAuth } from "../../../context/auth-context";
 import MedicineMetrics from "./MedicineMetrics";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import getRandomColor from "../../component/UtilComponents/getRandomColor";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -1013,20 +1014,17 @@ function PrescriptionModel() {
                         </Upload>
                       </div>
                       <div>
-                        <div
-                          className={`
-                ${symptoms?.length > 0 ? "border" : ""} p-2 mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
+                        <div style={{ flexWrap: "wrap" }}>
                           {symptoms?.map((each, index) => (
-                            <div className="d-flex align-items-center ">
-                              <div className="mx-3" key={index}>
-                                &#8226; {each}
-                              </div>
-                              <CloseOutlined
-                                onClick={() => handleRemoveSymptoms(index)}
-                              />
-                            </div>
+                            <Tag
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => {
+                                handleRemoveSymptoms(index);
+                              }}
+                            >
+                              {each}
+                            </Tag>
                           ))}
                         </div>
                         <AutoComplete
@@ -1070,10 +1068,10 @@ function PrescriptionModel() {
                       <Popover
                         content={
                           <div>
-                            {mostUsedSymptoms?.map((each) => (
+                            {mostUsedSymptoms?.map((each, index) => (
                               <Tag
                                 className="m-1 "
-                                color="blue"
+                                color={getRandomColor(index)}
                                 onClick={() => onSymptomSelect(each)}
                               >
                                 {each}
@@ -1116,9 +1114,18 @@ function PrescriptionModel() {
                           style={{ flexWrap: "wrap" }}
                         >
                           {summaries?.map((each, index) => (
-                            <div className="mx-3" key={index}>
-                              &#8226; {each}
-                            </div>
+                            <Tag
+                              key={index}
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => {
+                                let arr = summaries;
+                                arr.splice(index, 1);
+                                setSummaries([...arr]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
                           ))}
                         </div>
                         <Input
@@ -1188,16 +1195,20 @@ function PrescriptionModel() {
                         </Upload>{" "}
                       </div>
                       <div>
-                        <div
-                          className={` ${
-                            observations?.length > 0 ? "border" : ""
-                          } p-2 mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
+                        <div className="mb-2" style={{ flexWrap: "wrap" }}>
                           {observations?.map((each, index) => (
-                            <div className="mx-3" key={index}>
-                              &#8226; {each}
-                            </div>
+                            <Tag
+                              key={index}
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => {
+                                let arr = observations;
+                                arr.splice(index, 1);
+                                setObservations([...arr]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
                           ))}
                         </div>
 
@@ -1271,21 +1282,16 @@ function PrescriptionModel() {
                         </Upload>{" "}
                       </div>
                       <div>
-                        <div
-                          className={` ${
-                            diagnosis?.length > 0 ? "border" : ""
-                          } p-2 mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
+                        <div className={` mb-2 `} style={{ flexWrap: "wrap" }}>
                           {diagnosis?.map((each, index) => (
-                            <div className="d-flex align-items-center">
-                              <div className="mx-3" key={index}>
-                                &#8226; {each}
-                              </div>
-                              <CloseOutlined
-                                onClick={() => handleRemoveDiagnosis(index)}
-                              />
-                            </div>
+                            <Tag
+                              key={index}
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => handleRemoveDiagnosis(index)}
+                            >
+                              {each}
+                            </Tag>
                           ))}
                         </div>
                         <AutoComplete
@@ -1328,10 +1334,10 @@ function PrescriptionModel() {
                         <Popover
                           content={
                             <div>
-                              {mostUsedSymptoms?.map((each) => (
+                              {mostUsedSymptoms?.map((each, index) => (
                                 <Tag
                                   className="my-1"
-                                  color="blue"
+                                  color={getRandomColor(index)}
                                   onClick={() => onDiagnosisSelect(each)}
                                 >
                                   {each}
@@ -1432,14 +1438,14 @@ function PrescriptionModel() {
                         <tr>
                           <th style={{ width: "5%" }}>Type</th>
                           <th style={{ width: "20%" }}>Drug & Composition</th>
-                          <th style={{ width: "30%" }}>
+                          <th style={{ width: "20%" }}>
                             Route of Administration
                           </th>
                           <th style={{ width: "15%" }}>
                             Dosage frequency
                             <span style={{ color: "red" }}>*</span>
                           </th>
-                          <th style={{ width: "15%" }}>
+                          <th style={{ width: "25%" }}>
                             Instruction
                             <span style={{ color: "red" }}>*</span>
                           </th>
@@ -2353,7 +2359,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item
-                label="Low BP"
+                label="Systolic"
                 name={"low_bp"}
                 rules={[
                   {
@@ -2373,7 +2379,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item
-                label="High BP"
+                label="Diastolic"
                 name={"high_bp"}
                 rules={[
                   {
@@ -2453,7 +2459,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item name={"blood_group"} label="Blood Group">
-                <Select className="w-100">
+                <Select allowClear className="w-100">
                   <Select.Option value="a+">A+</Select.Option>
                   <Select.Option value="a-">A-</Select.Option>
                   <Select.Option value="b+">B+</Select.Option>
