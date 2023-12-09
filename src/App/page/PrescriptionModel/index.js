@@ -1267,7 +1267,10 @@ function PrescriptionModel() {
             <Button
               onClick={() => {
                 setHistoryModal(true);
-                fetchPrescriptionHistory({ patient: patient?.id });
+                fetchPrescriptionHistory({
+                  patient: patient?.id,
+                  doctor: dataValue?.dataState?.selectedDoctor,
+                });
               }}
               type="primary"
               size="small"
