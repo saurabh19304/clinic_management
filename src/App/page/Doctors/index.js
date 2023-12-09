@@ -55,7 +55,7 @@ function Doctors() {
       dataIndex: "qualification",
     },
     {
-      title: "Registration Authority Name No",
+      title: "Registration Authority",
       key: "registration_authority__name",
       dataIndex: "registration_authority__name",
       width: "250px",
@@ -84,7 +84,7 @@ function Doctors() {
         columns={columns}
         loading={branchLoading}
         dataSource={branchInfo}
-        pagination={{ pageSize: 3 }}
+        // pagination={{ pageSize: 3 }}
       />
     </div>
   );
