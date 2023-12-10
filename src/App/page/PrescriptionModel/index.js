@@ -68,6 +68,7 @@ function PrescriptionModel() {
   const currUserData = authData?.currUser;
   const pageSize = dataValue?.dataState?.pageSize;
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
+  const layoutlogo = dataValue?.dataState?.layoutlogo;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -168,6 +169,20 @@ function PrescriptionModel() {
     "Dehydration",
     "Weakness or numbness",
   ];
+
+  useEffect(() => {
+    const handleBackNavigation = (event) => {
+      // Detect the browser back button press
+      alert("Are you sure? All changes will be lost!");
+      // Your logic when back button is pressed goes here
+    };
+
+    window.addEventListener("popstate", handleBackNavigation);
+
+    return () => {
+      window.removeEventListener("popstate", handleBackNavigation);
+    };
+  }, []);
 
   useEffect(() => {
     if (location?.state?.patient) {
@@ -712,6 +727,12 @@ function PrescriptionModel() {
       ) {
         message.error("Either enter summary or symptom or diagnosis!");
         return false;
+      } else if (summaryField) {
+        message.error("You have unsaved summary!");
+        return false;
+      } else if (observationField) {
+        message.error("You have unsaved observation!");
+        return false;
       }
     } else if (currentStep === 1) {
       if (prescription.length === 0) {
@@ -731,6 +752,12 @@ function PrescriptionModel() {
     } else if (currentStep === 3) {
       if (!selectedDate && !days) {
         message.error("Schedule next followup!");
+        return false;
+      } else if (adviceField) {
+        message.error("You have unsaved advice!");
+        return false;
+      } else if (instructionField) {
+        message.error("You have unsaved instruction!");
         return false;
       }
     }
@@ -1347,53 +1374,6 @@ function PrescriptionModel() {
                         >
                           <span>Most Used Diagnosis</span>
                         </Popover>
-                        {/* <Input
-                          onChange={(e) => {
-                            setDiagnosisField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              diagnosisField?.length > 0
-                            ) {
-                              e.preventDefault();
-                              setDiagnosis([
-                                ...diagnosis,
-                                diagnosisField.trim(),
-                              ]);
-
-                              diagnosisTagList?.length > 0
-                                ? localStorage.setItem(
-                                    "diagnosis-taglist",
-                                    JSON.stringify([
-                                      ...diagnosis,
-                                      ...diagnosisTagList,
-                                      diagnosisField.trim(),
-                                    ])
-                                  )
-                                : localStorage.setItem(
-                                    "diagnosis-taglist",
-                                    JSON.stringify([
-                                      ...diagnosis,
-                                      diagnosisField.trim(),
-                                    ])
-                                  );
-                              setDiagnosisField("");
-                            }
-                          }}
-                          value={diagnosisField}
-                          placeholder="Write Diagnosis here..."
-                        />
-                        {diagnosisTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            onClick={() => {
-                              setDiagnosisField(each);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))} */}
                       </div>
                     </div>
                   </div>
@@ -1571,15 +1551,22 @@ function PrescriptionModel() {
                   </div>
                   <div>
                     <div
-                      className={` ${
-                        advice?.length > 0 ? "border" : ""
-                      } p-2 mb-2 rounded`}
+                      className={`mb-2 rounded`}
                       style={{ flexWrap: "wrap" }}
                     >
                       {advice?.map((each, index) => (
-                        <div className="mx-3" key={index}>
-                          &#8226; {each}
-                        </div>
+                        <Tag
+                          key={each + index}
+                          color={getRandomColor(index)}
+                          closable
+                          onClose={() => {
+                            let arr = advice;
+                            arr.splice(index, 1);
+                            setAdvice([...arr]);
+                          }}
+                        >
+                          {each}
+                        </Tag>
                       ))}
                     </div>
                     <Input
@@ -1644,15 +1631,22 @@ function PrescriptionModel() {
                   </div>
                   <div>
                     <div
-                      className={` ${
-                        instruction?.length > 0 ? "border" : ""
-                      } p-2 mb-2 rounded`}
+                      className={`  mb-2 rounded`}
                       style={{ flexWrap: "wrap" }}
                     >
                       {instruction?.map((each, index) => (
-                        <div className="mx-3" key={index}>
-                          &#8226; {each}
-                        </div>
+                        <Tag
+                          key={each + index}
+                          color={getRandomColor(index)}
+                          closable
+                          onClose={() => {
+                            let arr = instruction;
+                            arr.splice(index, 1);
+                            setInstruction([...arr]);
+                          }}
+                        >
+                          {each}
+                        </Tag>
                       ))}
                     </div>
                     <TextArea
@@ -2095,7 +2089,10 @@ function PrescriptionModel() {
                             : `On ${selectedDate?.format("DD MMM YYYY")}`
                         }
                         advice={advice}
-                        image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+                        image={
+                          layoutlogo ??
+                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+                        }
                       />
                     )}
                   </body>
@@ -2143,7 +2140,10 @@ function PrescriptionModel() {
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
           advice={advice}
-          image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+          image={
+            layoutlogo ??
+            `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+          }
         />
       </Modal>
       <Drawer

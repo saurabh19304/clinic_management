@@ -31,6 +31,7 @@ function PatientProfile() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
+  const layoutLogo = dataValue?.dataState?.layoutLogo;
   const pageSize = dataValue?.dataState?.pageSize;
   const [selectedTab, setSelectedTab] = useState("0");
   const [recentQueue, setRecentQueue] = useState([]);
@@ -387,7 +388,10 @@ function PatientProfile() {
                         layout={dataValue?.dataState?.prescriptionLayout}
                         observation={prescription?.observation}
                         symptoms={prescription?.symptoms}
-                        image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+                        image={
+                          layoutLogo ??
+                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+                        }
                       />
                     )}
                   </body>
@@ -415,7 +419,10 @@ function PatientProfile() {
               advice={prescription?.advice}
               observation={prescription?.observation}
               symptoms={prescription?.symptoms}
-              image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+              image={
+                layoutLogo ??
+                `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+              }
             />
           </div>
         );

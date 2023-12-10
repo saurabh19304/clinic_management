@@ -107,7 +107,12 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             <div className="d-flex gap-3 px-4 th-pointer">
               <div
                 onClick={() => {
-                  navigate(`/config`);
+                  if (location.pathname === "/prescription") {
+                    setWarningModal(true);
+                    setNextRoute(`/config`);
+                  } else {
+                    navigate(`/config`);
+                  }
                 }}
                 className=" p-0 "
                 style={{ color: "#C7CACE" }}
@@ -145,7 +150,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             theme="dark"
             mode="inline"
             style={{ background: "#2a3649" }}
-            selectedKeys={[defaultSelectedMenu]}
             items={menus}
           />
         </Drawer>

@@ -38,6 +38,7 @@ function MedicineMetrics({
     if (object) {
       if (property === "route_of_administration") {
         updatedPrescription[index]["route_obj"] = object?.obj;
+        updatedPrescription[index]["number_of_tablets"] = 1;
       } else if (property === "frequency") {
         updatedPrescription[index]["frequency_obj"] = object?.obj;
       } else if (property === "Intake") {
@@ -165,17 +166,15 @@ function MedicineMetrics({
           >
             <Tooltip title={medicine?.route_obj?.title}>
               {medicine?.route_obj?.title?.slice(0, 10) +
-                (medicine?.route_obj?.title?.length > 10 && "...")}
+                (medicine?.route_obj?.title?.length > 10 ? "..." : "")}
             </Tooltip>
-            <Input
+            <InputNumber
+              controls={false}
+              min={1}
               className="mx-1"
               value={medicine?.number_of_tablets}
               onChange={(e) => {
-                handlePropertyChange(
-                  index,
-                  "number_of_tablets",
-                  e.target.value
-                );
+                handlePropertyChange(index, "number_of_tablets", e);
               }}
               style={{
                 maxWidth: "40px",
@@ -183,7 +182,7 @@ function MedicineMetrics({
             />
             <Tooltip title={medicine?.route_obj?.description}>
               {medicine?.route_obj?.description?.slice(0, 10) +
-                (medicine?.route_obj?.description?.length > 10 && "...")}
+                (medicine?.route_obj?.description?.length > 10 ? "..." : "")}
             </Tooltip>
           </div>
         ) : (
@@ -379,15 +378,26 @@ function MedicineMetrics({
         </Select>
       </td>
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
-        <InputNumber
-          className="w-25 mr-1"
+        <Select
+          className=" mr-1"
           value={medicine?.durationNumber}
-          min={1}
-          controls={false}
           onChange={(e) => {
             handlePropertyChange(index, "durationNumber", e);
           }}
-        />
+          showSearch
+          optionFilterProp="children"
+          filterOption={(input, option) => {
+            console.log({ input, option });
+            return option?.value?.toString()?.includes(input?.toString());
+          }}
+        >
+          {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
+            <Select.Option key={each} value={each}>
+              {each}
+            </Select.Option>
+          ))}
+        </Select>
+
         <Select
           value={medicine?.duration}
           onChange={(e) => handlePropertyChange(index, "duration", e)}
