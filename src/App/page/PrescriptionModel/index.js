@@ -94,7 +94,12 @@ function PrescriptionModel() {
     menstrual: "",
     glucose_level: "",
     blood_group: "",
+    refered_by: "",
+    medical_history: "",
+    allrgy: "",
   });
+  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+
   const [newSymptom, setNewSymptom] = useState();
   const [symptomRowCount, setSymptomRowCount] = useState(0);
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
@@ -200,6 +205,9 @@ function PrescriptionModel() {
         menstrual: location?.state?.patient?.menstrual,
         glucose_level: location?.state?.patient?.glucose_level,
         blood_group: location?.state?.patient?.blood_group,
+        refered_by: location?.state?.patient?.refered_by,
+        medical_history: location?.state?.patient?.medical_history,
+        allrgy: location?.state?.patient?.allrgy,
       });
       setPatientModal(false);
     } else {
@@ -791,6 +799,7 @@ function PrescriptionModel() {
       });
   };
   console.log(observations, "prescription hai ye");
+  console.log(vitalSign, "vitalSign");
 
   return (
     <div className="">
@@ -2304,13 +2313,25 @@ function PrescriptionModel() {
                 <Avatar size={60} icon={<UserOutlined />} />
               )}
             </div>
-            <div className="px-3">
-              <h6 className="m-0 text-capitalize">
-                {patient?.first_name + " " + patient?.last_name}
-              </h6>
-              <div className="d-flex flex-column  alilgn-items-center ">
-                <p className="m-0">Age : {patient?.age} </p>
-                <p className="m-0 text-capitalize">Sex : {patient?.gender}</p>
+            <div className="d-flex justify-content-between">
+              <div className="px-3">
+                <h6 className="m-0 text-capitalize">
+                  {patient?.first_name + " " + patient?.last_name}
+                </h6>
+                <div className="d-flex flex-column  alilgn-items-center ">
+                  <p className="m-0">Age : {patient?.age} </p>
+                  <p className="m-0 text-capitalize">Sex : {patient?.gender}</p>
+                </div>
+              </div>
+              <div className="col-md-8">
+                <Input
+                  className="w-100"
+                  value={vitalSign?.refered_by}
+                  onChange={(e) =>
+                    setVitalSign({ ...vitalSign, refered_by: e.target.value })
+                  }
+                  placeholder="Referred By"
+                />
               </div>
             </div>
           </div>
@@ -2479,6 +2500,82 @@ function PrescriptionModel() {
                   <Select.Option value="ab+">AB+</Select.Option>
                   <Select.Option value="ab-">AB+</Select.Option>
                 </Select>
+              </Form.Item>
+            </div>
+            <div className="col-md-6">
+              <Form.Item label="Allergy" name="allrgy">
+                <Input className="w-100" placeholder="Allergy" />
+              </Form.Item>
+            </div>
+
+            <div className="col-md-6">
+              <Form.Item name="medical_history" label="Medical History">
+                <Space.Compact className="w-100">
+                  <Input
+                    value={medicalHistoryInput}
+                    onChange={(e) => {
+                      setMedicalHistoryInput(e.target.value);
+                    }}
+                  />
+                  <Button
+                    onClick={() => {
+                      if (!medicalHistoryInput) {
+                        return;
+                      }
+
+                      setVitalSign({
+                        ...vitalSign,
+                        medical_history: `${vitalSign?.medical_history},${medicalHistoryInput}`,
+                      });
+                      setMedicalHistoryInput("");
+                    }}
+                    // size="large"
+                    type="primary"
+                  >
+                    Add
+                  </Button>
+                </Space.Compact>
+                <div className="d-flex flex-wrap gap-3">
+                  {vitalSign?.medical_history
+                    ?.split(",")
+                    ?.map((item, index) => {
+                      return (
+                        <Tag
+                          key={item}
+                          color="#7594D1"
+                          closable
+                          className="my-2"
+                          onClose={(e) => {
+                            console.log(item, "item", e);
+                            const updatedMedicalHistoryList =
+                              vitalSign?.medical_history
+                                ?.split(",")
+                                ?.filter((each) => each != item)
+                                ?.join(",");
+                            setVitalSign({
+                              ...vitalSign,
+                              medical_history: updatedMedicalHistoryList,
+                            });
+                          }}
+                          // setMedicalHistory((a) =>
+                          //   a.filter((i) => i !== item)
+                          // );
+                          // setVitalSign({
+                          //   ...vitalSign,
+                          //   medical_history: (a) =>
+                          //     a?.split(",").filter((i) => i !== item),
+                          // });
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          {item}
+                        </Tag>
+                      );
+                    })}
+                </div>
               </Form.Item>
             </div>
           </div>

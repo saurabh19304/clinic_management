@@ -236,7 +236,8 @@ export default function PatientForm({
               <TextArea rows={3} />
             </Form.Item>
           </Col>
-          <Col md={8}>
+          {/* Now added in vitals */}
+          {/* <Col md={8}>
             <Form.Item label="Allergy(If any)" name="allrgy">
               <Input className="w-100" placeholder="Allergy" />
             </Form.Item>
@@ -288,7 +289,7 @@ export default function PatientForm({
                 })}
               </div>
             </Form.Item>
-          </Col>
+          </Col> */}
         </Row>
       </Form>
       <div className="d-flex justify-content-end pt-3">
