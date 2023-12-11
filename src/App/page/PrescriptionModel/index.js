@@ -387,7 +387,7 @@ function PrescriptionModel() {
   };
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
-  const [days, setDays] = useState(null);
+  const [days, setDays] = useState(7);
   const [fileLoading, setFileLoading] = useState(false);
   const props = {
     name: "file",
@@ -1937,6 +1937,9 @@ function PrescriptionModel() {
                         size: ${pageSize};
                       }                      
                       @media print {
+                        img{
+                          display: block;
+                        }
                         body {
                           background-color: white;
                         }
@@ -2058,6 +2061,16 @@ function PrescriptionModel() {
                         background-color: #000;
                         height: 2px;
                       }
+
+                      .th-image-logo{
+                        src:url(${
+                          layoutlogo ??
+                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+                        })
+                      }
+                      .text-right{
+                        text-align: right;
+                      }
                       }
                     </style>
                   </head>
@@ -2099,9 +2112,11 @@ function PrescriptionModel() {
                 </html>
               `);
                 newWindow.document.close();
-                newWindow.print();
-                newWindow.close();
-                onSubmit();
+                setTimeout(() => {
+                  // newWindow.print();
+                  // newWindow.close();
+                  // onSubmit();
+                }, 100);
               }}
               icon={<SendOutlined />}
             >

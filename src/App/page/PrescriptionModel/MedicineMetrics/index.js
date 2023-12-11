@@ -168,13 +168,16 @@ function MedicineMetrics({
               {medicine?.route_obj?.title?.slice(0, 10) +
                 (medicine?.route_obj?.title?.length > 10 ? "..." : "")}
             </Tooltip>
-            <InputNumber
+            <Input
               controls={false}
-              min={1}
               className="mx-1"
               value={medicine?.number_of_tablets}
               onChange={(e) => {
-                handlePropertyChange(index, "number_of_tablets", e);
+                handlePropertyChange(
+                  index,
+                  "number_of_tablets",
+                  e.target.value
+                );
               }}
               style={{
                 maxWidth: "40px",
@@ -379,7 +382,7 @@ function MedicineMetrics({
       </td>
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
-          className=" mr-1"
+          className=" mr-1 w-50"
           value={medicine?.durationNumber}
           onChange={(e) => {
             handlePropertyChange(index, "durationNumber", e);
@@ -399,6 +402,7 @@ function MedicineMetrics({
         </Select>
 
         <Select
+          className="w-50"
           value={medicine?.duration}
           onChange={(e) => handlePropertyChange(index, "duration", e)}
           style={{ width: 120 }}

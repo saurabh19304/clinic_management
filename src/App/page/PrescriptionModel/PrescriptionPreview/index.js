@@ -50,7 +50,12 @@ function PrescriptionPreview({
               </td>
               <td></td>
               <td>
-                <img src={image} alt="First Image" />
+                <img
+                  loading="eager"
+                  className="th-image-logo"
+                  src={image}
+                  alt="First Image"
+                />
               </td>
             </tr>
           </table>
@@ -418,9 +423,7 @@ function PrescriptionPreview({
             <td style={{ width: "20%", fontSize: "14px", fontWeight: "600" }}>
               Drug name
             </td>
-            <td style={{ width: "20%", fontSize: "14px", fontWeight: "600" }}>
-              Route of Administration
-            </td>
+
             <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
               Instruction
             </td>
@@ -439,16 +442,19 @@ function PrescriptionPreview({
                 <p>{index + 1}</p>
               </td>
               <td style={{ width: "20%", fontSize: "14px" }}>
-                <p>
-                  {each?.number_of_tablets}({each?.route_of_administration})
-                </p>
-              </td>
-              <td style={{ width: "20%", fontSize: "14px" }}>
                 <p>{each?.drug_name?.toUpperCase()}</p>
               </td>
+
               <td style={{ width: "40%", fontSize: "14px" }}>
-                ({each?.frequency_obj?.title?.toUpperCase()}){" "}
-                {each?.Intake_obj?.title?.toUpperCase()}
+                <p>
+                  {each?.route_obj?.title}
+                  <b> {each?.number_of_tablets} </b>
+                  {each?.route_obj?.description}
+                </p>
+                <p>
+                  ({each?.frequency_obj?.title?.toUpperCase()}){" "}
+                  {each?.Intake_obj?.title?.toUpperCase()}
+                </p>
               </td>
               <td style={{ width: "15%", fontSize: "14px" }}>
                 {each?.durationNumber} days
@@ -467,27 +473,47 @@ function PrescriptionPreview({
               {revisit}
             </span>
           </div>
-          <div className="th-black-line"></div>
-          <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>TESTS :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
-              {tests?.join(", ")}
-            </span>
-          </div>
-          <div className="th-black-line"></div>
-          <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>ADVICE :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
-              {advice?.join(", ")}
-            </span>
-          </div>
-          <div className="th-black-line"></div>
-          <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>SPECIAL INSTRUCTIONS :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
-              {instruction?.join(", ")}
-            </span>
-          </div>
+          {tests?.length > 0 && (
+            <>
+              <div className="th-black-line"></div>
+              <div style={{ paddingLeft: "5px" }}>
+                <span style={{ fontWeight: "600" }}>TESTS :</span>{" "}
+                <span
+                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
+                >
+                  {tests?.join(", ")}
+                </span>
+              </div>
+            </>
+          )}
+          {advice?.length > 0 && (
+            <>
+              <div className="th-black-line"></div>
+              <div style={{ paddingLeft: "5px" }}>
+                <span style={{ fontWeight: "600" }}>ADVICE :</span>{" "}
+                <span
+                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
+                >
+                  {advice?.join(", ")}
+                </span>
+              </div>
+            </>
+          )}
+          {instruction?.length > 0 && (
+            <>
+              <div className="th-black-line"></div>
+              <div style={{ paddingLeft: "5px" }}>
+                <span style={{ fontWeight: "600" }}>
+                  SPECIAL INSTRUCTIONS :
+                </span>{" "}
+                <span
+                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
+                >
+                  {instruction?.join(", ")}
+                </span>
+              </div>
+            </>
+          )}
         </>
       )}
       <table style={{ width: "100%", paddingLeft: "5px" }}>
@@ -502,8 +528,8 @@ function PrescriptionPreview({
       </table>
       {layout && (
         <footer>
-          <div className="" style={{ marginTop: "50px", width: " 100%" }}>
-            <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+          <div className="" style={{ marginTop: "0px", width: " 100%" }}>
+            <div className="th-blue-line" style={{ marginTop: "10px" }}></div>
             <div className="th-red-line"></div>
             <div
               className="th-blue-line"
