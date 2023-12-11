@@ -2113,9 +2113,9 @@ function PrescriptionModel() {
               `);
                 newWindow.document.close();
                 setTimeout(() => {
-                  // newWindow.print();
-                  // newWindow.close();
-                  // onSubmit();
+                  newWindow.print();
+                  newWindow.close();
+                  onSubmit();
                 }, 100);
               }}
               icon={<SendOutlined />}
