@@ -22,6 +22,8 @@ import {
   Card,
   Statistic,
   Tooltip,
+  Input,
+  Col,
 } from "antd";
 import {
   FilePdfFilled,
@@ -33,6 +35,7 @@ import {
   RedoOutlined,
   RightCircleFilled,
   RightOutlined,
+  SearchOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -71,6 +74,12 @@ function PauseEqueue() {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
+
+  const [referedBy, setReferedBy] = useState("");
+
+  //Mediccal History
+  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+  const [medicalHistory, setMedicalHistory] = useState([]);
 
   useEffect(() => {
     if (selectedDate)
@@ -492,6 +501,10 @@ function PauseEqueue() {
                       menstrual: data?.patient__menstrual,
                       glucose_level: data?.patient__glucose_level,
                       blood_group: data?.patient__blood_group,
+
+                      allrgy: data?.allrgy,
+                      medical_history: data?.patient__blood_group,
+                      refered_by: data?.refered_by,
                     };
                     navigate(`/prescription`, {
                       state: {
@@ -724,7 +737,10 @@ function PauseEqueue() {
           menstrual: response.data?.menstrual,
           glucose_level: response.data?.glucose_level,
           blood_group: response.data?.blood_group,
+          allrgy: response.data?.allrgy,
         });
+        setMedicalHistory(response.data?.medical_history?.split(","));
+        setReferedBy(response.data?.refered_by);
       })
       .catch((error) => {
         console.log(error);
@@ -735,12 +751,16 @@ function PauseEqueue() {
   };
   const updateVitals = (formValue) => {
     let data = formValue;
-    console.log(data);
+    data["medical_history"] = medicalHistory.join();
+    data["refered_by"] = referedBy;
+
     axios
       .put(`apiV1/patient/${patientVitals?.id}/`, data)
       .then((response) => {
         message.success("Vitals updated successfully!");
         setPatientVitals(null);
+        setReferedBy("");
+        setMedicalHistory([]);
         setVitalModal(false);
       })
       .catch((error) => {
@@ -750,6 +770,7 @@ function PauseEqueue() {
       });
   };
   console.log(selectedServices, "selectedServices");
+
   return (
     <div>
       <div className=" my-2">
@@ -989,15 +1010,25 @@ function PauseEqueue() {
                 <SkeletonInput size="small" className="pt-2" />
               </div>
             ) : (
-              <div className="px-3">
-                <h6 className="m-0 text-capitalize">
-                  {patientVitals?.first_name + " " + patientVitals?.last_name}
-                </h6>
-                <div className="d-flex flex-column  alilgn-items-center ">
-                  <p className="m-0">Age : {patientVitals?.age} </p>
-                  <p className="m-0 text-capitalize">
-                    Sex : {patientVitals?.gender}
-                  </p>
+              <div className="d-flex justify-content-between">
+                <div className="px-3">
+                  <h6 className="m-0 text-capitalize">
+                    {patientVitals?.first_name + " " + patientVitals?.last_name}
+                  </h6>
+                  <div className="d-flex flex-column  alilgn-items-center ">
+                    <p className="m-0">Age : {patientVitals?.age} </p>
+                    <p className="m-0 text-capitalize">
+                      Sex : {patientVitals?.gender}
+                    </p>
+                  </div>
+                </div>
+                <div className="col-md-8">
+                  <Input
+                    className="w-100"
+                    value={referedBy}
+                    onChange={(e) => setReferedBy(e.target.value)}
+                    placeholder="Referred By"
+                  />
                 </div>
               </div>
             )}
@@ -1210,6 +1241,61 @@ function PauseEqueue() {
                     <Select.Option value="ab+">AB+</Select.Option>
                     <Select.Option value="ab-">AB+</Select.Option>
                   </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label="Allergy" name="allrgy">
+                  <Input className="w-100" placeholder="Allergy" />
+                </Form.Item>
+              </div>
+
+              <div className="col-md-6">
+                <Form.Item name="medical_history" label="Medical History">
+                  <Space.Compact className="w-100">
+                    <Input
+                      value={medicalHistoryInput}
+                      onChange={(e) => {
+                        setMedicalHistoryInput(e.target.value);
+                      }}
+                    />
+                    <Button
+                      onClick={() => {
+                        if (!medicalHistoryInput) {
+                          return;
+                        }
+                        setMedicalHistory((p) => [...p, medicalHistoryInput]);
+                        setMedicalHistoryInput("");
+                      }}
+                      // size="large"
+                      type="primary"
+                    >
+                      Add
+                    </Button>
+                  </Space.Compact>
+                  <div className="d-flex flex-wrap gap-3">
+                    {medicalHistory?.map((item, index) => {
+                      return (
+                        <Tag
+                          key={item}
+                          color="#7594D1"
+                          closable
+                          className="my-2"
+                          onClose={(e) => {
+                            setMedicalHistory((a) =>
+                              a.filter((i) => i !== item)
+                            );
+                          }}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          {item}
+                        </Tag>
+                      );
+                    })}
+                  </div>
                 </Form.Item>
               </div>
             </div>
