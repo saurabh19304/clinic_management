@@ -2498,7 +2498,7 @@ function PrescriptionModel() {
                   <Select.Option value="o+">O+</Select.Option>
                   <Select.Option value="o-">O-</Select.Option>
                   <Select.Option value="ab+">AB+</Select.Option>
-                  <Select.Option value="ab-">AB+</Select.Option>
+                  <Select.Option value="ab-">AB</Select.Option>
                 </Select>
               </Form.Item>
             </div>
@@ -2525,7 +2525,10 @@ function PrescriptionModel() {
 
                       setVitalSign({
                         ...vitalSign,
-                        medical_history: `${vitalSign?.medical_history},${medicalHistoryInput}`,
+                        medical_history:
+                          vitalSign?.medical_history == null
+                            ? `${medicalHistoryInput}`
+                            : `${vitalSign?.medical_history},${medicalHistoryInput}`,
                       });
                       setMedicalHistoryInput("");
                     }}
@@ -2547,24 +2550,19 @@ function PrescriptionModel() {
                           className="my-2"
                           onClose={(e) => {
                             console.log(item, "item", e);
-                            const updatedMedicalHistoryList =
+                            let updatedMedicalHistoryList =
                               vitalSign?.medical_history
                                 ?.split(",")
-                                ?.filter((each) => each != item)
-                                ?.join(",");
+                                ?.filter((each) => each != item);
+
                             setVitalSign({
                               ...vitalSign,
-                              medical_history: updatedMedicalHistoryList,
+                              medical_history:
+                                updatedMedicalHistoryList?.length > 0
+                                  ? updatedMedicalHistoryList?.join(",")
+                                  : null,
                             });
                           }}
-                          // setMedicalHistory((a) =>
-                          //   a.filter((i) => i !== item)
-                          // );
-                          // setVitalSign({
-                          //   ...vitalSign,
-                          //   medical_history: (a) =>
-                          //     a?.split(",").filter((i) => i !== item),
-                          // });
                           style={{
                             display: "flex",
                             justifyContent: "space-between",

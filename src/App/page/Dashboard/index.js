@@ -1406,7 +1406,7 @@ const Dashboard = () => {
                     <Select.Option value="o+">O+</Select.Option>
                     <Select.Option value="o-">O-</Select.Option>
                     <Select.Option value="ab+">AB+</Select.Option>
-                    <Select.Option value="ab-">AB+</Select.Option>
+                    <Select.Option value="ab-">AB-</Select.Option>
                   </Select>
                 </Form.Item>
               </div>

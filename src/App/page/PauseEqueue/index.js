@@ -502,10 +502,12 @@ function PauseEqueue() {
                       glucose_level: data?.patient__glucose_level,
                       blood_group: data?.patient__blood_group,
 
-                      allrgy: data?.allrgy,
-                      medical_history: data?.patient__blood_group,
-                      refered_by: data?.refered_by,
+                      allrgy: data?.patient__allrgy,
+                      medical_history: data?.patient__medical_history,
+                      refered_by: data?.patient__refered_by,
                     };
+                    console.log(obj, "obj");
+                    // return;
                     navigate(`/prescription`, {
                       state: {
                         patient: obj,
@@ -739,7 +741,7 @@ function PauseEqueue() {
           blood_group: response.data?.blood_group,
           allrgy: response.data?.allrgy,
         });
-        setMedicalHistory(response.data?.medical_history?.split(","));
+        setMedicalHistory(response.data?.medical_history?.split(",") ?? []);
         setReferedBy(response.data?.refered_by);
       })
       .catch((error) => {
@@ -770,6 +772,7 @@ function PauseEqueue() {
       });
   };
   console.log(selectedServices, "selectedServices");
+  console.log(medicalHistory, "tMedicalHistory");
 
   return (
     <div>
@@ -1239,7 +1242,7 @@ function PauseEqueue() {
                     <Select.Option value="o+">O+</Select.Option>
                     <Select.Option value="o-">O-</Select.Option>
                     <Select.Option value="ab+">AB+</Select.Option>
-                    <Select.Option value="ab-">AB+</Select.Option>
+                    <Select.Option value="ab-">AB-</Select.Option>
                   </Select>
                 </Form.Item>
               </div>
