@@ -760,6 +760,12 @@ function PauseEqueue() {
       .put(`apiV1/patient/${patientVitals?.id}/`, data)
       .then((response) => {
         message.success("Vitals updated successfully!");
+        if (selectedDate)
+          fetchQueue({
+            date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+            date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+            doctor: selectedDoctor,
+          });
         setPatientVitals(null);
         setReferedBy("");
         setMedicalHistory([]);
@@ -1107,7 +1113,7 @@ function PauseEqueue() {
               </div>
               <div className="col-md-6">
                 <Form.Item
-                  label="Low BP"
+                  label="Systolic"
                   name={"low_bp"}
                   rules={[
                     {
@@ -1127,7 +1133,7 @@ function PauseEqueue() {
               </div>
               <div className="col-md-6">
                 <Form.Item
-                  label="High BP"
+                  label="Diastolic"
                   name={"high_bp"}
                   rules={[
                     {
