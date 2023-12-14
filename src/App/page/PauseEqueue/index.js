@@ -1113,7 +1113,7 @@ function PauseEqueue() {
               </div>
               <div className="col-md-6">
                 <Form.Item
-                  label="Low BP"
+                  label="Systolic"
                   name={"low_bp"}
                   rules={[
                     {
@@ -1133,7 +1133,7 @@ function PauseEqueue() {
               </div>
               <div className="col-md-6">
                 <Form.Item
-                  label="High BP"
+                  label="Diastolic"
                   name={"high_bp"}
                   rules={[
                     {
