@@ -760,6 +760,12 @@ function PauseEqueue() {
       .put(`apiV1/patient/${patientVitals?.id}/`, data)
       .then((response) => {
         message.success("Vitals updated successfully!");
+        if (selectedDate)
+          fetchQueue({
+            date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+            date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+            doctor: selectedDoctor,
+          });
         setPatientVitals(null);
         setReferedBy("");
         setMedicalHistory([]);
