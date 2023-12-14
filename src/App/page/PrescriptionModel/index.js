@@ -105,6 +105,8 @@ function PrescriptionModel() {
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
+  const [symptomsTagList, setSymptomsTagList] = useState([]);
+
   const [symptomFile, setSymptomsFile] = useState([]);
 
   const [summaryField, setSummaryField] = useState("");
@@ -314,6 +316,12 @@ function PrescriptionModel() {
   const onSymptomSelect = (selectedValue, selectedDrug) => {
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
+
+    console.log(symptoms, "symptoms");
+    localStorage.setItem(
+      "symptoms-taglist",
+      JSON.stringify([...symptoms, ...symptomsTagList, selectedValue.trim()])
+    );
     setSymptomFieldValue("");
     setSymptomOptions([]);
   };
@@ -440,6 +448,18 @@ function PrescriptionModel() {
   };
 
   useEffect(() => {
+    if (symptoms?.length === 0) {
+      const symptomsTagList = JSON.parse(
+        localStorage.getItem("symptoms-taglist")
+      );
+      const newSymptomsTagList = [...new Set(symptomsTagList)];
+      console.log(newSymptomsTagList, "newSymptomsTagList");
+      setSymptomsTagList(newSymptomsTagList);
+      localStorage.setItem(
+        "symptoms-taglist",
+        JSON.stringify(newSymptomsTagList)
+      );
+    }
     if (summaries?.length === 0) {
       const summaryTagList = JSON.parse(
         localStorage.getItem("summary-taglist")
@@ -577,7 +597,7 @@ function PrescriptionModel() {
   };
 
   function updateVitals(values) {
-    setVitalSign({ ...values });
+    setVitalSign({ ...values, refered_by: vitalSign?.refered_by });
     setShowDetails(false);
   }
 
@@ -2498,7 +2518,7 @@ function PrescriptionModel() {
                   <Select.Option value="o+">O+</Select.Option>
                   <Select.Option value="o-">O-</Select.Option>
                   <Select.Option value="ab+">AB+</Select.Option>
-                  <Select.Option value="ab-">AB</Select.Option>
+                  <Select.Option value="ab-">AB-</Select.Option>
                 </Select>
               </Form.Item>
             </div>
