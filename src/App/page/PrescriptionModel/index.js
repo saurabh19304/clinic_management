@@ -127,7 +127,11 @@ function PrescriptionModel() {
   const [diagnosisFile, setDiagnosisFile] = useState([]);
 
   const [prescription, setPrescription] = useState([]);
+  const [prescriptionIds, setPrescriptionIds] = useState([]);
   const [options, setOptions] = useState([]);
+  const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState(
+    []
+  );
   const [value, setValue] = useState("");
   const [rowCount, setRowCount] = useState(0);
 
@@ -227,8 +231,14 @@ function PrescriptionModel() {
   }, [value]);
 
   const handleSearch = (searchText) => {
+    const params = {
+      doctor_id: dataValue?.dataState?.selectedDoctor,
+    };
+    if (searchText?.length) {
+      params["search"] = searchText;
+    }
     axios
-      .get(`apiV1/medicine-catlog/?search=${searchText}`)
+      .get(`apiV1/medicine-catlog/`, { params: { ...params } })
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -237,10 +247,13 @@ function PrescriptionModel() {
           };
         });
         setOptions(options);
+        if (!searchText?.length) {
+          setPreLoadedPresMedicineList(options);
+        }
       })
       .catch((err) => console.log(err));
   };
-  const onSelect = (selectedValue, selectedDrug) => {
+  const onMedicineSelect = (selectedValue, selectedDrug) => {
     setValue(selectedValue);
     setPrescription([
       ...prescription,
@@ -265,6 +278,7 @@ function PrescriptionModel() {
         route_obj: "",
       },
     ]);
+    setPrescriptionIds([...prescriptionIds, selectedDrug?.data?.id]);
     setValue("");
     setOptions([]);
   };
@@ -273,9 +287,16 @@ function PrescriptionModel() {
     const updatedRowStates = [...prescription];
     updatedRowStates.splice(index, 1);
     setPrescription(updatedRowStates);
+
+    const updatedPresId = [...prescriptionIds];
+    updatedPresId.splice(index, 1);
+    setPrescriptionIds(updatedPresId);
     setRowCount(rowCount - 1);
   };
 
+  useEffect(() => {
+    handleSearch();
+  }, []);
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (symptomFieldValue?.length > 2) {
@@ -524,6 +545,7 @@ function PrescriptionModel() {
     let formValue = {
       doctor: selectedDoctor,
       patient: patient?.id,
+      medicine_ids: prescriptionIds,
     };
     let prescriptionData = {
       symptoms: symptoms,
@@ -818,8 +840,11 @@ function PrescriptionModel() {
         );
       });
   };
-  console.log(observations, "prescription hai ye");
-  console.log(vitalSign, "vitalSign");
+
+  console.log(prescription, "prescription");
+  console.log(prescriptionIds, "prescriptionIds");
+  console.log(options, "options");
+  console.log(preLoadedPresMedicineList, "PreLoadedPresMedicineList");
 
   return (
     <div className="">
@@ -1427,9 +1452,23 @@ function PrescriptionModel() {
                 <div
                   style={{
                     overflowX: "auto",
-                    // maxWidth: "100%",
                   }}
                 >
+                  <div className={`mb-2 rounded`} style={{ flexWrap: "wrap" }}>
+                    {preLoadedPresMedicineList?.map((each, index) => (
+                      <Tag
+                        key={each + index}
+                        className="my-1"
+                        color={getRandomColor(index)}
+                        onClick={() => {
+                          onMedicineSelect(each?.value, each);
+                        }}
+                      >
+                        {each?.data?.product_name}
+                      </Tag>
+                    ))}
+                  </div>
+
                   {prescription?.length > 0 && (
                     <table
                       className="w-100"
@@ -1480,7 +1519,7 @@ function PrescriptionModel() {
                     value={value}
                     options={options}
                     style={{ width: 200 }}
-                    onSelect={onSelect}
+                    onSelect={onMedicineSelect}
                     placeholder="Search Drug..."
                     onChange={(newValue) => {
                       setValue(newValue);
