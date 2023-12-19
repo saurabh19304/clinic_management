@@ -1242,6 +1242,7 @@ function PauseEqueue() {
                     //   })
                     // }
                     // value={patientVitals?.blood_group}
+                    allowClear
                     className="w-100"
                   >
                     <Select.Option value="a+">A+</Select.Option>

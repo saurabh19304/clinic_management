@@ -2549,7 +2549,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item name={"blood_group"} label="Blood Group">
-                <Select allowClear className="w-100">
+                <Select allowClear placeholder="Blood Group" className="w-100">
                   <Select.Option value="a+">A+</Select.Option>
                   <Select.Option value="a-">A-</Select.Option>
                   <Select.Option value="b+">B+</Select.Option>

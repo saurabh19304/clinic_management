@@ -181,7 +181,7 @@ export default function PatientForm({
           </Col>
           <Col md={8}>
             <Form.Item label="Blood Group" name="blood_group">
-              <Select placeholder="Blood Group" className="w-100">
+              <Select allowClear placeholder="Blood Group" className="w-100">
                 <Select.Option value="a+">A+</Select.Option>
                 <Select.Option value="a-">A-</Select.Option>
                 <Select.Option value="b+">B+</Select.Option>
