@@ -413,7 +413,7 @@ function PrescriptionModel() {
     setLabTestFieldValue(selectedValue);
     setLabTest([...labTest, selectedValue]);
     setLabTestFieldValue("");
-    setLabTestOptions([]);
+    // setLabTestOptions([]);
   };
 
   const handleRemoveLabTest = (index) => {
