@@ -366,7 +366,10 @@ function PauseEqueue() {
           >
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}
-          <span className="pl-2">{data?.patient__first_name}</span>
+          <span className="pl-2">
+            {data?.patient__first_name} {data?.patient__middle_name}{" "}
+            {data?.patient__last_name}
+          </span>
         </div>
       ),
     },
@@ -1239,6 +1242,7 @@ function PauseEqueue() {
                     //   })
                     // }
                     // value={patientVitals?.blood_group}
+                    allowClear
                     className="w-100"
                   >
                     <Select.Option value="a+">A+</Select.Option>
