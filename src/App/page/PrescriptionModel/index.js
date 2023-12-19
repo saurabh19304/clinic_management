@@ -2449,7 +2449,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item
-                label="Systolic"
+                label="Systolic BP"
                 name={"low_bp"}
                 rules={[
                   {
@@ -2469,7 +2469,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item
-                label="Diastolic"
+                label="Diastolic BP"
                 name={"high_bp"}
                 rules={[
                   {

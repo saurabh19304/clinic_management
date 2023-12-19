@@ -52,6 +52,9 @@ import MyMobile from "../../component/UtilComponents/MyMobile";
 import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
+
+import Highcharts from "highcharts";
+import HighchartsReact from "highcharts-react-official";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -776,7 +779,28 @@ const Dashboard = () => {
         );
       });
   };
-
+  const chartConfig = {
+    chart: {
+      type: "column",
+    },
+    title: {
+      text: "Sample Highcharts in React",
+    },
+    xAxis: {
+      categories: ["Category 1", "Category 2", "Category 3"],
+    },
+    yAxis: {
+      title: {
+        text: "Y-Axis Label",
+      },
+    },
+    series: [
+      {
+        name: "Series 1",
+        data: [1, 3, 2],
+      },
+    ],
+  };
   console.log(totalPayment, "totalpayment");
   console.log(selectedPaymentOption, "selectedPaymentOption");
   return (
@@ -789,22 +813,27 @@ const Dashboard = () => {
           defaultValue={[dayjs(), dayjs()]}
         />
       </div>
-      <div className="d-flex" style={{ overflowX: "scroll" }}>
-        <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between rounded-3"
-          style={{
-            minWidth: "200px",
-          }}
-        >
-          <h6 className="text-right">
-            <i class="th-16 fas fa-user-injured pr-2"></i>
-          </h6>
-          <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">0</h2>
-            <h6 className="text-right th-fw-300">Patients</h6>
-          </div>
-        </Card>
-        <Card
+      <div className=" row ">
+        <div className="col-md-6 px-5">
+          <Card
+            className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between rounded-3"
+            style={{
+              minWidth: "200px",
+            }}
+          >
+            <h6 className="text-right">
+              <i class="th-16 fas fa-user-injured pr-2"></i>
+            </h6>
+            <div className="d-flex align-items-baseline pt-3">
+              <h2 className="th-fw-400 pr-1">
+                {queue?.equeue_count +
+                  queue?.accepted_count +
+                  queue?.delayed_count}
+              </h2>
+              <h6 className="text-right th-fw-300">Patients</h6>
+            </div>
+          </Card>
+          {/* <Card
           className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
@@ -817,8 +846,8 @@ const Dashboard = () => {
             <h2 className="th-fw-400 pr-1">{queue?.accepted_count}</h2>
             <h6 className="text-right th-fw-300">Attended</h6>
           </div>
-        </Card>
-        <Card
+        </Card> */}
+          {/* <Card
           className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
@@ -832,8 +861,8 @@ const Dashboard = () => {
 
             <h6 className="text-right th-fw-300">Delays</h6>
           </div>
-        </Card>
-        <Card
+        </Card> */}
+          {/* <Card
           className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
@@ -846,8 +875,8 @@ const Dashboard = () => {
             <h2 className="th-fw-400 pr-1">{queue?.equeue_count}</h2>
             <h6 className="text-right th-fw-300">In Queue</h6>
           </div>
-        </Card>
-        <Card
+        </Card> */}
+          {/* <Card
           className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
           style={{
             minWidth: "200px",
@@ -862,25 +891,75 @@ const Dashboard = () => {
             </h2>
             <h6 className="text-right th-fw-300">Doctors</h6>
           </div>
-        </Card>
-        <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
-          style={{
-            minWidth: "200px",
-          }}
-        >
-          <h6 className="text-right">
-            <i class="fas fa-rupee-sign pr-2 th-18"></i>
-          </h6>
-          <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>
-            <h6 className="text-right th-fw-300">Incoming Dues</h6>
-          </div>
-        </Card>
+        </Card> */}
+          <Card
+            className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
+            style={{
+              minWidth: "200px",
+            }}
+          >
+            <h6 className="text-right">
+              <i class="fas fa-rupee-sign pr-2 th-18"></i>
+            </h6>
+            <div className="d-flex align-items-baseline pt-3">
+              <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>
+              <h6 className="text-right th-fw-300">Incoming Dues</h6>
+            </div>
+          </Card>
+        </div>
+        {/* <div className="col-md-2"></div> */}
+        <div className="col-md-6">
+          <Card style={{ borderWidth: "2px" }}>
+            <HighchartsReact
+              highcharts={Highcharts}
+              options={{
+                chart: {
+                  type: "pie",
+                  height: 270,
+                },
+                title: {
+                  text: "Total Count",
+                  align: "left",
+                },
+                tooltip: {
+                  headerFormat: "",
+                  pointFormat:
+                    '<span style="color:{point.color}">\u25CF</span> <b> {point.name}</b><br/>' +
+                    "Count: <b>{point.y}</b><br/>",
+                },
+                credits: {
+                  enabled: false,
+                },
+                series: [
+                  {
+                    minPointSize: 10,
+                    innerSize: "40%",
+                    zMin: 0,
+                    name: "Patient Count",
+                    borderRadius: 5,
+                    data: [
+                      {
+                        name: "Attended",
+                        y: queue?.accepted_count,
+                      },
+                      {
+                        name: "Delays",
+                        y: queue?.delayed_count,
+                      },
+                      {
+                        name: "In Queue",
+                        y: queue?.equeue_count,
+                      },
+                    ],
+                    colors: ["#DAF7A6 ", "#FF5733", "#FFC300", "#14BCC7"],
+                  },
+                ],
+              }}
+            />
+          </Card>{" "}
+        </div>
       </div>
-
       {/* EQUEUE INFO */}
-
       <div className="my-3">
         {/* <Tabs
           onChange={(key) => {
