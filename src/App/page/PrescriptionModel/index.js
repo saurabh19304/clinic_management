@@ -338,7 +338,6 @@ function PrescriptionModel() {
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
 
-    console.log(symptoms, "symptoms");
     localStorage.setItem(
       "symptoms-taglist",
       JSON.stringify([...symptoms, ...symptomsTagList, selectedValue.trim()])
@@ -359,7 +358,6 @@ function PrescriptionModel() {
     updatedRowStates.splice(index, 1);
     setDiagnosis(updatedRowStates);
   };
-
   const handleDiagnosisSearch = (searchText) => {
     axios
       .get(
@@ -841,10 +839,11 @@ function PrescriptionModel() {
       });
   };
 
-  console.log(prescription, "prescription");
-  console.log(prescriptionIds, "prescriptionIds");
-  console.log(options, "options");
-  console.log(preLoadedPresMedicineList, "PreLoadedPresMedicineList");
+  // console.log(prescription, "prescription");
+  // console.log(prescriptionIds, "prescriptionIds");
+  // console.log(options, "options");
+  // console.log(preLoadedPresMedicineList, "PreLoadedPresMedicineList");
+  // console.log(symptoms, "symptoms");
 
   return (
     <div className="">
@@ -1098,9 +1097,11 @@ function PrescriptionModel() {
                         <div style={{ flexWrap: "wrap" }}>
                           {symptoms?.map((each, index) => (
                             <Tag
+                              key={index + each}
                               color={getRandomColor(index)}
                               closable
                               onClose={() => {
+                                console.log(index, "index");
                                 handleRemoveSymptoms(index);
                               }}
                             >
@@ -1361,7 +1362,7 @@ function PrescriptionModel() {
                         <div className={` mb-2 `} style={{ flexWrap: "wrap" }}>
                           {diagnosis?.map((each, index) => (
                             <Tag
-                              key={index}
+                              key={index + each}
                               color={getRandomColor(index)}
                               closable
                               onClose={() => handleRemoveDiagnosis(index)}

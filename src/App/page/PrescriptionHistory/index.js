@@ -128,6 +128,12 @@ function PrescriptionHistory() {
 
   const columns = [
     {
+      title: "Serial No.",
+      dataIndex: "serialNo",
+      key: "serialNo",
+      render: (text, record, index) => index + 1,
+    },
+    {
       title: "Appointment Mode",
       key: "gateway_transaction_id",
       dataIndex: "gateway_transaction_id",
