@@ -154,7 +154,7 @@ function PauseEqueue() {
     formData.append("branch", selectedBranch);
     formData.append("amount", toInteger(totalPayment + extraServiceCharge));
     // formData.append("amount", 1);
-    formData.append("contact", toInteger(selectedPatient?.contact));
+    formData.append("contact", selectedPatient?.patient__contact);
     formData.append("appointment", selectedPatient?.id);
     formData.append("url", "https://clinic.welldonehealth.in");
     formData.append("services_opted", selectedServices?.join());
