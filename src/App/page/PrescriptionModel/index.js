@@ -35,6 +35,7 @@ import {
   Drawer,
   Tooltip,
   Popover,
+  Spin,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -99,10 +100,10 @@ function PrescriptionModel() {
     allrgy: "",
   });
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
-
   const [newSymptom, setNewSymptom] = useState();
   const [symptomRowCount, setSymptomRowCount] = useState(0);
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
+  const [symptomLoading, setSymptomLoading] = useState(false);
   const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
   const [symptomsTagList, setSymptomsTagList] = useState([]);
@@ -121,6 +122,7 @@ function PrescriptionModel() {
 
   const [newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
+  const [diagnosisLoading, setDiagnosisLoading] = useState(false);
   const [diagnosis, setDiagnosis] = useState([]);
   const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
@@ -318,6 +320,7 @@ function PrescriptionModel() {
   }, [diagnosisField]);
 
   const handleSymptomSearch = (searchText) => {
+    setSymptomLoading(true);
     axios
       .get(
         `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
@@ -331,7 +334,10 @@ function PrescriptionModel() {
         });
         setSymptomOptions(options);
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.log(err))
+      .finally(() => {
+        setSymptomLoading(false);
+      });
   };
 
   const onSymptomSelect = (selectedValue, selectedDrug) => {
@@ -359,6 +365,7 @@ function PrescriptionModel() {
     setDiagnosis(updatedRowStates);
   };
   const handleDiagnosisSearch = (searchText) => {
+    setDiagnosisLoading(true);
     axios
       .get(
         `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
@@ -372,7 +379,10 @@ function PrescriptionModel() {
         });
         setDiagnosisOptions(options);
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.log(err))
+      .finally(() => {
+        setDiagnosisLoading(false);
+      });
   };
 
   const onDiagnosisSelect = (selectedValue, selectedDrug) => {
@@ -617,7 +627,11 @@ function PrescriptionModel() {
   };
 
   function updateVitals(values) {
-    setVitalSign({ ...values, refered_by: vitalSign?.refered_by });
+    setVitalSign({
+      ...values,
+      refered_by: vitalSign?.refered_by,
+      medical_history: vitalSign?.medical_history,
+    });
     setShowDetails(false);
   }
 
@@ -780,6 +794,12 @@ function PrescriptionModel() {
         return false;
       } else if (observationField) {
         message.error("You have unsaved observation!");
+        return false;
+      } else if (diagnosisField) {
+        message.error("You have unsaved diagnosis!");
+        return false;
+      } else if (symptomFieldValue) {
+        message.error("You have unsaved symptom!");
         return false;
       }
     } else if (currentStep === 1) {
@@ -1119,6 +1139,7 @@ function PrescriptionModel() {
                           onChange={(newValue) => {
                             setSymptomFieldValue(newValue);
                           }}
+                          suffixIcon={symptomLoading && <Spin />}
                           dropdownRender={(menu) => (
                             <>
                               {menu}
@@ -1381,6 +1402,8 @@ function PrescriptionModel() {
                           onChange={(newValue) => {
                             setDiagnosisField(newValue);
                           }}
+                          suffixIcon={diagnosisLoading && <Spin />}
+                          open={true}
                           dropdownRender={(menu) => (
                             <>
                               {menu}
@@ -2582,7 +2605,7 @@ function PrescriptionModel() {
                       if (!medicalHistoryInput) {
                         return;
                       }
-
+                      console.log(medicalHistoryInput, vitalSign);
                       setVitalSign({
                         ...vitalSign,
                         medical_history:

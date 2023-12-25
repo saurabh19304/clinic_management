@@ -180,7 +180,7 @@ function MedicineMetrics({
                 );
               }}
               style={{
-                maxWidth: "40px",
+                maxWidth: "60px",
               }}
             />
             <Tooltip title={medicine?.route_obj?.description}>

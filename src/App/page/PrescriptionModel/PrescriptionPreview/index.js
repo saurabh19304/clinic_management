@@ -20,7 +20,7 @@ function PrescriptionPreview({
   symptoms,
   observation,
 }) {
-  console.log(observation, "prescription hai ye");
+  console.log(vitalSigns, "prescription hai ye");
   return (
     <div className="container bg-white" id="prescription">
       {layout && (
@@ -98,6 +98,23 @@ function PrescriptionPreview({
                     </td>
                     <td style={{ textAlign: "start" }}>
                       <p>{patient?.id}</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style={{
+                        width: "20%",
+                        textAlign: "start",
+                        marginTop: "1rem",
+                      }}
+                    >
+                      <p>Referred By</p>
+                    </td>
+                    <td style={{ width: "5%" }}>
+                      <p>:</p>
+                    </td>
+                    <td style={{ textAlign: "start" }}>
+                      <p>{vitalSigns?.refered_by}</p>
                     </td>
                   </tr>
                   <tr>
@@ -346,6 +363,25 @@ function PrescriptionPreview({
                         <p>
                           {vitalSigns?.high_bp}/{vitalSigns?.low_bp}
                         </p>
+                      </td>
+                    </tr>
+                  )}
+                  {vitalSigns?.medical_history && (
+                    <tr>
+                      <td
+                        style={{
+                          width: "20%",
+                          textAlign: "start",
+                          marginTop: "1rem",
+                        }}
+                      >
+                        <p>Medical History</p>
+                      </td>
+                      <td style={{ width: "5%" }}>
+                        <p>:</p>
+                      </td>
+                      <td style={{ textAlign: "start" }}>
+                        <p>{vitalSigns?.medical_history}</p>
                       </td>
                     </tr>
                   )}
