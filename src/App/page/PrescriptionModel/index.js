@@ -107,6 +107,8 @@ function PrescriptionModel() {
   const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
   const [symptomsTagList, setSymptomsTagList] = useState([]);
+  const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
+  const [prefilledObservations, setPrefilledObservations] = useState([]);
 
   const [symptomFile, setSymptomsFile] = useState([]);
 
@@ -326,13 +328,33 @@ function PrescriptionModel() {
         `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
       )
       .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
+        const options = res?.data
+          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+          ?.map((each) => {
+            return {
+              value: each?.symptomes,
+              data: each,
+            };
+          });
+        const diagnosisOptions = res?.data
+          ?.filter((e) => e.is_diagnosis && !e.is_observation)
+          ?.map((each) => {
+            return {
+              value: each?.symptomes,
+              data: each,
+            };
+          });
+        const observationOptions = res?.data
+          ?.filter((e) => !e.is_diagnosis && e.is_observation)
+          ?.map((each) => {
+            return {
+              value: each?.symptomes,
+              data: each,
+            };
+          });
         setSymptomOptions(options);
+        setPrefilledDiagnosis(diagnosisOptions);
+        setPrefilledObservations(observationOptions);
       })
       .catch((err) => console.log(err))
       .finally(() => {
@@ -1296,7 +1318,7 @@ function PrescriptionModel() {
                         <div className="mb-2" style={{ flexWrap: "wrap" }}>
                           {observations?.map((each, index) => (
                             <Tag
-                              key={index}
+                              key={index + each}
                               color={getRandomColor(index)}
                               closable
                               onClose={() => {
@@ -1347,17 +1369,30 @@ function PrescriptionModel() {
                           value={observationField}
                           placeholder="Write Observation here..."
                         />
-                        {observationTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            className="mt-1"
-                            onClick={() => {
-                              setObservations([...observations, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
+                        <div className="d-flex gap-3 flex-wrap">
+                          {observationTagList?.map((each) => (
+                            <Tag
+                              color="blue"
+                              className="mt-1"
+                              onClick={() => {
+                                setObservations([...observations, each]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
+                          ))}
+                          {prefilledObservations?.map((each) => (
+                            <Tag
+                              color="blue"
+                              className="mt-1"
+                              onClick={() => {
+                                setObservations([...observations, each?.value]);
+                              }}
+                            >
+                              {each?.value}
+                            </Tag>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
@@ -1431,27 +1466,19 @@ function PrescriptionModel() {
                             </>
                           )}
                         />
-                        <Popover
-                          content={
-                            <div>
-                              {mostUsedSymptoms?.map((each, index) => (
-                                <Tag
-                                  className="my-1"
-                                  color={getRandomColor(index)}
-                                  onClick={() => onDiagnosisSelect(each)}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
-                          }
-                          title="Most Used Diagnosis"
-                          trigger="hover"
-                          placement="left"
-                          overlayStyle={{ maxWidth: "400px" }}
-                        >
-                          <span>Most Used Diagnosis</span>
-                        </Popover>
+                        <div className="d-flex flex-wrap gap-3">
+                          {prefilledDiagnosis?.map((each) => (
+                            <Tag
+                              color="blue"
+                              className="mt-1"
+                              onClick={() => {
+                                onDiagnosisSelect(each?.value);
+                              }}
+                            >
+                              {each?.value}
+                            </Tag>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
