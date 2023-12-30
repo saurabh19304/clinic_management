@@ -220,11 +220,17 @@ function PrescriptionConfig() {
         </div>
         <div className="col-md-4 d-flex p-0 m-0 my-2 flex-column">
           <h6>Clinic Logo</h6>
-          {/* <img src={layoutlogo} alt="logo" /> */}
+          <div className="my-3">
+            <Image
+              src={docSetting?.logo}
+              style={{ height: "80px", width: "auto" }}
+            />
+          </div>
           <Input
             onChange={(e) => {
               setFile(e.target.files[0]);
             }}
+            placeholder="Change Logo"
             type="file"
           />
         </div>

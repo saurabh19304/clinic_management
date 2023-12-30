@@ -60,7 +60,7 @@ import getRandomColor from "../../component/UtilComponents/getRandomColor";
 function PrescriptionModel() {
   const { Option } = Select;
   const [form] = Form.useForm();
-
+  const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const formRef = useRef();
   const navigate = useNavigate();
   const location = useLocation();
@@ -158,32 +158,7 @@ function PrescriptionModel() {
 
   const [openDrawer, setOpenDrawer] = useState(false);
 
-  const mostUsedSymptoms = [
-    "Headache",
-    "Fever",
-    "Chills",
-    "Cough",
-    "Fatigue",
-    "Sore throat",
-    "Muscle aches",
-    "Nausea",
-    "Vomiting",
-    "Diarrhea",
-    "Dizziness",
-    "Runny nose",
-    "Nasal congestion",
-    "Sneezing",
-    "Abdominal pain",
-    "Constipation",
-    "Loss of appetite",
-    "Injury & Bleeding",
-    "Difficulty swallowing",
-    "Heartburn",
-    "Painful urination",
-    "Back pain",
-    "Dehydration",
-    "Weakness or numbness",
-  ];
+  const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
 
   useEffect(() => {
     const handleBackNavigation = (event) => {
@@ -218,6 +193,10 @@ function PrescriptionModel() {
         refered_by: location?.state?.patient?.refered_by,
         medical_history: location?.state?.patient?.medical_history,
         allrgy: location?.state?.patient?.allrgy,
+      });
+      fetchMostUsedSymptom({
+        frequent: true,
+        branch: dataValue?.dataState?.selectedBranch,
       });
       setPatientModal(false);
     } else {
@@ -257,6 +236,26 @@ function PrescriptionModel() {
       })
       .catch((err) => console.log(err));
   };
+
+  function fetchMostUsedSymptom(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, {
+        params: { ...params },
+      })
+      .then((res) => {
+        const options = res?.data
+          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+          ?.map((each) => {
+            return {
+              value: each?.symptomes,
+              data: each,
+            };
+          });
+        setMostUsedSymptoms(options);
+      })
+      .catch((err) => console.log(err));
+  }
+
   const onMedicineSelect = (selectedValue, selectedDrug) => {
     setValue(selectedValue);
     setPrescription([
@@ -314,7 +313,11 @@ function PrescriptionModel() {
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (diagnosisField?.length > 2) {
-        handleDiagnosisSearch(diagnosisField);
+        handleDiagnosisSearch({
+          search: diagnosisField,
+          branch: dataValue?.dataState?.selectedBranch,
+          is_diagnosis: true,
+        });
       }
     }, 300);
 
@@ -336,25 +339,7 @@ function PrescriptionModel() {
               data: each,
             };
           });
-        const diagnosisOptions = res?.data
-          ?.filter((e) => e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-        const observationOptions = res?.data
-          ?.filter((e) => !e.is_diagnosis && e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
         setSymptomOptions(options);
-        setPrefilledDiagnosis(diagnosisOptions);
-        setPrefilledObservations(observationOptions);
       })
       .catch((err) => console.log(err))
       .finally(() => {
@@ -362,23 +347,58 @@ function PrescriptionModel() {
       });
   };
 
-  const onSymptomSelect = (selectedValue, selectedDrug) => {
+  const onSymptomSelect = (selectedValue, selectedObj) => {
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
-
-    localStorage.setItem(
-      "symptoms-taglist",
-      JSON.stringify([...symptoms, ...symptomsTagList, selectedValue.trim()])
-    );
+    setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
+    fetchPrefilledDiagnosis({
+      is_diagnosis: true,
+      symptomes_fk: selectedObj?.data?.id,
+      branch: dataValue?.dataState?.selectedBranch,
+    });
+    fetchPrefilledObservation({
+      is_observation: true,
+      symptomes_fk: selectedObj?.data?.id,
+      branch: dataValue?.dataState?.selectedBranch,
+    });
   };
 
-  const handleRemoveSymptoms = (index) => {
-    const updatedRowStates = [...symptoms];
-    updatedRowStates.splice(index, 1);
-    setSymptoms(updatedRowStates);
-    setSymptomRowCount(symptomRowCount - 1);
+  function fetchPrefilledDiagnosis(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .then((res) => {
+        const diagnosisOptions = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setPrefilledDiagnosis(diagnosisOptions);
+      })
+      .catch((err) => console.log(err))
+      .finally(() => {});
+  }
+
+  function fetchPrefilledObservation(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .then((res) => {
+        const observationOptions = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setPrefilledObservations(observationOptions);
+      })
+      .catch((err) => console.log(err))
+      .finally(() => {});
+  }
+
+  const handleRemoveSymptoms = (id) => {
+    setSelectedSymptoms(selectedSymptoms?.filter((each) => each?.id != id));
   };
 
   const handleRemoveDiagnosis = (index) => {
@@ -386,12 +406,10 @@ function PrescriptionModel() {
     updatedRowStates.splice(index, 1);
     setDiagnosis(updatedRowStates);
   };
-  const handleDiagnosisSearch = (searchText) => {
+  const handleDiagnosisSearch = (params = {}) => {
     setDiagnosisLoading(true);
     axios
-      .get(
-        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-      )
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -576,9 +594,10 @@ function PrescriptionModel() {
       doctor: selectedDoctor,
       patient: patient?.id,
       medicine_ids: prescriptionIds,
+      symptomes_ids: selectedSymptoms?.map((each) => each?.id),
     };
     let prescriptionData = {
-      symptoms: symptoms,
+      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_file: symptomFile,
       summary: summaries,
       summary_file: summaryFile,
@@ -602,7 +621,6 @@ function PrescriptionModel() {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
     }
     formValue.prescription = prescriptionData;
-
     axios
       .post(`/apiV1/prescription/`, formValue)
       .then((res) => {
@@ -869,7 +887,7 @@ function PrescriptionModel() {
         setNewSymptom("");
         setNewDiagnosis("");
         if (source === "Symptom") {
-          onSymptomSelect(response?.data?.symptomes);
+          onSymptomSelect(response?.data?.symptomes, response?.data);
         } else {
           onDiagnosisSelect(response?.data?.symptomes);
         }
@@ -885,7 +903,7 @@ function PrescriptionModel() {
   // console.log(prescriptionIds, "prescriptionIds");
   // console.log(options, "options");
   // console.log(preLoadedPresMedicineList, "PreLoadedPresMedicineList");
-  // console.log(symptoms, "symptoms");
+  console.log(selectedSymptoms, "symptoms");
 
   return (
     <div className="">
@@ -1137,17 +1155,16 @@ function PrescriptionModel() {
                       </div>
                       <div>
                         <div style={{ flexWrap: "wrap" }}>
-                          {symptoms?.map((each, index) => (
+                          {selectedSymptoms?.map((each, index) => (
                             <Tag
-                              key={index + each}
+                              key={each?.id}
                               color={getRandomColor(index)}
                               closable
                               onClose={() => {
-                                console.log(index, "index");
-                                handleRemoveSymptoms(index);
+                                handleRemoveSymptoms(each?.id);
                               }}
                             >
-                              {each}
+                              {each?.symptomes}
                             </Tag>
                           ))}
                         </div>
@@ -1190,27 +1207,17 @@ function PrescriptionModel() {
                           )}
                         />
                       </div>
-                      <Popover
-                        content={
-                          <div>
-                            {mostUsedSymptoms?.map((each, index) => (
-                              <Tag
-                                className="m-1 "
-                                color={getRandomColor(index)}
-                                onClick={() => onSymptomSelect(each)}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                        }
-                        title="Most Used Symptoms"
-                        trigger="hover"
-                        placement="left"
-                        overlayStyle={{ maxWidth: "400px" }}
-                      >
-                        <span>Most Used Symptoms</span>
-                      </Popover>
+                      <div className="d-flex gap-3 flex-wrap">
+                        {mostUsedSymptoms?.map((each, index) => (
+                          <Tag
+                            className="m-1 "
+                            color={getRandomColor(index)}
+                            onClick={() => onSymptomSelect(each)}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
                     </div>
 
                     {/* Summary */}
@@ -2205,14 +2212,16 @@ function PrescriptionModel() {
                         summary={summaries}
                         prescription={prescription}
                         observation={observations}
-                        symptoms={symptoms}
+                        symptoms={selectedSymptoms?.map(
+                          (each) => each?.symptomes
+                        )}
                         clinicDetails={
                           dataValue?.dataState?.selectedBranchDetails
                         }
                         selectedFormat={
                           dataValue?.dataState?.prescriptionFormat
                         }
-                        layout={dataValue?.dataState?.prescriptionLayout}
+                        layout={!dataValue?.dataState?.prescriptionLayout}
                         instruction={instruction}
                         tests={labTest}
                         revisit={
@@ -2262,12 +2271,12 @@ function PrescriptionModel() {
           prescription={prescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           selectedFormat={dataValue?.dataState?.prescriptionFormat}
-          layout={dataValue?.dataState?.prescriptionLayout}
+          layout={!dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest}
           layoutMargin={layoutMargin}
           observation={observations}
-          symptoms={symptoms}
+          symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
           revisit={
             days
               ? `After ${days} days`
