@@ -388,6 +388,9 @@ function PatientProfile() {
                         layout={dataValue?.dataState?.prescriptionLayout}
                         observation={prescription?.observation}
                         symptoms={prescription?.symptoms}
+                        date={dayjs(history[i]?.created_at).format(
+                          "D MMMM, YYYY"
+                        )}
                         image={
                           layoutLogo ??
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
@@ -419,6 +422,7 @@ function PatientProfile() {
               advice={prescription?.advice}
               observation={prescription?.observation}
               symptoms={prescription?.symptoms}
+              date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
               image={
                 layoutLogo ??
                 `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`

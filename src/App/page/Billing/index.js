@@ -69,72 +69,14 @@ function Billing() {
 
   const columns = [
     {
-      title: "Appointment Mode",
-      key: "gateway_transaction_id",
-      dataIndex: "gateway_transaction_id",
-      width: "150px",
-      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
-    },
-    {
-      title: "Payment Method",
-      key: "payment_method",
-      dataIndex: "payment_method",
-      width: "150px",
-      render: (text) => <span className="text-capitalize">{text}</span>,
-    },
-    {
-      title: "Amount",
-      key: "amount",
-      dataIndex: "amount",
-      width: "150px",
-    },
-
-    // {
-    //   title: "Receipt No",
-    //   key: "Receipt No",
-    //   dataIndex: "Receipt No",
-    //   width: "250px",
-    // },
-
-    {
       title: "Appointment Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
-      width: "150px",
     },
-
-    {
-      title: "Transaction Date",
-      key: "transaction_date",
-      dataIndex: "transaction_date",
-      width: "150px",
-    },
-
-    // {
-    //   title: "Bank Ref / UTR No",
-    //   key: "Bank Ref / UTR No",
-    //   dataIndex: "Bank Ref / UTR No",
-    //   width: "350px",
-    // },
-
-    {
-      title: "Transaction Id",
-      key: "transaction_id",
-      dataIndex: "transaction_id",
-      width: "250px",
-    },
-    {
-      title: "Gateway Transaction Id",
-      key: "gateway_transaction_id",
-      dataIndex: "gateway_transaction_id",
-      width: "250px",
-    },
-
     {
       title: "Patient Name",
       key: "patient_info",
       dataIndex: "patient_info",
-      width: "250px",
       render: (text) => (
         <span className="">
           {text?.first_name} {text?.last_name}
@@ -146,23 +88,36 @@ function Billing() {
       title: "Patient Number",
       key: "patient_info",
       dataIndex: "patient_info",
-      width: "350px",
       render: (text) => <span className="">{text?.phone}</span>,
     },
-    // {
-    //   title: "Receipt",
-    //   key: "action",
-    //   render: (_, record) => (
-    //     <Tag
-    //       role="button"
-    //       color="warning"
-    //       icon={<EyeOutlined />}
-    //       // onClick={() => onUpdate(record)}
-    //     >
-    //       View
-    //     </Tag>
-    //   ),
-    // },
+    {
+      title: "Appointment Mode",
+      key: "gateway_transaction_id",
+      dataIndex: "gateway_transaction_id",
+      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+    },
+
+    {
+      title: "Amount",
+      key: "amount",
+      dataIndex: "amount",
+    },
+    {
+      title: "Transaction Id",
+      key: "transaction_id",
+      dataIndex: "transaction_id",
+    },
+    {
+      title: "Transaction Date",
+      key: "transaction_date",
+      dataIndex: "transaction_date",
+    },
+    {
+      title: "Payment Method",
+      key: "payment_method",
+      dataIndex: "payment_method",
+      render: (text) => <span className="text-capitalize">{text}</span>,
+    },
   ];
 
   const downloadReport = (params = {}) => {

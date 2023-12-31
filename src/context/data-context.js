@@ -3,6 +3,7 @@ import { createContext, useContext, useReducer } from "react";
 const DataContext = createContext();
 
 const initialData = {
+  openEqueueModal: JSON.parse(localStorage.getItem("openEqueueModal")) ?? true,
   currentAddress: JSON.parse(localStorage.getItem("currentAddress")),
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),

@@ -7,6 +7,7 @@ import { CalendarOutlined } from "@ant-design/icons";
 import AppointmentModal from "../../AppointmentModal";
 import { useAuth } from "../../../../context/auth-context";
 import { useLocation } from "react-router-dom";
+import EqueueModal from "./EqueueModal";
 
 const { Content } = Layout;
 function ChatwootScript() {
@@ -102,6 +103,7 @@ const DashboardLayout = ({ children, visible }) => {
           setModalOpen(false);
         }}
       />
+      <EqueueModal />
     </Layout>
   ) : (
     children

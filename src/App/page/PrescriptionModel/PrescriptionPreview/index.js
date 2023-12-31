@@ -19,6 +19,7 @@ function PrescriptionPreview({
   layoutMargin = 0,
   symptoms,
   observation,
+  date,
 }) {
   console.log(vitalSigns, "prescription hai ye");
   return (
@@ -263,7 +264,7 @@ function PrescriptionPreview({
                       <p>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>{moment().format("DD/MM/YYYY")}</p>
+                      <p>{date}</p>
                     </td>
                   </tr>
                   {(patient?.weight || vitalSigns?.weight) && (

@@ -1,0 +1,201 @@
+import { useData } from "../../../../../context/data-context";
+import { UserAddOutlined } from "@ant-design/icons";
+import {
+  Button,
+  Calendar,
+  Col,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Switch,
+  Table,
+  TimePicker,
+  message,
+} from "antd";
+import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import dayjs from "dayjs";
+import { useForm } from "antd/es/form/Form";
+
+function EqueueModal() {
+  const [formRef] = useForm();
+  const dataValue = useData();
+  const [showModal, setShowModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
+  const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
+  const [remarkModal, setRemarkModal] = useState(false);
+  const [equeueDate, setEqueueDate] = useState(dayjs());
+  const [editId, setEditId] = useState();
+  const [lastEqueueData, setLastEqueueData] = useState();
+  const storedData = dataValue?.dataState;
+  const { selectedDoctor, selectedBranch, openEqueueModal } = storedData;
+  useEffect(() => {
+    if (openEqueueModal && selectedBranch && selectedDoctor)
+      fecthLastEqueue({
+        is_last: true,
+        doctor: selectedDoctor,
+        current_date: dayjs().format("YYYY-MM-DD"),
+      });
+  }, [selectedBranch, selectedDoctor]);
+  const disableDates = (currentDate) => {
+    const today = dayjs().startOf("day"); // Get today's date
+    // Disable dates from the array and past dates
+    return (
+      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
+      currentDate.isBefore(today, "day")
+    );
+  };
+  const fecthLastEqueue = (params = {}) => {
+    axios
+      .get(`/apiV1/e-queue/`, { params: { ...params } })
+      .then((res) => {
+        setLastEqueueData(res.data);
+
+        let openModal = true;
+        if (
+          res?.data?.date &&
+          dayjs().diff(dayjs(res?.data?.date), "days") == 0
+        ) {
+          openModal = false;
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "openEqueueModal",
+              value: false,
+            },
+          });
+        } else {
+          openModal = true;
+          formRef.setFieldsValue({
+            limit: res?.data?.limit,
+            average_time: res?.data?.average_time,
+            doctor_visiting_time: dayjs(
+              res?.data?.doctor_visiting_time,
+              "HH:mm"
+            ),
+            doctor_closing_time: dayjs(res?.data?.doctor_closing_time, "HH:mm"),
+          });
+        }
+        setShowModal(openModal);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+  const onCloseModal = () => {
+    setShowModal(false);
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "openEqueueModal",
+        value: false,
+      },
+    });
+    formRef.resetFields();
+  };
+  const addEqueue = (values) => {
+    const formValues = {
+      ...values,
+      date: equeueDate.format("YYYY-MM-DD"),
+      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
+      is_active: true,
+      doctor: selectedDoctor,
+      branch: selectedBranch,
+    };
+
+    axios
+      .post("apiV1/e-queue/", formValues)
+      .then((res) => {
+        message.success("E-Queue created successfully!");
+        onCloseModal();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data ?? "Something went wrong!");
+      })
+      .finally(() => {});
+  };
+  return (
+    <Modal
+      open={showModal}
+      closeIcon={null}
+      title={<h5>Add E-Queue for today</h5>}
+      footer={[
+        <Button onClick={onCloseModal}>Close</Button>,
+        <Button htmlType="submit" form="equeueForm" type="primary">
+          Submit
+        </Button>,
+      ]}
+    >
+      <Form
+        form={formRef}
+        layout="vertical"
+        id="equeueForm"
+        onFinish={addEqueue}
+      >
+        <Row gutter={24}>
+          <Col md={24}>
+            <Form.Item name={"date"} label={""}>
+              <div className="">
+                <Calendar
+                  disabledDate={disableDates}
+                  fullscreen={false}
+                  onChange={(value) => {
+                    setEqueueDate(value);
+                  }}
+                />
+              </div>
+            </Form.Item>
+          </Col>
+          <Col md={12} sm={24}>
+            <Form.Item
+              name={"limit"}
+              label={"Appointment Limit"}
+              rules={[{ required: true, message: "Enter appointment limit!" }]}
+            >
+              <InputNumber className="w-100" min={1} />
+            </Form.Item>
+          </Col>
+          <Col md={12} sm={24}>
+            <Form.Item
+              name={"average_time"}
+              label={"Average Checkup Time"}
+              rules={[
+                { required: true, message: "Enter average checkup time!" },
+              ]}
+            >
+              <InputNumber className="w-100" min={1} />
+            </Form.Item>
+          </Col>
+          <Col md={12} sm={24}>
+            <Form.Item
+              name={"doctor_visiting_time"}
+              label={"Doctor Visiting Time"}
+              rules={[
+                { required: true, message: "Enter doctor visiting time!" },
+              ]}
+            >
+              <TimePicker use12Hours format="h:mm a" className="w-100" />
+            </Form.Item>
+          </Col>
+          <Col md={12} sm={24}>
+            <Form.Item
+              name={"doctor_closing_time"}
+              label={"Doctor Closing Time"}
+              rules={[
+                { required: true, message: "Enter doctor closing time!" },
+              ]}
+            >
+              <TimePicker use12Hours format="h:mm a" className="w-100" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </Modal>
+  );
+}
+
+export default EqueueModal;

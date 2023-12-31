@@ -17,9 +17,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
 import dayjs from "dayjs";
+import { useForm } from "antd/es/form/Form";
 
 function Equeue() {
-  const formRef = useRef();
+  const [formRef] = useForm();
   const dataValue = useData();
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,9 +29,11 @@ function Equeue() {
   const [remarkModal, setRemarkModal] = useState(false);
   const [equeueDate, setEqueueDate] = useState(dayjs());
   const [editId, setEditId] = useState();
+  const [lastEqueueData, setLastEqueueData] = useState();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
   useEffect(() => {
+    fecthLastEqueue({ is_last: true, doctor: storedData?.selectedDoctor });
     fetchEQueueInfo();
   }, []);
 
@@ -58,6 +61,16 @@ function Equeue() {
       equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
       currentDate.isBefore(today, "day")
     );
+  };
+  const fecthLastEqueue = (params = {}) => {
+    axios
+      .get(`/apiV1/e-queue/`, { params: { ...params } })
+      .then((res) => {
+        setLastEqueueData(res.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
   };
 
   const addEqueue = (values) => {
@@ -105,12 +118,12 @@ function Equeue() {
 
   const onCloseModal = () => {
     setShowModal(false);
-    formRef.current.resetFields();
+    formRef.resetFields();
   };
 
   const onCloseRemarkModal = () => {
     setRemarkModal(false);
-    formRef.current.resetFields(["reason"]);
+    formRef.resetFields(["reason"]);
     setEditId(null);
   };
 
@@ -159,6 +172,18 @@ function Equeue() {
             className="my-2"
             onClick={() => {
               setShowModal(true);
+              formRef.setFieldsValue({
+                limit: lastEqueueData?.limit,
+                average_time: lastEqueueData?.average_time,
+                doctor_visiting_time: dayjs(
+                  lastEqueueData?.doctor_visiting_time,
+                  "HH:mm"
+                ),
+                doctor_closing_time: dayjs(
+                  lastEqueueData?.doctor_closing_time,
+                  "HH:mm"
+                ),
+              });
             }}
             icon={<UserAddOutlined />}
             type="primary"
@@ -188,7 +213,7 @@ function Equeue() {
         ]}
       >
         <Form
-          ref={formRef}
+          form={formRef}
           layout="vertical"
           id="equeueForm"
           onFinish={addEqueue}

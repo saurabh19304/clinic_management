@@ -756,6 +756,7 @@ function PrescriptionModel() {
             tests={prescription?.lab_test}
             revisit={prescription?.next_follow_up}
             advice={prescription?.advice}
+            date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
             image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
           />
         );
@@ -2230,6 +2231,7 @@ function PrescriptionModel() {
                             : `On ${selectedDate?.format("DD MMM YYYY")}`
                         }
                         advice={advice}
+                        date={dayjs().format("D MMMM, YYYY")}
                         image={
                           layoutlogo ??
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
@@ -2283,6 +2285,7 @@ function PrescriptionModel() {
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
           advice={advice}
+          date={dayjs().format("D MMMM, YYYY")}
           image={
             layoutlogo ??
             `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
