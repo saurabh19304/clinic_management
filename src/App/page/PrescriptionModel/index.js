@@ -196,7 +196,7 @@ function PrescriptionModel() {
       });
       fetchMostUsedSymptom({
         frequent: true,
-        branch: dataValue?.dataState?.selectedBranch,
+        doctor: dataValue?.dataState?.selectedDoctor,
       });
       setPatientModal(false);
     } else {
