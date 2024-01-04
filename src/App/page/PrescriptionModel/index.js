@@ -348,19 +348,21 @@ function PrescriptionModel() {
   };
 
   const onSymptomSelect = (selectedValue, selectedObj) => {
+    // console.log(selectedValue, "selectedValue");
+    // console.log(selectedObj, "selectedObj");
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
-    setSelectedSymptoms([...selectedSymptoms, selectedValue?.data]);
+    setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
-      symptomes_fk: selectedValue?.data?.id,
+      symptomes_fk: selectedObj?.data?.id,
       branch: dataValue?.dataState?.selectedBranch,
     });
     fetchPrefilledObservation({
       is_observation: true,
-      symptomes_fk: selectedValue?.data?.id,
+      symptomes_fk: selectedObj?.data?.id,
       branch: dataValue?.dataState?.selectedBranch,
     });
   };
@@ -1158,7 +1160,7 @@ function PrescriptionModel() {
                         <div style={{ flexWrap: "wrap" }}>
                           {selectedSymptoms?.map((each, index) => (
                             <Tag
-                              key={each?.id}
+                              key={index + each?.id}
                               color={getRandomColor(index)}
                               closable
                               onClose={() => {
@@ -1213,14 +1215,13 @@ function PrescriptionModel() {
                           <Tag
                             className="m-1 "
                             color={getRandomColor(index)}
-                            onClick={() => onSymptomSelect(each)}
+                            onClick={() => onSymptomSelect(each?.value, each)}
                           >
                             {each?.value}
                           </Tag>
                         ))}
                       </div>
                     </div>
-
                     {/* Summary */}
 
                     <div className="mb-4 border rounded th-bg-grey-1 p-2">
