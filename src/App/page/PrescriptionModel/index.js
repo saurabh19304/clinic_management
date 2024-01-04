@@ -196,7 +196,7 @@ function PrescriptionModel() {
       });
       fetchMostUsedSymptom({
         frequent: true,
-        doctor: dataValue?.dataState?.selectedDoctor,
+        doctor_id: dataValue?.dataState?.selectedDoctor,
       });
       setPatientModal(false);
     } else {
@@ -350,17 +350,17 @@ function PrescriptionModel() {
   const onSymptomSelect = (selectedValue, selectedObj) => {
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
-    setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
+    setSelectedSymptoms([...selectedSymptoms, selectedValue?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
-      symptomes_fk: selectedObj?.data?.id,
+      symptomes_fk: selectedValue?.data?.id,
       branch: dataValue?.dataState?.selectedBranch,
     });
     fetchPrefilledObservation({
       is_observation: true,
-      symptomes_fk: selectedObj?.data?.id,
+      symptomes_fk: selectedValue?.data?.id,
       branch: dataValue?.dataState?.selectedBranch,
     });
   };
@@ -904,7 +904,7 @@ function PrescriptionModel() {
   // console.log(prescriptionIds, "prescriptionIds");
   // console.log(options, "options");
   // console.log(preLoadedPresMedicineList, "PreLoadedPresMedicineList");
-  console.log(selectedSymptoms, "symptoms");
+  console.log(selectedSymptoms, "selectedSymptoms");
 
   return (
     <div className="">
@@ -1215,7 +1215,7 @@ function PrescriptionModel() {
                             color={getRandomColor(index)}
                             onClick={() => onSymptomSelect(each)}
                           >
-                            {each}
+                            {each?.value}
                           </Tag>
                         ))}
                       </div>
