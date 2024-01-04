@@ -432,7 +432,9 @@ function PrescriptionModel() {
 
   const onDiagnosisSelect = (selectedValue, selectedDrug) => {
     // setDiagnosisField(selectedValue);
-    setDiagnosis([...diagnosis, selectedValue]);
+    if (!diagnosis?.some((item) => item == selectedValue)) {
+      setDiagnosis([...diagnosis, selectedValue]);
+    }
     setDiagnosisField("");
     setDiagnosisOptions([]);
   };
@@ -1420,7 +1422,16 @@ function PrescriptionModel() {
                               }
                               className="mt-1 th-pointer"
                               onClick={() => {
-                                setObservations([...observations, each?.value]);
+                                if (
+                                  !observations?.some(
+                                    (item) => item == each?.value
+                                  )
+                                ) {
+                                  setObservations([
+                                    ...observations,
+                                    each?.value,
+                                  ]);
+                                }
                               }}
                             >
                               {each?.value}
