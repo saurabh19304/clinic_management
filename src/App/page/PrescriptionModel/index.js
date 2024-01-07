@@ -55,6 +55,7 @@ import { useAuth } from "../../../context/auth-context";
 import MedicineMetrics from "./MedicineMetrics";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
+import _ from "lodash";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -380,7 +381,7 @@ function PrescriptionModel() {
             data: each,
           };
         });
-        setPrefilledDiagnosis(diagnosisOptions);
+        setPrefilledDiagnosis([...diagnosisOptions, ...prefilledDiagnosis]);
       })
       .catch((err) => console.log(err))
       .finally(() => {});
@@ -396,7 +397,10 @@ function PrescriptionModel() {
             data: each,
           };
         });
-        setPrefilledObservations(observationOptions);
+        setPrefilledObservations([
+          ...prefilledObservations,
+          ...observationOptions,
+        ]);
       })
       .catch((err) => console.log(err))
       .finally(() => {});
@@ -914,6 +918,14 @@ function PrescriptionModel() {
   // console.log(selectedSymptoms, "selectedSymptoms");
   // console.log(observations, "observations");
   // console.log(prefilledObservations, "prefilledObservations");
+  let observationSuggestions = _.groupBy(
+    prefilledObservations ?? [],
+    (e) => e.data.symptomes_fk
+  );
+  let diagnosisSuggestions = _.groupBy(
+    prefilledDiagnosis ?? [],
+    (e) => e.data.symptomes_fk
+  );
   return (
     <div className="">
       {/* .......Patient Info....... */}
@@ -1108,6 +1120,39 @@ function PrescriptionModel() {
                   </span>
                 </Tag>
               )}
+              {vitalSign?.refered_by && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>Referred By : {vitalSign?.refered_by}</span>
+                </Tag>
+              )}
+              {vitalSign?.medical_history?.length > 0 &&
+                vitalSign?.medical_history?.split(",")?.map((item) => (
+                  <Tooltip title="Medical History">
+                    <Tag
+                      color="white"
+                      style={{ color: "#747474" }}
+                      className="mt-1 py-1"
+                    >
+                      <HistoryOutlined className="" />
+                      <span>{item}</span>
+                    </Tag>
+                  </Tooltip>
+                ))}
+              {vitalSign?.allrgy && (
+                <Tooltip title="Allergy">
+                  <Tag
+                    color="white"
+                    style={{ color: "#747474" }}
+                    className="mt-1 py-1"
+                  >
+                    {vitalSign?.allrgy}
+                  </Tag>
+                </Tooltip>
+              )}
             </Space>
           </MyDesktop>
         </div>
@@ -1171,6 +1216,16 @@ function PrescriptionModel() {
                               closable
                               onClose={() => {
                                 handleRemoveSymptoms(each?.id);
+                                setPrefilledObservations(
+                                  prefilledObservations?.filter(
+                                    (e) => e?.data?.symptomes_fk !== each?.id
+                                  )
+                                );
+                                setPrefilledDiagnosis(
+                                  prefilledDiagnosis?.filter(
+                                    (e) => e?.data?.symptomes_fk !== each?.id
+                                  )
+                                );
                               }}
                             >
                               {each?.symptomes}
@@ -1411,32 +1466,38 @@ function PrescriptionModel() {
                               {each}
                             </Tag>
                           ))}
-                          {prefilledObservations?.map((each) => (
-                            <Tag
-                              color={
-                                !observations?.some(
-                                  (item) => item == each?.value
-                                )
-                                  ? "blue"
-                                  : ""
-                              }
-                              className="mt-1 th-pointer"
-                              onClick={() => {
-                                if (
-                                  !observations?.some(
-                                    (item) => item == each?.value
-                                  )
-                                ) {
-                                  setObservations([
-                                    ...observations,
-                                    each?.value,
-                                  ]);
-                                }
-                              }}
-                            >
-                              {each?.value}
-                            </Tag>
-                          ))}
+                          {Object.keys(observationSuggestions)?.map(
+                            (key, index) => (
+                              <div className="mb-3">
+                                {observationSuggestions[key]?.map((each) => (
+                                  <Tag
+                                    color={
+                                      !observations?.some(
+                                        (item) => item == each?.value
+                                      )
+                                        ? getRandomColor(index)
+                                        : ""
+                                    }
+                                    className="mt-1 th-pointer"
+                                    onClick={() => {
+                                      if (
+                                        !observations?.some(
+                                          (item) => item == each?.value
+                                        )
+                                      ) {
+                                        setObservations([
+                                          ...observations,
+                                          each?.value,
+                                        ]);
+                                      }
+                                    }}
+                                  >
+                                    {each?.value}
+                                  </Tag>
+                                ))}
+                              </div>
+                            )
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1513,21 +1574,29 @@ function PrescriptionModel() {
                           )}
                         />
                         <div className="d-flex flex-wrap gap-3">
-                          {prefilledDiagnosis?.map((each) => (
-                            <Tag
-                              color={
-                                !diagnosis?.some((item) => item == each?.value)
-                                  ? "blue"
-                                  : ""
-                              }
-                              className="mt-1 th-pointer"
-                              onClick={() => {
-                                onDiagnosisSelect(each?.value);
-                              }}
-                            >
-                              {each?.value}
-                            </Tag>
-                          ))}
+                          {Object.keys(diagnosisSuggestions)?.map(
+                            (key, index) => (
+                              <div className="mb-3">
+                                {diagnosisSuggestions[key]?.map((each) => (
+                                  <Tag
+                                    color={
+                                      !diagnosis?.some(
+                                        (item) => item == each?.value
+                                      )
+                                        ? getRandomColor(index)
+                                        : ""
+                                    }
+                                    className="mt-1 th-pointer"
+                                    onClick={() => {
+                                      onDiagnosisSelect(each?.value);
+                                    }}
+                                  >
+                                    {each?.value}
+                                  </Tag>
+                                ))}
+                              </div>
+                            )
+                          )}
                         </div>
                       </div>
                     </div>
