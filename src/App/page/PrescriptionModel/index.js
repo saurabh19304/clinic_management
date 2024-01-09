@@ -160,6 +160,7 @@ function PrescriptionModel() {
   const [openDrawer, setOpenDrawer] = useState(false);
 
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
+  const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
 
   useEffect(() => {
     const handleBackNavigation = (event) => {
@@ -196,6 +197,10 @@ function PrescriptionModel() {
         allrgy: location?.state?.patient?.allrgy,
       });
       fetchMostUsedSymptom({
+        frequent: true,
+        doctor_id: dataValue?.dataState?.selectedDoctor,
+      });
+      fetchMostUsedLabTests({
         frequent: true,
         doctor_id: dataValue?.dataState?.selectedDoctor,
       });
@@ -253,6 +258,22 @@ function PrescriptionModel() {
             };
           });
         setMostUsedSymptoms(options);
+      })
+      .catch((err) => console.log(err));
+  }
+  function fetchMostUsedLabTests(params = {}) {
+    axios
+      .get(`apiV1/lab-test-catlog/`, {
+        params: { ...params },
+      })
+      .then((res) => {
+        const options = res?.data?.map((each) => {
+          return {
+            value: each?.name,
+            data: each,
+          };
+        });
+        setMostUsedLabTests(options);
       })
       .catch((err) => console.log(err));
   }
@@ -469,17 +490,15 @@ function PrescriptionModel() {
   };
 
   const onLabTestSelect = (selectedValue) => {
+    console.log({ selectedValue });
     setLabTestFieldValue(selectedValue);
     setLabTest([...labTest, selectedValue]);
     setLabTestFieldValue("");
     // setLabTestOptions([]);
   };
 
-  const handleRemoveLabTest = (index) => {
-    const updatedRowStates = [...labTest];
-    updatedRowStates.splice(index, 1);
-    setLabTest(updatedRowStates);
-    setLabTestRowCount(labTestRowCount - 1);
+  const handleRemoveLabTest = (id) => {
+    setLabTest(labTest?.filter((e) => e?.id !== id));
   };
 
   const [nextFollowUp, setNextFollowUp] = useState(1);
@@ -606,6 +625,7 @@ function PrescriptionModel() {
       patient: patient?.id,
       medicine_ids: prescriptionIds,
       symptomes_ids: selectedSymptoms?.map((each) => each?.id),
+      diagnosis_ids: labTest?.map((each) => each?.id),
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -1999,49 +2019,52 @@ function PrescriptionModel() {
               <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
                 <div className="d-flex flex-column mb-1 ">
                   <h5 className="">Diagnostic</h5>
-                  <div
-                    className={`
-                ${labTest?.length > 0 ? "border" : ""} p-2 my-2 rounded`}
-                    style={{ flexWrap: "wrap" }}
-                  >
+                  <div className="d-flex gap-3 flex-wrap">
                     {labTest?.map((each, index) => (
-                      <div className="d-flex align-items-center ">
-                        <div className="mx-3" key={index}>
-                          &#8226; {each}
-                        </div>
-
-                        <CloseOutlined
-                          onClick={() => handleRemoveLabTest(index)}
-                        />
-                      </div>
+                      <Tag
+                        color={getRandomColor(index)}
+                        key={each?.id}
+                        closable
+                        onClose={() => {
+                          handleRemoveLabTest(each?.id);
+                        }}
+                      >
+                        {each?.name}
+                      </Tag>
                     ))}
                   </div>
                   <AutoComplete
                     className="w-100 my-2"
                     value={labTestFieldValue}
-                    // options={labTestOptions}
+                    options={labTestOptions}
                     style={{ width: 200 }}
-                    onSelect={onLabTestSelect}
+                    onSelect={(e, val) => onLabTestSelect(val?.data)}
                     placeholder="Search Labtest Name..."
                     onChange={(newValue) => {
-                      console.log(newValue, "newValue");
                       setLabTestFieldValue(newValue);
                     }}
                   />
                 </div>
                 <div>
-                  {labTestOptions?.map((each) => (
-                    <Tag
-                      className="m-1 "
-                      color="blue"
-                      value={each?.data?.name}
-                      onClick={() => {
-                        onLabTestSelect(each?.data?.name);
-                      }}
-                    >
-                      {each?.data?.name}
-                    </Tag>
-                  ))}
+                  {mostUsedLabTests?.map((each) => {
+                    return (
+                      <Tag
+                        className="m-1 "
+                        color={
+                          labTest?.filter((e) => e.id === each?.data?.id)
+                            ?.length > 0
+                            ? ""
+                            : "blue"
+                        }
+                        value={each?.data?.name}
+                        onClick={() => {
+                          onLabTestSelect(each?.data);
+                        }}
+                      >
+                        {each?.data?.name}
+                      </Tag>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -2335,7 +2358,7 @@ function PrescriptionModel() {
                         }
                         layout={!dataValue?.dataState?.prescriptionLayout}
                         instruction={instruction}
-                        tests={labTest}
+                        tests={labTest?.map((each) => each?.name)}
                         revisit={
                           days
                             ? `After ${days} days`
@@ -2386,7 +2409,7 @@ function PrescriptionModel() {
           selectedFormat={dataValue?.dataState?.prescriptionFormat}
           layout={!dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
-          tests={labTest}
+          tests={labTest?.map((each) => each?.name)}
           layoutMargin={layoutMargin}
           observation={observations}
           symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
