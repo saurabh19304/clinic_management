@@ -197,7 +197,6 @@ function PatientProfile() {
   const getHistoryItems = () => {
     const arr = [];
     for (let i = 0; i < history?.length; i++) {
-      console.log(history, "history");
       let obj = {
         key: i + 1,
         label: dayjs(history[i]?.created_at).format("D MMMM, YYYY"),
@@ -412,6 +411,7 @@ function PatientProfile() {
               />
             </div>
             <PrescriptionPreview
+              appointment_number={history[i]?.appointment__appointment_number}
               layoutMargin={layoutMargin}
               patient={patient}
               doctor={dataValue?.dataState?.selectedDoctorDetails}

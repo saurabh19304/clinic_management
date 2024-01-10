@@ -2060,18 +2060,16 @@ function PrescriptionModel() {
                   </div>
                   <div>
                     {mostUsedLabTests?.map((each) => {
+                      let selected =
+                        labTest?.filter((e) => e.id === each?.data?.id)
+                          ?.length > 0;
                       return (
                         <Tag
                           className="m-1 "
-                          color={
-                            labTest?.filter((e) => e.id === each?.data?.id)
-                              ?.length > 0
-                              ? ""
-                              : "blue"
-                          }
+                          color={selected ? "" : "blue"}
                           value={each?.data?.name}
                           onClick={() => {
-                            onLabTestSelect(each?.data);
+                            if (!selected) onLabTestSelect(each?.data);
                           }}
                         >
                           {each?.data?.name}

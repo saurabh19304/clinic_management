@@ -101,7 +101,10 @@ function PrescriptionPreview({
                       <p>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>{patient?.appointment__appointment_number}</p>
+                      <p>
+                        {patient?.appointment__appointment_number ??
+                          appointment_number}
+                      </p>
                     </td>
                   </tr>
                   <tr>
