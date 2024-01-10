@@ -626,6 +626,7 @@ function PrescriptionModel() {
       medicine_ids: prescriptionIds,
       symptomes_ids: selectedSymptoms?.map((each) => each?.id),
       diagnosis_ids: labTest?.map((each) => each?.id),
+      appointment: patient?.appointment_id,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),

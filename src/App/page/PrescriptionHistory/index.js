@@ -135,51 +135,6 @@ function PrescriptionHistory() {
       render: (text, record, index) => index + 1,
     },
     {
-      title: "Appointment Mode",
-      key: "gateway_transaction_id",
-      dataIndex: "gateway_transaction_id",
-      width: "150px",
-      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
-    },
-    {
-      title: "Payment Method",
-      key: "payment_method",
-      dataIndex: "payment_method",
-      width: "150px",
-      render: (text) => <span className="text-capitalize">{text}</span>,
-    },
-    {
-      title: "Amount",
-      key: "amount",
-      dataIndex: "amount",
-      width: "150px",
-    },
-    {
-      title: "Appointment Date",
-      key: "appointment_date",
-      dataIndex: "appointment_date",
-      width: "150px",
-    },
-    {
-      title: "Transaction Date",
-      key: "transaction_date",
-      dataIndex: "transaction_date",
-      width: "150px",
-    },
-    {
-      title: "Transaction Id",
-      key: "transaction_id",
-      dataIndex: "transaction_id",
-      width: "250px",
-    },
-    {
-      title: "Gateway Transaction Id",
-      key: "gateway_transaction_id",
-      dataIndex: "gateway_transaction_id",
-      width: "250px",
-    },
-
-    {
       title: "Patient Name",
       key: "patient_info",
       dataIndex: "patient_info",
@@ -190,13 +145,75 @@ function PrescriptionHistory() {
         </span>
       ),
     },
+    {
+      title: "Gender",
+      key: "patient_info",
+      dataIndex: "patient_info",
+      width: "100px",
+      render: (text) => (
+        <span className="">
+          {text?.gender} - {text?.age}
+        </span>
+      ),
+    },
 
     {
-      title: "Patient Number",
+      title: "Contact",
       key: "patient_info",
       dataIndex: "patient_info",
       width: "150px",
       render: (text) => <span className="">{text?.phone}</span>,
+    },
+    {
+      title: "Appointment Number",
+      key: "appointment_number",
+      dataIndex: "appointment_number",
+      width: "150px",
+    },
+    {
+      title: "Appointment Date",
+      key: "appointment_date",
+      dataIndex: "appointment_date",
+      width: "100px",
+    },
+    {
+      title: "Payment Method",
+      key: "payment_method",
+      dataIndex: "payment_method",
+      width: "150px",
+      render: (text) => <span className="text-capitalize">{text}</span>,
+    },
+    {
+      title: "Appointment Mode",
+      key: "gateway_transaction_id",
+      dataIndex: "gateway_transaction_id",
+      width: "150px",
+      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+    },
+
+    {
+      title: "Amount",
+      key: "amount",
+      dataIndex: "amount",
+      width: "150px",
+    },
+    {
+      title: "Services",
+      key: "services_opted",
+      dataIndex: "services_opted",
+      width: "150px",
+      render: (text) => <span className="text-capitalize">{text}</span>,
+    },
+    {
+      title: "Type",
+      key: "is_first_visit",
+      dataIndex: "is_first_visit",
+      width: "150px",
+      render: (text) => (
+        <span className="text-capitalize">
+          {text?.is_first_visit ? "First Time" : "Returning"}
+        </span>
+      ),
     },
     {
       title: "History",
