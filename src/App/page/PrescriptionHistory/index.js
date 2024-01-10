@@ -44,6 +44,7 @@ function PrescriptionHistory() {
       let obj = {
         key: i + 1,
         label: moment(history[i]?.created_at).format("Do MMMM, YYYY"),
+
         style: {
           marginBottom: 24,
           borderRadius: 10,
@@ -59,6 +60,7 @@ function PrescriptionHistory() {
         children = (
           <PrescriptionPreview
             patient={patient}
+            appointment_number={history?.appointment__appointment_number}
             doctor={dataValue?.dataState?.selectedDoctorDetails}
             vitalSigns={prescription?.vital_sign}
             diagnosis={prescription?.diagnosis}

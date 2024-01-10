@@ -3,6 +3,7 @@ import "./index.css";
 import moment from "moment";
 function PrescriptionPreview({
   patient,
+  appointment_number,
   doctor,
   vitalSigns,
   diagnosis,
@@ -22,6 +23,8 @@ function PrescriptionPreview({
   date,
 }) {
   console.log(vitalSigns, "prescription hai ye");
+  console.log(patient, "patient", appointment_number);
+  console.log(appointment_number, "appointment_number");
   return (
     <div className="container bg-white" id="prescription">
       {layout && (
@@ -98,7 +101,7 @@ function PrescriptionPreview({
                       <p>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>{patient?.id}</p>
+                      <p>{patient?.appointment__appointment_number}</p>
                     </td>
                   </tr>
                   <tr>

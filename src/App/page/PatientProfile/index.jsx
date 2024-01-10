@@ -197,6 +197,7 @@ function PatientProfile() {
   const getHistoryItems = () => {
     const arr = [];
     for (let i = 0; i < history?.length; i++) {
+      console.log(history, "history");
       let obj = {
         key: i + 1,
         label: dayjs(history[i]?.created_at).format("D MMMM, YYYY"),
@@ -206,6 +207,7 @@ function PatientProfile() {
           border: "none",
         },
       };
+
       let children = null;
       let { prescription } = history[i];
       if (
@@ -391,6 +393,9 @@ function PatientProfile() {
                         date={dayjs(history[i]?.created_at).format(
                           "D MMMM, YYYY"
                         )}
+                        appointment_number={
+                          history[i]?.appointment__appointment_number
+                        }
                         image={
                           layoutLogo ??
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`

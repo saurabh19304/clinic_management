@@ -627,6 +627,7 @@ function PrescriptionModel() {
       symptomes_ids: selectedSymptoms?.map((each) => each?.id),
       diagnosis_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
+      appointment_number: patient?.appointment_number,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -806,9 +807,10 @@ function PrescriptionModel() {
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
         if (res.data.length > 0) {
+          setHistory(res?.data);
+        } else {
           setNoData(true);
         }
-        setHistory(res?.data);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
@@ -1318,88 +1320,6 @@ function PrescriptionModel() {
                         ))}
                       </div>
                     </div>
-                    {/* Summary */}
-
-                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                      <div className="d-flex mb-1 justify-content-between align-items-center ">
-                        <h5 className="">Summary</h5>
-                        <Upload
-                          {...props}
-                          data={{ key: "summary" }}
-                          onRemove={(file) => {
-                            const newSummaryList = summaryFile?.filter(
-                              (each) => !each.includes(file?.name)
-                            );
-                            setSummaryFile(newSummaryList);
-                          }}
-                        >
-                          <Button icon={<UploadOutlined />} />
-                        </Upload>{" "}
-                      </div>
-                      <div>
-                        <div className={`  mb-2 `} style={{ flexWrap: "wrap" }}>
-                          {summaries?.map((each, index) => (
-                            <Tag
-                              key={index}
-                              color={getRandomColor(index)}
-                              closable
-                              onClose={() => {
-                                let arr = summaries;
-                                arr.splice(index, 1);
-                                setSummaries([...arr]);
-                              }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
-                        </div>
-                        <Input
-                          onChange={(e) => {
-                            setSummaryField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (e.key === "Enter" && summaryField?.length > 0) {
-                              e.preventDefault();
-                              setSummaries([...summaries, summaryField.trim()]);
-                              summaryTagList?.length > 0
-                                ? localStorage.setItem(
-                                    "summary-taglist",
-                                    JSON.stringify([
-                                      ...summaries,
-                                      ...summaryTagList,
-                                      summaryField.trim(),
-                                    ])
-                                  )
-                                : localStorage.setItem(
-                                    "summary-taglist",
-                                    JSON.stringify([
-                                      ...summaries,
-                                      summaryField.trim(),
-                                    ])
-                                  );
-                              setSummaryField("");
-                            }
-                          }}
-                          value={summaryField}
-                          placeholder="Write Summary here..."
-                        />
-
-                        <p className="p-0 m-0 th-4">
-                          ! Press Enter for the next line
-                        </p>
-                        {summaryTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            className="mt-1"
-                            onClick={() => {
-                              setSummaries([...summaries, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </div>
 
                     {/* Observation */}
 
@@ -1621,6 +1541,89 @@ function PrescriptionModel() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Summary */}
+
+                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                      <div className="d-flex mb-1 justify-content-between align-items-center ">
+                        <h5 className="">Summary</h5>
+                        <Upload
+                          {...props}
+                          data={{ key: "summary" }}
+                          onRemove={(file) => {
+                            const newSummaryList = summaryFile?.filter(
+                              (each) => !each.includes(file?.name)
+                            );
+                            setSummaryFile(newSummaryList);
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />} />
+                        </Upload>{" "}
+                      </div>
+                      <div>
+                        <div className={`  mb-2 `} style={{ flexWrap: "wrap" }}>
+                          {summaries?.map((each, index) => (
+                            <Tag
+                              key={index}
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => {
+                                let arr = summaries;
+                                arr.splice(index, 1);
+                                setSummaries([...arr]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
+                          ))}
+                        </div>
+                        <Input
+                          onChange={(e) => {
+                            setSummaryField(e.target.value);
+                          }}
+                          onKeyPress={(e) => {
+                            if (e.key === "Enter" && summaryField?.length > 0) {
+                              e.preventDefault();
+                              setSummaries([...summaries, summaryField.trim()]);
+                              summaryTagList?.length > 0
+                                ? localStorage.setItem(
+                                    "summary-taglist",
+                                    JSON.stringify([
+                                      ...summaries,
+                                      ...summaryTagList,
+                                      summaryField.trim(),
+                                    ])
+                                  )
+                                : localStorage.setItem(
+                                    "summary-taglist",
+                                    JSON.stringify([
+                                      ...summaries,
+                                      summaryField.trim(),
+                                    ])
+                                  );
+                              setSummaryField("");
+                            }
+                          }}
+                          value={summaryField}
+                          placeholder="Write Summary here..."
+                        />
+
+                        <p className="p-0 m-0 th-4">
+                          ! Press Enter for the next line
+                        </p>
+                        {summaryTagList?.map((each) => (
+                          <Tag
+                            color="blue"
+                            className="mt-1"
+                            onClick={() => {
+                              setSummaries([...summaries, each]);
+                            }}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                   {/* <Divider /> */}
                 </div>
@@ -1791,6 +1794,54 @@ function PrescriptionModel() {
 
             {currentStep == 3 && (
               <>
+                {/* ....Next follow up.... */}
+
+                <div>
+                  <p className="mb-1"> Next follow up</p>
+                  <div className="mb-4 border rounded th-bg-grey-1 p-2">
+                    <Radio.Group
+                      className="d-flex align-items-center"
+                      onChange={(e) => {
+                        setNextFollowUp(e.target.value);
+                        setDays(null);
+                      }}
+                      value={nextFollowUp}
+                    >
+                      <Radio
+                        value={1}
+                        className="d-flex  justify-content-between align-items-center"
+                      >
+                        By Days
+                        <Input
+                          className="ml-1"
+                          onChange={(e) => {
+                            setDays(e.target.value);
+                          }}
+                          type="number"
+                          disabled={nextFollowUp === 2}
+                          style={{
+                            width: 50,
+                          }}
+                          value={days}
+                          // onBlur={handleBlur}
+                          maxLength={3}
+                        />
+                      </Radio>
+                      <div>
+                        <Radio value={2}>By Date</Radio>
+                        <DatePicker
+                          disabled={nextFollowUp === 1}
+                          onChange={(e) => {
+                            setSelectedDate(e);
+                            setDays(null);
+                          }}
+                          defaultValue={dayjs()}
+                        />
+                      </div>
+                    </Radio.Group>
+                  </div>
+                </div>
+
                 {/* Advice */}
                 <div className="mb-4 border rounded th-bg-grey-1 p-2">
                   <div className="d-flex mb-1 justify-content-between align-items-center ">
@@ -1955,54 +2006,6 @@ function PrescriptionModel() {
                     ))}
                   </div>
                 </div>
-
-                {/* ....Next follow up.... */}
-
-                <div>
-                  <p className="mb-1"> Next follow up</p>
-                  <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                    <Radio.Group
-                      className="d-flex align-items-center"
-                      onChange={(e) => {
-                        setNextFollowUp(e.target.value);
-                        setDays(null);
-                      }}
-                      value={nextFollowUp}
-                    >
-                      <Radio
-                        value={1}
-                        className="d-flex  justify-content-between align-items-center"
-                      >
-                        By Days
-                        <Input
-                          className="ml-1"
-                          onChange={(e) => {
-                            setDays(e.target.value);
-                          }}
-                          type="number"
-                          disabled={nextFollowUp === 2}
-                          style={{
-                            width: 50,
-                          }}
-                          value={days}
-                          // onBlur={handleBlur}
-                          maxLength={3}
-                        />
-                      </Radio>
-                      <div>
-                        <Radio value={2}>By Date</Radio>
-                        <DatePicker
-                          disabled={nextFollowUp === 1}
-                          onChange={(e) => {
-                            setSelectedDate(e);
-                            setDays(null);
-                          }}
-                          defaultValue={dayjs()}
-                        />
-                      </div>
-                    </Radio.Group>
-                  </div>
-                </div>
               </>
             )}
 
@@ -2015,59 +2018,62 @@ function PrescriptionModel() {
         </div>
       </div> */}
 
-            {/* .....Lab Test..... */}
             {currentStep == 4 && (
-              <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
-                <div className="d-flex flex-column mb-1 ">
-                  <h5 className="">Diagnostic</h5>
-                  <div className="d-flex gap-3 flex-wrap">
-                    {labTest?.map((each, index) => (
-                      <Tag
-                        color={getRandomColor(index)}
-                        key={each?.id}
-                        closable
-                        onClose={() => {
-                          handleRemoveLabTest(each?.id);
-                        }}
-                      >
-                        {each?.name}
-                      </Tag>
-                    ))}
+              <>
+                {/* .....Lab Test..... */}
+
+                <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
+                  <div className="d-flex flex-column mb-1 ">
+                    <h5 className="">Diagnostic</h5>
+                    <div className="d-flex gap-3 flex-wrap">
+                      {labTest?.map((each, index) => (
+                        <Tag
+                          color={getRandomColor(index)}
+                          key={each?.id}
+                          closable
+                          onClose={() => {
+                            handleRemoveLabTest(each?.id);
+                          }}
+                        >
+                          {each?.name}
+                        </Tag>
+                      ))}
+                    </div>
+                    <AutoComplete
+                      className="w-100 my-2"
+                      value={labTestFieldValue}
+                      options={labTestOptions}
+                      style={{ width: 200 }}
+                      onSelect={(e, val) => onLabTestSelect(val?.data)}
+                      placeholder="Search Labtest Name..."
+                      onChange={(newValue) => {
+                        setLabTestFieldValue(newValue);
+                      }}
+                    />
                   </div>
-                  <AutoComplete
-                    className="w-100 my-2"
-                    value={labTestFieldValue}
-                    options={labTestOptions}
-                    style={{ width: 200 }}
-                    onSelect={(e, val) => onLabTestSelect(val?.data)}
-                    placeholder="Search Labtest Name..."
-                    onChange={(newValue) => {
-                      setLabTestFieldValue(newValue);
-                    }}
-                  />
+                  <div>
+                    {mostUsedLabTests?.map((each) => {
+                      return (
+                        <Tag
+                          className="m-1 "
+                          color={
+                            labTest?.filter((e) => e.id === each?.data?.id)
+                              ?.length > 0
+                              ? ""
+                              : "blue"
+                          }
+                          value={each?.data?.name}
+                          onClick={() => {
+                            onLabTestSelect(each?.data);
+                          }}
+                        >
+                          {each?.data?.name}
+                        </Tag>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  {mostUsedLabTests?.map((each) => {
-                    return (
-                      <Tag
-                        className="m-1 "
-                        color={
-                          labTest?.filter((e) => e.id === each?.data?.id)
-                            ?.length > 0
-                            ? ""
-                            : "blue"
-                        }
-                        value={each?.data?.name}
-                        onClick={() => {
-                          onLabTestSelect(each?.data);
-                        }}
-                      >
-                        {each?.data?.name}
-                      </Tag>
-                    );
-                  })}
-                </div>
-              </div>
+              </>
             )}
           </div>
         </div>

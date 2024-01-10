@@ -486,6 +486,7 @@ function PauseEqueue() {
                   if (!data?.is_prescription_generated) {
                     let obj = {
                       appointment_id: data?.id,
+                      appointment_number: data?.appointment_number,
                       id: data?.patient,
                       first_name: data?.patient__first_name,
                       last_name: data?.patient__last_name,
@@ -504,7 +505,6 @@ function PauseEqueue() {
                       menstrual: data?.patient__menstrual,
                       glucose_level: data?.patient__glucose_level,
                       blood_group: data?.patient__blood_group,
-
                       allrgy: data?.patient__allrgy,
                       medical_history: data?.patient__medical_history,
                       refered_by: data?.patient__refered_by,
