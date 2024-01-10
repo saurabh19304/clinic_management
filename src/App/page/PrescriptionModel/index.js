@@ -564,6 +564,9 @@ function PrescriptionModel() {
         localStorage.getItem("summary-taglist")
       );
       const newSummaryTagList = [...new Set(summaryTagList)];
+      if (newSummaryTagList?.length > 5) {
+        newSummaryTagList.shift();
+      }
 
       setSummaryTagList(newSummaryTagList);
       localStorage.setItem(
@@ -577,6 +580,10 @@ function PrescriptionModel() {
         localStorage.getItem("observation-taglist")
       );
       const newObservationTagList = [...new Set(observationTagList)];
+
+      if (newObservationTagList?.length > 5) {
+        newObservationTagList.shift();
+      }
 
       setObservationTagList(newObservationTagList);
       localStorage.setItem(
