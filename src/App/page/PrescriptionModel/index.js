@@ -2368,7 +2368,7 @@ function PrescriptionModel() {
                         selectedFormat={
                           dataValue?.dataState?.prescriptionFormat
                         }
-                        layout={!dataValue?.dataState?.prescriptionLayout}
+                        layout={dataValue?.dataState?.prescriptionLayout}
                         instruction={instruction}
                         tests={labTest?.map((each) => each?.name)}
                         revisit={
@@ -2419,7 +2419,7 @@ function PrescriptionModel() {
           prescription={prescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           selectedFormat={dataValue?.dataState?.prescriptionFormat}
-          layout={!dataValue?.dataState?.prescriptionLayout}
+          layout={dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
           layoutMargin={layoutMargin}

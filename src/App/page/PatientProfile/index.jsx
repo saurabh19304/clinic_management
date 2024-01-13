@@ -432,6 +432,7 @@ function PatientProfile() {
                 layoutLogo ??
                 `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
               }
+              layout={dataValue?.dataState?.prescriptionLayout}
             />
           </div>
         );

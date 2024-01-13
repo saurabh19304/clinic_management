@@ -172,7 +172,7 @@ function PrescriptionConfig() {
             checked={showLayout}
             className="mt-1"
           >
-            Hide Header & Footer
+            Show Header & Footer
           </Checkbox>
         </div>
 
