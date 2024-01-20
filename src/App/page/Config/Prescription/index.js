@@ -62,7 +62,7 @@ function PrescriptionConfig() {
     formData.append("doctor", dataValue?.dataState?.selectedDoctor);
     formData.append("hide_header_footer", showLayout);
     formData.append("page_size_type", page_size);
-    formData.append("top_margin", topMargin);
+    formData.append("top_margin", topMargin / 0.0264583333);
     formData.append("presciption_formate", selectedFormat);
     formData.append("status", true);
     if (file) {
