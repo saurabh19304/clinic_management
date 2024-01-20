@@ -288,7 +288,7 @@ function PrescriptionPreview({
                         <p>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{patient?.weight ?? vitalSigns?.weight}</p>
+                        <p>{vitalSigns?.weight ?? patient?.weight}</p>
                       </td>
                     </tr>
                   )}

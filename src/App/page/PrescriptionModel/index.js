@@ -635,6 +635,7 @@ function PrescriptionModel() {
       diagnosis_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
+      vital_sign: vitalSign,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -956,6 +957,7 @@ function PrescriptionModel() {
     prefilledDiagnosis ?? [],
     (e) => e.data.symptomes_fk
   );
+  console.log(vitalSign, "vitalSign");
   return (
     <div className="">
       {/* .......Patient Info....... */}
