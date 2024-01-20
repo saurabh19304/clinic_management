@@ -1,5 +1,6 @@
 import {
   CaretRightOutlined,
+  CloseCircleOutlined,
   CloseOutlined,
   DeleteOutlined,
   DownOutlined,
@@ -192,9 +193,9 @@ function PrescriptionModel() {
         menstrual: location?.state?.patient?.menstrual,
         glucose_level: location?.state?.patient?.glucose_level,
         blood_group: location?.state?.patient?.blood_group,
-        refered_by: location?.state?.patient?.refered_by,
-        medical_history: location?.state?.patient?.medical_history,
-        allrgy: location?.state?.patient?.allrgy,
+        refered_by: location?.state?.patient?.refered_by ?? null,
+        medical_history: location?.state?.patient?.medical_history ?? null,
+        allrgy: location?.state?.patient?.allrgy ?? null,
       });
       fetchMostUsedSymptom({
         frequent: true,
@@ -552,7 +553,6 @@ function PrescriptionModel() {
         localStorage.getItem("symptoms-taglist")
       );
       const newSymptomsTagList = [...new Set(symptomsTagList)];
-      console.log(newSymptomsTagList, "newSymptomsTagList");
       setSymptomsTagList(newSymptomsTagList);
       localStorage.setItem(
         "symptoms-taglist",
@@ -998,9 +998,35 @@ function PrescriptionModel() {
                 size="small"
                 icon={<HeartOutlined />}
                 onClick={editVitals}
-                color="error"
+                color="blue"
               >
                 Update Vitals
+              </Tag>
+              <Tag
+                type="primary"
+                size="small"
+                icon={<CloseCircleOutlined />}
+                onClick={() => {
+                  setVitalSign({
+                    weight: "",
+                    high_bp: "",
+                    low_bp: "",
+                    temperature: "",
+                    pulse: "",
+                    respiratory_rate: "",
+                    height: "",
+                    height_unit: "",
+                    menstrual: "",
+                    glucose_level: "",
+                    blood_group: "",
+                    refered_by: "",
+                    medical_history: null,
+                    allrgy: "",
+                  });
+                }}
+                color="error"
+              >
+                Clear Vitals
               </Tag>
             </Space>
           </div>
@@ -2603,6 +2629,7 @@ function PrescriptionModel() {
               </div>
             </div>
           </div>
+
           <div
             style={{
               maxHeight: "300px",
