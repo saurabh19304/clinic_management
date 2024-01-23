@@ -70,6 +70,7 @@ function PrescriptionModel() {
   const authData = useAuth();
   const currUserData = authData?.currUser;
   const pageSize = dataValue?.dataState?.pageSize;
+  console.log(pageSize, "pageSize");
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const layoutlogo = dataValue?.dataState?.layoutlogo;
   const [noData, setNoData] = useState(false);
@@ -2427,6 +2428,7 @@ function PrescriptionModel() {
                           layoutlogo ??
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
                         }
+                        pageSize={pageSize}
                       />
                     )}
                   </body>

@@ -21,10 +21,14 @@ function PrescriptionPreview({
   symptoms,
   observation,
   date,
+  pageSize,
 }) {
   console.log(vitalSigns, "prescription hai ye");
   console.log(patient, "patient", appointment_number);
-  console.log(appointment_number, "appointment_number");
+  console.log({ pageSize });
+  let headingFont = pageSize == "A5" ? `14px !important` : `18px !important`;
+  let paraFont = pageSize == "A5" && `12px !important`;
+  let tableFont = pageSize == "A5" && `10px !important`;
   return (
     <div className="container bg-white" id="prescription">
       {layout && (
@@ -32,7 +36,7 @@ function PrescriptionPreview({
           <table className="image-table">
             <tr>
               <td style={{ textAlign: "start" }}>
-                <p style={{ fontWeight: "600", fontSize: "18px !important" }}>
+                <p style={{ fontWeight: "600", fontSize: headingFont }}>
                   Dr.{" "}
                   {(
                     doctor?.first_name +
@@ -42,13 +46,13 @@ function PrescriptionPreview({
                     doctor?.last_name
                   )?.toUpperCase()}
                 </p>
-                <p style={{ fontWeight: "500" }}>
+                <p style={{ fontWeight: "500", fontSize: paraFont }}>
                   {doctor?.practice_speciality__speciality?.toUpperCase()}
                 </p>
-                <p style={{ fontWeight: "500" }}>
+                <p style={{ fontWeight: "500", fontSize: paraFont }}>
                   REG NO : {doctor?.registration_no}
                 </p>
-                <p style={{ maxWidth: "400px", fontSize: "12px !important" }}>
+                <p style={{ maxWidth: "400px", fontSize: paraFont }}>
                   {doctor?.qualification?.toUpperCase()}
                 </p>
               </td>
@@ -59,6 +63,7 @@ function PrescriptionPreview({
                   className="th-image-logo"
                   src={image}
                   alt="First Image"
+                  style={{ height: pageSize == "A5" ? "60px" : "100px" }}
                 />
               </td>
             </tr>
@@ -95,13 +100,13 @@ function PrescriptionPreview({
                         marginTop: "1rem",
                       }}
                     >
-                      <p>Reg No.</p>
+                      <p style={{ fontSize: tableFont }}>Reg No.</p>
                     </td>
                     <td style={{ width: "5%" }}>
-                      <p>:</p>
+                      <p style={{ fontSize: tableFont }}>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>
+                      <p style={{ fontSize: tableFont }}>
                         {patient?.appointment__appointment_number ??
                           appointment_number}
                       </p>
@@ -115,13 +120,15 @@ function PrescriptionPreview({
                         marginTop: "1rem",
                       }}
                     >
-                      <p>Referred By</p>
+                      <p style={{ fontSize: tableFont }}>Referred By</p>
                     </td>
                     <td style={{ width: "5%" }}>
-                      <p>:</p>
+                      <p style={{ fontSize: tableFont }}>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>{vitalSigns?.refered_by}</p>
+                      <p style={{ fontSize: tableFont }}>
+                        {vitalSigns?.refered_by}
+                      </p>
                     </td>
                   </tr>
                   <tr>
@@ -132,13 +139,13 @@ function PrescriptionPreview({
                         marginTop: "1rem",
                       }}
                     >
-                      <p>Name</p>
+                      <p style={{ fontSize: tableFont }}>Name</p>
                     </td>
                     <td style={{ width: "5%" }}>
-                      <p>:</p>
+                      <p style={{ fontSize: tableFont }}>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>
+                      <p style={{ fontSize: tableFont }}>
                         {(
                           (patient?.first_name ?? "") +
                           " " +
@@ -157,13 +164,13 @@ function PrescriptionPreview({
                         marginTop: "1rem",
                       }}
                     >
-                      <p>Age / Gender</p>
+                      <p style={{ fontSize: tableFont }}>Age / Gender</p>
                     </td>
                     <td style={{ width: "5%" }}>
-                      <p>:</p>
+                      <p style={{ fontSize: tableFont }}>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>
+                      <p style={{ fontSize: tableFont }}>
                         {patient?.age} YEARS / {patient?.gender?.toUpperCase()}
                       </p>
                     </td>
@@ -177,13 +184,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Pulse</p>
+                        <p style={{ fontSize: tableFont }}>Pulse</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.pulse}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.pulse}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -196,13 +205,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Respiratory Rate</p>
+                        <p style={{ fontSize: tableFont }}>Respiratory Rate</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.respiratory_rate}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.respiratory_rate}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -215,13 +226,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Temperature</p>
+                        <p style={{ fontSize: tableFont }}>Temperature</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.temperature}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.temperature}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -234,13 +247,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Menstrual</p>
+                        <p style={{ fontSize: tableFont }}>Menstrual</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.menstrual}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.menstrual}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -264,13 +279,13 @@ function PrescriptionPreview({
                         marginTop: "1rem",
                       }}
                     >
-                      <p>Date</p>
+                      <p style={{ fontSize: tableFont }}>Date</p>
                     </td>
                     <td style={{ width: "5%" }}>
-                      <p>:</p>
+                      <p style={{ fontSize: tableFont }}>:</p>
                     </td>
                     <td style={{ textAlign: "start" }}>
-                      <p>{date}</p>
+                      <p style={{ fontSize: tableFont }}>{date}</p>
                     </td>
                   </tr>
                   {(patient?.weight || vitalSigns?.weight) && (
@@ -282,13 +297,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Wt</p>
+                        <p style={{ fontSize: tableFont }}>Wt</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.weight ?? patient?.weight}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.weight ?? patient?.weight}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -301,13 +318,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Blood Group</p>
+                        <p style={{ fontSize: tableFont }}>Blood Group</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.blood_group}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.blood_group}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -320,13 +339,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Blood Group</p>
+                        <p style={{ fontSize: tableFont }}>Blood Group</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.glucose_level}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.glucose_level}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -340,13 +361,13 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Height</p>
+                        <p style={{ fontSize: tableFont }}>Height</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>
+                        <p style={{ fontSize: tableFont }}>
                           {vitalSigns?.height} {vitalSigns?.height_unit ?? ""}
                         </p>
                       </td>
@@ -361,13 +382,13 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>BP</p>
+                        <p style={{ fontSize: tableFont }}>BP</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>
+                        <p style={{ fontSize: tableFont }}>
                           {vitalSigns?.high_bp}/{vitalSigns?.low_bp}
                         </p>
                       </td>
@@ -382,13 +403,15 @@ function PrescriptionPreview({
                           marginTop: "1rem",
                         }}
                       >
-                        <p>Medical History</p>
+                        <p style={{ fontSize: tableFont }}>Medical History</p>
                       </td>
                       <td style={{ width: "5%" }}>
-                        <p>:</p>
+                        <p style={{ fontSize: tableFont }}>:</p>
                       </td>
                       <td style={{ textAlign: "start" }}>
-                        <p>{vitalSigns?.medical_history}</p>
+                        <p style={{ fontSize: tableFont }}>
+                          {vitalSigns?.medical_history}
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -402,8 +425,15 @@ function PrescriptionPreview({
         <>
           <div className="th-black-line"></div>
           <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>SYMPTOPMS :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+            <span style={{ fontWeight: "600", fontSize: headingFont }}>
+              SYMPTOPMS :
+            </span>{" "}
+            <span
+              style={{
+                marginLeft: "10px",
+                fontSize: paraFont,
+              }}
+            >
               {symptoms?.join(",")}
             </span>
           </div>
@@ -413,8 +443,10 @@ function PrescriptionPreview({
         <>
           <div className="th-black-line"></div>
           <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>OBSERVATION :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+            <span style={{ fontWeight: "600", fontSize: headingFont }}>
+              OBSERVATION :
+            </span>{" "}
+            <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
               {observation?.join(",")}
             </span>
           </div>
@@ -424,8 +456,10 @@ function PrescriptionPreview({
         <>
           <div className="th-black-line"></div>
           <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>DIAGNOSIS :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+            <span style={{ fontWeight: "600", fontSize: headingFont }}>
+              DIAGNOSIS :
+            </span>{" "}
+            <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
               {diagnosis?.join(",")}
             </span>
           </div>
@@ -436,8 +470,10 @@ function PrescriptionPreview({
           {" "}
           <div className="th-black-line"></div>
           <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>SUMMARY :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+            <span style={{ fontWeight: "600", fontSize: headingFont }}>
+              SUMMARY :
+            </span>{" "}
+            <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
               {summary?.join(",")}
             </span>
           </div>
@@ -446,7 +482,7 @@ function PrescriptionPreview({
       <div className="th-black-line"></div>
       <img
         src="https://cdn-icons-png.flaticon.com/128/100/100504.png"
-        height={20}
+        height={pageSize == "A5" ? 15 : 20}
         style={{ marginBottom: "5px" }}
       />
       <table
@@ -460,17 +496,17 @@ function PrescriptionPreview({
       >
         <tbody>
           <tr>
-            <td style={{ width: "5%", fontSize: "14px", fontWeight: "600" }}>
+            <td style={{ width: "5%", fontSize: paraFont, fontWeight: "600" }}>
               No.
             </td>
-            <td style={{ width: "20%", fontSize: "14px", fontWeight: "600" }}>
+            <td style={{ width: "20%", fontSize: paraFont, fontWeight: "600" }}>
               Drug name
             </td>
 
-            <td style={{ width: "40%", fontSize: "14px", fontWeight: "600" }}>
+            <td style={{ width: "40%", fontSize: paraFont, fontWeight: "600" }}>
               Instruction
             </td>
-            <td style={{ width: "15%", fontSize: "14px", fontWeight: "600" }}>
+            <td style={{ width: "15%", fontSize: paraFont, fontWeight: "600" }}>
               Days
             </td>
           </tr>
@@ -481,25 +517,23 @@ function PrescriptionPreview({
         <tbody>
           {prescription?.map((each, index) => (
             <tr key={index}>
-              <td style={{ width: "5%", fontSize: "14px" }}>
-                <p>{index + 1}</p>
-              </td>
-              <td style={{ width: "20%", fontSize: "14px" }}>
-                <p>{each?.drug_name?.toUpperCase()}</p>
+              <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
+              <td style={{ width: "20%", fontSize: paraFont }}>
+                {each?.drug_name?.toUpperCase()}
               </td>
 
-              <td style={{ width: "40%", fontSize: "14px" }}>
-                <p>
+              <td style={{ width: "40%", fontSize: paraFont }}>
+                <p style={{ fontSize: paraFont }}>
                   {each?.route_obj?.title}
                   <b> {each?.number_of_tablets} </b>
                   {each?.route_obj?.description}
                 </p>
-                <p>
+                <p style={{ fontSize: paraFont }}>
                   ({each?.frequency_obj?.title?.toUpperCase()}){" "}
                   {each?.Intake_obj?.title?.toUpperCase()}
                 </p>
               </td>
-              <td style={{ width: "15%", fontSize: "14px" }}>
+              <td style={{ width: "15%", fontSize: paraFont }}>
                 {each?.durationNumber} days
               </td>
             </tr>
@@ -511,8 +545,10 @@ function PrescriptionPreview({
         <>
           <div className="th-black-line"></div>
           <div style={{ paddingLeft: "5px" }}>
-            <span style={{ fontWeight: "600" }}>NEXT VISIT :</span>{" "}
-            <span style={{ fontSize: "14px !important", marginLeft: "10px" }}>
+            <span style={{ fontWeight: "600", fontSize: headingFont }}>
+              NEXT VISIT :
+            </span>{" "}
+            <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
               {revisit}
             </span>
           </div>
@@ -520,10 +556,10 @@ function PrescriptionPreview({
             <>
               <div className="th-black-line"></div>
               <div style={{ paddingLeft: "5px" }}>
-                <span style={{ fontWeight: "600" }}>TESTS :</span>{" "}
-                <span
-                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
-                >
+                <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                  TESTS :
+                </span>{" "}
+                <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                   {tests?.join(", ")}
                 </span>
               </div>
@@ -533,10 +569,10 @@ function PrescriptionPreview({
             <>
               <div className="th-black-line"></div>
               <div style={{ paddingLeft: "5px" }}>
-                <span style={{ fontWeight: "600" }}>ADVICE :</span>{" "}
-                <span
-                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
-                >
+                <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                  ADVICE :
+                </span>{" "}
+                <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                   {advice?.join(", ")}
                 </span>
               </div>
@@ -546,12 +582,10 @@ function PrescriptionPreview({
             <>
               <div className="th-black-line"></div>
               <div style={{ paddingLeft: "5px" }}>
-                <span style={{ fontWeight: "600" }}>
+                <span style={{ fontWeight: "600", fontSize: headingFont }}>
                   SPECIAL INSTRUCTIONS :
                 </span>{" "}
-                <span
-                  style={{ fontSize: "14px !important", marginLeft: "10px" }}
-                >
+                <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                   {instruction?.join(", ")}
                 </span>
               </div>
@@ -578,7 +612,7 @@ function PrescriptionPreview({
               className="th-blue-line"
               style={{ marginBottom: "20px" }}
             ></div>
-            <div style={{ fontSize: "18px", paddingLeft: "5px" }}>
+            <div style={{ fontSize: headingFont, paddingLeft: "5px" }}>
               {clinicDetails?.establishment_name?.toUpperCase()}
             </div>
             <div
@@ -588,7 +622,7 @@ function PrescriptionPreview({
                 color: "rgba(0, 0, 0, 0.40)",
               }}
             >
-              <p style={{ fontSize: "12px !important" }}>
+              <p style={{ fontSize: paraFont }}>
                 {clinicDetails?.owner_details__address?.toUpperCase()}
               </p>
             </div>
