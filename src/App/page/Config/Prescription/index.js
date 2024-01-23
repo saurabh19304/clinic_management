@@ -206,6 +206,7 @@ function PrescriptionConfig() {
           <InputNumber
             className="mt-2"
             value={topMargin}
+            maxLength={2}
             onChange={(e) => {
               setTopMargin(e);
               // dataValue.dispatch({
