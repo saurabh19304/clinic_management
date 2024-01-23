@@ -77,7 +77,7 @@ export const menu = [
     icon: <DashboardOutlined />,
     label: "Request Drug",
     route: "/drug-list",
-    roles: [4],
+    roles: [1],
   },
   {
     icon: <DashboardOutlined />,
