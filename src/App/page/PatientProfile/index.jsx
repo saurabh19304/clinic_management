@@ -33,6 +33,7 @@ function PatientProfile() {
   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
   const layoutLogo = dataValue?.dataState?.layoutLogo;
   const pageSize = dataValue?.dataState?.pageSize;
+  console.log({ pageSize });
   const [selectedTab, setSelectedTab] = useState("0");
   const [recentQueue, setRecentQueue] = useState([]);
   const [todayQueue, setTodayQueue] = useState([]);
@@ -399,6 +400,7 @@ function PatientProfile() {
                           layoutLogo ??
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
                         }
+                        pageSize={pageSize}
                       />
                     )}
                   </body>
