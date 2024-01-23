@@ -202,7 +202,7 @@ function PrescriptionConfig() {
         </div>
 
         <div className="mb-4">
-          <h6>Layout Top Margin</h6>
+          <h6>Layout Top Margin (cm)</h6>
           <InputNumber
             className="mt-2"
             value={topMargin}
