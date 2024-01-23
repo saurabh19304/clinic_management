@@ -384,7 +384,7 @@ function PatientProfile() {
                           dataValue?.dataState?.prescriptionFormat
                         }
                         instruction={prescription?.instruction}
-                        tests={prescription?.lab_test}
+                        tests={prescription?.lab_test?.map((e) => e.name)}
                         revisit={prescription?.next_follow_up}
                         advice={prescription?.advice}
                         layout={dataValue?.dataState?.prescriptionLayout}
@@ -424,7 +424,7 @@ function PatientProfile() {
               clinicDetails={dataValue?.dataState?.selectedBranchDetails}
               selectedFormat={dataValue?.dataState?.prescriptionFormat}
               instruction={prescription?.instruction}
-              tests={prescription?.lab_test}
+              tests={prescription?.lab_test?.map((e) => e.name)}
               revisit={prescription?.next_follow_up}
               advice={prescription?.advice}
               observation={prescription?.observation}
