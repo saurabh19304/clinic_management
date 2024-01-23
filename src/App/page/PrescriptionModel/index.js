@@ -181,22 +181,7 @@ function PrescriptionModel() {
     if (location?.state?.patient) {
       setPatient(location?.state?.patient);
       console.log({ weight: location?.state?.patient });
-      setVitalSign({
-        weight: location?.state?.patient?.weight,
-        high_bp: location?.state?.patient?.high_bp,
-        low_bp: location?.state?.patient?.low_bp,
-        temperature: location?.state?.patient?.temperature,
-        pulse: location?.state?.patient?.pulse,
-        respiratory_rate: location?.state?.patient?.respiratory_rate,
-        height: location?.state?.patient?.height,
-        height_unit: location?.state?.patient?.height_unit,
-        menstrual: location?.state?.patient?.menstrual,
-        glucose_level: location?.state?.patient?.glucose_level,
-        blood_group: location?.state?.patient?.blood_group,
-        refered_by: location?.state?.patient?.refered_by ?? null,
-        medical_history: location?.state?.patient?.medical_history ?? null,
-        allrgy: location?.state?.patient?.allrgy ?? null,
-      });
+      fetchVitals();
       fetchMostUsedSymptom({
         frequent: true,
         doctor_id: dataValue?.dataState?.selectedDoctor,
@@ -210,6 +195,26 @@ function PrescriptionModel() {
       setPatientModal(true);
     }
   }, []);
+  function fetchVitals() {
+    axios.get(`apiV1/patient/${location?.state?.patient?.id}/`).then((res) => {
+      setVitalSign({
+        weight: res.data?.weight,
+        high_bp: res.data?.high_bp,
+        low_bp: res.data?.low_bp,
+        temperature: res.data?.temperature,
+        pulse: res.data?.pulse,
+        respiratory_rate: res.data?.respiratory_rate,
+        height: res.data?.height,
+        height_unit: res.data?.height_unit,
+        menstrual: res.data?.menstrual,
+        glucose_level: res.data?.glucose_level,
+        blood_group: res.data?.blood_group,
+        refered_by: res.data?.refered_by ?? null,
+        medical_history: res.data?.medical_history ?? null,
+        allrgy: res.data?.allrgy ?? null,
+      });
+    });
+  }
   const [selectedDate, setSelectedDate] = useState(dayjs());
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -635,7 +640,6 @@ function PrescriptionModel() {
       diagnosis_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
-      vital_sign: vitalSign,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -653,6 +657,7 @@ function PrescriptionModel() {
       instruction: instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
+      vital_sign: vitalSign,
     };
     if (days !== null) {
       prescriptionData["next_follow_up"] = dayjs()
@@ -708,12 +713,24 @@ function PrescriptionModel() {
   };
 
   function updateVitals(values) {
-    setVitalSign({
+    let newValues = {
       ...values,
       refered_by: vitalSign?.refered_by,
       medical_history: vitalSign?.medical_history,
-    });
-    setShowDetails(false);
+    };
+    setVitalSign({ ...newValues });
+    axios
+      .put(`apiV1/patient/${patient?.id}/`, newValues)
+      .then((response) => {
+        message.success("Vitals updated successfully!");
+        setShowDetails(false);
+        fetchVitals();
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      });
   }
 
   function editVitals() {
@@ -1054,7 +1071,7 @@ function PrescriptionModel() {
                 >
                   <span>
                     <i className="th-grey fas fa-temperature-high mx-2"></i>
-                    {vitalSign?.temperature}° C
+                    {vitalSign?.temperature}° F
                   </span>
                 </Tag>
               )}

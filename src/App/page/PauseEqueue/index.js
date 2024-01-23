@@ -709,6 +709,7 @@ function PauseEqueue() {
       .put(`/apiV1/appointment/${id}/`, {
         is_paid: status,
         services_opted: selectedServices?.join(),
+        amount: totalPayment + extraServiceCharge,
       })
       .then((res) => {
         fetchQueue({

@@ -372,7 +372,7 @@ function PatientProfile() {
                         layoutMargin={layoutMargin}
                         patient={patient}
                         doctor={dataValue?.dataState?.selectedDoctorDetails}
-                        vitalSigns={patient}
+                        vitalSigns={prescription?.vital_sign ?? patient}
                         diagnosis={prescription?.diagnosis}
                         summary={prescription?.summary}
                         prescription={prescription?.prescription ?? []}
@@ -415,7 +415,7 @@ function PatientProfile() {
               layoutMargin={layoutMargin}
               patient={patient}
               doctor={dataValue?.dataState?.selectedDoctorDetails}
-              vitalSigns={patient}
+              vitalSigns={prescription?.vital_sign}
               diagnosis={prescription?.diagnosis}
               summary={prescription?.summary}
               prescription={prescription?.prescription ?? []}
