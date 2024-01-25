@@ -20,140 +20,15 @@ import {
 import { useAuth } from "../../../../../context/auth-context";
 import axios from "axios";
 import { useData } from "../../../../../context/data-context";
+import Doctor from "./Doctor";
+import Branch from "./Branch";
 const { Header } = Layout;
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const currUserData = authValue?.currUser;
-
-  const [branchList, setBranchList] = useState([]);
-  const [selectedBranch, setSelectedBranch] = useState(
-    storedData?.selectedBranch
-  );
-  const [branchLoading, setBranchLoading] = useState(false);
-  const [docList, setDocList] = useState([]);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState(storedData?.selctedDoctor);
-  const [docLoading, setDocLoading] = useState(false);
-  console.log(storedData, "storedData");
-  useEffect(() => {
-    if (authValue?.currUser) {
-      console.log(authValue?.currUser, "oiuytr");
-      fetchBranchList();
-    }
-  }, [authValue?.currUser]);
-
-  useEffect(() => {
-    if (selectedBranch)
-      fetchDocList({
-        branch_id: selectedBranch,
-      });
-  }, [selectedBranch]);
-
-  const fetchBranchList = () => {
-    setBranchLoading(true);
-    axios
-      .get("apiV1/user-branch/")
-      .then((res) => {
-        setBranchList(res.data);
-        if (storedData?.selectedBranch) {
-          setSelectedBranch(storedData?.selectedBranch);
-        } else {
-          if (res.data[0]) {
-            setSelectedBranch(res.data[0]?.id);
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "selectedBranch",
-                value: res.data[0]?.id,
-              },
-            });
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "selectedBranchDetails",
-                value: res.data[0],
-              },
-            });
-          }
-        }
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setBranchLoading(false);
-      });
-  };
-
-  const fetchDocList = (params = {}) => {
-    setDocLoading(true);
-    axios
-      .get(`apiV1/doctors-in-branch/`, { params: { ...params } })
-      .then((res) => {
-        setDocList(res?.data);
-        if (storedData?.selctedDoctor) {
-          setSelectedDoc(storedData?.selctedDoctor);
-        } else {
-          if (res.data[0]) {
-            setSelectedDoc(res.data[0]?.id);
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "selectedDoctor",
-                value: res.data[0]?.id,
-              },
-            });
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "selectedDoctorDetails",
-                value: res.data[0],
-              },
-            });
-          }
-        }
-      })
-      .catch((err) => console.log(err))
-      .finally(() => setDocLoading(false));
-  };
-
-  const handleBranch = (newBranch, branchDetails) => {
-    setSelectedBranch(newBranch);
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedBranch",
-        value: newBranch,
-      },
-    });
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedBranchDetails",
-        value: branchDetails?.branch,
-      },
-    });
-  };
-
-  const handleDoc = (newDoc, details) => {
-    setSelectedDoc(newDoc);
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedDoctor",
-        value: newDoc,
-      },
-    });
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedDoctorDetails",
-        value: details?.details,
-      },
-    });
-  };
 
   const menu = [
     {
@@ -167,53 +42,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
         </Button>
       ),
       key: "1",
-    },
-  ];
-
-  let branchOptions = branchList?.map((each) => (
-    <Select.Option key={each?.id} value={each?.id} branch={each}>
-      {each?.branch}
-    </Select.Option>
-  ));
-  let docOptions = docList?.map((each) => (
-    <Select.Option key={each?.id} value={each?.id} details={each}>
-      {`Dr. ${each?.first_name ?? ""} ${each?.middle_name ?? ""} ${
-        each?.last_name ?? ""
-      }`}
-    </Select.Option>
-  ));
-
-  const filterMenu = [
-    {
-      label: (
-        <Select
-          loading={branchLoading}
-          value={selectedBranch}
-          style={{ width: 150 }}
-          className="mr-3"
-          placeholder="Branch"
-          size="small"
-          onChange={handleBranch}
-        >
-          {branchOptions}
-        </Select>
-      ),
-      key: "1",
-    },
-    {
-      label: (
-        <Select
-          loading={docLoading}
-          value={selectedDoc}
-          onChange={handleDoc}
-          style={{ width: 150 }}
-          placeholder="Doctor"
-          size="small"
-        >
-          {docOptions}
-        </Select>
-      ),
-      key: "2",
     },
   ];
   return (
@@ -239,25 +67,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
           {currUserData?.roles?.id !== 1 && (
             <>
               <div className="d-none d-md-block">
-                <Select
-                  loading={branchLoading}
-                  value={selectedBranch}
-                  style={{ width: 150 }}
-                  className="mr-3"
-                  placeholder="Branch"
-                  onChange={handleBranch}
-                >
-                  {branchOptions}
-                </Select>
-                <Select
-                  loading={docLoading}
-                  value={selectedDoc}
-                  onChange={handleDoc}
-                  style={{ width: 150 }}
-                  placeholder="Doctor"
-                >
-                  {docOptions}
-                </Select>
+                <Branch width={150} />
+                <Doctor width={150} />
               </div>
               <div className="d-block d-md-none">
                 <Avatar
@@ -319,28 +130,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
         closeIcon={null}
       >
         <Space direction="vertical" className="w-100">
-          <Select
-            loading={branchLoading}
-            value={selectedBranch}
-            style={{ width: 150 }}
-            className="w-100"
-            placeholder="Branch"
-            onChange={handleBranch}
-            size="large"
-          >
-            {branchOptions}
-          </Select>
-          <Select
-            loading={docLoading}
-            value={selectedDoc}
-            onChange={handleDoc}
-            className="w-100"
-            style={{ width: 150 }}
-            placeholder="Doctor"
-            size="large"
-          >
-            {docOptions}
-          </Select>
+          <Branch width={"100%"} />
+          <Doctor width={"100%"} />
         </Space>
       </Drawer>
     </React.Fragment>
