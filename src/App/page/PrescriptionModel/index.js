@@ -812,7 +812,7 @@ function PrescriptionModel() {
             clinicDetails={dataValue?.dataState?.selectedBranchDetails}
             selectedFormat={dataValue?.dataState?.prescriptionFormat}
             instruction={prescription?.instruction}
-            tests={prescription?.lab_test}
+            tests={prescription?.lab_test?.map((e) => e?.name)}
             revisit={prescription?.next_follow_up}
             advice={prescription?.advice}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
@@ -2080,16 +2080,18 @@ function PrescriptionModel() {
                     <h5 className="">Diagnostic</h5>
                     <div className="d-flex gap-3 flex-wrap">
                       {labTest?.map((each, index) => (
-                        <Tag
-                          color={getRandomColor(index)}
-                          key={each?.id}
-                          closable
-                          onClose={() => {
-                            handleRemoveLabTest(each?.id);
-                          }}
-                        >
-                          {each?.name}
-                        </Tag>
+                        <Tooltip title={each?.synonyms}>
+                          <Tag
+                            color={getRandomColor(index)}
+                            key={each?.id}
+                            closable
+                            onClose={() => {
+                              handleRemoveLabTest(each?.id);
+                            }}
+                          >
+                            {each?.name}
+                          </Tag>
+                        </Tooltip>
                       ))}
                     </div>
                     <AutoComplete
@@ -2097,7 +2099,9 @@ function PrescriptionModel() {
                       value={labTestFieldValue}
                       options={labTestOptions}
                       style={{ width: 200 }}
-                      onSelect={(e, val) => onLabTestSelect(val?.data)}
+                      onSelect={(e, val) => {
+                        onLabTestSelect(val?.data);
+                      }}
                       placeholder="Search Labtest Name..."
                       onChange={(newValue) => {
                         setLabTestFieldValue(newValue);
@@ -2110,16 +2114,18 @@ function PrescriptionModel() {
                         labTest?.filter((e) => e.id === each?.data?.id)
                           ?.length > 0;
                       return (
-                        <Tag
-                          className="m-1 "
-                          color={selected ? "" : "blue"}
-                          value={each?.data?.name}
-                          onClick={() => {
-                            if (!selected) onLabTestSelect(each?.data);
-                          }}
-                        >
-                          {each?.data?.name}
-                        </Tag>
+                        <Tooltip title={each?.data?.synonyms}>
+                          <Tag
+                            className="m-1 "
+                            color={selected ? "" : "blue"}
+                            value={each?.data?.name}
+                            onClick={() => {
+                              if (!selected) onLabTestSelect(each?.data);
+                            }}
+                          >
+                            {each?.data?.name}
+                          </Tag>
+                        </Tooltip>
                       );
                     })}
                   </div>

@@ -595,12 +595,12 @@ function PrescriptionPreview({
       )}
       <table style={{ width: "100%", paddingLeft: "5px" }}>
         <tr>
-          <td style={{ width: "50%" }}></td>
           <td style={{ width: "50%" }}>
-            <div className="text-right" style={{ marginTop: "100px" }}>
+            <div className="text-left" style={{ marginTop: "100px" }}>
               <h6 className="th-fw-600">SIGN & STAMP</h6>
             </div>
           </td>
+          <td style={{ width: "50%" }}></td>
         </tr>
       </table>
       {layout && (

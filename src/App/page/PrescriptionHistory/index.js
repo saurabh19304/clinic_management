@@ -1,20 +1,5 @@
-import {
-  CaretRightOutlined,
-  HistoryOutlined,
-  SearchOutlined,
-} from "@ant-design/icons";
-import {
-  Avatar,
-  Button,
-  Collapse,
-  DatePicker,
-  Empty,
-  Input,
-  Modal,
-  Select,
-  Table,
-  message,
-} from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import { Button, DatePicker, Input, Select, Table, message } from "antd";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
@@ -24,11 +9,6 @@ import dayjs from "dayjs";
 
 function PrescriptionHistory() {
   const [search, setSearch] = useState();
-  const [patient, setPatient] = useState();
-  const [history, setHistory] = useState([]);
-  const [historyModal, setHistoryModal] = useState(false);
-  const [noData, setNoData] = useState(true);
-
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [paymentMethod, setPaymentMethod] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -37,53 +17,6 @@ function PrescriptionHistory() {
   const [page, setPage] = useState(1);
 
   const dataValue = useData();
-
-  const getHistoryItems = () => {
-    const arr = [];
-    for (let i = 0; i < history?.length; i++) {
-      let obj = {
-        key: i + 1,
-        label: moment(history[i]?.created_at).format("Do MMMM, YYYY"),
-
-        style: {
-          marginBottom: 24,
-          borderRadius: 10,
-          border: "none",
-        },
-      };
-      let children = null;
-      let { prescription } = history[i];
-      if (
-        history[i]?.prescription &&
-        typeof history[i]?.prescription === "object"
-      ) {
-        children = (
-          <PrescriptionPreview
-            patient={patient}
-            appointment_number={history?.appointment__appointment_number}
-            doctor={dataValue?.dataState?.selectedDoctorDetails}
-            vitalSigns={prescription?.vital_sign}
-            diagnosis={prescription?.diagnosis}
-            summary={prescription?.summary}
-            prescription={prescription?.prescription ?? []}
-            clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-            selectedFormat={dataValue?.dataState?.prescriptionFormat}
-            instruction={prescription?.instruction}
-            tests={prescription?.lab_test}
-            revisit={prescription?.next_follow_up}
-            advice={prescription?.advice}
-            date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
-            image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
-          />
-        );
-      } else {
-        children = <span>No Data Found</span>;
-      }
-      obj.children = children;
-      arr.push(obj);
-    }
-    return arr;
-  };
 
   useEffect(() => {
     fetchBilling({
@@ -111,22 +44,6 @@ function PrescriptionHistory() {
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
-  };
-
-  const fetchPrescriptionHistory = (params = {}) => {
-    axios
-      .get(`apiV1/prescription/`, { params: { ...params } })
-      .then((res) => {
-        setHistory(res?.data);
-        if (res?.data?.length === 0) {
-          setNoData(true);
-        } else {
-          setNoData(false);
-        }
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-      });
   };
 
   const columns = [
@@ -215,27 +132,6 @@ function PrescriptionHistory() {
         <span className="text-capitalize">
           {text?.is_first_visit ? "First Time" : "Returning"}
         </span>
-      ),
-    },
-    {
-      title: "History",
-      key: "action",
-      render: (data) => (
-        <Button
-          size="small"
-          onClick={() => {
-            setPatient(data);
-            setHistoryModal(true);
-            fetchPrescriptionHistory({
-              patient: data?.id,
-              doctor: dataValue?.dataState?.selectedDoctor,
-            });
-          }}
-          type="primary"
-          icon={<HistoryOutlined />}
-        >
-          History
-        </Button>
       ),
     },
   ];
@@ -349,29 +245,6 @@ function PrescriptionHistory() {
           },
         }}
       />
-      <Modal
-        open={historyModal}
-        onCancel={() => {
-          setHistoryModal(false);
-        }}
-        title={"Prescription History"}
-        width={window.innerWidth}
-        className="th-full-screen-modal"
-        footer={null}
-      >
-        {noData ? (
-          <Empty />
-        ) : (
-          <Collapse
-            bordered={false}
-            defaultActiveKey={["1"]}
-            expandIcon={({ isActive }) => (
-              <CaretRightOutlined rotate={isActive ? 90 : 0} />
-            )}
-            items={getHistoryItems(history)}
-          />
-        )}
-      </Modal>
     </React.Fragment>
   );
 }
