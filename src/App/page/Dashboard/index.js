@@ -854,14 +854,6 @@ const Dashboard = () => {
             </Button>
           </div>
         </div>
-        <Button
-          type="primary"
-          onClick={() => {
-            navigate("/anatomy");
-          }}
-        >
-          Anatomy <i className="mx-1 fas fa-child"></i>
-        </Button>
       </div>
       <div className=" row ">
         <div className="col-md-6 px-5">

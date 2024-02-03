@@ -12,6 +12,7 @@ import {
   RightOutlined,
   SearchOutlined,
   SendOutlined,
+  SkinOutlined,
 } from "@ant-design/icons";
 import {
   Input,
@@ -57,6 +58,7 @@ import MedicineMetrics from "./MedicineMetrics";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import _ from "lodash";
+import AnatomyDrawer from "../../component/AnatomyDrawer";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -163,6 +165,8 @@ function PrescriptionModel() {
 
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
+
+  const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
 
   useEffect(() => {
     const handleBackNavigation = (event) => {
@@ -1047,6 +1051,17 @@ function PrescriptionModel() {
                 color="error"
               >
                 Clear Vitals
+              </Tag>
+              <Tag
+                type="primary"
+                size="small"
+                icon={<SkinOutlined />}
+                onClick={() => {
+                  setShowAnatomyDrawer(true);
+                }}
+                color="darkblue"
+              >
+                Anatomy
               </Tag>
             </Space>
           </div>
@@ -2901,6 +2916,10 @@ function PrescriptionModel() {
           </div>
         </Form>
       </Modal>
+      <AnatomyDrawer
+        showAnatomyDrawer={showAnatomyDrawer}
+        setShowAnatomyDrawer={setShowAnatomyDrawer}
+      />
     </div>
   );
 }
