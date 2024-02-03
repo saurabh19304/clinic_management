@@ -805,13 +805,21 @@ const Dashboard = () => {
   console.log(selectedPaymentOption, "selectedPaymentOption");
   return (
     <>
-      <div className="d-flex justify-content-between">
+      <div className="d-flex justify-content-between my-1">
         <RangePicker
           onChange={(e) => {
             setSelectedDate(e);
           }}
           defaultValue={[dayjs(), dayjs()]}
         />
+        <Button
+          type="primary"
+          onClick={() => {
+            navigate("/anatomy");
+          }}
+        >
+          Anatomy <i className="fas fa-child"></i>
+        </Button>
       </div>
       <div className=" row ">
         <div className="col-md-6 px-5">
@@ -877,21 +885,21 @@ const Dashboard = () => {
           </div>
         </Card> */}
           {/* <Card
-          className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
-          style={{
-            minWidth: "200px",
-          }}
-        >
-          <h6 className="text-right">
-            <i class="th-16 fas fa-user-md pr-2 th-18"></i>
-          </h6>
-          <div className="d-flex align-items-baseline pt-3">
-            <h2 className="th-fw-400 pr-1">
-              {dataValue?.dataState?.selectedBranchDetails?.doctor?.length}
-            </h2>
-            <h6 className="text-right th-fw-300">Doctors</h6>
-          </div>
-        </Card> */}
+            className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
+            style={{
+              minWidth: "200px",
+            }}
+          >
+            <h6 className="text-right">
+              <i class="th-16 fas fa-user-md pr-2 th-18"></i>
+            </h6>
+            <div className="d-flex align-items-baseline pt-3">
+              <h2 className="th-fw-400 pr-1">
+                {dataValue?.dataState?.selectedBranchDetails?.doctor?.length}
+              </h2>
+              <h6 className="text-right th-fw-300">Doctors</h6>
+            </div>
+          </Card> */}
           <Card
             className=" m-2 th-bg-primary text-white d-flex flex-column justify-content-between  rounded-3"
             style={{

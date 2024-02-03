@@ -115,6 +115,12 @@ const routes = [
     Component: lazy(() => import("./page/PayOut")),
     roles: [1, 4],
   },
+  {
+    path: "/anatomy",
+    exact: true,
+    Component: lazy(() => import("./page/Anatomy")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {
