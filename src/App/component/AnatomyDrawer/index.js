@@ -10,11 +10,11 @@ function AnatomyDrawer({ showAnatomyDrawer, setShowAnatomyDrawer }) {
       open={showAnatomyDrawer}
       width="100%"
     >
-      <div className="d-flex flex-column justify-content-center align-items-center">
+      <div className="d-flex flex-column justify-content-center align-items-center h-100">
         <iframe
           src="https://www.zygotebody.com/"
           width="95%"
-          height="700"
+          height="100%"
           frameBorder="0" // To remove the iframe border
         />
       </div>
