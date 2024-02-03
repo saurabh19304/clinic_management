@@ -33,16 +33,7 @@ function EqueueTvDrawer({
             backgroundColor: "#edf7fc",
           }}
         >
-          {[
-            ...queue,
-            ...queue,
-            ...queue,
-            ...queue,
-            ...queue,
-            ...queue,
-            ...queue,
-            ...queue,
-          ]?.map((each) => (
+          {queue?.map((each) => (
             <>
               <div className="d-flex align-items-center">
                 <Badge
