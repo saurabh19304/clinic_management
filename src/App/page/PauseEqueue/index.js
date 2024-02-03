@@ -791,13 +791,53 @@ function PauseEqueue() {
       )}
 
       <div className="my-3">
-        <div className="d-flex justify-content-between">
+        <div className="d-flex justify-content-">
           <RangePicker
             onChange={(e) => {
               setSelectedDate(e);
             }}
             defaultValue={[dayjs(), dayjs()]}
           />
+          <div>
+            <Button
+              className="mx-1"
+              type="primary"
+              onClick={() => {
+                fetchQueue({
+                  date_gte: dayjs().format("YYYY-MM-DD"),
+                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  doctor: selectedDoctor,
+                });
+              }}
+            >
+              Today <i className="mx-1 fas fa-calendar"></i>
+            </Button>
+            <Button
+              className="mx-1"
+              type="primary"
+              onClick={() => {
+                fetchQueue({
+                  date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
+                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  doctor: selectedDoctor,
+                });
+              }}
+            >
+              Week <i className="mx-1 fas fa-calendar-week"></i>
+            </Button>
+            <Button
+              type="primary"
+              onClick={() => {
+                fetchQueue({
+                  date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
+                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  doctor: selectedDoctor,
+                });
+              }}
+            >
+              Month <i className="mx-1 fas fa-calendar-alt"></i>
+            </Button>
+          </div>
         </div>
         <div className="my-3">
           <Tabs
