@@ -115,6 +115,12 @@ const routes = [
     Component: lazy(() => import("./page/PayOut")),
     roles: [1, 4],
   },
+  {
+    path: "/tv",
+    exact: true,
+    Component: lazy(() => import("./page/EqueueOnTv")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {
@@ -182,7 +188,9 @@ function App() {
   useEffect(() => {
     if (location !== displayLocation) setTransistionStage("fadeOut");
   }, [location, displayLocation]);
-  let dashboardLinks = routes?.map((each) => each?.path);
+  let dashboardLinks = routes
+    ?.filter((each) => !each?.path.includes(["/tv"]))
+    ?.map((each) => each?.path);
   return (
     <React.Fragment>
       <DashboardLayout

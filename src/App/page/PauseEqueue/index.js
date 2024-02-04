@@ -47,7 +47,6 @@ import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
-import EqueueTvDrawer from "../../component/EqueueModal";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
@@ -61,7 +60,6 @@ function PauseEqueue() {
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
-  const [showTvDrawer, setShowTvDrawer] = useState(false);
 
   // VITAL STATE
   const [vitalLoading, setVitalLoading] = useState(false);
@@ -756,40 +754,14 @@ function PauseEqueue() {
         );
       });
   };
-  console.log(selectedServices, "selectedServices");
-  console.log(medicalHistory, "tMedicalHistory");
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center my-2">
         <h5>Manage E-Queue</h5>
-        <Button
-          type="primary"
-          onClick={() => {
-            setShowTvDrawer(true);
-            console.log(showTvDrawer, "showTvDrawer");
-          }}
-        >
+        <Button type="primary" onClick={() => window.open("/tv", "_blank")}>
           View on <i className="mx-2 fas fa-tv"></i>
         </Button>
       </div>
-
-      {showTvDrawer && (
-        <EqueueTvDrawer
-          showTvDrawer={showTvDrawer}
-          setShowTvDrawer={setShowTvDrawer}
-          queue={queue?.equeue}
-          fetchQueue={() =>
-            fetchQueue({
-              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
-            })
-          }
-          getRandomColor={getRandomColor}
-          doctor
-        />
-      )}
-
       <div className="my-3">
         <div className="d-flex justify-content-">
           <RangePicker
