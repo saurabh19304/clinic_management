@@ -3,16 +3,22 @@ import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
 import axios from "axios";
 import { Avatar, Badge, Divider, Spin } from "antd";
+import QRCode from "qrcode.react";
+
+import Logo from "../../assest/images/welldone.png";
 
 function EqueueOnTv() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor } = storedData;
+  const { selectedDoctor, selectedDoctorDetails, selectedBranchDetails } =
+    storedData;
+  const Qrurl = `https://welldonehealth.in/book-appointment?doctor=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`;
 
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
   const [loadingQueue, setLoadingQueue] = useState(false);
-
+  const [docSetting, setDocSetting] = useState([]);
+  console.log(dataValue, "dataValue");
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
@@ -20,6 +26,7 @@ function EqueueOnTv() {
         date_lte: dayjs().format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
+      fetchMasterSetting({ doctor: selectedDoctor });
     }
     setFirstEqeueLoad(false);
 
@@ -34,6 +41,16 @@ function EqueueOnTv() {
     return () => clearInterval(equeTimeOut);
   }, []);
 
+  const fetchMasterSetting = (params = {}) => {
+    axios
+      .get("/apiV1/master-settings/", { params: { ...params } })
+      .then((res) => {
+        setDocSetting(res?.data[0]);
+        console.log(res?.data[0], "doc info");
+      })
+      .catch((err) => console.log(err, "err of master setting"));
+  };
+
   const fetchQueue = (params = {}) => {
     setLoadingQueue(true);
     axios
@@ -44,45 +61,177 @@ function EqueueOnTv() {
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
   };
-
   return (
-    <div className="d-flex flex-column justify-content-center align-items-center mt-5">
+    <div
+      style={{
+        // border: "1px solid red ",
+        background: "red",
+        // height: "100vh",
+      }}
+    >
       <div
-        className="d-flex flex-column justify-content-center align-items-center border th-br-10 "
+        className="moving-message"
         style={{
-          width: "50%",
-          backgroundColor: "#edf7fc",
+          color: "#ffffff",
         }}
       >
-        {loadingQueue ? (
-          <Spin />
-        ) : (
-          queue?.map((each) => (
-            <>
-              <div className="d-flex align-items-center">
-                <Badge
-                  size="large"
-                  // color={getRandomColor(each?.equeue_no)}
-                  count={each?.equeue_no}
+        Scan the QR to visit the doctor, book an appointment from home, stay
+        informed about your treatment at all times.
+        <span className="px-2">
+          डॉक्टर से मिलने के लिए क्यूआर स्कैन करें, घर से अपॉइंटमेंट बुक करें,
+          हर समय अपने उपचार के बारे में सूचित रहें।
+        </span>
+        <span className="px-2">
+          डॉक्टरांना भेटण्यासाठी क्यूआर स्कॅन करा, घरूनच अपॉइंटमेंट बुक करा,
+          तुमच्या उपचारांबद्दल नेहमी माहिती ठेवा.
+        </span>
+      </div>
+      <div className="d-flex flex-column justify-content-center align-items-center w-100">
+        <div
+          className="d-flex flex-column justify-content-center align-items-center border th-br-10 w-100 "
+          style={{
+            // width: "50%",
+            backgroundColor: "#edf7fc",
+            // height:"500px"
+          }}
+        >
+          {loadingQueue ? (
+            <Spin />
+          ) : (
+            <div
+              className="d-flex w-100"
+              style={{
+                height: "90vh",
+              }}
+            >
+              <div
+                className="w-100"
+                style={{
+                  width: "60%",
+                  // border: "1px solid red",
+                  overflowY: "scroll",
+                }}
+              >
+                {!queue?.length > 0 ? (
+                  <div
+                    className="d-flex flex-column align-items-center justify-content-around h-100 p-1"
+                    style={{
+                      color: "#1D5F99",
+                    }}
+                  >
+                    <h1 className="text-center">
+                      {`${selectedBranchDetails?.establishment_name}`}
+                    </h1>
+                    <div
+                      className="d-flex px-2 justify-content-center align-items-center"
+                      style={{
+                        border: "5px solid lightgreen",
+                        borderRadius: "50px",
+                        background: "#ffffff",
+                      }}
+                    >
+                      <div
+                        className="p-3 mr-2"
+                        style={{
+                          borderRadius: "50px",
+                          background: "lightgreen",
+                        }}
+                      ></div>
+                      <h2
+                        style={{
+                          color: "lightgreen",
+                        }}
+                      >
+                        OPEN
+                      </h2>
+                    </div>
+                    <h2>Doctor is available</h2>
+                    <p className="text-center">
+                      To view available all the time, Scan the QR, Download the
+                      app now
+                    </p>
+                  </div>
+                ) : (
+                  queue?.map((each) => (
+                    <div
+                      className="d-flex align-items-center p-1"
+                      style={{
+                        borderBottom: "2px solid #beccf1",
+                      }}
+                    >
+                      <Avatar className="" size="large">
+                        {each?.equeue_no}
+                      </Avatar>
+                      <div className="px-3">
+                        <h3 className="p-0  m-0">
+                          {each?.patient__first_name}{" "}
+                          {each?.patient__middle_name}{" "}
+                          {each?.patient__last_name}
+                        </h3>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div
+                className="co-md-8 d-flex flex-column justify-content-center align-items-center px-2 bg-white"
+                style={{
+                  width: "40%",
+                }}
+              >
+                <div
+                  style={{
+                    borderRadius: "50%",
+                    border: "4px solid red",
+                    height: "180px",
+                    width: "200px",
+                    overflow: "hidden",
+                  }}
                 >
-                  <Avatar className="" size="large">
-                    {each?.patient__first_name?.substring(0, 1)}
-                  </Avatar>
-                </Badge>{" "}
-                <div className="px-3">
-                  <h3 className="p-0  m-0">
-                    {each?.patient__first_name} {each?.patient__middle_name}{" "}
-                    {each?.patient__last_name}
-                  </h3>
-                  <span>
-                    <p>{each?.reason}</p>
-                  </span>
-                  <Divider className="my-2" />
+                  <img
+                    src={
+                      "https://cdn3d.iconscout.com/3d/premium/thumb/doctor-avatar-10107433-8179550.png?f=webp"
+                    }
+                    height="180px"
+                    // width="200px"
+                    alt="doc_img"
+                  />
+                </div>
+                <h2
+                  style={{
+                    color: "#1D5F99",
+                  }}
+                >{`Dr. ${selectedDoctorDetails?.first_name} ${selectedDoctorDetails?.middle_name} ${selectedDoctorDetails?.last_name}`}</h2>
+                <p
+                  className="text-center mt-1"
+                  style={{
+                    color: "#1D5F99",
+                  }}
+                >
+                  {selectedDoctorDetails?.speciality_treatment}
+                </p>
+                <img
+                  // src={docSetting?.logo}
+                  className="my-2"
+                  src={Logo}
+                  height="80px"
+                  width="200px"
+                  alt="doc_img"
+                />
+                <div
+                  className=""
+                  style={
+                    {
+                      // width: "200px",
+                    }
+                  }
+                >
+                  <QRCode value={Qrurl} className="qr-code" />
                 </div>
               </div>
-            </>
-          ))
-        )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
