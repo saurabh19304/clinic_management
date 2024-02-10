@@ -145,14 +145,14 @@ body {
   height: 600px !important;
   width: 100%;
 }
-.qr-code-container {
+/* .qr-code-container {
   position: relative;
-  width: 200px; /* Adjust as needed */
-  height: 200px; /* Adjust as needed */
+  width: 200px;
+  height: 200px;
   display: flex;
   justify-content: center;
   align-items: center;
-}
+} */
 
 .qr-code {
   width: 100%;
@@ -826,4 +826,20 @@ button[disabled] {
 
 .th-bg-equeue {
   background: #e7f5f0 !important;
+}
+
+@keyframes moveFromLeftToRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.moving-message {
+  /* position: absolute;
+  left: 0; */
+  white-space: nowrap;
+  animation: moveFromLeftToRight 100s linear infinite; /* Adjust duration and timing function as needed */
 }
