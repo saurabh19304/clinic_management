@@ -100,7 +100,31 @@ function EqueueOnTv() {
     window.speechSynthesis.speak(speech);
     speech.rate = 1;
   }
+  function findFemaleVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    for (let i = 0; i < voices.length; i++) {
+      if (voices[i].name.includes("female")) {
+        return voices[i];
+      }
+    }
+    // If no female voice is found, return null
+    return null;
+  }
 
+  // Function to read text out loud with adjustable speed and female voice
+  function speakTextWithFemaleVoiceAndSpeed(text, speed) {
+    const speech = new SpeechSynthesisUtterance();
+    speech.text = text;
+    const femaleVoice = findFemaleVoice();
+    if (femaleVoice) {
+      speech.voice = femaleVoice;
+    }
+    speech.rate = speed; // Adjust the rate of speech
+    window.speechSynthesis.speak(speech);
+  }
+
+  // Example usage: Speak "Hello, world!" with female voice at a slower speed
+  // speakTextWithFemaleVoiceAndSpeed("rakesh", 0.8);
   return (
     <div
       style={{
@@ -274,7 +298,11 @@ function EqueueOnTv() {
                           <i
                             className="fas fa-volume-up th-34 th-pointer "
                             onClick={() =>
-                              speakText(`${each?.patient__first_name} `)
+                              // speakText(`${each?.patient__first_name} `)
+                              speakTextWithFemaleVoiceAndSpeed(
+                                `${each?.patient__first_name}`,
+                                0.8
+                              )
                             }
                           ></i>
                         </div>
