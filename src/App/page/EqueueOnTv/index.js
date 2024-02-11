@@ -6,7 +6,6 @@ import { Avatar, Badge, Divider, Spin, message } from "antd";
 import QRCode from "qrcode.react";
 
 import Logo from "../../assest/images/welldone.png";
-import AppQr from "../../assest/images/AppQr.png";
 
 function EqueueOnTv() {
   const dataValue = useData();
