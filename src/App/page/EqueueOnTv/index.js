@@ -204,17 +204,25 @@ function EqueueOnTv() {
                     </p>
                   </div>
                 ) : (
-                  queue?.map((each) => (
+                  queue?.slice(0, 6)?.map((each, index) => (
                     <div
-                      className="d-flex align-items-center p-1"
+                      className="d-flex align-items-center -1 py-4"
                       style={{
                         borderBottom: "2px solid #beccf1",
                       }}
                     >
-                      <Avatar className="" size="large">
-                        {each?.equeue_no}
+                      <Avatar
+                        className="ml-2"
+                        size={60}
+                        style={{
+                          background: index == 0 ? "red" : "#00549D",
+                          borderRadius: "50%",
+                        }}
+                      >
+                        <p className="th-24">{index + 1}</p>
                       </Avatar>
-                      <div className="px-3">
+
+                      <div className="px-3  text-center w-100">
                         <h3 className="p-0  m-0">
                           {each?.patient__first_name}{" "}
                           {each?.patient__middle_name}{" "}
@@ -250,6 +258,7 @@ function EqueueOnTv() {
                   />
                 </div>
                 <h2
+                  className="text-center"
                   style={{
                     color: "#1D5F99",
                   }}
