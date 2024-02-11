@@ -82,7 +82,7 @@ function EqueueOnTv() {
     axios
       .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
       .then((res) => {
-        setQueue(res.data?.equeue);
+        setQueue(res.data);
       })
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
@@ -137,7 +137,7 @@ function EqueueOnTv() {
                   overflowY: "scroll",
                 }}
               >
-                {!queue?.length > 0 ? (
+                {!queue?.equeue?.length > 0 ? (
                   <div
                     className="d-flex flex-column align-items-center justify-content-around h-100 p-1"
                     style={{
@@ -207,33 +207,56 @@ function EqueueOnTv() {
                     </p>
                   </div>
                 ) : (
-                  queue?.slice(0, 6)?.map((each, index) => (
-                    <div
-                      className="d-flex align-items-center -1 py-4"
-                      style={{
-                        borderBottom: "2px solid #beccf1",
-                      }}
-                    >
-                      <Avatar
-                        className="ml-2"
-                        size={60}
+                  <>
+                    {queue?.accepted?.slice(0, 2)?.map((each, index) => (
+                      <div
+                        className="d-flex align-items-center th-bg-yellow  py-4"
                         style={{
-                          background: index == 0 ? "red" : "#00549D",
-                          borderRadius: "50%",
+                          borderBottom: "2px solid #beccf1",
                         }}
                       >
-                        <p className="th-24">{index + 1}</p>
-                      </Avatar>
-
-                      <div className="px-3  text-center w-100">
-                        <h3 className="p-0  m-0">
-                          {each?.patient__first_name}{" "}
-                          {each?.patient__middle_name}{" "}
-                          {each?.patient__last_name}
-                        </h3>
+                        <div
+                          className="px-3  text-center w-100 th-"
+                          style={{
+                            background: "",
+                          }}
+                        >
+                          <h3 className="p-0  m-0">
+                            {each?.patient__first_name}{" "}
+                            {each?.patient__middle_name}{" "}
+                            {each?.patient__last_name}
+                          </h3>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                    {queue?.equeue?.slice(0, 6)?.map((each, index) => (
+                      <div
+                        className="d-flex align-items-center -1 py-4"
+                        style={{
+                          borderBottom: "2px solid #beccf1",
+                        }}
+                      >
+                        <Avatar
+                          className="ml-2"
+                          size={60}
+                          style={{
+                            background: index == 0 ? "red" : "#00549D",
+                            borderRadius: "50%",
+                          }}
+                        >
+                          <p className="th-24">{index + 1}</p>
+                        </Avatar>
+
+                        <div className="px-3  text-center w-100">
+                          <h3 className="p-0  m-0">
+                            {each?.patient__first_name}{" "}
+                            {each?.patient__middle_name}{" "}
+                            {each?.patient__last_name}
+                          </h3>
+                        </div>
+                      </div>
+                    ))}
+                  </>
                 )}
               </div>
               <div
