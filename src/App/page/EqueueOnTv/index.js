@@ -24,6 +24,10 @@ function EqueueOnTv() {
       fetchQueue({
         date_gte: dayjs().format("YYYY-MM-DD"),
         date_lte: dayjs().format("YYYY-MM-DD"),
+
+        // date_gte: "22024-02-12",
+        // date_lte: "22024-02-12",
+
         doctor: selectedDoctor,
       });
       fetchMasterSetting({ doctor: selectedDoctor });
@@ -49,11 +53,10 @@ function EqueueOnTv() {
       .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
       .then((res) => {
         console.log(res?.data, "res of get equeue");
-        // setAllDateEqueueInfo(res?.data);
         setEqueueActive(
           res?.data?.filter((each) =>
             dayjs(each?.date).isSame(dayjs().format("YYYY-MM-DD"), "day")
-          )[0]?.is_active
+          )[0]
         );
       })
       .catch((err) => {
@@ -144,7 +147,7 @@ function EqueueOnTv() {
                     <h1 className="text-center">
                       {`${selectedBranchDetails?.establishment_name}`}
                     </h1>
-                    {equeueActive ? (
+                    {equeueActive?.is_active ? (
                       <div
                         className="d-flex px-2 justify-content-center align-items-center"
                         style={{
@@ -194,9 +197,9 @@ function EqueueOnTv() {
                       </div>
                     )}
                     <h2>
-                      {equeueActive
+                      {equeueActive?.is_active
                         ? "Doctor is available"
-                        : "Doctor is not available"}
+                        : `Doctor is not available - ( ${equeueActive?.reason} )`}
                     </h2>
                     <p className="text-center">
                       To view available all the time, Scan the QR, Download the
