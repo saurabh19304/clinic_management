@@ -6,13 +6,14 @@ import { Avatar, Badge, Divider, Spin, message } from "antd";
 import QRCode from "qrcode.react";
 
 import Logo from "../../assest/images/welldone.png";
+import AppQr from "../../assest/images/AppQr.png";
 
 function EqueueOnTv() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedDoctorDetails, selectedBranchDetails } =
     storedData;
-  const Qrurl = `https://welldonehealth.in/book-appointment?doctor=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`;
+  const Qrurl = `https://play.google.com/store/apps/details?id=com.welldone.welldone_app`;
 
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
