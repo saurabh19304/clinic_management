@@ -270,9 +270,9 @@ function EqueueOnTv() {
                             {each?.patient__last_name}
                           </h1>
                         </div>
-                        <div>
+                        <div className="mx-2 border rounded-circle p-2 th-bg-grey-1">
                           <i
-                            className="fas fa-volume-up th-34 th-pointer"
+                            className="fas fa-volume-up th-34 th-pointer "
                             onClick={() =>
                               speakText(`${each?.patient__first_name} `)
                             }
