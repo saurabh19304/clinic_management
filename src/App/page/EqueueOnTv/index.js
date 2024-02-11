@@ -208,7 +208,7 @@ function EqueueOnTv() {
                   </div>
                 ) : (
                   <>
-                    {queue?.accepted?.slice(0, 2)?.map((each, index) => (
+                    {queue?.accepted?.slice(-2)?.map((each, index) => (
                       <div
                         className="d-flex align-items-center th-bg-yellow  py-4"
                         style={{
