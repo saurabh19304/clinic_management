@@ -45,19 +45,19 @@ function EqueueOnTv() {
 
     return () => clearInterval(equeTimeOut);
   }, []);
-
   const fetchEQueueInfo = () => {
-    // setLoading(true);
-
     axios
       .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
       .then((res) => {
-        console.log(res?.data, "res of get equeue");
-        setEqueueActive(
-          res?.data?.filter((each) =>
-            dayjs(each?.date).isSame(dayjs().format("YYYY-MM-DD"), "day")
-          )[0]
-        );
+        if (res?.data.length > 0) {
+          setEqueueActive(
+            res?.data?.filter((each) =>
+              dayjs(each?.date).isSame(dayjs().format("YYYY-MM-DD"), "day")
+            )[0]
+          );
+        } else {
+          setEqueueActive({ is_active: true });
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -72,7 +72,6 @@ function EqueueOnTv() {
       .get("/apiV1/master-settings/", { params: { ...params } })
       .then((res) => {
         setDocSetting(res?.data[0]);
-        console.log(res?.data[0], "doc info");
       })
       .catch((err) => console.log(err, "err of master setting"));
   };
@@ -87,7 +86,9 @@ function EqueueOnTv() {
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
   };
-  console.log(equeueActive, "equeueActive");
+
+  const PLACEHOLDER_DOC_IMAGE =
+    "https://img.freepik.com/free-photo/3d-illustration-young-man-white-shirt-tie-with-glasses_1142-43199.jpg?t=st=1707668674~exp=1707672274~hmac=dd2c882c27c8b7c05d196a9c0cf6c202ec80e23c6aee32114eb5bf455f4b3051&w=740";
   return (
     <div
       style={{
@@ -199,7 +200,9 @@ function EqueueOnTv() {
                     <h2>
                       {equeueActive?.is_active
                         ? "Doctor is available"
-                        : `Doctor is not available - ( ${equeueActive?.reason} )`}
+                        : `Doctor is not available - ( ${
+                            equeueActive?.reason ?? ""
+                          } )`}
                     </h2>
                     <p className="text-center">
                       To view available all the time, Scan the QR, Download the
@@ -210,8 +213,9 @@ function EqueueOnTv() {
                   <>
                     {queue?.accepted?.slice(-2)?.map((each, index) => (
                       <div
-                        className="d-flex align-items-center th-bg-yellow  py-4"
+                        className="d-flex align-items-center  py-3"
                         style={{
+                          background: "#ffe48e",
                           borderBottom: "2px solid #beccf1",
                         }}
                       >
@@ -221,17 +225,17 @@ function EqueueOnTv() {
                             background: "",
                           }}
                         >
-                          <h3 className="p-0  m-0">
+                          <h1 className="p-0  m-0">
                             {each?.patient__first_name}{" "}
                             {each?.patient__middle_name}{" "}
                             {each?.patient__last_name}
-                          </h3>
+                          </h1>
                         </div>
                       </div>
                     ))}
                     {queue?.equeue?.slice(0, 6)?.map((each, index) => (
                       <div
-                        className="d-flex align-items-center -1 py-4"
+                        className="d-flex align-items-center py-3"
                         style={{
                           borderBottom: "2px solid #beccf1",
                         }}
@@ -248,11 +252,11 @@ function EqueueOnTv() {
                         </Avatar>
 
                         <div className="px-3  text-center w-100">
-                          <h3 className="p-0  m-0">
+                          <h1 className="p-0  m-0">
                             {each?.patient__first_name}{" "}
                             {each?.patient__middle_name}{" "}
                             {each?.patient__last_name}
-                          </h3>
+                          </h1>
                         </div>
                       </div>
                     ))}
@@ -266,23 +270,21 @@ function EqueueOnTv() {
                 }}
               >
                 <div
+                  className="profile-image"
                   style={{
-                    borderRadius: "50%",
                     border: "4px solid red",
-                    height: "180px",
                     width: "200px",
-                    overflow: "hidden",
+                    height: "200px",
+                    borderRadius: "50%",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    backgroundImage: `url(${
+                      selectedDoctorDetails?.profile_picture
+                        ? `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/${selectedDoctorDetails?.profile_picture}`
+                        : PLACEHOLDER_DOC_IMAGE
+                    })`,
                   }}
-                >
-                  <img
-                    src={
-                      "https://cdn3d.iconscout.com/3d/premium/thumb/doctor-avatar-10107433-8179550.png?f=webp"
-                    }
-                    height="180px"
-                    // width="200px"
-                    alt="doc_img"
-                  />
-                </div>
+                />
                 <h2
                   className="text-center"
                   style={{
