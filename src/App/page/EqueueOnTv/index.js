@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
 import axios from "axios";
-import { Avatar, Badge, Divider, Spin } from "antd";
+import { Avatar, Badge, Divider, Spin, message } from "antd";
 import QRCode from "qrcode.react";
 
 import Logo from "../../assest/images/welldone.png";
@@ -17,8 +17,8 @@ function EqueueOnTv() {
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
   const [loadingQueue, setLoadingQueue] = useState(false);
+  const [equeueActive, setEqueueActive] = useState(false);
   const [docSetting, setDocSetting] = useState([]);
-  console.log(dataValue, "dataValue");
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
@@ -27,6 +27,7 @@ function EqueueOnTv() {
         doctor: selectedDoctor,
       });
       fetchMasterSetting({ doctor: selectedDoctor });
+      fetchEQueueInfo();
     }
     setFirstEqeueLoad(false);
 
@@ -40,6 +41,28 @@ function EqueueOnTv() {
 
     return () => clearInterval(equeTimeOut);
   }, []);
+
+  const fetchEQueueInfo = () => {
+    // setLoading(true);
+
+    axios
+      .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
+      .then((res) => {
+        console.log(res?.data, "res of get equeue");
+        // setAllDateEqueueInfo(res?.data);
+        setEqueueActive(
+          res?.data?.filter((each) =>
+            dayjs(each?.date).isSame(dayjs().format("YYYY-MM-DD"), "day")
+          )[0]?.is_active
+        );
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        // setLoading(false);
+      });
+  };
 
   const fetchMasterSetting = (params = {}) => {
     axios
@@ -61,6 +84,7 @@ function EqueueOnTv() {
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
   };
+  console.log(equeueActive, "equeueActive");
   return (
     <div
       style={{
@@ -90,9 +114,7 @@ function EqueueOnTv() {
         <div
           className="d-flex flex-column justify-content-center align-items-center border th-br-10 w-100 "
           style={{
-            // width: "50%",
             backgroundColor: "#edf7fc",
-            // height:"500px"
           }}
         >
           {loadingQueue ? (
@@ -122,30 +144,60 @@ function EqueueOnTv() {
                     <h1 className="text-center">
                       {`${selectedBranchDetails?.establishment_name}`}
                     </h1>
-                    <div
-                      className="d-flex px-2 justify-content-center align-items-center"
-                      style={{
-                        border: "5px solid lightgreen",
-                        borderRadius: "50px",
-                        background: "#ffffff",
-                      }}
-                    >
+                    {equeueActive ? (
                       <div
-                        className="p-3 mr-2"
+                        className="d-flex px-2 justify-content-center align-items-center"
                         style={{
+                          border: "5px solid lightgreen",
                           borderRadius: "50px",
-                          background: "lightgreen",
-                        }}
-                      ></div>
-                      <h2
-                        style={{
-                          color: "lightgreen",
+                          background: "#ffffff",
                         }}
                       >
-                        OPEN
-                      </h2>
-                    </div>
-                    <h2>Doctor is available</h2>
+                        <div
+                          className="p-3 mr-2"
+                          style={{
+                            borderRadius: "50px",
+                            background: "lightgreen",
+                          }}
+                        ></div>
+                        <h2
+                          style={{
+                            color: "lightgreen",
+                          }}
+                        >
+                          OPEN
+                        </h2>
+                      </div>
+                    ) : (
+                      <div
+                        className="d-flex px-2 justify-content-center align-items-center"
+                        style={{
+                          border: "5px solid red",
+                          borderRadius: "50px",
+                          background: "#ffffff",
+                        }}
+                      >
+                        <h2
+                          style={{
+                            color: "red",
+                          }}
+                        >
+                          Close
+                        </h2>
+                        <div
+                          className="p-3 ml-2"
+                          style={{
+                            borderRadius: "50px",
+                            background: "red",
+                          }}
+                        ></div>
+                      </div>
+                    )}
+                    <h2>
+                      {equeueActive
+                        ? "Doctor is available"
+                        : "Doctor is not available"}
+                    </h2>
                     <p className="text-center">
                       To view available all the time, Scan the QR, Download the
                       app now
