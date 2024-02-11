@@ -89,6 +89,18 @@ function EqueueOnTv() {
 
   const PLACEHOLDER_DOC_IMAGE =
     "https://img.freepik.com/free-photo/3d-illustration-young-man-white-shirt-tie-with-glasses_1142-43199.jpg?t=st=1707668674~exp=1707672274~hmac=dd2c882c27c8b7c05d196a9c0cf6c202ec80e23c6aee32114eb5bf455f4b3051&w=740";
+
+  function speakText(text) {
+    // const speech = new SpeechSynthesisUtterance();
+    // speech.text = text;
+    // window.speechSynthesis.speak(speech);
+    const speech = new SpeechSynthesisUtterance();
+    speech.text = text;
+    speech.voice = window.speechSynthesis.getVoices()[0]; // Select the first available voice
+    window.speechSynthesis.speak(speech);
+    speech.rate = 1;
+  }
+
   return (
     <div
       style={{
@@ -235,7 +247,7 @@ function EqueueOnTv() {
                     ))}
                     {queue?.equeue?.slice(0, 6)?.map((each, index) => (
                       <div
-                        className="d-flex align-items-center py-3"
+                        className="d-flex align-items-center justify-content-between py-3"
                         style={{
                           borderBottom: "2px solid #beccf1",
                         }}
@@ -257,6 +269,14 @@ function EqueueOnTv() {
                             {each?.patient__middle_name}{" "}
                             {each?.patient__last_name}
                           </h1>
+                        </div>
+                        <div>
+                          <i
+                            className="fas fa-volume-up th-34 th-pointer"
+                            onClick={() =>
+                              speakText(`${each?.patient__first_name} `)
+                            }
+                          ></i>
                         </div>
                       </div>
                     ))}
