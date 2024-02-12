@@ -18,7 +18,6 @@ function EqueueOnTv() {
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [equeueActive, setEqueueActive] = useState(false);
-  const [docSetting, setDocSetting] = useState([]);
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
@@ -27,10 +26,8 @@ function EqueueOnTv() {
 
         // date_gte: "22024-02-12",
         // date_lte: "22024-02-12",
-
         doctor: selectedDoctor,
       });
-      fetchMasterSetting({ doctor: selectedDoctor });
       fetchEQueueInfo();
     }
     setFirstEqeueLoad(false);
@@ -67,21 +64,17 @@ function EqueueOnTv() {
       });
   };
 
-  const fetchMasterSetting = (params = {}) => {
-    axios
-      .get("/apiV1/master-settings/", { params: { ...params } })
-      .then((res) => {
-        setDocSetting(res?.data[0]);
-      })
-      .catch((err) => console.log(err, "err of master setting"));
-  };
-
   const fetchQueue = (params = {}) => {
     setLoadingQueue(true);
     axios
       .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
+
+        console.log(
+          res?.data?.equeue[0]?.patient__first_name,
+          "name of 1st patient"
+        );
       })
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
@@ -111,7 +104,6 @@ function EqueueOnTv() {
     return null;
   }
 
-  // Function to read text out loud with adjustable speed and female voice
   function speakTextWithFemaleVoiceAndSpeed(text, speed) {
     const speech = new SpeechSynthesisUtterance();
     speech.text = text;
@@ -123,32 +115,36 @@ function EqueueOnTv() {
     window.speechSynthesis.speak(speech);
   }
 
-  // Example usage: Speak "Hello, world!" with female voice at a slower speed
-  // speakTextWithFemaleVoiceAndSpeed("rakesh", 0.8);
   return (
     <div
       style={{
         // border: "1px solid red ",
-        background: "red",
-        // height: "100vh",
+        // background: "red",
+        height: "100vh",
       }}
     >
       <div
-        className="moving-message"
         style={{
-          color: "#ffffff",
+          background: "red",
         }}
       >
-        Scan the QR to visit the doctor, book an appointment from home, stay
-        informed about your treatment at all times.
-        <span className="px-2">
-          डॉक्टर से मिलने के लिए क्यूआर स्कैन करें, घर से अपॉइंटमेंट बुक करें,
-          हर समय अपने उपचार के बारे में सूचित रहें।
-        </span>
-        <span className="px-2">
-          डॉक्टरांना भेटण्यासाठी क्यूआर स्कॅन करा, घरूनच अपॉइंटमेंट बुक करा,
-          तुमच्या उपचारांबद्दल नेहमी माहिती ठेवा.
-        </span>
+        <div
+          className="moving-message py-2"
+          style={{
+            color: "#ffffff",
+          }}
+        >
+          Scan the QR to visit the doctor, book an appointment from home, stay
+          informed about your treatment at all times.
+          <span className="px-5">
+            डॉक्टर से मिलने के लिए क्यूआर स्कैन करें, घर से अपॉइंटमेंट बुक करें,
+            हर समय अपने उपचार के बारे में सूचित रहें।
+          </span>
+          <span className="px-5">
+            डॉक्टरांना भेटण्यासाठी क्यूआर स्कॅन करा, घरूनच अपॉइंटमेंट बुक करा,
+            तुमच्या उपचारांबद्दल नेहमी माहिती ठेवा.
+          </span>
+        </div>
       </div>
       <div className="d-flex flex-column justify-content-center align-items-center w-100">
         <div
@@ -162,15 +158,18 @@ function EqueueOnTv() {
           ) : (
             <div
               className="d-flex w-100"
-              style={{
-                height: "90vh",
-              }}
+              style={
+                {
+                  // height: "100vh",
+                }
+              }
             >
               <div
                 className="w-100"
                 style={{
                   width: "60%",
                   // border: "1px solid red",
+                  height: "100vh",
                   overflowY: "scroll",
                 }}
               >
@@ -247,45 +246,56 @@ function EqueueOnTv() {
                   </div>
                 ) : (
                   <>
-                    {queue?.accepted?.slice(-2)?.map((each, index) => (
+                    {queue?.accepted?.slice(-2)?.map(
+                      (each, index) =>
+                        !each?.is_prescription_generated && (
+                          <div
+                            className="d-flex align-items-center  py-3"
+                            style={{
+                              background: "#ffe48e",
+                              borderBottom: "2px solid #beccf1",
+                            }}
+                          >
+                            <div
+                              className="px-3  text-center w-100 th-"
+                              style={{
+                                background: "",
+                              }}
+                            >
+                              <h1 className="p-0  m-0">
+                                {each?.patient__first_name}{" "}
+                                {each?.patient__middle_name}{" "}
+                                {each?.patient__last_name}
+                              </h1>
+                            </div>
+                          </div>
+                        )
+                    )}
+                    {queue?.equeue?.slice(0, 6)?.map((each, index) => (
                       <div
-                        className="d-flex align-items-center  py-3"
+                        className="d-flex align-items-center justify-content-evenly p-3 px-5 "
                         style={{
-                          background: "#ffe48e",
                           borderBottom: "2px solid #beccf1",
                         }}
                       >
                         <div
-                          className="px-3  text-center w-100 th-"
+                          className="p-3 ml-1"
                           style={{
-                            background: "",
-                          }}
-                        >
-                          <h1 className="p-0  m-0">
-                            {each?.patient__first_name}{" "}
-                            {each?.patient__middle_name}{" "}
-                            {each?.patient__last_name}
-                          </h1>
-                        </div>
-                      </div>
-                    ))}
-                    {queue?.equeue?.slice(0, 6)?.map((each, index) => (
-                      <div
-                        className="d-flex align-items-center justify-content-around p-3"
-                        style={{
-                          borderBottom: "2px solid #beccf1",
-                        }}
-                      >
-                        <Avatar
-                          className="ml-5"
-                          size={60}
-                          style={{
-                            background: index == 0 ? "red" : "#00549D",
                             borderRadius: "50%",
+                            background: index == 0 ? "red" : "#00549D",
                           }}
                         >
-                          <p className="th-24">{index + 1}</p>
-                        </Avatar>
+                          <Avatar
+                            // size={60}
+                            size="default"
+                            style={{
+                              background: index == 0 ? "red" : "#00549D",
+                              borderRadius: "50%",
+                            }}
+                          >
+                            <p className="th-24">{index + 1}</p>
+                          </Avatar>
+                        </div>
 
                         <div className="px-3  text-center w-100">
                           <h1 className="p-0  m-0">
@@ -301,7 +311,7 @@ function EqueueOnTv() {
                               // speakText(`${each?.patient__first_name} `)
                               speakTextWithFemaleVoiceAndSpeed(
                                 `${each?.patient__first_name}`,
-                                0.8
+                                1
                               )
                             }
                           ></i>
@@ -312,17 +322,16 @@ function EqueueOnTv() {
                 )}
               </div>
               <div
-                className="px-3 d-flex flex-column justify-content-center align-items-center px-2 bg-white"
+                className="d-flex flex-column align-items-center px-5 py-2 bg-white"
                 style={{
                   width: "40%",
                 }}
               >
                 <div
-                  className="profile-image"
                   style={{
-                    border: "4px solid red",
-                    width: "200px",
-                    height: "200px",
+                    border: "3px solid red",
+                    width: "180px",
+                    height: "180px",
                     borderRadius: "50%",
                     backgroundSize: "cover",
                     backgroundPosition: "center",
@@ -340,7 +349,7 @@ function EqueueOnTv() {
                   }}
                 >{`Dr. ${selectedDoctorDetails?.first_name} ${selectedDoctorDetails?.middle_name} ${selectedDoctorDetails?.last_name}`}</h2>
                 <p
-                  className="text-center mt-1"
+                  className="text-center pt-3"
                   style={{
                     color: "#1D5F99",
                   }}
@@ -352,8 +361,8 @@ function EqueueOnTv() {
                   className="my-2"
                   src={Logo}
                   height="80px"
-                  width="200px"
-                  alt="doc_img"
+                  width="180px"
+                  alt="logo"
                 />
                 <div
                   className=""
@@ -363,7 +372,14 @@ function EqueueOnTv() {
                     }
                   }
                 >
-                  <QRCode value={Qrurl} className="qr-code" />
+                  <QRCode
+                    value={Qrurl}
+                    style={{
+                      width: "180px",
+                      height: "180px",
+                    }}
+                    // className="qr-code"
+                  />
                 </div>
               </div>
             </div>
