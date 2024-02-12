@@ -271,13 +271,13 @@ function EqueueOnTv() {
                     ))}
                     {queue?.equeue?.slice(0, 6)?.map((each, index) => (
                       <div
-                        className="d-flex align-items-center justify-content-between py-3"
+                        className="d-flex align-items-center justify-content-around p-3"
                         style={{
                           borderBottom: "2px solid #beccf1",
                         }}
                       >
                         <Avatar
-                          className="ml-2"
+                          className="ml-5"
                           size={60}
                           style={{
                             background: index == 0 ? "red" : "#00549D",
