@@ -312,7 +312,7 @@ function EqueueOnTv() {
                 )}
               </div>
               <div
-                className="co-md-8 d-flex flex-column justify-content-center align-items-center px-2 bg-white"
+                className="px-3 d-flex flex-column justify-content-center align-items-center px-2 bg-white"
                 style={{
                   width: "40%",
                 }}
