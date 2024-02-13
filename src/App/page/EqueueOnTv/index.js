@@ -18,6 +18,7 @@ function EqueueOnTv() {
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [equeueActive, setEqueueActive] = useState(false);
+  const [temp, setTemp] = useState("temp");
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
@@ -39,9 +40,11 @@ function EqueueOnTv() {
         doctor: selectedDoctor,
       });
     }, 100000);
+    // }, 5000);
 
     return () => clearInterval(equeTimeOut);
   }, []);
+
   const fetchEQueueInfo = () => {
     axios
       .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
@@ -74,6 +77,10 @@ function EqueueOnTv() {
         console.log(
           res?.data?.equeue[0]?.patient__first_name,
           "name of 1st patient"
+        );
+        speakTextWithFemaleVoiceAndSpeed(
+          `${res?.data?.equeue[0]?.patient__first_name}`,
+          1
         );
       })
       .catch((error) => console.log(error))
@@ -245,7 +252,13 @@ function EqueueOnTv() {
                     </p>
                   </div>
                 ) : (
-                  <>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      height: "95vh",
+                    }}
+                  >
                     {queue?.accepted?.slice(-2)?.map(
                       (each, index) =>
                         !each?.is_prescription_generated && (
@@ -276,6 +289,7 @@ function EqueueOnTv() {
                         className="d-flex align-items-center justify-content-evenly p-3 px-5 "
                         style={{
                           borderBottom: "2px solid #beccf1",
+                          flex: 1,
                         }}
                       >
                         <div
@@ -308,7 +322,6 @@ function EqueueOnTv() {
                           <i
                             className="fas fa-volume-up th-34 th-pointer "
                             onClick={() =>
-                              // speakText(`${each?.patient__first_name} `)
                               speakTextWithFemaleVoiceAndSpeed(
                                 `${each?.patient__first_name}`,
                                 1
@@ -318,7 +331,7 @@ function EqueueOnTv() {
                         </div>
                       </div>
                     ))}
-                  </>
+                  </div>
                 )}
               </div>
               <div
