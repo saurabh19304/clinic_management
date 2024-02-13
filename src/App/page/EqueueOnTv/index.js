@@ -289,7 +289,7 @@ function EqueueOnTv() {
                         className="d-flex align-items-center justify-content-evenly p-3 px-5 "
                         style={{
                           borderBottom: "2px solid #beccf1",
-                          flex: 1,
+                          // flex: 1,
                         }}
                       >
                         <div
