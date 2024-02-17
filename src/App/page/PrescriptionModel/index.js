@@ -635,7 +635,175 @@ function PrescriptionModel() {
   }, []);
 
   const onSubmit = () => {
+    let body = ReactDOMServer.renderToString(
+      <PrescriptionPreview
+        patient={patient}
+        doctor={dataValue?.dataState?.selectedDoctorDetails}
+        vitalSigns={vitalSign}
+        diagnosis={diagnosis}
+        summary={summaries}
+        prescription={prescription}
+        clinicDetails={dataValue?.dataState?.selectedBranchDetails}
+        selectedFormat={dataValue?.dataState?.prescriptionFormat}
+        layout={dataValue?.dataState?.prescriptionLayout}
+        instruction={instruction}
+        tests={labTest?.map((each) => each?.name)}
+        layoutMargin={layoutMargin}
+        observation={observations}
+        symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
+        revisit={
+          days
+            ? `After ${days} days`
+            : `On ${selectedDate?.format("DD MMM YYYY")}`
+        }
+        advice={advice}
+        date={dayjs().format("D MMMM, YYYY")}
+        image={
+          layoutlogo ??
+          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+        }
+      />
+    );
+    let html = `<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Document</title> <style>
+    /* Apply print-specific styles here */
+                      
+    img{
+        display: block;
+      }
+      body {
+        background-color: white;
+      }
+      .container{
+        /* border: 1px solid black; */
+            width: 100%;
+            /* height: 100vh; */
+    
+    font-family: 'Inter', sans-serif;
+          }
+          .image-table {
+        border-collapse: collapse;
+        width: 100%;
+        padding: 5%;
+      }
+    
+      .image-table tr td {
+        padding: 10px;
+        text-align: -webkit-right;
+        vertical-align: bottom;
+      }
+    
+      .image-table tr td img {
+        display: block;
+        height: 100px;
+        src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
+      }
+    
+      .image-table tr td h1{
+          padding: 0;
+          margin: 0;
+      }
+
+      .th-layout-margin{
+        margin-top: ${layoutMargin}px;
+      }
+    
+      .bill-to-table{
+          width: 100%;
+          border: 1;
+      }
+    
+      .all-border{
+        border: 1px solid black;
+      }
+    
+      .no-border{
+        border: none;
+      }
+    
+      .left-border{
+        border-left: 1px solid black;
+      }
+    
+      .right-border{
+        border-right: 1px solid black;
+      }
+    
+      .bottom-border{
+        border-bottom: 1px solid black;
+      }
+    
+      .top-border{
+        border-top: 1px solid black;
+      }
+    
+      .no-left-border{
+        border-left: none;
+      }
+    
+      .no-right-border{
+        border-right: none;
+      }
+    
+      .no-top-border{
+        border-top: none;
+      }
+    
+      .no-bottom-border{
+        border-bottom: none;
+      }
+    
+      p{
+        margin-top: 0.5rem !important;
+        margin: 0px;
+        font-size: 14px !important;
+      }
+    
+      .p-1{
+        padding: 0.3rem !important;
+        padding-right: 1.5rem !important;
+      }
+    
+      .bg-color{
+        background: #f4f4f4;
+      }
+    
+      @media print {
+        .bg-color{
+        background: white;
+      }
+    
+      }
+    
+      .th-red-line{
+      /* margin-top: 20px; */
+      background-color: #FE0000;
+      height: 1.5px;
+    }
+    .th-blue-line{
+      /* margin-bottom: 20px; */
+      background-color: #01549A;
+      height: 3px;
+    }
+    
+    .th-black-line{
+      margin-top: 15px;
+      margin-bottom: 15px;
+      background-color: #000;
+      height: 2px;
+    }
+
+    .th-image-logo{
+      src:url(${
+        layoutlogo ??
+        `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
+      })
+    }
+    .text-right{
+      text-align: right;
+    }
+  </style></head><body>${body}</body></html>`;
     setSubmitLoading(true);
+
     const { selectedDoctor } = dataValue?.dataState;
     let formValue = {
       doctor: selectedDoctor,
@@ -645,6 +813,7 @@ function PrescriptionModel() {
       diagnosis_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
+      prescription_source_code: html,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -664,6 +833,7 @@ function PrescriptionModel() {
       lab_test: labTest,
       vital_sign: vitalSign,
     };
+
     if (days !== null) {
       prescriptionData["next_follow_up"] = dayjs()
         .add(days, "day")
