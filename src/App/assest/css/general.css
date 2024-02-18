@@ -111,6 +111,10 @@ body {
   align-items: center;
 }
 
+.registeras .ant-segmented-item {
+  width: calc(100% / 3);
+}
+
 .animated-image {
   position: relative;
   animation: slideRightToLeft 1s ease-out;
