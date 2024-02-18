@@ -45,7 +45,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
               onChange={(value) => setRegisterAs(value)}
               options={["Professional", "Practice-office", "Both"]}
             />
-            {registerAs === "Professional" ? (
+            {["Professional", "Both"]?.includes(registerAs) && (
               <div
                 className="w-100"
                 style={
@@ -169,7 +169,9 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                   ]}
                 />
               </div>
-            ) : (
+            )}
+
+            {["Both", "Practice-office"]?.includes(registerAs) && (
               <div
                 className="w-100 p-1"
                 style={
