@@ -9,7 +9,9 @@ import {
   Input,
   InputNumber,
   Modal,
+  Radio,
   Row,
+  Segmented,
   Select,
   Skeleton,
   Space,
@@ -44,7 +46,6 @@ import dayjs from "dayjs";
 import { useData } from "../../../context/data-context";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
-import QRcodeImage from "../../assest/images/QRCode.png";
 import SuccessImage from "../../assest/images/success.jpg";
 import { toInteger } from "lodash";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
@@ -55,6 +56,7 @@ import SkeletonInput from "antd/es/skeleton/Input";
 
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
+import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -801,6 +803,7 @@ const Dashboard = () => {
       },
     ],
   };
+  const ONBOARDING_NOT_COMPLETE = true;
   console.log(totalPayment, "totalpayment");
   console.log(selectedPaymentOption, "selectedPaymentOption");
   return (
@@ -1536,6 +1539,10 @@ const Dashboard = () => {
           )}
         </Form>
       </Modal>
+
+      {/* .....................Mini Onboarding Modal....................... */}
+
+      <MiniOnboardingModal ONBOARDING_NOT_COMPLETE={ONBOARDING_NOT_COMPLETE} />
     </>
   );
 };
