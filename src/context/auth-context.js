@@ -11,6 +11,7 @@ const AuthProvider = ({ children }) => {
 
   const [token, setToken] = useState(localAuthToken);
   const [currUser, setCurrUser] = useState(localCurrentUser);
+  const [changePassword, setChangePassword] = useState(false);
 
   const [loginLoading, setLoginLoading] = useState(false);
 
@@ -92,6 +93,9 @@ const AuthProvider = ({ children }) => {
     setCurrUser(null);
     localStorage.clear();
   };
+  const changePasswordHandler = () => {
+    setChangePassword(!changePassword);
+  };
 
   if (token) {
     const decodedToken = jwtDecode(token);
@@ -109,6 +113,8 @@ const AuthProvider = ({ children }) => {
         logoutHandler,
         otpHandler,
         loginLoading,
+        changePassword,
+        changePasswordHandler,
       }}
     >
       {children}
