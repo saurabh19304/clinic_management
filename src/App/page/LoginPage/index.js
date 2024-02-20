@@ -1,4 +1,4 @@
-import { Button, Card, Form, Input, message } from "antd";
+import { Button, Card, Divider, Form, Input, message } from "antd";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
@@ -16,6 +16,8 @@ const LoginPage = () => {
 
   const [seconds, setSeconds] = useState(300);
   const [isActive, setIsActive] = useState(false);
+
+  const [register, setRegister] = useState(false);
 
   useEffect(() => {
     let interval = null;
@@ -96,6 +98,27 @@ const LoginPage = () => {
     }
   };
 
+  const onRegister = (values) => {
+    console.log(values, "values");
+    if (values?.password !== values.confirm_password) {
+      message.error("Confirm Password is not same as Password");
+      return;
+    }
+    axios
+      .post("apiV1/user/", values)
+      .then((res) => {
+        console.log(res?.data);
+        message.success("User successfully Created");
+        setTimeout(() => {
+          loginHandler(values);
+        }, 1000);
+      })
+      .catch((err) => {
+        console.log(err?.message);
+        message.error("user already exists with this email or Contact");
+      });
+  };
+
   const onFinishFailed = (errorInfo) => {
     console.log("Failed:", errorInfo);
   };
@@ -111,127 +134,227 @@ const LoginPage = () => {
 
   return (
     <div className="th-flex-center" style={{ height: "100vh" }}>
-      <Card className="" style={{ minWidth: "25.33rem", padding: "1rem" }}>
-        <h3>Sign In</h3>
-        <p className="text-secondary pt-1">
-          {!loginOTP ? "Login and password" : "With Contact"}
-        </p>
-        {!loginOTP ? (
-          <Form
-            name="loginForm"
-            initialValues={{ remember: true }}
-            onFinish={onFinish}
-            onFinishFailed={onFinishFailed}
-            autoComplete="off"
-            layout="vertical"
-          >
-            <Form.Item
-              label="Contact"
-              name="contact"
-              rules={[
-                { required: true, message: "Please input your contact!" },
-              ]}
+      {!register ? (
+        <Card className="" style={{ minWidth: "25.33rem", padding: "1rem" }}>
+          <h3>Sign In</h3>
+          <p className="text-secondary pt-1">
+            {!loginOTP ? "Login and password" : "With Contact"}
+          </p>
+          {!loginOTP ? (
+            <Form
+              name="loginForm"
+              initialValues={{ remember: true }}
+              onFinish={onFinish}
+              onFinishFailed={onFinishFailed}
+              autoComplete="off"
+              layout="vertical"
             >
-              <Input />
-            </Form.Item>
-
-            <Form.Item
-              label="Password"
-              name="password"
-              rules={[
-                { required: true, message: "Please input your password!" },
-              ]}
-            >
-              <Input.Password />
-            </Form.Item>
-
-            <Form.Item>
-              <Button
-                type="primary"
-                htmlType="submit"
-                className="w-100"
-                loading={loginLoading}
-              >
-                Submit
-              </Button>
-            </Form.Item>
-          </Form>
-        ) : (
-          <Form
-            name="loginForm"
-            initialValues={{ remember: true }}
-            onFinish={onFinish}
-            onFinishFailed={onFinishFailed}
-            autoComplete="off"
-            layout="vertical"
-          >
-            <Form.Item
-              label="Contact"
-              name="contact"
-              rules={[
-                { required: true, message: "Please input your contact!" },
-              ]}
-            >
-              <Input />
-            </Form.Item>
-            {OTPRecieved && (
               <Form.Item
-                label="otp"
-                name="otp"
-                rules={[{ required: true, message: "Please input your otp!" }]}
+                label="Contact"
+                name="contact"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                ]}
               >
                 <Input />
               </Form.Item>
-            )}
-            <Form.Item>
-              <Button
-                type="primary"
-                htmlType="submit"
-                className="w-100"
-                loading={loginLoading}
+
+              <Form.Item
+                label="Password"
+                name="password"
+                rules={[
+                  { required: true, message: "Please input your password!" },
+                ]}
               >
-                {loginOTP
-                  ? OTPRecieved
-                    ? "Login"
-                    : "Get OTP"
-                  : !authValue?.loginLoading
-                  ? "Login"
-                  : "Logging in..."}
-              </Button>
-            </Form.Item>
-          </Form>
-        )}
-        <div
-          className="th-pointer"
-          onClick={() => {
-            setLoginOTP((prevState) => !prevState);
-            setOTPRecieved(false);
-          }}
-        >
-          Want to sign in with <span>{!loginOTP ? "OTP" : "password"}</span> ?
-        </div>
-        {OTPRecieved && loginOTP && (
-          <div className="col-md-12">
-            <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
-              <Button
-                type="primary"
-                disabled={seconds > 0}
-                onClick={resendOTP}
-                htmlType="submit"
-                className="w-50"
-                loading={loginLoading}
+                <Input.Password />
+              </Form.Item>
+
+              <Form.Item>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  className="w-100"
+                  loading={loginLoading}
+                >
+                  Submit
+                </Button>
+              </Form.Item>
+            </Form>
+          ) : (
+            <Form
+              name="loginForm"
+              initialValues={{ remember: true }}
+              onFinish={onFinish}
+              onFinishFailed={onFinishFailed}
+              autoComplete="off"
+              layout="vertical"
+            >
+              <Form.Item
+                label="Contact"
+                name="contact"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                ]}
               >
-                Resend OTP
-              </Button>
-              {seconds > 0 && (
-                <div className="font-size-16">
-                  {minutes}:{second < 10 ? "0" + second : second}
-                </div>
+                <Input />
+              </Form.Item>
+              {OTPRecieved && (
+                <Form.Item
+                  label="otp"
+                  name="otp"
+                  rules={[
+                    { required: true, message: "Please input your otp!" },
+                  ]}
+                >
+                  <Input />
+                </Form.Item>
               )}
-            </div>
+              <Form.Item>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  className="w-100"
+                  loading={loginLoading}
+                >
+                  {loginOTP
+                    ? OTPRecieved
+                      ? "Login"
+                      : "Get OTP"
+                    : !authValue?.loginLoading
+                    ? "Login"
+                    : "Logging in..."}
+                </Button>
+              </Form.Item>
+            </Form>
+          )}
+          <div
+            className="th-pointer"
+            onClick={() => {
+              setLoginOTP((prevState) => !prevState);
+              setOTPRecieved(false);
+            }}
+          >
+            Want to sign in with <span>{!loginOTP ? "OTP" : "password"}</span> ?
           </div>
-        )}
-      </Card>
+          {OTPRecieved && loginOTP && (
+            <div className="col-md-12">
+              <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
+                <Button
+                  type="primary"
+                  disabled={seconds > 0}
+                  onClick={resendOTP}
+                  htmlType="submit"
+                  className="w-50"
+                  loading={loginLoading}
+                >
+                  Resend OTP
+                </Button>
+                {seconds > 0 && (
+                  <div className="font-size-16">
+                    {minutes}:{second < 10 ? "0" + second : second}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="d-flex flex-column justify-content-center align-items-center">
+            <Divider />
+            <p>Don't have an account ?</p>
+            <Button className="w-100" onClick={() => setRegister(true)}>
+              Register for new account
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div>
+          <Card style={{ minWidth: "25.33rem", padding: "1rem" }}>
+            <h3 className="mb-1">Register</h3>
+            <Form
+              name="registerForm"
+              initialValues={{ remember: true }}
+              onFinish={onRegister}
+              onFinishFailed={onFinishFailed}
+              autoComplete="off"
+              layout="vertical"
+            >
+              <Form.Item
+                label="Name"
+                name="name"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                ]}
+              >
+                <Input />
+              </Form.Item>
+
+              <Form.Item
+                label="Email"
+                name="email"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                  {
+                    type: "email",
+                    message: "Please enter a valid email address!",
+                  },
+                ]}
+              >
+                <Input />
+              </Form.Item>
+              <Form.Item
+                label="Contact"
+                name="contact"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                  {
+                    pattern: /^\d{10}$/,
+                    message: "Please enter a valid 10-digit number",
+                  },
+                  { len: 10, message: "Contact number must be 10 digits long" },
+                ]}
+              >
+                <Input />
+              </Form.Item>
+              <Form.Item
+                label="Password"
+                name="password"
+                rules={[
+                  { required: true, message: "Please input your password!" },
+                ]}
+              >
+                <Input.Password />
+              </Form.Item>
+              <Form.Item
+                label="Confirm Password"
+                name="confirm_password"
+                rules={[
+                  { required: true, message: "Please confirm your password!" },
+                ]}
+              >
+                <Input.Password />
+              </Form.Item>
+
+              <Form.Item>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  className="w-100"
+                  loading={loginLoading}
+                >
+                  Submit
+                </Button>
+              </Form.Item>
+            </Form>
+            <div
+              className="th-pointer"
+              onClick={() => {
+                setRegister(false);
+              }}
+            >
+              Login
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 };
