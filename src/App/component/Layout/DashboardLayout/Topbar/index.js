@@ -43,6 +43,18 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
       ),
       key: "1",
     },
+    {
+      label: (
+        <Button
+          type="text"
+          icon={<LogoutOutlined />}
+          onClick={authValue?.changePasswordHandler}
+        >
+          Change Password
+        </Button>
+      ),
+      key: "2",
+    },
   ];
   return (
     <React.Fragment>

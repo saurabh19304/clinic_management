@@ -57,6 +57,7 @@ import SkeletonInput from "antd/es/skeleton/Input";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
+import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -90,13 +91,13 @@ const Dashboard = () => {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
+
   const onChangeVitalSign = (e) => {
     setPatientVitals({
       ...patientVitals,
       [e.name]: e.value,
     });
   };
-
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -1542,7 +1543,16 @@ const Dashboard = () => {
 
       {/* .....................Mini Onboarding Modal....................... */}
 
-      <MiniOnboardingModal ONBOARDING_NOT_COMPLETE={ONBOARDING_NOT_COMPLETE} />
+      <MiniOnboardingModal
+        ONBOARDING_NOT_COMPLETE={false ?? ONBOARDING_NOT_COMPLETE}
+      />
+
+      {/* ...........Cange Password Modal................ */}
+
+      <ChangePasswordModal
+        openchangePasswordModal={authDate?.changePassword}
+        setOpenChangePasswordModal={authDate?.changePasswordHandler}
+      />
     </>
   );
 };
