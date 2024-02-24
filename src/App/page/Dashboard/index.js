@@ -1544,7 +1544,7 @@ const Dashboard = () => {
       {/* .....................Mini Onboarding Modal....................... */}
 
       <MiniOnboardingModal
-        ONBOARDING_NOT_COMPLETE={false ?? ONBOARDING_NOT_COMPLETE}
+        ONBOARDING_NOT_COMPLETE={!selectedBranch ?? ONBOARDING_NOT_COMPLETE}
       />
 
       {/* ...........Cange Password Modal................ */}

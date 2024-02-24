@@ -103,6 +103,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "pharmacist",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -118,6 +119,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "nurse",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -133,6 +135,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "pathologist",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -149,6 +152,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "dietitian",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -165,6 +169,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "physiotherapist",
+                      disabled: true,
                     },
                   ]}
                 />
@@ -201,7 +206,8 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                             // width: "100%",
                           }}
                         >
-                          <i className="fas fa-user-tie"></i> <div>Doctor</div>
+                          <i className="fas fa-user-tie"></i>{" "}
+                          <div>Outpatient</div>
                         </div>
                       ),
                       value: "doctor",
@@ -224,6 +230,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "inpatient",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -238,6 +245,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "laboratory",
+                      disabled: true,
                     },
                     {
                       label: (
@@ -252,6 +260,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                         </div>
                       ),
                       value: "imaging-center",
+                      disabled: true,
                     },
                   ]}
                 />
