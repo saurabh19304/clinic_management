@@ -28,13 +28,13 @@ const routes = [
   {
     path: "/",
     exact: true,
-    Component: lazy(() => import("./page/Dashboard")),
+    Component: lazy(() => import("./page/Dashboard/newDashboard")),
     roles: [4],
   },
   {
     path: "/dashboard",
     exact: true,
-    Component: lazy(() => import("./page/Dashboard")),
+    Component: lazy(() => import("./page/Dashboard/newDashboard")),
     roles: [4],
   },
   {
@@ -58,7 +58,7 @@ const routes = [
   {
     path: "/patient-profile",
     exact: true,
-    Component: lazy(() => import("./page/PatientProfile")),
+    Component: lazy(() => import("./page/PatientProfile/newPatientProfile")),
     roles: [4],
   },
   {

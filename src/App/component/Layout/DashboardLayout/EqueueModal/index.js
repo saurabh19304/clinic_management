@@ -39,7 +39,8 @@ function EqueueModal() {
         doctor: selectedDoctor,
         current_date: dayjs().format("YYYY-MM-DD"),
       });
-  }, [selectedBranch, selectedDoctor]);
+  }, [selectedBranch, selectedDoctor, openEqueueModal]);
+
   const disableDates = (currentDate) => {
     const today = dayjs().startOf("day"); // Get today's date
     // Disable dates from the array and past dates
@@ -67,6 +68,13 @@ function EqueueModal() {
               value: false,
             },
           });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "todaysEqueueCreated",
+              value: true,
+            },
+          });
         } else {
           openModal = true;
           formRef.setFieldsValue({
@@ -77,6 +85,13 @@ function EqueueModal() {
               "HH:mm"
             ),
             doctor_closing_time: dayjs(res?.data?.doctor_closing_time, "HH:mm"),
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "todaysEqueueCreated",
+              value: false,
+            },
           });
         }
         setShowModal(openModal);
@@ -112,6 +127,13 @@ function EqueueModal() {
       .then((res) => {
         message.success("E-Queue created successfully!");
         onCloseModal();
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "todaysEqueueCreated",
+            value: true,
+          },
+        });
       })
       .catch((err) => {
         message.error(err?.response?.data ?? "Something went wrong!");

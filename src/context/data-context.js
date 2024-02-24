@@ -4,6 +4,10 @@ const DataContext = createContext();
 
 const initialData = {
   openEqueueModal: JSON.parse(localStorage.getItem("openEqueueModal")) ?? true,
+  todaysEqueueCreated:
+    JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,
+  openAppointmentModal:
+    JSON.parse(localStorage.getItem("openAppointmentModal")) ?? false,
   currentAddress: JSON.parse(localStorage.getItem("currentAddress")),
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
