@@ -10,6 +10,8 @@ import {
   Steps,
   message,
 } from "antd";
+import { useForm } from "antd/es/form/Form";
+import axios from "axios";
 import { flatMap } from "lodash";
 // import { DatePicker, Space } from 'antd';
 import React, { useEffect, useRef, useState } from "react";
@@ -17,7 +19,46 @@ import React, { useEffect, useRef, useState } from "react";
 function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
   const [currentOfRegister, setCurrentOfRegister] = useState(0);
   const [registerAs, setRegisterAs] = useState("Professional");
-
+  const [profession, setProfession] = useState("register");
+  const [registrationAuthority, setRegistrationAuthority] = useState();
+  const [practiceSpeciality, setPracticeSpeciality] = useState();
+  const [states, setStates] = useState();
+  const [form] = useForm();
+  useEffect(() => {
+    fetchRegistrationAuthority();
+    fetchPracticeSpeciality();
+    fetchStates();
+  }, []);
+  function fetchRegistrationAuthority() {
+    axios
+      .get(`/apiV1/registration-authority/`)
+      .then((response) => {
+        setRegistrationAuthority(response.data);
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+  }
+  function fetchPracticeSpeciality() {
+    axios
+      .get(`/apiV1/practice-speciality/`)
+      .then((response) => {
+        setPracticeSpeciality(response.data);
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+  }
+  function fetchStates() {
+    axios
+      .get(`/apiV1/state/`)
+      .then((response) => {
+        setStates(response.data);
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+  }
   const stepsOfRegister = [
     {
       title: "Register",
@@ -57,8 +98,8 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                 <div className="p-1">
                   <p className="th-18 th-fw-600 ">I am</p>
                   <Radio.Group
-                  // onChange={onChange}
-                  // value={}
+                    onChange={(e) => setProfession(e.target.value)}
+                    value={profession}
                   >
                     <Radio value={"register"}>Register</Radio>
                     <Radio value={"provisional"}>provisional</Radio>
@@ -69,7 +110,6 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                   className="w-100 my-3"
                   style={{
                     display: "flex",
-                    // border: "1px solid green",
                     overflow: "scroll",
                     flexWrap: "wrap",
                   }}
@@ -299,50 +339,57 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
             <h5 className="my-2">Establishment basic details</h5>
             <Form
               name="registerForm"
-              initialValues={{ remember: true }}
-              // onFinish={onRegister}
+              // initialValues={{ remember: true }}
+              onFinish={onFinish}
               // onFinishFailed={onFinishFailed}
               autoComplete="off"
               layout="vertical"
+              form={form}
             >
-              <div className="d-flex justify-content-between">
-                <Form.Item
-                  label="First Name"
-                  name="first_name"
-                  className="w-25"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Please input your First name!",
-                    },
-                  ]}
-                >
-                  <Input placeholder="Last Name" />
-                </Form.Item>
-                <Form.Item
-                  label="Last Name"
-                  className="w-25"
-                  name="last_name"
-                  rules={[
-                    {
-                      message: "Please input your First name!",
-                    },
-                  ]}
-                >
-                  <Input placeholder="Last Name" />
-                </Form.Item>
-                <Form.Item
-                  label="Middle Name"
-                  className="w-25"
-                  name="middle_name"
-                  rules={[
-                    {
-                      message: "Please input your Middle name!",
-                    },
-                  ]}
-                >
-                  <Input placeholder="Enter Name" />
-                </Form.Item>
+              <div className="row">
+                <div className="col-md-4">
+                  <Form.Item
+                    label="First Name"
+                    name="first_name"
+                    className="w-100"
+                    rules={[
+                      {
+                        required: true,
+                        message: "First name is required!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Last Name" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-4">
+                  <Form.Item
+                    label="Last Name"
+                    className="w-100"
+                    name="last_name"
+                    rules={[
+                      {
+                        message: "Please input your First name!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Last Name" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-4">
+                  <Form.Item
+                    label="Middle Name"
+                    className="w-100"
+                    name="middle_name"
+                    rules={[
+                      {
+                        message: "Please input your Middle name!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Enter Name" />
+                  </Form.Item>
+                </div>
               </div>
               <Form.Item
                 className="w-100 mr-1"
@@ -354,15 +401,15 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                     message: "Please select an Registration Authority",
                   },
                 ]}
+                extra="eg. Maharashtra State Medical Council, Mumbai"
               >
                 <Select placeholder="State">
-                  <Select.Option value="Patna">Bihar</Select.Option>
-                  <Select.Option value="Kolkata">Bengl</Select.Option>
-                  <Select.Option value="Delhi">Delhi</Select.Option>
+                  {registrationAuthority?.map((each) => (
+                    <Select.Option key={each?.id} value={each?.id}>
+                      {each?.name}
+                    </Select.Option>
+                  ))}
                 </Select>
-                <p className="p-0 m-0 th-8 text-gray">
-                  eg. Maharashtra State Medical Council, Mumbai
-                </p>
               </Form.Item>
               <Form.Item
                 label="Registration No"
@@ -375,7 +422,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                   },
                 ]}
               >
-                <InputNumber className="w-100" placeholder="Council Reg no." />
+                <Input className="w-100" placeholder="Council Reg no." />
               </Form.Item>
               <Form.Item
                 label="Qualification"
@@ -401,22 +448,13 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                 ]}
               >
                 <Select placeholder="State">
-                  <Select.Option value="Patna">Bihar</Select.Option>
-                  <Select.Option value="Kolkata">Bengl</Select.Option>
-                  <Select.Option value="Delhi">Delhi</Select.Option>
+                  {practiceSpeciality?.map((each) => (
+                    <Select.Option key={each?.id} value={each?.id}>
+                      {each?.speciality}
+                    </Select.Option>
+                  ))}
                 </Select>
               </Form.Item>
-
-              {/* <Form.Item>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    className="w-100"
-                    // loading={loginLoading}
-                  >
-                    Submit
-                  </Button>
-                </Form.Item> */}
             </Form>
             <div className="my-2">
               <p className="th-10">
@@ -426,20 +464,131 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
               </p>
             </div>
           </div>
-        ) : (
+        ) : registerAs == "Both" ? (
           <div>
-            <h5 className="my-2">Establishment basic details</h5>
             <Form
               name="registerForm"
-              initialValues={{ remember: true }}
-              // onFinish={onRegister}
-              // onFinishFailed={onFinishFailed}
+              onFinish={onFinish}
               autoComplete="off"
               layout="vertical"
+              form={form}
             >
+              <h5 className="mt-3 ">Doctor Details</h5>
+              <hr className="mb-3 mt-0" />
+              <div className="row">
+                <div className="col-md-4">
+                  <Form.Item
+                    label="First Name"
+                    name="first_name"
+                    className="w-100"
+                    rules={[
+                      {
+                        required: true,
+                        message: "First name is required!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Last Name" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-4">
+                  <Form.Item
+                    label="Last Name"
+                    className="w-100"
+                    name="last_name"
+                    rules={[
+                      {
+                        message: "Please input your First name!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Last Name" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-4">
+                  <Form.Item
+                    label="Middle Name"
+                    className="w-100"
+                    name="middle_name"
+                    rules={[
+                      {
+                        message: "Please input your Middle name!",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Enter Name" />
+                  </Form.Item>
+                </div>
+              </div>
+              <Form.Item
+                className="w-100 mr-1"
+                name="registration_authority"
+                label="Registration Authority"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please select an Registration Authority",
+                  },
+                ]}
+                extra="eg. Maharashtra State Medical Council, Mumbai"
+              >
+                <Select placeholder="State">
+                  {registrationAuthority?.map((each) => (
+                    <Select.Option key={each?.id} value={each?.id}>
+                      {each?.name}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
+              <Form.Item
+                label="Registration No"
+                name="registration_no"
+                className="w-100"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please input your Establishment name!",
+                  },
+                ]}
+              >
+                <Input className="w-100" placeholder="Council Reg no." />
+              </Form.Item>
+              <Form.Item
+                label="Qualification"
+                name="qualification"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please input your Establishment name!",
+                  },
+                ]}
+              >
+                <Input placeholder="Enter Name" />
+              </Form.Item>
+              <Form.Item
+                className="w-100 mr-1"
+                label="Practice Specialty"
+                name="practice_specialty"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please select an Practice Specialty",
+                  },
+                ]}
+              >
+                <Select placeholder="State">
+                  {practiceSpeciality?.map((each) => (
+                    <Select.Option key={each?.id} value={each?.id}>
+                      {each?.speciality}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
+              <h5 className="mt-3 ">Branch Details</h5>
+              <hr className="mb-3 mt-0" />
               <Form.Item
                 label="Establishment name"
-                name="name"
+                name="establishment_name"
                 rules={[
                   {
                     required: true,
@@ -459,6 +608,19 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                 <Input placeholder="Enter Area name or City name" />
               </Form.Item>
               <Form.Item
+                label="Certificate No"
+                name="certificate_number"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please input your Certificate No!",
+                  },
+                ]}
+              >
+                <Input placeholder="Certificate No" />
+              </Form.Item>
+
+              <Form.Item
                 label="Establishment Address"
                 name="address"
                 rules={[
@@ -477,9 +639,11 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                   ]}
                 >
                   <Select placeholder="State">
-                    <Select.Option value="Patna">Bihar</Select.Option>
-                    <Select.Option value="Kolkata">Bengl</Select.Option>
-                    <Select.Option value="Delhi">Delhi</Select.Option>
+                    {states?.map((each) => (
+                      <Select.Option key={each.id} value={each.id}>
+                        {each.name}
+                      </Select.Option>
+                    ))}
                   </Select>
                 </Form.Item>
                 <Form.Item
@@ -490,53 +654,134 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                     { required: true, message: "Please select an District" },
                   ]}
                 >
-                  <Select placeholder="District">
-                    <Select.Option value="Patna">Patna</Select.Option>
-                    <Select.Option value="Kolkata">Kolkata</Select.Option>
-                    <Select.Option value="Delhi">Delhi</Select.Option>
-                  </Select>
+                  <Input placeholder="District" className="w-100" />
                 </Form.Item>
               </div>
               <div className="d-flex justify-content-center">
                 <Form.Item
                   className="w-50 mr-1"
-                  name="state"
+                  name="city"
                   label="Village/Town/City"
+                  rules={[{ required: true, message: "City is required" }]}
+                >
+                  <Input placeholder="Village/Town/City" className="w-100" />
+                </Form.Item>
+                <Form.Item
+                  className="w-50"
+                  name="pincode"
+                  label="Pincode"
+                  rules={[{ required: true, message: "Please enter Pincode" }]}
+                >
+                  <Input placeholder="Pincode" className="w-100" />
+                </Form.Item>
+              </div>
+            </Form>
+          </div>
+        ) : (
+          <div>
+            <h5 className="my-2">Establishment basic details</h5>
+            <Form
+              name="registerForm"
+              initialValues={{ remember: true }}
+              form={form}
+              onFinish={onFinish}
+              // onFinishFailed={onFinishFailed}
+              autoComplete="off"
+              layout="vertical"
+            >
+              <Form.Item
+                label="Establishment name"
+                name="establishment_name"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please input your Establishment name!",
+                  },
+                ]}
+              >
+                <Input placeholder="Enter Name" />
+              </Form.Item>
+              <Form.Item
+                label="Branch"
+                name="branch"
+                rules={[
+                  { required: true, message: "Please input your Branch!" },
+                ]}
+              >
+                <Input placeholder="Enter Area name or City name" />
+              </Form.Item>
+              <Form.Item
+                label="Certificate No"
+                name="certificate_number"
+                rules={[
+                  {
+                    required: true,
+                    message: "Please input your Certificate No!",
+                  },
+                ]}
+              >
+                <Input placeholder="Certificate No" />
+              </Form.Item>
+
+              <Form.Item
+                label="Establishment Address"
+                name="address"
+                rules={[
+                  { required: true, message: "Please input your contact!" },
+                ]}
+              >
+                <Input placeholder="Enter Address" />
+              </Form.Item>
+              <div className="d-flex justify-content-center">
+                <Form.Item
+                  className="w-50 mr-1"
+                  name="state"
+                  label="State"
                   rules={[
                     { required: true, message: "Please select an State" },
                   ]}
                 >
-                  <Select placeholder="Village">
-                    <Select.Option value="Patna">Bihar</Select.Option>
-                    <Select.Option value="Kolkata">Bengl</Select.Option>
-                    <Select.Option value="Delhi">Delhi</Select.Option>
+                  <Select placeholder="State">
+                    {states?.map((each) => (
+                      <Select.Option key={each.id} value={each.id}>
+                        {each.name}
+                      </Select.Option>
+                    ))}
                   </Select>
                 </Form.Item>
                 <Form.Item
                   className="w-50"
                   name="district"
+                  label="District"
+                  rules={[
+                    { required: true, message: "Please select an District" },
+                  ]}
+                >
+                  <Input placeholder="District" className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="d-flex justify-content-center">
+                <Form.Item
+                  className="w-50 mr-1"
+                  name="city"
+                  label="Village/Town/City"
+                  rules={[
+                    { required: true, message: "Please select an State" },
+                  ]}
+                >
+                  <Input placeholder="Village/Town/City" className="w-100" />
+                </Form.Item>
+                <Form.Item
+                  className="w-50"
+                  name="pincode"
                   label="Pincode"
                   rules={[
                     { required: true, message: "Please select an District" },
                   ]}
                 >
-                  <Select placeholder="Pincode">
-                    <Select.Option value="Patna">Patna</Select.Option>
-                    <Select.Option value="Kolkata">Kolkata</Select.Option>
-                    <Select.Option value="Delhi">Delhi</Select.Option>
-                  </Select>
+                  <Input placeholder="Pincode" className="w-100" />
                 </Form.Item>
               </div>
-              {/* <Form.Item>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    className="w-100"
-                    // loading={loginLoading}
-                  >
-                    Submit
-                  </Button>
-                </Form.Item> */}
             </Form>
           </div>
         ),
@@ -552,6 +797,66 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
     key: item.title,
     title: item.title,
   }));
+  function onFinish(values) {
+    console.log(values);
+    if (registerAs == "Professional" || registerAs == "Practice-office") {
+      let api = "doctor-registration";
+      if (registerAs == "Professional") {
+        api = "doctor-registration";
+        values.is_professional = true;
+      } else {
+        api = "branch-registration";
+        values.roles = 7;
+      }
+      axios
+        .post(`/apiV1/${api}/`, values)
+        .then(() => {
+          message.success("Onboarder successfully!");
+          window.location.reload();
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+    } else {
+      let doctorValues = {
+        first_name: values?.first_name,
+        last_name: values?.last_name,
+        middle_name: values?.middle_name,
+        practice_specialty: values?.practice_specialty,
+        qualification: values?.qualification,
+        registration_authority: values?.registration_authority,
+        registration_no: values?.registration_no,
+        is_professional: true,
+      };
+      let clinicValues = {
+        establishment_name: values?.establishment_name,
+        branch: values?.branch,
+        certificate_number: values?.certificate_number,
+        address: values?.address,
+        state: values?.state,
+        district: values?.district,
+        city: values?.city,
+        pincode: values?.pincode,
+        roles: 7,
+      };
+      axios
+        .post(`/apiV1/doctor-registration/`, doctorValues)
+        .then(() => {
+          axios
+            .post(`/apiV1/branch-registration/`, clinicValues)
+            .then(() => {
+              message.success(`Onboarding Successfull`);
+              window.location.reload();
+            })
+            .catch((err) => {
+              console.error(err);
+            });
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+    }
+  }
   return (
     <Modal
       title="Onboarding"
@@ -562,7 +867,12 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
       footer={null}
     >
       <Steps current={currentOfRegister} items={itemsOfRegister} />
-      <div>{stepsOfRegister[currentOfRegister].content}</div>
+      <div
+        className="th-hidden-scrollbar"
+        style={{ maxHeight: "400px", overflowY: "scroll", overflowX: "hidden" }}
+      >
+        {stepsOfRegister[currentOfRegister].content}
+      </div>
       <div
         style={{
           marginTop: 24,
@@ -576,7 +886,9 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
         {currentOfRegister === stepsOfRegister.length - 1 && (
           <Button
             type="primary"
-            onClick={() => message.success("Processing complete!")}
+            form="registerForm"
+            htmlType="submit"
+            // onClick={() => message.success("Processing complete!")}
           >
             Done
           </Button>
