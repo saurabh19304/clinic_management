@@ -2,7 +2,7 @@
 
 @for $i from 1 through 100 {
     .th-#{$i} {
-      font-size: $i + px;
+      font-size: $i + px !important;
     }
   }
   

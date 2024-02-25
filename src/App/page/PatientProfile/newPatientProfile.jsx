@@ -1,5 +1,8 @@
 import {
+  CalendarOutlined,
   LeftOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   ReloadOutlined,
   RightOutlined,
   SearchOutlined,
@@ -13,6 +16,7 @@ import {
   Segmented,
   Space,
   Typography,
+  message,
 } from "antd";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
@@ -21,9 +25,9 @@ import EqueueVector from "../../assest/images/queue_vector.png";
 import ArrowVector from "../../assest/images/arrow.png";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
-import PatientCard from "./patientCard";
 import PatientSkeleton from "./PatientSkeleton";
 import PatientList from "./PatientList";
+import PatientDetails from "./PatientDetails";
 
 function PatientProfile() {
   const [selectedDate, setSelectedDate] = useState(dayjs());
@@ -36,6 +40,9 @@ function PatientProfile() {
   const [recent, setRecent] = useState([]);
   const [delay, setDelay] = useState([]);
   const [queueLoading, setQueueLoading] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState();
+  const [prescriptionHistory, setPrescriptionHistory] = useState([]);
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -64,78 +71,136 @@ function PatientProfile() {
       .catch((error) => console.log(error))
       .finally(() => setQueueLoading(false));
   };
+
+  function fetchPrescriptionHistory(params = {}) {
+    axios
+      .get(`apiV1/prescription/`, { params: { ...params } })
+      .then((res) => {
+        setPrescriptionHistory(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+      });
+  }
   return (
     <div
       className="d-flex w-100 overflow-hidden "
       style={{ overflowY: "hidden" }}
     >
-      <div className="" style={{ width: "450px" }}>
-        <Card style={{ background: "#F5F5F5", borderColor: "#e5e2e2" }}>
-          <Space className="w-100 justify-content-between">
-            <Button
-              shape="circle"
-              type="primary"
-              size="small"
-              icon={<LeftOutlined />}
-              onClick={() => {
-                setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
-              }}
-            />
-            <DatePicker
-              value={selectedDate}
-              onChange={(e) => {
-                setSelectedDate(e);
-              }}
-              style={{ minWidth: "170px" }}
-              format={"DD MMMM YYYY"}
-              size="large"
-              className="text-center"
-              bordered={false}
-              suffixIcon={null}
-            />
-            <Button
-              shape="circle"
-              type="primary"
-              size="small"
-              icon={<RightOutlined />}
-              onClick={() => {
-                setSelectedDate(dayjs(selectedDate).add(1, "days"));
-              }}
-            />
-          </Space>
-        </Card>
+      <div className="" style={{ width: collapsed ? "90px" : "450px" }}>
         <div
-          className="mt-3 th-br-8 h-100 d-flex flex-column position-relative"
+          className="th-br-8"
           style={{
+            background: "#F5F5F5",
             border: "1px solid #e5e2e2",
-            // minHeight: "65vh",
           }}
         >
-          <Button
-            className="position-absolute"
-            shape="circle"
-            type="primary"
-            size="small"
-            icon={<ReloadOutlined spin={queueLoading} />}
-            onClick={() => {
-              fetchQueue({
-                date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                doctor: selectedDoctor,
-              });
-            }}
-            style={{ top: 15, right: 15, zIndex: 2 }}
-          />
-          <Segmented
-            options={["Queue", "Recent", "Delay"]}
-            className="w-100 px-2 py-2  "
-            onChange={(value) => {
-              setSelectedTab(value);
-            }}
-            value={selectedTab}
-            size="large"
-          />
-          <div className="px-2 pb-2" style={{ maxHeight: "100%" }}>
+          {selectedPatient && (
+            <div
+              className="px-3 py-2 th-bg-primary text-center th-pointer"
+              style={{ borderRadius: "8px 8px 0px 0px" }}
+              onClick={() => {
+                setCollapsed((prev) => !prev);
+              }}
+            >
+              <Button
+                type="text"
+                icon={
+                  collapsed ? (
+                    <MenuUnfoldOutlined className="text-white th-20" />
+                  ) : (
+                    <MenuFoldOutlined className="text-white th-20" />
+                  )
+                }
+                className="p-0"
+              />
+            </div>
+          )}
+          {collapsed ? (
+            <div className="text-center p-2 ">
+              <CalendarOutlined className=" th-20" />
+              <p className="m-0 th-10">{selectedDate.format("DD MMM YYYY")}</p>
+            </div>
+          ) : (
+            <Space className="w-100 justify-content-between p-2">
+              <Button
+                shape="circle"
+                type="primary"
+                size="small"
+                icon={<LeftOutlined />}
+                onClick={() => {
+                  setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
+                  setSelectedPatient(null);
+                }}
+              />
+              <DatePicker
+                value={selectedDate}
+                onChange={(e) => {
+                  setSelectedDate(e);
+                  setSelectedPatient(null);
+                }}
+                style={{ minWidth: "170px" }}
+                format={"DD MMMM YYYY"}
+                size="large"
+                className="text-center"
+                bordered={false}
+                suffixIcon={null}
+              />
+              <Button
+                shape="circle"
+                type="primary"
+                size="small"
+                icon={<RightOutlined />}
+                onClick={() => {
+                  setSelectedDate(dayjs(selectedDate).add(1, "days"));
+                  setSelectedPatient(null);
+                }}
+              />
+            </Space>
+          )}
+        </div>
+        <div
+          className="mt-3 th-br-8 d-flex flex-column position-relative"
+          style={{
+            border: "1px solid #e5e2e2",
+          }}
+        >
+          {!collapsed && (
+            <Button
+              className="position-absolute"
+              shape="circle"
+              type="primary"
+              size="small"
+              icon={<ReloadOutlined spin={queueLoading} />}
+              onClick={() => {
+                fetchQueue({
+                  date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                  date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                  doctor: selectedDoctor,
+                });
+              }}
+              style={{ top: 15, right: 15, zIndex: 2 }}
+            />
+          )}
+          {collapsed ? (
+            <Segmented
+              options={[selectedTab]}
+              className="w-100 px-2 py-2  "
+              value={selectedTab}
+              size="large"
+            />
+          ) : (
+            <Segmented
+              options={["Queue", "Recent", "Delay"]}
+              className="w-100 px-2 py-2  "
+              onChange={(value) => {
+                setSelectedTab(value);
+              }}
+              value={selectedTab}
+              size="large"
+            />
+          )}
+          <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
             {queueLoading ? (
               <>
                 {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
@@ -147,10 +212,7 @@ function PatientProfile() {
             ) : queueData?.accepted_count == 0 &&
               queueData?.delayed_count == 0 &&
               queueData?.equeue_count == 0 ? (
-              <div
-                className="mt-4  text-center d-flex flex-column justify-content-between"
-                style={{ height: "300px" }}
-              >
+              <div className="mt-4  text-center d-flex flex-column justify-content-between">
                 <div className=" th-16">
                   Call the patient into the cabin for consult and treatment.
                 </div>
@@ -172,60 +234,90 @@ function PatientProfile() {
                     : delay
                 }
                 selectedTab={selectedTab}
+                selectedPatient={selectedPatient}
+                setSelectedPatient={(details) => {
+                  setSelectedPatient(details);
+                  fetchPrescriptionHistory({
+                    patient: details?.patient,
+                    doctor: selectedDoctor,
+                  });
+                }}
+                collapsed={collapsed}
+                setCollapsed={setCollapsed}
               />
             )}
           </div>
         </div>
       </div>
-      <div className="w-100 h-100 d-flex flex-column justify-content-between align-items-center">
-        <div className="text-center">
-          <h3 className="th-primary th-fw-600 ">
-            Welcome to Welldone, Dr. Rakesh Nandre
-          </h3>
-          <div className="mt-2 th-16">
-            <p>
-              Start by adding patients to the queue or searching for your
-              patients on the left sidebar
-            </p>
-          </div>
-        </div>
-        <img src={EqueueVector} height={400} alt="equeue" />
-        {dayjs().diff(selectedDate, "days") === 0 && (
-          <Space className="mt-3">
-            {!todaysEqueueCreated && (
-              <>
-                <Button
-                  onClick={() => {
-                    dataValue.dispatch({
-                      type: "SET_STATE",
-                      payload: {
-                        key: "openEqueueModal",
-                        value: true,
-                      },
-                    });
-                  }}
-                  type="primary"
-                >
-                  Create eQueue
-                </Button>
-                <img className="mx-3" width={80} src={ArrowVector} />
-              </>
+      <div className="w-100 h-100 ml-3">
+        {selectedPatient ? (
+          <PatientDetails
+            details={selectedPatient}
+            fetchQueue={() => {
+              fetchQueue({
+                date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                doctor: selectedDoctor,
+              });
+            }}
+            prescriptionHistory={prescriptionHistory}
+          />
+        ) : (
+          <div className="d-flex flex-column justify-content-between align-items-center">
+            <div className="text-center">
+              <h3 className="th-primary th-fw-600 ">
+                Welcome to Welldone, Dr. Rakesh Nandre
+              </h3>
+              <div className="mt-2 th-16">
+                <p>
+                  Start by adding patients to the queue or searching for your
+                  patients on the left sidebar
+                </p>
+              </div>
+            </div>
+            <img src={EqueueVector} height={400} alt="equeue" />
+            {dayjs().diff(selectedDate, "days") === 0 && (
+              <Space className="mt-3">
+                {!todaysEqueueCreated && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        dataValue.dispatch({
+                          type: "SET_STATE",
+                          payload: {
+                            key: "openEqueueModal",
+                            value: true,
+                          },
+                        });
+                      }}
+                      type="primary"
+                    >
+                      Create eQueue
+                    </Button>
+                    <img className="mx-3" width={80} src={ArrowVector} />
+                  </>
+                )}
+                {queueData?.accepted_count == 0 &&
+                  queueData?.delayed_count == 0 &&
+                  queueData?.equeue_count == 0 && (
+                    <Button
+                      onClick={() => {
+                        dataValue.dispatch({
+                          type: "SET_STATE",
+                          payload: {
+                            key: "openAppointmentModal",
+                            value: true,
+                          },
+                        });
+                      }}
+                      type="primary"
+                    >
+                      Add Patient
+                    </Button>
+                  )}
+              </Space>
             )}
-            <Button
-              onClick={() => {
-                dataValue.dispatch({
-                  type: "SET_STATE",
-                  payload: {
-                    key: "openAppointmentModal",
-                    value: true,
-                  },
-                });
-              }}
-              type="primary"
-            >
-              Add Patient
-            </Button>
-          </Space>
+          </div>
         )}
       </div>
     </div>
