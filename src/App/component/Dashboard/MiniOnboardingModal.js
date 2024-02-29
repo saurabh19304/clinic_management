@@ -840,10 +840,10 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
         roles: 7,
       };
       axios
-        .post(`/apiV1/doctor-registration/`, doctorValues)
+        .post(`/apiV1/branch-registration/`, clinicValues)
         .then(() => {
           axios
-            .post(`/apiV1/branch-registration/`, clinicValues)
+            .post(`/apiV1/doctor-registration/`, doctorValues)
             .then(() => {
               message.success(`Onboarding Successfull`);
               window.location.reload();
