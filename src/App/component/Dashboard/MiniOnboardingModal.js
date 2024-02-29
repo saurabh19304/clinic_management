@@ -841,7 +841,8 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
       };
       axios
         .post(`/apiV1/branch-registration/`, clinicValues)
-        .then(() => {
+        .then((res) => {
+          doctorValues.branch = res.data.id;
           axios
             .post(`/apiV1/doctor-registration/`, doctorValues)
             .then(() => {
