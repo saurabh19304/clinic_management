@@ -826,7 +826,6 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
         qualification: values?.qualification,
         registration_authority: values?.registration_authority,
         registration_no: values?.registration_no,
-        is_professional: true,
       };
       let clinicValues = {
         establishment_name: values?.establishment_name,
