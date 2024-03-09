@@ -25,7 +25,7 @@ code {
 }
 
 table thead tr th{
-  background: #222C3C;
+  background: var(--color-primary);
   padding: 8px 8px;
   color: white;
   font-size: 13px;

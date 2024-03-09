@@ -1,22 +1,52 @@
 import {
   DollarCircleOutlined,
   EditOutlined,
+  EyeOutlined,
   FilePdfOutlined,
   HistoryOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
+  RightOutlined,
   UploadOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, Space, Tag, Tooltip, message } from "antd";
+import {
+  Avatar,
+  Button,
+  Card,
+  Drawer,
+  Empty,
+  Image,
+  Input,
+  Modal,
+  Space,
+  Tag,
+  Tooltip,
+  message,
+} from "antd";
 import React, { useState } from "react";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import VitalModal from "./VitalModal";
 import axios from "axios";
 import PrescriptionHistory from "./PrescriptionHistory";
-function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
+import dayjs from "dayjs";
+import isPdfLink from "../../utils/checkPdf";
+import TemplateDrawer from "../../component/TemplateDrawer";
+function PatientDetails({
+  details,
+  fetchQueue,
+  prescriptionHistory,
+  vitalTrends,
+  fileHistory,
+  handleNewCase,
+  handleSelectTemplate,
+}) {
   const [vitalModal, setVitalModal] = useState();
+  const [image, setImage] = useState();
+  const [visible, setVisible] = useState(false);
+  const [templateDrawer, setTemplateDrawer] = useState(false);
+  const [templateModal, setTemplateModal] = useState(false);
   function updateVitals(vitals) {
     vitals.medical_history =
       vitals?.medicalHistory?.length > 0
@@ -38,6 +68,7 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
         );
       });
   }
+  let scaleStep = 1;
   return (
     <div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -257,35 +288,39 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
       </div>
       <Space className="mt-1" wrap>
         <Tag
-          className="th-14 py-1 th-br-5"
-          color="blue"
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="blue-inverse"
           icon={<PlusCircleOutlined />}
+          onClick={handleNewCase}
         >
           New Case Study
         </Tag>
         <Tag
-          className="th-14 py-1 th-br-5"
+          className="th-14 py-1 th-br-5 th-pointer"
           color="geekblue"
           icon={<ReloadOutlined />}
         >
           Last Case Follow-up/Repeat
         </Tag>
         <Tag
-          className="th-14 py-1 th-br-5"
+          className="th-14 py-1 th-br-5 th-pointer"
           color="volcano"
           icon={<FilePdfOutlined />}
+          onClick={() => {
+            setTemplateDrawer(true);
+          }}
         >
           Use Template
         </Tag>
         <Tag
-          className="th-14 py-1 th-br-5"
+          className="th-14 py-1 th-br-5 th-pointer"
           color="green"
           icon={<DollarCircleOutlined />}
         >
           View Payment
         </Tag>
         <Tag
-          className="th-14 py-1 th-br-5"
+          className="th-14 py-1 th-br-5 th-pointer"
           color="purple"
           icon={<i className="fas fa-skull-crossbones pr-2"></i>}
         >
@@ -294,7 +329,7 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
       </Space>
       <div className="mt-3 row">
         <div className="col-md-4">
-          <div className="w-100 details_card  th-br-8">
+          <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
             <div className="d-flex justify-content-between align-items-center  p-2">
               <p className="m-0 th-fw-500 th-14">Electronic Health record</p>
               <Tooltip title="Upload Old Rx, Reports, files">
@@ -302,138 +337,223 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
               </Tooltip>
             </div>
             <hr className="m-0 " />
-            <div className="p-2 d-flex justify-content-between align-items-center ">
-              <div>
-                <p className="m-0 th-fw-400 th-12">RA Factor</p>
-              </div>
-              <Space className=" " align="center">
-                <p className="th-12 m-0">22-2-2024</p>
-                <Tag color="blue" className="th-12">
-                  View
-                </Tag>
-              </Space>
-            </div>
-            <hr className="m-0 " />
-            <div className="p-2 d-flex justify-content-between align-items-center ">
-              <div>
-                <p className="m-0 th-fw-400 th-12">RA Factor</p>
-              </div>
-              <Space className=" " align="center">
-                <p className="th-12 m-0">22-2-2024</p>
-                <Tag color="blue" className="th-12">
-                  View
-                </Tag>
-              </Space>
-            </div>
-            <hr className="m-0 " />
-            <div className="p-2 d-flex justify-content-between align-items-center ">
-              <div>
-                <p className="m-0 th-fw-400 th-12">RA Factor</p>
-              </div>
-              <Space className=" " align="center">
-                <p className="th-12 m-0">22-2-2024</p>
-                <Tag color="blue" className="th-12">
-                  View
-                </Tag>
-              </Space>
-            </div>
-            <hr className="m-0 " />
-            <div className="p-2 d-flex justify-content-between align-items-center ">
-              <div>
-                <p className="m-0 th-fw-400 th-12">RA Factor</p>
-              </div>
-              <Space className=" " align="center">
-                <p className="th-12 m-0">22-2-2024</p>
-                <Tag color="blue" className="th-12">
-                  View
-                </Tag>
-              </Space>
-            </div>
+            {fileHistory?.length > 0 ? (
+              <>
+                {fileHistory?.map((each) => (
+                  <>
+                    <div className="p-2 d-flex justify-content-between align-items-center ">
+                      <div>
+                        <p className="m-0 th-fw-400 th-12">
+                          {each?.files?.split("/")?.pop()}
+                        </p>
+                      </div>
+                      <Space className=" " align="center">
+                        <p className="th-12 m-0 mx-2">{each?.date}</p>
+                        {isPdfLink(each?.files) ? (
+                          <a href={each?.files} target="_blank">
+                            <Tag color="blue" className="th-12">
+                              View
+                            </Tag>
+                          </a>
+                        ) : (
+                          <>
+                            <Tag
+                              onClick={() => {
+                                setImage(each?.files);
+                                setVisible(true);
+                              }}
+                              color="blue"
+                              icon={<EyeOutlined />}
+                              className="th-12 th-pointer"
+                            >
+                              View
+                            </Tag>
+                            <Image
+                              style={{
+                                display: "none",
+                              }}
+                              src={image}
+                              preview={{
+                                visible,
+                                scaleStep,
+                                src: image,
+                                onVisibleChange: (value) => {
+                                  setVisible(value);
+                                  if (!value) {
+                                    setImage(null);
+                                  }
+                                },
+                              }}
+                            />
+                          </>
+                        )}
+                      </Space>
+                    </div>
+                    <hr className="m-0 " />
+                  </>
+                ))}
+              </>
+            ) : (
+              <Empty className="mt-2" description="No files" />
+            )}
+
             {/* <hr className="m-0 " /> */}
           </div>
-          <div className="w-100 details_card  th-br-8 mt-3">
+          <div className="w-100 details_card  th-br-8 mt-3 ">
             <div className="d-flex justify-content-between align-items-center  p-2">
               <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
             </div>
             <hr className="m-0 " />
-            <div className="">
-              <table className="w-100 th-12 trend__table">
-                <thead>
-                  <tr>
-                    <td className="p-2" style={{ width: "50%" }}>
-                      Vital
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      27 Oct
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      21 Oct
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      14 Oct
-                    </td>
-                  </tr>
-                </thead>
-                <tbody className="">
-                  <tr>
-                    <td className="p-2" style={{ width: "50%" }}>
-                      Temperature
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      100°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      102°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      104°F
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-2" style={{ width: "50%" }}>
-                      Temperature
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      100°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      102°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      104°F
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-2" style={{ width: "50%" }}>
-                      Temperature
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      100°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      102°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      104°F
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-2" style={{ width: "50%" }}>
-                      Temperature
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      100°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      102°F
-                    </td>
-                    <td className="text-center" style={{ width: "16%" }}>
-                      104°F
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            {Object.keys(vitalTrends)?.length > 0 ? (
+              <div className="vitals_trend th-hidden-scrollbar">
+                <table className="w-100 th-12 trend__table">
+                  <thead>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Vital
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td
+                          className="text-center"
+                          key={date}
+                          style={{ width: "100px" }}
+                        >
+                          {dayjs(date).format("DD MMM")}
+                        </td>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="">
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Weight
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.weight
+                            ? `${vitalTrends[date]?.weight} KG`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Height
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.height
+                            ? `${vitalTrends[date]?.height} ${vitalTrends[date]?.height_unit}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Temperature
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.temperature
+                            ? `${vitalTrends[date]?.temperature}°F`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Blood Group
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td
+                          className="text-center text-capitalize"
+                          style={{ width: "16%" }}
+                        >
+                          {vitalTrends[date]?.blood_group
+                            ? `${vitalTrends[date]?.blood_group}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Systolic
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.low_bp
+                            ? `${vitalTrends[date]?.low_bp}°F`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Diastolic
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.high_bp
+                            ? `${vitalTrends[date]?.high_bp}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Respiration Rate
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.respiratory_rate
+                            ? `${vitalTrends[date]?.respiratory_rate}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Pulse
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.pulse
+                            ? `${vitalTrends[date]?.pulse}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Menstrual Cycle
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.menstrual
+                            ? `${vitalTrends[date]?.menstrual}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Blood Glucose
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.glucose_level
+                            ? `${vitalTrends[date]?.glucose_level} mg/dl`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <Empty className="mt-1" description="No Vitals Recorded" />
+            )}
           </div>
         </div>
         <div className="col-md-8">
@@ -459,6 +579,8 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
               respiratory_rate: details?.patient__respiratory_rate,
               temperature: details?.patient__temperature,
             }}
+            templateModal={templateModal}
+            setTemplateModal={setTemplateModal}
           />
         </div>
       </div>
@@ -487,6 +609,52 @@ function PatientDetails({ details, fetchQueue, prescriptionHistory }) {
         allrgy={details?.patient__allrgy}
         medical_history={details?.patient__medical_history}
       />
+      <TemplateDrawer
+        onClose={() => {
+          setTemplateDrawer(false);
+        }}
+        open={templateDrawer}
+        handleSelectTemplate={handleSelectTemplate}
+      />
+
+      <Modal
+        open={templateModal}
+        onCancel={() => {
+          setTemplateModal(false);
+        }}
+        okText={"Submit"}
+        title="Create Template"
+      >
+        <Input className="w-100 mt-2" placeholder="Template Name" />
+        <div className="details_card p-2 mt-3 th-br-8">
+          <p className="th-fw-500 th-14 m-0">Template Summary</p>
+          <hr className="m-0" />
+          <div className="th-12">
+            <p className="mt-2 th-12">
+              <span className="th-fw-500">Complaint/ Symptoms-</span> Fever,
+              Cough, Throat Congested, Chest clear
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Diagnosis-</span> URTI Upper
+              Respiratory Tract Infection,
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Medicine-</span> Dolo (650 mg),
+              Azithral (500mg)
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Diagnostic-</span> CBC - Complete
+              Blood Count, CRP, Widal Test, CBC - Complete Blood Count
+              Haemogram, Ins
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Instruction-</span> Gargle with warm
+              water, Steam Inhalation, Plenty of fluids, Avoidance of smoking,
+              Low fat in diet
+            </p>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

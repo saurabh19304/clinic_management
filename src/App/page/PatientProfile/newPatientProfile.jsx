@@ -28,6 +28,7 @@ import axios from "axios";
 import PatientSkeleton from "./PatientSkeleton";
 import PatientList from "./PatientList";
 import PatientDetails from "./PatientDetails";
+import { useNavigate } from "react-router-dom";
 
 function PatientProfile() {
   const [selectedDate, setSelectedDate] = useState(dayjs());
@@ -43,6 +44,9 @@ function PatientProfile() {
   const [collapsed, setCollapsed] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState();
   const [prescriptionHistory, setPrescriptionHistory] = useState([]);
+  const [fileHistory, setFileHistory] = useState([]);
+  const [vitalTrends, setVitalTrends] = useState([]);
+  const navigate = useNavigate();
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -81,6 +85,79 @@ function PatientProfile() {
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
+  }
+  function fetchPatientTrends(params = {}) {
+    axios
+      .get(`apiV1/patient-trends/`, { params: { ...params } })
+      .then((res) => {
+        let data = res.data;
+        let files = [];
+        let vitals = {};
+        for (let i = 0; i < data.length; i++) {
+          if (data[i]?.files?.length > 0) {
+            let fileList = data[i]?.files;
+            for (let j = 0; j < fileList.length; j++) {
+              files.push({
+                files: fileList[j],
+                date: data[i]?.date,
+              });
+            }
+          }
+        }
+        const groupedData = {};
+        data?.forEach((entry) => {
+          const date = entry.date;
+
+          if (!groupedData[date] && entry?.vitals) {
+            groupedData[date] = {};
+            groupedData[date] = { ...entry?.vitals };
+          }
+        });
+        setFileHistory(files);
+        setVitalTrends(groupedData);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+      });
+  }
+  function handleNewCase(template) {
+    let data = selectedPatient;
+    let obj = {
+      appointment_id: data?.id,
+      appointment_number: data?.appointment_number,
+      id: data?.patient,
+      first_name: data?.patient__first_name,
+      last_name: data?.patient__last_name,
+      middle_name: data?.patient__middle_name,
+      gender: data?.patient__gender,
+      age: data?.patient__age,
+      blood_group: data?.patient__blood_group,
+      weight: data?.patient__weight,
+      high_bp: data?.patient__high_bp,
+      low_bp: data?.patient__low_bp,
+      temperature: data?.patient__temperature,
+      pulse: data?.patient__pulse,
+      respiratory_rate: data?.patient__respiratory_rate,
+      height: data?.patient__height,
+      height_unit: data?.patient__height_unit,
+      menstrual: data?.patient__menstrual,
+      glucose_level: data?.patient__glucose_level,
+      blood_group: data?.patient__blood_group,
+      allrgy: data?.patient__allrgy,
+      medical_history: data?.patient__medical_history,
+      refered_by: data?.patient__refered_by,
+    };
+    if (template) {
+      obj.template = template;
+    }
+    navigate(`/prescription`, {
+      state: {
+        patient: obj,
+      },
+    });
+  }
+  function handleSelectTemplate(template) {
+    handleNewCase(template);
   }
   return (
     <div
@@ -241,6 +318,9 @@ function PatientProfile() {
                     patient: details?.patient,
                     doctor: selectedDoctor,
                   });
+                  fetchPatientTrends({
+                    patient_id: details?.patient,
+                  });
                 }}
                 collapsed={collapsed}
                 setCollapsed={setCollapsed}
@@ -261,6 +341,10 @@ function PatientProfile() {
               });
             }}
             prescriptionHistory={prescriptionHistory}
+            vitalTrends={vitalTrends}
+            fileHistory={fileHistory}
+            handleNewCase={handleNewCase}
+            handleSelectTemplate={handleSelectTemplate}
           />
         ) : (
           <div className="d-flex flex-column justify-content-between align-items-center">

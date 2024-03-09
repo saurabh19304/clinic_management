@@ -29,3 +29,13 @@
     border: 1px solid #7c7c7c;
     background: #F5F5F5;
 }
+
+.files_trend{
+    height: 220px;
+    overflow-y: scroll;
+}
+
+.vitals_trend{
+    height:145px;
+    overflow-y: scroll;
+}
