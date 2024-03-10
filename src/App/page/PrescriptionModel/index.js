@@ -65,6 +65,7 @@ import AnatomyDrawer from "../../component/AnatomyDrawer";
 import "./index.css";
 import PrescriptionViewStep from "./PrescriptionViewStep";
 import printPrescription from "../PatientProfile/printPrescription";
+import TemplateDrawer from "../../component/TemplateDrawer";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -77,12 +78,15 @@ function PrescriptionModel() {
   const dataValue = useData();
   const authData = useAuth();
   const currUserData = authData?.currUser;
-  const pageSize = dataValue?.dataState?.pageSize;
-  const layoutMargin = dataValue?.dataState?.layoutTopMargin;
-  const layoutlogo = dataValue?.dataState?.layoutlogo;
-  const prescriptionLayout = dataValue?.dataState?.prescriptionLayout;
-  const selectedBranchDetails = dataValue?.dataState?.selectedBranchDetails;
-  const selectedDoctorDetails = dataValue?.dataState?.selectedDoctorDetails;
+  const {
+    pageSize,
+    layoutMargin,
+    layoutlogo,
+    prescriptionLayout,
+    selectedBranchDetails,
+    selectedDoctorDetails,
+    selectedDoctor,
+  } = dataValue?.dataState;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -95,6 +99,7 @@ function PrescriptionModel() {
   const [showDetails, setShowDetails] = useState(false);
   const [historyModal, setHistoryModal] = useState(false);
   const [history, setHistory] = useState([]);
+  const [templateDrawer, setTemplateDrawer] = useState(false);
 
   const [vitalSign, setVitalSign] = useState({
     weight: "",
@@ -112,6 +117,7 @@ function PrescriptionModel() {
     medical_history: "",
     allrgy: "",
   });
+  const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [newSymptom, setNewSymptom] = useState();
   const [symptomRowCount, setSymptomRowCount] = useState(0);
@@ -175,7 +181,9 @@ function PrescriptionModel() {
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
 
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
-
+  const [nameModal, setNameModal] = useState(false);
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateAdded, setTemplateAdded] = useState(false);
   useEffect(() => {
     const handleBackNavigation = (event) => {
       // Detect the browser back button press
@@ -192,61 +200,10 @@ function PrescriptionModel() {
 
   useEffect(() => {
     if (location?.state?.patient) {
-      console.log({ patient: location?.state?.patient });
       setPatient(location?.state?.patient);
       if (location?.state?.patient?.template) {
         let template = location?.state?.patient?.template;
-        if (template?.symptoms_data?.length > 0) {
-          let symptomValues = template?.symptoms_data?.map((each) => {
-            return { id: each?.id, symptomes: each?.symptoms };
-          });
-          let diagnosisValues = template?.diagnosis_data?.map((each) => {
-            return each?.symptoms;
-          });
-          let observationValues = template?.observation_data?.map(
-            (each) => each?.symptoms
-          );
-          setSelectedSymptoms(symptomValues);
-          setObservations(observationValues);
-          setDiagnosis(diagnosisValues);
-          setSummaries([template?.summary]);
-          setAdvice([template?.advice]);
-          setInstruction([template?.instruction]);
-          setLabTest([...template?.lab_test_data]);
-          fetchPrefilledDiagnosis({
-            is_diagnosis: true,
-            symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
-            branch: dataValue?.dataState?.selectedBranch,
-          });
-          fetchPrefilledObservation({
-            is_observation: true,
-            symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
-            branch: dataValue?.dataState?.selectedBranch,
-          });
-          let medicineValues = template?.medicine_data?.map((each) => {
-            return {
-              id: each?.id,
-              drug_name: each?.product_name,
-              type: each?.drug_form,
-              composition_name: each?.composition_name,
-              number_of_tablets: null,
-              frequency: "",
-              frequency_obj: "",
-              Intake: "",
-              Intake_obj: "",
-              durationNumber: null,
-              duration: "Days(s)",
-              new_dosage: "",
-              new_route: "",
-              new_route_type: "",
-              new_route_sub_type: "",
-              new_instruction: "",
-              route_of_administration: "",
-              route_obj: "",
-            };
-          });
-          setPrescription([...medicineValues]);
-        }
+        handleSelectTemplate(template);
       }
       fetchVitals();
       fetchMostUsedSymptom({
@@ -262,6 +219,62 @@ function PrescriptionModel() {
       setPatientModal(true);
     }
   }, []);
+
+  function handleSelectTemplate(template) {
+    setTemplateSelected(true);
+    setTemplateDrawer(false);
+    let symptomValues = template?.symptoms_data?.map((each) => {
+      return { id: each?.id, symptomes: each?.symptoms };
+    });
+    let diagnosisValues = template?.diagnosis_data?.map((each) => {
+      return { id: each?.id, symptomes: each?.symptoms };
+    });
+    let observationValues = template?.observation_str?.flat();
+    setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
+    setObservations([...observations, ...observationValues]);
+    setSelectedDiagnosis([...diagnosisValues]);
+    setSummaries([...summaries, template?.summary]);
+    setAdvice([...advice, template?.advice]);
+    setInstruction([...instruction, template?.instruction]);
+    setLabTest([...template?.lab_test_data]);
+    if (symptomValues?.length > 0) {
+      fetchPrefilledDiagnosis({
+        is_diagnosis: true,
+        symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
+        branch: dataValue?.dataState?.selectedBranch,
+      });
+      fetchPrefilledObservation({
+        is_observation: true,
+        symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
+        branch: dataValue?.dataState?.selectedBranch,
+      });
+    }
+    let medicineValues = template?.medicine_data?.map((each) => {
+      return {
+        id: each?.id,
+        drug_name: each?.product_name,
+        type: each?.drug_form,
+        composition_name: each?.composition_name,
+        number_of_tablets: null,
+        frequency: "",
+        frequency_obj: "",
+        Intake: "",
+        Intake_obj: "",
+        durationNumber: null,
+        duration: "Days(s)",
+        new_dosage: "",
+        new_route: "",
+        new_route_type: "",
+        new_route_sub_type: "",
+        new_instruction: "",
+        route_of_administration: "",
+        route_obj: "",
+      };
+    });
+    setPrescription([...prescription, ...medicineValues]);
+    message.success("Template parsed successfully!");
+  }
+
   function fetchVitals() {
     axios.get(`apiV1/patient/${location?.state?.patient?.id}/`).then((res) => {
       setVitalSign({
@@ -443,8 +456,6 @@ function PrescriptionModel() {
   };
 
   const onSymptomSelect = (selectedValue, selectedObj) => {
-    // console.log(selectedValue, "selectedValue");
-    // console.log(selectedObj, "selectedObj");
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
     // if (!selectedSymptoms?.some(selectedObj?.data?.id)) {
@@ -528,10 +539,14 @@ function PrescriptionModel() {
       });
   };
 
+  const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
   const onDiagnosisSelect = (selectedValue, selectedDrug) => {
     // setDiagnosisField(selectedValue);
-    if (!diagnosis?.some((item) => item == selectedValue)) {
-      setDiagnosis([...diagnosis, selectedValue]);
+    // if (!diagnosis?.some((item) => item == selectedValue)) {
+    //   setDiagnosis([...diagnosis, selectedValue]);
+    // }
+    if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
+      setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
     }
     setDiagnosisField("");
     setDiagnosisOptions([]);
@@ -563,7 +578,6 @@ function PrescriptionModel() {
   };
 
   const onLabTestSelect = (selectedValue) => {
-    console.log({ selectedValue });
     setLabTestFieldValue(selectedValue);
     setLabTest([...labTest, selectedValue]);
     setLabTestFieldValue("");
@@ -710,12 +724,14 @@ function PrescriptionModel() {
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
+      symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
       summary: summaries,
       summary_file: summaryFile,
       observation: observations,
       observation_file: observationFile,
-      diagnosis: diagnosis,
+      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
+      diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
       diagnosis_file: diagnosisFile,
       prescription: prescription,
       files: files,
@@ -754,6 +770,35 @@ function PrescriptionModel() {
       })
       .finally(() => {
         setSubmitLoading(false);
+      });
+  };
+
+  const saveAsTemplate = (title) => {
+    setTemplateLoading(true);
+    const formData = {
+      template_name: title,
+      doctor: selectedDoctor,
+      medicine: prescriptionIds,
+      symptoms: selectedSymptoms?.map((each) => each?.id),
+      diagnosis: selectedDiagnosis?.map((each) => each?.id),
+      summary: summaries?.toString(),
+      lab_test: labTest?.map((each) => each?.id),
+      advice: advice?.toString(),
+      instruction: instruction?.toString(),
+      observation_str: [observations],
+    };
+    axios
+      .post(`/apiV1/prescription-template/`, formData)
+      .then(() => {
+        message.success("Template saved successfully!");
+        setTemplateAdded(true);
+        setNameModal(false);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setTemplateLoading(false);
       });
   };
 
@@ -1072,7 +1117,7 @@ function PrescriptionModel() {
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
           vitalSigns={vitalSign}
-          diagnosis={diagnosis}
+          diagnosis={selectedDiagnosis?.map((e) => e?.symptomes)}
           summary={summaries}
           prescription={prescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
@@ -1098,6 +1143,11 @@ function PrescriptionModel() {
             setPreviewModal(false);
           }}
           printAndSave={printAndSave}
+          saveAsTemplate={saveAsTemplate}
+          nameModal={nameModal}
+          setNameModal={setNameModal}
+          templateLoading={templateLoading}
+          templateAdded={templateAdded}
         />
       ) : (
         <div>
@@ -1316,16 +1366,18 @@ function PrescriptionModel() {
           {/*---- QUICK ACTIONS ----*/}
           <div className="d-flex justify-content-between align-items-center flex-wrap mb-2">
             <Space>
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="volcano"
-                icon={<FilePdfOutlined />}
-                onClick={() => {
-                  // setTemplateDrawer(true);
-                }}
-              >
-                Use Template
-              </Tag>
+              {!templateSelected && (
+                <Tag
+                  className="th-14 py-1 th-br-5 th-pointer"
+                  color="volcano"
+                  icon={<FilePdfOutlined />}
+                  onClick={() => {
+                    setTemplateDrawer(true);
+                  }}
+                >
+                  Use Template
+                </Tag>
+              )}
               <Tag
                 className="th-14 py-1 th-br-5 th-pointer"
                 color="green"
@@ -1591,7 +1643,7 @@ function PrescriptionModel() {
                               placeholder="Write Observation here..."
                             />
                             <div className="d-flex gap-3 flex-wrap">
-                              {observationTagList?.map((each) => (
+                              {/* {observationTagList?.map((each) => (
                                 <Tag
                                   color="blue"
                                   className="mt-1 th-pointer"
@@ -1601,7 +1653,7 @@ function PrescriptionModel() {
                                 >
                                   {each}
                                 </Tag>
-                              ))}
+                              ))} */}
                               {Object.keys(observationSuggestions)?.map(
                                 (key, index) => (
                                   <div className="mb-3">
@@ -1663,7 +1715,7 @@ function PrescriptionModel() {
                               className={` mb-2 `}
                               style={{ flexWrap: "wrap" }}
                             >
-                              {diagnosis?.map((each, index) => (
+                              {selectedDiagnosis?.map((each, index) => (
                                 <Tag
                                   key={index + each}
                                   className="th-pointer"
@@ -1671,7 +1723,7 @@ function PrescriptionModel() {
                                   closable
                                   onClose={() => handleRemoveDiagnosis(index)}
                                 >
-                                  {each}
+                                  {each?.symptomes}
                                 </Tag>
                               ))}
                             </div>
@@ -1680,7 +1732,9 @@ function PrescriptionModel() {
                               value={diagnosisField}
                               options={diagnosisOptions}
                               style={{ width: 200 }}
-                              onSelect={onDiagnosisSelect}
+                              onSelect={(e, value) => {
+                                onDiagnosisSelect(value?.data);
+                              }}
                               placeholder="Search Diagnosis..."
                               onChange={(newValue) => {
                                 setDiagnosisField(newValue);
@@ -1723,15 +1777,15 @@ function PrescriptionModel() {
                                     {diagnosisSuggestions[key]?.map((each) => (
                                       <Tag
                                         color={
-                                          !diagnosis?.some(
-                                            (item) => item == each?.value
+                                          !selectedDiagnosis?.some(
+                                            (item) => item?.id == each?.data?.id
                                           )
                                             ? getRandomColor(index)
                                             : ""
                                         }
                                         className="mt-1 th-pointer"
                                         onClick={() => {
-                                          onDiagnosisSelect(each?.value);
+                                          onDiagnosisSelect(each?.data);
                                         }}
                                       >
                                         {each?.value}
@@ -2974,7 +3028,6 @@ function PrescriptionModel() {
                       if (!medicalHistoryInput) {
                         return;
                       }
-                      console.log(medicalHistoryInput, vitalSign);
                       setVitalSign({
                         ...vitalSign,
                         medical_history:
@@ -3001,7 +3054,6 @@ function PrescriptionModel() {
                           closable
                           className="my-2"
                           onClose={(e) => {
-                            console.log(item, "item", e);
                             let updatedMedicalHistoryList =
                               vitalSign?.medical_history
                                 ?.split(",")
@@ -3034,6 +3086,13 @@ function PrescriptionModel() {
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}
+      />
+      <TemplateDrawer
+        open={templateDrawer}
+        onClose={() => {
+          setTemplateDrawer(false);
+        }}
+        handleSelectTemplate={handleSelectTemplate}
       />
     </div>
   );

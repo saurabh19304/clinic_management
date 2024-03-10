@@ -16,6 +16,7 @@ import {
   Card,
   Drawer,
   Empty,
+  Form,
   Image,
   Input,
   Modal,
@@ -33,6 +34,7 @@ import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
+import { useForm } from "antd/es/form/Form";
 function PatientDetails({
   details,
   fetchQueue,
@@ -47,6 +49,8 @@ function PatientDetails({
   const [visible, setVisible] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [templateModal, setTemplateModal] = useState(false);
+  const [templateDetails, setTemplateDetails] = useState();
+  const [templateLoading, setTemplateLoading] = useState(false);
   function updateVitals(vitals) {
     vitals.medical_history =
       vitals?.medicalHistory?.length > 0
@@ -68,7 +72,41 @@ function PatientDetails({
         );
       });
   }
+  function saveTemplate(value) {
+    setTemplateLoading(true);
+    const formData = {
+      template_name: value?.title,
+      doctor: templateDetails?.doctor,
+      medicine: templateDetails?.prescription?.prescription?.map(
+        (each) => each?.id
+      ),
+      symptoms: templateDetails?.prescription?.symptom_ids,
+      diagnosis: templateDetails?.prescription?.diagnosis_ids,
+      summary: templateDetails?.prescription?.summary?.toString(),
+      lab_test: templateDetails?.prescription?.lab_test?.map(
+        (each) => each?.id
+      ),
+      advice: templateDetails?.prescription?.advice?.toString(),
+      instruction: templateDetails?.prescription?.instruction?.toString(),
+      observation_str: [templateDetails?.prescription?.observation],
+    };
+    axios
+      .post(`/apiV1/prescription-template/`, formData)
+      .then(() => {
+        message.success("Template saved successfully!");
+        setTemplateModal(false);
+        setTemplateDetails(null);
+        form.resetFields();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setTemplateLoading(false);
+      });
+  }
   let scaleStep = 1;
+  const [form] = useForm();
   return (
     <div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -291,7 +329,10 @@ function PatientDetails({
           className="th-14 py-1 th-br-5 th-pointer"
           color="blue-inverse"
           icon={<PlusCircleOutlined />}
-          onClick={handleNewCase}
+          onClick={(e) => {
+            e.preventDefault();
+            handleNewCase();
+          }}
         >
           New Case Study
         </Tag>
@@ -581,6 +622,7 @@ function PatientDetails({
             }}
             templateModal={templateModal}
             setTemplateModal={setTemplateModal}
+            setTemplateDetails={setTemplateDetails}
           />
         </div>
       </div>
@@ -624,33 +666,48 @@ function PatientDetails({
         }}
         okText={"Submit"}
         title="Create Template"
+        okButtonProps={{
+          type: "primary",
+          form: "templateForm",
+          htmlType: "submit",
+          loading: templateLoading,
+        }}
       >
-        <Input className="w-100 mt-2" placeholder="Template Name" />
+        <Form form={form} id="templateForm" onFinish={saveTemplate}>
+          <Form.Item
+            name={"title"}
+            rules={[{ required: true, message: "Template name is required!" }]}
+          >
+            <Input className="w-100 mt-2" placeholder="Template Name" />
+          </Form.Item>
+        </Form>
         <div className="details_card p-2 mt-3 th-br-8">
           <p className="th-fw-500 th-14 m-0">Template Summary</p>
           <hr className="m-0" />
           <div className="th-12">
             <p className="mt-2 th-12">
-              <span className="th-fw-500">Complaint/ Symptoms-</span> Fever,
-              Cough, Throat Congested, Chest clear
+              <span className="th-fw-500">Complaint/ Symptoms-</span>{" "}
+              {templateDetails?.prescription?.symptoms?.toString()}
             </p>
             <p className="mt-1 th-12">
-              <span className="th-fw-500">Diagnosis-</span> URTI Upper
-              Respiratory Tract Infection,
+              <span className="th-fw-500">Diagnosis-</span>{" "}
+              {templateDetails?.prescription?.diagnosis?.toString()}
             </p>
             <p className="mt-1 th-12">
-              <span className="th-fw-500">Medicine-</span> Dolo (650 mg),
-              Azithral (500mg)
+              <span className="th-fw-500">Medicine-</span>{" "}
+              {templateDetails?.prescription?.prescription
+                ?.map((each) => each?.drug_name)
+                ?.toString()}
             </p>
             <p className="mt-1 th-12">
-              <span className="th-fw-500">Diagnostic-</span> CBC - Complete
-              Blood Count, CRP, Widal Test, CBC - Complete Blood Count
-              Haemogram, Ins
+              <span className="th-fw-500">Diagnostic-</span>{" "}
+              {templateDetails?.prescription?.lab_test
+                ?.map((e) => e?.name)
+                ?.toString()}
             </p>
             <p className="mt-1 th-12">
-              <span className="th-fw-500">Instruction-</span> Gargle with warm
-              water, Steam Inhalation, Plenty of fluids, Avoidance of smoking,
-              Low fat in diet
+              <span className="th-fw-500">Instruction-</span>{" "}
+              {templateDetails?.prescription?.instruction?.toString()}
             </p>
           </div>
         </div>

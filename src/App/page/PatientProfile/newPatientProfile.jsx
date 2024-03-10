@@ -120,7 +120,7 @@ function PatientProfile() {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
   }
-  function handleNewCase(template) {
+  function handleNewCase(templateDetails) {
     let data = selectedPatient;
     let obj = {
       appointment_id: data?.id,
@@ -147,9 +147,11 @@ function PatientProfile() {
       medical_history: data?.patient__medical_history,
       refered_by: data?.patient__refered_by,
     };
-    if (template) {
-      obj.template = template;
+
+    if (templateDetails) {
+      obj.template = templateDetails;
     }
+
     navigate(`/prescription`, {
       state: {
         patient: obj,

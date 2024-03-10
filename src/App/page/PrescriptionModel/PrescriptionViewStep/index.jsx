@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import "../index.css";
-import { Avatar, Button, Input, Space, Tag } from "antd";
+import { Avatar, Button, Form, Input, Modal, Space, Tag } from "antd";
 import {
   HeatMapOutlined,
   LeftOutlined,
@@ -11,6 +11,7 @@ import {
   SaveOutlined,
 } from "@ant-design/icons";
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
+import { useForm } from "antd/es/form/Form";
 function PrescriptionViewStep({
   appointment_number,
   patient,
@@ -33,7 +34,16 @@ function PrescriptionViewStep({
   image,
   editAgain,
   printAndSave,
+  saveAsTemplate,
+  nameModal,
+  setNameModal,
+  templateLoading,
+  templateAdded,
 }) {
+  const [form] = useForm();
+  function saveTemplate(value) {
+    saveAsTemplate(value?.title);
+  }
   return (
     <>
       <div className="d-flex justify-content-between px-2">
@@ -43,13 +53,22 @@ function PrescriptionViewStep({
           </Button>
         </div>
         <Space className="">
-          <Button icon={<SaveOutlined />}>Save</Button>
+          {!templateAdded && (
+            <Button
+              onClick={() => {
+                setNameModal(true);
+              }}
+              icon={<SaveOutlined />}
+            >
+              Save as template
+            </Button>
+          )}
           <Button
             icon={<PrinterOutlined />}
             onClick={printAndSave}
             type="primary"
           >
-            Print
+            Print and Submit
           </Button>
         </Space>
       </div>
@@ -167,6 +186,35 @@ function PrescriptionViewStep({
           </div>
         </div>
       </div>
+      <Modal
+        open={nameModal}
+        onCancel={() => {
+          setNameModal(false);
+        }}
+        title="Save Template"
+        okText="Save"
+        okButtonProps={{
+          htmlType: "submit",
+          form: "templateForm",
+          type: "primary",
+          loading: templateLoading,
+        }}
+      >
+        <Form
+          layout="vertical"
+          form={form}
+          id="templateForm"
+          onFinish={saveTemplate}
+        >
+          <Form.Item
+            name="title"
+            label="Save As"
+            rules={[{ required: true, message: "Title is required" }]}
+          >
+            <Input placeholder="Save as" className="w-100" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </>
   );
 }

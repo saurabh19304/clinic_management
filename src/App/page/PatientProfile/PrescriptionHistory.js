@@ -16,6 +16,7 @@ function PrescriptionHistory({
   patient,
   templateModal,
   setTemplateModal,
+  setTemplateDetails,
 }) {
   useEffect(() => {
     setPrescriptions(history);
@@ -52,6 +53,7 @@ function PrescriptionHistory({
                 icon={<PlusCircleOutlined />}
                 onClick={() => {
                   setTemplateModal(true);
+                  setTemplateDetails(prescriptions[selectedIndex]);
                 }}
               >
                 Template
