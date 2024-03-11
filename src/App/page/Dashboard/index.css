@@ -1,0 +1,46 @@
+.date-filters__button{
+    min-width: 90px;
+    padding: 0px 10px 0px 10px;
+    height: 30px;
+    border: 1px solid #CCCCCC;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.date-filters .ant-picker-input ,.date-filters .ant-picker-range-separator,.date-filters .ant-picker-separator,.date-filters .anticon,.date-filters .ant-picker-active-bar,.date-filters .ant-picker-suffix{
+    display: none;
+}
+
+.date-filters .ant-picker{
+    height: 0px;
+    width: 0px;
+    padding: 0px;
+    border: none;
+
+}
+.date-filters__button-selected{
+    min-width: 90px;
+    padding: 0px 10px 0px 10px;
+    height: 30px;
+    border: 1px solid #CCCCCC;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    cursor: pointer;
+    background: var(--color-primary);
+    color: white;
+}
+
+.date-filters{
+    gap: 5px;
+}
+
+.date-range-modal .ant-modal-content{
+    min-width: 600px;
+}
+
+.d-grid{
+    display: grid;
+    place-items: center;
+}

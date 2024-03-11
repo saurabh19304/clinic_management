@@ -7,7 +7,9 @@
     rgba(13, 181, 200, 1) 5%
   );
 
-  --color-primary: #293648;
+
+
+  --color-primary: #01549a;
 }
 h1,
 h2,
@@ -229,8 +231,7 @@ button:focus {
 }
 
 .th-primary {
-  color: #ffcc00;
-  color: #16a34a;
+  color: var(--color-primary);
 }
 
 .th-yellow {

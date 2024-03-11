@@ -4,20 +4,15 @@ import {
   Button,
   Card,
   DatePicker,
-  Divider,
   Form,
-  Input,
   InputNumber,
   Modal,
   Radio,
   Row,
   Segmented,
   Select,
-  Skeleton,
   Space,
   Steps,
-  Table,
-  Tabs,
   Tag,
   message,
   theme,
@@ -31,13 +26,9 @@ import {
   HeartOutlined,
   LeftCircleFilled,
   LeftOutlined,
-  MinusOutlined,
   QrcodeOutlined,
-  RedoOutlined,
   RightCircleFilled,
-  RightCircleOutlined,
   RightOutlined,
-  UserAddOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
@@ -48,8 +39,6 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
 import SuccessImage from "../../assest/images/success.jpg";
 import { toInteger } from "lodash";
-import MyDesktop from "../../component/UtilComponents/MyDesktop";
-import MyMobile from "../../component/UtilComponents/MyMobile";
 import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
@@ -63,11 +52,9 @@ const Dashboard = () => {
 
   const navigate = useNavigate();
   const [form] = useForm();
-  const formRef = useRef();
   const { token } = theme.useToken();
 
   const dataValue = useData();
-  const authDate = useAuth();
   const storedData = dataValue?.dataState;
 
   const [queue, setQueue] = useState(null);
@@ -406,317 +393,6 @@ const Dashboard = () => {
     border: `1px dashed ${token.colorBorder}`,
     marginTop: 16,
   };
-
-  const columns = [
-    {
-      title: "Patient Name",
-      key: "patient__first_name",
-      render: (data) => (
-        <div className="">
-          <Badge
-            size="small"
-            color={getRandomColor(data?.equeue_no)}
-            count={data?.equeue_no}
-          >
-            <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
-          </Badge>{" "}
-          <span className="pl-2">{data?.patient__first_name}</span>
-        </div>
-      ),
-    },
-    {
-      title: "Date",
-      key: "appointment_date",
-      dataIndex: "appointment_date",
-    },
-    {
-      title: "Patient Age",
-      key: "patient__age",
-      dataIndex: "patient__age",
-    },
-    {
-      title: "Doctor Name",
-      key: "doctor__first_name",
-      dataIndex: "doctor__first_name",
-    },
-
-    {
-      title: "Action",
-      key: "action",
-      // fixed: "right",
-      render: (data) => (
-        <Space>
-          <Tag
-            role="button"
-            className="th-14"
-            type="primary"
-            color="purple"
-            onClick={() => {
-              fetchVitals(data?.patient);
-              setVitalModal(true);
-            }}
-            icon={<HeartOutlined />}
-          >
-            Vitals
-          </Tag>
-          {selectedTab === "0" && (
-            <Tag
-              role="button"
-              className="th-14"
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: false,
-                });
-              }}
-            >
-              Move to queue <RightCircleFilled />
-            </Tag>
-          )}
-          {selectedTab === "1" && (
-            <Tag
-              role="button"
-              className="th-14"
-              icon={<LeftCircleFilled />}
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: true,
-                });
-              }}
-            >
-              Delay Patient
-            </Tag>
-          )}
-          <Tag
-            role="button"
-            className="th-14"
-            type="primary"
-            color={data?.is_paid ? "green" : "red"}
-            onClick={() => {
-              if (!data?.is_paid) {
-                showpaymentModal();
-                setSelectedPatient(data);
-                console.log("first", data);
-              }
-            }}
-          >
-            {data?.is_paid ? "Paid" : "Unpaid"}
-          </Tag>
-          {selectedTab === "1" && (
-            <Tag
-              role="button"
-              className="th-14"
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: true,
-                  is_delayed: false,
-                });
-              }}
-            >
-              Mark as done <RightCircleFilled />
-            </Tag>
-          )}
-          {selectedTab === "2" && (
-            <>
-              <Tag
-                onClick={() => {
-                  let obj = {
-                    id: data?.patient,
-                    first_name: data?.patient__first_name,
-                    last_name: data?.patient__last_name,
-                    middle_name: data?.patient__middle_name,
-                    gender: data?.patient__gender,
-                    age: data?.patient__age,
-                    blood_group: data?.patient__blood_group,
-                    weight: data?.patient__weight,
-                    high_bp: data?.patient__high_bp,
-                    low_bp: data?.patient__low_bp,
-                    temperature: data?.patient__temperature,
-                    pulse: data?.patient__pulse,
-                    respiratory_rate: data?.patient__respiratory_rate,
-                    height: data?.patient__height,
-                    height_unit: data?.patient__height_unit,
-                    menstrual: data?.patient__menstrual,
-                    glucose_level: data?.patient__glucose_level,
-                    blood_group: data?.patient__blood_group,
-                  };
-                  navigate(`/prescription`, {
-                    state: {
-                      patient: obj,
-                    },
-                  });
-                }}
-                className="th-14"
-                role="button"
-                icon={<FilePdfFilled />}
-              >
-                Create Pres
-              </Tag>
-            </>
-          )}
-        </Space>
-      ),
-    },
-  ];
-
-  const mobileColumns = [
-    {
-      title: "Patient Name",
-      key: "patient__first_name",
-      render: (data) => (
-        <div className="">
-          <Badge
-            size="small"
-            color={getRandomColor(data?.equeue_no)}
-            count={data?.equeue_no}
-          >
-            <Avatar size={"small"}>
-              {data?.patient__first_name?.substring(0, 1)}
-            </Avatar>
-          </Badge>{" "}
-          <span className="pl-2">{data?.patient__first_name}</span>
-        </div>
-      ),
-    },
-    {
-      title: "Action",
-      key: "action",
-      // fixed: "right",
-      render: (data) => (
-        <div
-          className={
-            "w-100 d-flex " +
-            (selectedTab === "0"
-              ? "justify-content-end"
-              : "justify-content-between")
-          }
-          direction="horizontal"
-        >
-          <Button
-            role="button"
-            className="th-14"
-            danger
-            shape="circle"
-            size="small"
-            onClick={() => {
-              fetchVitals(data?.patient);
-              setVitalModal(true);
-            }}
-            icon={<HeartOutlined />}
-          />
-          {selectedTab === "0" && (
-            <Button
-              size="small"
-              shape="circle"
-              icon={<RightOutlined />}
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: false,
-                });
-              }}
-            ></Button>
-          )}
-          {selectedTab === "1" && (
-            <>
-              <Button
-                size="small"
-                shape="circle"
-                icon={<LeftOutlined />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: false,
-                    is_delayed: true,
-                  });
-                }}
-              ></Button>
-              <Tag
-                className="th-10 "
-                type="primary"
-                color={data?.is_paid ? "green" : "red"}
-                onClick={() => {
-                  if (!data?.is_paid) {
-                    showpaymentModal();
-                    setSelectedPatient(data);
-                  }
-                }}
-              >
-                {data?.is_paid ? "Paid" : "Unpaid"}
-              </Tag>
-            </>
-          )}
-
-          {selectedTab === "1" && (
-            <Button
-              size="small"
-              shape="circle"
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: true,
-                  is_delayed: false,
-                });
-              }}
-              icon={<RightOutlined />}
-            ></Button>
-          )}
-          {selectedTab === "2" && (
-            <>
-              <Button
-                size="small"
-                shape="circle"
-                icon={<LeftOutlined />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: moment()?.format("YYYY-MM-DD"),
-                    is_accepted: false,
-                    is_delayed: false,
-                  });
-                }}
-              />
-              <Button
-                size="small"
-                shape="circle"
-                icon={<FilePdfOutlined />}
-                danger
-                // type="primary"
-                onClick={() => {
-                  let obj = {
-                    id: data?.patient,
-                    first_name: data?.patient__first_name,
-                    last_name: data?.patient__last_name,
-                    middle_name: data?.patient__middle_name,
-                    gender: data?.patient__gender,
-                    age: data?.patient__age,
-                    blood_group: data?.patient__blood_group,
-                    weight: data?.patient__weight,
-                  };
-                  navigate(`/prescription`, {
-                    state: {
-                      patient: obj,
-                    },
-                  });
-                }}
-              />
-            </>
-          )}
-        </div>
-      ),
-    },
-  ];
 
   const fetchEQueueInfo = () => {
     axios

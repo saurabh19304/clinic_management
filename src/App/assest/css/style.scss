@@ -2,7 +2,7 @@
 
 @for $i from 1 through 100 {
     .th-#{$i} {
-      font-size: $i + px;
+      font-size: $i + px !important;
     }
   }
   
@@ -10,7 +10,7 @@
   @for $i from 100 through 900 {
     @if $i % 100==0 {
       .th-fw-#{$i} {
-        font-weight: $i
+        font-weight: $i;
       }
     }
   }

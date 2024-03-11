@@ -8,6 +8,7 @@ import AppointmentModal from "../../AppointmentModal";
 import { useAuth } from "../../../../context/auth-context";
 import { useLocation } from "react-router-dom";
 import EqueueModal from "./EqueueModal";
+import { useData } from "../../../../context/data-context";
 
 const { Content } = Layout;
 function ChatwootScript() {
@@ -20,7 +21,6 @@ function ChatwootScript() {
         return;
       }
       const existingDiv = document.querySelector(".woot--bubble-holder");
-      console.log(existingDiv?.style, "visible");
       if (existingDiv) {
         existingDiv.style.visibility = "visible";
       }
@@ -61,12 +61,19 @@ function ChatwootScript() {
 const DashboardLayout = ({ children, visible }) => {
   const authData = useAuth();
   const currUserData = authData?.currUser;
-
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { openAppointmentModal } = storedData;
   const [collapsed, setCollapsed] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const {
     token: { colorBgContainer },
   } = theme.useToken();
+  useEffect(() => {
+    if (openAppointmentModal) {
+      setModalOpen(openAppointmentModal);
+    }
+  }, [openAppointmentModal]);
 
   return visible ? (
     <Layout style={{ height: "100vh" }}>
@@ -80,7 +87,16 @@ const DashboardLayout = ({ children, visible }) => {
           colorBgContainer={colorBgContainer}
           setCollapsed={setCollapsed}
           collapsed={collapsed}
-          modalOpen={() => setModalOpen(true)}
+          modalOpen={() => {
+            setModalOpen(true);
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "openAppointmentModal",
+                value: true,
+              },
+            });
+          }}
         />
         <ChatwootScript />
         <Content
@@ -91,6 +107,7 @@ const DashboardLayout = ({ children, visible }) => {
             overflowY: "scroll",
             background: colorBgContainer,
           }}
+          className="th-hidden-scrollbar"
         >
           {children}
         </Content>
@@ -101,6 +118,13 @@ const DashboardLayout = ({ children, visible }) => {
         modalVisible={modalOpen}
         closeModal={() => {
           setModalOpen(false);
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "openAppointmentModal",
+              value: false,
+            },
+          });
         }}
       />
       <EqueueModal />

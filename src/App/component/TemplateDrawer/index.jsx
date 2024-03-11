@@ -1,0 +1,72 @@
+import { ReloadOutlined, RightOutlined } from "@ant-design/icons";
+import { Button, Drawer, Empty, Skeleton, message } from "antd";
+import axios from "axios";
+import React, { useEffect, useState } from "react";
+import TemplateCard from "./templateCard";
+
+function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
+  const [loading, setLoading] = useState(true);
+  const [templates, setTemplates] = useState([]);
+  useEffect(() => {
+    fetchTemplates();
+  }, []);
+  function fetchTemplates() {
+    setLoading(true);
+    axios
+      .get(`/apiV1/prescription-template/`)
+      .then((res) => {
+        setTemplates(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={
+        <div className="d-flex justify-content-between align-items-center">
+          <div className="">Select template</div>
+          <Button
+            icon={<ReloadOutlined spin={loading} />}
+            type="primary"
+            shape="circle"
+            size="small"
+            onClick={fetchTemplates}
+          />
+        </div>
+      }
+    >
+      {loading ? (
+        <div className="details_card p-2 th-br-4 mb-3">
+          <Skeleton.Input size="small" />
+          <Skeleton.Input size="small" className="w-100 mt-2" />
+          <Skeleton.Input size="small" className="w-100 mt-1" />
+          <Skeleton.Input size="small" className="w-100 mt-1" />
+          <Skeleton.Button className="w-100 mt-2" />
+        </div>
+      ) : (
+        <>
+          {templates?.length > 0 ? (
+            templates?.map((template) => (
+              <TemplateCard
+                key={template?.id}
+                {...template}
+                template={template}
+                handleSelectTemplate={handleSelectTemplate}
+              />
+            ))
+          ) : (
+            <Empty description="No templates added" />
+          )}
+        </>
+      )}
+    </Drawer>
+  );
+}
+
+export default TemplateDrawer;

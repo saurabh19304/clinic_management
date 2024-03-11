@@ -1,0 +1,719 @@
+import {
+  DollarCircleOutlined,
+  EditOutlined,
+  EyeOutlined,
+  FilePdfOutlined,
+  HistoryOutlined,
+  PlusCircleOutlined,
+  ReloadOutlined,
+  RightOutlined,
+  UploadOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import {
+  Avatar,
+  Button,
+  Card,
+  Drawer,
+  Empty,
+  Form,
+  Image,
+  Input,
+  Modal,
+  Space,
+  Tag,
+  Tooltip,
+  message,
+} from "antd";
+import React, { useState } from "react";
+import "./index.css";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import VitalModal from "./VitalModal";
+import axios from "axios";
+import PrescriptionHistory from "./PrescriptionHistory";
+import dayjs from "dayjs";
+import isPdfLink from "../../utils/checkPdf";
+import TemplateDrawer from "../../component/TemplateDrawer";
+import { useForm } from "antd/es/form/Form";
+function PatientDetails({
+  details,
+  fetchQueue,
+  prescriptionHistory,
+  vitalTrends,
+  fileHistory,
+  handleNewCase,
+  handleSelectTemplate,
+}) {
+  const [vitalModal, setVitalModal] = useState();
+  const [image, setImage] = useState();
+  const [visible, setVisible] = useState(false);
+  const [templateDrawer, setTemplateDrawer] = useState(false);
+  const [templateModal, setTemplateModal] = useState(false);
+  const [templateDetails, setTemplateDetails] = useState();
+  const [templateLoading, setTemplateLoading] = useState(false);
+  function updateVitals(vitals) {
+    vitals.medical_history =
+      vitals?.medicalHistory?.length > 0
+        ? vitals?.medicalHistory?.toString()
+        : "";
+    vitals.refered_by = vitals?.referred_by ?? null;
+    delete vitals.referred_by;
+    delete vitals.medicalHistory;
+    axios
+      .put(`apiV1/patient/${details?.patient}/`, vitals)
+      .then((response) => {
+        message.success("Vitals updated successfully!");
+        fetchQueue();
+        setVitalModal(false);
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      });
+  }
+  function saveTemplate(value) {
+    setTemplateLoading(true);
+    const formData = {
+      template_name: value?.title,
+      doctor: templateDetails?.doctor,
+      medicine: templateDetails?.prescription?.prescription?.map(
+        (each) => each?.id
+      ),
+      symptoms: templateDetails?.prescription?.symptom_ids,
+      diagnosis: templateDetails?.prescription?.diagnosis_ids,
+      summary: templateDetails?.prescription?.summary?.toString(),
+      lab_test: templateDetails?.prescription?.lab_test?.map(
+        (each) => each?.id
+      ),
+      advice: templateDetails?.prescription?.advice?.toString(),
+      instruction: templateDetails?.prescription?.instruction?.toString(),
+      observation_str: [templateDetails?.prescription?.observation],
+    };
+    axios
+      .post(`/apiV1/prescription-template/`, formData)
+      .then(() => {
+        message.success("Template saved successfully!");
+        setTemplateModal(false);
+        setTemplateDetails(null);
+        form.resetFields();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setTemplateLoading(false);
+      });
+  }
+  let scaleStep = 1;
+  const [form] = useForm();
+  return (
+    <div>
+      <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
+        <div className="position-absolute details_card__edit">
+          <Button
+            shape="circle"
+            type="primary"
+            size="large"
+            icon={<EditOutlined />}
+            onClick={() => setVitalModal(true)}
+          />
+        </div>
+        <div className="d-flex align-items-start">
+          <div className="">
+            <div style={{ width: "max-content" }}>
+              <Space>
+                <Avatar size={40} icon={<UserOutlined />} />
+                <div>
+                  <h5 className="mt-1 text-capitalize">
+                    {details?.patient__first_name +
+                      " " +
+                      details?.patient__last_name}
+                  </h5>
+                  <div className="d-flex flex-column  alilgn-items-center ">
+                    <p className="m-0 pb-1 th-12">
+                      Age : {details?.patient__age} | Sex :{" "}
+                      {details?.patient__gender}
+                    </p>
+                  </div>
+                </div>
+              </Space>
+            </div>
+          </div>
+
+          <MyDesktop>
+            <Space className="w-100 mx-3" wrap>
+              {details?.patient__weight && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1 "
+                >
+                  <span>
+                    <i className="th-grey fas fa-weight mx-2"></i>
+                    {details?.patient__weight}kg
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__temperature && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <i className="th-grey fas fa-temperature-high mx-2"></i>
+                    {details?.patient__temperature}° F
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__menstrual && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__menstrual}M/c
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__low_bp && details?.patient__high_bp && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/811/811932.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__low_bp}/{details?.patient__high_bp} mm/hg
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__respiratory_rate && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2833/2833035.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__respiratory_rate}/min
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__glucose_level && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__glucose_level} mg/DL
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__pulse && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__pulse}/min
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__height && details?.patient__height_unit && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/2330/2330995.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__height}
+                    {details?.patient__height_unit}
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__blood_group && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span style={{ textTransform: "uppercase" }}>
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
+                      height={20}
+                      className="mx-2"
+                      alt="periods"
+                    />
+                    {details?.patient__blood_group}
+                  </span>
+                </Tag>
+              )}
+              {details?.patient__refered_by && (
+                <Tag
+                  color="white"
+                  style={{ color: "#747474" }}
+                  className="mt-1 py-1"
+                >
+                  <span>Referred By : {details?.patient__refered_by}</span>
+                </Tag>
+              )}
+              {details?.patient__medical_history?.length > 0 &&
+                details?.patient__medical_history?.split(",")?.map((item) => (
+                  <Tooltip title="Medical History">
+                    <Tag
+                      color="white"
+                      style={{ color: "#747474" }}
+                      className="mt-1 py-1"
+                    >
+                      <HistoryOutlined className="" />
+                      <span>{item}</span>
+                    </Tag>
+                  </Tooltip>
+                ))}
+              {details?.patient__allrgy && (
+                <Tooltip title="Allergy">
+                  <Tag
+                    color="white"
+                    style={{ color: "#747474" }}
+                    className="mt-1 py-1"
+                  >
+                    {details?.patient__allrgy}
+                  </Tag>
+                </Tooltip>
+              )}
+            </Space>
+          </MyDesktop>
+        </div>
+      </div>
+      <Space className="mt-1" wrap>
+        <Tag
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="blue-inverse"
+          icon={<PlusCircleOutlined />}
+          onClick={(e) => {
+            e.preventDefault();
+            handleNewCase();
+          }}
+        >
+          New Case Study
+        </Tag>
+        <Tag
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="geekblue"
+          icon={<ReloadOutlined />}
+        >
+          Last Case Follow-up/Repeat
+        </Tag>
+        <Tag
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="volcano"
+          icon={<FilePdfOutlined />}
+          onClick={() => {
+            setTemplateDrawer(true);
+          }}
+        >
+          Use Template
+        </Tag>
+        <Tag
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="green"
+          icon={<DollarCircleOutlined />}
+        >
+          View Payment
+        </Tag>
+        <Tag
+          className="th-14 py-1 th-br-5 th-pointer"
+          color="purple"
+          icon={<i className="fas fa-skull-crossbones pr-2"></i>}
+        >
+          Anatomy
+        </Tag>
+      </Space>
+      <div className="mt-3 row">
+        <div className="col-md-4">
+          <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
+            <div className="d-flex justify-content-between align-items-center  p-2">
+              <p className="m-0 th-fw-500 th-14">Electronic Health record</p>
+              <Tooltip title="Upload Old Rx, Reports, files">
+                <Button size="small" icon={<UploadOutlined />} />
+              </Tooltip>
+            </div>
+            <hr className="m-0 " />
+            {fileHistory?.length > 0 ? (
+              <>
+                {fileHistory?.map((each) => (
+                  <>
+                    <div className="p-2 d-flex justify-content-between align-items-center ">
+                      <div>
+                        <p className="m-0 th-fw-400 th-12">
+                          {each?.files?.split("/")?.pop()}
+                        </p>
+                      </div>
+                      <Space className=" " align="center">
+                        <p className="th-12 m-0 mx-2">{each?.date}</p>
+                        {isPdfLink(each?.files) ? (
+                          <a href={each?.files} target="_blank">
+                            <Tag color="blue" className="th-12">
+                              View
+                            </Tag>
+                          </a>
+                        ) : (
+                          <>
+                            <Tag
+                              onClick={() => {
+                                setImage(each?.files);
+                                setVisible(true);
+                              }}
+                              color="blue"
+                              icon={<EyeOutlined />}
+                              className="th-12 th-pointer"
+                            >
+                              View
+                            </Tag>
+                            <Image
+                              style={{
+                                display: "none",
+                              }}
+                              src={image}
+                              preview={{
+                                visible,
+                                scaleStep,
+                                src: image,
+                                onVisibleChange: (value) => {
+                                  setVisible(value);
+                                  if (!value) {
+                                    setImage(null);
+                                  }
+                                },
+                              }}
+                            />
+                          </>
+                        )}
+                      </Space>
+                    </div>
+                    <hr className="m-0 " />
+                  </>
+                ))}
+              </>
+            ) : (
+              <Empty className="mt-2" description="No files" />
+            )}
+
+            {/* <hr className="m-0 " /> */}
+          </div>
+          <div className="w-100 details_card  th-br-8 mt-3 ">
+            <div className="d-flex justify-content-between align-items-center  p-2">
+              <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
+            </div>
+            <hr className="m-0 " />
+            {Object.keys(vitalTrends)?.length > 0 ? (
+              <div className="vitals_trend th-hidden-scrollbar">
+                <table className="w-100 th-12 trend__table">
+                  <thead>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Vital
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td
+                          className="text-center"
+                          key={date}
+                          style={{ width: "100px" }}
+                        >
+                          {dayjs(date).format("DD MMM")}
+                        </td>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="">
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Weight
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.weight
+                            ? `${vitalTrends[date]?.weight} KG`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Height
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.height
+                            ? `${vitalTrends[date]?.height} ${vitalTrends[date]?.height_unit}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Temperature
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.temperature
+                            ? `${vitalTrends[date]?.temperature}°F`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Blood Group
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td
+                          className="text-center text-capitalize"
+                          style={{ width: "16%" }}
+                        >
+                          {vitalTrends[date]?.blood_group
+                            ? `${vitalTrends[date]?.blood_group}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Systolic
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.low_bp
+                            ? `${vitalTrends[date]?.low_bp}°F`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Diastolic
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.high_bp
+                            ? `${vitalTrends[date]?.high_bp}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Respiration Rate
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.respiratory_rate
+                            ? `${vitalTrends[date]?.respiratory_rate}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Pulse
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.pulse
+                            ? `${vitalTrends[date]?.pulse}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Menstrual Cycle
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.menstrual
+                            ? `${vitalTrends[date]?.menstrual}`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="p-2" style={{ width: "50%" }}>
+                        Blood Glucose
+                      </td>
+                      {Object.keys(vitalTrends)?.map((date) => (
+                        <td className="text-center" style={{ width: "16%" }}>
+                          {vitalTrends[date]?.glucose_level
+                            ? `${vitalTrends[date]?.glucose_level} mg/dl`
+                            : "NA"}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <Empty className="mt-1" description="No Vitals Recorded" />
+            )}
+          </div>
+        </div>
+        <div className="col-md-8">
+          <PrescriptionHistory
+            history={prescriptionHistory}
+            patient={{
+              appointment_id: details?.id,
+              id: details?.patient,
+              first_name: details?.patient__first_name,
+              middle_name: details?.patient__middle_name,
+              last_name: details?.patient__last_name,
+              gender: details?.patient__gender,
+              age: details?.patient__age,
+              blood_group: details?.patient__blood_group,
+              weight: details?.patient__weight,
+              glucose_level: details?.patient__glucose_level,
+              height: details?.patient__height,
+              height_unit: details?.patient__height_unit,
+              high_bp: details?.patient__high_bp,
+              low_bp: details?.patient__low_bp,
+              menstrual: details?.patient__menstrual,
+              pulse: details?.patient__pulse,
+              respiratory_rate: details?.patient__respiratory_rate,
+              temperature: details?.patient__temperature,
+            }}
+            templateModal={templateModal}
+            setTemplateModal={setTemplateModal}
+            setTemplateDetails={setTemplateDetails}
+          />
+        </div>
+      </div>
+      <VitalModal
+        open={vitalModal}
+        onClose={() => {
+          setVitalModal(false);
+        }}
+        updateVitals={updateVitals}
+        first_name={details?.patient__first_name}
+        last_name={details?.patient__last_name}
+        gender={details?.patient__gender}
+        age={details?.patient__age}
+        referred_by={details?.patient__refered_by}
+        weight={details?.patient__weight}
+        pulse={details?.patient__pulse}
+        low_bp={details?.patient__low_bp}
+        high_bp={details?.patient__high_bp}
+        temperature={details?.patient__temperature}
+        respiratory_rate={details?.patient__respiratory_rate}
+        height={details?.patient__height}
+        height_unit={details?.patient__height_unit}
+        menstrual={details?.patient__menstrual}
+        glucose_level={details?.patient__glucose_level}
+        blood_group={details?.patient__blood_group}
+        allrgy={details?.patient__allrgy}
+        medical_history={details?.patient__medical_history}
+      />
+      <TemplateDrawer
+        onClose={() => {
+          setTemplateDrawer(false);
+        }}
+        open={templateDrawer}
+        handleSelectTemplate={handleSelectTemplate}
+      />
+
+      <Modal
+        open={templateModal}
+        onCancel={() => {
+          setTemplateModal(false);
+        }}
+        okText={"Submit"}
+        title="Create Template"
+        okButtonProps={{
+          type: "primary",
+          form: "templateForm",
+          htmlType: "submit",
+          loading: templateLoading,
+        }}
+      >
+        <Form form={form} id="templateForm" onFinish={saveTemplate}>
+          <Form.Item
+            name={"title"}
+            rules={[{ required: true, message: "Template name is required!" }]}
+          >
+            <Input className="w-100 mt-2" placeholder="Template Name" />
+          </Form.Item>
+        </Form>
+        <div className="details_card p-2 mt-3 th-br-8">
+          <p className="th-fw-500 th-14 m-0">Template Summary</p>
+          <hr className="m-0" />
+          <div className="th-12">
+            <p className="mt-2 th-12">
+              <span className="th-fw-500">Complaint/ Symptoms-</span>{" "}
+              {templateDetails?.prescription?.symptoms?.toString()}
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Diagnosis-</span>{" "}
+              {templateDetails?.prescription?.diagnosis?.toString()}
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Medicine-</span>{" "}
+              {templateDetails?.prescription?.prescription
+                ?.map((each) => each?.drug_name)
+                ?.toString()}
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Diagnostic-</span>{" "}
+              {templateDetails?.prescription?.lab_test
+                ?.map((e) => e?.name)
+                ?.toString()}
+            </p>
+            <p className="mt-1 th-12">
+              <span className="th-fw-500">Instruction-</span>{" "}
+              {templateDetails?.prescription?.instruction?.toString()}
+            </p>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export default PatientDetails;

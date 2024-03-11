@@ -1,0 +1,41 @@
+.patient-card{
+    padding: 10px;
+    margin-top: 15px;
+    border: 1px solid #dfdfdf;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: all 0.2s ease;
+}
+
+.selected{
+    background-color: #EAF6FF !important;
+    border: 2px solid #0997FF !important;
+
+}
+
+.details_card{
+    border: 1px solid #dfdfdf;
+    background-color: #F5F5F5;
+}
+
+.details_card__edit{
+    top: 10px;
+    right: 10px;
+}
+
+.trend__table,.trend__table td {
+    border: 1px solid #7c7c7c;
+    background: #F5F5F5;
+}
+
+.files_trend{
+    height: 220px;
+    overflow-y: scroll;
+}
+
+.vitals_trend{
+    height:145px;
+    overflow-y: scroll;
+}
