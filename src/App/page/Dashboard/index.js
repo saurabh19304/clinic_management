@@ -53,7 +53,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [form] = useForm();
   const { token } = theme.useToken();
-
+  const authDate = useAuth();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
 

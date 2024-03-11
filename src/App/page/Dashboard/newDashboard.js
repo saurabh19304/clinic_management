@@ -22,6 +22,10 @@ import axios from "axios";
 import { useData } from "../../../context/data-context";
 import { ArrowUpOutlined, PieChartOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
+import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
+import { useAuth } from "../../../context/auth-context";
+const ONBOARDING_NOT_COMPLETE = true;
 function Dashboard() {
   const navigate = useNavigate();
 
@@ -38,9 +42,10 @@ function Dashboard() {
   const [paymentMethod, setPaymentMethod] = useState("all");
 
   const dataValue = useData();
+  const authData = useAuth();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor } = storedData;
-
+  const { selectedDoctor, selectedBranch } = storedData;
+  const { changePassword, changePasswordHandler } = authData;
   useEffect(() => {
     fetchQueueData({
       date_gte: dayjs().format("YYYY-MM-DD"),
@@ -474,6 +479,18 @@ function Dashboard() {
         dateRange={selectedDateRange}
         setDateRange={handleDateRangeChange}
         setSelectedFilter={setSelectedFilter}
+      />
+      {/* .....................Mini Onboarding Modal....................... */}
+
+      <MiniOnboardingModal
+        ONBOARDING_NOT_COMPLETE={!selectedBranch ?? ONBOARDING_NOT_COMPLETE}
+      />
+
+      {/* ...........Cange Password Modal................ */}
+
+      <ChangePasswordModal
+        openchangePasswordModal={changePassword}
+        setOpenChangePasswordModal={changePasswordHandler}
       />
     </div>
   );
