@@ -17,14 +17,13 @@ function ChangePasswordModal({
       .then((res) => {
         console.log(res?.data);
         message.success("Password change successfully");
-        setOpenChangePasswordModal(false);
       })
       .catch((err) => {
         console.log(err?.message);
         message.error("user already exists with this email or Contact");
       });
   };
-
+  console.log(openchangePasswordModal, "openchangePasswordModal");
   return (
     <div>
       <Modal

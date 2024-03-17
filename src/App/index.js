@@ -18,6 +18,7 @@ import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
 import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
+import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 
 axios.defaults.baseURL = BASE_URL;
 axios.defaults.headers.common["Authorization"] = localStorage["token"]
@@ -223,6 +224,12 @@ function App() {
           </Routes>
         </div>
       </DashboardLayout>
+      {/* ...........Cange Password Modal................ */}
+
+      <ChangePasswordModal
+        openchangePasswordModal={authData?.changePassword}
+        setOpenChangePasswordModal={authData?.changePasswordHandler}
+      />
     </React.Fragment>
   );
 }

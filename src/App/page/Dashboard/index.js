@@ -56,7 +56,6 @@ const Dashboard = () => {
   const authDate = useAuth();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState("1");
@@ -483,6 +482,8 @@ const Dashboard = () => {
   const ONBOARDING_NOT_COMPLETE = true;
   console.log(totalPayment, "totalpayment");
   console.log(selectedPaymentOption, "selectedPaymentOption");
+  console.log(authDate, "authDate");
+
   return (
     <>
       <div className="d-flex justify-content-between my-1">
@@ -1221,13 +1222,6 @@ const Dashboard = () => {
 
       <MiniOnboardingModal
         ONBOARDING_NOT_COMPLETE={!selectedBranch ?? ONBOARDING_NOT_COMPLETE}
-      />
-
-      {/* ...........Cange Password Modal................ */}
-
-      <ChangePasswordModal
-        openchangePasswordModal={authDate?.changePassword}
-        setOpenChangePasswordModal={authDate?.changePasswordHandler}
       />
     </>
   );
