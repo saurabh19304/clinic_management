@@ -47,12 +47,10 @@ function PrescriptionViewStep({
   return (
     <>
       <div className="d-flex justify-content-between px-2">
-        <div className="">
+        <Space className="">
           <Button onClick={editAgain} icon={<LeftOutlined />}>
             Edit Again
           </Button>
-        </div>
-        <Space className="">
           {!templateAdded && (
             <Button
               onClick={() => {
@@ -63,6 +61,8 @@ function PrescriptionViewStep({
               Save as template
             </Button>
           )}
+        </Space>
+        <Space className="">
           <Button
             icon={<PrinterOutlined />}
             onClick={printAndSave}

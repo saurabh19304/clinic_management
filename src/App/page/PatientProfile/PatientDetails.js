@@ -58,7 +58,7 @@ function PatientDetails({
   const [vitalModalLoading, setVitalModalLoading] = useState(true);
   useEffect(() => {
     fetchVitals();
-  }, []);
+  }, [details]);
   function fetchVitals() {
     setVitalModalLoading(true);
     axios
