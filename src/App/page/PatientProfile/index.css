@@ -8,7 +8,10 @@
     gap: 20px;
     transition: all 0.2s ease;
 }
-
+.accepted{
+    border: 1px solid #FFD600 !important;
+    background-color: #FFFAEA !important;
+}
 .selected{
     background-color: #EAF6FF !important;
     border: 2px solid #0997FF !important;
@@ -29,13 +32,22 @@
     border: 1px solid #7c7c7c;
     background: #F5F5F5;
 }
-
+.trend__table .fixed-column{
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+.trend__table .fixed-row{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
 .files_trend{
     height: 220px;
     overflow-y: scroll;
 }
 
 .vitals_trend{
-    height:145px;
+    height:185px;
     overflow-y: scroll;
 }

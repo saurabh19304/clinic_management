@@ -129,7 +129,7 @@ function Dashboard() {
       fetchBilling({
         doctor: selectedDoctor,
         page: 1,
-        appointment_date__gte: dayjs().subtract(30, "day"),
+        appointment_date__gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
         appointment_date__lte: dayjs().format("YYYY-MM-DD"),
         payment_method: paymentMethod,
       });

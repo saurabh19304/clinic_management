@@ -8,6 +8,7 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import {
+  Badge,
   Button,
   Card,
   DatePicker,
@@ -28,13 +29,18 @@ import axios from "axios";
 import PatientSkeleton from "./PatientSkeleton";
 import PatientList from "./PatientList";
 import PatientDetails from "./PatientDetails";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 function PatientProfile() {
-  const [selectedDate, setSelectedDate] = useState(dayjs());
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { todaysEqueueCreated, selectedDoctor } = storedData;
+  const location = useLocation();
+  const { todaysEqueueCreated, selectedDoctor, selectedDoctorDetails } =
+    storedData;
+  console.log(dayjs(location?.state?.filter_date), "filterDate");
+  const [selectedDate, setSelectedDate] = useState(
+    dayjs(location?.state?.filter_date) ?? dayjs()
+  );
   const [selectedTab, setSelectedTab] = useState("Queue");
   const [queueData, setQueueData] = useState([]);
   const [inQueue, setInQueue] = useState([]);
@@ -63,10 +69,23 @@ function PatientProfile() {
       .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
       .then((res) => {
         setQueueData(res.data);
-        setInQueue([
+        let in_queue = [
           ...res.data?.accepted?.filter((e) => !e.is_prescription_generated),
           ...res.data?.equeue,
-        ]);
+        ];
+        setInQueue([...in_queue]);
+        if (in_queue?.length > 0) {
+          let detail = in_queue[0];
+          setSelectedPatient(detail);
+          setCollapsed(true);
+          fetchPrescriptionHistory({
+            patient: detail?.patient,
+            doctor: selectedDoctor,
+          });
+          fetchPatientTrends({
+            patient_id: detail?.patient,
+          });
+        }
         setRecent([
           ...res?.data?.accepted?.filter((e) => e.is_prescription_generated),
         ]);
@@ -155,6 +174,7 @@ function PatientProfile() {
     navigate(`/prescription`, {
       state: {
         patient: obj,
+        filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
       },
     });
   }
@@ -263,17 +283,45 @@ function PatientProfile() {
           )}
           {collapsed ? (
             <Segmented
-              options={[selectedTab]}
+              options={[
+                {
+                  label:
+                    selectedTab == "Queue" ? (
+                      <Badge
+                        size="small"
+                        offset={[-3, -2]}
+                        count={inQueue?.length}
+                      >
+                        <span className="th-16">{selectedTab}</span>
+                      </Badge>
+                    ) : (
+                      selectedTab
+                    ),
+                  value: selectedTab,
+                },
+              ]}
               className="w-100 px-2 py-2  "
               value={selectedTab}
               size="large"
             />
           ) : (
             <Segmented
-              options={["Queue", "Recent", "Delay"]}
+              options={[
+                {
+                  label: (
+                    <Badge size="small" count={inQueue?.length}>
+                      <span className="th-16">Queue</span>
+                    </Badge>
+                  ),
+                  value: `Queue`,
+                },
+                "Recent",
+                "Delay",
+              ]}
               className="w-100 px-2 py-2  "
               onChange={(value) => {
                 setSelectedTab(value);
+                setSelectedPatient(null);
               }}
               value={selectedTab}
               size="large"
@@ -352,7 +400,12 @@ function PatientProfile() {
           <div className="d-flex flex-column justify-content-between align-items-center">
             <div className="text-center">
               <h3 className="th-primary th-fw-600 ">
-                Welcome to Welldone, Dr. Rakesh Nandre
+                Welcome to Welldone, Dr.{" "}
+                {[
+                  selectedDoctorDetails?.first_name ?? "",
+                  selectedDoctorDetails?.middle_name ?? "",
+                  selectedDoctorDetails?.last_name ?? "",
+                ]?.join(" ")}
               </h3>
               <div className="mt-2 th-16">
                 <p>

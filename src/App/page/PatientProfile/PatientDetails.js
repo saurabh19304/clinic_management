@@ -25,7 +25,7 @@ import {
   Tooltip,
   message,
 } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import VitalModal from "./VitalModal";
@@ -35,6 +35,7 @@ import dayjs from "dayjs";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import { useForm } from "antd/es/form/Form";
+import AnatomyDrawer from "../../component/AnatomyDrawer";
 function PatientDetails({
   details,
   fetchQueue,
@@ -51,7 +52,49 @@ function PatientDetails({
   const [templateModal, setTemplateModal] = useState(false);
   const [templateDetails, setTemplateDetails] = useState();
   const [templateLoading, setTemplateLoading] = useState(false);
+  const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
+  const [vitals, setVitals] = useState();
+  const [vitalLoading, setVitalLoading] = useState(false);
+  const [vitalModalLoading, setVitalModalLoading] = useState(true);
+  useEffect(() => {
+    fetchVitals();
+  }, []);
+  function fetchVitals() {
+    setVitalModalLoading(true);
+    axios
+      .get(`apiV1/patient/${details?.patient}/`)
+      .then((res) => {
+        setVitals({
+          weight: res.data?.weight,
+          high_bp: res.data?.high_bp,
+          low_bp: res.data?.low_bp,
+          temperature: res.data?.temperature,
+          pulse: res.data?.pulse,
+          respiratory_rate: res.data?.respiratory_rate,
+          height: res.data?.height,
+          height_unit: res.data?.height_unit,
+          menstrual: res.data?.menstrual,
+          glucose_level: res.data?.glucose_level,
+          blood_group: res.data?.blood_group,
+          refered_by: res.data?.refered_by ?? null,
+          medical_history: res.data?.medical_history ?? null,
+          allrgy: res.data?.allrgy ?? null,
+          first_name: res.data?.first_name ?? null,
+          last_name: res.data?.last_name ?? null,
+          middle_name: res.data?.middle_name ?? null,
+          age: res.data?.age ?? null,
+          gender: res.data?.gender ?? null,
+        });
+      })
+      .catch((error) => {
+        message.error(error.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setVitalModalLoading(false);
+      });
+  }
   function updateVitals(vitals) {
+    setVitalLoading(true);
     vitals.medical_history =
       vitals?.medicalHistory?.length > 0
         ? vitals?.medicalHistory?.toString()
@@ -70,6 +113,9 @@ function PatientDetails({
         message.error(
           error?.response?.data?.message ?? "Something went wrong!"
         );
+      })
+      .finally(() => {
+        setVitalLoading(false);
       });
   }
   function saveTemplate(value) {
@@ -126,14 +172,11 @@ function PatientDetails({
                 <Avatar size={40} icon={<UserOutlined />} />
                 <div>
                   <h5 className="mt-1 text-capitalize">
-                    {details?.patient__first_name +
-                      " " +
-                      details?.patient__last_name}
+                    {vitals?.first_name + " " + vitals?.last_name}
                   </h5>
                   <div className="d-flex flex-column  alilgn-items-center ">
                     <p className="m-0 pb-1 th-12">
-                      Age : {details?.patient__age} | Sex :{" "}
-                      {details?.patient__gender}
+                      Age : {vitals?.age} | Sex : {vitals?.gender}
                     </p>
                   </div>
                 </div>
@@ -143,7 +186,7 @@ function PatientDetails({
 
           <MyDesktop>
             <Space className="w-100 mx-3" wrap>
-              {details?.patient__weight && (
+              {vitals?.weight && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -151,11 +194,11 @@ function PatientDetails({
                 >
                   <span>
                     <i className="th-grey fas fa-weight mx-2"></i>
-                    {details?.patient__weight}kg
+                    {vitals?.weight}kg
                   </span>
                 </Tag>
               )}
-              {details?.patient__temperature && (
+              {vitals?.temperature && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -163,11 +206,11 @@ function PatientDetails({
                 >
                   <span>
                     <i className="th-grey fas fa-temperature-high mx-2"></i>
-                    {details?.patient__temperature}° F
+                    {vitals?.temperature}° F
                   </span>
                 </Tag>
               )}
-              {details?.patient__menstrual && (
+              {vitals?.menstrual && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -180,11 +223,11 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__menstrual}M/c
+                    {vitals?.menstrual}M/c
                   </span>
                 </Tag>
               )}
-              {details?.patient__low_bp && details?.patient__high_bp && (
+              {vitals?.low_bp && vitals?.high_bp && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -197,11 +240,11 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__low_bp}/{details?.patient__high_bp} mm/hg
+                    {vitals?.low_bp}/{vitals?.high_bp} mm/hg
                   </span>
                 </Tag>
               )}
-              {details?.patient__respiratory_rate && (
+              {vitals?.respiratory_rate && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -214,11 +257,11 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__respiratory_rate}/min
+                    {vitals?.respiratory_rate}/min
                   </span>
                 </Tag>
               )}
-              {details?.patient__glucose_level && (
+              {vitals?.glucose_level && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -231,11 +274,11 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__glucose_level} mg/DL
+                    {vitals?.glucose_level} mg/DL
                   </span>
                 </Tag>
               )}
-              {details?.patient__pulse && (
+              {vitals?.pulse && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -248,11 +291,11 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__pulse}/min
+                    {vitals?.pulse}/min
                   </span>
                 </Tag>
               )}
-              {details?.patient__height && details?.patient__height_unit && (
+              {vitals?.height && vitals?.height_unit && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -265,12 +308,12 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__height}
-                    {details?.patient__height_unit}
+                    {vitals?.height}
+                    {vitals?.height_unit}
                   </span>
                 </Tag>
               )}
-              {details?.patient__blood_group && (
+              {vitals?.blood_group && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
@@ -283,21 +326,21 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {details?.patient__blood_group}
+                    {vitals?.blood_group}
                   </span>
                 </Tag>
               )}
-              {details?.patient__refered_by && (
+              {vitals?.refered_by && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
                   className="mt-1 py-1"
                 >
-                  <span>Referred By : {details?.patient__refered_by}</span>
+                  <span>Referred By : {vitals?.refered_by}</span>
                 </Tag>
               )}
-              {details?.patient__medical_history?.length > 0 &&
-                details?.patient__medical_history?.split(",")?.map((item) => (
+              {vitals?.medical_history?.length > 0 &&
+                vitals?.medical_history?.split(",")?.map((item) => (
                   <Tooltip title="Medical History">
                     <Tag
                       color="white"
@@ -309,14 +352,14 @@ function PatientDetails({
                     </Tag>
                   </Tooltip>
                 ))}
-              {details?.patient__allrgy && (
+              {vitals?.allrgy && (
                 <Tooltip title="Allergy">
                   <Tag
                     color="white"
                     style={{ color: "#747474" }}
                     className="mt-1 py-1"
                   >
-                    {details?.patient__allrgy}
+                    {vitals?.allrgy}
                   </Tag>
                 </Tooltip>
               )}
@@ -364,6 +407,9 @@ function PatientDetails({
           className="th-14 py-1 th-br-5 th-pointer"
           color="purple"
           icon={<i className="fas fa-skull-crossbones pr-2"></i>}
+          onClick={() => {
+            setShowAnatomyDrawer(true);
+          }}
         >
           Anatomy
         </Tag>
@@ -449,8 +495,8 @@ function PatientDetails({
               <div className="vitals_trend th-hidden-scrollbar">
                 <table className="w-100 th-12 trend__table">
                   <thead>
-                    <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                    <tr className="fixed-row">
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Vital
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
@@ -632,24 +678,26 @@ function PatientDetails({
           setVitalModal(false);
         }}
         updateVitals={updateVitals}
-        first_name={details?.patient__first_name}
-        last_name={details?.patient__last_name}
-        gender={details?.patient__gender}
-        age={details?.patient__age}
-        referred_by={details?.patient__refered_by}
-        weight={details?.patient__weight}
-        pulse={details?.patient__pulse}
-        low_bp={details?.patient__low_bp}
-        high_bp={details?.patient__high_bp}
-        temperature={details?.patient__temperature}
-        respiratory_rate={details?.patient__respiratory_rate}
-        height={details?.patient__height}
-        height_unit={details?.patient__height_unit}
-        menstrual={details?.patient__menstrual}
-        glucose_level={details?.patient__glucose_level}
-        blood_group={details?.patient__blood_group}
-        allrgy={details?.patient__allrgy}
-        medical_history={details?.patient__medical_history}
+        first_name={vitals?.first_name}
+        last_name={vitals?.last_name}
+        gender={vitals?.gender}
+        age={vitals?.age}
+        referred_by={vitals?.refered_by}
+        weight={vitals?.weight}
+        pulse={vitals?.pulse}
+        low_bp={vitals?.low_bp}
+        high_bp={vitals?.high_bp}
+        temperature={vitals?.temperature}
+        respiratory_rate={vitals?.respiratory_rate}
+        height={vitals?.height}
+        height_unit={vitals?.height_unit}
+        menstrual={vitals?.menstrual}
+        glucose_level={vitals?.glucose_level}
+        blood_group={vitals?.blood_group}
+        allrgy={vitals?.allrgy}
+        medical_history={vitals?.medical_history}
+        vitalLoading={vitalLoading}
+        vitalModalLoading={vitalModalLoading}
       />
       <TemplateDrawer
         onClose={() => {
@@ -712,6 +760,10 @@ function PatientDetails({
           </div>
         </div>
       </Modal>
+      <AnatomyDrawer
+        showAnatomyDrawer={showAnatomyDrawer}
+        setShowAnatomyDrawer={setShowAnatomyDrawer}
+      />
     </div>
   );
 }

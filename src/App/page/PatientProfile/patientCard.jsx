@@ -13,7 +13,12 @@ function PatientCard({ details, onClick, selected, collapsed }) {
   return (
     <div
       className={
-        "patient-card shadow-sm th-pointer" + (selected ? " selected" : "")
+        "patient-card shadow-sm th-pointer" +
+        (selected
+          ? " selected"
+          : details?.is_accepted && !details?.is_prescription_generated
+          ? " accepted"
+          : "")
       }
       onClick={(e) => {
         e.preventDefault();

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { UserOutlined } from "@ant-design/icons";
+import { DeleteOutlined, UserOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -20,6 +20,7 @@ function VitalModal({
   onClose,
   updateVitals,
   vitalLoading,
+  vitalModalLoading,
   avatar,
   first_name,
   last_name,
@@ -44,23 +45,25 @@ function VitalModal({
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [medicalHistory, setMedicalHistory] = useState([]);
   useEffect(() => {
-    form.setFieldsValue({
-      referred_by,
-      weight,
-      pulse,
-      low_bp,
-      high_bp,
-      temperature,
-      respiratory_rate,
-      height,
-      height_unit,
-      menstrual,
-      glucose_level,
-      blood_group,
-      allrgy,
-    });
-    setMedicalHistory(medical_history?.split(",") ?? []);
-  }, []);
+    if (open) {
+      form.setFieldsValue({
+        referred_by,
+        weight,
+        pulse,
+        low_bp,
+        high_bp,
+        temperature,
+        respiratory_rate,
+        height,
+        height_unit,
+        menstrual,
+        glucose_level,
+        blood_group,
+        allrgy,
+      });
+      setMedicalHistory(medical_history?.split(",") ?? []);
+    }
+  }, [open]);
   function update(details) {
     updateVitals({
       ...details,
@@ -74,8 +77,22 @@ function VitalModal({
       closeIcon={null}
       onCancel={onClose}
       footer={[
-        <Button onClick={onClose}>Cancel</Button>,
-        <Button htmlType="submit" form="vitalForm" type="primary">
+        <Button onClick={onClose}>Close</Button>,
+        <Button
+          danger
+          onClick={() => {
+            form.resetFields();
+          }}
+          icon={<DeleteOutlined />}
+        >
+          Clear
+        </Button>,
+        <Button
+          loading={vitalLoading}
+          htmlType="submit"
+          form="vitalForm"
+          type="primary"
+        >
           Submit
         </Button>,
       ]}
@@ -83,7 +100,7 @@ function VitalModal({
       <Form id={"vitalForm"} onFinish={update} form={form} layout="vertical">
         <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
           <div className="">
-            {vitalLoading ? (
+            {vitalModalLoading ? (
               <SkeletonAvatar size={60} />
             ) : avatar ? (
               <Avatar size={60} src={avatar} />
@@ -91,7 +108,7 @@ function VitalModal({
               <Avatar size={60} icon={<UserOutlined />} />
             )}
           </div>
-          {vitalLoading ? (
+          {vitalModalLoading ? (
             <div className="px-3 d-flex flex-column">
               <SkeletonInput size="small" className="pt" />
               <SkeletonInput size="small" className="pt-2" />
@@ -111,7 +128,7 @@ function VitalModal({
             </div>
           )}
         </div>
-        {vitalLoading ? (
+        {vitalModalLoading ? (
           <div className="row align-items-center mt-3">
             <div className="col-md-6 pt-3">
               <SkeletonInput className="w-100" />

@@ -933,7 +933,11 @@ function PrescriptionModel() {
           .catch((err) => {
             console.log(err, "error");
           });
-        navigate(-1);
+        navigate(`/patient-profile`, {
+          state: {
+            filter_date: location?.state?.filter_date,
+          },
+        });
       })
       .catch((res) => {
         message.error(res?.response?.data?.message ?? "Something went wrong!");
@@ -1278,7 +1282,6 @@ function PrescriptionModel() {
       submitFunction: onSubmit,
     });
   }
-
   return (
     <div className="">
       {previewModal ? (
@@ -1312,7 +1315,7 @@ function PrescriptionModel() {
           editAgain={() => {
             setPreviewModal(false);
           }}
-          printAndSave={printAndSave}
+          printAndSave={onSubmit}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -2968,6 +2971,15 @@ function PrescriptionModel() {
             }}
           >
             Cancel
+          </Button>,
+          <Button
+            danger
+            onClick={() => {
+              form.resetFields();
+            }}
+            icon={<DeleteOutlined />}
+          >
+            Clear
           </Button>,
           <Button htmlType="submit" form="vitalForm" type="primary">
             Submit
