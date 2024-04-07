@@ -3,6 +3,7 @@ import { createContext, useContext, useReducer } from "react";
 const DataContext = createContext();
 
 const initialData = {
+  globalLoading: JSON.parse(localStorage.getItem("globalLoading")) ?? false,
   openEqueueModal: JSON.parse(localStorage.getItem("openEqueueModal")) ?? true,
   todaysEqueueCreated:
     JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,

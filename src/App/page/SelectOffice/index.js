@@ -1,0 +1,280 @@
+import React, { useEffect, useState } from "react";
+import {
+  Layout,
+  Button,
+  Card,
+  Avatar,
+  message,
+  Skeleton,
+  Space,
+  Tag,
+  Dropdown,
+  Tabs,
+  Empty,
+  Badge,
+} from "antd";
+import Logo from "../../assest/images/welldone.png";
+import WavingHand from "../../assest/images/waving-hand.gif";
+import axios from "axios";
+import { useAuth } from "../../../context/auth-context";
+import BranchLoading from "./BranchLoading";
+import { useData } from "../../../context/data-context";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  PlusOutlined,
+  EllipsisOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  UserOutlined,
+  LogoutOutlined,
+} from "@ant-design/icons";
+import TabPane from "antd/es/tabs/TabPane";
+function SelectOffice() {
+  const authValue = useAuth();
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { selectedBranch } = storedData;
+  const [branchList, setBranchList] = useState([]);
+  const [branchLoading, setBranchLoading] = useState(true);
+  const [selectedTab, setSelectedTab] = useState("1");
+  const navigate = useNavigate();
+  useEffect(() => {
+    fetchBranchList();
+    if (selectedTab == 2) {
+      fetchBranchRequests();
+    }
+  }, [selectedTab]);
+  const fetchBranchRequests = () => {
+    setBranchLoading(true);
+    let params = { branch: 104 };
+    axios
+      .get("apiV1/check-user/", { params: { ...params } })
+      .then((res) => {
+        // setBranchList(res.data);
+        console.log(res);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setBranchLoading(false);
+      });
+  };
+
+  const fetchBranchList = () => {
+    setBranchLoading(true);
+    axios
+      .get("apiV1/user-branch/")
+      .then((res) => {
+        setBranchList(res.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setBranchLoading(false);
+      });
+  };
+
+  function handleSelectBranch(branch) {
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "selectedBranch",
+        value: branch?.id,
+      },
+    });
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "selectedBranchDetails",
+        value: branch,
+      },
+    });
+    navigate("/");
+  }
+  console.log({ selectedTab });
+  return (
+    <React.Fragment>
+      <div className="bg-white" style={{ height: "100vh" }}>
+        <div className="py-2 px-5  d-flex justify-content-between align-items-center">
+          <img src={Logo} alt="welldone" height={55} />
+          <div>
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 1,
+                    label: (
+                      <div>
+                        <div className="th-fw-500">
+                          {authValue?.currUser?.name}
+                        </div>
+                        <div className="th-12">
+                          {authValue?.currUser?.email}
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: 2,
+                    label: (
+                      <div className="d-flex justify-content-between th-12">
+                        <Link to={`/my-account`} className="th-primary">
+                          My Account
+                        </Link>
+                        <div
+                          onClick={authValue?.logoutHandler}
+                          className="text-danger"
+                        >
+                          <LogoutOutlined /> Sign Out
+                        </div>
+                      </div>
+                    ),
+                  },
+                ],
+              }}
+              arrow={{ pointAtCenter: true }}
+              trigger={["click"]}
+              className="th-pointer"
+            >
+              <Avatar icon={<UserOutlined size={40} />} size={35} />
+            </Dropdown>
+          </div>
+        </div>
+        <div className="mt-3 px-2">
+          <div className="h-100 w-100 d-flex align-items-center justify-content-center">
+            <div className="col-md-8">
+              <div className="d-flex justify-content-between align-items-center">
+                <div className="">
+                  <div className="th-18 th-fw-500 ">
+                    Hii, {authValue?.currUser?.name}
+                  </div>
+                  <div className="row">
+                    <p className="m-0 th-14 col-md-10">
+                      You are a part of the following Clinic/Hospitals. Go to
+                      the Clinic/Hospital which you wish to access now.
+                    </p>
+                  </div>
+                </div>
+                <Button icon={<PlusOutlined />} type="primary">
+                  New Clinic/ Hospital
+                </Button>
+              </div>
+              <Tabs activeKey={selectedTab} onChange={(e) => setSelectedTab(e)}>
+                <TabPane tab="Your Clinics" key={"1"} />
+                <TabPane tab="Pending Requests" key={"2"} />
+              </Tabs>
+              <div
+                className="th-hidden-scrollbar"
+                style={{
+                  maxHeight: "calc(100vh - 250px)",
+                  overflowY: "scroll",
+                }}
+              >
+                {branchLoading ? (
+                  [0, 1, 2]?.map((each) => (
+                    <>
+                      <BranchLoading />
+                      {each != 2 && <hr className="m-0" />}
+                    </>
+                  ))
+                ) : branchList?.length == 0 ? (
+                  <Empty className="mt-3" description="No Offices" />
+                ) : (
+                  branchList?.map((branch) => (
+                    <>
+                      <div className="card py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
+                        <div className="d-flex justify-content-between align-items-start">
+                          <div className="d-flex align-items-start">
+                            <Avatar size={90} shape="square" />
+                            <div className="mx-3 ">
+                              <div className="th-14 ">
+                                Branch -{" "}
+                                <span className="th-fw-500">
+                                  {branch?.branch}
+                                </span>
+                              </div>
+                              <div className="th-14 th-fw-500">
+                                {branch?.establishment_name}
+                              </div>
+                              <div className="th-14 ">
+                                {branch?.owner_details__address}
+                              </div>
+                              <p className="m-0 th-14">
+                                You are a{" "}
+                                <span className="th-fw-600">doctor</span> here.
+                              </p>
+                              <div className="mt-2">
+                                <div className="d-flex flex-wrap">
+                                  <Tag
+                                    className="th-br-50"
+                                    color="geekblue"
+                                    icon={<PlusOutlined />}
+                                  >
+                                    More Info
+                                  </Tag>
+                                  <Tag className="th-br-50" color="blue">
+                                    Add Doctor
+                                  </Tag>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <Space>
+                            <Button
+                              type="primary"
+                              onClick={() => {
+                                handleSelectBranch(branch);
+                              }}
+                            >
+                              Go to office
+                            </Button>
+                            <Dropdown
+                              menu={{
+                                items: [
+                                  {
+                                    key: 1,
+                                    label:
+                                      selectedBranch == branch?.id
+                                        ? "Edit"
+                                        : "Mark as default",
+                                    icon:
+                                      selectedBranch == branch?.id ? (
+                                        <EditOutlined />
+                                      ) : (
+                                        <i className="far fa-bookmark" />
+                                      ),
+                                  },
+                                  {
+                                    key: 2,
+                                    label: "Delete",
+                                    icon: <DeleteOutlined />,
+                                    danger: true,
+                                  },
+                                ],
+                              }}
+                              placement="bottomRight"
+                              trigger={["click"]}
+                            >
+                              <Button
+                                className=""
+                                icon={<EllipsisOutlined rotate={90} />}
+                              />
+                            </Dropdown>
+                          </Space>
+                        </div>
+                      </div>
+                    </>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </React.Fragment>
+  );
+}
+
+export default SelectOffice;

@@ -3,8 +3,19 @@ import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import dayjs from "dayjs";
 import axios from "axios";
-import { Button, Col, Form, Radio, Row, Select, Skeleton, message } from "antd";
-import { CheckCircleOutlined } from "@ant-design/icons";
+import {
+  Button,
+  Col,
+  Empty,
+  Form,
+  Radio,
+  Row,
+  Select,
+  Skeleton,
+  Space,
+  message,
+} from "antd";
+import { CheckCircleOutlined, SyncOutlined } from "@ant-design/icons";
 
 export default function AppointmentForm({
   patientDetails,
@@ -27,6 +38,7 @@ export default function AppointmentForm({
     });
   }, []);
   const fetchEqueueInfo = (params = {}) => {
+    setEqueueLoading(true);
     axios
       .get(`/apiV1/e-queue/`, { params: { ...params } })
       .then((res) => {
@@ -84,7 +96,7 @@ export default function AppointmentForm({
         className="mt-4"
       >
         <Row gutter={24}>
-          <Col md={8}>
+          <Col md={12}>
             <Form.Item
               label="What’s The Reason for Your Visit?"
               name="reason"
@@ -98,7 +110,7 @@ export default function AppointmentForm({
               </Select>
             </Form.Item>
           </Col>
-          <Col md={8}>
+          <Col md={12}>
             <Form.Item
               label="Have the patient seen these Doctors?"
               name={"is_first_visit"}
@@ -113,54 +125,78 @@ export default function AppointmentForm({
         </Row>
         <Row gutter={24}>
           <Col md={24}>
-            <h5>Select Slot</h5>
-            <div className="mt-3">
-              {equeueLoading && <Skeleton />}
-              <div className="d-flex flex-wrap">
-                {equeueData?.map((item, index) => {
-                  return (
-                    <div
-                      style={{
-                        width: "100%",
-                        background: "#fff",
-                        display: "flex",
-                        flexDirection: "row",
-                        justifyContent: "space-around",
-                        alignItems: "center",
-                        border:
-                          selectedEqueue == item?.id
-                            ? "3px solid #22c55e"
-                            : "3px solid white",
-                        borderRadius: "10px",
-                        cursor: "pointer",
-                      }}
-                      className="my-2 py-1"
-                      onClick={() => {
-                        setSelectedEqueue(item?.id);
-                      }}
-                    >
-                      <div>
-                        <div>Booking at</div>
-                        <h5 className="text-center">
-                          {item?.current_equeue + 1}
-                        </h5>
-                      </div>
-                      <div>
-                        <div>{dayjs(item?.date).format("DD MMM YY")}</div>
-                      </div>
-
-                      <div>
-                        <div>Ongoing</div>
-                        <div className="text-center">
-                          {item?.on_going_equeue}
+            <Space>
+              <h5>Select Slot</h5>
+              <Button
+                size="small"
+                type="primary"
+                shape="circle"
+                onClick={() => {
+                  fetchEqueueInfo({
+                    doctor: selectedDoctor,
+                    branch: selectedBranch,
+                  });
+                }}
+                icon={<SyncOutlined spin={equeueLoading} />}
+              />
+            </Space>
+            <div className="mt-1 col-md-12">
+              {equeueLoading ? (
+                <Skeleton className="mt-3" />
+              ) : equeueData?.length > 0 ? (
+                <Row gutter={24}>
+                  {equeueData?.map((item, index) => {
+                    return (
+                      <Col
+                        md={12}
+                        className="p-1 mb-1"
+                        onClick={() => {
+                          setSelectedEqueue(item?.id);
+                        }}
+                      >
+                        <div
+                          style={{
+                            background:
+                              selectedEqueue == item?.id ? "#F7FFF6" : "#fff",
+                            borderLeft:
+                              selectedEqueue == item?.id && "4px solid #01A400",
+                          }}
+                          className="card p-2 shadow-sm"
+                        >
+                          <div className="th-16">
+                            {dayjs(item?.date).isSame(dayjs(), "day")
+                              ? "Today"
+                              : dayjs(item?.date).format("Do MMM, YYYY")}
+                          </div>
+                          <hr className="m-0" />
+                          <div className="mt-2 d-flex align-items-center gap-2">
+                            <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                              {item?.on_going_equeue}
+                            </div>
+                            <div className="ml-2">
+                              <div className="th-fw-400">Waiting Number</div>
+                              <div className="th-18 th-primary th-fw-500">
+                                {dayjs(item?.expected_time, "HH:mm:ss").format(
+                                  "hh:mm A"
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-2">
+                            <p className="th-12 m-0">
+                              *Given Time is approximate can vary by +/-
+                              {item?.average_time} Min
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {!equeueLoading && equeueData?.length <= 0 && (
-                <div>E-queues not available</div>
+                      </Col>
+                    );
+                  })}
+                </Row>
+              ) : (
+                <div className="mx-auto mt-2">
+                  <Empty description="E-queues not available" />
+                </div>
               )}
             </div>
           </Col>

@@ -9,6 +9,7 @@ import {
   InputNumber,
   Modal,
   Radio,
+  Row,
   Select,
   Table,
   Tabs,
@@ -250,24 +251,19 @@ function Doctors() {
       });
   };
 
-  const referDocAndStaff = (values) => {
-    console.log(typeof values === "number", "typeof value");
-
-    // return;
+  const referDocAndStaff = (values, newUser) => {
     let formData = {
       is_invitation: true,
       branch: storedData?.selectedBranch,
-      ...(typeof values === "number"
-        ? { doctor: values, role: activeTab == "1" ? 4 : 6 }
-        : { ...values, contact: contact }),
     };
-
-    // return;
+    if (newUser) {
+      formData = { ...formData, ...values, contact: contact };
+    } else {
+      formData = { ...formData, ...values, role: activeTab == "1" ? 4 : 6 };
+    }
     axios
       .post(`apiV1/send-invitation/`, formData)
-
       .then((res) => {
-        // setBranchInfo(res.data);
         message.success(res?.data?.message ?? "Something went wrong!");
         console.log("ressss", res);
         setOpenReferModal(false);
@@ -284,62 +280,50 @@ function Doctors() {
   return (
     <>
       <div>
-        <div className="d-flex justify-content-between">
-          {/* <Tabs defaultActiveKey="1" items={items} onChange={onChange} /> */}
-          <Tabs
-            tabBarGutter={16}
-            className="h-100"
-            activeKey={activeTab}
-            onChange={setActiveTab}
-          >
-            <TabPane tab="Doctor" key="1">
-              <div className="d-flex justify-content-end align-items-center mx-1 mb-1 ">
-                <p
-                  className="th-16 th-pointer mx-1 my-0 text-primary"
-                  onClick={() => setOpenStatusModal(true)}
-                >
-                  Invitations Status
-                </p>
-                <Button onClick={() => setOpenReferModal(true)}>Refer</Button>
-              </div>
-              <Table
-                // scroll={{ width: "100%" }}
-                scroll={{ x: "max-content" }}
-                showHeader
-                columns={columns}
-                loading={branchLoading}
-                dataSource={branchInfo}
-                // pagination={{ pageSize: 3 }}
-              />
-            </TabPane>
+        <Tabs
+          tabBarGutter={16}
+          className="h-100"
+          activeKey={activeTab}
+          onChange={setActiveTab}
+        >
+          <TabPane tab="Doctor" key="1">
+            <Row justify={"end"} align={"middle"} className="mx-1 mb-1 ">
+              <p
+                className="th-16 th-pointer mx-1 my-0 text-primary"
+                onClick={() => setOpenStatusModal(true)}
+              >
+                Invitations Status
+              </p>
+              <Button onClick={() => setOpenReferModal(true)}>Refer</Button>
+            </Row>
+            <Table
+              // scroll={{ width: "100%" }}
+              // scroll={{ x: "max-content" }}
+              showHeader
+              columns={columns}
+              loading={branchLoading}
+              dataSource={branchInfo}
+              // pagination={{ pageSize: 3 }}
+            />
+          </TabPane>
 
-            <TabPane tab="Staff" key="2">
-              <div className="d-flex justify-content-end align-items-center mx-1 mb-1 ">
-                <p className="th-16 th-pointer mx-1 my-0 text-primary">
-                  Invitations Status
-                </p>
-                <Button onClick={() => setOpenReferModal(true)}>Refer</Button>
-              </div>
-              <Table
-                scroll={{ x: "max-content" }}
-                showHeader
-                columns={columns}
-                loading={branchLoading}
-                dataSource={branchInfo}
-                // pagination={{ pageSize: 3 }}
-              />
-            </TabPane>
-          </Tabs>
-        </div>
-
-        {/* <Table
-          scroll={{ x: "max-content" }}
-          showHeader
-          columns={columns}
-          loading={branchLoading}
-          dataSource={branchInfo}
-          // pagination={{ pageSize: 3 }}
-        /> */}
+          <TabPane tab="Staff" key="2">
+            <Row justify={"end"} align={"middle"} className="mx-1 mb-1 ">
+              <p className="th-16 th-pointer mx-1 my-0 text-primary">
+                Invitations Status
+              </p>
+              <Button onClick={() => setOpenReferModal(true)}>Refer</Button>
+            </Row>
+            <Table
+              // scroll={{ x: "max-content" }}
+              showHeader
+              columns={columns}
+              loading={branchLoading}
+              dataSource={branchInfo}
+              // pagination={{ pageSize: 3 }}
+            />
+          </TabPane>
+        </Tabs>
       </div>
 
       {/* Doctor Info */}
@@ -446,7 +430,9 @@ function Doctors() {
             <Form
               name="referForm"
               initialValues={{ remember: true }}
-              onFinish={referDocAndStaff}
+              onFinish={(values) => {
+                referDocAndStaff(values, true);
+              }}
               autoComplete="off"
               layout="vertical"
             >
@@ -513,7 +499,12 @@ function Doctors() {
                 <div
                   className=" m-1 p-2 border th-br-6"
                   key={each?.id}
-                  onClick={() => referDocAndStaff(each?.id)}
+                  onClick={() =>
+                    referDocAndStaff(
+                      { id: each?.id, doctor_user: each?.user },
+                      false
+                    )
+                  }
                 >
                   {each?.first_name +
                     " " +

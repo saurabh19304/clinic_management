@@ -1,5 +1,5 @@
-import { RightOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { DeleteOutlined, RightOutlined } from "@ant-design/icons";
+import { Button, Popconfirm, Tag } from "antd";
 import React from "react";
 
 function TemplateCard({
@@ -11,10 +11,22 @@ function TemplateCard({
   instruction,
   handleSelectTemplate,
   template,
+  handleDeleteTemplate,
 }) {
   return (
     <div className="details_card p-2 th-br-4 mb-3">
-      <p className="m-0 th-14 th-fw-500 text-capitalize">{template_name}</p>
+      <div className="d-flex justify-content-between">
+        <p className="m-0 th-14 th-fw-500 text-capitalize">{template_name}</p>
+        <Popconfirm
+          onConfirm={() => {
+            handleDeleteTemplate(template?.id);
+          }}
+          title="Are you sure you want to delete this template?"
+          okText="Yes"
+        >
+          <Tag className="th-pointer" color="error" icon={<DeleteOutlined />} />
+        </Popconfirm>
+      </div>
       <div className="th-12">
         <p className="mt-2 th-12">
           <span className="th-fw-500">Complaint/ Symptoms-</span>{" "}

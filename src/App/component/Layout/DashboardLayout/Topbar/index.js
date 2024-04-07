@@ -22,6 +22,7 @@ import axios from "axios";
 import { useData } from "../../../../../context/data-context";
 import Doctor from "./Doctor";
 import Branch from "./Branch";
+import { Link } from "react-router-dom";
 const { Header } = Layout;
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
@@ -32,28 +33,26 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
 
   const menu = [
     {
+      key: 1,
       label: (
-        <Button
-          type="text"
-          icon={<LogoutOutlined />}
-          onClick={authValue?.logoutHandler}
-        >
-          Logout
-        </Button>
+        <div>
+          <div className="th-fw-500">{authValue?.currUser?.name}</div>
+          <div className="th-12">{authValue?.currUser?.email}</div>
+        </div>
       ),
-      key: "1",
     },
     {
+      key: 2,
       label: (
-        <Button
-          type="text"
-          icon={<LogoutOutlined />}
-          onClick={authValue?.changePasswordHandler}
-        >
-          Change Password
-        </Button>
+        <div className="d-flex justify-content-between th-12">
+          <Link to={`/my-account`} className="th-primary">
+            My Account
+          </Link>
+          <div onClick={authValue?.logoutHandler} className="text-danger">
+            <LogoutOutlined /> Sign Out
+          </div>
+        </div>
       ),
-      key: "2",
     },
   ];
   return (
@@ -79,7 +78,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
           {currUserData?.roles?.id !== 1 && (
             <>
               <div className="d-none d-md-block">
-                <Branch width={150} />
+                <Branch width={180} />
                 <Doctor width={150} />
               </div>
               <div className="d-block d-md-none">

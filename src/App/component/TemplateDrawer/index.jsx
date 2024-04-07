@@ -24,6 +24,17 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
         setLoading(false);
       });
   }
+  function handleDeleteTemplate(id) {
+    axios
+      .delete(`/apiV1/prescription-template/${id}/`)
+      .then((res) => {
+        fetchTemplates();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {});
+  }
   return (
     <Drawer
       open={open}
@@ -58,6 +69,7 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
                 {...template}
                 template={template}
                 handleSelectTemplate={handleSelectTemplate}
+                handleDeleteTemplate={handleDeleteTemplate}
               />
             ))
           ) : (

@@ -10,7 +10,7 @@ import "./assest/css/antd/tables.scss";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import PublicRoutes from "./utils/PublicRoutes";
-import { Spin } from "antd";
+import { Modal, Spin } from "antd";
 import DashboardLayout from "./component/Layout/DashboardLayout";
 import axios from "axios";
 import { BASE_URL } from "./utils/apiConfig";
@@ -19,6 +19,7 @@ import LoginPage from "./page/LoginPage";
 import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
+import GlobalLoading from "./utils/GlobalLoading";
 
 axios.defaults.baseURL = BASE_URL;
 axios.defaults.headers.common["Authorization"] = localStorage["token"]
@@ -30,6 +31,18 @@ const routes = [
     path: "/",
     exact: true,
     Component: lazy(() => import("./page/Dashboard/newDashboard")),
+    roles: [4],
+  },
+  {
+    path: "/select-office",
+    exact: true,
+    Component: lazy(() => import("./page/SelectOffice")),
+    roles: [4],
+  },
+  {
+    path: "/my-account",
+    exact: true,
+    Component: lazy(() => import("./page/MyAccount")),
     roles: [4],
   },
   {
@@ -134,6 +147,7 @@ function App() {
 
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
+  const { globalLoading } = dataValue?.dataState;
   useEffect(() => {
     if (dataValue?.dataState?.selectedDoctor) {
       fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
@@ -190,7 +204,10 @@ function App() {
     if (location !== displayLocation) setTransistionStage("fadeOut");
   }, [location, displayLocation]);
   let dashboardLinks = routes
-    ?.filter((each) => !each?.path.includes(["/tv"]))
+    ?.filter(
+      (each) =>
+        !each?.path.includes(["/tv"]) && !each.path.includes("/select-office")
+    )
     ?.map((each) => each?.path);
   return (
     <React.Fragment>
@@ -230,6 +247,7 @@ function App() {
         openchangePasswordModal={authData?.changePassword}
         setOpenChangePasswordModal={authData?.changePasswordHandler}
       />
+      <GlobalLoading loading={globalLoading} />
     </React.Fragment>
   );
 }

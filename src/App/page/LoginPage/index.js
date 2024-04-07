@@ -125,7 +125,7 @@ const LoginPage = () => {
   };
 
   if (authValue?.token) {
-    return <Navigate to={"/"} />;
+    return <Navigate to={"/select-office"} />;
   }
 
   let divisor_for_minutes = seconds % (60 * 60);

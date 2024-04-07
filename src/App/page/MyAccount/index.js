@@ -1,0 +1,144 @@
+import { UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Form, Input, InputNumber, Select, Tabs } from "antd";
+import { useForm } from "antd/es/form/Form";
+import TabPane from "antd/es/tabs/TabPane";
+import React from "react";
+import { useAuth } from "../../../context/auth-context";
+
+function MyAccount() {
+  const [form] = useForm();
+  const authData = useAuth();
+  return (
+    <React.Fragment>
+      <Tabs size="large" className="px-3">
+        <TabPane tab="Profile" key="1">
+          <div className="th-grey-card p-2 th-br-4">
+            <div className="d-flex align-items-end">
+              <div className="">
+                <Avatar icon={<UserOutlined />} size={80} shape="square" />
+              </div>
+              <div className="mx-2">
+                <p className="m-0">No files uploaded</p>
+                <Button type="primary">Upload Image</Button>
+              </div>
+            </div>
+            <Form form={form} layout="vertical">
+              <div className="row mt-3">
+                <div className="col-md-6">
+                  <Form.Item
+                    initialValue={authData?.currUser?.name?.split(" ")[0]}
+                    name={"first_name"}
+                    label="First Name"
+                  >
+                    <Input className="w-100" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-6">
+                  <Form.Item
+                    initialValue={authData?.currUser?.name?.split(" ")[1]}
+                    name={"last_name"}
+                    label="Last Name"
+                  >
+                    <Input className="w-100" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-6">
+                  <Form.Item name={"age"} label="Age">
+                    <InputNumber className="w-100" />
+                  </Form.Item>
+                </div>
+                <div className="col-md-6">
+                  <Form.Item name={"gender"} label="Gender">
+                    <Select className="w-100">
+                      <Select.Option value="male">Male</Select.Option>
+                      <Select.Option value="female">Female</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+              </div>
+              <div className="d-flex justify-content-end">
+                <Button type="primary">Save Changes</Button>
+              </div>
+            </Form>
+          </div>
+          <div className="d-flex">
+            <div className="w-100">
+              <div className="row mt-3">
+                <div className="col-md-6 ">
+                  <div className="th-grey-card p-2 th-br-4 d-flex flex-column justify-content-between h-100">
+                    <div className="">
+                      <p className="th-fw-500 m-0">My Email Address</p>
+                      <p className="th-12 m-0">
+                        You can use the following email addresses to sign in to
+                        your account and also to reset your password if you ever
+                        forget it.
+                      </p>
+                    </div>
+                    <div className="mt-2 d-flex align-items-center">
+                      <Avatar
+                        size={40}
+                        style={{ background: "#BADAFF" }}
+                        icon={<i className="far fa-envelope th-primary" />}
+                      />
+                      <div className="">
+                        <p className="m-0 mx-2">{authData?.currUser?.email}</p>
+                        <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                      </div>
+                    </div>
+                    <div className="my-2 text-center th-primary">
+                      + Add Email Address
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-6 ">
+                  <div className="th-grey-card p-2 th-br-4 h-100 d-flex flex-column justify-content-between">
+                    <div className="">
+                      <p className="th-fw-500 m-0">My Mobile Numbers</p>
+                      <p className="th-12 m-0">
+                        View and manage all of the mobile numbers associated
+                        with your account.
+                      </p>
+                    </div>
+                    <div className="mt-2 d-flex align-items-center">
+                      <Avatar
+                        size={40}
+                        style={{ background: "#BADAFF" }}
+                        icon={<i className="fas fa-phone-alt th-primary" />}
+                      />
+                      <div className="">
+                        <p className="m-0 mx-2">
+                          +91-{authData?.currUser?.contact}
+                        </p>
+                        <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                      </div>
+                    </div>
+                    <div className="my-2 text-center th-primary">
+                      + Add Phone Number
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabPane>
+        <TabPane tab="Security" key="2">
+          {/* <div className="d-flex justify-content-center"> */}
+          <div className="th-grey-card p-2 p-3 th-br-4 ">
+            <div className="d-flex justify-content-between align-items-center">
+              <div className="">
+                <div className="th-16 th-fw-500">Password</div>
+                <p className="th-12 m-0">Changed last 1 year ago</p>
+              </div>
+              <Button type="primary" onClick={authData?.changePasswordHandler}>
+                Change Password
+              </Button>
+            </div>
+          </div>
+          {/* </div> */}
+        </TabPane>
+      </Tabs>
+    </React.Fragment>
+  );
+}
+
+export default MyAccount;

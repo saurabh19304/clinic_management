@@ -144,13 +144,23 @@ function EqueueModal() {
     <Modal
       open={showModal}
       closeIcon={null}
-      title={<h5>Add E-Queue for today</h5>}
-      footer={[
-        <Button onClick={onCloseModal}>Close</Button>,
-        <Button htmlType="submit" form="equeueForm" type="primary">
-          Submit
-        </Button>,
-      ]}
+      title={
+        <Row align={"middle"} justify={"space-between"}>
+          <Button size="small" onClick={onCloseModal}>
+            Close
+          </Button>
+          <div>Add Equeue for today</div>
+          <Button
+            size="small"
+            htmlType="submit"
+            form="equeueForm"
+            type="primary"
+          >
+            Submit
+          </Button>
+        </Row>
+      }
+      footer={null}
     >
       <Form
         form={formRef}

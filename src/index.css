@@ -60,3 +60,8 @@ table tbody tr:last-child td:last-child{
 .th-hidden-scrollbar::-webkit-scrollbar{
   display: none;
 }
+
+.th-grey-card{
+  border: 1px solid #dfdfdf;
+  background-color: #F5F5F5;
+}
