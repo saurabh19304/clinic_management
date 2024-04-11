@@ -46,11 +46,10 @@ function SelectOffice() {
   }, [selectedTab]);
   const fetchBranchRequests = () => {
     setBranchLoading(true);
-    let params = { branch: 104 };
     axios
-      .get("apiV1/check-user/", { params: { ...params } })
+      .get("apiV1/pending-invites/")
       .then((res) => {
-        // setBranchList(res.data);
+        setBranchList();
         console.log(res);
       })
       .catch((err) => {
@@ -66,7 +65,7 @@ function SelectOffice() {
     axios
       .get("apiV1/user-branch/")
       .then((res) => {
-        setBranchList(res.data);
+        setBranchList((prev) => res.data);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -93,7 +92,36 @@ function SelectOffice() {
     });
     navigate("/");
   }
-  console.log({ selectedTab });
+  function handleInvitation(id, response) {
+    let payload = { invitation_id: id };
+    if (response == true) {
+      payload.is_accepted = true;
+    } else {
+      payload.is_rejected = true;
+    }
+    axios
+      .put(`apiV1/pending-invites/`, payload)
+      .then((res) => {
+        fetchBranchRequests();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setBranchLoading(false);
+      });
+  }
+  function handleMakeDefault(branch) {
+    const obj = { default_branch: branch };
+    axios
+      .put(`/apiV1/user/${authValue?.currUser?.id}/`, obj)
+      .then(() => {
+        message.success("Default branch saved!");
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  }
   return (
     <React.Fragment>
       <div className="bg-white" style={{ height: "100vh" }}>
@@ -187,19 +215,27 @@ function SelectOffice() {
                       <div className="card py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
                         <div className="d-flex justify-content-between align-items-start">
                           <div className="d-flex align-items-start">
-                            <Avatar size={90} shape="square" />
+                            <Avatar
+                              src={branch?.logo}
+                              size={90}
+                              shape="square"
+                            />
                             <div className="mx-3 ">
                               <div className="th-14 ">
                                 Branch -{" "}
                                 <span className="th-fw-500">
-                                  {branch?.branch}
+                                  {selectedTab == 2
+                                    ? branch?.branch_data
+                                    : branch?.branch}
                                 </span>
                               </div>
                               <div className="th-14 th-fw-500">
                                 {branch?.establishment_name}
                               </div>
                               <div className="th-14 ">
-                                {branch?.owner_details__address}
+                                {selectedTab == 2
+                                  ? branch?.address
+                                  : branch?.owner_details__address}
                               </div>
                               <p className="m-0 th-14">
                                 You are a{" "}
@@ -222,46 +258,72 @@ function SelectOffice() {
                             </div>
                           </div>
                           <Space>
-                            <Button
-                              type="primary"
-                              onClick={() => {
-                                handleSelectBranch(branch);
-                              }}
-                            >
-                              Go to office
-                            </Button>
-                            <Dropdown
-                              menu={{
-                                items: [
-                                  {
-                                    key: 1,
-                                    label:
-                                      selectedBranch == branch?.id
-                                        ? "Edit"
-                                        : "Mark as default",
-                                    icon:
-                                      selectedBranch == branch?.id ? (
-                                        <EditOutlined />
-                                      ) : (
-                                        <i className="far fa-bookmark" />
-                                      ),
-                                  },
-                                  {
-                                    key: 2,
-                                    label: "Delete",
-                                    icon: <DeleteOutlined />,
-                                    danger: true,
-                                  },
-                                ],
-                              }}
-                              placement="bottomRight"
-                              trigger={["click"]}
-                            >
-                              <Button
-                                className=""
-                                icon={<EllipsisOutlined rotate={90} />}
-                              />
-                            </Dropdown>
+                            {selectedTab == 2 ? (
+                              <>
+                                <Button
+                                  onClick={() => {
+                                    handleInvitation(branch?.id, true);
+                                  }}
+                                >
+                                  Accept
+                                </Button>
+                                <Button
+                                  onClick={() => {
+                                    handleInvitation(branch?.id, false);
+                                  }}
+                                  danger
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  type="primary"
+                                  onClick={() => {
+                                    handleSelectBranch(branch);
+                                  }}
+                                >
+                                  Go to office
+                                </Button>
+                                <Dropdown
+                                  menu={{
+                                    items: [
+                                      {
+                                        key: 1,
+                                        label:
+                                          selectedBranch == branch?.id
+                                            ? "Edit"
+                                            : "Mark as default",
+                                        icon:
+                                          selectedBranch == branch?.id ? (
+                                            <EditOutlined />
+                                          ) : (
+                                            <i className="far fa-bookmark" />
+                                          ),
+                                        onClick: (data) => {
+                                          // if(selectedBranch == branch?.id){
+                                          handleMakeDefault(branch?.id);
+                                        },
+                                      },
+                                      // {
+                                      //   key: 2,
+                                      //   label: "Delete",
+                                      //   icon: <DeleteOutlined />,
+                                      //   danger: true,
+                                      // },
+                                    ],
+                                  }}
+                                  placement="bottomRight"
+                                  trigger={["click"]}
+                                >
+                                  <Button
+                                    className=""
+                                    icon={<EllipsisOutlined rotate={90} />}
+                                  />
+                                </Dropdown>
+                              </>
+                            )}
                           </Space>
                         </div>
                       </div>

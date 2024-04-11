@@ -253,8 +253,7 @@ function Doctors() {
 
   const referDocAndStaff = (values, newUser) => {
     let formData = {
-      is_invitation: true,
-      branch: storedData?.selectedBranch,
+      branch: [storedData?.selectedBranch],
     };
     if (newUser) {
       formData = { ...formData, ...values, contact: contact };
@@ -416,10 +415,11 @@ function Doctors() {
       >
         <div>
           <div className="d-flex justify-content-center align-items-center">
-            <InputNumber
+            <Input
               className="w-100 mx-1"
               value={contact}
-              onChange={(e) => setContact(e)}
+              maxLength={10}
+              onChange={(e) => setContact(e.target.value)}
             />
             <Button type="primary" onClick={numberCheck}>
               Check
@@ -441,11 +441,31 @@ function Doctors() {
               </p>
               <Divider className="p-0 mt-0 mb-2" />
               <Form.Item
-                label={activeTab == 1 ? "Doctor Name" : "Staff Name"}
-                name="name"
-                rules={[
-                  { required: true, message: "Please input your Contact!" },
-                ]}
+                label={
+                  activeTab == 1 ? "Doctor's First Name" : "Staff's First Name"
+                }
+                name="first_name"
+                rules={[{ required: true, message: "Required!" }]}
+              >
+                <Input placeholder="Enter Name" />
+              </Form.Item>
+              <Form.Item
+                label={
+                  activeTab == 1
+                    ? "Doctor's Middle Name"
+                    : "Staff's Middle Name"
+                }
+                name="middle_name"
+                rules={[{ required: true, message: "Required!" }]}
+              >
+                <Input placeholder="Enter Name" />
+              </Form.Item>
+              <Form.Item
+                label={
+                  activeTab == 1 ? "Doctor's Last Name" : "Staff's Last Name"
+                }
+                name="last_name"
+                rules={[{ required: true, message: "Required!" }]}
               >
                 <Input placeholder="Enter Name" />
               </Form.Item>

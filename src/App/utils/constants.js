@@ -1,4 +1,4 @@
-export const dashboardDateFilters = [
+export const dateFilters = [
   {
     label: "Today",
     value: "today",

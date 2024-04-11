@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./index.css";
-import {
-  dashboardChartTitle,
-  dashboardDateFilters,
-} from "../../utils/constants";
+import { dashboardChartTitle, dateFilters } from "../../utils/constants";
 import DateRangeModal from "./dateRangeModal";
 import dayjs from "dayjs";
 import {
@@ -263,7 +260,7 @@ function Dashboard() {
           }}
           className="date-filters d-flex flex-wrap align-items-between "
         >
-          {dashboardDateFilters?.map(({ value, label }) => (
+          {dateFilters?.map(({ value, label }) => (
             <div
               className={
                 selectedFilter == value

@@ -26,7 +26,7 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
   }
   function handleDeleteTemplate(id) {
     axios
-      .delete(`/apiV1/prescription-template/${id}/`)
+      .put(`/apiV1/prescription-template/`, { id: id })
       .then((res) => {
         fetchTemplates();
       })

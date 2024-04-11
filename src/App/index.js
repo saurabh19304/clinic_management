@@ -82,9 +82,9 @@ const routes = [
     roles: [4],
   },
   {
-    path: "/prescription-history",
+    path: "/opd-register",
     exact: true,
-    Component: lazy(() => import("./page/PrescriptionHistory")),
+    Component: lazy(() => import("./page/OPDRegister")),
     roles: [4],
   },
   {
