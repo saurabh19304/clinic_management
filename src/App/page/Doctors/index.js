@@ -456,7 +456,7 @@ function Doctors() {
                     : "Staff's Middle Name"
                 }
                 name="middle_name"
-                rules={[{ required: true, message: "Required!" }]}
+                // rules={[{ required: true, message: "Required!" }]}
               >
                 <Input placeholder="Enter Name" />
               </Form.Item>

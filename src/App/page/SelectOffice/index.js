@@ -39,9 +39,10 @@ function SelectOffice() {
   const [selectedTab, setSelectedTab] = useState("1");
   const navigate = useNavigate();
   useEffect(() => {
-    fetchBranchList();
     if (selectedTab == 2) {
       fetchBranchRequests();
+    } else {
+      fetchBranchList();
     }
   }, [selectedTab]);
   const fetchBranchRequests = () => {
@@ -49,8 +50,7 @@ function SelectOffice() {
     axios
       .get("apiV1/pending-invites/")
       .then((res) => {
-        setBranchList();
-        console.log(res);
+        setBranchList(res.data);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -99,6 +99,13 @@ function SelectOffice() {
     } else {
       payload.is_rejected = true;
     }
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "globalLoading",
+        value: true,
+      },
+    });
     axios
       .put(`apiV1/pending-invites/`, payload)
       .then((res) => {
@@ -108,11 +115,25 @@ function SelectOffice() {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
-        setBranchLoading(false);
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
+        setSelectedTab("1");
       });
   }
   function handleMakeDefault(branch) {
     const obj = { default_branch: branch };
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "globalLoading",
+        value: true,
+      },
+    });
     axios
       .put(`/apiV1/user/${authValue?.currUser?.id}/`, obj)
       .then(() => {
@@ -120,6 +141,15 @@ function SelectOffice() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
       });
   }
   return (
@@ -241,34 +271,38 @@ function SelectOffice() {
                                 You are a{" "}
                                 <span className="th-fw-600">doctor</span> here.
                               </p>
-                              <div className="mt-2">
-                                <div className="d-flex flex-wrap">
-                                  <Tag
-                                    className="th-br-50"
-                                    color="geekblue"
-                                    icon={<PlusOutlined />}
-                                  >
-                                    More Info
-                                  </Tag>
-                                  <Tag className="th-br-50" color="blue">
-                                    Add Doctor
-                                  </Tag>
+                              {selectedTab == 1 && (
+                                <div className="mt-2">
+                                  <div className="d-flex flex-wrap">
+                                    <Tag
+                                      className="th-br-50"
+                                      color="geekblue"
+                                      icon={<PlusOutlined />}
+                                    >
+                                      More Info
+                                    </Tag>
+                                    <Tag className="th-br-50" color="blue">
+                                      Add Doctor
+                                    </Tag>
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </div>
                           </div>
                           <Space>
                             {selectedTab == 2 ? (
                               <>
                                 <Button
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.preventDefault();
                                     handleInvitation(branch?.id, true);
                                   }}
                                 >
                                   Accept
                                 </Button>
                                 <Button
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.preventDefault();
                                     handleInvitation(branch?.id, false);
                                   }}
                                   danger
@@ -286,42 +320,31 @@ function SelectOffice() {
                                 >
                                   Go to office
                                 </Button>
-                                <Dropdown
-                                  menu={{
-                                    items: [
-                                      {
-                                        key: 1,
-                                        label:
-                                          selectedBranch == branch?.id
-                                            ? "Edit"
-                                            : "Mark as default",
-                                        icon:
-                                          selectedBranch == branch?.id ? (
-                                            <EditOutlined />
-                                          ) : (
+                                {selectedBranch != branch?.id && (
+                                  <Dropdown
+                                    menu={{
+                                      items: [
+                                        {
+                                          key: 1,
+                                          label: "Mark as default",
+                                          icon: (
                                             <i className="far fa-bookmark" />
                                           ),
-                                        onClick: (data) => {
-                                          // if(selectedBranch == branch?.id){
-                                          handleMakeDefault(branch?.id);
+                                          onClick: (data) => {
+                                            handleMakeDefault(branch?.id);
+                                          },
                                         },
-                                      },
-                                      // {
-                                      //   key: 2,
-                                      //   label: "Delete",
-                                      //   icon: <DeleteOutlined />,
-                                      //   danger: true,
-                                      // },
-                                    ],
-                                  }}
-                                  placement="bottomRight"
-                                  trigger={["click"]}
-                                >
-                                  <Button
-                                    className=""
-                                    icon={<EllipsisOutlined rotate={90} />}
-                                  />
-                                </Dropdown>
+                                      ],
+                                    }}
+                                    placement="bottomRight"
+                                    trigger={["click"]}
+                                  >
+                                    <Button
+                                      className=""
+                                      icon={<EllipsisOutlined rotate={90} />}
+                                    />
+                                  </Dropdown>
+                                )}
                               </>
                             )}
                           </Space>

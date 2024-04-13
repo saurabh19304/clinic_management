@@ -49,6 +49,15 @@ const AuthProvider = ({ children }) => {
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+        if (currUserResponse?.data?.master_data)
+          localStorage.setItem(
+            "selectedDoctor",
+            JSON.stringify(currUserResponse?.data?.master_data?.id ?? "")
+          );
+        localStorage.setItem(
+          "selectedDoctorDetails",
+          JSON.stringify(currUserResponse?.data?.master_data)
+        );
       }
     } catch (error) {
       message.error(
@@ -58,7 +67,7 @@ const AuthProvider = ({ children }) => {
       );
     } finally {
       setLoginLoading(false);
-      window.location.reload();
+      // window.location.reload();
     }
   };
 
