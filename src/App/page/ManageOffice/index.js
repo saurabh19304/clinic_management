@@ -38,7 +38,7 @@ function ManageOffice() {
   const [formRef] = useForm();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const [branchInfo, setBranchInfo] = useState([]);
+  const [officeMembers, setOfficeMembers] = useState([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [submitLoader, setSubmitLoader] = useState(false);
   const [openDocInfoDrawer, setOpenDocInfoDrawer] = useState(false);
@@ -54,16 +54,16 @@ function ManageOffice() {
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
 
   useEffect(() => {
-    fetchBranchInfo();
+    fetchofficeMembers();
   }, [storedData]);
 
-  const fetchBranchInfo = () => {
+  const fetchofficeMembers = () => {
     setBranchLoading(true);
     axios
       .get(`apiV1/doctors-in-branch/?branch_id=${storedData?.selectedBranch}`)
 
       .then((res) => {
-        setBranchInfo(res.data);
+        setOfficeMembers(res.data);
         console.log(res?.data, "shubham");
       })
       .catch((err) => {
@@ -252,7 +252,7 @@ function ManageOffice() {
               showHeader
               columns={columns}
               loading={branchLoading}
-              dataSource={branchInfo}
+              dataSource={officeMembers}
               pagination={{ pageSize: 4 }}
             />
           </TabPane>
