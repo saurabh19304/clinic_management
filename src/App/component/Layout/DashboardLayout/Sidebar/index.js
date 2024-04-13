@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Layout, Menu, Drawer, Space, Modal, Button } from "antd";
+import { Layout, Menu, Drawer, Space, Modal, Button, Progress } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import MyDesktop from "../../../UtilComponents/MyDesktop";
 import MyMobile from "../../../UtilComponents/MyMobile";
@@ -7,7 +7,7 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import { SettingOutlined } from "@ant-design/icons";
+import { SettingOutlined, DoubleRightOutlined, ProfileOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
@@ -104,21 +104,38 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 items={menus}
               />
             </div>
-            <div className="d-flex gap-3 px-4 th-pointer">
-              <div
+            <div>
+              <div>
+
+              </div>
+              <div className="d-flex bg-white gap-3 py-2 my-2 th-pointer border border-5 border-warning"
                 onClick={() => {
-                  if (location.pathname === "/prescription") {
-                    setWarningModal(true);
-                    setNextRoute(`/config`);
-                  } else {
-                    navigate(`/config`);
-                  }
-                }}
-                className=" p-0 "
-                style={{ color: "#C7CACE" }}
-              >
-                <SettingOutlined className="th-16" />
-                {!collapsed && <span className="px-2">Settings</span>}
+                  navigate(`/profile`);
+                }} >
+                <div className="d-block text-center p-auto m-auto">
+                  {!collapsed && <span className="px-2 text-black">Profile Completion Status</span>}
+                  {!collapsed && <DoubleRightOutlined className="th-16" />}
+                  {collapsed && <ProfileOutlined className="th-16" />}
+                  <Progress percent={20} size="small" className="w-75 px-2" />
+                </div>
+              </div>
+
+              <div className="d-flex gap-3 px-4 th-pointer">
+                <div
+                  onClick={() => {
+                    if (location.pathname === "/prescription") {
+                      setWarningModal(true);
+                      setNextRoute(`/config`);
+                    } else {
+                      navigate(`/config`);
+                    }
+                  }}
+                  className="p-auto m-auto"
+                  style={{ color: "#C7CACE" }}
+                >
+                  <SettingOutlined className="th-16" />
+                  {!collapsed && <span className="px-2">Settings</span>}
+                </div>
               </div>
             </div>
           </div>

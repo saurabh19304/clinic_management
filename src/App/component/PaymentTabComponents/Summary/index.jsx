@@ -30,7 +30,7 @@ export const Summary = () => {
                         </Row>
                     </Card>
                 </Col>
-                <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
                     <Card style={{ background: "#f8f7f7eb" }}>
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
@@ -42,7 +42,7 @@ export const Summary = () => {
                         </Row>
                     </Card>
                 </Col>
-                <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
                     <Card style={{ background: "#f8f7f7eb" }}>
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
@@ -55,7 +55,7 @@ export const Summary = () => {
                         </Row>
                     </Card>
                 </Col>
-                <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
                     <Card style={{ background: "#f8f7f7eb" }}>
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
@@ -69,7 +69,7 @@ export const Summary = () => {
                     </Card>
                 </Col>
             </Row>
-            <Card style={{ background: "#ebf9ed", margin: "20px", marginTop: "10px" }}>
+            {/* <Card style={{ background: "#ebf9ed", margin: "20px", marginTop: "10px" }}>
 
                 <Title level={2} style={{ color: "#4f4f4f" }}>Saving and Benefits Section</Title>
                 <Row style={{ display: "flex", justifyContent: "space-between" }}>
@@ -132,7 +132,7 @@ export const Summary = () => {
                         </Row>
                     </Col>
                 </Row>
-            </Card>
+            </Card> */}
         </>
     )
 }

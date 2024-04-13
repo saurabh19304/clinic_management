@@ -73,9 +73,9 @@ export const StatementView = () => {
             </Modal>
 
             <Card >
-                <Row gutter={18} className="my-3">
-                    <Col sm={12} md={6}>
-                        <Card className="h-100" hoverable>
+                <Row gutter={18} className="my-3 m-auto p-auto">
+                    <Col xs={24} sm={12} md={6} className="m-auto p-auto">
+                        <Card className="h-100 mb-2" hoverable>
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -91,8 +91,8 @@ export const StatementView = () => {
                             )}
                         </Card>
                     </Col>
-                    <Col sm={12} md={6}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={6} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -108,8 +108,8 @@ export const StatementView = () => {
                             )}
                         </Card>
                     </Col>
-                    <Col sm={12} md={6}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={6} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -127,8 +127,8 @@ export const StatementView = () => {
                     </Col>
                 </Row>
                 <Row gutter={18} className="my-3" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>
@@ -171,8 +171,8 @@ export const StatementView = () => {
 
                         </Card>
                     </Col>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>
@@ -215,8 +215,8 @@ export const StatementView = () => {
 
                         </Card>
                     </Col>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>
