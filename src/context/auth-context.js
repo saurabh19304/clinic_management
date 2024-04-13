@@ -67,7 +67,7 @@ const AuthProvider = ({ children }) => {
       );
     } finally {
       setLoginLoading(false);
-      // window.location.reload();
+      window.location.reload();
     }
   };
 
