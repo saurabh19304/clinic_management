@@ -52,9 +52,9 @@ const routes = [
     roles: [4],
   },
   {
-    path: "/doctors",
+    path: "/manage-office",
     exact: true,
-    Component: lazy(() => import("./page/Doctors")),
+    Component: lazy(() => import("./page/ManageOffice")),
     roles: [4],
   },
   {
@@ -241,8 +241,8 @@ function App() {
           </Routes>
         </div>
       </DashboardLayout>
-      {/* ...........Cange Password Modal................ */}
 
+      {/* ...........Cange Password Modal................ */}
       <ChangePasswordModal
         openchangePasswordModal={authData?.changePassword}
         setOpenChangePasswordModal={authData?.changePasswordHandler}

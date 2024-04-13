@@ -19,8 +19,8 @@ export const menu = [
   },
   {
     icon: <UsergroupAddOutlined />,
-    label: "Doctors",
-    route: "/doctors",
+    label: "Office",
+    route: "/manage-office",
     roles: [4],
   },
   {

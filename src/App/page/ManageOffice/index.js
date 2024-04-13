@@ -1,0 +1,576 @@
+import {
+  Avatar,
+  Badge,
+  Button,
+  Col,
+  Divider,
+  Drawer,
+  Dropdown,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Radio,
+  Row,
+  Segmented,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  message,
+} from "antd";
+import axios from "axios";
+import React, { useState, useEffect } from "react";
+import { useData } from "../../../context/data-context";
+import { useForm } from "antd/es/form/Form";
+import {
+  CloseCircleOutlined,
+  CloseOutlined,
+  DeleteOutlined,
+  DownOutlined,
+  PlusOutlined,
+  SettingOutlined,
+} from "@ant-design/icons";
+import TabPane from "antd/es/tabs/TabPane";
+import dayjs from "dayjs";
+
+function ManageOffice() {
+  const [formRef] = useForm();
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const [branchInfo, setBranchInfo] = useState([]);
+  const [branchLoading, setBranchLoading] = useState(false);
+  const [submitLoader, setSubmitLoader] = useState(false);
+  const [openDocInfoDrawer, setOpenDocInfoDrawer] = useState(false);
+  const [selectedDocDetails, setSelectedDocDetails] = useState(null);
+
+  const [openReferModal, setOpenReferModal] = useState(false);
+
+  const [activeTab, setActiveTab] = useState("Doctor");
+  const [contact, setContact] = useState(null);
+  const [doctorList, setDoctorList] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [openStatusModal, setOpenStatusModal] = useState(false);
+  const [invitedDoctorList, setInvitedDoctorList] = useState(null);
+
+  useEffect(() => {
+    fetchBranchInfo();
+  }, [storedData]);
+
+  const fetchBranchInfo = () => {
+    setBranchLoading(true);
+    axios
+      .get(`apiV1/doctors-in-branch/?branch_id=${storedData?.selectedBranch}`)
+
+      .then((res) => {
+        setBranchInfo(res.data);
+        console.log(res?.data, "shubham");
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setBranchLoading(false);
+      });
+  };
+
+  const columns = [
+    {
+      title: "Name",
+      key: "name",
+      render: (record) => (
+        <div className="d-flex align-items-center">
+          <Badge dot color="green" offset={[-8, 26]}>
+            <Avatar className="mx-1">
+              {[
+                record?.first_name?.substring(0, 1) ?? "",
+                record?.last_name?.substring(0, 1) ?? "",
+              ]?.join("")}
+            </Avatar>
+          </Badge>
+          <p className="m-0">
+            {[
+              record.first_name ?? "",
+              record.middle_name ?? "",
+              record.last_name ?? "",
+            ]?.join(" ")}
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: "Access Type",
+      key: "access_type",
+      dataIndex: "access_type",
+    },
+    {
+      title: "Access",
+      key: "access",
+      dataIndex: "access",
+    },
+    {
+      title: "Action",
+      key: "",
+      render: (record) => (
+        <Button
+          className="d-flex  align-items-center"
+          onClick={() => {
+            // setDoctorInfo(record?.first_time_charge);
+            setSelectedDocDetails(record);
+            setOpenDocInfoDrawer(true);
+          }}
+          type="text"
+        >
+          {/* Click */}
+          <SettingOutlined />
+        </Button>
+      ),
+    },
+  ];
+
+  const columnsOfInvitation = [
+    {
+      title: "Contact",
+      key: "contact",
+      // dataIndex: "contact",
+      render: (record) => (
+        <p className="m-0">
+          {[
+            record.first_name ?? "",
+            record.middle_name ?? "",
+            record.last_name ?? "",
+          ]?.join(" ")}
+        </p>
+      ),
+    },
+    {
+      title: "Invited Date",
+      key: "date",
+      dataIndex: "date",
+      render: (data) => <span>{dayjs(data).format("Do MMM, YYYY")}</span>,
+    },
+  ];
+  useEffect(() => {
+    if (openStatusModal) invitationStatus();
+  }, [openStatusModal]);
+
+  function invitationStatus() {
+    axios
+      .get(`apiV1/check-user/?branch=${storedData.selectedBranch}`)
+
+      .then((res) => {
+        setInvitedDoctorList(res.data);
+        console.log(res?.data, "invitationStatus");
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setBranchLoading(false);
+      });
+  }
+  const numberCheck = (contact_no) => {
+    setContact(contact_no);
+    setSearchLoading(true);
+    axios
+      .get(`apiV1/check-user/?contact=${contact_no}`)
+
+      .then((res) => {
+        setDoctorList(res.data);
+        if (res?.data?.length === 0) {
+          message.info("No contacts found! Add a new contact");
+        }
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setSearchLoading(false);
+      });
+  };
+
+  const referDocAndStaff = (values, newUser) => {
+    setSubmitLoader(true);
+    let formData = {
+      branch: [storedData?.selectedBranch],
+    };
+    if (newUser) {
+      formData = { ...formData, ...values };
+    } else {
+      formData = { ...formData, ...values, role: activeTab == "1" ? 4 : 6 };
+    }
+    axios
+      .post(`apiV1/send-invitation/`, formData)
+      .then((res) => {
+        message.success(res?.data?.message ?? "Something went wrong!");
+        console.log("ressss", res);
+        setOpenReferModal(false);
+        setContact(null);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        // setBranchLoading(false);
+        setSubmitLoader(false);
+      });
+  };
+
+  return (
+    <>
+      <div>
+        <div className="th-16  th-fw-500">Doctor/Staff List</div>
+        <Tabs>
+          <TabPane tab="Manage Staff">
+            <div className="d-flex justify-content-between align-items-center flex-wrap">
+              <Segmented
+                value={activeTab}
+                onChange={(value) => setActiveTab(value)}
+                options={["Doctor", "Staff"]}
+              />
+              <Space>
+                <Button
+                  className="th-pointer mx-1 my-0 text-primary"
+                  onClick={() => setOpenStatusModal(true)}
+                  size="small"
+                  type="text"
+                >
+                  Invitation Status
+                </Button>
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setOpenReferModal(true)}
+                >
+                  Refer
+                </Button>
+              </Space>
+            </div>
+            <Table
+              className="mt-2"
+              showHeader
+              columns={columns}
+              loading={branchLoading}
+              dataSource={branchInfo}
+              pagination={{ pageSize: 4 }}
+            />
+          </TabPane>
+        </Tabs>
+      </div>
+
+      {/* Doctor Info */}
+      {openDocInfoDrawer && (
+        <Drawer
+          open={openDocInfoDrawer}
+          onClose={() => {
+            setOpenDocInfoDrawer(false);
+            setSelectedDocDetails(null);
+          }}
+          width="500"
+          closeIcon={null}
+        >
+          <Row justify={"space-between"} align={"top"}>
+            <Space align="start">
+              <Avatar size={50}>
+                {selectedDocDetails?.first_name?.substring(0, 1)}
+              </Avatar>
+              <div className="">
+                <Space>
+                  <p className="m-0 th-16">
+                    {[
+                      selectedDocDetails.first_name ?? "",
+                      selectedDocDetails.middle_name ?? "",
+                      selectedDocDetails.last_name ?? "",
+                    ]?.join(" ")}
+                  </p>
+                  <Tag color="green-inverse">Active</Tag>
+                </Space>
+                <p className="th-12">Role : Owner + Doctor</p>
+              </div>
+            </Space>
+            <Space>
+              <Dropdown
+                placement="bottomRight"
+                menu={{
+                  items: [
+                    {
+                      key: "1",
+                      label: "Mark Inactive",
+                      className: "th-12",
+                      icon: <CloseCircleOutlined />,
+                    },
+                    {
+                      key: "2",
+                      label: "Remove",
+                      className: "th-12",
+                      icon: <DeleteOutlined />,
+                      danger: true,
+                    },
+                  ],
+                }}
+                trigger={["click"]}
+              >
+                <Tag icon={<DownOutlined />}>More</Tag>
+              </Dropdown>
+              <CloseOutlined />
+            </Space>
+          </Row>
+          <Tabs tabBarGutter={16} className="h-100">
+            <TabPane tab="More Details" key="1">
+              <div>
+                <p>
+                  <b>Contact :-</b> {selectedDocDetails?.contact}
+                </p>
+                <p>
+                  <b>Email :-</b> {selectedDocDetails?.email}
+                </p>
+                <p>
+                  <b>Experience :-</b> {selectedDocDetails?.total_experience}
+                </p>
+                <p>
+                  <b>Speciality :-</b>{" "}
+                  {selectedDocDetails?.speciality_treatment}
+                </p>
+                <p>
+                  <b>Qualification :-</b> {selectedDocDetails?.qualification}
+                </p>
+                <p>
+                  <b>Registration Authority :- </b>
+
+                  {selectedDocDetails?.registration_authority__name}
+                </p>
+                <p>
+                  <b>Registration No. :-</b>{" "}
+                  {selectedDocDetails?.registration_no}
+                </p>
+              </div>
+            </TabPane>
+            <TabPane tab="Recent Activities" key="2"></TabPane>
+          </Tabs>
+        </Drawer>
+      )}
+
+      {/* Refer  Modal*/}
+      <Modal
+        title={`Refer ${activeTab}`}
+        open={openReferModal}
+        footer={null}
+        onCancel={() => {
+          setOpenReferModal(false);
+          setDoctorList(null);
+          setContact(null);
+        }}
+      >
+        <div>
+          {(!doctorList || doctorList?.length > 0) && (
+            <div className="d-flex justify-content-center align-items-center">
+              <Input
+                className="w-100 mx-1"
+                value={contact}
+                maxLength={10}
+                onKeyDown={(e) => {
+                  if (e.key == "Enter") {
+                    numberCheck(e.target.value);
+                  }
+                }}
+                onChange={(e) => setContact(e.target.value)}
+              />
+              <Button
+                loading={searchLoading}
+                type="primary"
+                onClick={() => numberCheck(contact)}
+              >
+                Check
+              </Button>
+            </div>
+          )}
+          <div className="d-flex justify-content-end my-1"></div>
+          {doctorList ? (
+            doctorList?.length == 0 ? (
+              <Form
+                name="referForm"
+                initialValues={{ remember: true }}
+                onFinish={(values) => {
+                  referDocAndStaff(values, true);
+                }}
+                autoComplete="off"
+                layout="vertical"
+                size="small"
+              >
+                <div className="row">
+                  <div className="col-md-6">
+                    <Form.Item
+                      initialValue={contact}
+                      label={`${activeTab}'s Contact`}
+                      name="contact"
+                      rules={[{ required: true, message: "Required!" }]}
+                    >
+                      <Input maxLength={10} placeholder="Enter Contact" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      label={`${activeTab}'s First Name`}
+                      name="first_name"
+                      rules={[{ required: true, message: "Required!" }]}
+                    >
+                      <Input placeholder="Enter Name" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      label={`${activeTab}'s Middle Name`}
+                      name="middle_name"
+                    >
+                      <Input placeholder="Enter Name" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      label={`${activeTab}'s Last Name`}
+                      name="last_name"
+                      rules={[{ required: true, message: "Required!" }]}
+                    >
+                      <Input placeholder="Enter Name" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      label="Email ID"
+                      name="email"
+                      rules={[
+                        { required: true, message: "Please input your Email!" },
+                      ]}
+                    >
+                      <Input placeholder="Enter your Email ID" />
+                    </Form.Item>
+                  </div>
+                  {activeTab == "Doctor" && (
+                    <div className="col-md-6">
+                      <Form.Item
+                        label="Regustration Number"
+                        name="registration_no"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please input your Regustration Number!",
+                          },
+                        ]}
+                      >
+                        <Input placeholder="Enter your Regustration Number" />
+                      </Form.Item>
+                    </div>
+                  )}
+                  <div className="col-md-6">
+                    <Form.Item label="Type of Login" name={"role"} required>
+                      {activeTab == "Doctor" ? (
+                        <Radio.Group defaultValue={true}>
+                          <Radio value={1}>Adminstrator ( Admin )</Radio>
+                          <Radio value={4}>Doctor</Radio>
+                        </Radio.Group>
+                      ) : (
+                        <Radio.Group defaultValue={true}>
+                          <Radio value={6}>Reception</Radio>
+                        </Radio.Group>
+                      )}
+                    </Form.Item>
+                  </div>
+                </div>
+                <div className="d-flex justify-content-end">
+                  <Form.Item>
+                    <Button
+                      size="middle"
+                      type="primary"
+                      htmlType="submit"
+                      className="w-100"
+                      loading={submitLoader}
+                    >
+                      Add {activeTab}
+                    </Button>
+                  </Form.Item>
+                </div>
+              </Form>
+            ) : (
+              <div className="d-flex th-pointer flex-wrap">
+                {doctorList?.map((each) => (
+                  <div
+                    className=" m-1 p-2 border th-br-6"
+                    key={each?.id}
+                    onClick={() =>
+                      referDocAndStaff(
+                        { id: each?.id, doctor_user: each?.user },
+                        false
+                      )
+                    }
+                  >
+                    {each?.first_name +
+                      " " +
+                      each?.middle_name +
+                      " " +
+                      each?.last_name}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            <Empty description={`Refer ${activeTab}`} />
+          )}
+        </div>
+      </Modal>
+
+      {/* Invitations Status */}
+
+      <Modal
+        title="Invitations"
+        open={openStatusModal}
+        footer={null}
+        onCancel={() => {
+          setOpenStatusModal(false);
+        }}
+        width={window.innerWidth > 600 ? 600 : window.innerWidth - 10}
+      >
+        <Tabs tabBarGutter={16} className="h-100">
+          <TabPane tab="Pending" key="1">
+            <Table
+              showHeader
+              columns={[
+                ...columnsOfInvitation,
+                {
+                  title: "Action",
+                  key: "",
+                  render: (record) => (
+                    <Space>
+                      <Tag className="th-pointer" color="purple">
+                        Resend
+                      </Tag>
+                      <Tag className="th-pointer" color="error">
+                        Revoke
+                      </Tag>
+                    </Space>
+                  ),
+                },
+              ]}
+              dataSource={invitedDoctorList?.filter(
+                (e) => e?.is_accepted == false && e?.is_denied == false
+              )}
+              pagination={{ pageSize: 5 }}
+            />
+          </TabPane>
+          <TabPane tab="Accepted" key="2">
+            <Table
+              showHeader
+              columns={columnsOfInvitation}
+              dataSource={invitedDoctorList?.filter(
+                (e) => e?.is_accepted == true
+              )}
+              pagination={{ pageSize: 5 }}
+            />
+          </TabPane>
+        </Tabs>
+      </Modal>
+    </>
+  );
+}
+
+export default ManageOffice;

@@ -125,6 +125,9 @@ const LoginPage = () => {
   };
 
   if (authValue?.token) {
+    if (authValue?.currUser?.default_branch) {
+      return <Navigate to={"/"} />;
+    }
     return <Navigate to={"/select-office"} />;
   }
 

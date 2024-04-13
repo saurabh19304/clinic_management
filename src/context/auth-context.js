@@ -49,15 +49,26 @@ const AuthProvider = ({ children }) => {
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
-        if (currUserResponse?.data?.master_data)
+        if (currUserResponse?.data?.master_data) {
           localStorage.setItem(
             "selectedDoctor",
             JSON.stringify(currUserResponse?.data?.master_data?.id ?? "")
           );
-        localStorage.setItem(
-          "selectedDoctorDetails",
-          JSON.stringify(currUserResponse?.data?.master_data)
-        );
+          localStorage.setItem(
+            "selectedDoctorDetails",
+            JSON.stringify(currUserResponse?.data?.master_data)
+          );
+        }
+        if (currUserResponse?.data?.default_branch) {
+          localStorage.setItem(
+            "selectedBranch",
+            JSON.stringify(currUserResponse?.data?.default_branch?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedBranchDetails",
+            JSON.stringify(currUserResponse?.data?.default_branch)
+          );
+        }
       }
     } catch (error) {
       message.error(
