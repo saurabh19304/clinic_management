@@ -449,7 +449,7 @@ function ManageOffice() {
                   {activeTab == "Doctor" && (
                     <div className="col-md-6">
                       <Form.Item
-                        label="Regustration Number"
+                        label="Registration Number"
                         name="registration_no"
                         rules={[
                           {

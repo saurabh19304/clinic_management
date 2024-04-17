@@ -73,15 +73,12 @@ function EqueueOnTv() {
       .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
-
-        console.log(
-          res?.data?.equeue[0]?.patient__first_name,
-          "name of 1st patient"
-        );
-        speakTextWithFemaleVoiceAndSpeed(
-          `${res?.data?.equeue[0]?.patient__first_name}`,
-          1
-        );
+        if (res?.data?.equeue?.length > 0) {
+          speakTextWithFemaleVoiceAndSpeed(
+            `${res?.data?.equeue[0]?.patient__first_name}`,
+            1
+          );
+        }
       })
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));

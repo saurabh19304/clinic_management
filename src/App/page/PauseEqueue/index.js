@@ -366,142 +366,143 @@ function PauseEqueue() {
       title: "Action",
       key: "action",
       // fixed: "right",
-      render: (data) => (
-        <Space>
-          <Tag
-            role="button"
-            className="th-14"
-            type="primary"
-            color="purple"
-            onClick={() => {
-              fetchVitals(data?.patient);
-              setVitalModal(true);
-            }}
-            icon={<HeartOutlined />}
-          >
-            Vitals
-          </Tag>
-          {selectedTab === "0" && (
+      render: (data) =>
+        dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+          <Space>
             <Tag
               role="button"
               className="th-14"
               type="primary"
+              color="purple"
               onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: false,
-                });
+                fetchVitals(data?.patient);
+                setVitalModal(true);
               }}
+              icon={<HeartOutlined />}
             >
-              Move to queue <RightCircleFilled />
+              Vitals
             </Tag>
-          )}
-          {selectedTab === "1" && (
-            <Tag
-              role="button"
-              className="th-14"
-              icon={<LeftCircleFilled />}
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: true,
-                });
-              }}
-            >
-              Delay Patient
-            </Tag>
-          )}
-          <Tag
-            role="button"
-            className="th-14"
-            type="primary"
-            color={data?.is_paid ? "green" : "red"}
-          >
-            <Tooltip title={data?.services_opted}>
-              <span
-                onClick={() => {
-                  if (!data?.is_paid) {
-                    showpaymentModal();
-                    setSelectedPatient(data);
-                  }
-                }}
-              >
-                {data?.is_paid ? "Paid" : "Unpaid"}
-              </span>
-            </Tooltip>
-          </Tag>
-          {selectedTab === "1" && (
-            <Tag
-              role="button"
-              className="th-14"
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: true,
-                  is_delayed: false,
-                });
-              }}
-            >
-              Mark as done <RightCircleFilled />
-            </Tag>
-          )}
-          {selectedTab === "2" && (
-            <>
+            {selectedTab === "0" && (
               <Tag
-                style={{
-                  cursor: data?.is_prescription_generated ? "default" : "",
-                }}
-                onClick={() => {
-                  if (!data?.is_prescription_generated) {
-                    let obj = {
-                      appointment_id: data?.id,
-                      appointment_number: data?.appointment_number,
-                      id: data?.patient,
-                      first_name: data?.patient__first_name,
-                      last_name: data?.patient__last_name,
-                      middle_name: data?.patient__middle_name,
-                      gender: data?.patient__gender,
-                      age: data?.patient__age,
-                      blood_group: data?.patient__blood_group,
-                      weight: data?.patient__weight,
-                      high_bp: data?.patient__high_bp,
-                      low_bp: data?.patient__low_bp,
-                      temperature: data?.patient__temperature,
-                      pulse: data?.patient__pulse,
-                      respiratory_rate: data?.patient__respiratory_rate,
-                      height: data?.patient__height,
-                      height_unit: data?.patient__height_unit,
-                      menstrual: data?.patient__menstrual,
-                      glucose_level: data?.patient__glucose_level,
-                      blood_group: data?.patient__blood_group,
-                      allrgy: data?.patient__allrgy,
-                      medical_history: data?.patient__medical_history,
-                      refered_by: data?.patient__refered_by,
-                    };
-                    console.log(obj, "obj");
-                    // return;
-                    navigate(`/prescription`, {
-                      state: {
-                        patient: obj,
-                      },
-                    });
-                  }
-                }}
-                className="th-14"
                 role="button"
-                icon={<FilePdfFilled />}
-                color={data?.is_prescription_generated ? "green" : ""}
+                className="th-14"
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: false,
+                    is_delayed: false,
+                  });
+                }}
               >
-                Create Pres
+                Move to queue <RightCircleFilled />
               </Tag>
-            </>
-          )}
-        </Space>
-      ),
+            )}
+            {selectedTab === "1" && (
+              <Tag
+                role="button"
+                className="th-14"
+                icon={<LeftCircleFilled />}
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: false,
+                    is_delayed: true,
+                  });
+                }}
+              >
+                Delay Patient
+              </Tag>
+            )}
+            <Tag
+              role="button"
+              className="th-14"
+              type="primary"
+              color={data?.is_paid ? "green" : "red"}
+            >
+              <Tooltip title={data?.services_opted}>
+                <span
+                  onClick={() => {
+                    if (!data?.is_paid) {
+                      showpaymentModal();
+                      setSelectedPatient(data);
+                    }
+                  }}
+                >
+                  {data?.is_paid ? "Paid" : "Unpaid"}
+                </span>
+              </Tooltip>
+            </Tag>
+            {selectedTab === "1" && (
+              <Tag
+                role="button"
+                className="th-14"
+                type="primary"
+                onClick={() => {
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: true,
+                    is_delayed: false,
+                  });
+                }}
+              >
+                Mark as done <RightCircleFilled />
+              </Tag>
+            )}
+            {selectedTab === "2" && (
+              <>
+                <Tag
+                  style={{
+                    cursor: data?.is_prescription_generated ? "default" : "",
+                  }}
+                  onClick={() => {
+                    if (!data?.is_prescription_generated) {
+                      let obj = {
+                        appointment_id: data?.id,
+                        appointment_number: data?.appointment_number,
+                        id: data?.patient,
+                        first_name: data?.patient__first_name,
+                        last_name: data?.patient__last_name,
+                        middle_name: data?.patient__middle_name,
+                        gender: data?.patient__gender,
+                        age: data?.patient__age,
+                        blood_group: data?.patient__blood_group,
+                        weight: data?.patient__weight,
+                        high_bp: data?.patient__high_bp,
+                        low_bp: data?.patient__low_bp,
+                        temperature: data?.patient__temperature,
+                        pulse: data?.patient__pulse,
+                        respiratory_rate: data?.patient__respiratory_rate,
+                        height: data?.patient__height,
+                        height_unit: data?.patient__height_unit,
+                        menstrual: data?.patient__menstrual,
+                        glucose_level: data?.patient__glucose_level,
+                        blood_group: data?.patient__blood_group,
+                        allrgy: data?.patient__allrgy,
+                        medical_history: data?.patient__medical_history,
+                        refered_by: data?.patient__refered_by,
+                      };
+                      console.log(obj, "obj");
+                      // return;
+                      navigate(`/prescription`, {
+                        state: {
+                          patient: obj,
+                        },
+                      });
+                    }
+                  }}
+                  className="th-14"
+                  role="button"
+                  icon={<FilePdfFilled />}
+                  color={data?.is_prescription_generated ? "green" : ""}
+                >
+                  Create Pres
+                </Tag>
+              </>
+            )}
+          </Space>
+        ),
     },
   ];
 

@@ -78,7 +78,7 @@ function PrescriptionPreview({
         style={{
           width: "100%",
           marginBottom: "20px",
-          marginTop: layout ? "0px" : `${layoutMargin}px`,
+          marginTop: layout ? "0px" : `${layoutMargin}cm`,
         }}
       >
         <tbody>

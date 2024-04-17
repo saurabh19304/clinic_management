@@ -61,7 +61,7 @@ function printPrescription({
         }
 
         .th-layout-margin{
-          margin-top: ${layoutMargin}px;
+          margin-top: ${layoutMargin}cm;
         }
       
         .bill-to-table{
