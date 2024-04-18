@@ -22,10 +22,11 @@ import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
 
 axios.defaults.baseURL = BASE_URL;
-axios.defaults.headers.common["Authorization"] = localStorage["token"]
-  ? `Bearer ${localStorage.getItem("token")}`
-  : "";
-
+const token = document.cookie.replace(
+  /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+  "$1"
+);
+axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
   {
     path: "/",
