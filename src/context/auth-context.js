@@ -85,6 +85,7 @@ const AuthProvider = ({ children }) => {
       );
     } finally {
       setLoginLoading(false);
+      window.location.reload();
     }
   };
 
@@ -118,6 +119,7 @@ const AuthProvider = ({ children }) => {
     setToken("");
     setCurrUser(null);
     localStorage.clear();
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
   };
   const changePasswordHandler = () => {
     setChangePassword(!changePassword);

@@ -229,7 +229,7 @@ function App() {
                     key={path}
                     exact={exact}
                     element={
-                      <Suspense fallback={<Spin />}>
+                      <Suspense fallback={<GlobalLoading loading={true} />}>
                         {roles?.includes(Number(currUserData?.roles?.id)) && (
                           <Component />
                         )}
