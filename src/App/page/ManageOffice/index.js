@@ -454,11 +454,11 @@ function ManageOffice() {
                         rules={[
                           {
                             required: true,
-                            message: "Please input your Regustration Number!",
+                            message: "Please input your Registration Number!",
                           },
                         ]}
                       >
-                        <Input placeholder="Enter your Regustration Number" />
+                        <Input placeholder="Enter your Registration Number" />
                       </Form.Item>
                     </div>
                   )}

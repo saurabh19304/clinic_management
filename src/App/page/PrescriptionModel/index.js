@@ -1252,7 +1252,7 @@ function PrescriptionModel() {
     prefilledDiagnosis ?? [],
     (e) => e.data.symptomes_fk
   );
-  function printAndSave() {
+  function handlePrint() {
     let prescriptionDetails = {
       vital_sign: vitalSign,
       diagnosis: diagnosis,
@@ -1279,7 +1279,6 @@ function PrescriptionModel() {
       prescriptionFormat: dataValue?.dataState?.prescriptionFormat,
       layoutLogo: layoutlogo,
       pageSize: pageSize,
-      submitFunction: onSubmit,
     });
   }
   return (
@@ -1315,7 +1314,8 @@ function PrescriptionModel() {
           editAgain={() => {
             setPreviewModal(false);
           }}
-          printAndSave={onSubmit}
+          onSubmit={onSubmit}
+          handlePrint={handlePrint}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -1598,13 +1598,13 @@ function PrescriptionModel() {
                 // className="mx-3"
                 loading={submitLoading}
                 onClick={() => {
-                  if (validateStep()) {
-                    if (currentStep == 4) {
-                      setPreviewModal(true);
-                    } else {
-                      setCurrentStep((prev) => prev + 1);
-                    }
+                  // if (validateStep()) {
+                  if (currentStep == 4) {
+                    setPreviewModal(true);
+                  } else {
+                    setCurrentStep((prev) => prev + 1);
                   }
+                  // }
                 }}
                 type="primary"
                 icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
@@ -1693,7 +1693,7 @@ function PrescriptionModel() {
                                   />
                                   <Space className="w-100" direction="vertical">
                                     <Input
-                                      placeholder="Please enter category"
+                                      placeholder="Please enter symptom"
                                       value={newSymptom}
                                       onChange={(e) =>
                                         setNewSymptom(e.target.value)
@@ -1706,7 +1706,7 @@ function PrescriptionModel() {
                                         handleAddSymptom("Symptom")
                                       }
                                     >
-                                      Add item
+                                      Add Symptom
                                     </Button>
                                   </Space>
                                 </>

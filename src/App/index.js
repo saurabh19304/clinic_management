@@ -8,7 +8,6 @@ import "./assest/css/antd/buttons.scss";
 import "./assest/css/antd/inputs.scss";
 import "./assest/css/antd/tables.scss";
 import { Route, Routes, useLocation } from "react-router-dom";
-import { CSSTransition, SwitchTransition } from "react-transition-group";
 import PublicRoutes from "./utils/PublicRoutes";
 import { Modal, Spin } from "antd";
 import DashboardLayout from "./component/Layout/DashboardLayout";

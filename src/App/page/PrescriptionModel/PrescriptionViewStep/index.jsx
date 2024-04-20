@@ -33,12 +33,13 @@ function PrescriptionViewStep({
   date,
   image,
   editAgain,
-  printAndSave,
   saveAsTemplate,
   nameModal,
   setNameModal,
   templateLoading,
   templateAdded,
+  handlePrint,
+  onSubmit,
 }) {
   const [form] = useForm();
   function saveTemplate(value) {
@@ -63,12 +64,11 @@ function PrescriptionViewStep({
           )}
         </Space>
         <Space className="">
-          <Button
-            icon={<PrinterOutlined />}
-            onClick={printAndSave}
-            type="primary"
-          >
-            Print and Submit
+          <Button icon={<PrinterOutlined />} onClick={handlePrint}>
+            Print
+          </Button>
+          <Button icon={<PrinterOutlined />} onClick={onSubmit} type="primary">
+            Submit
           </Button>
         </Space>
       </div>
