@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Tag, message } from 'antd';
 import { useNavigate } from "react-router-dom";
 import dayjs from 'dayjs';
@@ -8,7 +8,11 @@ const DisplayProfile = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const inputRef = useRef(null);
-    const [specialityList, setSpecialtyList] = useState([])
+    const [registration] = useState(JSON.parse(localStorage.getItem('selectedDoctor')));
+    const [loading, setLoading] = useState(false);
+    const [profileData, setProfileData] = useState([]);
+    const [specialtyList, setSpecialtyList] = useState([]);
+    const [prefillData, setPrefillData] = useState(false);
     const { Title } = Typography;
     const [suffixList] = useState([
         { id: 1, value: 'dr', label: "Dr." },
@@ -19,19 +23,22 @@ const DisplayProfile = () => {
     const [genderList] = useState([
         { id: 1, value: 'male', label: "Male" },
         { id: 2, value: 'female', label: "Female" },
-        { id: 3, value: 'other', label: "Other" },
+        { id: 3, value: 'other', label: "Prefer not to say" },
     ])
     const [bloodGroupList] = useState([
-        { id: 1, value: 'A+', label: 'A+' },
-        { id: 2, value: 'A-', label: 'A-' },
-        { id: 3, value: 'B+', label: 'B+' },
-        { id: 4, value: 'B-', label: 'B-' },
-        { id: 5, value: 'AB+', label: 'AB+' },
-        { id: 6, value: 'AB-', label: 'AB-' },
-        { id: 7, value: 'O+', label: 'O+' },
-        { id: 8, value: 'O-', label: 'O-' },
-        { id: 9, value: '-', label: `Don't Know` },
-    ])
+        { id: 1, value: 'a+', label: 'A+' },
+        { id: 2, value: 'a-', label: 'A-' },
+        { id: 3, value: 'b+', label: 'B+' },
+        { id: 4, value: 'b-', label: 'B-' },
+        { id: 5, value: 'ab+', label: 'AB+' },
+        { id: 6, value: 'ab-', label: 'AB-' },
+        { id: 7, value: 'o+', label: 'O+' },
+        { id: 8, value: 'o-', label: 'O-' },
+    ]);
+
+    useEffect(() => {
+        getProfileData();
+    }, [])
 
     const focusInput = () => {
         if (inputRef.current) {
@@ -39,19 +46,19 @@ const DisplayProfile = () => {
         }
     }
 
-    const handleAddSpeciality = () => {
-        const { speciality } = form.getFieldsValue()
-        if (speciality?.length > 0) {
-            setSpecialtyList([...specialityList, speciality])
-            form.setFieldsValue({ speciality: '' })
+    const handleAddSpecialty = () => {
+        const { specialty } = form.getFieldsValue()
+        if (specialty?.length > 0) {
+            setSpecialtyList([...specialtyList, specialty])
+            form.setFieldsValue({ specialty: '' })
         } else {
             focusInput()
         }
     }
 
-    const handleRemoveSpeciality = (tag) => {
-        let newSpecialityList = specialityList.filter((each) => each != tag)
-        setSpecialtyList([...newSpecialityList])
+    const handleRemoveSpecialty = (tag) => {
+        let newSpecialtyList = specialtyList.filter((each) => each != tag)
+        setSpecialtyList([...newSpecialtyList])
     }
 
     const handleSubmitProfileDetails = () => {
@@ -60,7 +67,7 @@ const DisplayProfile = () => {
 
         let obj = {
             suffix, first_name, last_name, middle_name, birth_date: dayjs(birth_date).format('YYYY-MM-DD')
-            , gender, blood_group, speciality: specialityList
+            , gender, blood_group, specialty_treatment: specialtyList?.join(",")
         };
 
         if (!suffix ||
@@ -77,14 +84,57 @@ const DisplayProfile = () => {
     }
 
     const submitData = (data) => {
-        axios
-            .post(`/apiV1/profile/`, data)
-            .then((res) => {
-                message.success("Successfully Submitted")
-                form.resetFields();
-            })
-            .catch((error) => console.log(error));
+        if (prefillData) {
+            setLoading(true);
+            axios
+                .put(`/apiV1/registration/${registration}/`, data)
+                .then((res) => {
+                    message.success("Successfully Submitted");
+                    getProfileData()
+                })
+                .catch((error) => console.log(error))
+                .finally(() => setLoading(false));
+        } else {
+            setLoading(true);
+            axios
+                .post(`/apiV1/registration/${registration}/`, data)
+                .then((res) => {
+                    message.success("Successfully Submitted");
+                    getProfileData()
+                })
+                .catch((error) => console.log(error))
+                .finally(() => setLoading(false));
+        }
+
     };
+
+    const getProfileData = () => {
+        setLoading(true);
+        axios
+            .get(`/apiV1/registration/${registration}/`)
+            .then((res) => {
+                setProfileData(res?.data);
+                prefillFormData(res?.data);
+                res?.data ? setPrefillData(true) : setPrefillData(false)
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setLoading(false)
+            })
+    }
+
+    const prefillFormData = (profileData) => {
+        form.setFieldsValue({
+            suffix: profileData?.suffix,
+            first_name: profileData?.first_name,
+            last_name: profileData?.last_name,
+            middle_name: profileData?.middle_name,
+            birth_date: dayjs(profileData?.dob),
+            gender: profileData?.gender,
+            blood_group: profileData?.blood_group,
+        })
+        setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
+    }
 
     const suffixOptions = suffixList.map((each) =>
     (<option id={each.id} value={each?.value}>
@@ -120,7 +170,7 @@ const DisplayProfile = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4'>
+            <Card className='m-4' loading={loading}>
                 <Form
                     form={form}
                     id='form'
@@ -175,21 +225,21 @@ const DisplayProfile = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={6} xl={6}>
-                            <Form.Item name={'speciality'} label="Speciality Treatment Areas" >
-                                <Input ref={inputRef} placeholder="Add Speciality Treatment Areas" />
+                            <Form.Item name={'specialty'} label="Specialty Treatment Areas" >
+                                <Input ref={inputRef} placeholder="Add Specialty Treatment Areas" />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={8} lg={2} xl={2} style={{ display: "flex", alignItems: "center" }}>
-                            <Button type='primary' onClick={handleAddSpeciality}>Add</Button>
+                            <Button type='primary' onClick={handleAddSpecialty}>Add</Button>
                         </Col>
                     </Row>
                     <Row>
                         <Col style={{ display: "flex", flexWrap: "wrap", alignItems: "center" }}>
-                            {specialityList?.length ? (
-                                specialityList?.map((each) => (
+                            {specialtyList?.length ? (
+                                specialtyList?.map((each) => (
                                     <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
                                         e.preventDefault();
-                                        handleRemoveSpeciality(each);
+                                        handleRemoveSpecialty(each);
                                     }}>
                                         {each}
                                     </Tag>

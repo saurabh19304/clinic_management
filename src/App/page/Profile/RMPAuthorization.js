@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Tag, message } from 'antd';
 import { useNavigate } from "react-router-dom";
 import dayjs from 'dayjs';
@@ -7,20 +7,60 @@ import axios from 'axios';
 const RMPAuthorization = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
     const inputRef = useRef(null);
-    const [specialityList, setSpecialtyList] = useState([])
+    const [specialtyList, setSpecialtyList] = useState([]);
+    const [registration] = useState(JSON.parse(localStorage.getItem('selectedDoctor')));
+    const [profileData, setProfileData] = useState([]);
+    const [prefillData, setPrefillData] = useState(false);
     const { Title } = Typography;
     const [countryList, setCountryList] = useState([
         { id: 1, value: 'india', label: "India" },
+        { id: 2, value: 'other', label: "Other" },
     ])
-    const [stateList, setStateList] = useState([
-        { id: 1, value: 'state1', label: "State1" },
-        { id: 2, value: 'state2', label: "State2" },
-    ])
-    const [registrationAuthorityList, setRegistrationAuthorityList] = useState([
-        { id: 1, value: 'A+', label: 'A+' },
-        { id: 2, value: 'A-', label: 'A-' },
-    ])
+    const [stateList, setStateList] = useState([])
+    const [registrationAuthorityList, setRegistrationAuthorityList] = useState([])
+    const [practiceSpecialtyList, setPracticeSpecialtyList] = useState([])
+
+    useEffect(() => {
+        getStateList();
+        getRegistrationAuthorityList();
+        getPracticeSpecialtyListList();
+        getProfileData();
+    }, [])
+
+    const getProfileData = () => {
+        setLoading(true);
+        axios
+            .get(`/apiV1/registration/${registration}/`)
+            .then((res) => {
+                setProfileData(res?.data);
+                prefillFormData(res?.data);
+                res?.data ? setPrefillData(true) : setPrefillData(false)
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setLoading(false)
+            })
+    }
+
+    const prefillFormData = (profileData) => {
+        form.setFieldsValue({
+            registration_authority: profileData?.registration_authority,
+            qualification: profileData?.qualification,
+            first_name: profileData?.first_name,
+            last_name: profileData?.last_name,
+            middle_name: profileData?.middle_name,
+            registration_date: dayjs(profileData?.registration_date),
+            valid_upto: dayjs(profileData?.valid_upto),
+            registration_no: profileData?.registration_no,
+            country: profileData?.country,
+            state: profileData?.state,
+            contact_address: profileData?.contact_address,
+            practice_specialty: profileData?.practice_specialty,
+        })
+        setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
+    }
 
     const focusInput = () => {
         if (inputRef.current) {
@@ -28,36 +68,66 @@ const RMPAuthorization = () => {
         }
     }
 
-    const handleAddSpeciality = () => {
-        const { speciality } = form.getFieldsValue()
-        if (speciality?.length > 0) {
-            setSpecialtyList([...specialityList, speciality])
-            form.setFieldsValue({ speciality: '' })
-        } else {
-            focusInput()
-        }
-    }
-
-    const handleRemoveSpeciality = (tag) => {
-        let newSpecialityList = specialityList.filter((each) => each != tag)
-        setSpecialtyList([...newSpecialityList])
-    }
+    const getStateList = () => {
+        axios
+            .get(`/apiV1/state/`)
+            .then((res) => {
+                setStateList(res?.data)
+            })
+            .catch((error) => console.log(error));
+    };
+    const getRegistrationAuthorityList = () => {
+        axios
+            .get(`/apiV1/registration-authority/`)
+            .then((res) => {
+                setRegistrationAuthorityList(res?.data)
+            })
+            .catch((error) => console.log(error));
+    };
+    const getPracticeSpecialtyListList = () => {
+        axios
+            .get(`/apiV1/practice-specialty/`)
+            .then((res) => {
+                setPracticeSpecialtyList(res?.data)
+            })
+            .catch((error) => console.log(error));
+    };
 
     const handleSubmitProfileDetails = () => {
-        const { suffix, first_name, last_name, middle_name,
-            birth_date, gender, blood_group } = form.getFieldsValue();
+        const { registration_authority,
+            qualification,
+            first_name,
+            last_name,
+            middle_name,
+            registration_date,
+            valid_upto,
+            registration_no,
+            country,
+            state,
+            contact_address,
+            practice_specialty } = form.getFieldsValue();
 
         let obj = {
-            suffix, first_name, last_name, middle_name, birth_date: dayjs(birth_date).format('YYYY-MM-DD')
-            , gender, blood_group, speciality: specialityList
+            registration_authority,
+            qualification,
+            first_name,
+            last_name,
+            middle_name,
+            registration_no,
+            country,
+            state,
+            contact_address,
+            registration_date: dayjs(registration_date).format('YYYY-MM-DD'),
+            valid_upto: dayjs(valid_upto).format('YYYY-MM-DD'),
+            practice_specialty,
         };
 
-        if (!suffix ||
-            !first_name ||
-            !last_name ||
-            !birth_date ||
-            !blood_group ||
-            !gender
+        if (!country ||
+            !state ||
+            !registration_authority ||
+            !registration_no ||
+            !registration_date ||
+            !valid_upto
         ) {
             message.error("Please provide all required information.")
         } else {
@@ -66,29 +136,48 @@ const RMPAuthorization = () => {
     }
 
     const submitData = (data) => {
-        axios
-            .post(`/apiV1/profile/`, data)
-            .then((res) => {
-                message.success("Successfully Submitted")
-                form.resetFields();
-            })
-            .catch((error) => console.log(error));
+        if (prefillData) {
+            setLoading(true);
+            axios
+                .put(`/apiV1/registration/${registration}/`, data)
+                .then((res) => {
+                    message.success("Successfully Submitted");
+                    getProfileData()
+                })
+                .catch((error) => console.log(error))
+                .finally(() => setLoading(false));
+        } else {
+            setLoading(true);
+            axios
+                .post(`/apiV1/registration/${registration}/`, data)
+                .then((res) => {
+                    message.success("Successfully Submitted");
+                    getProfileData()
+                })
+                .catch((error) => console.log(error))
+                .finally(() => setLoading(false));
+        }
+
     };
 
-    const countryOptions = countryList.map((each) =>
+    const countryOptions = countryList?.map((each) =>
     (<option id={each.id} value={each?.value}>
         {each?.label}
     </option>)
     )
-
-    const stateOptions = stateList.map((each) =>
-    (<option id={each.id} value={each?.value}>
-        {each?.label}
+    const stateOptions = stateList?.map((each) =>
+    (<option id={each.id} value={each?.id}>
+        {each?.name}
     </option>)
     )
-    const registrationAuthorityOptions = registrationAuthorityList.map((each) =>
-    (<option id={each.id} value={each?.value}>
-        {each?.label}
+    const registrationAuthorityOptions = registrationAuthorityList?.map((each) =>
+    (<option id={each.id} value={each?.id}>
+        {each?.name}
+    </option>)
+    )
+    const practiceSpecialtyOptions = practiceSpecialtyList?.map((each) =>
+    (<option id={each.id} value={each?.id}>
+        {each?.specialty}
     </option>)
     )
 
@@ -109,7 +198,7 @@ const RMPAuthorization = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4'>
+            <Card className='m-4' loading={loading}>
                 <Form
                     form={form}
                     id='form'
@@ -134,7 +223,7 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'regitration_authority'} label="Registration Authority" required >
+                            <Form.Item name={'registration_authority'} label="Registration Authority" required >
                                 <Select placeholder={"Select Registration Authority"}>
                                     {registrationAuthorityOptions}
                                 </Select>
@@ -184,14 +273,20 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'address'} label="Contact Address Details" >
+                            <Form.Item name={'contact_address'} label="Contact Address Details" >
                                 <Input placeholder='Address as per council register' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'practice_speciality'} label="Practice Speciality" >
-                                <Input placeholder='Practice Speciality' />
+                            <Form.Item name={'practice_specialty'} label="Practice Specialty" >
+                                <Select placeholder='Select Practice Specialty' showSearch
+                                    filterOption={(input, option) =>
+                                        option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
+                                    }
+                                >
+                                    {practiceSpecialtyOptions}
+                                </Select>
                             </Form.Item>
                         </Col>
                     </Row>

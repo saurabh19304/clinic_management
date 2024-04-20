@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Tag, message, Image } from 'antd';
 import { useNavigate } from "react-router-dom";
-import { BankOutlined, BookOutlined, EnvironmentOutlined, CloseCircleOutlined } from "@ant-design/icons";
+import { BankOutlined, BookOutlined, EnvironmentOutlined, DeleteOutlined } from "@ant-design/icons";
 import graduationImage from '../Profile/Images/garduation.png'
+import axios from 'axios';
 
 export const Qualification = () => {
     const [form] = Form.useForm();
@@ -10,8 +11,13 @@ export const Qualification = () => {
     const { Title } = Typography;
     const [qualificationList, setQualificationList] = useState([{
         id: 1, qualification: "MBBS", faculty: "Parental Diagnosis",
-        university: "All India Institute Of Science", state: "New Delhi, India", passing_year: "2020"
+        institute: "All India Institute Of Science", city: "New Delhi, India", passing_year: "2020"
     }])
+    const [registration] = useState(JSON.parse(localStorage.getItem('selectedDoctor')))
+
+    useEffect(() => {
+        getQualificationData()
+    }, [])
 
     const handleRemoveQualification = (data) => {
         let newList = qualificationList?.filter((each) => each?.id != data?.id)
@@ -24,13 +30,33 @@ export const Qualification = () => {
     }
 
     const handleAddQualification = () => {
-        const { qualification, faculty, university, state, passing_year } = form.getFieldsValue()
+        const { qualification, faculty, institute, city, passing_year } = form.getFieldsValue();
+        let obj = {
+            qualification,
+            faculty,
+            institute, city, passing_year, registration
+        }
+        axios
+            .post(`/apiV1/education-background/`, obj)
+            .then((res) => {
+                setQualificationList(res?.data)
+                getQualificationData()
+            })
+            .catch((error) => console.log(error));
+    }
+
+    const getQualificationData = () => {
+        axios
+            .get(`/apiV1/registration/${registration}/`)
+            .then((res) => {
+                setQualificationList(res?.data)
+            })
+            .catch((error) => console.log(error));
     }
 
     return (
         <>
             <Row style={{ display: 'flex', justifyContent: 'space-between', padding: "10px" }}>
-
                 <Col className='d-flex align-items-center'>
                     <Title level={3} className='ml-4 my-2'>Education and Background</Title>
                 </Col>
@@ -66,14 +92,14 @@ export const Qualification = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'university'} label="Educational Institute / University" required>
+                            <Form.Item name={'institute'} label="Educational Institute / University" required>
                                 <Input placeholder='Educational Institute / University' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'state'} label="City with State" required>
-                                <Input placeholder='City with State' />
+                            <Form.Item name={'city'} label="City with State" required>
+                                <Input placeholder='Ex- Mumbai, Maharashtra' />
                             </Form.Item>
                         </Col>
 
@@ -90,14 +116,14 @@ export const Qualification = () => {
                         </Col>
                     </Row>
 
-                    <Row>
+                    <Row gutter={8}>
                         {
-                            qualificationList?.length && qualificationList?.map((each) => (
-                                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                            qualificationList?.length > 0 && qualificationList?.map((each) => (
+                                <Col xs={24} sm={12} md={8} lg={8} xl={8} className='mb-2'>
                                     <Card style={{ backgroundColor: "#F8F8F8" }}>
                                         <Row>
                                             <Col span={24} className='d-flex justify-content-end'>
-                                                <CloseCircleOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each)} />
+                                                <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each)} />
                                             </Col>
                                             <Col span={24} className='d-flex'>
                                                 <Image width={"50px"} src={graduationImage} />
@@ -108,11 +134,11 @@ export const Qualification = () => {
                                             </Col>
                                             <Col span={24} className='d-flex mt-2'>
                                                 <BankOutlined className='mr-3 th-24 text-secondary' />
-                                                <Title level={5}>{each?.university}</Title>
+                                                <Title level={5}>{each?.institute}</Title>
                                             </Col>
                                             <Col span={24} className='d-flex mt-2'>
                                                 <EnvironmentOutlined className='mr-3 th-24 text-secondary' />
-                                                <Title level={5}>{each?.state}</Title>
+                                                <Title level={5}>{each?.city}</Title>
                                             </Col>
                                             <Col span={24} className='d-flex mt-2'>
                                                 <BookOutlined className='mr-3 th-24 text-secondary' />

@@ -110,9 +110,9 @@ function Doctors() {
     //   width: "25px",
     // },
     // {
-    //   title: "Speciality",
-    //   key: "practice_speciality__speciality",
-    //   dataIndex: "practice_speciality__speciality",
+    //   title: "Specialty",
+    //   key: "practice_specialty__specialty",
+    //   dataIndex: "practice_specialty__specialty",
     // },
     // {
     //   title: "Qualification",
@@ -381,8 +381,8 @@ function Doctors() {
                   <b>Experience :-</b> {selectedDocDetails?.total_experience}
                 </p>
                 <p>
-                  <b>Speciality :-</b>{" "}
-                  {selectedDocDetails?.speciality_treatment}
+                  <b>Specialty :-</b>{" "}
+                  {selectedDocDetails?.specialty_treatment}
                 </p>
                 <p>
                   <b>Qualification :-</b> {selectedDocDetails?.qualification}
