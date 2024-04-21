@@ -1631,13 +1631,13 @@ function PrescriptionModel() {
                 // className="mx-3"
                 loading={submitLoading}
                 onClick={() => {
-                  // if (validateStep()) {
-                  if (currentStep == 4) {
-                    setPreviewModal(true);
-                  } else {
-                    setCurrentStep((prev) => prev + 1);
+                  if (validateStep()) {
+                    if (currentStep == 4) {
+                      setPreviewModal(true);
+                    } else {
+                      setCurrentStep((prev) => prev + 1);
+                    }
                   }
-                  // }
                 }}
                 type="primary"
                 icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
