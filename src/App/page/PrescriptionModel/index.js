@@ -1,21 +1,17 @@
 import {
+  CalendarOutlined,
   CaretRightOutlined,
-  CloseCircleOutlined,
-  CloseOutlined,
   DeleteOutlined,
   DollarCircleOutlined,
-  DownOutlined,
   EditOutlined,
   FilePdfOutlined,
-  HeartOutlined,
   HistoryOutlined,
+  InfoCircleOutlined,
   LeftOutlined,
-  MinusOutlined,
   PlusOutlined,
   RightOutlined,
   SearchOutlined,
   SendOutlined,
-  SkinOutlined,
 } from "@ant-design/icons";
 import {
   Input,
@@ -33,14 +29,14 @@ import {
   Modal,
   Table,
   Space,
-  Steps,
   Image,
   Collapse,
   Empty,
   Drawer,
   Tooltip,
-  Popover,
   Spin,
+  Card,
+  Calendar,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -51,33 +47,67 @@ import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
 import ReactDOMServer from "react-dom/server";
-import welldone from "../../assest/images/welldone.png";
 import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
 import TextArea from "antd/es/input/TextArea";
-import { useAuth } from "../../../context/auth-context";
 import MedicineMetrics from "./MedicineMetrics";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import _ from "lodash";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import "./index.css";
+import "../Dashboard/index.css";
 import PrescriptionViewStep from "./PrescriptionViewStep";
 import printPrescription from "../PatientProfile/printPrescription";
 import TemplateDrawer from "../../component/TemplateDrawer";
 // import Webcam from "react-webcam";
 
+const followupOptions = [
+  {
+    value: 3,
+    label: "3 Days",
+  },
+  {
+    value: 5,
+    label: "5 Days",
+  },
+  {
+    value: 7,
+    label: "1 Week",
+  },
+  {
+    value: 14,
+    label: "2 Weeks",
+  },
+  {
+    value: 30,
+    label: "1 Month",
+  },
+  {
+    value: 45,
+    label: "45 Days",
+  },
+  {
+    value: 90,
+    label: "3 Months",
+  },
+  {
+    value: 180,
+    label: "6 Months",
+  },
+  {
+    value: -1,
+    label: "Select Date",
+  },
+];
+
 function PrescriptionModel() {
-  const { Option } = Select;
   const [form] = Form.useForm();
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
-  const formRef = useRef();
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
-  const authData = useAuth();
-  const currUserData = authData?.currUser;
   const {
     pageSize,
     layoutMargin,
@@ -120,7 +150,6 @@ function PrescriptionModel() {
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [newSymptom, setNewSymptom] = useState();
-  const [symptomRowCount, setSymptomRowCount] = useState(0);
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [symptomLoading, setSymptomLoading] = useState(false);
   const [symptomOptions, setSymptomOptions] = useState([]);
@@ -184,6 +213,7 @@ function PrescriptionModel() {
   const [nameModal, setNameModal] = useState(false);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateAdded, setTemplateAdded] = useState(false);
+
   useEffect(() => {
     const handleBackNavigation = (event) => {
       // Detect the browser back button press
@@ -295,7 +325,7 @@ function PrescriptionModel() {
       });
     });
   }
-  const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [selectedDate, setSelectedDate] = useState(null);
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (value?.length > 2) {
@@ -588,9 +618,12 @@ function PrescriptionModel() {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   };
 
+  const [selectedFollowUp, setSelectedFollowUp] = useState(7);
   const [nextFollowUp, setNextFollowUp] = useState(1);
   const [days, setDays] = useState(7);
   const [fileLoading, setFileLoading] = useState(false);
+  const [followUpDateModal, setFollowUpDateModal] = useState(false);
+
   const props = {
     name: "file",
     customRequest: (props) => {
@@ -728,8 +761,8 @@ function PrescriptionModel() {
         observation={observations}
         symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
         revisit={
-          days
-            ? `After ${days} days`
+          selectedFollowUp != -1
+            ? `After ${selectedFollowUp} days`
             : `On ${selectedDate?.format("DD MMM YYYY")}`
         }
         advice={advice}
@@ -912,9 +945,9 @@ function PrescriptionModel() {
       vital_sign: vitalSign,
     };
 
-    if (days !== null) {
+    if (selectedFollowUp !== -1) {
       prescriptionData["next_follow_up"] = dayjs()
-        .add(days, "day")
+        .add(selectedFollowUp, "day")
         .format("YYYY-MM-DD");
     } else {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
@@ -989,13 +1022,6 @@ function PrescriptionModel() {
       .finally(() => {
         setPatientLoading(false);
       });
-  };
-
-  const onChangeVitalSign = (e) => {
-    setVitalSign({
-      ...vitalSign,
-      [e.name]: e.value,
-    });
   };
 
   function updateVitals(values) {
@@ -1127,6 +1153,7 @@ function PrescriptionModel() {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
   };
+
   const addDrugHandler = (values) => {
     const { selectedBranch } = dataValue?.dataState;
     const formData = new FormData();
@@ -1281,6 +1308,12 @@ function PrescriptionModel() {
       pageSize: pageSize,
     });
   }
+  function handleSelectFollowUp(value) {
+    setSelectedFollowUp(value);
+    if (value == -1) {
+      setFollowUpDateModal(true);
+    }
+  }
   return (
     <div className="">
       {previewModal ? (
@@ -1301,8 +1334,8 @@ function PrescriptionModel() {
           observation={observations}
           symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
           revisit={
-            days
-              ? `After ${days} days`
+            selectedFollowUp != -1
+              ? `After ${selectedFollowUp} days`
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
           advice={advice}
@@ -2238,47 +2271,49 @@ function PrescriptionModel() {
 
                     <div>
                       <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                        <h5 className="mb-2 ">Next follow up</h5>
-                        <Radio.Group
-                          className="d-flex align-items-center"
-                          onChange={(e) => {
-                            setNextFollowUp(e.target.value);
-                            setDays(null);
+                        <h5 className="m-0">Next follow up</h5>
+                        <p className="mb-2 mt-1 th-12">
+                          <InfoCircleOutlined /> Select one from the below
+                          options
+                        </p>
+                        <div
+                          onClick={(e) => {
+                            //USING EVENT DELEGATION
+                            if (e?.target?.attributes["1"]?.value) {
+                              handleSelectFollowUp(
+                                e?.target?.attributes["1"]?.value
+                              );
+                            }
                           }}
-                          value={nextFollowUp}
+                          className="date-filters d-flex flex-wrap align-items-between "
                         >
-                          <Radio
-                            value={1}
-                            className="d-flex  justify-content-between align-items-center"
-                          >
-                            By Days
-                            <Input
-                              className="ml-1"
-                              onChange={(e) => {
-                                setDays(e.target.value);
-                              }}
-                              type="number"
-                              disabled={nextFollowUp === 2}
-                              style={{
-                                width: 50,
-                              }}
-                              value={days}
-                              // onBlur={handleBlur}
-                              maxLength={3}
-                            />
-                          </Radio>
-                          <div>
-                            <Radio value={2}>By Date</Radio>
-                            <DatePicker
-                              disabled={nextFollowUp === 1}
-                              onChange={(e) => {
-                                setSelectedDate(e);
-                                setDays(null);
-                              }}
-                              defaultValue={dayjs()}
-                            />
-                          </div>
-                        </Radio.Group>
+                          {followupOptions?.map(({ label, value }) => (
+                            <div
+                              className={
+                                selectedFollowUp == value
+                                  ? "date-filters__button-selected"
+                                  : "date-filters__button bg-white"
+                              }
+                              key={value}
+                            >
+                              <div
+                                className="date-filters__button__content d-flex align-items-center"
+                                value={value}
+                              >
+                                {value == -1
+                                  ? selectedDate
+                                    ? `${dayjs(selectedDate).format(
+                                        "DD MMM YY"
+                                      )}`
+                                    : label
+                                  : label}{" "}
+                                {value == -1 && (
+                                  <i className="mx-2 fas fa-calendar-week"></i>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
@@ -2531,7 +2566,6 @@ function PrescriptionModel() {
           setPatientModal(false);
         }}
         style={{ top: "20px" }}
-        // closable={false}
         title={<h5>Select Patient</h5>}
         footer={null}
         centered={false}
@@ -3276,6 +3310,29 @@ function PrescriptionModel() {
         }}
         handleSelectTemplate={handleSelectTemplate}
       />
+      <Modal
+        open={followUpDateModal}
+        title={
+          <div
+            className="d-flex justify-content-between align-items-center
+          "
+          >
+            <div>Select Follow Up Date</div>
+            <CalendarOutlined />
+          </div>
+        }
+        closable={false}
+        closeIcon={null}
+        footer={null}
+      >
+        <Calendar
+          onChange={(e) => {
+            setSelectedDate(e);
+            setFollowUpDateModal(false);
+          }}
+          fullscreen={false}
+        />
+      </Modal>
     </div>
   );
 }
