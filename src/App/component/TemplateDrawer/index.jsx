@@ -29,7 +29,7 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
   }
   function handleDeleteTemplate(id) {
     axios
-      .put(`/apiV1/prescription-template/`, { id: id })
+      .delete(`/apiV1/prescription-template/${id}/`)
       .then((res) => {
         fetchTemplates();
       })
@@ -50,7 +50,9 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
             type="primary"
             shape="circle"
             size="small"
-            onClick={fetchTemplates}
+            onClick={(e) => {
+              fetchTemplates({ doctor: selectedDoctor });
+            }}
           />
         </div>
       }
