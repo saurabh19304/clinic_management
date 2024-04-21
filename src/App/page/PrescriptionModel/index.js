@@ -619,11 +619,10 @@ function PrescriptionModel() {
   };
 
   const [selectedFollowUp, setSelectedFollowUp] = useState(7);
-  const [nextFollowUp, setNextFollowUp] = useState(1);
   const [days, setDays] = useState(7);
   const [fileLoading, setFileLoading] = useState(false);
   const [followUpDateModal, setFollowUpDateModal] = useState(false);
-
+  const [followupNote, setFollowupNote] = useState("");
   const props = {
     name: "file",
     customRequest: (props) => {
@@ -943,6 +942,7 @@ function PrescriptionModel() {
       instruction_file: instructionFile,
       lab_test: labTest,
       vital_sign: vitalSign,
+      followup_note: followupNote,
     };
 
     if (selectedFollowUp !== -1) {
@@ -2313,6 +2313,15 @@ function PrescriptionModel() {
                               </div>
                             </div>
                           ))}
+                        </div>
+                        <div className="mt-2">
+                          <TextArea
+                            onChange={(e) => {
+                              setFollowupNote(e.target.value);
+                            }}
+                            placeholder="Follow Up Note"
+                            rows={3}
+                          />
                         </div>
                       </div>
                     </div>
