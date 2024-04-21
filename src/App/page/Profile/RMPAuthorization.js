@@ -32,10 +32,10 @@ const RMPAuthorization = () => {
     const getProfileData = () => {
         setLoading(true);
         axios
-            .get(`/apiV1/registration/${registration}/`)
+            .get(`/apiV1/registration/`)
             .then((res) => {
-                setProfileData(res?.data);
-                prefillFormData(res?.data);
+                setProfileData(res?.data[0]);
+                prefillFormData(res?.data[0]);
                 res?.data ? setPrefillData(true) : setPrefillData(false)
             })
             .catch((error) => console.log(error))

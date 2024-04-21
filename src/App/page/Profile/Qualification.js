@@ -4,54 +4,94 @@ import { useNavigate } from "react-router-dom";
 import { BankOutlined, BookOutlined, EnvironmentOutlined, DeleteOutlined } from "@ant-design/icons";
 import graduationImage from '../Profile/Images/garduation.png'
 import axios from 'axios';
+import dayjs from 'dayjs';
 
 export const Qualification = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const { Title } = Typography;
-    const [qualificationList, setQualificationList] = useState([{
-        id: 1, qualification: "MBBS", faculty: "Parental Diagnosis",
-        institute: "All India Institute Of Science", city: "New Delhi, India", passing_year: "2020"
-    }])
+    const [currentCard, setCurrentCard] = useState();
+    const [loading, setLoading] = useState(false);
+    const [qualificationList, setQualificationList] = useState([])
     const [registration] = useState(JSON.parse(localStorage.getItem('selectedDoctor')))
 
     useEffect(() => {
         getQualificationData()
     }, [])
 
-    const handleRemoveQualification = (data) => {
-        let newList = qualificationList?.filter((each) => each?.id != data?.id)
-        setQualificationList([...newList])
-
-    }
-
-    const handleSubmitQualificationDetails = () => {
-
+    const handleRemoveQualification = (id) => {
+        axios
+            .delete(`/apiV1/education-background/${id}/`)
+            .then((res) => {
+                message.success("Deleted Successfully")
+                getQualificationData();
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setCurrentCard('')
+                form.resetFields()
+            });
     }
 
     const handleAddQualification = () => {
         const { qualification, faculty, institute, city, passing_year } = form.getFieldsValue();
+
+        if (!qualification || !faculty || !institute || !passing_year || !city) {
+            message.warning("Please fill all required details")
+            return
+        }
+
         let obj = {
             qualification,
             faculty,
-            institute, city, passing_year, registration
+            institute, city,
+            passing_year: passing_year ? dayjs(passing_year).format("YYYY") : ""
         }
-        axios
-            .post(`/apiV1/education-background/`, obj)
-            .then((res) => {
-                setQualificationList(res?.data)
-                getQualificationData()
-            })
-            .catch((error) => console.log(error));
+
+        if (currentCard) {
+            axios
+                .put(`/apiV1/education-background/${currentCard}/`, obj)
+                .then((res) => {
+                    message.success("Updated Successfully")
+                    getQualificationData();
+                })
+                .catch((error) => console.log(error))
+                .finally(() => {
+                    setCurrentCard('')
+                    form.resetFields()
+                });
+        } else {
+            axios
+                .post(`/apiV1/education-background/`, obj)
+                .then((res) => {
+                    message.success("Submitted Successfully")
+                    getQualificationData();
+                })
+                .catch((error) => console.log(error))
+                .finally(() => form.resetFields());
+        }
     }
 
     const getQualificationData = () => {
+        setLoading(true);
         axios
-            .get(`/apiV1/registration/${registration}/`)
+            .get(`/apiV1/education-background/`)
             .then((res) => {
-                setQualificationList(res?.data)
+                setQualificationList(res?.data);
             })
-            .catch((error) => console.log(error));
+            .catch((error) => console.log(error))
+            .finally(() => setLoading(false))
+    }
+
+    const handleCardClick = (data) => {
+        setCurrentCard(data?.id)
+        form.setFieldsValue({
+            qualification: data?.qualification,
+            faculty: data?.faculty,
+            institute: data?.institute,
+            city: data?.city,
+            passing_year: data?.passing_year ? dayjs(data?.passing_year) : '',
+        })
     }
 
     return (
@@ -70,12 +110,11 @@ export const Qualification = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4'>
+            <Card className='m-4' loading={loading}>
                 <Form
                     form={form}
                     id='form'
                     layout="vertical"
-                    onFinish={handleSubmitQualificationDetails}
                 >
                     <Row gutter={12} >
 
@@ -119,11 +158,12 @@ export const Qualification = () => {
                     <Row gutter={8}>
                         {
                             qualificationList?.length > 0 && qualificationList?.map((each) => (
-                                <Col xs={24} sm={12} md={8} lg={8} xl={8} className='mb-2'>
-                                    <Card style={{ backgroundColor: "#F8F8F8" }}>
+                                <Col xs={24} sm={24} md={12} lg={8} xl={8} className='mb-2'>
+                                    <Card style={{ backgroundColor: "#F8F8F8" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                                        onClick={() => handleCardClick(each)}>
                                         <Row>
                                             <Col span={24} className='d-flex justify-content-end'>
-                                                <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each)} />
+                                                <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each?.id)} />
                                             </Col>
                                             <Col span={24} className='d-flex'>
                                                 <Image width={"50px"} src={graduationImage} />
@@ -152,14 +192,6 @@ export const Qualification = () => {
                         }
 
                     </Row>
-
-                    <div className='d-flex justify-content-end mt-4'>
-                        <Form.Item>
-                            <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitQualificationDetails}>
-                                Submit
-                            </Button>
-                        </Form.Item>
-                    </div>
                 </Form>
             </Card >
         </>

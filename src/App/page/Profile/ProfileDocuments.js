@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Tag, message, Upload } from 'antd';
 import { useNavigate } from "react-router-dom";
 import { UploadOutlined } from "@ant-design/icons";
@@ -10,24 +10,25 @@ const ProfileDocuments = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const { Title } = Typography;
+    const [profileData, setProfileData] = useState();
+
+    useEffect(() => {
+        getProfileData()
+    }, [])
 
     const handleSubmitProfileDetails = () => {
-        const { suffix, first_name, last_name, middle_name,
-            birth_date, gender, blood_group } = form.getFieldsValue();
-
+        const { rmp, name_change, education, experience } = form.getFieldsValue();
+        console.log(rmp, name_change, education, experience);
         let obj = {
-            suffix, first_name, last_name, middle_name, birth_date: dayjs(birth_date).format('YYYY-MM-DD')
-            , gender, blood_group
+            image_gallery: [rmp?.fileList[0], name_change?.fileList[0], education?.fileList[0], experience?.fileList[0]]
         };
 
-        if (!suffix ||
-            !first_name ||
-            !last_name ||
-            !birth_date ||
-            !blood_group ||
-            !gender
+        if (!rmp ||
+            !name_change ||
+            !education ||
+            !experience
         ) {
-            message.error("Please provide all required information.")
+            message.error("Please provide all required documents.")
         } else {
             submitData(obj)
         }
@@ -35,10 +36,19 @@ const ProfileDocuments = () => {
 
     const submitData = (data) => {
         axios
-            .post(`/apiV1/profile/`, data)
+            .put(`/apiV1/registration/`, data)
             .then((res) => {
                 message.success("Successfully Submitted")
                 form.resetFields();
+            })
+            .catch((error) => console.log(error));
+    };
+
+    const getProfileData = () => {
+        axios
+            .get(`/apiV1/registration/`)
+            .then((res) => {
+                setProfileData(res?.data[0])
             })
             .catch((error) => console.log(error));
     };

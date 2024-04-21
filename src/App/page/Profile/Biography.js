@@ -5,6 +5,7 @@ import { BankOutlined, BookOutlined, EnvironmentOutlined, DeleteOutlined } from 
 import experienceImg from '../Profile/Images/experienceIcon.webp';
 import MyTinyEditor from '../../component/UtilComponents/MyTinyMCE';
 import axios from 'axios';
+import dayjs from 'dayjs';
 
 const Biography = () => {
   const [form] = Form.useForm();
@@ -12,28 +13,112 @@ const Biography = () => {
   const [biographyText, setBiographyText] = useState('')
   const navigate = useNavigate();
   const inputRef = useRef(null);
+  const inputRef2 = useRef(null);
   const { Title } = Typography;
   const { TextArea } = Input;
   const { RangePicker } = DatePicker;
-  const [qualificationList, setQualificationList] = useState([{
-    id: 1, qualification: "MBBS", faculty: "Parental Diagnosis",
-    university: "All India Institute Of Science", state: "New Delhi, India", passing_year: "2020"
-  }]);
+  const [biographyData, setBiographyData] = useState()
   const [specialtyList, setSpecialtyList] = useState([]);
+  const [skillsList, setSkillsList] = useState([]);
   const [languageList, setLanguageList] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState([])
+  const [prefillData, setPrefillData] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     getLanguageList()
+    getBiographyData()
   }, [])
 
-  const handleEditorChange = () => {
+  const getBiographyData = () => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/registration/`)
+      .then((res) => {
+        setBiographyData(res?.data[0]);
+        prefillFormData(res?.data[0])
+        res?.data ? setPrefillData(true) : setPrefillData(false)
+      })
+      .catch((error) => console.log(error))
+      .finally(() => {
+        setLoading(false)
+      })
+  }
 
+  const prefillFormData = (profileData) => {
+    form.setFieldsValue({
+      specialty_treatment: profileData?.specialty_treatment,
+      language: profileData?.language,
+      special_achievements: profileData?.achivement?.length ? 'true' : 'false',
+      video_consultation: profileData?.video_consultation ? 'true' : 'false',
+      biography: profileData?.biography,
+      activity: profileData?.activity,
+      skills: profileData?.skills,
+    })
+    setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
   }
 
   const setOpenEditor = () => {
 
   }
+
+  const handleEditorChange = (content) => {
+    setBiographyText(content);
+  };
+
+  const handleSubmitBiographyDetails = () => {
+    const { specialty_treatment, language, special_achievements,
+      video_consultation, biography, activity, skills } = form.getFieldsValue();
+
+    let obj = {};
+    if (specialty_treatment) {
+      obj.specialty_treatment = specialty_treatment
+    }
+    if (language) {
+      obj.language = language
+    }
+    if (special_achievements) {
+      obj.special_achievements = special_achievements
+    }
+    if (video_consultation) {
+      obj.video_consultation = video_consultation
+    }
+    if (activity) {
+      obj.activity = activity
+    }
+    if (biographyText) {
+      obj.biography = biographyText
+    }
+    if (skills) {
+      obj.skills = skills
+    }
+    submitData(obj)
+  }
+
+  const submitData = (data) => {
+    if (prefillData) {
+      setLoading(true);
+      axios
+        .put(`/apiV1/registration/`, data)
+        .then((res) => {
+          message.success("Successfully Submitted");
+          getBiographyData()
+        })
+        .catch((error) => console.log(error))
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(true);
+      axios
+        .post(`/apiV1/registration/`, data)
+        .then((res) => {
+          message.success("Successfully Submitted");
+          getBiographyData()
+        })
+        .catch((error) => console.log(error))
+        .finally(() => setLoading(false));
+    }
+
+  };
 
   const getLanguageList = () => {
     axios
@@ -47,6 +132,12 @@ const Biography = () => {
   const focusInput = () => {
     if (inputRef.current) {
       inputRef.current.focus();
+    }
+  }
+
+  const focusInputSkills = () => {
+    if (inputRef2.current) {
+      inputRef2.current.focus();
     }
   }
 
@@ -64,34 +155,27 @@ const Biography = () => {
     }
   }
 
+  const handleAddSkills = () => {
+    const { skills } = form.getFieldsValue()
+    if (skills?.length > 0) {
+      setSkillsList([...skillsList, skills])
+      form.setFieldsValue({ skills: '' })
+    } else {
+      focusInputSkills()
+    }
+  }
+
   const handleRemoveSpecialty = (tag) => {
     let newSpecialtyList = specialtyList.filter((each) => each != tag)
     setSpecialtyList([...newSpecialtyList])
   }
 
-  const handleRemoveLanguage = (tag) => {
-    let newLanguageList = selectedLanguage.filter((each) => each != tag)
-    setSelectedLanguage([...newLanguageList])
+  const handleRemoveSkill = (tag) => {
+    let newSkillsList = skillsList.filter((each) => each != tag)
+    setSkillsList([...newSkillsList])
   }
 
-  const handleRemoveQualification = (data) => {
-    let newList = qualificationList?.filter((each) => each?.id != data?.id)
-    setQualificationList([...newList])
-  }
 
-  const handleSubmitQualificationDetails = () => {
-
-  }
-
-  const handleAddQualification = () => {
-    const { qualification, faculty, university, state, passing_year } = form.getFieldsValue();
-    let obj = {
-      qualification,
-      faculty,
-      university, state, passing_year
-    }
-    setQualificationList([...qualificationList, obj])
-  }
 
   const languageOptions = languageList?.map((each) =>
   (<option id={each.id} value={each?.id}>
@@ -121,12 +205,12 @@ const Biography = () => {
           form={form}
           id='form'
           layout="vertical"
-          onFinish={handleSubmitQualificationDetails}
+          onFinish={handleSubmitBiographyDetails}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={6} xl={6}>
-              <Form.Item name={'specialty'} label="Specialty Treatment Areas" >
+              <Form.Item name={'specialty_treatment'} label="Specialty Treatment Areas" >
                 <Input ref={inputRef} placeholder="Add Specialty Treatment Areas" />
               </Form.Item>
             </Col>
@@ -134,7 +218,7 @@ const Biography = () => {
               <Button type='primary' onClick={handleAddSpecialty}>Add</Button>
             </Col>
             <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
-              {specialtyList?.length ? (
+              {specialtyList?.length > 0 ? (
                 specialtyList?.map((each) => (
                   <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
@@ -165,16 +249,16 @@ const Biography = () => {
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item name={'special_achievements'} label="Any listed special achievements">
                 <Radio.Group onChange={onChange} value={value}>
-                  <Radio value={'yes'}>Yes</Radio>
-                  <Radio value={'no'}>No</Radio>
+                  <Radio value={'true'}>Yes</Radio>
+                  <Radio value={'false'}>No</Radio>
                 </Radio.Group>
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item name={'video_consultation'} label="Are you comfortable working in a Video consultation / Telemedicine setting ?">
                 <Radio.Group onChange={onChange} value={value}>
-                  <Radio value={'yes'}>Yes</Radio>
-                  <Radio value={'no'}>No</Radio>
+                  <Radio value={'true'}>Yes</Radio>
+                  <Radio value={'false'}>No</Radio>
                 </Radio.Group>
               </Form.Item>
             </Col>
@@ -186,24 +270,24 @@ const Biography = () => {
               </Form.Item>
             </Col>
             <Col span={24}>
-              <Form.Item name={'biography'} label="Social Culture Activities (if any)" required>
+              <Form.Item name={'activity'} label="Social Culture Activities (if any)" required>
                 <TextArea rows={4} placeholder='Social Culture Activities' />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12} lg={8} xl={6}>
               <Form.Item name={'skills'} label="Add Skill Areas/ Treatment keywords" >
-                <Input ref={inputRef} placeholder="search and add disease and disorders " />
+                <Input ref={inputRef2} placeholder="search and add disease and disorders " />
               </Form.Item>
             </Col>
             <Col xs={8} sm={4} md={4} lg={2} xl={2} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddSpecialty}>Add</Button>
+              <Button type='primary' onClick={handleAddSkills}>Add</Button>
             </Col>
-            <Col xs={12} sm={12} md={8} lg={6} xl={6} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
-              {selectedLanguage?.length ? (
-                selectedLanguage?.map((each) => (
+            <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
+              {skillsList?.length > 0 ? (
+                skillsList?.map((each) => (
                   <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
-                    handleRemoveLanguage(each);
+                    handleRemoveSkill(each);
                   }}>
                     {each}
                   </Tag>
@@ -216,7 +300,7 @@ const Biography = () => {
 
           <div className='d-flex justify-content-end mt-4'>
             <Form.Item>
-              <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitQualificationDetails}>
+              <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitBiographyDetails}>
                 Submit
               </Button>
             </Form.Item>

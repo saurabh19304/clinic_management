@@ -3,35 +3,102 @@ import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Ta
 import { useNavigate } from "react-router-dom";
 import { BankOutlined, BookOutlined, EnvironmentOutlined, DeleteOutlined } from "@ant-design/icons";
 import experienceImg from '../Profile/Images/docProfile.png'
+import axios from 'axios';
+import dayjs from 'dayjs';
 
 const Experience = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
   const { Title } = Typography;
   const { RangePicker } = DatePicker;
-  const [qualificationList, setQualificationList] = useState([{
-    id: 1, qualification: "MBBS", faculty: "Parental Diagnosis",
-    university: "All India Institute Of Science", state: "New Delhi, India", passing_year: "2020"
-  }])
+  const [loading, setLoading] = useState(false);
+  const [currentCard, setCurrentCard] = useState();
+  const [experienceList, setExperienceList] = useState([])
 
-  const handleRemoveQualification = (data) => {
-    let newList = qualificationList?.filter((each) => each?.id != data?.id)
-    setQualificationList([...newList])
+  useEffect(() => {
+    getExperienceData()
+  }, [])
 
+  const handleRemoveExperience = (id) => {
+    axios
+      .delete(`/apiV1/experience/${id}/`)
+      .then((res) => {
+        message.success("Deleted Successfully")
+        getExperienceData();
+      })
+      .catch((error) => console.log(error))
+      .finally(() => {
+        setCurrentCard('')
+        form.resetFields()
+      });
   }
 
-  const handleSubmitQualificationDetails = () => {
+  const handleAddExperience = () => {
+    const { job_title,
+      practice_type,
+      practice_speciality, hospital_name, city, experience } = form.getFieldsValue();
 
-  }
-
-  const handleAddQualification = () => {
-    const { qualification, faculty, university, state, passing_year } = form.getFieldsValue();
-    let obj = {
-      qualification,
-      faculty,
-      university, state, passing_year
+    if (!job_title || !practice_type || !practice_speciality || !experience || !experience[0] || !experience[1] || !city) {
+      message.warning("Please fill all required details")
+      return
     }
-    setQualificationList([...qualificationList, obj])
+
+    let obj = {
+      job_title,
+      practice_type,
+      practice_speciality, hospital_name, city,
+      from_date: experience[0] ? dayjs(experience[0]).format('YYYY-MM-DD') : '',
+      to_date: experience[1] ? dayjs(experience[1]).format('YYYY-MM-DD') : '',
+    }
+
+    if (currentCard) {
+      axios
+        .put(`/apiV1/experience/${currentCard}/`, obj)
+        .then((res) => {
+          message.success("Updated Successfully")
+          getExperienceData();
+        })
+        .catch((error) => console.log(error))
+        .finally(() => {
+          setCurrentCard('')
+          form.resetFields()
+        });
+    } else {
+      axios
+        .post(`/apiV1/experience/`, obj)
+        .then((res) => {
+          message.success("Submitted Successfully")
+          getExperienceData();
+        })
+        .catch((error) => console.log(error))
+        .finally(() => form.resetFields());
+    }
+  }
+
+  const getExperienceData = () => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/experience/`)
+      .then((res) => {
+        setExperienceList(res?.data);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setLoading(false))
+  }
+
+  const handleCardClick = (data) => {
+    setCurrentCard(data?.id)
+    form.setFieldsValue({
+      job_title: data?.job_title,
+      practice_type: data?.practice_type,
+      practice_speciality: data?.practice_speciality,
+      hospital_name: data?.hospital_name,
+      city: data?.city,
+      experience: [
+        data?.from_date ? dayjs(data?.from_date) : '',
+        data?.to_date ? dayjs(data?.to_date) : '',
+      ],
+    })
   }
 
   return (
@@ -51,17 +118,16 @@ const Experience = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4'>
+      <Card className='m-4' loading={loading}>
         <Form
           form={form}
           id='form'
           layout="vertical"
-          onFinish={handleSubmitQualificationDetails}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'title'} label="Job Title" required>
+              <Form.Item name={'job_title'} label="Job Title" required>
                 <Input placeholder='Job Title' />
               </Form.Item>
             </Col>
@@ -73,7 +139,7 @@ const Experience = () => {
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'practice_specialty'} label="Practice Specialty" required>
+              <Form.Item name={'practice_speciality'} label="Practice Specialty" required>
                 <Input placeholder='Practice Specialty' />
               </Form.Item>
             </Col>
@@ -92,44 +158,49 @@ const Experience = () => {
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item name="experience" label="Duration of Experiecnce" required >
-                <RangePicker picker="month" style={{ width: "100%" }} />
+                <RangePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddQualification}>
+              <Button type='primary' onClick={handleAddExperience}>
                 ADD
               </Button>
             </Col>
           </Row>
 
-          <Row className='mt-4'>
+          <Row className='mt-4' gutter={12}>
             {
-              qualificationList?.length && qualificationList?.map((each) => (
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                  <Card style={{ backgroundColor: "#F8F8F8" }}>
+              experienceList?.length > 0 && experienceList?.map((each) => (
+                <Col xs={24} sm={24} md={12} lg={8} xl={8} >
+                  <Card style={{ backgroundColor: "#F8F8F8", marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                    onClick={() => handleCardClick(each)}>
                     <Row>
                       <Col span={24} className='d-flex justify-content-end'>
-                        <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each)} />
+                        <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveExperience(each?.id)} />
                       </Col>
                       <Col span={24} className='d-flex'>
                         <Image width={"50px"} src={experienceImg} />
                         <div className='ml-4'>
-                          <Title level={4}>{each?.qualification}</Title>
-                          <p>{each?.faculty}</p>
+                          <Title level={4}>{each?.job_title}</Title>
+                          <p>{each?.practice_type}</p>
                         </div>
                       </Col>
                       <Col span={24} className='d-flex mt-2'>
+                        <BookOutlined className='mr-3 th-24 text-secondary' />
+                        <Title level={5}>{each?.practice_speciality}</Title>
+                      </Col>
+                      <Col span={24} className='d-flex mt-2'>
                         <BankOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.university}</Title>
+                        <Title level={5}>{each?.hospital_name}</Title>
                       </Col>
                       <Col span={24} className='d-flex mt-2'>
                         <EnvironmentOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.state}</Title>
+                        <Title level={5}>{each?.city}</Title>
                       </Col>
                       <Col span={24} className='d-flex mt-2'>
                         <BookOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.passing_year}</Title>
+                        <Title level={5}>{each?.from_date} t {each?.to_date}</Title>
                       </Col>
                     </Row>
 
@@ -137,16 +208,7 @@ const Experience = () => {
                 </Col>
               ))
             }
-
           </Row>
-
-          <div className='d-flex justify-content-end mt-4'>
-            <Form.Item>
-              <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitQualificationDetails}>
-                Submit
-              </Button>
-            </Form.Item>
-          </div>
         </Form>
       </Card >
     </>

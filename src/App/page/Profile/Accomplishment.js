@@ -3,35 +3,100 @@ import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Ta
 import { useNavigate } from "react-router-dom";
 import { BankOutlined, BookOutlined, EnvironmentOutlined, DeleteOutlined } from "@ant-design/icons";
 import achievementsIcon from '../Profile/Images/achievements.png'
+import axios from 'axios';
+import dayjs from 'dayjs';
 
 const Accomplishment = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
   const { Title } = Typography;
   const { RangePicker } = DatePicker;
-  const [qualificationList, setQualificationList] = useState([{
-    id: 1, qualification: "MBBS", faculty: "Parental Diagnosis",
-    university: "All India Institute Of Science", state: "New Delhi, India", passing_year: "2020"
-  }])
+  const [loading, setLoading] = useState(false);
+  const [accomplishmentList, setAccomplishmentList] = useState([])
+  const [currentCard, setCurrentCard] = useState();
 
-  const handleRemoveQualification = (data) => {
-    let newList = qualificationList?.filter((each) => each?.id != data?.id)
-    setQualificationList([...newList])
+  useEffect(() => {
+    getAccomplishmentData()
+  }, [])
 
+  const handleRemoveAccomplishment = (id) => {
+    axios
+      .delete(`/apiV1/accomplishments/${id}/`)
+      .then((res) => {
+        message.success("Deleted Successfully")
+        getAccomplishmentData();
+      })
+      .catch((error) => console.log(error))
+      .finally(() => {
+        setCurrentCard('')
+        form.resetFields()
+      });
   }
 
-  const handleSubmitQualificationDetails = () => {
+  const handleAddAccomplishment = () => {
+    const { title,
+      accomplishments_type, sub_title, organisation,
+      city, year } = form.getFieldsValue();
 
-  }
-
-  const handleAddQualification = () => {
-    const { qualification, faculty, university, state, passing_year } = form.getFieldsValue();
-    let obj = {
-      qualification,
-      faculty,
-      university, state, passing_year
+    if (!title || !accomplishments_type || !organisation || !sub_title || !year || !city) {
+      message.warning("Please fill all required details")
+      return
     }
-    setQualificationList([...qualificationList, obj])
+
+    let obj = {
+      title,
+      accomplishments_type,
+      sub_title,
+      organisation, city,
+      year: year ? dayjs(year).format('YYYY-MM-DD') : '',
+    }
+
+
+    if (currentCard) {
+      axios
+        .put(`/apiV1/accomplishments/${currentCard}/`, obj)
+        .then((res) => {
+          message.success("Updated Successfully")
+          getAccomplishmentData();
+        })
+        .catch((error) => console.log(error))
+        .finally(() => {
+          setCurrentCard('')
+          form.resetFields()
+        });
+    } else {
+      axios
+        .post(`/apiV1/accomplishments/`, obj)
+        .then((res) => {
+          message.success("Submitted Successfully")
+          getAccomplishmentData();
+        })
+        .catch((error) => console.log(error))
+        .finally(() => form.resetFields());
+    }
+  }
+
+  const getAccomplishmentData = () => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/accomplishments/`)
+      .then((res) => {
+        setAccomplishmentList(res?.data);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setLoading(false))
+  }
+
+  const handleCardClick = (data) => {
+    setCurrentCard(data?.id)
+    form.setFieldsValue({
+      title: data?.title,
+      accomplishments_type: data?.accomplishments_type,
+      sub_title: data?.sub_title,
+      organisation: data?.organisation,
+      city: data?.city,
+      year: data?.year ? dayjs(data?.year) : ''
+    })
   }
 
   return (
@@ -51,23 +116,22 @@ const Accomplishment = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4'>
+      <Card className='m-4' loading={loading}>
         <Form
           form={form}
           id='form'
           layout="vertical"
-          onFinish={handleSubmitQualificationDetails}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'title'} label="Title">
+              <Form.Item name={'title'} label="Title" required>
                 <Input placeholder='Title' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'membership_type'} label="Type">
+              <Form.Item name={'accomplishments_type'} label="Type" required>
                 <Input placeholder='Type' />
               </Form.Item>
             </Col>
@@ -79,7 +143,7 @@ const Accomplishment = () => {
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'organization_name'} label="Name of Organization" required>
+              <Form.Item name={'organisation'} label="Name of Organization" required>
                 <Input placeholder="Name of Organization" />
               </Form.Item>
             </Col>
@@ -91,45 +155,50 @@ const Accomplishment = () => {
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name="publiaation_year" label="Year of Publication" required >
-                <DatePicker picker="year" style={{ width: "100%" }} />
+              <Form.Item name="year" label="Year of Publication" required >
+                <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddQualification}>
+              <Button type='primary' onClick={handleAddAccomplishment}>
                 ADD
               </Button>
             </Col>
           </Row>
 
-          <Row className='mt-4'>
+          <Row className='mt-4' gutter={12}>
             {
-              qualificationList?.length && qualificationList?.map((each) => (
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                  <Card style={{ backgroundColor: "#F8F8F8" }}>
+              accomplishmentList?.length > 0 && accomplishmentList?.map((each) => (
+                <Col xs={24} sm={24} md={12} lg={8} xl={8}>
+                  <Card style={{ backgroundColor: "#F8F8F8", marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                    onClick={() => handleCardClick(each)}>
                     <Row>
                       <Col span={24} className='d-flex justify-content-end'>
-                        <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveQualification(each)} />
+                        <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveAccomplishment(each?.id)} />
                       </Col>
                       <Col span={24} className='d-flex'>
                         <Image width={"50px"} src={achievementsIcon} />
                         <div className='ml-4'>
-                          <Title level={4}>{each?.qualification}</Title>
-                          <p>{each?.faculty}</p>
+                          <Title level={4}>{each?.title}</Title>
+                          <p>{each?.sub_title}</p>
                         </div>
                       </Col>
                       <Col span={24} className='d-flex mt-2'>
                         <BankOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.university}</Title>
-                      </Col>
-                      <Col span={24} className='d-flex mt-2'>
-                        <EnvironmentOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.state}</Title>
+                        <Title level={5}>{each?.organisation}</Title>
                       </Col>
                       <Col span={24} className='d-flex mt-2'>
                         <BookOutlined className='mr-3 th-24 text-secondary' />
-                        <Title level={5}>{each?.passing_year}</Title>
+                        <Title level={5}>{each?.accomplishments_type}</Title>
+                      </Col>
+                      <Col span={24} className='d-flex mt-2'>
+                        <EnvironmentOutlined className='mr-3 th-24 text-secondary' />
+                        <Title level={5}>{each?.city}</Title>
+                      </Col>
+                      <Col span={24} className='d-flex mt-2'>
+                        <BookOutlined className='mr-3 th-24 text-secondary' />
+                        <Title level={5}>{each?.year}</Title>
                       </Col>
                     </Row>
 
@@ -140,13 +209,6 @@ const Accomplishment = () => {
 
           </Row>
 
-          <div className='d-flex justify-content-end mt-4'>
-            <Form.Item>
-              <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitQualificationDetails}>
-                Submit
-              </Button>
-            </Form.Item>
-          </div>
         </Form>
       </Card >
     </>

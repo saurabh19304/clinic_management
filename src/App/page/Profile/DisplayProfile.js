@@ -8,17 +8,15 @@ const DisplayProfile = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const inputRef = useRef(null);
-    const [registration] = useState(JSON.parse(localStorage.getItem('selectedDoctor')));
     const [loading, setLoading] = useState(false);
-    const [profileData, setProfileData] = useState([]);
     const [specialtyList, setSpecialtyList] = useState([]);
     const [prefillData, setPrefillData] = useState(false);
     const { Title } = Typography;
     const [suffixList] = useState([
-        { id: 1, value: 'dr', label: "Dr." },
-        { id: 2, value: 'mr', label: "Mr." },
-        { id: 3, value: 'ms', label: "Ms." },
-        { id: 4, value: 'mrs', label: "Mrs." },
+        { id: 1, value: 'dr.', label: "Dr." },
+        { id: 2, value: 'mr.', label: "Mr." },
+        { id: 3, value: 'ms.', label: "Ms." },
+        { id: 4, value: 'mrs.', label: "Mrs." },
     ])
     const [genderList] = useState([
         { id: 1, value: 'male', label: "Male" },
@@ -66,7 +64,7 @@ const DisplayProfile = () => {
             birth_date, gender, blood_group } = form.getFieldsValue();
 
         let obj = {
-            suffix, first_name, last_name, middle_name, birth_date: dayjs(birth_date).format('YYYY-MM-DD')
+            suffix, first_name, last_name, middle_name, dob: dayjs(birth_date).format('YYYY-MM-DD')
             , gender, blood_group, specialty_treatment: specialtyList?.join(",")
         };
 
@@ -87,7 +85,7 @@ const DisplayProfile = () => {
         if (prefillData) {
             setLoading(true);
             axios
-                .put(`/apiV1/registration/${registration}/`, data)
+                .put(`/apiV1/registration/`, data)
                 .then((res) => {
                     message.success("Successfully Submitted");
                     getProfileData()
@@ -97,7 +95,7 @@ const DisplayProfile = () => {
         } else {
             setLoading(true);
             axios
-                .post(`/apiV1/registration/${registration}/`, data)
+                .post(`/apiV1/registration/`, data)
                 .then((res) => {
                     message.success("Successfully Submitted");
                     getProfileData()
@@ -111,10 +109,9 @@ const DisplayProfile = () => {
     const getProfileData = () => {
         setLoading(true);
         axios
-            .get(`/apiV1/registration/${registration}/`)
+            .get(`/apiV1/registration/`)
             .then((res) => {
-                setProfileData(res?.data);
-                prefillFormData(res?.data);
+                prefillFormData(res?.data[0]);
                 res?.data ? setPrefillData(true) : setPrefillData(false)
             })
             .catch((error) => console.log(error))
@@ -129,7 +126,7 @@ const DisplayProfile = () => {
             first_name: profileData?.first_name,
             last_name: profileData?.last_name,
             middle_name: profileData?.middle_name,
-            birth_date: dayjs(profileData?.dob),
+            birth_date: profileData?.dob ? dayjs(profileData?.dob) : '',
             gender: profileData?.gender,
             blood_group: profileData?.blood_group,
         })
