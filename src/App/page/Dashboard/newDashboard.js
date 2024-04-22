@@ -453,7 +453,7 @@ function Dashboard() {
                       </Row>
                     }
                     value={
-                      billingData?.count?.length > 0
+                      billingData?.count > 0
                         ? billingData?.results[0]?.total_amount
                         : 0
                     }
