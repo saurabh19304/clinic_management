@@ -26,7 +26,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/display_profile");
+                                navigate("/clinical_registration");
                             }}
                         >
                             <Row style={{ display: 'flex', alignItems: "center", justifyContent: 'space-between' }}>
@@ -44,7 +44,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/rmp_authorization");
+                                navigate("/office_details");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -62,7 +62,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/qualification");
+                                navigate("/system_type");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -81,7 +81,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/experience");
+                                navigate("/owner");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -99,7 +99,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/membership");
+                                navigate("/person_incharge");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -117,7 +117,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/achievement");
+                                navigate("/service_areas");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>

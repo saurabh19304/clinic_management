@@ -195,6 +195,42 @@ const routes = [
     Component: lazy(() => import("./page/Profile")),
     roles: [1, 4],
   },
+  {
+    path: "/clinical_registration",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/ClinicalRegistration")),
+    roles: [1, 4],
+  },
+  {
+    path: "/office_details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/OfficeDetails")),
+    roles: [1, 4],
+  },
+  {
+    path: "/system_type",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
+    roles: [1, 4],
+  },
+  {
+    path: "/owner",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/Owner")),
+    roles: [1, 4],
+  },
+  {
+    path: "/person_incharge",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
+    roles: [1, 4],
+  },
+  {
+    path: "/service_areas",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {
