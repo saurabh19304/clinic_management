@@ -14,6 +14,7 @@ const Biography = () => {
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const inputRef2 = useRef(null);
+  const inputRef3 = useRef(null);
   const { Title } = Typography;
   const { TextArea } = Input;
   const { RangePicker } = DatePicker;
@@ -56,6 +57,7 @@ const Biography = () => {
       skills: profileData?.skills,
     })
     setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
+    setSelectedLanguage(profileData?.language ? profileData?.language?.split(",") : [])
   }
 
   const setOpenEditor = () => {
@@ -70,12 +72,15 @@ const Biography = () => {
     const { specialty_treatment, language, special_achievements,
       video_consultation, biography, activity, skills } = form.getFieldsValue();
 
-    let obj = {};
+    let obj = {
+      first_name: biographyData?.first_name,
+      registration_no: biographyData?.registration_no,
+    };
     if (specialty_treatment) {
       obj.specialty_treatment = specialty_treatment
     }
-    if (language) {
-      obj.language = language
+    if (selectedLanguage?.length) {
+      obj.language = selectedLanguage.toString()
     }
     if (special_achievements) {
       obj.special_achievements = special_achievements
@@ -89,8 +94,8 @@ const Biography = () => {
     if (biographyText) {
       obj.biography = biographyText
     }
-    if (skills) {
-      obj.skills = skills
+    if (skillsList) {
+      obj.skills = skillsList.toString()
     }
     submitData(obj)
   }
@@ -141,6 +146,12 @@ const Biography = () => {
     }
   }
 
+  const focusInputLanguage = () => {
+    if (inputRef3.current) {
+      inputRef3.current.focus();
+    }
+  }
+
   const onChange = (e) => {
     setValue(e.target.value);
   }
@@ -152,6 +163,15 @@ const Biography = () => {
       form.setFieldsValue({ specialty: '' })
     } else {
       focusInput()
+    }
+  }
+  const handleAddLanguage = () => {
+    const { language } = form.getFieldsValue()
+    if (language?.length > 0) {
+      setSelectedLanguage([...selectedLanguage, language])
+      form.setFieldsValue({ language: '' })
+    } else {
+      focusInputLanguage()
     }
   }
 
@@ -169,19 +189,16 @@ const Biography = () => {
     let newSpecialtyList = specialtyList.filter((each) => each != tag)
     setSpecialtyList([...newSpecialtyList])
   }
+  const handleRemoveLanguage = (tag) => {
+    let newLanguageList = selectedLanguage.filter((each) => each != tag)
+    setSelectedLanguage([...newLanguageList])
+  }
 
   const handleRemoveSkill = (tag) => {
     let newSkillsList = skillsList.filter((each) => each != tag)
     setSkillsList([...newSkillsList])
   }
 
-
-
-  const languageOptions = languageList?.map((each) =>
-  (<option id={each.id} value={each?.id}>
-    {each?.language}
-  </option>)
-  )
 
   return (
     <>
@@ -208,7 +225,6 @@ const Biography = () => {
           onFinish={handleSubmitBiographyDetails}
         >
           <Row gutter={12} >
-
             <Col xs={24} sm={12} md={8} lg={6} xl={6}>
               <Form.Item name={'specialty_treatment'} label="Specialty Treatment Areas" >
                 <Input ref={inputRef} placeholder="Add Specialty Treatment Areas" />
@@ -232,30 +248,41 @@ const Biography = () => {
               )}
             </Col>
           </Row >
-          <Row gutter={12}>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+          <Row gutter={12} >
+            <Col xs={24} sm={12} md={8} lg={6} xl={6}>
               <Form.Item name={'language'} label="What is your language proficiency level?" >
-                <Select
-                  mode="multiple"
-                  allowClear
-                  style={{
-                    width: '100%',
-                  }}
-                  placeholder="search & add language"
-                >{languageOptions}
-                </Select>
+                <Input ref={inputRef3} placeholder="Add Language" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'special_achievements'} label="Any listed special achievements">
+            <Col xs={8} sm={4} md={4} lg={2} xl={2} style={{ display: "flex", alignItems: "center" }}>
+              <Button type='primary' onClick={handleAddLanguage}>Add</Button>
+            </Col>
+            <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
+              {selectedLanguage?.length > 0 ? (
+                selectedLanguage?.map((each) => (
+                  <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
+                    e.preventDefault();
+                    handleRemoveLanguage(each);
+                  }}>
+                    {each}
+                  </Tag>
+                ))
+              ) : (
+                <Tag color="geekblue">No data</Tag>
+              )}
+            </Col>
+          </Row >
+          <Row gutter={12} >
+            <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+              <Form.Item name={'video_consultation'} label="Are you comfortable working in a Video consultation / Telemedicine setting ?">
                 <Radio.Group onChange={onChange} value={value}>
                   <Radio value={'true'}>Yes</Radio>
                   <Radio value={'false'}>No</Radio>
                 </Radio.Group>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'video_consultation'} label="Are you comfortable working in a Video consultation / Telemedicine setting ?">
+            <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+              <Form.Item name={'special_achievements'} label="Any listed special achievements">
                 <Radio.Group onChange={onChange} value={value}>
                   <Radio value={'true'}>Yes</Radio>
                   <Radio value={'false'}>No</Radio>
