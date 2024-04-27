@@ -13,7 +13,6 @@ function printPrescription({
   prescriptionFormat,
   layoutLogo,
   pageSize,
-  submitFunction,
 }) {
   const newWindow = window.open("", "_blank");
   newWindow.document.write(`
@@ -61,7 +60,7 @@ function printPrescription({
         }
 
         .th-layout-margin{
-          margin-top: ${layoutMargin}px;
+          margin-top: ${layoutMargin}cm;
         }
       
         .bill-to-table{
@@ -186,9 +185,6 @@ function printPrescription({
   setTimeout(() => {
     newWindow.print();
     newWindow.close();
-    if (submitFunction) {
-      submitFunction();
-    }
   }, 200);
 }
 

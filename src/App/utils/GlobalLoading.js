@@ -1,7 +1,6 @@
 import { Modal, Spin } from "antd";
 import React from "react";
 import Logo from "../assest/images/welldone.png";
-import { LoadingOutlined } from "@ant-design/icons";
 function GlobalLoading({ loading }) {
   return (
     <Modal open={loading} title={null} closable={false} centered footer={null}>

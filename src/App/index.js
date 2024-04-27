@@ -8,7 +8,6 @@ import "./assest/css/antd/buttons.scss";
 import "./assest/css/antd/inputs.scss";
 import "./assest/css/antd/tables.scss";
 import { Route, Routes, useLocation } from "react-router-dom";
-import { CSSTransition, SwitchTransition } from "react-transition-group";
 import PublicRoutes from "./utils/PublicRoutes";
 import { Modal, Spin } from "antd";
 import DashboardLayout from "./component/Layout/DashboardLayout";
@@ -22,10 +21,11 @@ import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
 
 axios.defaults.baseURL = BASE_URL;
-axios.defaults.headers.common["Authorization"] = localStorage["token"]
-  ? `Bearer ${localStorage.getItem("token")}`
-  : "";
-
+const token = document.cookie.replace(
+  /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+  "$1"
+);
+axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
   {
     path: "/",
@@ -52,9 +52,9 @@ const routes = [
     roles: [4],
   },
   {
-    path: "/doctors",
+    path: "/manage-office",
     exact: true,
-    Component: lazy(() => import("./page/Doctors")),
+    Component: lazy(() => import("./page/ManageOffice")),
     roles: [4],
   },
   {
@@ -82,9 +82,9 @@ const routes = [
     roles: [4],
   },
   {
-    path: "/prescription-history",
+    path: "/opd-register",
     exact: true,
-    Component: lazy(() => import("./page/PrescriptionHistory")),
+    Component: lazy(() => import("./page/OPDRegister")),
     roles: [4],
   },
   {
@@ -288,7 +288,7 @@ function App() {
                     key={path}
                     exact={exact}
                     element={
-                      <Suspense fallback={<Spin />}>
+                      <Suspense fallback={<GlobalLoading loading={true} />}>
                         {roles?.includes(Number(currUserData?.roles?.id)) && (
                           <Component />
                         )}
@@ -301,8 +301,8 @@ function App() {
           </Routes>
         </div>
       </DashboardLayout>
-      {/* ...........Cange Password Modal................ */}
 
+      {/* ...........Cange Password Modal................ */}
       <ChangePasswordModal
         openchangePasswordModal={authData?.changePassword}
         setOpenChangePasswordModal={authData?.changePasswordHandler}

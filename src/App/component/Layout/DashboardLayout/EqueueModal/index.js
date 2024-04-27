@@ -81,10 +81,13 @@ function EqueueModal() {
             limit: res?.data?.limit,
             average_time: res?.data?.average_time,
             doctor_visiting_time: dayjs(
-              res?.data?.doctor_visiting_time,
+              res?.data?.doctor_visiting_time ?? "00:01:00",
               "HH:mm"
             ),
-            doctor_closing_time: dayjs(res?.data?.doctor_closing_time, "HH:mm"),
+            doctor_closing_time: dayjs(
+              res?.data?.doctor_closing_time ?? "23:59:00",
+              "HH:mm"
+            ),
           });
           dataValue.dispatch({
             type: "SET_STATE",

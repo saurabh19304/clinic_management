@@ -43,7 +43,6 @@ function Equeue() {
     axios
       .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
       .then((res) => {
-        console.log(res?.data, "res of get equeue");
         setAllDateEqueueInfo(res?.data);
         setEqueueCreatedFor(res?.data?.map((each) => each?.date));
       })

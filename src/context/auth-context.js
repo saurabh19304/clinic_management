@@ -6,7 +6,10 @@ import { createContext, useContext, useState } from "react";
 const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
-  const localAuthToken = localStorage.getItem("token");
+  const localAuthToken = document.cookie.replace(
+    /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+    "$1"
+  );
   const localCurrentUser = JSON.parse(localStorage.getItem("user"));
 
   const [token, setToken] = useState(localAuthToken);
@@ -17,10 +20,14 @@ const AuthProvider = ({ children }) => {
 
   const getCurrentUser = async (authToken) => {
     try {
+      const localToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+      );
       const currentUserRes = await axios.get(`apiV1/current-user/`, {
         headers: {
           "Content-Type": "application/json",
-          Authorization: `JWT ${authToken ?? localStorage?.getItem("token")}`,
+          Authorization: `JWT ${authToken ?? localToken}`,
         },
       });
       console.log(currentUserRes, "currentUserRes");
@@ -45,10 +52,30 @@ const AuthProvider = ({ children }) => {
       setCurrUser(currUserResponse?.data);
 
       if (loginResponse?.data?.access) {
-        localStorage.setItem("token", loginResponse?.data?.access);
+        document.cookie = `token=${loginResponse?.data?.access}; path=/`;
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+        if (currUserResponse?.data?.master_data) {
+          localStorage.setItem(
+            "selectedDoctor",
+            JSON.stringify(currUserResponse?.data?.master_data?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedDoctorDetails",
+            JSON.stringify(currUserResponse?.data?.master_data)
+          );
+        }
+        if (currUserResponse?.data?.default_branch) {
+          localStorage.setItem(
+            "selectedBranch",
+            JSON.stringify(currUserResponse?.data?.default_branch?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedBranchDetails",
+            JSON.stringify(currUserResponse?.data?.default_branch)
+          );
+        }
       }
     } catch (error) {
       message.error(
@@ -78,13 +105,13 @@ const AuthProvider = ({ children }) => {
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
       }
-      localStorage.setItem("token", value);
+      document.cookie = `token=${value}; path=/`;
       // localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
     } catch (error) {
       message.error(error?.response?.data?.message ?? "Something went wrong!");
     } finally {
       setLoginLoading(false);
-      window.location.reload();
+      // window.location.reload();
     }
   };
 
@@ -92,6 +119,7 @@ const AuthProvider = ({ children }) => {
     setToken("");
     setCurrUser(null);
     localStorage.clear();
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
   };
   const changePasswordHandler = () => {
     setChangePassword(!changePassword);

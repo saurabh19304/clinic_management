@@ -3,17 +3,20 @@ import { Button, Drawer, Empty, Skeleton, message } from "antd";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import TemplateCard from "./templateCard";
+import { useData } from "../../../context/data-context";
 
 function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState([]);
+  const storedData = useData()?.dataState;
+  const { selectedDoctor } = storedData;
   useEffect(() => {
-    fetchTemplates();
+    fetchTemplates({ doctor: selectedDoctor });
   }, []);
-  function fetchTemplates() {
+  function fetchTemplates(params = {}) {
     setLoading(true);
     axios
-      .get(`/apiV1/prescription-template/`)
+      .get(`/apiV1/prescription-template/`, { params: { ...params } })
       .then((res) => {
         setTemplates(res?.data);
       })
@@ -47,7 +50,9 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
             type="primary"
             shape="circle"
             size="small"
-            onClick={fetchTemplates}
+            onClick={(e) => {
+              fetchTemplates({ doctor: selectedDoctor });
+            }}
           />
         </div>
       }

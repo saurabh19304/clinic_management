@@ -151,8 +151,67 @@ function PatientDetails({
         setTemplateLoading(false);
       });
   }
+  function handleRepeatLastCase() {
+    let lastPrescription = prescriptionHistory[0]?.prescription;
+
+    // STRUCTURING MEDICINE DATA
+    let medicineList = lastPrescription?.prescription?.map((each) => {
+      return {
+        id: each?.id,
+        product_name: each?.drug_name,
+        composition_name: each?.composition_name,
+        drug_form: each?.type,
+      };
+    });
+
+    // STRUCTURING SYMPTOM DATA
+    let symptom_data = [];
+    let symptom_ids = lastPrescription?.symptom_ids;
+    let symptoms = lastPrescription?.symptoms;
+    for (let i = 0; i < symptom_ids?.length; i++) {
+      symptom_data.push({
+        id: symptom_ids[i],
+        symptoms: symptoms[i],
+      });
+    }
+
+    // STRUCTURING DIAGNOSIS DATA
+    let diagnosis_data = [];
+    let diagnosis_ids = lastPrescription?.diagnosis_ids;
+    let diagnosis = lastPrescription?.diagnosis;
+    for (let i = 0; i < symptom_ids?.length; i++) {
+      diagnosis_data.push({
+        id: diagnosis_ids[i],
+        symptoms: diagnosis[i],
+      });
+    }
+
+    // STRUCTURING LAB DATA
+    let lab_test_data = lastPrescription?.lab_test?.map((each) => {
+      return {
+        id: each?.id,
+        name: each?.name,
+        synonyms: each?.synonyms,
+      };
+    });
+
+    const template = {
+      id: 13,
+      medicine_data: medicineList,
+      symptoms_data: symptom_data,
+      lab_test_data: lab_test_data,
+      diagnosis_data: diagnosis_data,
+      observation_str: [lastPrescription?.observation],
+      summary: lastPrescription?.summary?.join(","),
+      advice: lastPrescription?.advice?.join(","),
+      instruction: lastPrescription?.instruction?.join(","),
+    };
+
+    handleSelectTemplate(template);
+  }
   let scaleStep = 1;
   const [form] = useForm();
+  console.log({ prescriptionHistory });
   return (
     <div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -379,13 +438,16 @@ function PatientDetails({
         >
           New Case Study
         </Tag>
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          color="geekblue"
-          icon={<ReloadOutlined />}
-        >
-          Last Case Follow-up/Repeat
-        </Tag>
+        {prescriptionHistory?.length > 0 && (
+          <Tag
+            className="th-14 py-1 th-br-5 th-pointer"
+            color="geekblue"
+            onClick={handleRepeatLastCase}
+            icon={<ReloadOutlined />}
+          >
+            Last Case Follow-up/Repeat
+          </Tag>
+        )}
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
           color="volcano"

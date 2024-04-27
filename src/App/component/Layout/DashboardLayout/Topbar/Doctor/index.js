@@ -21,7 +21,6 @@ function Doctor({ width }) {
       .then((res) => {
         setDocList(res?.data);
         if (storedData?.selectedDoctor) {
-          console.log({ hello: "Doctor here!" });
           setSelectedDoc(storedData?.selectedDoctor);
         } else {
           console.log({ hello: "No Doctor here!" });

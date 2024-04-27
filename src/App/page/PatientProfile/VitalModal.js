@@ -153,11 +153,9 @@ function VitalModal({
           >
             <div className="col-md-6">
               {" "}
-              {referred_by && (
-                <Form.Item label="Referred By" name={"referred_by"}>
-                  <Input className="w-100" placeholder="Referred By" />
-                </Form.Item>
-              )}
+              <Form.Item label="Referred By" name={"referred_by"}>
+                <Input className="w-100" placeholder="Referred By" />
+              </Form.Item>
             </div>
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>

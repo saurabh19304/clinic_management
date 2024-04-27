@@ -110,9 +110,7 @@ const LoginPage = () => {
       .then((res) => {
         console.log(res?.data);
         message.success("User successfully Created");
-        setTimeout(() => {
-          loginHandler(values);
-        }, 1000);
+        loginHandler(values);
       })
       .catch((err) => {
         console.log(err?.message);
@@ -125,6 +123,9 @@ const LoginPage = () => {
   };
 
   if (authValue?.token) {
+    if (authValue?.currUser?.default_branch) {
+      return <Navigate to={"/"} />;
+    }
     return <Navigate to={"/select-office"} />;
   }
 
