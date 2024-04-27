@@ -7,7 +7,7 @@ export const Summary = () => {
 
     return (
         <>
-            <Card style={{ margin: "20px" }}>
+            {/* <Card style={{ margin: "20px" }}>
                 <Row style={{ display: 'flex', justifyContent: 'space-between' }} >
                     <Col>
                         <Title level={4}>Total Balance</Title>
@@ -16,9 +16,21 @@ export const Summary = () => {
                         <Title level={4}>₹ 2800</Title>
                     </Col>
                 </Row>
-            </Card>
-            <Row gutter={12} style={{ margin: "30px", display: "flex", justifyContent: "center" }}>
-                <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
+            </Card> */}
+            <Row gutter={12} style={{ margin: "10px", display: "flex", justifyContent: "center" }}>
+                <Col xs={24} sm={24} md={12} lg={8} xl={8} className='mb-2'>
+                    <Card >
+                        <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Col>
+                                <Title level={4}>Total Balance</Title>
+                            </Col>
+                            <Col>
+                                <Title level={4}>₹ 2800</Title>
+                            </Col>
+                        </Row>
+                    </Card>
+                </Col>
+                <Col xs={24} sm={24} md={12} lg={8} xl={8} className='mb-2'>
                     <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
@@ -30,7 +42,7 @@ export const Summary = () => {
                         </Row>
                     </Card>
                 </Col>
-                <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
+                <Col xs={24} sm={24} md={12} lg={8} xl={8} className='mb-2'>
                     <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>

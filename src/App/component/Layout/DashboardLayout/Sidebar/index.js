@@ -108,7 +108,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
               <div>
 
               </div>
-              <div className="d-flex bg-white gap-3 py-2 my-2 th-pointer border border-5 border-warning"
+              <div className="d-flex bg-white gap-3 py-2 my-2 th-pointer"
                 onClick={() => {
                   navigate(`/profile`);
                 }} >

@@ -18,6 +18,7 @@ export const TransactionView = () => {
     const userData = useAuth();
     const dataValue = useData();
     const [selectedDoc] = useState(JSON.parse(localStorage?.getItem('selectedDoctorDetails')))
+    const [user] = useState(JSON.parse(localStorage?.getItem('user')))
     const [selectedBranchId] = useState(JSON.parse(localStorage?.getItem('selectedBranchDetails')))
     const [selectedDate, setSelectedDate] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -42,6 +43,8 @@ export const TransactionView = () => {
     const role = userData?.currUser?.roles?.id;
     const storedData = dataValue?.dataState;
     const { selectedBranch } = storedData;
+
+    console.log("++", user?.roles?.id)
     useEffect(() => {
         fetchPayOut({ page: 1, branch: role == 1 ? null : selectedBranch });
         fetchSettlementPeriodData()
@@ -280,11 +283,12 @@ export const TransactionView = () => {
                 form={filterForm}
                 layout="vertical"
             >
-                <Row gutter={6} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Row gutter={6} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: "10px" }}>
                     <Col xs={24} sm={12} md={8} lg={8} xl={6} >
                         <Form.Item name="transaction_type" label="Transaction Type :">
                             <Select
                                 showSearch
+                                allowClear
                                 placeholder="Transaction Type"
                                 onChange={handleFilter}
                             >
@@ -296,6 +300,7 @@ export const TransactionView = () => {
                         <Form.Item name="settlement_period" label="Settlement Period :" >
                             <Select
                                 showSearch
+                                allowClear
                                 placeholder="Settlement Period"
                                 onChange={(e) => {
                                     setSelectedDate(e)
@@ -309,35 +314,24 @@ export const TransactionView = () => {
                         <Form.Item name="doctor_wise" label="Doctor Wise :">
                             <Select
                                 showSearch
+                                allowClear
                                 placeholder="Select a doctor"
-                                defaultValue={`Dr. ${selectedDoc?.first_name ?? ""} ${selectedDoc?.last_name ?? ""}`}
-                                options={[
-                                    {
-                                        value: `Dr. ${selectedDoc?.first_name ?? ""} ${selectedDoc?.last_name ?? ""}`,
-                                        label: `Dr. ${selectedDoc?.first_name ?? ""} ${selectedDoc?.last_name ?? ""}`
-                                    },
-                                ]}
+                                defaultValue={user?.roles?.id == 4 ? `Dr. ${selectedDoc?.first_name ?? ""} ${selectedDoc?.last_name ?? ""}` : ""}
+                                disabled={user?.roles?.id == 4 && selectedDoc ? 'true' : 'false'}
+                                options={[]}
                                 onChange={handleFilter}
                             />
                         </Form.Item>
                     </Col>
                     <Col xs={24} sm={12} md={8} lg={8} xl={6} >
                         <Form.Item name="search" label="Search Patient:">
-                            <Input onChange={(e) => setSearch(e.target.value)} suffix={<SearchOutlined />} placeholder={`Enter Patient Name/Appointment Number`} style={{ borderRadius: "5px" }} />
+                            <Input allowClear onChange={(e) => setSearch(e.target.value)} suffix={<SearchOutlined />} placeholder={`Enter Patient Name/Appointment Number`} style={{ borderRadius: "5px" }} />
                         </Form.Item>
                     </Col>
                     <Col xs={24} sm={12} md={8} lg={8} xl={6} >
                         <Form.Item name="appointment_type" >
                             <Segmented
                                 options={["Patient-to-clinic", "Patient-to-Welldone-to-clinic"]} />
-                            {/* <div>
-                                <Button size='small' type={`${btn1 ? "primary" : 'outlined'}`} onClick={() => {
-                                    handleButtonChange(1)
-                                }}>Patient-to-Clinic</Button>
-                                <Button size='small' type={`${btn2 ? "primary" : 'outlined'}`} onClick={() => {
-                                    handleButtonChange(2)
-                                }}>Patient-to-Welldone-to-Clinic</Button>
-                            </div> */}
                         </Form.Item>
                     </Col>
                 </Row>
