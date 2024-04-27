@@ -104,7 +104,7 @@ const Biography = () => {
     if (prefillData) {
       setLoading(true);
       axios
-        .put(`/apiV1/registration/`, data)
+        .put(`/apiV1/registration/141/`, data)
         .then((res) => {
           message.success("Successfully Submitted");
           getBiographyData()

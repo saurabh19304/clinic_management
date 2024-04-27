@@ -8,6 +8,7 @@ const DisplayProfile = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const inputRef = useRef(null);
+    const [user] = useState()
     const [loading, setLoading] = useState(false);
     const [specialtyList, setSpecialtyList] = useState([]);
     const [prefillData, setPrefillData] = useState(false);
@@ -65,7 +66,7 @@ const DisplayProfile = () => {
 
         let obj = {
             suffix, first_name, last_name, middle_name, dob: dayjs(birth_date).format('YYYY-MM-DD')
-            , gender, blood_group, specialty_treatment: specialtyList?.join(",")
+            , gender, blood_group, specialty_treatment: specialtyList?.join(","), is_completed: true
         };
 
         if (!suffix ||
@@ -85,7 +86,7 @@ const DisplayProfile = () => {
         if (prefillData) {
             setLoading(true);
             axios
-                .put(`/apiV1/registration/`, data)
+                .put(`/apiV1/registration/141/`, data)
                 .then((res) => {
                     message.success("Successfully Submitted");
                     getProfileData()
@@ -128,7 +129,7 @@ const DisplayProfile = () => {
             middle_name: profileData?.middle_name ?? '',
             birth_date: profileData?.dob ? dayjs(profileData?.dob) : '',
             gender: profileData?.gender ?? '',
-            blood_group: profileData?.blood_group ?? '',
+            blood_group: profileData?.blood_group,
         })
         setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
     }
