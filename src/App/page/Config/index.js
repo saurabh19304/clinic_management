@@ -2,6 +2,11 @@ import {
   FileOutlined,
   FilePdfOutlined,
   QrcodeOutlined,
+  WalletOutlined,
+  IdcardOutlined,
+  ReadOutlined,
+  ProfileOutlined,
+  UserOutlined
 } from "@ant-design/icons";
 import { Tabs } from "antd";
 import React from "react";
@@ -44,7 +49,7 @@ const items = [
     key: "3",
     label: (
       <span>
-        <QrcodeOutlined />
+        <UserOutlined />
         Office Profile
       </span>
     ),
@@ -54,7 +59,7 @@ const items = [
     key: "4",
     label: (
       <span>
-        <QrcodeOutlined />
+        <ProfileOutlined />
         Office Details
       </span>
     ),
@@ -64,7 +69,7 @@ const items = [
     key: "5",
     label: (
       <span>
-        <QrcodeOutlined />
+        <ReadOutlined />
         Basic Details
       </span>
     ),
@@ -74,7 +79,7 @@ const items = [
     key: "6",
     label: (
       <span>
-        <QrcodeOutlined />
+        <IdcardOutlined />
         Doctor Profile
       </span>
     ),
@@ -84,7 +89,7 @@ const items = [
     key: "7",
     label: (
       <span>
-        <QrcodeOutlined />
+        <WalletOutlined />
         Practice Details
       </span>
     ),
