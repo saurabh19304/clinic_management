@@ -65,8 +65,8 @@ export const TransactionView = () => {
     )
 
     const settlementPeriodOptions = settlementPeriodList.map((each) =>
-    (<option id={each.id} value={`${each.start_date}|${each.end_date}`}>
-        {`${each.start_date} to ${each.end_date}`}
+    (<option key={each?.id} id={each?.id} value={`${each?.start_date}|${each?.end_date}`}>
+        {`${each?.start_date} to ${each?.end_date}`}
     </option>)
     )
 
