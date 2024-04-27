@@ -7,18 +7,7 @@ import {
   RightOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import {
-  Badge,
-  Button,
-  Card,
-  DatePicker,
-  Empty,
-  Input,
-  Segmented,
-  Space,
-  Typography,
-  message,
-} from "antd";
+import { Badge, Button, DatePicker, Segmented, Space, message } from "antd";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import ClickBell from "../../assest/images/click_bell.svg";
@@ -66,7 +55,7 @@ function PatientProfile() {
   const fetchQueue = (params = {}) => {
     setQueueLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueueData(res.data);
         let in_queue = [
@@ -91,7 +80,12 @@ function PatientProfile() {
         ]);
         setDelay([...res?.data?.delayed]);
       })
-      .catch((error) => console.log(error))
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+        console.log(error);
+      })
       .finally(() => setQueueLoading(false));
   };
 
@@ -103,6 +97,7 @@ function PatientProfile() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+        console.log(err);
       });
   }
   function fetchPatientTrends(params = {}) {
@@ -137,6 +132,7 @@ function PatientProfile() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+        console.log(err);
       });
   }
   function handleNewCase(templateDetails) {
@@ -162,7 +158,7 @@ function PatientProfile() {
       menstrual: data?.patient__menstrual,
       glucose_level: data?.patient__glucose_level,
       blood_group: data?.patient__blood_group,
-      allrgy: data?.patient__allrgy,
+      allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
       refered_by: data?.patient__refered_by,
     };

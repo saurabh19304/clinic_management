@@ -246,7 +246,7 @@ function SelectOffice() {
                         <div className="d-flex justify-content-between align-items-start">
                           <div className="d-flex align-items-start">
                             <Avatar
-                              src={branch?.logo}
+                              src={branch?.page_logo}
                               size={90}
                               shape="square"
                             />
@@ -265,7 +265,7 @@ function SelectOffice() {
                               <div className="th-14 ">
                                 {selectedTab == 2
                                   ? branch?.address
-                                  : branch?.owner_details__address}
+                                  : branch?.owner_details_address}
                               </div>
                               <p className="m-0 th-14">
                                 You are a{" "}

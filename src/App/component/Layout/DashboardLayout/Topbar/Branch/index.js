@@ -165,7 +165,7 @@ function Branch({ width }) {
                 <div className="th-12">
                   {branch?.establishment_name} &#8226; {branch?.branch}
                 </div>
-                <div className="th-10">{branch?.owner_details__address}</div>
+                <div className="th-10">{branch?.owner_details_address}</div>
               </div>
             </div>
             {selectedBranch == branch?.id && (

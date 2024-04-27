@@ -2,8 +2,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Col,
-  Divider,
   Drawer,
   Dropdown,
   Empty,
@@ -35,7 +33,6 @@ import TabPane from "antd/es/tabs/TabPane";
 import dayjs from "dayjs";
 
 function ManageOffice() {
-  const [formRef] = useForm();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const [officeMembers, setOfficeMembers] = useState([]);
@@ -67,6 +64,7 @@ function ManageOffice() {
         console.log(res?.data, "shubham");
       })
       .catch((err) => {
+        console.log(err, "error");
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
@@ -132,7 +130,6 @@ function ManageOffice() {
     {
       title: "Contact",
       key: "contact",
-      // dataIndex: "contact",
       render: (record) => (
         <p className="m-0">
           {[
@@ -169,6 +166,7 @@ function ManageOffice() {
         setBranchLoading(false);
       });
   }
+
   const numberCheck = (contact_no) => {
     setContact(contact_no);
     setSearchLoading(true);
@@ -214,6 +212,11 @@ function ManageOffice() {
         // setBranchLoading(false);
         setSubmitLoader(false);
       });
+  };
+
+  const handleCloseDrawer = () => {
+    setOpenDocInfoDrawer(false);
+    setSelectedDocDetails(null);
   };
 
   return (
@@ -263,10 +266,7 @@ function ManageOffice() {
       {openDocInfoDrawer && (
         <Drawer
           open={openDocInfoDrawer}
-          onClose={() => {
-            setOpenDocInfoDrawer(false);
-            setSelectedDocDetails(null);
-          }}
+          onClose={handleCloseDrawer}
           width="500"
           closeIcon={null}
         >
@@ -313,7 +313,10 @@ function ManageOffice() {
               >
                 <Tag icon={<DownOutlined />}>More</Tag>
               </Dropdown>
-              <CloseOutlined />
+              <CloseOutlined
+                className="th-pointer"
+                onClick={handleCloseDrawer}
+              />
             </Space>
           </Row>
           <Tabs tabBarGutter={16} className="h-100">

@@ -99,7 +99,7 @@ const Dashboard = () => {
   const fetchQueue = (params = {}) => {
     setLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
       })
@@ -116,7 +116,7 @@ const Dashboard = () => {
       ...value,
     };
     axios
-      .put(`/apiV1/appointment-recieved/`, payload)
+      .put(`/apiV1/appointment-received/`, payload)
       .then((res) => {
         message.success("E-queue updated successfully!");
         fetchQueue({

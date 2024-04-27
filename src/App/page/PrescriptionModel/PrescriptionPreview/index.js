@@ -623,7 +623,7 @@ function PrescriptionPreview({
               }}
             >
               <p style={{ fontSize: paraFont }}>
-                {clinicDetails?.owner_details__address?.toUpperCase()}
+                {clinicDetails?.owner_details_address?.toUpperCase()}
               </p>
             </div>
           </div>

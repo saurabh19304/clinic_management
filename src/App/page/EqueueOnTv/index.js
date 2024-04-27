@@ -70,7 +70,7 @@ function EqueueOnTv() {
   const fetchQueue = (params = {}) => {
     setLoadingQueue(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
         if (res?.data?.equeue?.length > 0) {

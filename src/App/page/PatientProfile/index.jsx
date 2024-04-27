@@ -57,7 +57,7 @@ function PatientProfile() {
   const fetchTodayQueue = (params = {}) => {
     setTodayLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setTodayQueue(
           res.data?.accepted?.filter(
@@ -72,7 +72,7 @@ function PatientProfile() {
   const fetchRecentQueue = (params = {}) => {
     setRecentLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setRecentQueue(
           res.data?.accepted?.filter(
@@ -87,7 +87,7 @@ function PatientProfile() {
   const fetchAllQueue = (params = {}) => {
     setAllLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setRecentQueue(res.data?.accepted);
       })

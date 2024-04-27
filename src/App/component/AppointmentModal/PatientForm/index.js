@@ -238,7 +238,7 @@ export default function PatientForm({
           </Col>
           {/* Now added in vitals */}
           {/* <Col md={8}>
-            <Form.Item label="Allergy(If any)" name="allrgy">
+            <Form.Item label="Allergy(If any)" name="allergy">
               <Input className="w-100" placeholder="Allergy" />
             </Form.Item>
           </Col>

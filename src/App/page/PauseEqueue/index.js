@@ -19,11 +19,8 @@ import {
   DatePicker,
   Form,
   Select,
-  Card,
-  Statistic,
   Tooltip,
   Input,
-  Col,
 } from "antd";
 import {
   FilePdfFilled,
@@ -35,7 +32,6 @@ import {
   RedoOutlined,
   RightCircleFilled,
   RightOutlined,
-  SearchOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -95,7 +91,7 @@ function PauseEqueue() {
   const fetchQueue = (params = {}) => {
     setLoadingQueue(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
       })
@@ -112,7 +108,7 @@ function PauseEqueue() {
       ...value,
     };
     axios
-      .put(`/apiV1/appointment-recieved/`, payload)
+      .put(`/apiV1/appointment-received/`, payload)
       .then((res) => {
         message.success("E-queue updated successfully!");
         fetchQueue({
@@ -139,6 +135,9 @@ function PauseEqueue() {
       .then((res) => {
         console.log(res?.data?.service_charge, "doc info");
         setDocServicesList(res?.data?.service_charge);
+      })
+      .catch((err) => {
+        console.error("Error", err);
       });
   };
 
@@ -479,7 +478,7 @@ function PauseEqueue() {
                         menstrual: data?.patient__menstrual,
                         glucose_level: data?.patient__glucose_level,
                         blood_group: data?.patient__blood_group,
-                        allrgy: data?.patient__allrgy,
+                        allergy: data?.patient__allergy,
                         medical_history: data?.patient__medical_history,
                         refered_by: data?.patient__refered_by,
                       };
@@ -717,7 +716,7 @@ function PauseEqueue() {
           menstrual: response.data?.menstrual,
           glucose_level: response.data?.glucose_level,
           blood_group: response.data?.blood_group,
-          allrgy: response.data?.allrgy,
+          allergy: response.data?.allergy,
         });
         setMedicalHistory(response.data?.medical_history?.split(",") ?? []);
         setReferedBy(response.data?.refered_by);
@@ -1271,7 +1270,7 @@ function PauseEqueue() {
                 </Form.Item>
               </div>
               <div className="col-md-6">
-                <Form.Item label="Allergy" name="allrgy">
+                <Form.Item label="Allergy" name="allergy">
                   <Input className="w-100" placeholder="Allergy" />
                 </Form.Item>
               </div>
