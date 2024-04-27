@@ -48,13 +48,13 @@ const Biography = () => {
 
   const prefillFormData = (profileData) => {
     form.setFieldsValue({
-      specialty_treatment: profileData?.specialty_treatment,
-      language: profileData?.language,
+      specialty_treatment: profileData?.specialty_treatment ?? '',
+      language: profileData?.language ?? '',
       special_achievements: profileData?.achivement?.length ? 'true' : 'false',
       video_consultation: profileData?.video_consultation ? 'true' : 'false',
-      biography: profileData?.biography,
-      activity: profileData?.activity,
-      skills: profileData?.skills,
+      biography: profileData?.biography ?? '',
+      activity: profileData?.activity ?? '',
+      skills: profileData?.skills ?? '',
     })
     setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
     setSelectedLanguage(profileData?.language ? profileData?.language?.split(",") : [])

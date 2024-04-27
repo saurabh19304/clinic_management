@@ -9,6 +9,7 @@ import PrescriptionConfig from "./Prescription";
 import DoctorQr from "./DoctorQr";
 import Billing from "../Billing";
 import PaymentQr from "./PaymentQr";
+import Profile from "../Profile";
 const onChange = (key) => {
   console.log(key);
 };
@@ -38,6 +39,57 @@ const items = [
   //   label: <span>₹ Payment QR</span>,
   //   children: <PaymentQr />,
   // },
+  {
+    key: "3",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Office Profile
+      </span>
+    ),
+    children: <DoctorQr />,
+  },
+  {
+    key: "4",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Office Details
+      </span>
+    ),
+    children: <DoctorQr />,
+  },
+  {
+    key: "5",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Basic Details
+      </span>
+    ),
+    children: <DoctorQr />,
+  },
+  {
+    key: "6",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Doctor Profile
+      </span>
+    ),
+    children: <Profile />,
+  },
+  {
+    key: "7",
+    label: (
+      <span>
+        <QrcodeOutlined />
+        Practice Details
+      </span>
+    ),
+    children: <DoctorQr />,
+  },
+
 ];
 
 const Config = () => {

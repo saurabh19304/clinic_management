@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import {
     Button, Form, Select, Row, Col, DatePicker, Input, Tag, message, Table,
-    Drawer, Space, Checkbox, Switch
+    Drawer, Space, Checkbox, Switch, Segmented
 } from 'antd';
 import { SearchOutlined, FileExcelOutlined, EditOutlined } from '@ant-design/icons'
 import { useAuth } from '../../../../context/auth-context';
@@ -126,13 +126,13 @@ export const TransactionView = () => {
 
 
     const handleFilter = () => {
-        const { transaction_type, settlement_period, search } = filterForm.getFieldsValue();
+        const { transaction_type, settlement_period, search, appointment_type } = filterForm.getFieldsValue();
         let dates = settlement_period?.length && settlement_period?.split("|")
         let obj = {
             payment_method: transaction_type ?? '',
             appointment_date_gte: dates?.length && dates[0] ? dates[0] : '',
             appointment_date_lte: dates?.length && dates[1] ? dates[1] : '',
-            is_clinic_booking: btn2 == true ? 'false' : 'true',
+            is_clinic_booking: appointment_type == "Patient-to-Welldone-to-clinic" ? 'false' : 'true',
             doctor: selectedDoc?.id ?? '',
             is_paid: null,
             search: search ?? '',
@@ -281,7 +281,7 @@ export const TransactionView = () => {
                 layout="vertical"
             >
                 <Row gutter={6} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <Col xs={24} sm={12} md={8} lg={8} xl={6}>
+                    <Col xs={24} sm={12} md={8} lg={8} xl={6} >
                         <Form.Item name="transaction_type" label="Transaction Type :">
                             <Select
                                 showSearch
@@ -294,12 +294,6 @@ export const TransactionView = () => {
                     </Col>
                     <Col xs={24} sm={12} md={8} lg={8} xl={6}>
                         <Form.Item name="settlement_period" label="Settlement Period :" >
-                            {/* <RangePicker
-                                style={{ width: '100%' }}
-                                onChange={(e) => {
-                                    setSelectedDate(e)
-                                }}
-                            /> */}
                             <Select
                                 showSearch
                                 placeholder="Settlement Period"
@@ -333,15 +327,17 @@ export const TransactionView = () => {
                         </Form.Item>
                     </Col>
                     <Col xs={24} sm={12} md={8} lg={8} xl={6} >
-                        <Form.Item name="appointment_type" style={{ backgroundColor: '#E8E8E8', textAlign: 'center', borderRadius: "5px" }}>
-                            <div>
+                        <Form.Item name="appointment_type" >
+                            <Segmented
+                                options={["Patient-to-clinic", "Patient-to-Welldone-to-clinic"]} />
+                            {/* <div>
                                 <Button size='small' type={`${btn1 ? "primary" : 'outlined'}`} onClick={() => {
                                     handleButtonChange(1)
                                 }}>Patient-to-Clinic</Button>
                                 <Button size='small' type={`${btn2 ? "primary" : 'outlined'}`} onClick={() => {
                                     handleButtonChange(2)
                                 }}>Patient-to-Welldone-to-Clinic</Button>
-                            </div>
+                            </div> */}
                         </Form.Item>
                     </Col>
                 </Row>

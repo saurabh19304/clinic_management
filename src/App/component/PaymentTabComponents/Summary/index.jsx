@@ -7,19 +7,19 @@ export const Summary = () => {
 
     return (
         <>
-            <Card style={{ background: "#ebebf9", margin: "20px" }}>
-                <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Card style={{ margin: "20px" }}>
+                <Row style={{ display: 'flex', justifyContent: 'space-between' }} >
                     <Col>
-                        <Title level={3}>Total Balance</Title>
+                        <Title level={4}>Total Balance</Title>
                     </Col>
                     <Col>
-                        <Title level={3}>₹ 2800</Title>
+                        <Title level={4}>₹ 2800</Title>
                     </Col>
                 </Row>
             </Card>
             <Row gutter={12} style={{ margin: "30px", display: "flex", justifyContent: "center" }}>
                 <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
-                    <Card style={{ background: "#f8f7f7eb" }}>
+                    <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
                                 <Title level={4}>Available Balance</Title>
@@ -31,7 +31,7 @@ export const Summary = () => {
                     </Card>
                 </Col>
                 <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
-                    <Card style={{ background: "#f8f7f7eb" }}>
+                    <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
                                 <Title level={4}>Open Invoice</Title>
@@ -43,7 +43,7 @@ export const Summary = () => {
                     </Card>
                 </Col>
                 <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
-                    <Card style={{ background: "#f8f7f7eb" }}>
+                    <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
                                 <Title level={4}>Next Payment</Title>
@@ -56,7 +56,7 @@ export const Summary = () => {
                     </Card>
                 </Col>
                 <Col xs={24} sm={24} md={12} lg={12} xl={12} className='mb-2'>
-                    <Card style={{ background: "#f8f7f7eb" }}>
+                    <Card >
                         <Row style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Col>
                                 <Title level={4}>Recent Payment</Title>

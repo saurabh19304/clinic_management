@@ -89,11 +89,11 @@ const Experience = () => {
   const handleCardClick = (data) => {
     setCurrentCard(data?.id)
     form.setFieldsValue({
-      job_title: data?.job_title,
-      practice_type: data?.practice_type,
-      practice_speciality: data?.practice_speciality,
-      hospital_name: data?.hospital_name,
-      city: data?.city,
+      job_title: data?.job_title ?? '',
+      practice_type: data?.practice_type ?? '',
+      practice_speciality: data?.practice_speciality ?? '',
+      hospital_name: data?.hospital_name ?? '',
+      city: data?.city ?? '',
       experience: [
         data?.from_date ? dayjs(data?.from_date) : '',
         data?.to_date ? dayjs(data?.to_date) : '',

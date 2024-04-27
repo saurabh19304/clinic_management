@@ -91,11 +91,11 @@ const Achievements = () => {
   const handleCardClick = (data) => {
     setCurrentCard(data?.id)
     form.setFieldsValue({
-      title: data?.title,
-      achievement_type: data?.achievement_type,
-      specialty: data?.specialty,
-      organisation: data?.organisation,
-      city: data?.city,
+      title: data?.title ?? '',
+      achievement_type: data?.achievement_type ?? '',
+      specialty: data?.specialty ?? '',
+      organisation: data?.organisation ?? '',
+      city: data?.city ?? '',
       experience: [
         data?.from_date ? dayjs(data?.from_date) : '',
         data?.to_date ? dayjs(data?.to_date) : '',

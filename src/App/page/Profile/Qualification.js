@@ -86,10 +86,10 @@ export const Qualification = () => {
     const handleCardClick = (data) => {
         setCurrentCard(data?.id)
         form.setFieldsValue({
-            qualification: data?.qualification,
-            faculty: data?.faculty,
-            institute: data?.institute,
-            city: data?.city,
+            qualification: data?.qualification ?? '',
+            faculty: data?.faculty ?? '',
+            institute: data?.institute ?? '',
+            city: data?.city ?? '',
             passing_year: data?.passing_year ? dayjs(data?.passing_year) : '',
         })
     }

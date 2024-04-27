@@ -122,13 +122,13 @@ const DisplayProfile = () => {
 
     const prefillFormData = (profileData) => {
         form.setFieldsValue({
-            suffix: profileData?.suffix,
-            first_name: profileData?.first_name,
-            last_name: profileData?.last_name,
-            middle_name: profileData?.middle_name,
+            suffix: profileData?.suffix ?? '',
+            first_name: profileData?.first_name ?? '',
+            last_name: profileData?.last_name ?? '',
+            middle_name: profileData?.middle_name ?? '',
             birth_date: profileData?.dob ? dayjs(profileData?.dob) : '',
-            gender: profileData?.gender,
-            blood_group: profileData?.blood_group,
+            gender: profileData?.gender ?? '',
+            blood_group: profileData?.blood_group ?? '',
         })
         setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
     }

@@ -90,11 +90,11 @@ const Accomplishment = () => {
   const handleCardClick = (data) => {
     setCurrentCard(data?.id)
     form.setFieldsValue({
-      title: data?.title,
-      accomplishments_type: data?.accomplishments_type,
-      sub_title: data?.sub_title,
-      organisation: data?.organisation,
-      city: data?.city,
+      title: data?.title ?? '',
+      accomplishments_type: data?.accomplishments_type ?? '',
+      sub_title: data?.sub_title ?? '',
+      organisation: data?.organisation ?? '',
+      city: data?.city ?? '',
       year: data?.year ? dayjs(data?.year) : ''
     })
   }

@@ -91,11 +91,11 @@ const Membership = () => {
   const handleCardClick = (data) => {
     setCurrentCard(data?.id)
     form.setFieldsValue({
-      title: data?.title,
-      membership_type: data?.membership_type,
-      specialty: data?.specialty,
-      organisation: data?.organisation,
-      city: data?.city,
+      title: data?.title ?? '',
+      membership_type: data?.membership_type ?? '',
+      specialty: data?.specialty ?? '',
+      organisation: data?.organisation ?? '',
+      city: data?.city ?? '',
       experience: [
         data?.from_date ? dayjs(data?.from_date) : '',
         data?.to_date ? dayjs(data?.to_date) : '',

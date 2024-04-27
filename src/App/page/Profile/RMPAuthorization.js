@@ -47,16 +47,16 @@ const RMPAuthorization = () => {
     const prefillFormData = (profileData) => {
         form.setFieldsValue({
             registration_authority: profileData?.registration_authority,
-            qualification: profileData?.qualification,
-            first_name: profileData?.first_name,
-            last_name: profileData?.last_name,
-            middle_name: profileData?.middle_name,
-            registration_date: dayjs(profileData?.registration_date),
-            valid_upto: dayjs(profileData?.valid_upto),
-            registration_no: profileData?.registration_no,
+            qualification: profileData?.qualification ?? '',
+            first_name: profileData?.first_name ?? '',
+            last_name: profileData?.last_name ?? '',
+            middle_name: profileData?.middle_name ?? '',
+            registration_date: profileData?.registration_date ? dayjs(profileData?.registration_date) : '',
+            valid_upto: profileData?.valid_upto ? dayjs(profileData?.valid_upto) : '',
+            registration_no: profileData?.registration_no ?? '',
             country: profileData?.country,
             state: profileData?.state,
-            contact_address: profileData?.contact_address,
+            contact_address: profileData?.contact_address ?? '',
             practice_specialty: profileData?.practice_specialty,
         })
         setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
