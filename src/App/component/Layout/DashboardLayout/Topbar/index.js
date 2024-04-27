@@ -79,7 +79,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
             <>
               <div className="d-none d-md-block">
                 <Branch width={180} />
-                <Doctor width={150} />
+                {/* <Doctor width={150} /> */}
               </div>
               <div className="d-block d-md-none">
                 <Avatar
@@ -142,7 +142,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
       >
         <Space direction="vertical" className="w-100">
           <Branch width={"100%"} />
-          <Doctor width={"100%"} />
+          {/* <Doctor width={"100%"} /> */}
         </Space>
       </Drawer>
     </React.Fragment>
