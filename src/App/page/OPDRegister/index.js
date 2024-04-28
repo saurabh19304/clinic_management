@@ -9,6 +9,7 @@ import {
   DatePicker,
   Input,
   Modal,
+  Popconfirm,
   Segmented,
   Select,
   Space,
@@ -20,6 +21,7 @@ import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import { saveAs } from "file-saver";
+import CancelAppointmentModal from "../../component/CancelAppointmentModal";
 const dateOptions = [
   {
     value: "today",
@@ -67,6 +69,8 @@ function OPDRegister() {
   const [totalCount, setTotalCount] = useState(0);
   const [registerData, setRegisterData] = useState();
   const [form3CModal, setForm3CModal] = useState(false);
+  const [cancelModal, setCancelModal] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState();
   const [selectedAppointmentType, setSelectedAppointmentType] =
     useState("Open");
   const [isClinicBooking, setIsClinicBooking] = useState(true);
@@ -200,12 +204,25 @@ function OPDRegister() {
       key: "amount",
       dataIndex: "amount",
     },
-    {
+  ];
+  if (selectedAppointmentType == "Open") {
+    columns.push({
       title: "Action",
       key: "amount",
-      dataIndex: "amount",
-    },
-  ];
+      render: (data) => (
+        <Popconfirm
+          title="Are you sure to cancel this appointment?"
+          okText="Yes"
+          cancelText="No"
+          onConfirm={() => handleOpenCancelModal(data)}
+        >
+          <Button size="small" danger>
+            Cancel
+          </Button>
+        </Popconfirm>
+      ),
+    });
+  }
   const [selectedMonth, setSelectedMonth] = useState(dayjs());
 
   const handleMonthChange = (value) => {
@@ -245,6 +262,16 @@ function OPDRegister() {
         setForm3CModal(false);
       });
   };
+
+  const handleOpenCancelModal = (data) => {
+    setCancelModal(true);
+    setSelectedAppointment(data);
+  };
+
+  const handleCloseCancelModal = (data) => {
+    setCancelModal(false);
+  };
+
   return (
     <React.Fragment>
       <div className="th-16  th-fw-500">OPD Register</div>
@@ -352,6 +379,11 @@ function OPDRegister() {
           onChange={handleMonthChange}
         />
       </Modal>
+      <CancelAppointmentModal
+        open={cancelModal}
+        onClose={handleCloseCancelModal}
+        data={selectedAppointment}
+      />
     </React.Fragment>
   );
 }
