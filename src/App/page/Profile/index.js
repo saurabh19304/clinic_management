@@ -35,7 +35,7 @@ const Profile = () => {
                     </Col>
                 </Row>
                 <Row gutter={12} style={{ display: "flex", marginTop: '20px' }}>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/display_profile");
@@ -53,7 +53,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/rmp_authorization");
@@ -71,7 +71,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/qualification");
@@ -90,7 +90,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/experience");
@@ -108,7 +108,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/membership");
@@ -126,7 +126,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/achievement");
@@ -144,7 +144,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/accomplishment");
@@ -162,7 +162,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/biography");
@@ -180,7 +180,7 @@ const Profile = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/profile_documents");

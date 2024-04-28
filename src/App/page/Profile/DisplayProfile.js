@@ -68,18 +68,8 @@ const DisplayProfile = () => {
             suffix, first_name, last_name, middle_name, dob: dayjs(birth_date).format('YYYY-MM-DD')
             , gender, blood_group, specialty_treatment: specialtyList?.join(","), is_completed: true
         };
+        submitData(obj)
 
-        if (!suffix ||
-            !first_name ||
-            !last_name ||
-            !birth_date ||
-            !blood_group ||
-            !gender
-        ) {
-            message.error("Please provide all required information.")
-        } else {
-            submitData(obj)
-        }
     }
 
     const submitData = (data) => {
@@ -177,18 +167,20 @@ const DisplayProfile = () => {
                 >
                     <Row gutter={12} >
                         <Col xs={24} sm={12} md={8} lg={8} xl={8} className='d-flex'>
-                            <Form.Item name={'suffix'} label="Suffix" required className='w-[100] mr-2'>
+                            <Form.Item name={'suffix'} label="Suffix" className='w-[100] mr-2' rules={[{ required: 'true', message: "Please select suffix" }]}>
                                 <Select>
                                     {suffixOptions}
                                 </Select>
                             </Form.Item>
-                            <Form.Item name={'first_name'} label="First Name" required style={{ width: "100%" }}>
+                            <Form.Item name={'first_name'} label="First Name" style={{ width: "100%" }}
+                                rules={[{ required: 'true', message: "Please enter first name" }]}
+                            >
                                 <Input placeholder='First Name' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'last_name'} label="Last Name" required>
+                            <Form.Item name={'last_name'} label="Last Name" rules={[{ required: 'true', message: "Please enter last name" }]}>
                                 <Input placeholder='Last Name' />
                             </Form.Item>
                         </Col>
@@ -200,13 +192,13 @@ const DisplayProfile = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="birth_date" label="Date of Birth" required >
+                            <Form.Item name="birth_date" label="Date of Birth" rules={[{ required: 'true', message: "Please enter birth date" }]} >
                                 <DatePicker style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'gender'} label="Gender" required >
+                            <Form.Item name={'gender'} label="Gender" rules={[{ required: 'true', message: "Please select gender" }]} >
                                 <Select placeholder={"Selecet Gender"}>
                                     {genderOptions}
                                 </Select>
@@ -215,19 +207,20 @@ const DisplayProfile = () => {
 
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'blood_group'} label="Blood Group" required >
+                            <Form.Item name={'blood_group'} label="Blood Group" rules={[{ required: 'true', message: "Please select blood group" }]} >
                                 <Select placeholder={"Selecet Blood Group"}>
                                     {bloodGroupOptions}
                                 </Select>
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={6} xl={6}>
+                        <Col xs={24} sm={12} md={12} lg={12} xl={6}>
                             <Form.Item name={'specialty'} label="Specialty Treatment Areas" >
                                 <Input ref={inputRef} placeholder="Add Specialty Treatment Areas" />
                             </Form.Item>
                         </Col>
-                        <Col xs={24} sm={12} md={8} lg={2} xl={2} style={{ display: "flex", alignItems: "center" }}>
+
+                        <Col span={2} style={{ display: "flex", alignItems: "center" }}>
                             <Button type='primary' onClick={handleAddSpecialty}>Add</Button>
                         </Col>
                     </Row>
@@ -249,7 +242,7 @@ const DisplayProfile = () => {
                     </Row>
                     <div className='d-flex justify-content-end mt-4'>
                         <Form.Item>
-                            <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitProfileDetails}>
+                            <Button type="primary" htmlType="submit" form={'form'} >
                                 Submit
                             </Button>
                         </Form.Item>

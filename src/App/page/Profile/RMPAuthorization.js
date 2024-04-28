@@ -122,17 +122,8 @@ const RMPAuthorization = () => {
             practice_specialty,
         };
 
-        if (!country ||
-            !state ||
-            !registration_authority ||
-            !registration_no ||
-            !registration_date ||
-            !valid_upto
-        ) {
-            message.error("Please provide all required information.")
-        } else {
-            submitData(obj)
-        }
+        submitData(obj)
+
     }
 
     const submitData = (data) => {
@@ -166,7 +157,7 @@ const RMPAuthorization = () => {
     </option>)
     )
     const stateOptions = stateList?.map((each) =>
-    (<option id={each.id} value={each?.id}>
+    (<option id={each.id} value={each?.name}>
         {each?.name}
     </option>)
     )
@@ -207,7 +198,7 @@ const RMPAuthorization = () => {
                 >
                     <Row gutter={12} >
                         <Col xs={24} sm={12} md={8} lg={8} xl={8} >
-                            <Form.Item name={'country'} label="Country" required >
+                            <Form.Item name={'country'} label="Country" rules={[{ required: 'true', message: "Please select country" }]}  >
                                 <Select placeholder='Select Country'>
                                     {countryOptions}
                                 </Select>
@@ -215,7 +206,7 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'state'} label="State / Province / Region" required >
+                            <Form.Item name={'state'} label="State / Province / Region" rules={[{ required: 'true', message: "Please select state" }]} >
                                 <Select placeholder={"Selecet State"}>
                                     {stateOptions}
                                 </Select>
@@ -223,7 +214,7 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'registration_authority'} label="Registration Authority" required >
+                            <Form.Item name={'registration_authority'} label="Registration Authority" rules={[{ required: 'true', message: "Please select registration authority" }]} >
                                 <Select placeholder={"Select Registration Authority"}>
                                     {registrationAuthorityOptions}
                                 </Select>
@@ -231,25 +222,25 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'registration_no'} label="Registration No." required>
+                            <Form.Item name={'registration_no'} label="Registration No." rules={[{ required: 'true', message: "Please select registration number" }]}>
                                 <Input placeholder='MMC Reg no.' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="registration_date" label="Registration Date" required >
+                            <Form.Item name="registration_date" label="Registration Date" rules={[{ required: 'true', message: "Please select registration date" }]} >
                                 <DatePicker style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="valid_upto" label="Valid UpTo" required >
+                            <Form.Item name="valid_upto" label="Valid UpTo" rules={[{ required: 'true', message: "Please select date" }]} >
                                 <DatePicker style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'qualification'} label="Qualification" >
+                            <Form.Item name={'qualification'} label="Qualification" rules={[{ required: 'true', message: "Please enter qualification" }]}>
                                 <Input placeholder='Qualification' />
                             </Form.Item>
                         </Col>
@@ -273,13 +264,13 @@ const RMPAuthorization = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'contact_address'} label="Contact Address Details" >
+                            <Form.Item name={'contact_address'} label="Contact Address Details" rules={[{ required: 'true', message: "Please enter address" }]}>
                                 <Input placeholder='Address as per council register' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'practice_specialty'} label="Practice Specialty" >
+                            <Form.Item name={'practice_specialty'} label="Practice Specialty" rules={[{ required: 'true', message: "Please enter practice speciality" }]}>
                                 <Select placeholder='Select Practice Specialty' showSearch
                                     filterOption={(input, option) =>
                                         option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
@@ -298,7 +289,7 @@ const RMPAuthorization = () => {
 
                     <div className='d-flex justify-content-end mt-4'>
                         <Form.Item>
-                            <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitProfileDetails}>
+                            <Button type="primary" htmlType="submit" form={'form'} >
                                 Submit
                             </Button>
                         </Form.Item>

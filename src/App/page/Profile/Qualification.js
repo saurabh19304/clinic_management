@@ -36,11 +36,6 @@ export const Qualification = () => {
     const handleAddQualification = () => {
         const { qualification, faculty, institute, city, passing_year } = form.getFieldsValue();
 
-        if (!qualification || !faculty || !institute || !passing_year || !city) {
-            message.warning("Please fill all required details")
-            return
-        }
-
         let obj = {
             qualification,
             faculty,
@@ -115,41 +110,42 @@ export const Qualification = () => {
                     form={form}
                     id='form'
                     layout="vertical"
+                    onFinish={handleAddQualification}
                 >
                     <Row gutter={12} >
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'qualification'} label="Qualification" required>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name={'qualification'} label="Qualification" rules={[{ required: 'true', message: "Please enter qualification" }]}>
                                 <Input placeholder='Qualification' />
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'faculty'} label="Faculty" required>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name={'faculty'} label="Faculty" rules={[{ required: 'true', message: "Please enter faculty" }]}>
                                 <Input placeholder='faculty' />
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'institute'} label="Educational Institute / University" required>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name={'institute'} label="Educational Institute / University" rules={[{ required: 'true', message: "Please enter institute" }]}>
                                 <Input placeholder='Educational Institute / University' />
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'city'} label="City with State" required>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name={'city'} label="City with State" rules={[{ required: 'true', message: "Please enter state" }]}>
                                 <Input placeholder='Ex- Mumbai, Maharashtra' />
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="passing_year" label="Passing Year" required >
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name="passing_year" label="Passing Year" rules={[{ required: 'true', message: "Please select passing year" }]} >
                                 <DatePicker picker="year" style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
 
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-                            <Button type='primary' onClick={handleAddQualification}>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
+                            <Button type='primary' htmlType="submit" form='form' onClick={handleAddQualification}>
                                 ADD
                             </Button>
                         </Col>

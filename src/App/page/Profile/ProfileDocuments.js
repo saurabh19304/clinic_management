@@ -11,42 +11,76 @@ const ProfileDocuments = () => {
     const navigate = useNavigate();
     const { Title } = Typography;
     const [profileData, setProfileData] = useState();
+    const [educationFile, setEducationFile] = useState();
+    const [experienceFile, setExperienceFile] = useState();
+    const [rmpFile, setRmpFile] = useState();
+    const [nameChangeFile, setNameChangeFile] = useState();
 
     useEffect(() => {
         getProfileData()
     }, [])
 
-    const handleSubmitProfileDetails = () => {
-        const { rmp, name_change, education, experience } = form.getFieldsValue();
-        console.log(rmp, name_change, education, experience);
-        let obj = {
-            image_gallery: [rmp?.fileList[0], name_change?.fileList[0], education?.fileList[0], experience?.fileList[0]]
-        };
-
-        if (!rmp ||
-            !name_change ||
-            !education ||
-            !experience
-        ) {
-            message.error("Please provide all required documents.")
-        } else {
-            submitData(obj)
+    const handleSubmitEducationFile = () => {
+        if (!educationFile) {
+            message.warning("No file chosen !!")
+            return
         }
+        const value = new FormData();
+        value.append("file", educationFile);
+        value.append("file_type", "education");
+        value.append("registration", 141);
+        submitData(value)
+    }
+    const handleSubmitExperienceFile = () => {
+        if (!experienceFile) {
+            message.warning("No file chosen !!")
+            return
+        }
+        const value = new FormData();
+        value.append("file", experienceFile);
+        value.append("file_type", "experience");
+        value.append("registration", 141);
+        submitData(value)
+    }
+    const handleSubmitRMPFile = () => {
+        if (!rmpFile) {
+            message.warning("No file chosen !!")
+            return
+        }
+        const value = new FormData();
+        value.append("file", rmpFile);
+        value.append("file_type", "file");
+        value.append("registration", 141);
+        submitData(value)
+    }
+    const handleSubmitNameChangeFile = () => {
+        if (!nameChangeFile) {
+            message.warning("No file chosen !!")
+            return
+        }
+        const value = new FormData();
+        value.append("file", nameChangeFile);
+        value.append("file_type", "file");
+        value.append("registration", 141);
+        submitData(value)
     }
 
     const submitData = (data) => {
         axios
-            .put(`/apiV1/registration/`, data)
+            .post(`/apiV1/image-gallery/`, data, {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            })
             .then((res) => {
                 message.success("Successfully Submitted")
-                form.resetFields();
             })
             .catch((error) => console.log(error));
     };
 
     const getProfileData = () => {
         axios
-            .get(`/apiV1/registration/`)
+            .get(`/apiV1/image-gallery/`)
             .then((res) => {
                 setProfileData(res?.data[0])
             })
@@ -56,7 +90,6 @@ const ProfileDocuments = () => {
     return (
         <>
             <Row style={{ display: 'flex', justifyContent: 'space-between', padding: "10px" }}>
-
                 <Col className='d-flex align-items-center'>
                     <Title level={3} className='ml-4 my-2'>Documentary Details Proof To Verify</Title>
                 </Col>
@@ -75,46 +108,61 @@ const ProfileDocuments = () => {
                     form={form}
                     id='form'
                     layout="vertical"
-                    onFinish={handleSubmitProfileDetails}
                 >
                     <Row gutter={12} >
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8} >
-                            <Form.Item name={'rmp'} label="Proof of Register Medical Practitioner (RMP)" required className='w-[100] mr-2'>
-                                <Upload >
-                                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                                </Upload>
-                            </Form.Item>
+                        <Col xs={24} sm={24} md={24} lg={12} xl={12} >
+                            <Card className='w-100 m-2'>
+                                <Form.Item label="Proof of Register Medical Practitioner (RMP)">
+                                    <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
+                                        <input type='file' className="form-control-file mb-2 mb-md-0"
+                                            onChange={(e) => setRmpFile(e.target.files[0])} />
+                                        <Button type='primary' className="ml-md-2"
+                                            onClick={handleSubmitRMPFile}>Upload</Button>
+                                    </div>
+                                </Form.Item>
+                            </Card>
                         </Col>
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8} >
-                            <Form.Item name={'name_change'} label="Proof of Changes of Name (if changes)" required className='w-[100] mr-2'>
-                                <Upload >
-                                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                                </Upload>
-                            </Form.Item>
+                        <Col xs={24} sm={24} md={24} lg={12} xl={12} >
+                            <Card className='w-100 m-2'>
+                                <Form.Item label="Proof of Changes of Name (if changes)">
+                                    <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
+                                        <input type='file' className="form-control-file mb-2 mb-md-0"
+                                            onChange={(e) => setNameChangeFile(e.target.files[0])}
+                                        />
+                                        <Button type='primary' className="ml-md-2"
+                                            onClick={handleSubmitNameChangeFile}>Upload</Button>
+                                    </div>
+                                </Form.Item>
+                            </Card>
                         </Col>
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8} >
-                            <Form.Item name={'education'} label="Proof of Education and Background" required className='w-[100] mr-2'>
-                                <Upload >
-                                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                                </Upload>
-                            </Form.Item>
+                        <Col xs={24} sm={24} md={24} lg={12} xl={12} >
+                            <Card className='w-100 m-2'>
+                                <Form.Item label="Proof of Education and Background">
+                                    <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
+                                        <input type='file' className="form-control-file mb-2 mb-md-0"
+                                            onChange={(e) => setEducationFile(e.target.files[0])}
+                                        />
+                                        <Button type='primary' className="ml-md-2"
+                                            onClick={handleSubmitEducationFile}
+                                        >Upload</Button>
+                                    </div>
+                                </Form.Item>
+                            </Card>
                         </Col>
-                        <Col xs={24} sm={12} md={8} lg={8} xl={8} >
-                            <Form.Item name={'experience'} label="Proof of Training and Experience" required className='w-[100] mr-2'>
-                                <Upload >
-                                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                                </Upload>
-                            </Form.Item>
+                        <Col xs={24} sm={24} md={24} lg={12} xl={12} >
+                            <Card className='w-100 m-2'>
+                                <Form.Item label="Proof of Training and Experience">
+                                    <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
+                                        <input type='file' className="form-control-file mb-2 mb-md-0"
+                                            onChange={(e) => setExperienceFile(e.target.files[0])} />
+                                        <Button type='primary' className="ml-md-2"
+                                            onClick={handleSubmitExperienceFile}
+                                        >Upload</Button>
+                                    </div>
+                                </Form.Item>
+                            </Card>
                         </Col>
                     </Row>
-
-                    <div className='d-flex justify-content-end mt-4'>
-                        <Form.Item>
-                            <Button type="primary" htmlType="submit" form={form} onClick={handleSubmitProfileDetails}>
-                                Submit
-                            </Button>
-                        </Form.Item>
-                    </div>
                 </Form>
 
             </Card >
