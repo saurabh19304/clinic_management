@@ -171,7 +171,7 @@ export default function AppointmentForm({
                           <hr className="m-0" />
                           <div className="mt-2 d-flex align-items-center gap-2">
                             <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                              {item?.current_equeue}
+                              {item?.current_equeue + 1}
                             </div>
                             <div className="ml-2">
                               <div className="th-fw-400">Waiting Number</div>

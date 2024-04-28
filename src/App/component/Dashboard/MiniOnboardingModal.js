@@ -41,7 +41,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
   }
   function fetchPracticeSpeciality() {
     axios
-      .get(`/apiV1/practice-speciality/`)
+      .get(`/apiV1/practice-specialty/`)
       .then((response) => {
         setPracticeSpeciality(response.data);
       })

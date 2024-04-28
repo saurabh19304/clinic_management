@@ -50,7 +50,7 @@ function PauseEqueue() {
   const [form] = useForm();
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedBranch } = storedData;
+  const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const { token } = theme.useToken();
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
@@ -217,7 +217,7 @@ function PauseEqueue() {
             lineHeight: 2,
           }}
         >
-          {docServicesList?.map((each) => (
+          {selectedBranchDetails?.service_charges?.map((each) => (
             <div
               key={each?.id}
               className="d-flex rounded my-1 px-1 w-100 justify-content-between"

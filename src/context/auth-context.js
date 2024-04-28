@@ -67,13 +67,20 @@ const AuthProvider = ({ children }) => {
           );
         }
         if (currUserResponse?.data?.default_branch) {
+          let branchDetails = currUserResponse?.data?.default_branch;
+          //ADDING SERVICES CHARGES
+          if (currUserResponse?.data?.service_charges) {
+            branchDetails.service_charges =
+              currUserResponse?.data?.service_charges;
+          }
+          //ADDING DEFAULT SELECTED  BRANCH
           localStorage.setItem(
             "selectedBranch",
-            JSON.stringify(currUserResponse?.data?.default_branch?.id ?? "")
+            JSON.stringify(branchDetails?.id ?? "")
           );
           localStorage.setItem(
             "selectedBranchDetails",
-            JSON.stringify(currUserResponse?.data?.default_branch)
+            JSON.stringify(branchDetails)
           );
         }
       }
