@@ -23,11 +23,13 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
     }
   };
   const handleCancel = (values) => {
+    let formData = {
+      ...values,
+      appointment_id: data?.id,
+    };
     setLoading(true);
     axios
-      .post(`/apiV1/patient-appointment-cancel/`, {
-        appointment_id: data?.id,
-      })
+      .post(`/apiV1/patient-appointment-cancel/`, formData)
       .then((res) => {
         message.success(
           "Appointment cancelled and refund initiated successfully!"
@@ -63,12 +65,14 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       >
         <Form.Item
           label="Cancellation Reason"
-          name={"cancellation"}
+          name={"cancellation_reason"}
           rules={[{ required: true, message: "This field is required!" }]}
         >
           <Select>
-            <Select.Option value="1">Cancelled by doctor</Select.Option>
-            <Select.Option value="2">Cancelled by patient</Select.Option>
+            <Select.Option value="by_doctor">Cancelled by doctor</Select.Option>
+            <Select.Option value="by_patient">
+              Cancelled by patient
+            </Select.Option>
           </Select>
         </Form.Item>
         <Form.Item
@@ -82,7 +86,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
             </Checkbox>
           }
           label="Refund Amount"
-          name={"refund"}
+          name={"amount"}
           rules={[{ required: true, message: "This field is required!" }]}
         >
           <InputNumber
@@ -96,7 +100,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         </Form.Item>
         <Form.Item
           label="Reason for refund"
-          name={"reason"}
+          name={"refund_reason"}
           rules={[{ required: true, message: "This field is required!" }]}
         >
           <TextArea
@@ -107,12 +111,12 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         </Form.Item>
         <Form.Item
           label="Refund Method"
-          name={"method"}
+          name={"refund_method"}
           rules={[{ required: true, message: "This field is required!" }]}
         >
           <Radio.Group>
             <Radio value={"cash"}>Cash</Radio>
-            <Radio value={"original"}>Original Payment Method</Radio>
+            <Radio value={"online"}>Original Payment Method</Radio>
           </Radio.Group>
         </Form.Item>
       </Form>
