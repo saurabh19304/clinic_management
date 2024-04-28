@@ -12,7 +12,7 @@ import TextArea from "antd/es/input/TextArea";
 import axios from "axios";
 import React, { useState } from "react";
 
-function CancelAppointmentModal({ data, open, onClose }) {
+function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const [form] = useForm();
   const [refundTotal, setRefundTotal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,6 +33,7 @@ function CancelAppointmentModal({ data, open, onClose }) {
           "Appointment cancelled and refund initiated successfully!"
         );
         onClose();
+        fetchData();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");

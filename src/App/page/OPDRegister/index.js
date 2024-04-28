@@ -120,7 +120,6 @@ function OPDRegister() {
   function handleAppointmentSource(event) {
     setIsClinicBooking(event == "Patient-to-clinic");
   }
-
   function handleAppointmentTypeChange(event) {
     setSelectedAppointmentType(event);
   }
@@ -383,6 +382,17 @@ function OPDRegister() {
         open={cancelModal}
         onClose={handleCloseCancelModal}
         data={selectedAppointment}
+        fetchData={() => {
+          fetchRegisterData({
+            doctor: selectedDoctor,
+            page: page,
+            appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+            appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+            search: contactSearch,
+            ...appointmentTypeOptions[selectedAppointmentType],
+            is_clinic_booking: isClinicBooking,
+          });
+        }}
       />
     </React.Fragment>
   );
