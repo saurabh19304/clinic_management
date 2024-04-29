@@ -47,7 +47,7 @@ function PrescriptionPreview({
                   )?.toUpperCase()}
                 </p>
                 <p style={{ fontWeight: "500", fontSize: paraFont }}>
-                  {doctor?.practice_speciality__speciality?.toUpperCase()}
+                  {doctor?.practice_specialty__specialty?.toUpperCase()}
                 </p>
                 <p style={{ fontWeight: "500", fontSize: paraFont }}>
                   REG NO : {doctor?.registration_no}

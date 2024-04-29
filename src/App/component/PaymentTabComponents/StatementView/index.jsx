@@ -15,7 +15,13 @@ export const StatementView = () => {
     const [totalCount, setTotalCount] = useState(0)
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [billingList, setBillingList] = useState(null);
-
+    const [paymentOptions] = useState(
+        [
+            { id: 1, value: "", label: "All" },
+            { id: 2, value: "cash", label: "Cash" },
+            { id: 3, value: "online", label: "Online" },
+        ]
+    )
     const showModal = () => {
         setIsModalOpen(true);
     };
@@ -26,6 +32,13 @@ export const StatementView = () => {
         setIsModalOpen(false);
     };
 
+    const paymentOptionsList = paymentOptions.map((each) =>
+    (<option id={each.id} value={each.value}>
+        {each.label}
+    </option>)
+    )
+
+
     return (
         <>
             <Form
@@ -34,32 +47,14 @@ export const StatementView = () => {
                 layout="vertical"
             >
                 <Row gutter={6} style={{ display: 'flex', alignItems: "center", marginBottom: "10px" }}>
-                    <Col xs={24} sm={12} md={12} lg={8} xl={6}>
-                        <Form.Item name="filter_view_by" label="Filter View By :">
+                    <Col xs={24} sm={12} md={8} lg={8} xl={6}>
+                        <Form.Item name="transaction_type" label="Transaction Type :">
                             <Select
                                 showSearch
-                                placeholder="Filter View By"
-                                options={[
-                                    {
-                                        value: 'jack',
-                                        label: 'Jack',
-                                    },
-                                    {
-                                        value: 'lucy',
-                                        label: 'Lucy',
-                                    },
-                                ]}
-                            />
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={12} lg={8} xl={6}>
-                        <Form.Item name="settlement_period" label="Settlement Period :" >
-                            <RangePicker
-                                style={{ width: '100%' }}
-                                onChange={(e) => {
-                                    setSelectedDate(e);
-                                }}
-                            />
+                                placeholder="Transaction Type"
+                            >
+                                {paymentOptionsList}
+                            </Select>
                         </Form.Item>
                     </Col>
                     <Col xs={24} sm={12} md={12} lg={8} xl={6}>
@@ -73,9 +68,9 @@ export const StatementView = () => {
             </Modal>
 
             <Card >
-                <Row gutter={18} className="my-3">
-                    <Col sm={12} md={6}>
-                        <Card className="h-100" hoverable>
+                <Row gutter={18} className="my-3 m-auto p-auto">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card className="mb-2" hoverable >
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -91,8 +86,8 @@ export const StatementView = () => {
                             )}
                         </Card>
                     </Col>
-                    <Col sm={12} md={6}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="mb-2">
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -108,8 +103,8 @@ export const StatementView = () => {
                             )}
                         </Card>
                     </Col>
-                    <Col sm={12} md={6}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             {loading ? (
                                 <>
                                     <SkeletonInput className="w-100 mb-2" />
@@ -127,8 +122,8 @@ export const StatementView = () => {
                     </Col>
                 </Row>
                 <Row gutter={18} className="my-3" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>
@@ -171,8 +166,8 @@ export const StatementView = () => {
 
                         </Card>
                     </Col>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>
@@ -215,8 +210,8 @@ export const StatementView = () => {
 
                         </Card>
                     </Col>
-                    <Col sm={12} md={8}>
-                        <Card hoverable className="h-100">
+                    <Col xs={24} sm={12} md={8} className="m-auto p-auto">
+                        <Card hoverable className="h-100 mb-2">
                             <Card style={{ marginBottom: "10px" }}>
                                 {loading ? (
                                     <>

@@ -364,7 +364,7 @@ function EqueueOnTv() {
                     color: "#1D5F99",
                   }}
                 >
-                  {selectedDoctorDetails?.speciality_treatment}
+                  {selectedDoctorDetails?.specialty_treatment}
                 </p>
                 <img
                   // src={docSetting?.logo}

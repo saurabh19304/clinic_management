@@ -21,12 +21,12 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
   const [registerAs, setRegisterAs] = useState("Professional");
   const [profession, setProfession] = useState("register");
   const [registrationAuthority, setRegistrationAuthority] = useState();
-  const [practiceSpeciality, setPracticeSpeciality] = useState();
+  const [practiceSpecialty, setPracticeSpecialty] = useState();
   const [states, setStates] = useState();
   const [form] = useForm();
   useEffect(() => {
     fetchRegistrationAuthority();
-    fetchPracticeSpeciality();
+    fetchPracticeSpecialty();
     fetchStates();
   }, []);
   function fetchRegistrationAuthority() {
@@ -39,11 +39,11 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
         console.error(error);
       });
   }
-  function fetchPracticeSpeciality() {
+  function fetchPracticeSpecialty() {
     axios
       .get(`/apiV1/practice-specialty/`)
       .then((response) => {
-        setPracticeSpeciality(response.data);
+        setPracticeSpecialty(response.data);
       })
       .catch((error) => {
         console.error(error);
@@ -448,9 +448,9 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                 ]}
               >
                 <Select placeholder="State">
-                  {practiceSpeciality?.map((each) => (
+                  {practiceSpecialty?.map((each) => (
                     <Select.Option key={each?.id} value={each?.id}>
-                      {each?.speciality}
+                      {each?.specialty}
                     </Select.Option>
                   ))}
                 </Select>
@@ -577,9 +577,9 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
                 ]}
               >
                 <Select placeholder="State">
-                  {practiceSpeciality?.map((each) => (
+                  {practiceSpecialty?.map((each) => (
                     <Select.Option key={each?.id} value={each?.id}>
-                      {each?.speciality}
+                      {each?.specialty}
                     </Select.Option>
                   ))}
                 </Select>
@@ -888,7 +888,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
             type="primary"
             form="registerForm"
             htmlType="submit"
-            // onClick={() => message.success("Processing complete!")}
+          // onClick={() => message.success("Processing complete!")}
           >
             Done
           </Button>

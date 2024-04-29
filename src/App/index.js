@@ -135,6 +135,102 @@ const routes = [
     Component: lazy(() => import("./page/EqueueOnTv")),
     roles: [1, 4],
   },
+  {
+    path: "/accomplishment",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Accomplishment")),
+    roles: [1, 4],
+  },
+  {
+    path: "/achievement",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Achievements")),
+    roles: [1, 4],
+  },
+  {
+    path: "/biography",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Biography")),
+    roles: [1, 4],
+  },
+  {
+    path: "/display_profile",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/DisplayProfile")),
+    roles: [1, 4],
+  },
+  {
+    path: "/experience",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Experience")),
+    roles: [1, 4],
+  },
+  {
+    path: "/membership",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Membership")),
+    roles: [1, 4],
+  },
+  {
+    path: "/profile_documents",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/ProfileDocuments")),
+    roles: [1, 4],
+  },
+  {
+    path: "/qualification",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/Qualification")),
+    roles: [1, 4],
+  },
+  {
+    path: "/rmp_authorization",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/RMPAuthorization")),
+    roles: [1, 4],
+  },
+  {
+    path: "/profile",
+    exact: true,
+    Component: lazy(() => import("./page/Profile")),
+    roles: [1, 4],
+  },
+  {
+    path: "/clinical_registration",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/ClinicalRegistration")),
+    roles: [1, 4],
+  },
+  {
+    path: "/office_details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/OfficeDetails")),
+    roles: [1, 4],
+  },
+  {
+    path: "/system_type",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
+    roles: [1, 4],
+  },
+  {
+    path: "/owner",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/Owner")),
+    roles: [1, 4],
+  },
+  {
+    path: "/person_incharge",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
+    roles: [1, 4],
+  },
+  {
+    path: "/service_areas",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {
