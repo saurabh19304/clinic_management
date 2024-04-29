@@ -1,13 +1,45 @@
 import { UserOutlined } from "@ant-design/icons";
-import { Avatar, Button, Form, Input, InputNumber, Select, Tabs } from "antd";
+import {
+  Avatar,
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Tabs,
+  message,
+} from "antd";
 import { useForm } from "antd/es/form/Form";
 import TabPane from "antd/es/tabs/TabPane";
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
+import axios from "axios";
 
 function MyAccount() {
   const [form] = useForm();
   const authData = useAuth();
+  const avatarRef = useRef();
+  const handleChangeAvatar = (file) => {
+    const formData = new FormData();
+    formData.append("avatar", file, file.name);
+    saveChanges(formData);
+  };
+  const [avatarLoading, setAvatarLoading] = useState(false);
+  const saveChanges = (data) => {
+    setAvatarLoading(true);
+    let id = authData?.currUser?.id;
+    axios
+      .put(`/apiV1/user/${id}/`, data)
+      .then((res) => {
+        message.success("Successfully saved changes!");
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setAvatarLoading(false);
+      });
+  };
   return (
     <React.Fragment>
       <Tabs size="large" className="px-3">
@@ -15,11 +47,33 @@ function MyAccount() {
           <div className="th-grey-card p-2 th-br-4">
             <div className="d-flex align-items-end">
               <div className="">
-                <Avatar icon={<UserOutlined />} size={80} shape="square" />
+                {authData?.currUser?.avatar ? (
+                  <Avatar
+                    src={authData?.currUser?.avatar}
+                    size={80}
+                    shape="square"
+                  />
+                ) : (
+                  <Avatar icon={<UserOutlined />} size={80} shape="square" />
+                )}
               </div>
               <div className="mx-2">
                 <p className="m-0">No files uploaded</p>
-                <Button type="primary">Upload Image</Button>
+                <input
+                  onChange={(e) => handleChangeAvatar(e.target.files[0])}
+                  type="file"
+                  ref={avatarRef}
+                  className="d-none"
+                />
+                <Button
+                  loading={avatarLoading}
+                  onClick={() => {
+                    avatarRef.current.click();
+                  }}
+                  type="primary"
+                >
+                  Upload Image
+                </Button>
               </div>
             </div>
             <Form form={form} layout="vertical">

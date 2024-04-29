@@ -78,7 +78,7 @@ function PatientDetails({
           blood_group: res.data?.blood_group,
           refered_by: res.data?.refered_by ?? null,
           medical_history: res.data?.medical_history ?? null,
-          allrgy: res.data?.allrgy ?? null,
+          allergy: res.data?.allergy ?? null,
           first_name: res.data?.first_name ?? null,
           last_name: res.data?.last_name ?? null,
           middle_name: res.data?.middle_name ?? null,
@@ -411,14 +411,14 @@ function PatientDetails({
                     </Tag>
                   </Tooltip>
                 ))}
-              {vitals?.allrgy && (
+              {vitals?.allergy && (
                 <Tooltip title="Allergy">
                   <Tag
                     color="white"
                     style={{ color: "#747474" }}
                     className="mt-1 py-1"
                   >
-                    {vitals?.allrgy}
+                    {vitals?.allergy}
                   </Tag>
                 </Tooltip>
               )}
@@ -756,7 +756,7 @@ function PatientDetails({
         menstrual={vitals?.menstrual}
         glucose_level={vitals?.glucose_level}
         blood_group={vitals?.blood_group}
-        allrgy={vitals?.allrgy}
+        allergy={vitals?.allergy}
         medical_history={vitals?.medical_history}
         vitalLoading={vitalLoading}
         vitalModalLoading={vitalModalLoading}

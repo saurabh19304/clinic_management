@@ -1,18 +1,15 @@
 import {
   CalendarFilled,
-  CalendarOutlined,
-  DownOutlined,
   DownloadOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
 import {
   Button,
   Calendar,
-  Col,
   DatePicker,
   Input,
   Modal,
-  Row,
+  Popconfirm,
   Segmented,
   Select,
   Space,
@@ -23,6 +20,8 @@ import axios from "axios";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
+import { saveAs } from "file-saver";
+import CancelAppointmentModal from "../../component/CancelAppointmentModal";
 const dateOptions = [
   {
     value: "today",
@@ -45,17 +44,37 @@ const dateOptions = [
     label: "Custom Range",
   },
 ];
+const appointmentTypeOptions = {
+  Open: {
+    is_accepted: false,
+    is_cancelled: false,
+  },
+  Completed: {
+    is_accepted: true,
+    is_cancelled: false,
+  },
+  Cancelled: {
+    is_accepted: false,
+    is_cancelled: true,
+  },
+};
 function OPDRegister() {
   const dataValue = useData();
   const [dateOption, setDateOption] = useState("today");
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [contactSearch, setContactSearch] = useState(null);
   const [loading, setLoading] = useState([]);
+  const [downloading, setDowloading] = useState(false);
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [registerData, setRegisterData] = useState();
   const [form3CModal, setForm3CModal] = useState(false);
-  const { selectedDoctor } = dataValue?.dataState;
+  const [cancelModal, setCancelModal] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState();
+  const [selectedAppointmentType, setSelectedAppointmentType] =
+    useState("Open");
+  const [isClinicBooking, setIsClinicBooking] = useState(true);
+  const { selectedDoctor, selectedDoctorDetails } = dataValue?.dataState;
   useEffect(() => {
     fetchRegisterData({
       doctor: selectedDoctor,
@@ -63,12 +82,23 @@ function OPDRegister() {
       appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
       appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
       search: contactSearch,
+      ...appointmentTypeOptions[selectedAppointmentType],
+      is_clinic_booking: isClinicBooking,
     });
-  }, [page, dateRange]);
-
+  }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
+  function fetchRegisterData(params = {}) {
+    setLoading(true);
+    axios
+      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+      .then((res) => {
+        setRegisterData(res?.data?.results);
+        setTotalCount(res?.data?.count);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setLoading(false));
+  }
   function handleDateOptionChange(newOption) {
     setDateOption(newOption);
-
     switch (newOption) {
       case "today":
         setDateRange([dayjs(), dayjs()]);
@@ -87,17 +117,13 @@ function OPDRegister() {
         break;
     }
   }
-  function fetchRegisterData(params = {}) {
-    setLoading(true);
-    axios
-      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
-      .then((res) => {
-        setRegisterData(res?.data?.results);
-        setTotalCount(res?.data?.count);
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setLoading(false));
+  function handleAppointmentSource(event) {
+    setIsClinicBooking(event == "Patient-to-clinic");
   }
+  function handleAppointmentTypeChange(event) {
+    setSelectedAppointmentType(event);
+  }
+
   function handleSearch(value) {
     setPage(1);
     fetchRegisterData({
@@ -152,7 +178,9 @@ function OPDRegister() {
       title: "Professional Services Provided",
       key: "services_opted",
       dataIndex: "services_opted",
-      render: (text) => <span className="text-capitalize">{text}</span>,
+      render: (text) => (
+        <span className="text-capitalize">{text ?? "N/A"}</span>
+      ),
     },
     {
       title: "Type",
@@ -175,17 +203,74 @@ function OPDRegister() {
       key: "amount",
       dataIndex: "amount",
     },
-    {
+  ];
+  if (selectedAppointmentType == "Open") {
+    columns.push({
       title: "Action",
       key: "amount",
-      dataIndex: "amount",
-    },
-  ];
+      render: (data) => (
+        <Popconfirm
+          title="Are you sure to cancel this appointment?"
+          okText="Yes"
+          cancelText="No"
+          onConfirm={() => handleOpenCancelModal(data)}
+        >
+          <Button size="small" danger>
+            Cancel
+          </Button>
+        </Popconfirm>
+      ),
+    });
+  }
   const [selectedMonth, setSelectedMonth] = useState(dayjs());
 
   const handleMonthChange = (value) => {
     setSelectedMonth(value);
+    const dateInstance = dayjs(value);
+    // Get the month (0-indexed) from the dayjs instance
+    const month = dateInstance.month();
+
+    // Get the first day of the month
+    const firstDayOfMonth = dateInstance.startOf("month").format("YYYY-MM-DD");
+
+    // Get the last day of the month
+    const lastDayOfMonth = dateInstance.endOf("month").format("YYYY-MM-DD");
+
+    downloadReport({
+      doctor: selectedDoctor,
+      appointment_date__gte: firstDayOfMonth,
+      appointment_date__lte: lastDayOfMonth,
+    });
   };
+
+  const downloadReport = (params = {}) => {
+    setDowloading(true);
+    axios
+      .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
+      .then((res) => {
+        const csvData = res.data;
+        const blob = new Blob([csvData], { type: "text/csv" });
+        saveAs(blob, `${selectedDoctorDetails?.first_name}_transactions.csv`);
+        message.success("Download started!");
+      })
+      .catch((error) => {
+        message.error(error.response.data.message ?? "Something went wrong!");
+      })
+      .finally((res) => {
+        setDowloading(false);
+        setForm3CModal(false);
+      });
+  };
+
+  const handleOpenCancelModal = (data) => {
+    setCancelModal(true);
+    setSelectedAppointment(data);
+  };
+
+  const handleCloseCancelModal = (data) => {
+    setCancelModal(false);
+  };
+
   return (
     <React.Fragment>
       <div className="th-16  th-fw-500">OPD Register</div>
@@ -254,8 +339,13 @@ function OPDRegister() {
       </div>
       <div className="my-3">
         <Space size={"large"} wrap>
-          <Segmented options={["Open", "Completed", "Cancelled"]} />
           <Segmented
+            value={selectedAppointmentType}
+            onChange={handleAppointmentTypeChange}
+            options={["Open", "Completed", "Cancelled"]}
+          />
+          <Segmented
+            onChange={handleAppointmentSource}
             options={["Patient-to-clinic", "Patient-to-Welldone-to-clinic"]}
           />
         </Space>
@@ -288,6 +378,22 @@ function OPDRegister() {
           onChange={handleMonthChange}
         />
       </Modal>
+      <CancelAppointmentModal
+        open={cancelModal}
+        onClose={handleCloseCancelModal}
+        data={selectedAppointment}
+        fetchData={() => {
+          fetchRegisterData({
+            doctor: selectedDoctor,
+            page: page,
+            appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+            appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+            search: contactSearch,
+            ...appointmentTypeOptions[selectedAppointmentType],
+            is_clinic_booking: isClinicBooking,
+          });
+        }}
+      />
     </React.Fragment>
   );
 }

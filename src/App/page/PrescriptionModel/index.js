@@ -145,7 +145,7 @@ function PrescriptionModel() {
     blood_group: "",
     refered_by: "",
     medical_history: "",
-    allrgy: "",
+    allergy: "",
   });
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
@@ -321,7 +321,7 @@ function PrescriptionModel() {
         blood_group: res.data?.blood_group,
         refered_by: res.data?.refered_by ?? null,
         medical_history: res.data?.medical_history ?? null,
-        allrgy: res.data?.allrgy ?? null,
+        allergy: res.data?.allergy ?? null,
       });
     });
   }
@@ -1554,14 +1554,14 @@ function PrescriptionModel() {
                         </Tag>
                       </Tooltip>
                     ))}
-                  {vitalSign?.allrgy && (
+                  {vitalSign?.allergy && (
                     <Tooltip title="Allergy">
                       <Tag
                         color="white"
                         style={{ color: "#747474" }}
                         className="mt-1 py-1"
                       >
-                        {vitalSign?.allrgy}
+                        {vitalSign?.allergy}
                       </Tag>
                     </Tooltip>
                   )}
@@ -3234,7 +3234,7 @@ function PrescriptionModel() {
               </Form.Item>
             </div>
             <div className="col-md-6">
-              <Form.Item label="Allergy" name="allrgy">
+              <Form.Item label="Allergy" name="allergy">
                 <Input className="w-100" placeholder="Allergy" />
               </Form.Item>
             </div>

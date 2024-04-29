@@ -37,7 +37,7 @@ const routes = [
     path: "/select-office",
     exact: true,
     Component: lazy(() => import("./page/SelectOffice")),
-    roles: [4],
+    roles: [4, 6, 7],
   },
   {
     path: "/my-account",

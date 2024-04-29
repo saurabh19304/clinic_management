@@ -38,7 +38,7 @@ function VitalModal({
   menstrual,
   glucose_level,
   blood_group,
-  allrgy,
+  allergy,
   medical_history,
 }) {
   const [form] = useForm();
@@ -59,7 +59,7 @@ function VitalModal({
         menstrual,
         glucose_level,
         blood_group,
-        allrgy,
+        allergy,
       });
       setMedicalHistory(medical_history?.split(",") ?? []);
     }
@@ -346,7 +346,7 @@ function VitalModal({
               </Form.Item>
             </div>
             <div className="col-md-6">
-              <Form.Item label="Allergy" name="allrgy">
+              <Form.Item label="Allergy" name="allergy">
                 <Input className="w-100" placeholder="Allergy" />
               </Form.Item>
             </div>

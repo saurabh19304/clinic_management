@@ -61,7 +61,7 @@ function Dashboard() {
   const fetchQueueData = (params = {}) => {
     setQueueDataLoading(true);
     axios
-      .get(`/apiV1/appointment-recieved/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueueData(res.data);
       })
