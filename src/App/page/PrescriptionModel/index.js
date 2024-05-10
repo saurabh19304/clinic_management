@@ -18,12 +18,10 @@ import {
   Button,
   Select,
   Tag,
-  Radio,
   Divider,
   AutoComplete,
   Upload,
   message,
-  DatePicker,
   InputNumber,
   Form,
   Modal,
@@ -263,7 +261,9 @@ function PrescriptionModel() {
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setObservations([...observations, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
-    setSummaries([...summaries, template?.summary]);
+    if (template?.summary?.trim()?.length > 0) {
+      setSummaries([...summaries, template?.summary]);
+    }
     setAdvice([...advice, template?.advice]);
     setInstruction([...instruction, template?.instruction]);
     setLabTest([...template?.lab_test_data]);
@@ -546,9 +546,8 @@ function PrescriptionModel() {
   };
 
   const handleRemoveDiagnosis = (index) => {
-    const updatedRowStates = [...diagnosis];
-    updatedRowStates.splice(index, 1);
-    setDiagnosis(updatedRowStates);
+    const updatedRowStates = selectedDiagnosis;
+    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   };
   const handleDiagnosisSearch = (params = {}) => {
     setDiagnosisLoading(true);
@@ -664,6 +663,8 @@ function PrescriptionModel() {
         .finally(() => setFileLoading(false));
     },
   };
+
+  console.log({ summaries });
 
   useEffect(() => {
     if (symptoms?.length === 0) {
@@ -1279,7 +1280,7 @@ function PrescriptionModel() {
     prefilledDiagnosis ?? [],
     (e) => e.data.symptomes_fk
   );
-  function handlePrint() {
+  function handlePrintAndSave() {
     let prescriptionDetails = {
       vital_sign: vitalSign,
       diagnosis: diagnosis,
@@ -1306,6 +1307,7 @@ function PrescriptionModel() {
       prescriptionFormat: dataValue?.dataState?.prescriptionFormat,
       layoutLogo: layoutlogo,
       pageSize: pageSize,
+      submitFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {
@@ -1338,6 +1340,7 @@ function PrescriptionModel() {
               ? `After ${selectedFollowUp} days`
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
+          followupNote={followupNote}
           advice={advice}
           date={dayjs().format("D MMMM, YYYY")}
           image={
@@ -1348,7 +1351,7 @@ function PrescriptionModel() {
             setPreviewModal(false);
           }}
           onSubmit={onSubmit}
-          handlePrint={handlePrint}
+          handlePrintAndSave={handlePrintAndSave}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -1927,7 +1930,9 @@ function PrescriptionModel() {
                                   className="th-pointer"
                                   color={getRandomColor(index)}
                                   closable
-                                  onClose={() => handleRemoveDiagnosis(index)}
+                                  onClose={() =>
+                                    handleRemoveDiagnosis(each?.id)
+                                  }
                                 >
                                   {each?.symptomes}
                                 </Tag>

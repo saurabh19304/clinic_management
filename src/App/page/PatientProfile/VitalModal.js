@@ -98,35 +98,43 @@ function VitalModal({
       ]}
     >
       <Form id={"vitalForm"} onFinish={update} form={form} layout="vertical">
-        <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
-          <div className="">
-            {vitalModalLoading ? (
-              <SkeletonAvatar size={60} />
-            ) : avatar ? (
-              <Avatar size={60} src={avatar} />
-            ) : (
-              <Avatar size={60} icon={<UserOutlined />} />
-            )}
-          </div>
-          {vitalModalLoading ? (
-            <div className="px-3 d-flex flex-column">
-              <SkeletonInput size="small" className="pt" />
-              <SkeletonInput size="small" className="pt-2" />
-              <SkeletonInput size="small" className="pt-2" />
+        <div className="d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2">
+          <div className="d-flex w-100 ">
+            <div className="">
+              {vitalModalLoading ? (
+                <SkeletonAvatar size={60} />
+              ) : avatar ? (
+                <Avatar size={60} src={avatar} />
+              ) : (
+                <Avatar size={60} icon={<UserOutlined />} />
+              )}
             </div>
-          ) : (
-            <div className="d-flex justify-content-between">
-              <div className="px-3">
-                <h6 className="m-0 text-capitalize">
-                  {first_name + " " + last_name}
-                </h6>
-                <div className="d-flex flex-column  alilgn-items-center ">
-                  <p className="m-0">Age : {age} </p>
-                  <p className="m-0 text-capitalize">Sex : {gender}</p>
+            {vitalModalLoading ? (
+              <div className="px-3 d-flex flex-column">
+                <SkeletonInput size="small" className="pt" />
+                <SkeletonInput size="small" className="pt-2" />
+                <SkeletonInput size="small" className="pt-2" />
+              </div>
+            ) : (
+              <div className="d-flex justify-content-between">
+                <div className="px-3">
+                  <h6 className="m-0 text-capitalize">
+                    {first_name + " " + last_name}
+                  </h6>
+                  <div className="d-flex flex-column  alilgn-items-center ">
+                    <p className="m-0">Age : {age} </p>
+                    <p className="m-0 text-capitalize">Sex : {gender}</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+          <div className="col-md-6">
+            {" "}
+            <Form.Item label="" name={"referred_by"}>
+              <Input className="w-100" placeholder="Referred By" />
+            </Form.Item>
+          </div>
         </div>
         {vitalModalLoading ? (
           <div className="row align-items-center mt-3">
@@ -151,12 +159,6 @@ function VitalModal({
             }}
             className="row align-items-center mt-3"
           >
-            <div className="col-md-6">
-              {" "}
-              <Form.Item label="Referred By" name={"referred_by"}>
-                <Input className="w-100" placeholder="Referred By" />
-              </Form.Item>
-            </div>
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>

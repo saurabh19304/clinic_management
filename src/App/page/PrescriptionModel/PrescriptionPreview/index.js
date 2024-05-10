@@ -22,8 +22,9 @@ function PrescriptionPreview({
   observation,
   date,
   pageSize,
+  followupNote,
 }) {
-  console.log(vitalSigns, "prescription hai ye");
+  console.log(followupNote, "prescription hai ye");
   console.log(patient, "patient", appointment_number);
   console.log({ pageSize });
   let headingFont = pageSize == "A5" ? `14px !important` : `18px !important`;
@@ -552,6 +553,20 @@ function PrescriptionPreview({
               {revisit}
             </span>
           </div>
+          {followupNote && (
+            <>
+              {" "}
+              <div className="th-black-line"></div>
+              <div style={{ paddingLeft: "5px" }}>
+                <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                  FOLLOW UP NOTE :
+                </span>{" "}
+                <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                  {followupNote}
+                </span>
+              </div>
+            </>
+          )}
           {tests?.length > 0 && (
             <>
               <div className="th-black-line"></div>
