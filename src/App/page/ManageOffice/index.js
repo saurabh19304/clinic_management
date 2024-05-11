@@ -35,6 +35,7 @@ import dayjs from "dayjs";
 function ManageOffice() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
+  const { selectedDoctorDetails } = storedData;
   const [officeMembers, setOfficeMembers] = useState([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [submitLoader, setSubmitLoader] = useState(false);
@@ -189,19 +190,21 @@ function ManageOffice() {
 
   const referDocAndStaff = (values, newUser) => {
     setSubmitLoader(true);
-    let formData = {
-      branch: [storedData?.selectedBranch],
-    };
+    let formData = {};
     if (newUser) {
-      formData = { ...formData, ...values };
+      formData = { branch: [storedData?.selectedBranch], ...values };
     } else {
-      formData = { ...formData, ...values, role: activeTab == "1" ? 4 : 6 };
+      formData = {
+        branch: storedData?.selectedBranch,
+        ...values,
+        role: activeTab == "1" ? 4 : 6,
+        is_invitation: true,
+      };
     }
     axios
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => {
         message.success(res?.data?.message ?? "Something went wrong!");
-        console.log("ressss", res);
         setOpenReferModal(false);
         setContact(null);
       })
@@ -502,7 +505,11 @@ function ManageOffice() {
                     key={each?.id}
                     onClick={() =>
                       referDocAndStaff(
-                        { id: each?.id, doctor_user: each?.user },
+                        {
+                          id: each?.id,
+                          doctor_user: selectedDoctorDetails?.user,
+                          doctor: each?.id,
+                        },
                         false
                       )
                     }
