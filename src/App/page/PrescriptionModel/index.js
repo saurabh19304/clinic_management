@@ -1193,9 +1193,9 @@ function PrescriptionModel() {
     if (currentStep === 0) {
       if (
         symptomFile?.length === 0 &&
-        symptoms?.length === 0 &&
+        selectedSymptoms?.length === 0 &&
         diagnosisFile?.length === 0 &&
-        diagnosis?.length === 0 &&
+        selectedDiagnosis?.length === 0 &&
         summaryFile?.length === 0 &&
         summaries?.length === 0 &&
         observationFile?.length === 0 &&
