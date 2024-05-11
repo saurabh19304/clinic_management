@@ -264,8 +264,12 @@ function PrescriptionModel() {
     if (template?.summary?.trim()?.length > 0) {
       setSummaries([...summaries, template?.summary]);
     }
-    setAdvice([...advice, template?.advice]);
-    setInstruction([...instruction, template?.instruction]);
+    if (template?.advice?.trim()?.length > 0) {
+      setAdvice([...advice, template?.advice]);
+    }
+    if (template?.instruction?.trim()?.length > 0) {
+      setInstruction([...instruction, template?.instruction]);
+    }
     setLabTest([...template?.lab_test_data]);
     if (symptomValues?.length > 0) {
       fetchPrefilledDiagnosis({
