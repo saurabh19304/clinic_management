@@ -6,15 +6,12 @@ import {
   HistoryOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
-  RightOutlined,
   UploadOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
   Button,
-  Card,
-  Drawer,
   Empty,
   Form,
   Image,
@@ -28,7 +25,7 @@ import {
 import React, { useEffect, useState } from "react";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
-import VitalModal from "./VitalModal";
+
 import axios from "axios";
 import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
@@ -36,6 +33,9 @@ import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import { useForm } from "antd/es/form/Form";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
+import VitalModal from "../../component/VitalModal";
+import SkeletonAvatar from "antd/es/skeleton/Avatar";
+import SkeletonInput from "antd/es/skeleton/Input";
 function PatientDetails({
   details,
   fetchQueue,
@@ -54,13 +54,12 @@ function PatientDetails({
   const [templateLoading, setTemplateLoading] = useState(false);
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitals, setVitals] = useState();
-  const [vitalLoading, setVitalLoading] = useState(false);
-  const [vitalModalLoading, setVitalModalLoading] = useState(true);
+  const [vitalLoading, setVitalLoading] = useState(true);
   useEffect(() => {
     fetchVitals();
   }, [details]);
   function fetchVitals() {
-    setVitalModalLoading(true);
+    setVitalLoading(true);
     axios
       .get(`apiV1/patient/${details?.patient}/`)
       .then((res) => {
@@ -88,31 +87,6 @@ function PatientDetails({
       })
       .catch((error) => {
         message.error(error.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setVitalModalLoading(false);
-      });
-  }
-  function updateVitals(vitals) {
-    setVitalLoading(true);
-    vitals.medical_history =
-      vitals?.medicalHistory?.length > 0
-        ? vitals?.medicalHistory?.toString()
-        : "";
-    vitals.refered_by = vitals?.referred_by ?? null;
-    delete vitals.referred_by;
-    delete vitals.medicalHistory;
-    axios
-      .put(`apiV1/patient/${details?.patient}/`, vitals)
-      .then((response) => {
-        message.success("Vitals updated successfully!");
-        fetchQueue();
-        setVitalModal(false);
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
       })
       .finally(() => {
         setVitalLoading(false);
@@ -211,7 +185,6 @@ function PatientDetails({
   }
   let scaleStep = 1;
   const [form] = useForm();
-  console.log({ prescriptionHistory });
   return (
     <div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -227,19 +200,44 @@ function PatientDetails({
         <div className="d-flex align-items-start">
           <div className="">
             <div style={{ width: "max-content" }}>
-              <Space>
-                <Avatar size={40} icon={<UserOutlined />} />
-                <div>
-                  <h5 className="mt-1 text-capitalize">
-                    {vitals?.first_name + " " + vitals?.last_name}
-                  </h5>
-                  <div className="d-flex flex-column  alilgn-items-center ">
-                    <p className="m-0 pb-1 th-12">
-                      Age : {vitals?.age} | Sex : {vitals?.gender}
-                    </p>
+              {vitalLoading ? (
+                <Space>
+                  <SkeletonAvatar size={"large"} />
+                  <div>
+                    <h5 className="mt-1 text-capitalize">
+                      <SkeletonInput />
+                    </h5>
+                    <div className="d-flex flex-column mt-1  alilgn-items-center ">
+                      <p className="m-0 pb-1 th-12">
+                        <SkeletonInput size="small" />
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </Space>
+                </Space>
+              ) : (
+                <Space>
+                  {vitals?.avatar ? (
+                    <Avatar size={40} src={vitals?.avatar} />
+                  ) : (
+                    <Avatar size={40} className="text-capitalize">
+                      {[
+                        vitals?.first_name?.substring(0, 1) ?? "",
+                        vitals?.last_name?.substring(0, 1) ?? "",
+                      ]?.join("")}
+                    </Avatar>
+                  )}
+                  <div>
+                    <h5 className="mt-1 text-capitalize">
+                      {vitals?.first_name ?? "" + " " + vitals?.last_name ?? ""}
+                    </h5>
+                    <div className="d-flex flex-column  alilgn-items-center ">
+                      <p className="m-0 pb-1 th-12">
+                        Age : {vitals?.age} | Sex : {vitals?.gender}
+                      </p>
+                    </div>
+                  </div>
+                </Space>
+              )}
             </div>
           </div>
 
@@ -739,27 +737,8 @@ function PatientDetails({
         onClose={() => {
           setVitalModal(false);
         }}
-        updateVitals={updateVitals}
-        first_name={vitals?.first_name}
-        last_name={vitals?.last_name}
-        gender={vitals?.gender}
-        age={vitals?.age}
-        referred_by={vitals?.refered_by}
-        weight={vitals?.weight}
-        pulse={vitals?.pulse}
-        low_bp={vitals?.low_bp}
-        high_bp={vitals?.high_bp}
-        temperature={vitals?.temperature}
-        respiratory_rate={vitals?.respiratory_rate}
-        height={vitals?.height}
-        height_unit={vitals?.height_unit}
-        menstrual={vitals?.menstrual}
-        glucose_level={vitals?.glucose_level}
-        blood_group={vitals?.blood_group}
-        allergy={vitals?.allergy}
-        medical_history={vitals?.medical_history}
-        vitalLoading={vitalLoading}
-        vitalModalLoading={vitalModalLoading}
+        patient={details?.patient}
+        afterSubmitCallback={fetchVitals}
       />
       <TemplateDrawer
         onClose={() => {
@@ -822,6 +801,7 @@ function PatientDetails({
           </div>
         </div>
       </Modal>
+
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}

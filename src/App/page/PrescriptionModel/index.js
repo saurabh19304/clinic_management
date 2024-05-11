@@ -141,7 +141,7 @@ function PrescriptionModel() {
     menstrual: "",
     glucose_level: "",
     blood_group: "",
-    refered_by: "",
+    referred_by: "",
     medical_history: "",
     allergy: "",
   });
@@ -319,7 +319,7 @@ function PrescriptionModel() {
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
-        refered_by: res.data?.refered_by ?? null,
+        referred_by: res.data?.referred_by ?? null,
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
       });
@@ -3061,7 +3061,7 @@ function PrescriptionModel() {
               <div className="col-md-8">
                 <Input
                   className="w-100"
-                  value={vitalSign?.refered_by}
+                  value={vitalSign?.referred_by}
                   onChange={(e) =>
                     setVitalSign({ ...vitalSign, refered_by: e.target.value })
                   }

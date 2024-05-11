@@ -507,11 +507,11 @@ function ManageOffice() {
                       )
                     }
                   >
-                    {each?.first_name +
-                      " " +
-                      each?.middle_name +
-                      " " +
-                      each?.last_name}
+                    {[
+                      each?.first_name ?? " ",
+                      each?.middle_name ?? " ",
+                      each?.last_name ?? "",
+                    ]?.join(" ")}
                   </div>
                 ))}
               </div>
