@@ -153,7 +153,7 @@ function PatientDetails({
     let diagnosis_data = [];
     let diagnosis_ids = lastPrescription?.diagnosis_ids;
     let diagnosis = lastPrescription?.diagnosis;
-    for (let i = 0; i < symptom_ids?.length; i++) {
+    for (let i = 0; i < diagnosis_ids?.length; i++) {
       diagnosis_data.push({
         id: diagnosis_ids[i],
         symptoms: diagnosis[i],
