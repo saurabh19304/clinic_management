@@ -108,7 +108,10 @@ function PatientDetails({
       ),
       advice: templateDetails?.prescription?.advice?.toString(),
       instruction: templateDetails?.prescription?.instruction?.toString(),
-      observation_str: [templateDetails?.prescription?.observation],
+      observation_str:
+        templateDetails?.prescription?.observation?.length > 0
+          ? [templateDetails?.prescription?.observation]
+          : [],
     };
     axios
       .post(`/apiV1/prescription-template/`, formData)
