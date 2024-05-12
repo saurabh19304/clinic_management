@@ -179,7 +179,13 @@ function OPDRegister() {
       key: "services_opted",
       dataIndex: "services_opted",
       render: (text) => (
-        <span className="text-capitalize">{text ?? "N/A"}</span>
+        <span className="text-capitalize">
+          {text?.includes("[")
+            ? JSON.parse(text)
+                ?.map((e) => e?.service)
+                ?.join(",")
+            : text ?? "N/A"}
+        </span>
       ),
     },
     {
