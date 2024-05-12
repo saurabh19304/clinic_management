@@ -683,6 +683,7 @@ function PauseEqueue() {
         is_paid: status,
         services_opted: selectedServices?.join(),
         amount: totalPayment + extraServiceCharge,
+        payment_method: "cash",
       })
       .then((res) => {
         fetchQueue({
