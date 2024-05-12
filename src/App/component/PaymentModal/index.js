@@ -1,7 +1,404 @@
-import React from "react";
+import {
+  Badge,
+  Button,
+  InputNumber,
+  Modal,
+  Radio,
+  Result,
+  Space,
+  Steps,
+  Tooltip,
+  message,
+} from "antd";
+import React, { useState } from "react";
+import "./index.css";
+import { useData } from "../../../context/data-context";
+import {
+  InfoCircleOutlined,
+  LeftOutlined,
+  QrcodeOutlined,
+} from "@ant-design/icons";
+import _ from "lodash";
+import axios from "axios";
+import PaymentDetails from "../PaymentDetails";
+const items = [
+  {
+    title: "",
+  },
+  {
+    title: "",
+  },
+  {
+    title: "",
+  },
+];
+const paymentMethodList = [
+  {
+    label: "Cash",
+    value: "cash",
+    icon: <i className="fas fa-rupee-sign"></i>,
+  },
+  {
+    label: "Scan QR Code",
+    value: "online",
+    icon: <QrcodeOutlined />,
+  },
+];
+function PaymentModal({
+  open,
+  onClose,
+  appointment,
+  showAppointmentType,
+  successCallBack,
+}) {
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { selectedBranchDetails, selectedDoctor, selectedDoctorDetails } =
+    storedData;
+  const [currentStep, setCurrentStep] = useState(0);
+  const [appointmentType, setAppointmentType] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [totalServiceCharges, setTotalServiceCharges] = useState(0);
+  const [extraServiceCharge, setExtraServiceCharge] = useState(0);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const consultationOptions = {
+    first_time_charge: {
+      label: "First Consult",
+      amount: selectedDoctorDetails?.first_time_charge,
+    },
+    returning_charge: {
+      label: "Follow Up",
+      amount: selectedDoctorDetails?.returning_charge,
+    },
+  };
+  const hanldeAddService = (item) => {
+    if (!selectedServices?.map((e) => e?.id)?.includes(item?.id)) {
+      setTotalServiceCharges((prev) => prev + item?.charge);
+      setSelectedServices([...selectedServices, item]);
+    } else {
+      setTotalServiceCharges((prev) => prev - item?.charge);
+      setSelectedServices([
+        ...selectedServices?.filter((e) => e?.id !== item?.id),
+      ]);
+    }
+  };
+  const handleFirstStep = () => {
+    if (showAppointmentType) {
+      if (!appointmentType) return message.error("Select appointment type");
+    } else {
+      if (totalServiceCharges == 0 && extraServiceCharge == 0) {
+        return message.error("Add atleast one service!");
+      }
+    }
+    setCurrentStep(1);
+  };
 
-function PaymentModal() {
-  return <div>PaymentModal</div>;
+  const handlePayment = () => {
+    setPaymentLoading(true);
+    let selectedServiceList = [...selectedServices];
+    if (extraServiceCharge > 0) {
+      selectedServiceList.push({
+        charge: extraServiceCharge,
+        service: "Other Services",
+      });
+    }
+    if (showAppointmentType) {
+      selectedServiceList.push({
+        charge: consultationOptions[appointmentType].amount,
+        service: consultationOptions[appointmentType].label,
+      });
+    }
+    selectedServiceList = selectedServiceList?.map((each) => {
+      return {
+        ...each,
+        discount: 0,
+        gst: 0,
+      };
+    });
+    let formData = {
+      services_opted: JSON.stringify(selectedServiceList),
+      amount: _.sumBy(selectedServiceList, (e) => e?.charge),
+    };
+    if (paymentMethod == "cash") {
+      formData = { ...formData, is_paid: true, payment_method: paymentMethod };
+      handleCashPayment(formData);
+    } else {
+      formData = {
+        ...formData,
+        patient: appointment?.patient,
+        doctor: selectedDoctorDetails?.id,
+        branch: selectedBranchDetails?.id,
+        contact: appointment?.patient__contact,
+        appointment: appointment?.id,
+        url: "https://clinic.welldonehealth.in",
+      };
+      handleOnlinePayment(formData);
+    }
+  };
+
+  const handleOnlinePayment = (formData) => {
+    axios
+      .post(`apiV1/payment/`, formData)
+      .then((res) => {
+        message.success("Redirecting to payment");
+        setCurrentStep(2);
+        if (res?.data?.success == true) {
+          window.location.href =
+            res?.data?.data?.instrumentResponse?.redirectInfo?.url;
+        }
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      })
+      .finally(() => {
+        setPaymentLoading(false);
+      });
+  };
+
+  const handleCashPayment = (formData) => {
+    axios
+      .put(`/apiV1/appointment/${appointment?.id}/`, formData)
+      .then((res) => {
+        message.success("You can collect the payment in cash!");
+        setCurrentStep(2);
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      })
+      .finally(() => {
+        setPaymentLoading(false);
+      });
+  };
+
+  const stepContents = {
+    0: {
+      title: "Services Opted",
+      body: (
+        <>
+          {
+            <Radio.Group
+              onChange={(e) => setAppointmentType(e.target.value)}
+              className="row mb-2"
+              value={appointmentType}
+              disabled={!showAppointmentType}
+            >
+              {Object.keys(consultationOptions)?.map((value) => {
+                const label = consultationOptions[value].label;
+                const amount = consultationOptions[value].amount;
+                const selected = appointmentType == value;
+                let showPaid = false;
+                if (!showAppointmentType) {
+                  if (
+                    appointment?.is_first_visit &&
+                    value == "first_time_charge"
+                  ) {
+                    showPaid = true;
+                  } else if (
+                    !appointment?.is_first_visit &&
+                    value == "returning_charge"
+                  ) {
+                    showPaid = true;
+                  }
+                }
+                return (
+                  <div className="col-6" key={value}>
+                    <Badge.Ribbon
+                      style={{ display: showPaid ? "block" : "none" }}
+                      text="Paid"
+                      color="green"
+                    >
+                      <div
+                        className={
+                          "th-pointer card p-1 px-3 th-br-0 d-flex align-items-center flex-row gap-2 " +
+                          (selected
+                            ? "th-select-tag-selected "
+                            : "th-select-tag") +
+                          (showAppointmentType ? "" : " disabled-tag")
+                        }
+                        onClick={() => {
+                          if (showAppointmentType) {
+                            setAppointmentType(value);
+                          }
+                        }}
+                      >
+                        <Radio value={value} />
+                        <div className="">
+                          <p className="th-16 th-fw-500 m-0">{label}</p>
+                          <p className="th-14 m-0">₹{amount}</p>
+                        </div>
+                      </div>
+                    </Badge.Ribbon>
+                  </div>
+                );
+              })}
+            </Radio.Group>
+          }
+          <p className="m-0 mb-1">
+            Select services opted
+            <Tooltip title="Click on services to select/deselect">
+              <InfoCircleOutlined className="mx-2" /> :
+            </Tooltip>
+          </p>
+          {selectedBranchDetails?.service_charges?.map((each) => {
+            let selected = selectedServices
+              ?.map((e) => e?.id)
+              ?.includes(each?.id);
+            return (
+              <div
+                key={each?.id}
+                className={
+                  "th-pointer d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                  (selected ? "th-select-tag-selected" : "th-select-tag")
+                }
+                onClick={() => hanldeAddService(each)}
+              >
+                <p className="m-0 th-14 th-fw-500">{each?.service}</p>
+                <p className="m-0 th-14">₹{each?.charge}</p>
+              </div>
+            );
+          })}
+          <div className="d-flex justify-content-between mt-1">
+            <p className="m-0 th-14 th-fw-500">Other service charges</p>
+            <InputNumber
+              prefix={"₹"}
+              min={0}
+              value={extraServiceCharge}
+              onChange={(e) => {
+                setExtraServiceCharge(e);
+              }}
+            />
+          </div>
+        </>
+      ),
+      footer: (
+        <div className="w-100">
+          <Button onClick={handleFirstStep} type="primary" className="w-100">
+            Proceed with ₹{" "}
+            {(appointmentType
+              ? consultationOptions[appointmentType].amount
+              : 0) +
+              totalServiceCharges +
+              extraServiceCharge}
+          </Button>
+        </div>
+      ),
+    },
+    1: {
+      title: (
+        <>
+          <LeftOutlined
+            onClick={() => {
+              setCurrentStep((prev) => prev - 1);
+            }}
+          />{" "}
+          Payment Method
+        </>
+      ),
+      body: (
+        <Radio.Group value={paymentMethod}>
+          {paymentMethodList?.map(({ label, value, icon }) => {
+            let selected = value == paymentMethod;
+            return (
+              <div key={value} className="">
+                <div
+                  className={
+                    "th-pointer d-flex rounded justify-content-between mb-2 p-2 w-100  " +
+                    (selected ? "th-select-tag-selected" : "th-select-tag")
+                  }
+                  onClick={() => setPaymentMethod(value)}
+                >
+                  <Space className="">
+                    <Radio value={value} />
+                    <p className="m-0 th-14">{label}</p>
+                  </Space>
+                  <p className={"m-0 th-18 " + (selected ? "th-primary" : "")}>
+                    {icon}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </Radio.Group>
+      ),
+      footer: (
+        <div className="w-100">
+          <Button
+            onClick={handlePayment}
+            type="primary"
+            className="w-100"
+            loading={paymentLoading}
+          >
+            Proceed
+          </Button>
+        </div>
+      ),
+    },
+    2: {
+      title: "Finish",
+      body: (
+        <Result
+          style={{ padding: 0 }}
+          status="success"
+          title="Success!"
+          subTitle={`Collect cash for payment of ₹${
+            (appointmentType
+              ? consultationOptions[appointmentType].amount
+              : 0) +
+            totalServiceCharges +
+            extraServiceCharge
+          }`}
+          extra={[
+            <Button
+              onClick={() => {
+                onClose();
+                if (successCallBack) {
+                  successCallBack();
+                }
+              }}
+              type="primary"
+              key="console"
+            >
+              Close
+            </Button>,
+            ,
+          ]}
+        />
+      ),
+      footer: null,
+    },
+  };
+  if (appointment?.is_paid) {
+    return (
+      <PaymentDetails
+        open={open}
+        onClose={onClose}
+        details={appointment?.services_opted}
+      />
+    );
+  }
+  return (
+    <Modal
+      title={stepContents[currentStep].title}
+      open={open}
+      onCancel={onClose}
+      footer={stepContents[currentStep].footer}
+    >
+      <Steps
+        current={currentStep}
+        onChange={null}
+        labelPlacement="vertical"
+        items={items}
+      />
+      <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
+        {stepContents[currentStep].body}
+      </div>
+    </Modal>
+  );
 }
 
 export default PaymentModal;

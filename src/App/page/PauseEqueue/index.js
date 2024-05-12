@@ -44,6 +44,7 @@ import SkeletonInput from "antd/es/skeleton/Input";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
 import VitalModal from "../../component/VitalModal";
+import PaymentModal from "../../component/PaymentModal";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
@@ -57,9 +58,9 @@ function PauseEqueue() {
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
-
+  const [newModal, setNewModal] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState();
   // VITAL STATE
-  const [vitalLoading, setVitalLoading] = useState(false);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalModal, setVitalModal] = useState(false);
   //Payment State
@@ -157,7 +158,7 @@ function PauseEqueue() {
     formData.append("contact", selectedPatient?.patient__contact);
     formData.append("appointment", selectedPatient?.id);
     formData.append("url", "https://clinic.welldonehealth.in");
-    formData.append("services_opted", selectedServices?.join());
+    formData.append("services_opted", JSON.stringify(selectedServices));
 
     axios
       .post(`apiV1/payment/`, formData)
@@ -185,13 +186,14 @@ function PauseEqueue() {
   };
 
   const addHandler = (item) => {
-    if (!selectedServices?.includes(item?.service)) {
+    if (!selectedServices?.map((e) => e?.id)?.includes(item?.id)) {
       setTotalPayment((prev) => prev + item?.charge);
-      setSelectedServices([...selectedServices, item?.service]);
+      setSelectedServices([...selectedServices, item]);
     } else {
       setTotalPayment((prev) => prev - item?.charge);
-      const indexToRemove = selectedServices?.indexOf(item?.service);
-      selectedServices?.splice(indexToRemove, 1);
+      setSelectedServices([
+        ...selectedServices?.filter((e) => e?.id !== item?.id),
+      ]);
     }
   };
 
@@ -218,24 +220,25 @@ function PauseEqueue() {
             lineHeight: 2,
           }}
         >
-          {selectedBranchDetails?.service_charges?.map((each) => (
-            <div
-              key={each?.id}
-              className="d-flex rounded my-1 px-1 w-100 justify-content-between"
-              style={{
-                border: selectedServices?.includes(each?.service)
-                  ? "1px solid green"
-                  : "1px solid grey",
-                backgroundColor: selectedServices?.includes(each?.service)
-                  ? "#DDF2D1"
-                  : "",
-              }}
-              onClick={() => addHandler(each)}
-            >
-              <p>{each?.service}</p>
-              <p>₹ {each?.charge}</p>
-            </div>
-          ))}
+          {selectedBranchDetails?.service_charges?.map((each) => {
+            let selected = selectedServices
+              ?.map((e) => e?.id)
+              ?.includes(each?.id);
+            return (
+              <div
+                key={each?.id}
+                className="d-flex rounded my-1 px-1 w-100 justify-content-between"
+                style={{
+                  border: selected ? "1px solid green" : "1px solid grey",
+                  backgroundColor: selected ? "#DDF2D1" : "",
+                }}
+                onClick={() => addHandler(each)}
+              >
+                <p>{each?.service}</p>
+                <p>₹ {each?.charge}</p>
+              </div>
+            );
+          })}
           <div className="d-flex rounded my-2 px-1 w-100 justify-content-between">
             <p>Other charges for services</p>
             <p>
@@ -420,18 +423,14 @@ function PauseEqueue() {
               type="primary"
               color={data?.is_paid ? "green" : "red"}
             >
-              <Tooltip title={data?.services_opted}>
-                <span
-                  onClick={() => {
-                    if (!data?.is_paid) {
-                      showpaymentModal();
-                      setSelectedPatient(data);
-                    }
-                  }}
-                >
-                  {data?.is_paid ? "Paid" : "Unpaid"}
-                </span>
-              </Tooltip>
+              <span
+                onClick={() => {
+                  setIsPaymentModalOpen(true);
+                  setSelectedAppointment(data);
+                }}
+              >
+                {data?.is_paid ? "Paid" : "Unpaid"}
+              </span>
             </Tag>
             {selectedTab === "1" && (
               <Tag
@@ -681,7 +680,7 @@ function PauseEqueue() {
     axios
       .put(`/apiV1/appointment/${id}/`, {
         is_paid: status,
-        services_opted: selectedServices?.join(),
+        services_opted: JSON.stringify(selectedServices),
         amount: totalPayment + extraServiceCharge,
         payment_method: "cash",
       })
@@ -864,81 +863,6 @@ function PauseEqueue() {
               </MyMobile>
             </Tabs.TabPane>
           </Tabs>
-          <Modal
-            title="Charge of Services Fees*"
-            open={isPaymentModalOpen}
-            onCancel={handlePaymentCancel}
-            footer={null}
-            className=""
-          >
-            <>
-              <Steps current={current} items={items} />
-              <div style={contentStyle}>{steps[current].content}</div>
-              <div
-                style={{
-                  marginTop: 24,
-                }}
-              >
-                {/* {current < steps.length - 1 && (
-                <Button type="primary" onClick={() => next()}>
-                  Next
-                </Button>
-              )} */}
-                {current < 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    className="w-100"
-                    onClick={() => next()}
-                  >
-                    <b>Proceed with {totalPayment + extraServiceCharge}</b>
-                  </Button>
-                )}
-
-                {current === 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    className="w-100 my-1"
-                    onClick={() => {
-                      if (selectedPaymentOption?.id === 1) {
-                        handlePayment();
-                      } else if (selectedPaymentOption?.id === 2) {
-                        next();
-                      }
-                    }}
-                  >
-                    <b>Proceed</b>
-                  </Button>
-                )}
-
-                {current > 0 && (
-                  <Button
-                    style={{
-                      margin: "0 8px",
-                    }}
-                    onClick={() => prev()}
-                  >
-                    Previous
-                  </Button>
-                )}
-                {current === steps.length - 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    onClick={() => {
-                      onThankYou(selectedPatient?.id, true);
-                    }}
-                  >
-                    Thank You
-                  </Button>
-                )}
-              </div>
-            </>
-          </Modal>
         </div>
       </div>
 
@@ -957,6 +881,23 @@ function PauseEqueue() {
           }
         }}
       />
+      {isPaymentModalOpen && (
+        <PaymentModal
+          open={isPaymentModalOpen}
+          onClose={() => {
+            setIsPaymentModalOpen(false);
+          }}
+          appointment={selectedAppointment}
+          showAppointmentType={selectedAppointment?.is_clinic_booking}
+          successCallBack={() => {
+            fetchQueue({
+              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

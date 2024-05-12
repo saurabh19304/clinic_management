@@ -36,6 +36,7 @@ import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
+import PaymentModal from "../../component/PaymentModal";
 function PatientDetails({
   details,
   fetchQueue,
@@ -55,6 +56,7 @@ function PatientDetails({
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
+  const [paymentModal, setPaymentModal] = useState(false);
   useEffect(() => {
     fetchVitals();
   }, [details]);
@@ -461,10 +463,13 @@ function PatientDetails({
         </Tag>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
-          color="green"
+          color={details?.is_paid ? "success" : "error"}
           icon={<DollarCircleOutlined />}
+          onClick={() => {
+            setPaymentModal(true);
+          }}
         >
-          View Payment
+          {details?.is_paid ? "View Payment Details" : "Make Payment"}
         </Tag>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
@@ -809,6 +814,15 @@ function PatientDetails({
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}
       />
+      {paymentModal && (
+        <PaymentModal
+          open={paymentModal}
+          onClose={() => setPaymentModal(false)}
+          appointment={details}
+          successCallBack={fetchQueue}
+          showAppointmentType={details?.is_clinic_booking}
+        />
+      )}
     </div>
   );
 }
