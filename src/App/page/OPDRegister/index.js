@@ -322,11 +322,7 @@ function OPDRegister() {
             value={contactSearch}
             onKeyPress={(e) => {
               if (e.key == "Enter") {
-                if (e.target.value?.length < 10) {
-                  return message.error("Invalid Number");
-                } else {
-                  handleSearch(e.target.value);
-                }
+                handleSearch(e.target.value);
               }
             }}
             maxLength={10}
