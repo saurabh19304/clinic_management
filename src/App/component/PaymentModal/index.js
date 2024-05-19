@@ -10,7 +10,7 @@ import {
   Tooltip,
   message,
 } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./index.css";
 import { useData } from "../../../context/data-context";
 import {
@@ -20,7 +20,6 @@ import {
 } from "@ant-design/icons";
 import _ from "lodash";
 import axios from "axios";
-import PaymentDetails from "../PaymentDetails";
 const items = [
   {
     title: "",
@@ -62,6 +61,29 @@ function PaymentModal({
   const [totalServiceCharges, setTotalServiceCharges] = useState(0);
   const [extraServiceCharge, setExtraServiceCharge] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paidServicesId, setPaidServicesId] = useState([]);
+  const [paidServices, setPaidServices] = useState([]);
+  useEffect(() => {
+    let servicesOpted = appointment?.services_opted;
+    if (servicesOpted && servicesOpted?.includes("[")) {
+      //PARSING JSON
+      let parsedServices = JSON.parse(servicesOpted);
+      let servicesPaid = [];
+      //CHECKING IF ARRAY OR NOT
+      if (typeof parsedServices == "object") {
+        setPaidServices([...parsedServices]);
+        servicesPaid = [...parsedServices?.map((e) => e?.id)];
+        if (
+          parsedServices?.filter((e) => e?.service?.includes("Other Services"))
+            ?.length > 0
+        ) {
+          servicesPaid.push(-1);
+        }
+      }
+      console.log({ servicesPaid });
+      setPaidServicesId(servicesPaid);
+    }
+  }, []);
   const consultationOptions = {
     first_time_charge: {
       label: "First Consult",
@@ -117,7 +139,7 @@ function PaymentModal({
       };
     });
     let formData = {
-      services_opted: JSON.stringify(selectedServiceList),
+      services_opted: JSON.stringify([...selectedServiceList, ...paidServices]),
       amount: _.sumBy(selectedServiceList, (e) => e?.charge),
     };
     if (paymentMethod == "cash") {
@@ -174,7 +196,6 @@ function PaymentModal({
         setPaymentLoading(false);
       });
   };
-
   const stepContents = {
     0: {
       title: "Services Opted",
@@ -248,25 +269,45 @@ function PaymentModal({
             let selected = selectedServices
               ?.map((e) => e?.id)
               ?.includes(each?.id);
+            let alreadyPaid = paidServicesId?.includes(each?.id);
             return (
               <div
                 key={each?.id}
                 className={
-                  "th-pointer d-flex rounded mb-2 p-2 w-100 justify-content-between " +
-                  (selected ? "th-select-tag-selected" : "th-select-tag")
+                  " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                  (selected ? "th-select-tag-selected " : "th-select-tag ") +
+                  (alreadyPaid ? " disabled-tag" : "")
                 }
-                onClick={() => hanldeAddService(each)}
+                onClick={() => {
+                  if (!alreadyPaid) {
+                    hanldeAddService(each);
+                  }
+                }}
+                style={{
+                  cursor: alreadyPaid ? "not-allowed" : "pointer",
+                }}
               >
-                <p className="m-0 th-14 th-fw-500">{each?.service}</p>
+                <p className="m-0 th-14 th-fw-500">
+                  {each?.service}{" "}
+                  {alreadyPaid && (
+                    <Badge count="Paid" size="small" color="green" />
+                  )}
+                </p>
                 <p className="m-0 th-14">₹{each?.charge}</p>
               </div>
             );
           })}
           <div className="d-flex justify-content-between mt-1">
-            <p className="m-0 th-14 th-fw-500">Other service charges</p>
+            <p className="m-0 th-14 th-fw-500">
+              Other service charges{" "}
+              {paidServicesId?.includes(-1) && (
+                <Badge count="Paid" size="small" color="green" />
+              )}
+            </p>
             <InputNumber
               prefix={"₹"}
               min={0}
+              disabled={paidServicesId?.includes(-1)}
               value={extraServiceCharge}
               onChange={(e) => {
                 setExtraServiceCharge(e);
@@ -372,15 +413,15 @@ function PaymentModal({
       footer: null,
     },
   };
-  if (appointment?.is_paid) {
-    return (
-      <PaymentDetails
-        open={open}
-        onClose={onClose}
-        details={appointment?.services_opted}
-      />
-    );
-  }
+  // if (appointment?.is_paid) {
+  //   return (
+  //     <PaymentDetails
+  //       open={open}
+  //       onClose={onClose}
+  //       details={appointment?.services_opted}
+  //     />
+  //   );
+  // }
   return (
     <Modal
       title={stepContents[currentStep].title}
