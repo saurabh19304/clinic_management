@@ -289,11 +289,18 @@ function ManageOffice() {
                   </p>
                   <Tag color="green-inverse">Active</Tag>
                 </Space>
-                <p className="th-12">Role : Owner + Doctor</p>
+                <p className="th-12">
+                  Role :{" "}
+                  {selectedDocDetails?.roles?.length > 0
+                    ? selectedDocDetails?.roles
+                        ?.map((e) => e?.role_name?.split("_")?.pop())
+                        ?.join("+") ?? "-"
+                    : "N/A"}
+                </p>
               </div>
             </Space>
             <Space>
-              <Dropdown
+              {/* <Dropdown
                 placement="bottomRight"
                 menu={{
                   items: [
@@ -315,7 +322,7 @@ function ManageOffice() {
                 trigger={["click"]}
               >
                 <Tag icon={<DownOutlined />}>More</Tag>
-              </Dropdown>
+              </Dropdown> */}
               <CloseOutlined
                 className="th-pointer"
                 onClick={handleCloseDrawer}
@@ -352,7 +359,7 @@ function ManageOffice() {
                 </p>
               </div>
             </TabPane>
-            <TabPane tab="Recent Activities" key="2"></TabPane>
+            {/* <TabPane tab="Recent Activities" key="2"></TabPane> */}
           </Tabs>
         </Drawer>
       )}
