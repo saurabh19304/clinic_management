@@ -8,33 +8,48 @@ import axios from "axios";
 import ConfigForm from "./configForm";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
-
+const initialSetting = {
+  fontSize: 14,
+  customLayout: false,
+  pageSize: "A4",
+  topMargin: 0,
+  bottomMargin: 0,
+  format: "general",
+  language: "english",
+  showBackground: false,
+  headerImage: null,
+  footerImage: null,
+  backgroundGraphics: null,
+  signature: null,
+};
 function Prescription() {
   const dataValue = useData();
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
     dataValue?.dataState;
   const printRef = useRef();
   const [loading, setLoading] = useState(true);
-  const [settings, setSettings] = useState({
-    fontSize: 14,
-    customLayout: false,
-    pageSize: "A4",
-    topMargin: 0,
-    bottomMargin: 0,
-    format: "general",
-    language: "english",
-    showBackground: false,
-    headerImage: null,
-    footerImage: null,
-    backgroundGraphics: null,
-    signature: null,
-  });
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [settings, setSettings] = useState(initialSetting);
+  const [originalSetting, setOriginalSetting] = useState(initialSetting);
+  const [hasChanges, setHasChanges] = useState(false);
   useEffect(() => {
     fetchMasterSetting({ doctor: selectedDoctor });
   }, []);
-  console.log({ settings });
+
+  useEffect(() => {
+    checkForChanges();
+  }, [settings]);
+
+  const checkForChanges = () => {
+    setHasChanges(JSON.stringify(settings) !== JSON.stringify(originalSetting));
+  };
+
+  const discardChanges = () => {
+    setSettings({ ...originalSetting });
+  };
 
   const handleSave = () => {
+    setSubmitLoading(true);
     const formData = new FormData();
     const {
       fontSize,
@@ -88,7 +103,10 @@ function Prescription() {
           message.error(
             error?.response?.data?.message ?? "Something went wrong!"
           )
-        );
+        )
+        .finally(() => {
+          setSubmitLoading(false);
+        });
     } else {
       axios
         .post("/apiV1/master-settings/", formData)
@@ -100,7 +118,10 @@ function Prescription() {
           message.error(
             error?.response?.data?.message ?? "Something went wrong!"
           )
-        );
+        )
+        .finally(() => {
+          setSubmitLoading(false);
+        });
     }
   };
 
@@ -127,6 +148,9 @@ function Prescription() {
             signature: data?.signature,
           };
           setSettings({
+            ...settingsObj,
+          });
+          setOriginalSetting({
             ...settingsObj,
           });
           dataValue.dispatch({
@@ -162,19 +186,27 @@ function Prescription() {
       settings: {
         ...settings,
         signature: settings?.signature
-          ? URL.createObjectURL(settings?.signature)
+          ? typeof settings?.signature == "object"
+            ? URL.createObjectURL(settings?.signature)
+            : settings?.signature
           : null,
         backgroundGraphics: settings?.backgroundGraphics
-          ? URL.createObjectURL(settings?.backgroundGraphics)
+          ? typeof settings?.backgroundGraphics == "object"
+            ? URL.createObjectURL(settings?.backgroundGraphics)
+            : settings?.backgroundGraphics
           : null,
         headerImage: settings?.headerImage
-          ? URL.createObjectURL(settings?.headerImage)
+          ? typeof settings?.headerImage == "object"
+            ? URL.createObjectURL(settings?.headerImage)
+            : settings?.headerImage
           : null,
         footerImage: settings?.footerImage
-          ? URL.createObjectURL(settings?.footerImage)
+          ? typeof settings?.footerImage == "object"
+            ? URL.createObjectURL(settings?.footerImage)
+            : settings?.footerImage
           : null,
-        image: logo,
       },
+      callbackFunction: handleSave,
     });
   };
 
@@ -201,7 +233,12 @@ function Prescription() {
             </div>
             <hr className="mt-2 m-0" />
             <div className="px-3 py-2">
-              <Button onClick={print} className="w-100" type="primary">
+              <Button
+                loading={submitLoading}
+                onClick={print}
+                className="w-100"
+                type="primary"
+              >
                 Save Changes & Test Print
               </Button>
             </div>
@@ -213,10 +250,19 @@ function Prescription() {
               <div className="px-3 pt-2 d-flex justify-content-between align-items-center">
                 <h5 className="m-0 th-fw-500">Preview</h5>
                 <Space>
-                  <Button size="small" disabled>
+                  <Button
+                    size="small"
+                    disabled={!hasChanges || submitLoading}
+                    onClick={discardChanges}
+                  >
                     Discard Changes
                   </Button>
-                  <Button onClick={handleSave} size="small" type="primary">
+                  <Button
+                    loading={submitLoading}
+                    onClick={handleSave}
+                    size="small"
+                    type="primary"
+                  >
                     Save Changes
                   </Button>
                 </Space>

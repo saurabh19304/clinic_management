@@ -9,7 +9,9 @@ function printPrescription({
   selectedDoctorDetails,
   selectedBranchDetails,
   settings,
+  callbackFunction,
 }) {
+  console.log({ settings });
   const newWindow = window.open("", "_blank");
   newWindow.document.write(`
 <html>
@@ -171,6 +173,9 @@ function printPrescription({
   setTimeout(() => {
     newWindow.print();
     newWindow.close();
+    if (callbackFunction) {
+      callbackFunction();
+    }
   }, 200);
 }
 

@@ -1,6 +1,7 @@
 import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
+import logo from "../../../assest/images/welldone.png";
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -74,7 +75,7 @@ function PrescriptionPreview({
     <div className="container bg-white" id="prescription">
       {showBackground && (
         <img
-          src={backgroundGraphics ?? image}
+          src={backgroundGraphics ?? logo}
           height={200}
           style={watermarkStyle}
         />
@@ -130,7 +131,7 @@ function PrescriptionPreview({
                   <img
                     loading="eager"
                     className="th-image-logo"
-                    src={image}
+                    src={logo}
                     alt="First Image"
                     style={{ height: pageSize == "A5" ? "60px" : "100px" }}
                   />
