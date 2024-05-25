@@ -11,7 +11,7 @@ function printPrescription({
   settings,
   callbackFunction,
 }) {
-  console.log({ settings });
+  console.log({ prescriptionDetails });
   const newWindow = window.open("", "_blank");
   newWindow.document.write(`
 <html>
@@ -162,6 +162,7 @@ function printPrescription({
         advice={prescriptionDetails?.advice}
         observation={prescriptionDetails?.observation}
         symptoms={prescriptionDetails?.symptoms}
+        followupNote={prescriptionDetails?.followup_note}
         date={date}
         {...settings}
       />

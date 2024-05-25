@@ -130,6 +130,7 @@ function PrescriptionHistory({
             date={dayjs(prescriptions[selectedIndex]?.created_at).format(
               "D MMMM, YYYY"
             )}
+            followupNote={prescriptionDetails?.followup_note}
             {...settings}
           />
         ) : (

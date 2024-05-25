@@ -971,6 +971,7 @@ function PrescriptionModel() {
             tests={prescription?.lab_test?.map((e) => e?.name)}
             revisit={prescription?.next_follow_up}
             advice={prescription?.advice}
+            followupNote={prescription?.followup_note}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
             {...settings}
           />
@@ -1139,6 +1140,7 @@ function PrescriptionModel() {
       advice: advice,
       observation: observations,
       symptoms: symptoms,
+      followup_note: followupNote,
     };
   }
 
@@ -1152,7 +1154,7 @@ function PrescriptionModel() {
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
-      callbackFunction: onSubmit,
+      // callbackFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {

@@ -25,6 +25,7 @@ export default function getPrescriptionBody({
       advice={prescriptionDetails?.advice}
       observation={prescriptionDetails?.observation}
       symptoms={prescriptionDetails?.symptoms}
+      followupNote={prescriptionDetails?.followup_note}
       date={date}
       {...settings}
     />
