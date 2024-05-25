@@ -10,7 +10,6 @@ function PrescriptionPreview({
   diagnosis,
   summary,
   prescription,
-  image,
   clinicDetails,
   format,
   revisit,
@@ -30,6 +29,7 @@ function PrescriptionPreview({
   showBackground,
   backgroundGraphics,
   signature = null,
+  followupNote,
 }) {
   let headingFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 2}px ` : `${fontSize}px `;
@@ -476,6 +476,20 @@ function PrescriptionPreview({
                 {revisit}
               </span>
             </div>
+            {followupNote && (
+              <>
+                {" "}
+                <div className="th-black-line"></div>
+                <div style={{ paddingLeft: "5px" }}>
+                  <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                    FOLLOW UP NOTE :
+                  </span>{" "}
+                  <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                    {followupNote}
+                  </span>
+                </div>
+              </>
+            )}
             {tests?.length > 0 && (
               <>
                 <div className="th-black-line"></div>
@@ -502,6 +516,7 @@ function PrescriptionPreview({
                 </div>
               </>
             )}
+
             {instruction?.length > 0 && (
               <>
                 <div className="th-black-line"></div>

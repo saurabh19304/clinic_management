@@ -18,12 +18,10 @@ import {
   Button,
   Select,
   Tag,
-  Radio,
   Divider,
   AutoComplete,
   Upload,
   message,
-  DatePicker,
   InputNumber,
   Form,
   Modal,
@@ -141,7 +139,7 @@ function PrescriptionModel() {
     menstrual: "",
     glucose_level: "",
     blood_group: "",
-    refered_by: "",
+    referred_by: "",
     medical_history: "",
     allergy: "",
   });
@@ -261,9 +259,15 @@ function PrescriptionModel() {
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setObservations([...observations, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
-    setSummaries([...summaries, template?.summary]);
-    setAdvice([...advice, template?.advice]);
-    setInstruction([...instruction, template?.instruction]);
+    if (template?.summary?.trim()?.length > 0) {
+      setSummaries([...summaries, template?.summary]);
+    }
+    if (template?.advice?.trim()?.length > 0) {
+      setAdvice([...advice, template?.advice]);
+    }
+    if (template?.instruction?.trim()?.length > 0) {
+      setInstruction([...instruction, template?.instruction]);
+    }
     setLabTest([...template?.lab_test_data]);
     if (symptomValues?.length > 0) {
       fetchPrefilledDiagnosis({
@@ -317,7 +321,7 @@ function PrescriptionModel() {
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
-        refered_by: res.data?.refered_by ?? null,
+        referred_by: res.data?.referred_by ?? null,
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
       });
@@ -544,9 +548,8 @@ function PrescriptionModel() {
   };
 
   const handleRemoveDiagnosis = (index) => {
-    const updatedRowStates = [...diagnosis];
-    updatedRowStates.splice(index, 1);
-    setDiagnosis(updatedRowStates);
+    const updatedRowStates = selectedDiagnosis;
+    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   };
   const handleDiagnosisSearch = (params = {}) => {
     setDiagnosisLoading(true);
@@ -662,6 +665,8 @@ function PrescriptionModel() {
         .finally(() => setFileLoading(false));
     },
   };
+
+  console.log({ summaries });
 
   useEffect(() => {
     if (symptoms?.length === 0) {
@@ -1032,9 +1037,9 @@ function PrescriptionModel() {
     if (currentStep === 0) {
       if (
         symptomFile?.length === 0 &&
-        symptoms?.length === 0 &&
+        selectedSymptoms?.length === 0 &&
         diagnosisFile?.length === 0 &&
-        diagnosis?.length === 0 &&
+        selectedDiagnosis?.length === 0 &&
         summaryFile?.length === 0 &&
         summaries?.length === 0 &&
         observationFile?.length === 0 &&
@@ -1137,7 +1142,7 @@ function PrescriptionModel() {
     };
   }
 
-  function handlePrint() {
+  function handlePrintAndSave() {
     const prescriptionDetails = getMinimisedPrescription();
     printPrescription({
       appointment_number: patient?.appointment_number,
@@ -1147,6 +1152,7 @@ function PrescriptionModel() {
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
+      callbackFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {
@@ -1177,13 +1183,14 @@ function PrescriptionModel() {
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
           settings={settings}
+          followupNote={followupNote}
           advice={advice}
           date={dayjs().format("D MMMM, YYYY")}
           editAgain={() => {
             setPreviewModal(false);
           }}
           onSubmit={onSubmit}
-          handlePrint={handlePrint}
+          handlePrintAndSave={handlePrintAndSave}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -1762,7 +1769,9 @@ function PrescriptionModel() {
                                   className="th-pointer"
                                   color={getRandomColor(index)}
                                   closable
-                                  onClose={() => handleRemoveDiagnosis(index)}
+                                  onClose={() =>
+                                    handleRemoveDiagnosis(each?.id)
+                                  }
                                 >
                                   {each?.symptomes}
                                 </Tag>
@@ -2630,7 +2639,7 @@ function PrescriptionModel() {
               <div className="col-md-8">
                 <Input
                   className="w-100"
-                  value={vitalSign?.refered_by}
+                  value={vitalSign?.referred_by}
                   onChange={(e) =>
                     setVitalSign({ ...vitalSign, refered_by: e.target.value })
                   }
