@@ -848,3 +848,9 @@ button[disabled] {
   white-space: nowrap;
   animation: moveFromLeftToRight 100s linear infinite; /* Adjust duration and timing function as needed */
 }
+
+.grid-center{
+  display: grid;
+  place-items: center;
+  height: 100%;
+}

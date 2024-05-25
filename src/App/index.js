@@ -198,7 +198,9 @@ const routes = [
   {
     path: "/clinical_registration",
     exact: true,
-    Component: lazy(() => import("./page/Config/OfficeDetails/ClinicalRegistration")),
+    Component: lazy(() =>
+      import("./page/Config/OfficeDetails/ClinicalRegistration")
+    ),
     roles: [1, 4],
   },
   {
@@ -274,7 +276,7 @@ function App() {
             type: "SET_STATE",
             payload: {
               key: "prescriptionFormat",
-              value: response?.data[0]?.presciption_formate,
+              value: response?.data[0]?.prescription_formate,
             },
           });
           dataValue.dispatch({

@@ -7,15 +7,12 @@ const initialData = {
   openEqueueModal: JSON.parse(localStorage.getItem("openEqueueModal")) ?? true,
   todaysEqueueCreated:
     JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,
-  openAppointmentModal:
-    JSON.parse(localStorage.getItem("openAppointmentModal")) ?? false,
+  openAppointmentModal: localStorage.getItem("openAppointmentModal")
+    ? JSON.parse(localStorage.getItem("openAppointmentModal")) ?? false
+    : false,
   currentAddress: JSON.parse(localStorage.getItem("currentAddress")),
   selectedBranch: JSON.parse(localStorage.getItem("selectedBranch")),
   selectedDoctor: JSON.parse(localStorage.getItem("selectedDoctor")),
-  pageSize: JSON.parse(localStorage.getItem("pageSize")) ?? "A4",
-  layoutTopMargin: JSON.parse(localStorage.getItem("layoutTopMargin")) ?? 0,
-  prescriptionFormat:
-    JSON.parse(localStorage.getItem("prescriptionFormat")) ?? "general",
   prescriptionLayout:
     JSON.parse(localStorage.getItem("prescriptionLayout")) ?? true,
   selectedDoctorDetails: JSON.parse(
@@ -24,6 +21,7 @@ const initialData = {
   selectedBranchDetails: JSON.parse(
     localStorage.getItem("selectedBranchDetails")
   ),
+  settings: JSON.parse(localStorage.getItem("settings")),
 };
 
 const dataReducer = (state, action) => {

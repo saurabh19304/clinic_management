@@ -94,21 +94,10 @@ function Branch({ width }) {
     }, 1000);
   };
 
-  let branchOptions = branchList?.map((each) => (
-    <Select.Option key={each?.id} value={each?.id} branch={each}>
-      {each?.branch}
-    </Select.Option>
-  ));
   return (
     <>
       <Button
-        // loading={branchLoading}
-        // value={selectedBranchDetails?.establishment_name}
-        // style={{ width: width }}
         className="mr-3 th-pointer"
-        // placeholder="Branch"
-        // onChange={handleBranch}
-        // readOnly
         onClick={() => {
           setBranchDrawer(true);
         }}

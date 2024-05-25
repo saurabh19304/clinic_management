@@ -1,0 +1,298 @@
+import { Button, Col, Row, Space, Spin, message } from "antd";
+import React, { useEffect, useRef, useState } from "react";
+import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
+import { useData } from "../../../../context/data-context";
+import { dummyPrescriptionData } from "./dummyPrescriptionData";
+import logo from "../../../assest/images/welldone.png";
+import axios from "axios";
+import ConfigForm from "./configForm";
+import { LoadingOutlined } from "@ant-design/icons";
+import printPrescription from "../../../utils/printPrescription";
+
+function Prescription() {
+  const dataValue = useData();
+  const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
+    dataValue?.dataState;
+  const printRef = useRef();
+  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState({
+    fontSize: 14,
+    customLayout: false,
+    pageSize: "A4",
+    topMargin: 0,
+    bottomMargin: 0,
+    format: "general",
+    language: "english",
+    showBackground: false,
+    headerImage: null,
+    footerImage: null,
+    backgroundGraphics: null,
+    signature: null,
+  });
+  useEffect(() => {
+    fetchMasterSetting({ doctor: selectedDoctor });
+  }, []);
+  console.log({ settings });
+
+  const handleSave = () => {
+    const formData = new FormData();
+    const {
+      fontSize,
+      customLayout,
+      pageSize,
+      topMargin,
+      bottomMargin,
+      format,
+      language,
+      showBackground,
+      headerImage,
+      footerImage,
+      backgroundGraphics,
+      signature,
+    } = settings;
+    formData.append("doctor", selectedDoctor);
+    formData.append("font_size", fontSize);
+    formData.append("custom_layout", customLayout);
+    formData.append("page_size_type", pageSize);
+    formData.append("top_margin", topMargin);
+    formData.append("bottom_margin", bottomMargin);
+    formData.append("prescription_formate", format);
+    formData.append("communication_language", language);
+    formData.append("show_background", showBackground);
+    if (headerImage && typeof headerImage == "object") {
+      formData.append("header_image", headerImage, headerImage?.name);
+    }
+    if (footerImage && typeof footerImage == "object") {
+      formData.append("footer_image", footerImage, footerImage?.name);
+    }
+    if (backgroundGraphics && typeof backgroundGraphics == "object") {
+      formData.append(
+        "background_graphics",
+        backgroundGraphics,
+        backgroundGraphics?.name
+      );
+    }
+    if (signature && typeof signature == "object") {
+      formData.append("signature", signature, signature?.name);
+    }
+    if (settings?.id) {
+      axios
+        .put(`/apiV1/master-settings/${settings?.id}/`, formData)
+        .then((response) => {
+          if (response?.status == 200) {
+            message?.success("Settings updated successfully!");
+            fetchMasterSetting({ doctor: selectedDoctor });
+          }
+        })
+        .catch((error) =>
+          message.error(
+            error?.response?.data?.message ?? "Something went wrong!"
+          )
+        );
+    } else {
+      axios
+        .post("/apiV1/master-settings/", formData)
+        .then((response) => {
+          message?.success("Added successfully");
+          fetchMasterSetting({ doctor: selectedDoctor });
+        })
+        .catch((error) =>
+          message.error(
+            error?.response?.data?.message ?? "Something went wrong!"
+          )
+        );
+    }
+  };
+
+  const fetchMasterSetting = (params = {}) => {
+    setLoading(true);
+    axios
+      .get("/apiV1/master-settings/", { params: { ...params } })
+      .then((res) => {
+        if (res?.data?.length > 0) {
+          const data = res?.data[0];
+          const settingsObj = {
+            id: data?.id,
+            fontSize: data?.font_size,
+            customLayout: data?.custom_layout,
+            pageSize: data?.page_size_type,
+            topMargin: data?.top_margin,
+            bottomMargin: data?.bottom_margin,
+            format: data?.prescription_formate,
+            language: data?.communication_language,
+            showBackground: data?.show_background,
+            headerImage: data?.header_image,
+            footerImage: data?.footer_image,
+            backgroundGraphics: data?.background_graphics,
+            signature: data?.signature,
+          };
+          setSettings({
+            ...settingsObj,
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "settings",
+              value: settingsObj,
+            },
+          });
+        }
+      })
+      .catch((err) => console.log(err, "err of master setting"))
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  const handleChangeSettings = (name, value) => {
+    setSettings({
+      ...settings,
+      [name]: value,
+    });
+  };
+
+  const print = () => {
+    printPrescription({
+      appointment_number: "WELL1410504-1",
+      patient: dummyPrescriptionData?.patient,
+      prescriptionDetails: dummyPrescriptionData,
+      date: dummyPrescriptionData?.date,
+      selectedDoctorDetails: selectedDoctorDetails,
+      selectedBranchDetails: selectedBranchDetails,
+      settings: {
+        ...settings,
+        signature: settings?.signature
+          ? URL.createObjectURL(settings?.signature)
+          : null,
+        backgroundGraphics: settings?.backgroundGraphics
+          ? URL.createObjectURL(settings?.backgroundGraphics)
+          : null,
+        headerImage: settings?.headerImage
+          ? URL.createObjectURL(settings?.headerImage)
+          : null,
+        footerImage: settings?.footerImage
+          ? URL.createObjectURL(settings?.footerImage)
+          : null,
+        image: logo,
+      },
+    });
+  };
+
+  return (
+    <Spin spinning={loading} indicator={<LoadingOutlined />} size="large">
+      <Row gutter={24}>
+        <Col md={10}>
+          <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
+            <div className="px-3 pt-2">
+              <h5 className="m-0 th-fw-500">Settings</h5>
+            </div>
+            <hr className="mt-2 m-0" />
+            <div
+              className="py-2 px-3 th-hidden-scrollbar"
+              style={{
+                maxHeight: "calc(100vh - 260px)",
+                overflowY: "scroll",
+              }}
+            >
+              <ConfigForm
+                settings={settings}
+                handleChangeSettings={handleChangeSettings}
+              />
+            </div>
+            <hr className="mt-2 m-0" />
+            <div className="px-3 py-2">
+              <Button onClick={print} className="w-100" type="primary">
+                Save Changes & Test Print
+              </Button>
+            </div>
+          </div>
+        </Col>
+        <Col md={14}>
+          <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
+            <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
+              <div className="px-3 pt-2 d-flex justify-content-between align-items-center">
+                <h5 className="m-0 th-fw-500">Preview</h5>
+                <Space>
+                  <Button size="small" disabled>
+                    Discard Changes
+                  </Button>
+                  <Button onClick={handleSave} size="small" type="primary">
+                    Save Changes
+                  </Button>
+                </Space>
+              </div>
+              <hr className="mt-2 m-0" />
+              <div className="py-2 px-3">
+                <div
+                  className=""
+                  style={{
+                    maxHeight: "calc(100vh - 220px)",
+                    overflowY: "scroll",
+                  }}
+                  ref={printRef}
+                >
+                  <PrescriptionPreview
+                    key={settings}
+                    appointment_number={"WELL1410504-1"}
+                    patient={dummyPrescriptionData?.patient}
+                    doctor={selectedDoctorDetails}
+                    vitalSigns={dummyPrescriptionData?.vital_sign}
+                    diagnosis={dummyPrescriptionData?.diagnosis}
+                    summary={dummyPrescriptionData?.summary}
+                    prescription={dummyPrescriptionData?.prescription}
+                    clinicDetails={selectedBranchDetails}
+                    instruction={dummyPrescriptionData?.instruction}
+                    tests={dummyPrescriptionData?.tests}
+                    format={settings?.format}
+                    customLayout={settings?.customLayout}
+                    topMargin={settings?.topMargin}
+                    bottomMargin={settings?.bottomMargin}
+                    observation={dummyPrescriptionData?.observation}
+                    symptoms={dummyPrescriptionData?.symptoms}
+                    revisit={dummyPrescriptionData?.revisit}
+                    advice={dummyPrescriptionData?.advice}
+                    date={dummyPrescriptionData?.date}
+                    image={logo}
+                    pageSize={settings?.pageSize}
+                    fontSize={settings?.fontSize}
+                    showBackground={settings?.showBackground}
+                    signature={
+                      settings?.signature
+                        ? typeof settings?.signature == "object"
+                          ? URL.createObjectURL(settings?.signature)
+                          : settings?.signature
+                        : null
+                    }
+                    backgroundGraphics={
+                      settings?.backgroundGraphics
+                        ? typeof settings?.backgroundGraphics == "object"
+                          ? URL.createObjectURL(settings?.backgroundGraphics)
+                          : settings?.backgroundGraphics
+                        : null
+                    }
+                    headerImage={
+                      settings?.headerImage
+                        ? typeof settings?.headerImage == "object"
+                          ? URL.createObjectURL(settings?.headerImage)
+                          : settings?.headerImage
+                        : null
+                    }
+                    footerImage={
+                      settings?.footerImage
+                        ? typeof settings?.footerImage == "object"
+                          ? URL.createObjectURL(settings?.footerImage)
+                          : settings?.footerImage
+                        : null
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </Col>
+      </Row>
+    </Spin>
+  );
+}
+
+export default Prescription;
