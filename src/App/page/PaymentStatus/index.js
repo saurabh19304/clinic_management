@@ -3,11 +3,11 @@ import SuccessImg from "../../assest/images/success.jpg";
 import FailureImg from "../../assest/images/payment_fail_icon.png";
 import PendingImg from "../../assest/images/pending_status.png";
 import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Spin } from "antd";
 function PaymentStatus() {
   const navigate = useNavigate();
-
+  const [params] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
 
@@ -18,10 +18,8 @@ function PaymentStatus() {
   const verifyPayment = () => {
     setLoading(true);
     const formData = new FormData();
-    formData.append(
-      "merchantTransactionId",
-      window?.location?.search?.split("=")[1]
-    );
+    formData.append("merchantTransactionId", params.get("transaction"));
+    formData.append("appointment", params.get("appointment"));
     axios
       .post("apiV1/payment-verify/", formData)
       .then((res) => {

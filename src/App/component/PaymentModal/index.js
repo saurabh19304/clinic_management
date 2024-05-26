@@ -140,7 +140,11 @@ function PaymentModal({
     });
     let formData = {
       services_opted: JSON.stringify([...selectedServiceList, ...paidServices]),
+      current_service_opted: JSON.stringify([...selectedServiceList]),
       amount: _.sumBy(selectedServiceList, (e) => e?.charge),
+      patient: appointment?.patient,
+      doctor: selectedDoctorDetails?.id,
+      appointment: appointment?.id,
     };
     if (paymentMethod == "cash") {
       formData = { ...formData, is_paid: true, payment_method: paymentMethod };
@@ -148,11 +152,9 @@ function PaymentModal({
     } else {
       formData = {
         ...formData,
-        patient: appointment?.patient,
-        doctor: selectedDoctorDetails?.id,
         branch: selectedBranchDetails?.id,
         contact: appointment?.patient__contact,
-        appointment: appointment?.id,
+
         url: "https://clinic.welldonehealth.in",
       };
       handleOnlinePayment(formData);
@@ -182,7 +184,7 @@ function PaymentModal({
 
   const handleCashPayment = (formData) => {
     axios
-      .put(`/apiV1/appointment/${appointment?.id}/`, formData)
+      .post(`/apiV1/offline-payment/`, formData)
       .then((res) => {
         message.success("You can collect the payment in cash!");
         setCurrentStep(2);
