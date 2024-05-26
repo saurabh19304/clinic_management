@@ -1,0 +1,35 @@
+.th-select-tag{
+    gap: 10px;
+    background-color: #fff;
+    border: 1px solid #fff;
+}
+.disabled-tag{
+    background-color: #f2eeee;
+    border: 1px solid #949494;
+}
+.th-select-tag-selected{
+    gap: 10px;
+    border: 1px solid #0094FF;
+    background: #F0F9FF;
+}
+
+.th-select-tag .th-radio-circle{
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+}
+
+.th-select-tag-selected .th-radio-circle{
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #0094FF;
+}
+
+
+.th-content-card{
+    border-style: dashed;
+    height: 250px;
+    overflow-y: scroll;
+    overflow-x: hidden;
+}

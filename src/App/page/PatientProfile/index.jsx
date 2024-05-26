@@ -360,7 +360,7 @@ function PatientProfile() {
                       .th-black-line{
                         margin-top: 15px;
                         margin-bottom: 15px;
-                        background-color: #000;
+                        background-color: #ABABAB;
                         height: 2px;
                       }
                       }

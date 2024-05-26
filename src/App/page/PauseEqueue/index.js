@@ -43,6 +43,8 @@ import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
+import VitalModal from "../../component/VitalModal";
+import PaymentModal from "../../component/PaymentModal";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
@@ -56,9 +58,9 @@ function PauseEqueue() {
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
-
+  const [newModal, setNewModal] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState();
   // VITAL STATE
-  const [vitalLoading, setVitalLoading] = useState(false);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalModal, setVitalModal] = useState(false);
   //Payment State
@@ -156,7 +158,7 @@ function PauseEqueue() {
     formData.append("contact", selectedPatient?.patient__contact);
     formData.append("appointment", selectedPatient?.id);
     formData.append("url", "https://clinic.welldonehealth.in");
-    formData.append("services_opted", selectedServices?.join());
+    formData.append("services_opted", JSON.stringify(selectedServices));
 
     axios
       .post(`apiV1/payment/`, formData)
@@ -184,13 +186,14 @@ function PauseEqueue() {
   };
 
   const addHandler = (item) => {
-    if (!selectedServices?.includes(item?.service)) {
+    if (!selectedServices?.map((e) => e?.id)?.includes(item?.id)) {
       setTotalPayment((prev) => prev + item?.charge);
-      setSelectedServices([...selectedServices, item?.service]);
+      setSelectedServices([...selectedServices, item]);
     } else {
       setTotalPayment((prev) => prev - item?.charge);
-      const indexToRemove = selectedServices?.indexOf(item?.service);
-      selectedServices?.splice(indexToRemove, 1);
+      setSelectedServices([
+        ...selectedServices?.filter((e) => e?.id !== item?.id),
+      ]);
     }
   };
 
@@ -217,24 +220,25 @@ function PauseEqueue() {
             lineHeight: 2,
           }}
         >
-          {selectedBranchDetails?.service_charges?.map((each) => (
-            <div
-              key={each?.id}
-              className="d-flex rounded my-1 px-1 w-100 justify-content-between"
-              style={{
-                border: selectedServices?.includes(each?.service)
-                  ? "1px solid green"
-                  : "1px solid grey",
-                backgroundColor: selectedServices?.includes(each?.service)
-                  ? "#DDF2D1"
-                  : "",
-              }}
-              onClick={() => addHandler(each)}
-            >
-              <p>{each?.service}</p>
-              <p>₹ {each?.charge}</p>
-            </div>
-          ))}
+          {selectedBranchDetails?.service_charges?.map((each) => {
+            let selected = selectedServices
+              ?.map((e) => e?.id)
+              ?.includes(each?.id);
+            return (
+              <div
+                key={each?.id}
+                className="d-flex rounded my-1 px-1 w-100 justify-content-between"
+                style={{
+                  border: selected ? "1px solid green" : "1px solid grey",
+                  backgroundColor: selected ? "#DDF2D1" : "",
+                }}
+                onClick={() => addHandler(each)}
+              >
+                <p>{each?.service}</p>
+                <p>₹ {each?.charge}</p>
+              </div>
+            );
+          })}
           <div className="d-flex rounded my-2 px-1 w-100 justify-content-between">
             <p>Other charges for services</p>
             <p>
@@ -374,8 +378,7 @@ function PauseEqueue() {
               type="primary"
               color="purple"
               onClick={() => {
-                fetchVitals(data?.patient);
-                setVitalModal(true);
+                openVitalModal(data?.patient);
               }}
               icon={<HeartOutlined />}
             >
@@ -420,18 +423,14 @@ function PauseEqueue() {
               type="primary"
               color={data?.is_paid ? "green" : "red"}
             >
-              <Tooltip title={data?.services_opted}>
-                <span
-                  onClick={() => {
-                    if (!data?.is_paid) {
-                      showpaymentModal();
-                      setSelectedPatient(data);
-                    }
-                  }}
-                >
-                  {data?.is_paid ? "Paid" : "Unpaid"}
-                </span>
-              </Tooltip>
+              <span
+                onClick={() => {
+                  setIsPaymentModalOpen(true);
+                  setSelectedAppointment(data);
+                }}
+              >
+                {data?.is_paid ? "Paid" : "Unpaid"}
+              </span>
             </Tag>
             {selectedTab === "1" && (
               <Tag
@@ -528,138 +527,138 @@ function PauseEqueue() {
       title: "Action",
       key: "action",
       // fixed: "right",
-      render: (data) => (
-        <div
-          className={
-            "w-100 d-flex " +
-            (selectedTab === "0"
-              ? "justify-content-end"
-              : "justify-content-between")
-          }
-          direction="horizontal"
-        >
-          <Button
-            role="button"
-            className="th-14"
-            danger
-            shape="circle"
-            size="small"
-            onClick={() => {
-              fetchVitals(data?.patient);
-              setVitalModal(true);
-            }}
-            icon={<HeartOutlined />}
-          />
-          {selectedTab === "0" && (
+      render: (data) =>
+        dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+          <div
+            className={
+              "w-100 d-flex " +
+              (selectedTab === "0"
+                ? "justify-content-end"
+                : "justify-content-between")
+            }
+            direction="horizontal"
+          >
             <Button
-              size="small"
+              role="button"
+              className="th-14"
+              danger
               shape="circle"
-              icon={<RightOutlined />}
-              type="primary"
+              size="small"
               onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: false,
-                });
+                openVitalModal(data?.patient);
               }}
-            ></Button>
-          )}
-          {selectedTab === "1" && (
-            <>
+              icon={<HeartOutlined />}
+            />
+            {selectedTab === "0" && (
               <Button
                 size="small"
                 shape="circle"
-                icon={<LeftOutlined />}
+                icon={<RightOutlined />}
                 type="primary"
                 onClick={() => {
                   movePatient(data?.id, {
                     date: data?.appointment_date,
                     is_accepted: false,
-                    is_delayed: true,
-                  });
-                }}
-              ></Button>
-              <Tag
-                role="button"
-                className="th-14"
-                type="primary"
-                color={data?.is_paid ? "green" : "red"}
-              >
-                <Tooltip title={data?.services_opted}>
-                  <span
-                    onClick={() => {
-                      if (!data?.is_paid) {
-                        showpaymentModal();
-                        setSelectedPatient(data);
-                      }
-                    }}
-                  >
-                    {data?.is_paid ? "Paid" : "Unpaid"}
-                  </span>
-                </Tooltip>
-              </Tag>
-            </>
-          )}
-
-          {selectedTab === "1" && (
-            <Button
-              size="small"
-              shape="circle"
-              type="primary"
-              onClick={() => {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: true,
-                  is_delayed: false,
-                });
-              }}
-              icon={<RightOutlined />}
-            ></Button>
-          )}
-          {selectedTab === "2" && (
-            <>
-              <Button
-                size="small"
-                shape="circle"
-                icon={<LeftOutlined />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: moment()?.format("YYYY-MM-DD"),
-                    is_accepted: false,
                     is_delayed: false,
                   });
                 }}
-              />
+              ></Button>
+            )}
+            {selectedTab === "1" && (
+              <>
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<LeftOutlined />}
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: false,
+                      is_delayed: true,
+                    });
+                  }}
+                ></Button>
+                <Tag
+                  role="button"
+                  className="th-14"
+                  type="primary"
+                  color={data?.is_paid ? "green" : "red"}
+                >
+                  <Tooltip title={data?.services_opted}>
+                    <span
+                      onClick={() => {
+                        if (!data?.is_paid) {
+                          showpaymentModal();
+                          setSelectedPatient(data);
+                        }
+                      }}
+                    >
+                      {data?.is_paid ? "Paid" : "Unpaid"}
+                    </span>
+                  </Tooltip>
+                </Tag>
+              </>
+            )}
+
+            {selectedTab === "1" && (
               <Button
                 size="small"
                 shape="circle"
-                icon={<FilePdfOutlined />}
-                danger
-                // type="primary"
+                type="primary"
                 onClick={() => {
-                  let obj = {
-                    id: data?.patient,
-                    first_name: data?.patient__first_name,
-                    last_name: data?.patient__last_name,
-                    middle_name: data?.patient__middle_name,
-                    gender: data?.patient__gender,
-                    age: data?.patient__age,
-                    blood_group: data?.patient__blood_group,
-                    weight: data?.patient__weight,
-                  };
-                  navigate(`/prescription`, {
-                    state: {
-                      patient: obj,
-                    },
+                  movePatient(data?.id, {
+                    date: data?.appointment_date,
+                    is_accepted: true,
+                    is_delayed: false,
                   });
                 }}
-              />
-            </>
-          )}
-        </div>
-      ),
+                icon={<RightOutlined />}
+              ></Button>
+            )}
+            {selectedTab === "2" && (
+              <>
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<LeftOutlined />}
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: moment()?.format("YYYY-MM-DD"),
+                      is_accepted: false,
+                      is_delayed: false,
+                    });
+                  }}
+                />
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<FilePdfOutlined />}
+                  danger
+                  // type="primary"
+                  onClick={() => {
+                    let obj = {
+                      id: data?.patient,
+                      first_name: data?.patient__first_name,
+                      last_name: data?.patient__last_name,
+                      middle_name: data?.patient__middle_name,
+                      gender: data?.patient__gender,
+                      age: data?.patient__age,
+                      blood_group: data?.patient__blood_group,
+                      weight: data?.patient__weight,
+                    };
+                    navigate(`/prescription`, {
+                      state: {
+                        patient: obj,
+                      },
+                    });
+                  }}
+                />
+              </>
+            )}
+          </div>
+        ),
     },
   ];
 
@@ -681,8 +680,9 @@ function PauseEqueue() {
     axios
       .put(`/apiV1/appointment/${id}/`, {
         is_paid: status,
-        services_opted: selectedServices?.join(),
+        services_opted: JSON.stringify(selectedServices),
         amount: totalPayment + extraServiceCharge,
+        payment_method: "cash",
       })
       .then((res) => {
         fetchQueue({
@@ -697,62 +697,13 @@ function PauseEqueue() {
         message.error(error?.response?.data?.message ?? "Something went wrong!")
       );
   };
-  const fetchVitals = (id) => {
+  const openVitalModal = (id) => {
     setVitalModal(true);
-    setVitalLoading(true);
-    axios
-      .get(`apiV1/patient/${id}/`)
-      .then((response) => {
-        setPatientVitals(response.data);
-        form.setFieldsValue({
-          weight: response.data?.weight,
-          high_bp: response.data?.high_bp,
-          low_bp: response.data?.low_bp,
-          temperature: response.data?.temperature,
-          pulse: response.data?.pulse,
-          respiratory_rate: response.data?.respiratory_rate,
-          height: response.data?.height,
-          height_unit: response.data?.height_unit,
-          menstrual: response.data?.menstrual,
-          glucose_level: response.data?.glucose_level,
-          blood_group: response.data?.blood_group,
-          allergy: response.data?.allergy,
-        });
-        setMedicalHistory(response.data?.medical_history?.split(",") ?? []);
-        setReferedBy(response.data?.refered_by);
-      })
-      .catch((error) => {
-        console.log(error);
-      })
-      .finally(() => {
-        setVitalLoading(false);
-      });
+    setPatientVitals(id);
   };
-  const updateVitals = (formValue) => {
-    let data = formValue;
-    data["medical_history"] = medicalHistory.join();
-    data["refered_by"] = referedBy;
-
-    axios
-      .put(`apiV1/patient/${patientVitals?.id}/`, data)
-      .then((response) => {
-        message.success("Vitals updated successfully!");
-        if (selectedDate)
-          fetchQueue({
-            date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-            date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-            doctor: selectedDoctor,
-          });
-        setPatientVitals(null);
-        setReferedBy("");
-        setMedicalHistory([]);
-        setVitalModal(false);
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
-      });
+  const closeVitalModal = () => {
+    setVitalModal(false);
+    setPatientVitals(null);
   };
   return (
     <div>
@@ -912,422 +863,41 @@ function PauseEqueue() {
               </MyMobile>
             </Tabs.TabPane>
           </Tabs>
-          <Modal
-            title="Charge of Services Fees*"
-            open={isPaymentModalOpen}
-            onCancel={handlePaymentCancel}
-            footer={null}
-            className=""
-          >
-            <>
-              <Steps current={current} items={items} />
-              <div style={contentStyle}>{steps[current].content}</div>
-              <div
-                style={{
-                  marginTop: 24,
-                }}
-              >
-                {/* {current < steps.length - 1 && (
-                <Button type="primary" onClick={() => next()}>
-                  Next
-                </Button>
-              )} */}
-                {current < 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    className="w-100"
-                    onClick={() => next()}
-                  >
-                    <b>Proceed with {totalPayment + extraServiceCharge}</b>
-                  </Button>
-                )}
-
-                {current === 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    className="w-100 my-1"
-                    onClick={() => {
-                      if (selectedPaymentOption?.id === 1) {
-                        handlePayment();
-                      } else if (selectedPaymentOption?.id === 2) {
-                        next();
-                      }
-                    }}
-                  >
-                    <b>Proceed</b>
-                  </Button>
-                )}
-
-                {current > 0 && (
-                  <Button
-                    style={{
-                      margin: "0 8px",
-                    }}
-                    onClick={() => prev()}
-                  >
-                    Previous
-                  </Button>
-                )}
-                {current === steps.length - 1 && (
-                  <Button
-                    style={{
-                      backgroundColor: "#FFC619",
-                    }}
-                    onClick={() => {
-                      onThankYou(selectedPatient?.id, true);
-                    }}
-                  >
-                    Thank You
-                  </Button>
-                )}
-              </div>
-            </>
-          </Modal>
         </div>
       </div>
 
       {/* Vital Modal */}
-
-      <Modal
+      <VitalModal
         open={vitalModal}
-        title={null}
-        closeIcon={null}
-        onCancel={() => {
-          setVitalModal(false);
+        onClose={closeVitalModal}
+        patient={patientVitals}
+        afterSubmitCallback={() => {
+          if (selectedDate) {
+            fetchQueue({
+              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          }
         }}
-        footer={[
-          <Button
-            onClick={() => {
-              setVitalModal(false);
-            }}
-          >
-            Cancel
-          </Button>,
-          <Button htmlType="submit" form="vitalForm" type="primary">
-            Submit
-          </Button>,
-        ]}
-      >
-        <Form
-          id={"vitalForm"}
-          onFinish={updateVitals}
-          form={form}
-          layout="vertical"
-        >
-          <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
-            <div className="">
-              {vitalLoading ? (
-                <SkeletonAvatar size={60} />
-              ) : patientVitals?.avatar ? (
-                <Avatar size={60} src={patientVitals?.avatar} />
-              ) : (
-                <Avatar size={60} icon={<UserOutlined />} />
-              )}
-            </div>
-            {vitalLoading ? (
-              <div className="px-3 d-flex flex-column">
-                <SkeletonInput size="small" className="pt" />
-                <SkeletonInput size="small" className="pt-2" />
-                <SkeletonInput size="small" className="pt-2" />
-              </div>
-            ) : (
-              <div className="d-flex justify-content-between">
-                <div className="px-3">
-                  <h6 className="m-0 text-capitalize">
-                    {patientVitals?.first_name + " " + patientVitals?.last_name}
-                  </h6>
-                  <div className="d-flex flex-column  alilgn-items-center ">
-                    <p className="m-0">Age : {patientVitals?.age} </p>
-                    <p className="m-0 text-capitalize">
-                      Sex : {patientVitals?.gender}
-                    </p>
-                  </div>
-                </div>
-                <div className="col-md-8">
-                  <Input
-                    className="w-100"
-                    value={referedBy}
-                    onChange={(e) => setReferedBy(e.target.value)}
-                    placeholder="Referred By"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          {vitalLoading ? (
-            <div className="row align-items-center mt-3">
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                maxHeight: "300px",
-                overflowY: "scroll",
-              }}
-              className="row align-items-center mt-3"
-            >
-              <div className="col-md-12">
-                <p className=" th-16 th-fw-500">Primary Sign</p>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Weight(Kg)"
-                  name="weight"
-                  rules={[
-                    {
-                      required: true,
-                    },
-                    {
-                      validator(_, value) {
-                        if (value && value > 700) {
-                          return Promise.reject(
-                            "Weight cannot be greater than 700"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  name={"pulse"}
-                  label="Pulse(Heart beat / min)"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 10 || value > 200)) {
-                          return Promise.reject(
-                            "Pulse should be between 10 & 200"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Systolic BP"
-                  name={"low_bp"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 50 || value > 300)) {
-                          return Promise.reject(
-                            "Systolic BP should be between 50 & 300"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Diastolic BP"
-                  name={"high_bp"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 25 || value > 200)) {
-                          return Promise.reject(
-                            "Diastolic BP should be between 25 & 200"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-
-              <div className="col-md-6">
-                <Form.Item name={"temperature"} label="Body Temperature(°F)">
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Respiratory Rate (Breaths/min)"
-                  name={"respiratory_rate"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 10 || value > 70)) {
-                          return Promise.reject(
-                            "Respiration rate should be between 10 & 70"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item label={"Height"} name="height">
-                  <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"Height Unit"}
-                  initialValue="feet"
-                  name="height_unit"
-                >
-                  <Select className="w-100" defaultValue={"feet"}>
-                    <Select.Option value="feet">feet</Select.Option>
-                    <Select.Option value="cm">cm</Select.Option>
-                    <Select.Option value="m">m</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-12">
-                <p className=" th-16 th-fw-500">Other Signs</p>
-              </div>
-              <div className="col-md-6">
-                <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
-                  <InputNumber
-                    // onChange={(e) =>
-                    //   onChangeVitalSign({
-                    //     name: "menstrual",
-                    //     value: e,
-                    //   })
-                    // }
-                    // value={patientVitals?.menstrual}
-                    className="w-100"
-                  />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  name={"glucose_level"}
-                  label="Blood Glucose level(mg/dL)"
-                >
-                  <InputNumber
-                    // onChange={(e) =>
-                    //   onChangeVitalSign({
-                    //     name: "glucose_level",
-                    //     value: e,
-                    //   })
-                    // }
-                    // value={patientVitals?.glucose_level}
-                    className="w-100"
-                  />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item name={"blood_group"} label="Blood Group">
-                  <Select
-                    // onChange={(e) =>
-                    //   onChangeVitalSign({
-                    //     name: "blood_group",
-                    //     value: e,
-                    //   })
-                    // }
-                    // value={patientVitals?.blood_group}
-                    allowClear
-                    className="w-100"
-                  >
-                    <Select.Option value="a+">A+</Select.Option>
-                    <Select.Option value="a-">A-</Select.Option>
-                    <Select.Option value="b+">B+</Select.Option>
-                    <Select.Option value="b-">B-</Select.Option>
-                    <Select.Option value="o+">O+</Select.Option>
-                    <Select.Option value="o-">O-</Select.Option>
-                    <Select.Option value="ab+">AB+</Select.Option>
-                    <Select.Option value="ab-">AB-</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item label="Allergy" name="allergy">
-                  <Input className="w-100" placeholder="Allergy" />
-                </Form.Item>
-              </div>
-
-              <div className="col-md-6">
-                <Form.Item name="medical_history" label="Medical History">
-                  <Space.Compact className="w-100">
-                    <Input
-                      value={medicalHistoryInput}
-                      onChange={(e) => {
-                        setMedicalHistoryInput(e.target.value);
-                      }}
-                    />
-                    <Button
-                      onClick={() => {
-                        if (!medicalHistoryInput) {
-                          return;
-                        }
-                        setMedicalHistory((p) => [...p, medicalHistoryInput]);
-                        setMedicalHistoryInput("");
-                      }}
-                      // size="large"
-                      type="primary"
-                    >
-                      Add
-                    </Button>
-                  </Space.Compact>
-                  <div className="d-flex flex-wrap gap-3">
-                    {medicalHistory?.map((item, index) => {
-                      return (
-                        <Tag
-                          key={item}
-                          color="#7594D1"
-                          closable
-                          className="my-2"
-                          onClose={(e) => {
-                            setMedicalHistory((a) =>
-                              a.filter((i) => i !== item)
-                            );
-                          }}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          {item}
-                        </Tag>
-                      );
-                    })}
-                  </div>
-                </Form.Item>
-              </div>
-            </div>
-          )}
-        </Form>
-      </Modal>
+      />
+      {isPaymentModalOpen && (
+        <PaymentModal
+          open={isPaymentModalOpen}
+          onClose={() => {
+            setIsPaymentModalOpen(false);
+          }}
+          appointment={selectedAppointment}
+          showAppointmentType={selectedAppointment?.is_clinic_booking}
+          successCallBack={() => {
+            fetchQueue({
+              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

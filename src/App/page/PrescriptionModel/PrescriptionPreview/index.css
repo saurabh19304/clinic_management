@@ -1,7 +1,6 @@
 .container{
-    /* border: 1px solid black; */
+  position: relative;
         width: 100%;
-        /* height: 100vh; */
 
 font-family: 'Inter', sans-serif;
       }
@@ -108,7 +107,7 @@ font-family: 'Inter', sans-serif;
 .th-black-line{
   margin-top: 15px;
   margin-bottom: 15px;
-  background-color: #000;
+  background-color: #ABABAB;
   height: 2px;
 }
 

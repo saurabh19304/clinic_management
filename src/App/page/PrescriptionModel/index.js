@@ -18,12 +18,10 @@ import {
   Button,
   Select,
   Tag,
-  Radio,
   Divider,
   AutoComplete,
   Upload,
   message,
-  DatePicker,
   InputNumber,
   Form,
   Modal,
@@ -46,7 +44,7 @@ import dayjs from "dayjs";
 import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
-import ReactDOMServer from "react-dom/server";
+
 import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -59,8 +57,9 @@ import AnatomyDrawer from "../../component/AnatomyDrawer";
 import "./index.css";
 import "../Dashboard/index.css";
 import PrescriptionViewStep from "./PrescriptionViewStep";
-import printPrescription from "../PatientProfile/printPrescription";
 import TemplateDrawer from "../../component/TemplateDrawer";
+import printPrescription from "../../utils/printPrescription";
+import getPrescriptionBody from "./getPrescriptionBody";
 // import Webcam from "react-webcam";
 
 const followupOptions = [
@@ -109,13 +108,10 @@ function PrescriptionModel() {
   const location = useLocation();
   const dataValue = useData();
   const {
-    pageSize,
-    layoutMargin,
-    layoutlogo,
-    prescriptionLayout,
     selectedBranchDetails,
     selectedDoctorDetails,
     selectedDoctor,
+    settings,
   } = dataValue?.dataState;
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
@@ -143,7 +139,7 @@ function PrescriptionModel() {
     menstrual: "",
     glucose_level: "",
     blood_group: "",
-    refered_by: "",
+    referred_by: "",
     medical_history: "",
     allergy: "",
   });
@@ -263,9 +259,15 @@ function PrescriptionModel() {
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setObservations([...observations, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
-    setSummaries([...summaries, template?.summary]);
-    setAdvice([...advice, template?.advice]);
-    setInstruction([...instruction, template?.instruction]);
+    if (template?.summary?.trim()?.length > 0) {
+      setSummaries([...summaries, template?.summary]);
+    }
+    if (template?.advice?.trim()?.length > 0) {
+      setAdvice([...advice, template?.advice]);
+    }
+    if (template?.instruction?.trim()?.length > 0) {
+      setInstruction([...instruction, template?.instruction]);
+    }
     setLabTest([...template?.lab_test_data]);
     if (symptomValues?.length > 0) {
       fetchPrefilledDiagnosis({
@@ -319,7 +321,7 @@ function PrescriptionModel() {
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
-        refered_by: res.data?.refered_by ?? null,
+        referred_by: res.data?.referred_by ?? null,
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
       });
@@ -546,9 +548,8 @@ function PrescriptionModel() {
   };
 
   const handleRemoveDiagnosis = (index) => {
-    const updatedRowStates = [...diagnosis];
-    updatedRowStates.splice(index, 1);
-    setDiagnosis(updatedRowStates);
+    const updatedRowStates = selectedDiagnosis;
+    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   };
   const handleDiagnosisSearch = (params = {}) => {
     setDiagnosisLoading(true);
@@ -665,6 +666,8 @@ function PrescriptionModel() {
     },
   };
 
+  console.log({ summaries });
+
   useEffect(() => {
     if (symptoms?.length === 0) {
       const symptomsTagList = JSON.parse(
@@ -743,173 +746,16 @@ function PrescriptionModel() {
   }, []);
 
   const onSubmit = () => {
-    let body = ReactDOMServer.renderToString(
-      <PrescriptionPreview
-        patient={patient}
-        doctor={dataValue?.dataState?.selectedDoctorDetails}
-        vitalSigns={vitalSign}
-        diagnosis={diagnosis}
-        summary={summaries}
-        prescription={prescription}
-        clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-        selectedFormat={dataValue?.dataState?.prescriptionFormat}
-        layout={dataValue?.dataState?.prescriptionLayout}
-        instruction={instruction}
-        tests={labTest?.map((each) => each?.name)}
-        layoutMargin={layoutMargin}
-        observation={observations}
-        symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
-        revisit={
-          selectedFollowUp != -1
-            ? `After ${selectedFollowUp} days`
-            : `On ${selectedDate?.format("DD MMM YYYY")}`
-        }
-        advice={advice}
-        date={dayjs().format("D MMMM, YYYY")}
-        image={
-          layoutlogo ??
-          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-        }
-      />
-    );
-    let html = `<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Document</title> <style>
-    /* Apply print-specific styles here */
-                      
-    img{
-        display: block;
-      }
-      body {
-        background-color: white;
-      }
-      .container{
-        /* border: 1px solid black; */
-            width: 100%;
-            /* height: 100vh; */
-    
-    font-family: 'Inter', sans-serif;
-          }
-          .image-table {
-        border-collapse: collapse;
-        width: 100%;
-        padding: 5%;
-      }
-    
-      .image-table tr td {
-        padding: 10px;
-        text-align: -webkit-right;
-        vertical-align: bottom;
-      }
-    
-      .image-table tr td img {
-        display: block;
-        height: 100px;
-        src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-      }
-    
-      .image-table tr td h1{
-          padding: 0;
-          margin: 0;
-      }
-
-      .th-layout-margin{
-        margin-top: ${layoutMargin}px;
-      }
-    
-      .bill-to-table{
-          width: 100%;
-          border: 1;
-      }
-    
-      .all-border{
-        border: 1px solid black;
-      }
-    
-      .no-border{
-        border: none;
-      }
-    
-      .left-border{
-        border-left: 1px solid black;
-      }
-    
-      .right-border{
-        border-right: 1px solid black;
-      }
-    
-      .bottom-border{
-        border-bottom: 1px solid black;
-      }
-    
-      .top-border{
-        border-top: 1px solid black;
-      }
-    
-      .no-left-border{
-        border-left: none;
-      }
-    
-      .no-right-border{
-        border-right: none;
-      }
-    
-      .no-top-border{
-        border-top: none;
-      }
-    
-      .no-bottom-border{
-        border-bottom: none;
-      }
-    
-      p{
-        margin-top: 0.5rem !important;
-        margin: 0px;
-        font-size: 14px !important;
-      }
-    
-      .p-1{
-        padding: 0.3rem !important;
-        padding-right: 1.5rem !important;
-      }
-    
-      .bg-color{
-        background: #f4f4f4;
-      }
-    
-      @media print {
-        .bg-color{
-        background: white;
-      }
-    
-      }
-    
-      .th-red-line{
-      /* margin-top: 20px; */
-      background-color: #FE0000;
-      height: 1.5px;
-    }
-    .th-blue-line{
-      /* margin-bottom: 20px; */
-      background-color: #01549A;
-      height: 3px;
-    }
-    
-    .th-black-line{
-      margin-top: 15px;
-      margin-bottom: 15px;
-      background-color: #000;
-      height: 2px;
-    }
-
-    .th-image-logo{
-      src:url(${
-        layoutlogo ??
-        `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-      })
-    }
-    .text-right{
-      text-align: right;
-    }
-  </style></head><body>${body}</body></html>`;
+    const prescriptionDetails = getMinimisedPrescription();
+    const body = getPrescriptionBody({
+      appointment_number: patient?.appointment_number,
+      patient: patient,
+      prescriptionDetails: prescriptionDetails,
+      date: dayjs().format("D MMMM, YYYY"),
+      selectedDoctorDetails: selectedDoctorDetails,
+      selectedBranchDetails: selectedBranchDetails,
+      setting: settings,
+    });
     setSubmitLoading(true);
 
     const { selectedDoctor } = dataValue?.dataState;
@@ -921,7 +767,7 @@ function PrescriptionModel() {
       lab_test_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
-      prescription_source_code: html,
+      prescription_source_code: body,
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -1121,13 +967,13 @@ function PrescriptionModel() {
             summary={prescription?.summary}
             prescription={prescription?.prescription ?? []}
             clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-            selectedFormat={dataValue?.dataState?.prescriptionFormat}
             instruction={prescription?.instruction}
             tests={prescription?.lab_test?.map((e) => e?.name)}
             revisit={prescription?.next_follow_up}
             advice={prescription?.advice}
+            followupNote={prescription?.followup_note}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
-            image={`https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`}
+            {...settings}
           />
         );
       } else {
@@ -1192,9 +1038,9 @@ function PrescriptionModel() {
     if (currentStep === 0) {
       if (
         symptomFile?.length === 0 &&
-        symptoms?.length === 0 &&
+        selectedSymptoms?.length === 0 &&
         diagnosisFile?.length === 0 &&
-        diagnosis?.length === 0 &&
+        selectedDiagnosis?.length === 0 &&
         summaryFile?.length === 0 &&
         summaries?.length === 0 &&
         observationFile?.length === 0 &&
@@ -1279,8 +1125,9 @@ function PrescriptionModel() {
     prefilledDiagnosis ?? [],
     (e) => e.data.symptomes_fk
   );
-  function handlePrint() {
-    let prescriptionDetails = {
+
+  function getMinimisedPrescription() {
+    return {
       vital_sign: vitalSign,
       diagnosis: diagnosis,
       summary: summaries,
@@ -1293,19 +1140,21 @@ function PrescriptionModel() {
       advice: advice,
       observation: observations,
       symptoms: symptoms,
+      followup_note: followupNote,
     };
+  }
+
+  function handlePrintAndSave() {
+    const prescriptionDetails = getMinimisedPrescription();
     printPrescription({
       appointment_number: patient?.appointment_number,
       patient: patient,
       prescriptionDetails: prescriptionDetails,
       date: dayjs().format("D MMMM, YYYY"),
-      prescriptionLayout: prescriptionLayout,
-      layoutMargin: layoutMargin,
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
-      prescriptionFormat: dataValue?.dataState?.prescriptionFormat,
-      layoutLogo: layoutlogo,
-      pageSize: pageSize,
+      settings: settings,
+      // callbackFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {
@@ -1326,11 +1175,8 @@ function PrescriptionModel() {
           summary={summaries}
           prescription={prescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-          selectedFormat={dataValue?.dataState?.prescriptionFormat}
-          layout={dataValue?.dataState?.prescriptionLayout}
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
-          layoutMargin={layoutMargin}
           observation={observations}
           symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
           revisit={
@@ -1338,17 +1184,15 @@ function PrescriptionModel() {
               ? `After ${selectedFollowUp} days`
               : `On ${selectedDate?.format("DD MMM YYYY")}`
           }
+          settings={settings}
+          followupNote={followupNote}
           advice={advice}
           date={dayjs().format("D MMMM, YYYY")}
-          image={
-            layoutlogo ??
-            `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-          }
           editAgain={() => {
             setPreviewModal(false);
           }}
           onSubmit={onSubmit}
-          handlePrint={handlePrint}
+          handlePrintAndSave={handlePrintAndSave}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -1927,7 +1771,9 @@ function PrescriptionModel() {
                                   className="th-pointer"
                                   color={getRandomColor(index)}
                                   closable
-                                  onClose={() => handleRemoveDiagnosis(index)}
+                                  onClose={() =>
+                                    handleRemoveDiagnosis(each?.id)
+                                  }
                                 >
                                   {each?.symptomes}
                                 </Tag>
@@ -2631,267 +2477,6 @@ function PrescriptionModel() {
         )}
       </Modal>
       <Drawer
-        // open={previewModal}
-        onCancel={() => {
-          setPreviewModal(false);
-        }}
-        title={null}
-        closable={false}
-        width="100%"
-        footer={
-          <Space>
-            <Button
-              onClick={() => {
-                setPreviewModal(false);
-              }}
-            >
-              Edit Again
-            </Button>
-            <Button
-              type="primary"
-              onClick={() => {
-                const newWindow = window.open("", "_blank");
-                newWindow.document.write(`
-                <html>
-                  <head>
-                    <title>Print Window</title>
-                    <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
-                    <style>
-                      /* Apply print-specific styles here */
-                      @page {
-                        size: ${pageSize};
-                      }                      
-                      @media print {
-                        img{
-                          display: block;
-                        }
-                        body {
-                          background-color: white;
-                        }
-                        .container{
-                          /* border: 1px solid black; */
-                              width: 100%;
-                              /* height: 100vh; */
-                      
-                      font-family: 'Inter', sans-serif;
-                            }
-                            .image-table {
-                          border-collapse: collapse;
-                          width: 100%;
-                          padding: 5%;
-                        }
-                      
-                        .image-table tr td {
-                          padding: 10px;
-                          text-align: -webkit-right;
-                          vertical-align: bottom;
-                        }
-                      
-                        .image-table tr td img {
-                          display: block;
-                          height: 100px;
-                          src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-                        }
-                      
-                        .image-table tr td h1{
-                            padding: 0;
-                            margin: 0;
-                        }
-
-                        .th-layout-margin{
-                          margin-top: ${layoutMargin}px;
-                        }
-                      
-                        .bill-to-table{
-                            width: 100%;
-                            border: 1;
-                        }
-                      
-                        .all-border{
-                          border: 1px solid black;
-                        }
-                      
-                        .no-border{
-                          border: none;
-                        }
-                      
-                        .left-border{
-                          border-left: 1px solid black;
-                        }
-                      
-                        .right-border{
-                          border-right: 1px solid black;
-                        }
-                      
-                        .bottom-border{
-                          border-bottom: 1px solid black;
-                        }
-                      
-                        .top-border{
-                          border-top: 1px solid black;
-                        }
-                      
-                        .no-left-border{
-                          border-left: none;
-                        }
-                      
-                        .no-right-border{
-                          border-right: none;
-                        }
-                      
-                        .no-top-border{
-                          border-top: none;
-                        }
-                      
-                        .no-bottom-border{
-                          border-bottom: none;
-                        }
-                      
-                        p{
-                          margin-top: 0.5rem !important;
-                          margin: 0px;
-                          font-size: 14px !important;
-                        }
-                      
-                        .p-1{
-                          padding: 0.3rem !important;
-                          padding-right: 1.5rem !important;
-                        }
-                      
-                        .bg-color{
-                          background: #f4f4f4;
-                        }
-                      
-                        @media print {
-                          .bg-color{
-                          background: white;
-                        }
-                      
-                        }
-                      
-                        .th-red-line{
-                        /* margin-top: 20px; */
-                        background-color: #FE0000;
-                        height: 1.5px;
-                      }
-                      .th-blue-line{
-                        /* margin-bottom: 20px; */
-                        background-color: #01549A;
-                        height: 3px;
-                      }
-                      
-                      .th-black-line{
-                        margin-top: 15px;
-                        margin-bottom: 15px;
-                        background-color: #000;
-                        height: 2px;
-                      }
-
-                      .th-image-logo{
-                        src:url(${
-                          layoutlogo ??
-                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-                        })
-                      }
-                      .text-right{
-                        text-align: right;
-                      }
-                      }
-                    </style>
-                  </head>
-                  <body>
-                    <!-- Add the content you want to print here -->
-                    ${ReactDOMServer.renderToString(
-                      <PrescriptionPreview
-                        layoutMargin={layoutMargin}
-                        patient={patient}
-                        doctor={dataValue?.dataState?.selectedDoctorDetails}
-                        vitalSigns={vitalSign}
-                        diagnosis={diagnosis}
-                        summary={summaries}
-                        prescription={prescription}
-                        observation={observations}
-                        symptoms={selectedSymptoms?.map(
-                          (each) => each?.symptomes
-                        )}
-                        clinicDetails={
-                          dataValue?.dataState?.selectedBranchDetails
-                        }
-                        selectedFormat={
-                          dataValue?.dataState?.prescriptionFormat
-                        }
-                        layout={dataValue?.dataState?.prescriptionLayout}
-                        instruction={instruction}
-                        tests={labTest?.map((each) => each?.name)}
-                        revisit={
-                          days
-                            ? `After ${days} days`
-                            : `On ${selectedDate?.format("DD MMM YYYY")}`
-                        }
-                        advice={advice}
-                        date={dayjs().format("D MMMM, YYYY")}
-                        image={
-                          layoutlogo ??
-                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-                        }
-                        pageSize={pageSize}
-                      />
-                    )}
-                  </body>
-                </html>
-              `);
-                newWindow.document.close();
-                setTimeout(() => {
-                  newWindow.print();
-                  newWindow.close();
-                  onSubmit();
-                }, 100);
-              }}
-              icon={<SendOutlined />}
-            >
-              Submit & Send
-            </Button>
-          </Space>
-        }
-      >
-        {/* <Form.Item
-          label={<span className="th-16">Layout Top Margin in px</span>}
-        >
-          <InputNumber
-            value={layoutMargin}
-            placeholder=""
-            onChange={(e) => setLayoutMargin(e)}
-          />
-        </Form.Item> */}
-        <PrescriptionPreview
-          patient={patient}
-          doctor={dataValue?.dataState?.selectedDoctorDetails}
-          vitalSigns={vitalSign}
-          diagnosis={diagnosis}
-          summary={summaries}
-          prescription={prescription}
-          clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-          selectedFormat={dataValue?.dataState?.prescriptionFormat}
-          layout={dataValue?.dataState?.prescriptionLayout}
-          instruction={instruction}
-          tests={labTest?.map((each) => each?.name)}
-          layoutMargin={layoutMargin}
-          observation={observations}
-          symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
-          revisit={
-            days
-              ? `After ${days} days`
-              : `On ${selectedDate?.format("DD MMM YYYY")}`
-          }
-          advice={advice}
-          date={dayjs().format("D MMMM, YYYY")}
-          image={
-            layoutlogo ??
-            `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-          }
-        />
-      </Drawer>
-      <Drawer
         title={"Add Drug"}
         closable={false}
         onClose={onDrawerClose}
@@ -3056,7 +2641,7 @@ function PrescriptionModel() {
               <div className="col-md-8">
                 <Input
                   className="w-100"
-                  value={vitalSign?.refered_by}
+                  value={vitalSign?.referred_by}
                   onChange={(e) =>
                     setVitalSign({ ...vitalSign, refered_by: e.target.value })
                   }

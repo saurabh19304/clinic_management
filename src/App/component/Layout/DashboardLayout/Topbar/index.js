@@ -7,27 +7,14 @@ import {
   MenuUnfoldOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import {
-  Layout,
-  Button,
-  Avatar,
-  Dropdown,
-  Space,
-  Select,
-  message,
-  Drawer,
-} from "antd";
+import { Layout, Button, Avatar, Dropdown, Space, Drawer } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
-import axios from "axios";
 import { useData } from "../../../../../context/data-context";
-import Doctor from "./Doctor";
 import Branch from "./Branch";
 import { Link } from "react-router-dom";
 const { Header } = Layout;
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
-  const dataValue = useData();
-  const storedData = dataValue?.dataState;
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -79,7 +66,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
             <>
               <div className="d-none d-md-block">
                 <Branch width={180} />
-                {/* <Doctor width={150} /> */}
               </div>
               <div className="d-block d-md-none">
                 <Avatar
@@ -142,7 +128,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
       >
         <Space direction="vertical" className="w-100">
           <Branch width={"100%"} />
-          {/* <Doctor width={"100%"} /> */}
         </Space>
       </Drawer>
     </React.Fragment>

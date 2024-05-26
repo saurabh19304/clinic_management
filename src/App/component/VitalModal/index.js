@@ -10,66 +10,91 @@ import {
   Select,
   Space,
   Tag,
+  message,
 } from "antd";
-import "./index.css";
 import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
-function VitalModal({
-  open,
-  onClose,
-  updateVitals,
-  vitalLoading,
-  vitalModalLoading,
-  avatar,
-  first_name,
-  last_name,
-  gender,
-  age,
-  referred_by,
-  weight,
-  pulse,
-  low_bp,
-  high_bp,
-  temperature,
-  respiratory_rate,
-  height,
-  height_unit,
-  menstrual,
-  glucose_level,
-  blood_group,
-  allergy,
-  medical_history,
-}) {
+import axios from "axios";
+function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
+  const [vitalModalLoading, setVitalModalLoading] = useState(true);
+  const [patientVitals, setPatientVitals] = useState();
+  const [vitalSubmitLoading, setVitalSubmitLoading] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [medicalHistory, setMedicalHistory] = useState([]);
   useEffect(() => {
     if (open) {
-      form.setFieldsValue({
-        referred_by,
-        weight,
-        pulse,
-        low_bp,
-        high_bp,
-        temperature,
-        respiratory_rate,
-        height,
-        height_unit,
-        menstrual,
-        glucose_level,
-        blood_group,
-        allergy,
-      });
-      setMedicalHistory(medical_history?.split(",") ?? []);
+      fetchVitals();
     }
   }, [open]);
-  function update(details) {
-    updateVitals({
-      ...details,
-      medicalHistory,
-    });
+  const fetchVitals = () => {
+    setVitalModalLoading(true);
+    axios
+      .get(`apiV1/patient/${patient}/`)
+      .then((res) => {
+        setPatientVitals(res.data);
+        form.setFieldsValue({
+          weight: res.data?.weight,
+          high_bp: res.data?.high_bp,
+          low_bp: res.data?.low_bp,
+          temperature: res.data?.temperature,
+          pulse: res.data?.pulse,
+          respiratory_rate: res.data?.respiratory_rate,
+          height: res.data?.height,
+          height_unit: res.data?.height_unit,
+          menstrual: res.data?.menstrual,
+          glucose_level: res.data?.glucose_level,
+          blood_group: res.data?.blood_group,
+          referred_by: res.data?.referred_by ?? null,
+          medical_history: res.data?.medical_history ?? null,
+          allergy: res.data?.allergy ?? null,
+          first_name: res.data?.first_name ?? null,
+          last_name: res.data?.last_name ?? null,
+          middle_name: res.data?.middle_name ?? null,
+          age: res.data?.age ?? null,
+          gender: res.data?.gender ?? null,
+        });
+        setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+      })
+      .catch((error) => {
+        message.error(error.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setVitalModalLoading(false);
+      });
+  };
+
+  function updateVitals(vitals) {
+    setVitalSubmitLoading(true);
+    vitals.medical_history =
+      medicalHistory?.length > 0 ? medicalHistory?.toString() : "";
+    axios
+      .put(`apiV1/patient/${patient}/`, vitals)
+      .then((response) => {
+        message.success("Vitals updated successfully!");
+        if (afterSubmitCallback) {
+          afterSubmitCallback();
+        }
+        onClose();
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Something went wrong!"
+        );
+      })
+      .finally(() => {
+        setVitalSubmitLoading(false);
+      });
   }
+
+  const {
+    first_name = "",
+    last_name = "",
+    age = "",
+    gender = "",
+    avatar = "",
+  } = patientVitals || {};
   return (
     <Modal
       open={open}
@@ -88,7 +113,7 @@ function VitalModal({
           Clear
         </Button>,
         <Button
-          loading={vitalLoading}
+          loading={vitalSubmitLoading}
           htmlType="submit"
           form="vitalForm"
           type="primary"
@@ -97,36 +122,49 @@ function VitalModal({
         </Button>,
       ]}
     >
-      <Form id={"vitalForm"} onFinish={update} form={form} layout="vertical">
-        <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
-          <div className="">
-            {vitalModalLoading ? (
-              <SkeletonAvatar size={60} />
-            ) : avatar ? (
-              <Avatar size={60} src={avatar} />
-            ) : (
-              <Avatar size={60} icon={<UserOutlined />} />
-            )}
-          </div>
-          {vitalModalLoading ? (
-            <div className="px-3 d-flex flex-column">
-              <SkeletonInput size="small" className="pt" />
-              <SkeletonInput size="small" className="pt-2" />
-              <SkeletonInput size="small" className="pt-2" />
+      <Form
+        id={"vitalForm"}
+        onFinish={updateVitals}
+        form={form}
+        layout="vertical"
+      >
+        <div className="d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2">
+          <div className="d-flex w-100 ">
+            <div className="">
+              {vitalModalLoading ? (
+                <SkeletonAvatar size={60} />
+              ) : avatar ? (
+                <Avatar size={60} src={avatar} />
+              ) : (
+                <Avatar size={60} icon={<UserOutlined />} />
+              )}
             </div>
-          ) : (
-            <div className="d-flex justify-content-between">
-              <div className="px-3">
-                <h6 className="m-0 text-capitalize">
-                  {first_name + " " + last_name}
-                </h6>
-                <div className="d-flex flex-column  alilgn-items-center ">
-                  <p className="m-0">Age : {age} </p>
-                  <p className="m-0 text-capitalize">Sex : {gender}</p>
+            {vitalModalLoading ? (
+              <div className="px-3 d-flex flex-column">
+                <SkeletonInput size="small" className="pt" />
+                <SkeletonInput size="small" className="pt-2" />
+                <SkeletonInput size="small" className="pt-2" />
+              </div>
+            ) : (
+              <div className="d-flex justify-content-between">
+                <div className="px-3">
+                  <h6 className="m-0 text-capitalize">
+                    {first_name + " " + last_name}
+                  </h6>
+                  <div className="d-flex flex-column  alilgn-items-center ">
+                    <p className="m-0">Age : {age} </p>
+                    <p className="m-0 text-capitalize">Sex : {gender}</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+          <div className="col-md-6">
+            {" "}
+            <Form.Item label="" name={"referred_by"}>
+              <Input className="w-100" placeholder="Referred By" />
+            </Form.Item>
+          </div>
         </div>
         {vitalModalLoading ? (
           <div className="row align-items-center mt-3">
@@ -151,12 +189,6 @@ function VitalModal({
             }}
             className="row align-items-center mt-3"
           >
-            <div className="col-md-6">
-              {" "}
-              <Form.Item label="Referred By" name={"referred_by"}>
-                <Input className="w-100" placeholder="Referred By" />
-              </Form.Item>
-            </div>
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>
@@ -292,16 +324,7 @@ function VitalModal({
             </div>
             <div className="col-md-6">
               <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
-                <InputNumber
-                  // onChange={(e) =>
-                  //   onChangeVitalSign({
-                  //     name: "menstrual",
-                  //     value: e,
-                  //   })
-                  // }
-                  // value={menstrual}
-                  className="w-100"
-                />
+                <InputNumber className="w-100" />
               </Form.Item>
             </div>
             <div className="col-md-6">
@@ -309,31 +332,12 @@ function VitalModal({
                 name={"glucose_level"}
                 label="Blood Glucose level(mg/dL)"
               >
-                <InputNumber
-                  // onChange={(e) =>
-                  //   onChangeVitalSign({
-                  //     name: "glucose_level",
-                  //     value: e,
-                  //   })
-                  // }
-                  // value={glucose_level}
-                  className="w-100"
-                />
+                <InputNumber className="w-100" />
               </Form.Item>
             </div>
             <div className="col-md-6">
               <Form.Item name={"blood_group"} label="Blood Group">
-                <Select
-                  // onChange={(e) =>
-                  //   onChangeVitalSign({
-                  //     name: "blood_group",
-                  //     value: e,
-                  //   })
-                  // }
-                  // value={blood_group}
-                  allowClear
-                  className="w-100"
-                >
+                <Select allowClear className="w-100">
                   <Select.Option value="a+">A+</Select.Option>
                   <Select.Option value="a-">A-</Select.Option>
                   <Select.Option value="b+">B+</Select.Option>
@@ -359,6 +363,17 @@ function VitalModal({
                     onChange={(e) => {
                       setMedicalHistoryInput(e.target.value);
                     }}
+                    onKeyDown={(e) => {
+                      e.stopPropagation();
+                      if (e.key == "Enter") {
+                        e.preventDefault();
+                        if (!medicalHistoryInput) {
+                          return;
+                        }
+                        setMedicalHistory((p) => [...p, medicalHistoryInput]);
+                        setMedicalHistoryInput("");
+                      }
+                    }}
                   />
                   <Button
                     onClick={() => {
@@ -368,7 +383,6 @@ function VitalModal({
                       setMedicalHistory((p) => [...p, medicalHistoryInput]);
                       setMedicalHistoryInput("");
                     }}
-                    // size="large"
                     type="primary"
                   >
                     Add
@@ -384,11 +398,6 @@ function VitalModal({
                         className="my-2"
                         onClose={(e) => {
                           setMedicalHistory((a) => a.filter((i) => i !== item));
-                        }}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
                         }}
                       >
                         {item}

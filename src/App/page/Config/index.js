@@ -1,22 +1,20 @@
 import {
-  FileOutlined,
   FilePdfOutlined,
   QrcodeOutlined,
   WalletOutlined,
   IdcardOutlined,
   ReadOutlined,
   ProfileOutlined,
-  UserOutlined
+  UserOutlined,
 } from "@ant-design/icons";
 import { Tabs } from "antd";
 import React from "react";
 import PrescriptionConfig from "./Prescription";
 import DoctorQr from "./DoctorQr";
-import Billing from "../Billing";
-import PaymentQr from "./PaymentQr";
 import Profile from "../Profile";
 import OfficeDetails from "./OfficeDetails";
 import OfficeProfile from "./OfficeProfile";
+import Prescription from "./PrescriptionNew";
 const onChange = (key) => {
   console.log(key);
 };
@@ -29,7 +27,7 @@ const items = [
         Prescription Config
       </span>
     ),
-    children: <PrescriptionConfig />,
+    children: <Prescription />,
   },
   {
     key: "2",
@@ -41,11 +39,6 @@ const items = [
     ),
     children: <DoctorQr />,
   },
-  // {
-  //   key: "3",
-  //   label: <span>₹ Payment QR</span>,
-  //   children: <PaymentQr />,
-  // },
   {
     key: "3",
     label: (
@@ -96,7 +89,6 @@ const items = [
     ),
     children: <DoctorQr />,
   },
-
 ];
 
 const Config = () => {
