@@ -107,7 +107,7 @@ function PaymentModal({
   };
   const handleFirstStep = () => {
     if (showAppointmentType) {
-      // if (!appointmentType) return message.error("Select appointment type");
+      if (!appointmentType) return message.error("Select appointment type");
     } else {
       if (totalServiceCharges == 0 && extraServiceCharge == 0) {
         return message.error("Add atleast one service!");
@@ -125,12 +125,12 @@ function PaymentModal({
         service: "Other Services",
       });
     }
-    // if (showAppointmentType) {
-    //   selectedServiceList.push({
-    //     charge: consultationOptions[appointmentType].amount,
-    //     service: consultationOptions[appointmentType].label,
-    //   });
-    // }
+    if (showAppointmentType) {
+      selectedServiceList.push({
+        charge: consultationOptions[appointmentType].amount,
+        service: consultationOptions[appointmentType].label,
+      });
+    }
     selectedServiceList = selectedServiceList?.map((each) => {
       return {
         ...each,
