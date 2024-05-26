@@ -77,7 +77,7 @@ function PatientDetails({
           menstrual: res.data?.menstrual,
           glucose_level: res.data?.glucose_level,
           blood_group: res.data?.blood_group,
-          refered_by: res.data?.refered_by ?? null,
+          referred_by: res.data?.referred_by ?? null,
           medical_history: res.data?.medical_history ?? null,
           allergy: res.data?.allergy ?? null,
           first_name: res.data?.first_name ?? null,
@@ -392,13 +392,13 @@ function PatientDetails({
                   </span>
                 </Tag>
               )}
-              {vitals?.refered_by && (
+              {vitals?.referred_by && (
                 <Tag
                   color="white"
                   style={{ color: "#747474" }}
                   className="mt-1 py-1"
                 >
-                  <span>Referred By : {vitals?.refered_by}</span>
+                  <span>Referred By : {vitals?.referred_by}</span>
                 </Tag>
               )}
               {vitals?.medical_history?.length > 0 &&
