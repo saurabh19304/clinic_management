@@ -255,7 +255,7 @@ function App() {
   const fetchMasterSetting = (params = {}) => {
     axios
       .get("/apiV1/master-settings/", { params: { ...params } })
-      .then((response) => {
+      .then((res) => {
         if (res?.data?.length > 0) {
           const data = res?.data[0];
           const settingsObj = {
@@ -323,6 +323,7 @@ function App() {
                 );
               })}
             </Route>
+            <Route path="*" element={<>Not Found</>} />
           </Routes>
         </div>
       </DashboardLayout>
