@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tabs, Breadcrumb } from "antd";
+import { Tabs } from "antd";
 import { Summary } from "../../component/PaymentTabComponents/Summary";
 import { StatementView } from "../../component/PaymentTabComponents/StatementView";
 import { TransactionView } from "../../component/PaymentTabComponents/TransactionView";

@@ -38,7 +38,7 @@ const Profile = () => {
                     <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/display_profile");
+                                navigate("/display-profile");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -56,7 +56,7 @@ const Profile = () => {
                     <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/rmp_authorization");
+                                navigate("/rmp-authorization");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -183,7 +183,7 @@ const Profile = () => {
                     <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/profile_documents");
+                                navigate("/profile-documents");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>

@@ -38,11 +38,6 @@ const Membership = () => {
       membership_type, organisation,
       specialty, city, experience } = form.getFieldsValue();
 
-    if (!title || !membership_type || !organisation || !specialty || !experience || !experience[0] || !experience[1] || !city) {
-      message.warning("Please fill all required details")
-      return
-    }
-
     let obj = {
       title,
       membership_type,
@@ -121,52 +116,53 @@ const Membership = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4' loading={loading}>
+      <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
         <Form
           form={form}
           id='form'
           layout="vertical"
+          onFinish={handleAddMembership}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'title'} label="Title">
+              <Form.Item name={'title'} label="Title" rules={[{ required: 'true', message: "Please enter membership title" }]}>
                 <Input placeholder='Title' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'membership_type'} label="Type">
+              <Form.Item name={'membership_type'} label="Type" rules={[{ required: 'true', message: "Please enter membership type" }]}>
                 <Input placeholder='Type' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'specialty'} label="Specialty" required>
+              <Form.Item name={'specialty'} label="Specialty" rules={[{ required: 'true', message: "Please enter specialty" }]}>
                 <Input placeholder='Specialty' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'organisation'} label="Name of Organization" required>
+              <Form.Item name={'organisation'} label="Name of Organization" rules={[{ required: 'true', message: "Please enter organization" }]}>
                 <Input placeholder="Name of Organization" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'city'} label="City with State" required>
+              <Form.Item name={'city'} label="City with State" rules={[{ required: 'true', message: "Please enter city/state" }]}>
                 <Input placeholder="City with State" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name="experience" label="Duration of Experiecnce" required >
+              <Form.Item name="experience" label="Duration of Experiecnce" rules={[{ required: 'true', message: "Please enter experience" }]} >
                 <RangePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddMembership}>
+              <Button type='primary' htmlType='submit' form='form' >
                 ADD
               </Button>
             </Col>
@@ -176,7 +172,7 @@ const Membership = () => {
             {
               membershipList?.length > 0 && membershipList?.map((each) => (
                 <Col xs={24} sm={24} md={12} lg={8} xl={8}>
-                  <Card style={{ backgroundColor: "#F8F8F8", marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                  <Card style={{ marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
                     onClick={() => handleCardClick(each)}>
                     <Row>
                       <Col span={24} className='d-flex justify-content-end'>

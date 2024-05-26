@@ -16,6 +16,7 @@ import Billing from "../Billing";
 import PaymentQr from "./PaymentQr";
 import Profile from "../Profile";
 import OfficeDetails from "./OfficeDetails";
+import OfficeProfile from "./OfficeProfile";
 const onChange = (key) => {
   console.log(key);
 };
@@ -53,7 +54,7 @@ const items = [
         Office Profile
       </span>
     ),
-    children: <DoctorQr />,
+    children: <OfficeProfile />,
   },
   {
     key: "4",

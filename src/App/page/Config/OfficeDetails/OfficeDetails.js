@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Card, Typography, Row, Col, Button, Form, Input, DatePicker, Select, Segmented, message } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
-    ArrowLeftOutlined
+    ArrowLeftOutlined, CloseSquareFilled, PhoneOutlined, EnvironmentOutlined, HomeOutlined
 } from "@ant-design/icons";
 import { useForm } from 'antd/es/form/Form';
 import axios from 'axios';
@@ -13,11 +13,46 @@ const OfficeDetails = () => {
     const navigate = useNavigate();
     const [form] = useForm();
     const [stateList, setStateList] = useState([]);
-    const [districtList, setDistrictList] = useState([]);
+    const [id] = useState((JSON.parse(localStorage.getItem('selectedDoctorDetails')))?.id)
+    const [isPreview, setIsPreview] = useState(false);
+    const [previewData, setPreviewData] = useState({});
+    const [registrationData, setRegistrationData] = useState({});
+    const [submitLoading, setSubmitLoading] = useState(false);
+    const [isPrefill, setIsPrefill] = useState(false);
 
     useEffect(() => {
         getStateList();
+        getRegistrationData();
     }, [])
+
+    const getRegistrationData = () => {
+        setLoading(true);
+        axios
+            .get(`/apiV1/government/${id}/`)
+            .then((res) => {
+                if (res.status === 200) {
+                    setRegistrationData(res?.data[0]);
+                    prefillFormData(res?.data[0]);
+                } else {
+                    setIsPrefill(false)
+                }
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setLoading(false)
+            })
+    }
+
+    const prefillFormData = (data) => {
+        form.setFieldsValue(data)
+    }
+
+    const handlePreviewClick = () => {
+        let value = form.getFieldsValue();
+        console.log(value)
+        setPreviewData(value)
+        setIsPreview(true)
+    }
 
     const getStateList = () => {
         axios
@@ -28,12 +63,41 @@ const OfficeDetails = () => {
             .catch((error) => console.log(error));
     };
 
+    const handleSubmitDetails = () => {
+
+        const { name, branch, address, state, district,
+            city, pincode, std_code, telephone, email } = form.getFieldsValue();
+
+        let obj = {
+            name, branch, address, state, district,
+            city, pincode, std_code, telephone, email
+        }
+
+        setSubmitLoading(true)
+        if (isPrefill) {
+            axios
+                .put(`/apiV1/government/${id}/`, obj)
+                .then((res) => {
+                    getRegistrationData();
+                })
+                .catch((error) => console.log(error))
+                .finally(() => {
+                    setSubmitLoading(false)
+                })
+        } else {
+            axios
+                .post(`/apiV1/government/`, obj)
+                .then((res) => {
+                    getRegistrationData();
+                })
+                .catch((error) => console.log(error))
+                .finally(() => {
+                    setSubmitLoading(false)
+                })
+        }
+    }
+
     const stateOptions = stateList?.map((each) =>
-    (<option id={each.id} value={each?.name}>
-        {each?.name}
-    </option>)
-    )
-    const districtOptions = districtList?.map((each) =>
     (<option id={each.id} value={each?.name}>
         {each?.name}
     </option>)
@@ -59,17 +123,17 @@ const OfficeDetails = () => {
                     </Button>
                 </Col>
             </Row>
-            <Card className='m-4' loading={loading}>
+            <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
                 <Form
                     form={form}
                     id='form'
                     layout="vertical"
-                // onFinish={handleSubmitProfileDetails}
+                    onFinish={handleSubmitDetails}
                 >
-                    <Row gutter={12} >
+                    <Row gutter={12} className='mb-4 d-flex align-items-center'>
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-                            <Form.Item name={'establishment_name'} label="Establishment Name" rules={[{ required: 'true', message: "Please enter establishment name" }]}>
+                            <Form.Item name={'name'} label="Establishment Name" rules={[{ required: 'true', message: "Please enter establishment name" }]}>
                                 <Input placeholder='eg. Sai Hospital, Sai Clinic, Sai Nursing Home etc' />
                             </Form.Item>
                         </Col>
@@ -96,9 +160,13 @@ const OfficeDetails = () => {
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name={'district'} label="District" rules={[{ required: 'true', message: "Please select district" }]} >
-                                <Select placeholder={"Selecet District"}>
-                                    {districtOptions}
-                                </Select>
+                                <Input placeholder="District" />
+                            </Form.Item>
+                        </Col>
+
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name="city" label="Village / Town / City" rules={[{ required: 'true', message: "Please enter city" }]} >
+                                <Input placeholder='Enter city' />
                             </Form.Item>
                         </Col>
 
@@ -109,7 +177,7 @@ const OfficeDetails = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-                            <Form.Item name="stdcode" label="STD code" rules={[{ required: 'true', message: "Please enter STD code" }]} >
+                            <Form.Item name="std_code" label="STD code" rules={[{ required: 'true', message: "Please enter STD code" }]} >
                                 <Input placeholder='Enter STD code' />
                             </Form.Item>
                         </Col>
@@ -125,13 +193,26 @@ const OfficeDetails = () => {
                                 <Input type='email' placeholder='Enter email' />
                             </Form.Item>
                         </Col>
-
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Button type='primary' onClick={handlePreviewClick}>
+                                Preview
+                            </Button>
+                        </Col>
                     </Row>
-                    <Card className='w-50'>
-                        <Title level={5}>
-                            Preview
-                        </Title>
-                    </Card>
+                    {
+                        isPreview &&
+                        <Col xs={24} sm={24} md={24} lg={16}>
+                            <Card title="PREVIEW" size="small"
+                                extra={[<CloseSquareFilled onClick={() => setIsPreview(false)} style={{ fontSize: '20px', color: 'red' }} />]}>
+                                <Col style={{ margin: '0px', padding: '0px' }}>
+                                    <Title level={4}>{previewData?.name ?? "Establishment Name"}&nbsp; {previewData?.branch ?? "Branch"}</Title>
+                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><HomeOutlined />&nbsp;{previewData?.address ?? "Address"}&nbsp; {previewData?.city ?? "City "}&nbsp;{previewData?.district ?? "District "}</Typography>
+                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><EnvironmentOutlined />&nbsp;{previewData?.state ?? "State"}&nbsp;-&nbsp;{previewData?.pincode ?? "Pincode "}</Typography>
+                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><PhoneOutlined />&nbsp;{previewData?.telephone ?? "Mobile No."}</Typography>
+                                </Col>
+                            </Card>
+                        </Col>
+                    }
 
                     <div className='d-flex justify-content-end mt-4'>
                         <Form.Item>

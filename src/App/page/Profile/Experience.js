@@ -38,11 +38,6 @@ const Experience = () => {
       practice_type,
       practice_speciality, hospital_name, city, experience } = form.getFieldsValue();
 
-    if (!job_title || !practice_type || !practice_speciality || !experience || !experience[0] || !experience[1] || !city) {
-      message.warning("Please fill all required details")
-      return
-    }
-
     let obj = {
       job_title,
       practice_type,
@@ -118,52 +113,53 @@ const Experience = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4' loading={loading}>
+      <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
         <Form
           form={form}
           id='form'
           layout="vertical"
+          onFinish={handleAddExperience}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'job_title'} label="Job Title" required>
+              <Form.Item name={'job_title'} label="Job Title" rules={[{ required: 'true', message: "Please enter job title" }]}>
                 <Input placeholder='Job Title' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'practice_type'} label="Practice Type" required>
+              <Form.Item name={'practice_type'} label="Practice Type" rules={[{ required: 'true', message: "Please enter practice type" }]}>
                 <Input placeholder='Practice Type' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'practice_speciality'} label="Practice Specialty" required>
+              <Form.Item name={'practice_speciality'} label="Practice Specialty" rules={[{ required: 'true', message: "Please enter practice specialty" }]}>
                 <Input placeholder='Practice Specialty' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'hospital_name'} label="Hospital Name" required>
+              <Form.Item name={'hospital_name'} label="Hospital Name" rules={[{ required: 'true', message: "Please enter hospital name" }]}>
                 <Input placeholder="Hospital Name" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'city'} label="City with State" required>
+              <Form.Item name={'city'} label="City with State" rules={[{ required: 'true', message: "Please enter state-city" }]}>
                 <Input placeholder="Ex- Mumbai, Maharashtra" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name="experience" label="Duration of Experiecnce" required >
+              <Form.Item name="experience" label="Duration of Experiecnce" rules={[{ required: 'true', message: "Please enter duration of experience" }]} >
                 <RangePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddExperience}>
+              <Button type='primary' htmlType='submit' form='form' >
                 ADD
               </Button>
             </Col>
@@ -173,7 +169,7 @@ const Experience = () => {
             {
               experienceList?.length > 0 && experienceList?.map((each) => (
                 <Col xs={24} sm={24} md={12} lg={8} xl={8} >
-                  <Card style={{ backgroundColor: "#F8F8F8", marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                  <Card style={{ marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
                     onClick={() => handleCardClick(each)}>
                     <Row>
                       <Col span={24} className='d-flex justify-content-end'>

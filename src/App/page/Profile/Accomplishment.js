@@ -38,10 +38,6 @@ const Accomplishment = () => {
       accomplishments_type, sub_title, organisation,
       city, year } = form.getFieldsValue();
 
-    if (!title || !accomplishments_type || !organisation || !sub_title || !year || !city) {
-      message.warning("Please fill all required details")
-      return
-    }
 
     let obj = {
       title,
@@ -116,52 +112,53 @@ const Accomplishment = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4' loading={loading}>
+      <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
         <Form
           form={form}
           id='form'
           layout="vertical"
+          onFinish={handleAddAccomplishment}
         >
           <Row gutter={12} >
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'title'} label="Title" required>
+              <Form.Item name={'title'} label="Title" rules={[{ required: 'true', message: "Please enter accomplishment title" }]}>
                 <Input placeholder='Title' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'accomplishments_type'} label="Type" required>
+              <Form.Item name={'accomplishments_type'} label="Type" rules={[{ required: 'true', message: "Please enter accomplishment type" }]}>
                 <Input placeholder='Type' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'sub_title'} label="Sub-Title" required>
+              <Form.Item name={'sub_title'} label="Sub-Title" rules={[{ required: 'true', message: "Please enter sub-title" }]}>
                 <Input placeholder='Sub-Title' />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'organisation'} label="Name of Organization" required>
+              <Form.Item name={'organisation'} label="Name of Organization" rules={[{ required: 'true', message: "Please enter organization" }]}>
                 <Input placeholder="Name of Organization" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={'city'} label="City with State" required>
+              <Form.Item name={'city'} label="City with State" rules={[{ required: 'true', message: "Please enter city-state" }]}>
                 <Input placeholder="City with State" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name="year" label="Year of Publication" required >
+              <Form.Item name="year" label="Year of Publication" rules={[{ required: 'true', message: "Please enter year of publication" }]} >
                 <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-              <Button type='primary' onClick={handleAddAccomplishment}>
+              <Button type='primary' htmlType='submit' form='form' >
                 ADD
               </Button>
             </Col>
@@ -171,7 +168,7 @@ const Accomplishment = () => {
             {
               accomplishmentList?.length > 0 && accomplishmentList?.map((each) => (
                 <Col xs={24} sm={24} md={12} lg={8} xl={8}>
-                  <Card style={{ backgroundColor: "#F8F8F8", marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                  <Card style={{ marginBottom: "10px" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
                     onClick={() => handleCardClick(each)}>
                     <Row>
                       <Col span={24} className='d-flex justify-content-end'>
