@@ -72,6 +72,12 @@ function PrescriptionPreview({
     position: "relative",
     zIndex: 1,
   };
+  const blackLineStyle = {
+    marginTop: `${fontSize < 14 ? fontSize - 4 : 15}px`,
+    marginBottom: `${fontSize < 14 ? fontSize - 4 : 15}px`,
+    backgroundColor: "#ABABAB",
+    height: "2px",
+  };
   return (
     <div className="container bg-white" id="prescription">
       {showBackground && (
@@ -323,7 +329,7 @@ function PrescriptionPreview({
             </tbody>
           </table>
         </div>
-        <div className="th-black-line"></div>
+        <div style={blackLineStyle}></div>
         <div style={{ paddingLeft: "5px" }}>
           <span style={{ fontWeight: "600", fontSize: headingFont }}>
             VITALS :
@@ -340,7 +346,7 @@ function PrescriptionPreview({
         </div>
         {symptoms?.length > 0 && (
           <>
-            <div className="th-black-line"></div>
+            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 SYMPTOPMS :
@@ -358,7 +364,7 @@ function PrescriptionPreview({
         )}
         {observation?.length > 0 && (
           <>
-            <div className="th-black-line"></div>
+            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 OBSERVATION :
@@ -371,7 +377,7 @@ function PrescriptionPreview({
         )}
         {diagnosis?.length > 0 && (
           <>
-            <div className="th-black-line"></div>
+            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 DIAGNOSIS :
@@ -385,7 +391,7 @@ function PrescriptionPreview({
         {summary?.length > 0 && (
           <>
             {" "}
-            <div className="th-black-line"></div>
+            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 SUMMARY :
@@ -396,7 +402,7 @@ function PrescriptionPreview({
             </div>
           </>
         )}
-        <div className="th-black-line"></div>
+        <div style={blackLineStyle}></div>
         <img
           src="https://cdn-icons-png.flaticon.com/128/100/100504.png"
           height={pageSize == "A5" ? 15 : 20}
@@ -468,7 +474,7 @@ function PrescriptionPreview({
 
         {format !== "general" && (
           <>
-            <div className="th-black-line"></div>
+            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 NEXT VISIT :
@@ -484,7 +490,7 @@ function PrescriptionPreview({
             </div>
             {tests?.length > 0 && (
               <>
-                <div className="th-black-line"></div>
+                <div style={blackLineStyle}></div>
                 <div style={{ paddingLeft: "5px" }}>
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     TESTS :
@@ -497,7 +503,7 @@ function PrescriptionPreview({
             )}
             {advice?.length > 0 && (
               <>
-                <div className="th-black-line"></div>
+                <div style={blackLineStyle}></div>
                 <div style={{ paddingLeft: "5px" }}>
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     ADVICE :
@@ -511,7 +517,7 @@ function PrescriptionPreview({
 
             {instruction?.length > 0 && (
               <>
-                <div className="th-black-line"></div>
+                <div style={blackLineStyle}></div>
                 <div style={{ paddingLeft: "5px" }}>
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     SPECIAL INSTRUCTIONS :
