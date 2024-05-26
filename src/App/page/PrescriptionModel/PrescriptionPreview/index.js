@@ -30,6 +30,7 @@ function PrescriptionPreview({
   backgroundGraphics,
   signature = null,
   followupNote,
+  isPrint = false,
 }) {
   let headingFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 2}px ` : `${fontSize}px `;
@@ -97,7 +98,7 @@ function PrescriptionPreview({
               style={{
                 height: `${topMargin}cm`,
                 marginBottom: "10px",
-                background: "#F0F0F0",
+                background: isPrint ? "#FFFFFF" : "#F0F0F0",
               }}
             />
           )
@@ -474,22 +475,13 @@ function PrescriptionPreview({
               </span>{" "}
               <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                 {revisit}
+                {followupNote && (
+                  <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                    , {followupNote}
+                  </span>
+                )}
               </span>
             </div>
-            {followupNote && (
-              <>
-                {" "}
-                <div className="th-black-line"></div>
-                <div style={{ paddingLeft: "5px" }}>
-                  <span style={{ fontWeight: "600", fontSize: headingFont }}>
-                    FOLLOW UP NOTE :
-                  </span>{" "}
-                  <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                    {followupNote}
-                  </span>
-                </div>
-              </>
-            )}
             {tests?.length > 0 && (
               <>
                 <div className="th-black-line"></div>
@@ -555,7 +547,7 @@ function PrescriptionPreview({
                         >
                           <QRCode
                             value={`https://welldonehealth.in/book-appointment?doctor=${doctor?.slug}&branch=${clinicDetails?.slug}`}
-                            style={{ height: "60px", width: "60px" }}
+                            style={{ height: "80px", width: "80px" }}
                           />
                         </td>
                         <td
@@ -564,7 +556,7 @@ function PrescriptionPreview({
                             maxWidth: "150px",
                           }}
                         >
-                          <div style={{ fontSize: `${fontSize - 2}px` }}>
+                          <div style={{ fontSize: `${fontSize}px` }}>
                             Scan the QR every time you visit your doctor.
                           </div>
                           <a
@@ -613,7 +605,7 @@ function PrescriptionPreview({
               style={{
                 height: `${bottomMargin}cm`,
                 marginTop: "10px",
-                background: "#F0F0F0",
+                background: isPrint ? "#FFFFFF" : "#F0F0F0",
               }}
             />
           )

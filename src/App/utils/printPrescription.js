@@ -163,6 +163,7 @@ function printPrescription({
         symptoms={prescriptionDetails?.symptoms}
         followupNote={prescriptionDetails?.followup_note}
         date={date}
+        isPrint={true}
         {...settings}
       />
     )}

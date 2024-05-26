@@ -1154,7 +1154,7 @@ function PrescriptionModel() {
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
-      // callbackFunction: onSubmit,
+      callbackFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {
