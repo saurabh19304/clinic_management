@@ -189,7 +189,7 @@ const RMPAuthorization = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4' loading={loading}>
+            <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
                 <Form
                     form={form}
                     id='form'

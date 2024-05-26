@@ -22,7 +22,6 @@ const Biography = () => {
   const [specialtyList, setSpecialtyList] = useState([]);
   const [skillsList, setSkillsList] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState([])
-  const [prefillData, setPrefillData] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -36,7 +35,6 @@ const Biography = () => {
       .then((res) => {
         setBiographyData(res?.data[0]);
         prefillFormData(res?.data[0])
-        res?.data ? setPrefillData(true) : setPrefillData(false)
       })
       .catch((error) => console.log(error))
       .finally(() => {
@@ -46,33 +44,14 @@ const Biography = () => {
 
   const prefillFormData = (profileData) => {
     form.setFieldsValue({
-      special_achievements: profileData?.achivement?.length ? 'true' : 'false',
+      other_achievements: profileData?.other_achievements?.length ? 'true' : 'false',
       video_consultation: profileData?.video_consultation ? 'true' : 'false',
       activity: profileData?.activity ?? '',
     })
-    setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
-
-    if (profileData?.language && profileData?.language?.length > 0) {
-      let newLanguage =
-        profileData?.language?.reduce((acc, item) => {
-          acc.push(item?.language ?? '')
-          return acc;
-        }, [])
-      setSelectedLanguage(newLanguage)
-    }
-    if (profileData?.skills && profileData?.skills?.length > 0) {
-      let newSkills =
-        profileData?.skills?.reduce((acc, item) => {
-          acc.push(item?.skill ?? '')
-          return acc;
-        }, [])
-      setSkillsList(newSkills)
-    }
+    setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment.split(",") : [])
+    setSelectedLanguage(profileData?.language_json ? profileData?.language_json.split(",") : [])
+    setSkillsList(profileData?.skill_json ? profileData?.skill_json.split(",") : [])
     setBiographyText(profileData?.biography)
-  }
-
-  const setOpenEditor = () => {
-
   }
 
   const handleEditorChange = (content) => {
@@ -80,21 +59,18 @@ const Biography = () => {
   };
 
   const handleSubmitBiographyDetails = () => {
-    const { specialty_treatment, language, special_achievements,
-      video_consultation, biography, activity, skills } = form.getFieldsValue();
+    const { other_achievements,
+      video_consultation, activity } = form.getFieldsValue();
 
     let obj = {
       first_name: biographyData?.first_name,
       registration_no: biographyData?.registration_no,
     };
-    if (specialty_treatment) {
-      obj.specialty_treatment = specialty_treatment
+    if (specialtyList?.length) {
+      obj.specialty_treatment = specialtyList.toString();
     }
-    if (selectedLanguage?.length) {
-      obj.language = selectedLanguage.toString()
-    }
-    if (special_achievements) {
-      obj.special_achievements = special_achievements
+    if (other_achievements) {
+      obj.other_achievements = other_achievements
     }
     if (video_consultation) {
       obj.video_consultation = video_consultation
@@ -104,6 +80,12 @@ const Biography = () => {
     }
     if (biographyText) {
       obj.biography = biographyText
+    }
+    if (selectedLanguage?.length) {
+      obj.language_json = selectedLanguage.toString()
+    }
+    if (skillsList?.length) {
+      obj.skill_json = skillsList.toString()
     }
     submitData(obj)
   }
@@ -119,31 +101,6 @@ const Biography = () => {
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
   };
-
-  const submitLanguage = (data) => {
-    setLoading(true);
-    axios
-      .post(`/apiV1/language/`, data)
-      .then((res) => {
-        message.success("Successfully Submitted");
-        getBiographyData()
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setLoading(false));
-  };
-
-  const submitSkills = (data) => {
-    setLoading(true);
-    axios
-      .post(`/apiV1/skills/`, data)
-      .then((res) => {
-        message.success("Successfully Submitted");
-        getBiographyData()
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setLoading(false));
-  };
-
 
   const focusInput = () => {
     if (inputRef.current) {
@@ -168,18 +125,18 @@ const Biography = () => {
   }
 
   const handleAddSpecialty = () => {
-    const { specialty } = form.getFieldsValue()
-    if (specialty?.length > 0) {
-      setSpecialtyList([...specialtyList, specialty])
-      form.setFieldsValue({ specialty: '' })
+    const { specialty_treatment } = form.getFieldsValue()
+    if (specialty_treatment) {
+      setSpecialtyList([...specialtyList, specialty_treatment])
+      form.setFieldsValue({ specialty_treatment: '' })
     } else {
       focusInput()
     }
   }
   const handleAddLanguage = () => {
     const { language } = form.getFieldsValue()
-    if (language?.length > 0) {
-      submitLanguage(language)
+    if (language) {
+      setSelectedLanguage([...selectedLanguage, language])
       form.setFieldsValue({ language: '' })
     } else {
       focusInputLanguage()
@@ -188,8 +145,8 @@ const Biography = () => {
 
   const handleAddSkills = () => {
     const { skills } = form.getFieldsValue()
-    if (skills?.length > 0) {
-      submitSkills(skills)
+    if (skills) {
+      setSkillsList([...skillsList, skills]);
       form.setFieldsValue({ skills: '' })
     } else {
       focusInputSkills()
@@ -204,7 +161,6 @@ const Biography = () => {
     let newLanguageList = selectedLanguage.filter((each) => each != tag)
     setSelectedLanguage([...newLanguageList])
   }
-
   const handleRemoveSkill = (tag) => {
     let newSkillsList = skillsList.filter((each) => each != tag)
     setSkillsList([...newSkillsList])
@@ -227,7 +183,7 @@ const Biography = () => {
           >Go Back </Button>
         </Col>
       </Row>
-      <Card className='m-4'>
+      <Card className='m-4' style={{ backgroundColor: '#FAFAFA' }}>
         <Form
           form={form}
           id='form'
@@ -275,7 +231,7 @@ const Biography = () => {
                     e.preventDefault();
                     handleRemoveLanguage(each);
                   }}>
-                    {each?.language}
+                    {each}
                   </Tag>
                 ))
               ) : (
@@ -293,7 +249,7 @@ const Biography = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-              <Form.Item name={'special_achievements'} label="Any listed special achievements">
+              <Form.Item name={'other_achievements'} label="Any listed special achievements">
                 <Radio.Group onChange={onChange} value={value}>
                   <Radio value={'true'}>Yes</Radio>
                   <Radio value={'false'}>No</Radio>
@@ -304,7 +260,7 @@ const Biography = () => {
           <Row gutter={12} style={{ display: 'flex', alignItems: "center" }}>
             <Col span={24}>
               <Form.Item name={'biography'} label="Your Short Biography">
-                <MyTinyEditor id={"biography"} content={biographyText} handleEditorChange={handleEditorChange} setOpenEditor={setOpenEditor} placeholder={"Add short biography"} />
+                <MyTinyEditor id={"biography"} content={biographyText} handleEditorChange={handleEditorChange} setOpenEditor={false} placeholder={"Add short biography"} />
               </Form.Item>
             </Col>
             <Col span={24}>
@@ -320,14 +276,14 @@ const Biography = () => {
             <Col xs={8} sm={4} md={4} lg={2} xl={2} style={{ display: "flex", alignItems: "center" }}>
               <Button type='primary' onClick={handleAddSkills}>Add</Button>
             </Col>
-            <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
+            <Col span={8} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
               {skillsList?.length > 0 ? (
                 skillsList?.map((each) => (
                   <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
                     handleRemoveSkill(each);
                   }}>
-                    {each?.skill}
+                    {each}
                   </Tag>
                 ))
               ) : (

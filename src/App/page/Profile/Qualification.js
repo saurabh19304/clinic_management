@@ -105,7 +105,7 @@ export const Qualification = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4' loading={loading}>
+            <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
                 <Form
                     form={form}
                     id='form'
@@ -145,7 +145,7 @@ export const Qualification = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8} style={{ display: "flex", alignItems: "center" }}>
-                            <Button type='primary' htmlType="submit" form='form' onClick={handleAddQualification}>
+                            <Button type='primary' htmlType="submit" form='form'>
                                 ADD
                             </Button>
                         </Col>
@@ -155,7 +155,7 @@ export const Qualification = () => {
                         {
                             qualificationList?.length > 0 && qualificationList?.map((each) => (
                                 <Col xs={24} sm={24} md={12} lg={8} xl={8} className='mb-2'>
-                                    <Card style={{ backgroundColor: "#F8F8F8" }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
+                                    <Card style={{ marginBottom: '10px' }} className={`${currentCard == each?.id ? 'border border-5 border-secondary' : ''}`}
                                         onClick={() => handleCardClick(each)}>
                                         <Row>
                                             <Col span={24} className='d-flex justify-content-end'>
