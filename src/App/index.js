@@ -154,7 +154,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/display_profile",
+    path: "/display-profile",
     exact: true,
     Component: lazy(() => import("./page/Profile/DisplayProfile")),
     roles: [1, 4],
@@ -172,7 +172,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/profile_documents",
+    path: "/profile-documents",
     exact: true,
     Component: lazy(() => import("./page/Profile/ProfileDocuments")),
     roles: [1, 4],
@@ -184,7 +184,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/rmp_authorization",
+    path: "/rmp-authorization",
     exact: true,
     Component: lazy(() => import("./page/Profile/RMPAuthorization")),
     roles: [1, 4],
@@ -196,7 +196,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/clinical_registration",
+    path: "/clinical-registration",
     exact: true,
     Component: lazy(() =>
       import("./page/Config/OfficeDetails/ClinicalRegistration")
@@ -204,13 +204,13 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/office_details",
+    path: "/office-details",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/OfficeDetails")),
     roles: [1, 4],
   },
   {
-    path: "/system_type",
+    path: "/system-type",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
     roles: [1, 4],
@@ -222,15 +222,33 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/person_incharge",
+    path: "/person-incharge",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
     roles: [1, 4],
   },
   {
-    path: "/service_areas",
+    path: "/service-areas",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
+    roles: [1, 4],
+  },
+  {
+    path: "/branding",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeProfile/Branding")),
+    roles: [1, 4],
+  },
+  {
+    path: "/clinical-display",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeProfile/ClinicalDisplay")),
+    roles: [1, 4],
+  },
+  {
+    path: "/social-media",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeProfile/SocialMedia")),
     roles: [1, 4],
   },
 ];

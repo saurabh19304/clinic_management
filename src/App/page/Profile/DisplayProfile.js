@@ -1,18 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Tag, message } from 'antd';
+import React, { useEffect, useState } from 'react'
+import { Form, Input, DatePicker, Select, Button, Row, Col, Typography, Card, Radio, message } from 'antd';
 import { useNavigate } from "react-router-dom";
+import { PlusOutlined } from "@ant-design/icons";
+
 import dayjs from 'dayjs';
 import axios from 'axios';
 
 const DisplayProfile = () => {
     const [form] = Form.useForm();
+    const [addressForm] = Form.useForm();
     const navigate = useNavigate();
-    const inputRef = useRef(null);
-    const [user] = useState()
-    const [loading, setLoading] = useState(false);
-    const [specialtyList, setSpecialtyList] = useState([]);
-    const [prefillData, setPrefillData] = useState(false);
     const { Title } = Typography;
+    const [loading, setLoading] = useState(false);
+    const [addressLoading, setAddressLoading] = useState(false);
+    const [prefillData, setPrefillData] = useState(false);
+    const [address, setAddress] = useState('');
+    const [newAddress, setNewAddress] = useState({});
+    const [isNewAddress, setIsNewAddress] = useState(false);
+    const [countryList, setCountryList] = useState([
+        { id: 1, value: 'india', label: "India" },
+        { id: 2, value: 'other', label: "Other" },
+    ])
+    const [stateList, setStateList] = useState([])
     const [suffixList] = useState([
         { id: 1, value: 'dr.', label: "Dr." },
         { id: 2, value: 'mr.', label: "Mr." },
@@ -37,28 +46,17 @@ const DisplayProfile = () => {
 
     useEffect(() => {
         getProfileData();
+        getStateList();
     }, [])
 
-    const focusInput = () => {
-        if (inputRef.current) {
-            inputRef.current.focus();
-        }
-    }
-
-    const handleAddSpecialty = () => {
-        const { specialty } = form.getFieldsValue()
-        if (specialty?.length > 0) {
-            setSpecialtyList([...specialtyList, specialty])
-            form.setFieldsValue({ specialty: '' })
-        } else {
-            focusInput()
-        }
-    }
-
-    const handleRemoveSpecialty = (tag) => {
-        let newSpecialtyList = specialtyList.filter((each) => each != tag)
-        setSpecialtyList([...newSpecialtyList])
-    }
+    const getStateList = () => {
+        axios
+            .get(`/apiV1/state/`)
+            .then((res) => {
+                setStateList(res?.data)
+            })
+            .catch((error) => console.log(error));
+    };
 
     const handleSubmitProfileDetails = () => {
         const { suffix, first_name, last_name, middle_name,
@@ -66,7 +64,7 @@ const DisplayProfile = () => {
 
         let obj = {
             suffix, first_name, last_name, middle_name, dob: dayjs(birth_date).format('YYYY-MM-DD')
-            , gender, blood_group, specialty_treatment: specialtyList?.join(","), is_completed: true
+            , gender, blood_group, is_completed: true
         };
         submitData(obj)
 
@@ -94,7 +92,6 @@ const DisplayProfile = () => {
                 .catch((error) => console.log(error))
                 .finally(() => setLoading(false));
         }
-
     };
 
     const getProfileData = () => {
@@ -112,6 +109,7 @@ const DisplayProfile = () => {
     }
 
     const prefillFormData = (profileData) => {
+        setAddress(profileData?.address[profileData?.address?.length - 1] ?? [])
         form.setFieldsValue({
             suffix: profileData?.suffix ?? '',
             first_name: profileData?.first_name ?? '',
@@ -121,7 +119,26 @@ const DisplayProfile = () => {
             gender: profileData?.gender ?? '',
             blood_group: profileData?.blood_group,
         })
-        setSpecialtyList(profileData?.specialty_treatment ? profileData?.specialty_treatment?.split(",") : "")
+    }
+
+    const handleSubmitAddress = () => {
+        const formData = addressForm.getFieldsValue();
+        addNewAddressData(formData)
+    }
+
+    const addNewAddressData = (data = {}) => {
+        setAddressLoading(true);
+        axios
+            .post(`/apiV1/registration-address/`, data)
+            .then((res) => {
+                message.success("Address added successfully")
+                getProfileData()
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setAddressLoading(false);
+                addressForm.resetFields();
+            })
     }
 
     const suffixOptions = suffixList.map((each) =>
@@ -140,7 +157,16 @@ const DisplayProfile = () => {
         {each?.label}
     </option>)
     )
-
+    const countryOptions = countryList?.map((each) =>
+    (<option id={each.id} value={each?.value}>
+        {each?.label}
+    </option>)
+    )
+    const stateOptions = stateList?.map((each) =>
+    (<option id={each.id} value={each?.id}>
+        {each?.name}
+    </option>)
+    )
     return (
         <>
             <Row style={{ display: 'flex', justifyContent: 'space-between', padding: "10px" }}>
@@ -158,7 +184,7 @@ const DisplayProfile = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4' loading={loading}>
+            <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
                 <Form
                     form={form}
                     id='form'
@@ -198,13 +224,14 @@ const DisplayProfile = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'gender'} label="Gender" rules={[{ required: 'true', message: "Please select gender" }]} >
+                            <Form.Item name={'gender'} label="Gender"
+                                rules={[{ required: 'true', message: "Please select gender" }]}
+                            >
                                 <Select placeholder={"Selecet Gender"}>
                                     {genderOptions}
                                 </Select>
                             </Form.Item>
                         </Col>
-
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
                             <Form.Item name={'blood_group'} label="Blood Group" rules={[{ required: 'true', message: "Please select blood group" }]} >
@@ -213,33 +240,81 @@ const DisplayProfile = () => {
                                 </Select>
                             </Form.Item>
                         </Col>
-
-                        <Col xs={24} sm={12} md={12} lg={12} xl={6}>
-                            <Form.Item name={'specialty'} label="Specialty Treatment Areas" >
-                                <Input ref={inputRef} placeholder="Add Specialty Treatment Areas" />
-                            </Form.Item>
-                        </Col>
-
-                        <Col span={2} style={{ display: "flex", alignItems: "center" }}>
-                            <Button type='primary' onClick={handleAddSpecialty}>Add</Button>
-                        </Col>
                     </Row>
-                    <Row>
-                        <Col style={{ display: "flex", flexWrap: "wrap", alignItems: "center" }}>
-                            {specialtyList?.length ? (
-                                specialtyList?.map((each) => (
-                                    <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
-                                        e.preventDefault();
-                                        handleRemoveSpecialty(each);
-                                    }}>
-                                        {each}
-                                    </Tag>
-                                ))
-                            ) : (
-                                <Tag color="geekblue">No data</Tag>
-                            )}
-                        </Col>
-                    </Row>
+                    {
+                        address ?
+                            <Col xs={24} sm={12} md={8} lg={8} xl={8} className='d-block'>
+                                <Form.Item name={'address'} label="Address"  >
+                                    <Radio>{address?.apartment} {address?.area} {address?.landmark} {address?.city}, Pincode-{address?.pincode}
+                                    </Radio>
+                                </Form.Item>
+                                <Button icon={<PlusOutlined />} onClick={() => setIsNewAddress(true)}>Add New Address</Button>
+                            </Col> : <></>
+                    }
+                    {
+                        isNewAddress ?
+                            <Form
+                                form={addressForm}
+                                id='addressForm'
+                                layout="vertical"
+                                onFinish={handleSubmitAddress}
+                            >
+                                <Card className='mt-4' title={"New Address"} extra={[<Button onClick={() => setIsNewAddress(false)}>Close</Button>,
+                                <Button type='primary' loading={addressLoading} className='ml-1' onClick={handleSubmitAddress}>Add</Button>]}>
+                                    <Row gutter={18}>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'apartment'} label="Apartment" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Input placeholder='Apartment' />
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'area'} label="Area" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Input placeholder='Area' />
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'landmark'} label="Landmark" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Input placeholder='Landmark' />
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'city'} label="City" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Input placeholder='City' />
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'state'} label="State " rules={[{ required: 'true', message: "This field is required" }]} >
+                                                <Select placeholder={"Selecet State"}>
+                                                    {stateOptions}
+                                                </Select>
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'country'} label="Country" rules={[{ required: 'true', message: "This field is required" }]}  >
+                                                <Select placeholder='Select Country'>
+                                                    {countryOptions}
+                                                </Select>
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'pincode'} label="Pincode" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Input placeholder='Pincode' />
+                                            </Form.Item>
+                                        </Col>
+                                        <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                                            <Form.Item name={'is_current'} label="Is current address same as permanent address?" rules={[{ required: 'true', message: "This field is required" }]}>
+                                                <Radio.Group >
+                                                    <Radio value={"true"}>Yes</Radio>
+                                                    <Radio value={"false"}>No</Radio>
+                                                </Radio.Group>
+                                            </Form.Item>
+                                        </Col>
+                                    </Row>
+                                </Card>
+                            </Form>
+                            : <></>
+                    }
+
                     <div className='d-flex justify-content-end mt-4'>
                         <Form.Item>
                             <Button type="primary" htmlType="submit" form={'form'} >

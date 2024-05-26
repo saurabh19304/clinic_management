@@ -13,6 +13,7 @@ import PrescriptionConfig from "./Prescription";
 import DoctorQr from "./DoctorQr";
 import Profile from "../Profile";
 import OfficeDetails from "./OfficeDetails";
+import OfficeProfile from "./OfficeProfile";
 import Prescription from "./PrescriptionNew";
 const onChange = (key) => {
   console.log(key);
@@ -46,7 +47,7 @@ const items = [
         Office Profile
       </span>
     ),
-    children: <DoctorQr />,
+    children: <OfficeProfile />,
   },
   {
     key: "4",

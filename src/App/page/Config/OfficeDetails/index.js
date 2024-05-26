@@ -1,10 +1,9 @@
 import React from 'react'
-import { Card, Typography, Progress, Row, Col, Button } from "antd";
+import { Card, Typography, Row, Col } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
-    UserOutlined, ReadOutlined, SolutionOutlined, TeamOutlined,
-    BookOutlined, FileDoneOutlined, AreaChartOutlined, CrownOutlined,
-    FileTextOutlined
+    UserOutlined, ReadOutlined, FormOutlined, TeamOutlined,
+    LaptopOutlined, PartitionOutlined
 } from "@ant-design/icons";
 
 const OfficeDetails = () => {
@@ -26,7 +25,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/clinical_registration");
+                                navigate("/clinical-registration");
                             }}
                         >
                             <Row style={{ display: 'flex', alignItems: "center", justifyContent: 'space-between' }}>
@@ -35,7 +34,7 @@ const OfficeDetails = () => {
                                 </Col>
                                 <Col span={4} style={{ textAlign: "center" }}>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
-                                        <UserOutlined className="th-24" />
+                                        <FormOutlined className="th-24" />
                                     </div>
                                 </Col>
                             </Row>
@@ -44,25 +43,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/office_details");
-                            }}
-                        >
-                            <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
-                                <Col>
-                                    <Title level={4}>Office Details</Title>
-                                </Col>
-                                <Col>
-                                    <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
-                                        <ReadOutlined className="th-24" />
-                                    </div>
-                                </Col>
-                            </Row>
-                        </Card>
-                    </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
-                        <Card hoverable
-                            onClick={() => {
-                                navigate("/system_type");
+                                navigate("/system-type");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -71,7 +52,7 @@ const OfficeDetails = () => {
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
-                                        <BookOutlined className="th-24" />
+                                        <LaptopOutlined className="th-24" />
 
                                     </div>
                                 </Col>
@@ -90,7 +71,7 @@ const OfficeDetails = () => {
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
-                                        <FileDoneOutlined className="th-24" />
+                                        <UserOutlined className="th-24" />
                                     </div>
                                 </Col>
                             </Row>
@@ -99,7 +80,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/person_incharge");
+                                navigate("/person-incharge");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -117,7 +98,7 @@ const OfficeDetails = () => {
                     <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
-                                navigate("/service_areas");
+                                navigate("/service-areas");
                             }}
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -126,7 +107,7 @@ const OfficeDetails = () => {
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
-                                        <AreaChartOutlined className="th-24" />
+                                        <PartitionOutlined className="th-24" />
                                     </div>
                                 </Col>
                             </Row>

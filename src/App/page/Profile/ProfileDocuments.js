@@ -15,6 +15,7 @@ const ProfileDocuments = () => {
     const [experienceFile, setExperienceFile] = useState();
     const [rmpFile, setRmpFile] = useState();
     const [nameChangeFile, setNameChangeFile] = useState();
+    const [loading, setLoading] = useState(false)
 
     useEffect(() => {
         getProfileData()
@@ -66,6 +67,7 @@ const ProfileDocuments = () => {
     }
 
     const submitData = (data) => {
+        setLoading(true);
         axios
             .post(`/apiV1/image-gallery/`, data, {
                 headers: {
@@ -75,7 +77,8 @@ const ProfileDocuments = () => {
             .then((res) => {
                 message.success("Successfully Submitted")
             })
-            .catch((error) => console.log(error));
+            .catch((error) => console.log(error))
+            .finally(() => setLoading(false));
     };
 
     const getProfileData = () => {
@@ -103,7 +106,7 @@ const ProfileDocuments = () => {
                     >Go Back </Button>
                 </Col>
             </Row>
-            <Card className='m-4'>
+            <Card className='m-4' style={{ backgroundColor: '#FAFAFA' }}>
                 <Form
                     form={form}
                     id='form'
@@ -111,12 +114,12 @@ const ProfileDocuments = () => {
                 >
                     <Row gutter={12} >
                         <Col xs={24} sm={24} md={24} lg={12} xl={12} >
-                            <Card className='w-100 m-2'>
+                            <Card className='w-100 m-2' >
                                 <Form.Item label="Proof of Register Medical Practitioner (RMP)">
                                     <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
                                         <input type='file' className="form-control-file mb-2 mb-md-0"
                                             onChange={(e) => setRmpFile(e.target.files[0])} />
-                                        <Button type='primary' className="ml-md-2"
+                                        <Button type='primary' className="ml-md-2" loading={loading}
                                             onClick={handleSubmitRMPFile}>Upload</Button>
                                     </div>
                                 </Form.Item>
@@ -129,7 +132,7 @@ const ProfileDocuments = () => {
                                         <input type='file' className="form-control-file mb-2 mb-md-0"
                                             onChange={(e) => setNameChangeFile(e.target.files[0])}
                                         />
-                                        <Button type='primary' className="ml-md-2"
+                                        <Button type='primary' className="ml-md-2" loading={loading}
                                             onClick={handleSubmitNameChangeFile}>Upload</Button>
                                     </div>
                                 </Form.Item>
@@ -142,7 +145,7 @@ const ProfileDocuments = () => {
                                         <input type='file' className="form-control-file mb-2 mb-md-0"
                                             onChange={(e) => setEducationFile(e.target.files[0])}
                                         />
-                                        <Button type='primary' className="ml-md-2"
+                                        <Button type='primary' className="ml-md-2" loading={loading}
                                             onClick={handleSubmitEducationFile}
                                         >Upload</Button>
                                     </div>
@@ -155,7 +158,7 @@ const ProfileDocuments = () => {
                                     <div className='d-block d-md-flex align-items-center justify-content-md-between w-100'>
                                         <input type='file' className="form-control-file mb-2 mb-md-0"
                                             onChange={(e) => setExperienceFile(e.target.files[0])} />
-                                        <Button type='primary' className="ml-md-2"
+                                        <Button type='primary' className="ml-md-2" loading={loading}
                                             onClick={handleSubmitExperienceFile}
                                         >Upload</Button>
                                     </div>
