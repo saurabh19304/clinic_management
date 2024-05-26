@@ -256,41 +256,28 @@ function App() {
     axios
       .get("/apiV1/master-settings/", { params: { ...params } })
       .then((response) => {
-        console.log(response?.data[0], "doc setting");
-        if (response?.data?.length > 0) {
+        if (res?.data?.length > 0) {
+          const data = res?.data[0];
+          const settingsObj = {
+            id: data?.id,
+            fontSize: data?.font_size,
+            customLayout: data?.custom_layout,
+            pageSize: data?.page_size_type,
+            topMargin: data?.top_margin,
+            bottomMargin: data?.bottom_margin,
+            format: data?.prescription_formate,
+            language: data?.communication_language,
+            showBackground: data?.show_background,
+            headerImage: data?.header_image,
+            footerImage: data?.footer_image,
+            backgroundGraphics: data?.background_graphics,
+            signature: data?.signature,
+          };
           dataValue.dispatch({
             type: "SET_STATE",
             payload: {
-              key: "prescriptionLayout",
-              value: response?.data[0]?.hide_header_footer,
-            },
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "pageSize",
-              value: response?.data[0]?.page_size_type,
-            },
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "prescriptionFormat",
-              value: response?.data[0]?.prescription_formate,
-            },
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "layoutTopMargin",
-              value: response?.data[0]?.top_margin,
-            },
-          });
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "layoutlogo",
-              value: response?.data[0]?.logo,
+              key: "settings",
+              value: settingsObj,
             },
           });
         }

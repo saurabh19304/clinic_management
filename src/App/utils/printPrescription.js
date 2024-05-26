@@ -11,7 +11,6 @@ function printPrescription({
   settings,
   callbackFunction,
 }) {
-  console.log({ prescriptionDetails });
   const newWindow = window.open("", "_blank");
   newWindow.document.write(`
 <html>
