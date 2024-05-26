@@ -35,6 +35,10 @@ function PrescriptionPreview({
   let headingFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 2}px ` : `${fontSize}px `;
   let tableFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
+  let margins =
+    pageSize == "A5"
+      ? `${fontSize > 14 ? 12 : fontSize - 4}px`
+      : `${fontSize < 14 ? fontSize - 4 : 15}px`;
   let vitals = Object.keys(vitalSigns)?.map((key) => {
     if (
       key == "weight" ||
@@ -73,8 +77,8 @@ function PrescriptionPreview({
     zIndex: 1,
   };
   const blackLineStyle = {
-    marginTop: `${fontSize < 14 ? fontSize - 4 : 15}px`,
-    marginBottom: `${fontSize < 14 ? fontSize - 4 : 15}px`,
+    marginTop: margins,
+    marginBottom: margins,
     backgroundColor: "#ABABAB",
     height: "2px",
   };
