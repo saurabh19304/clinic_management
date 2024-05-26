@@ -210,7 +210,7 @@ export default function PatientForm({
             </Form.Item>
           </Col>
           <Col md={8}>
-            <Form.Item label="Referred By" name="refered_by">
+            <Form.Item label="Referred By" name="referred_by">
               <Input className="w-100" placeholder="Referred By" />
             </Form.Item>
           </Col>

@@ -873,7 +873,7 @@ function PrescriptionModel() {
   function updateVitals(values) {
     let newValues = {
       ...values,
-      refered_by: vitalSign?.refered_by,
+      referred_by: vitalSign?.referred_by,
       medical_history: vitalSign?.medical_history,
     };
     setVitalSign({ ...newValues });
@@ -1376,13 +1376,13 @@ function PrescriptionModel() {
                       </span>
                     </Tag>
                   )}
-                  {vitalSign?.refered_by && (
+                  {vitalSign?.referred_by && (
                     <Tag
                       color="white"
                       style={{ color: "#747474" }}
                       className="mt-1 py-1"
                     >
-                      <span>Referred By : {vitalSign?.refered_by}</span>
+                      <span>Referred By : {vitalSign?.referred_by}</span>
                     </Tag>
                   )}
                   {vitalSign?.medical_history?.length > 0 &&
@@ -2643,7 +2643,7 @@ function PrescriptionModel() {
                   className="w-100"
                   value={vitalSign?.referred_by}
                   onChange={(e) =>
-                    setVitalSign({ ...vitalSign, refered_by: e.target.value })
+                    setVitalSign({ ...vitalSign, referred_by: e.target.value })
                   }
                   placeholder="Referred By"
                 />

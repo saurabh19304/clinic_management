@@ -67,7 +67,7 @@ export const dummyPrescriptionData = {
     menstrual: 0,
     glucose_level: 90,
     blood_group: "AB-",
-    refered_by: `Dr. Dipak Sharma`,
+    referred_by: `Dr. Dipak Sharma`,
     medical_history: "hello, hello",
     allergy: "N/A",
   },

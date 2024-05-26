@@ -271,7 +271,7 @@ function PrescriptionPreview({
                           <div style={{ fontSize: tableFont }}>{date}</div>
                         </td>
                       </tr>
-                      {vitalSigns?.refered_by && (
+                      {vitalSigns?.referred_by && (
                         <tr>
                           <td
                             style={{
@@ -289,7 +289,7 @@ function PrescriptionPreview({
                           </td>
                           <td style={{ textAlign: "start" }}>
                             <div style={{ fontSize: tableFont }}>
-                              {vitalSigns?.refered_by}
+                              {vitalSigns?.referred_by}
                             </div>
                           </td>
                         </tr>
