@@ -160,7 +160,7 @@ function PatientProfile() {
       blood_group: data?.patient__blood_group,
       allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
-      refered_by: data?.patient__refered_by,
+      referred_by: data?.patient__referred_by,
     };
 
     if (templateDetails) {
