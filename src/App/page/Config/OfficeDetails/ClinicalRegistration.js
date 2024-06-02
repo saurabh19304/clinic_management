@@ -13,13 +13,11 @@ const ClinicalRegistration = () => {
     const [loading, setLoading] = useState(false);
     const [form] = useForm();
     const navigate = useNavigate();
-    const [registrationData, setRegistrationData] = useState({});
     const [isPrefill, setIsPrefill] = useState(false);
     const [stateList, setStateList] = useState([]);
     const [submitLoading, setSubmitLoading] = useState(false);
     const [id, setId] = useState('');
     const [selectedBranchDetails] = useState((JSON.parse(localStorage.getItem('selectedBranchDetails'))) ?? {});
-    const [onboardingData, setOnBoardingData] = useState([]);
     const [isPreview, setIsPreview] = useState(false);
     const [previewData, setPreviewData] = useState({});
     const [registrationTypes, setRegistrationTypes] = useState([])
@@ -61,7 +59,6 @@ const ClinicalRegistration = () => {
             .get(`/apiV1/government/`)
             .then((res) => {
                 if (res.status === 200) {
-                    setRegistrationData(res?.data[0]);
                     prefillFormData(res?.data[0]);
                     setId(res?.data[0]?.id);
                     setIsPrefill(true);
@@ -80,6 +77,7 @@ const ClinicalRegistration = () => {
             certificate_registration_number: data?.certificate_registration_number,
             expiry_date: dayjs(data?.expiry_date), name: data?.name, address: data?.address,
             state: data?.state, district: data?.district,
+            phone: data?.phone,
             city: data?.city, pincode: data?.pincode, std_code: data?.std_code, telephone: data?.telephone, email: data?.email,
             registration_type: data?.registration_type,
             working_area: data?.non_muncipal_corporation ? "Non-Municipal Corporation" : "Municipal Corporation"
@@ -89,20 +87,23 @@ const ClinicalRegistration = () => {
     const handleSubmitDetails = () => {
 
         const { certificate_registration_number, registration_type, expiry_date, working_area, name, branch, address, state, district,
-            city, pincode, std_code, telephone, email } = form.getFieldsValue();
+            city, pincode, std_code, telephone, email, phone } = form.getFieldsValue();
 
         let obj = {
             certificate_registration_number,
             registration_type,
             expiry_date: dayjs(expiry_date).format('YYYY-MM-DD'), name, address, state, district,
             city, pincode, std_code, telephone, email,
-            branch: selectedBranchDetails?.id
+            branch: selectedBranchDetails?.id,
+            phone
         }
         if (working_area == "Municipal Corporation") {
             obj.muncipal_corporation = true;
+            obj.non_muncipal_corporation = false;
         }
         if (working_area == "Non-Municipal Corporation") {
             obj.non_muncipal_corporation = true;
+            obj.muncipal_corporation = false;
         }
 
         setSubmitLoading(true);
@@ -148,7 +149,7 @@ const ClinicalRegistration = () => {
                         className='ml-4 my-2'
                         type={'primary'}
                         onClick={() => {
-                            navigate("/config");
+                            navigate('/config', { state: '4' });
                         }}
                     ><ArrowLeftOutlined />
                     </Button>
@@ -170,31 +171,32 @@ const ClinicalRegistration = () => {
                         (Follow This) </Typography>
                 </Col>
             </Row>
-            <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }}>
-                <Form
-                    form={form}
-                    id='form'
-                    layout="vertical"
-                    onFinish={handleSubmitDetails}
-                >
+            <Form
+                form={form}
+                id='form'
+                layout="vertical"
+                onFinish={handleSubmitDetails}
+                loading={submitLoading}
+            >
+                <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }} title="Clinical Registration">
                     <Row gutter={12} >
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'certificate_registration_number'} label="Registration No." rules={[{ required: 'true', message: "Please enter Registration no." }]}>
+                            <Form.Item name={'certificate_registration_number'} label="Certificate of Registration Number" rules={[{ required: 'true', message: "Please enter Registration no." }]}>
                                 <Input placeholder='MMC Reg no.' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="registration_type" label="Registration Type" rules={[{ required: 'true', message: "Please enter registration date" }]} >
-                                <Select placeholder={"Selecet Registration Type"}>
+                            <Form.Item name="registration_type" label="Type of Registration" rules={[{ required: 'true', message: "Please enter registration date" }]} >
+                                <Select placeholder={"Selecet Type of Registration"}>
                                     {registrationOptions}
                                 </Select>
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="expiry_date" label="Valid UpTo" rules={[{ required: 'true', message: "Please enter valid upto date" }]} >
+                            <Form.Item name="expiry_date" label="Expiry Date of Registration" rules={[{ required: 'true', message: "Please enter valid upto date" }]} >
                                 <DatePicker style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
@@ -205,6 +207,10 @@ const ClinicalRegistration = () => {
                                     options={["Municipal Corporation", "Non-Municipal Corporation"]} />
                             </Form.Item>
                         </Col>
+                    </Row>
+                </Card >
+                <Card className='m-4' loading={loading} style={{ backgroundColor: '#FAFAFA' }} title="Office Details">
+                    <Row gutter={12} >
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name={'name'} label="Establishment Name" rules={[{ required: 'true', message: "Please enter establishment name" }]}>
                                 <Input placeholder='eg. Sai Hospital, Sai Clinic, Sai Nursing Home etc' />
@@ -266,41 +272,49 @@ const ClinicalRegistration = () => {
                                 <Input type='email' placeholder='Enter email' />
                             </Form.Item>
                         </Col>
+                        <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+                            <Form.Item name="phone" label="Mobile (Public Contact Number)" rules={[{ required: 'true', message: "Please enter mobile number" }]} >
+                                <Input placeholder='Enter mobile number' />
+                            </Form.Item>
+                        </Col>
+
                         <Col xs={24} sm={12} md={12} lg={8} xl={8} style={{ display: 'flex', alignItems: 'center' }}>
                             <Button type='primary' onClick={handlePreviewClick} >
                                 Preview
                             </Button>
                         </Col>
                     </Row>
-                    {
-                        isPreview &&
-                        <Col xs={24} sm={24} md={24} lg={16}>
-                            <Card title="PREVIEW" size="small"
-                                extra={[<CloseSquareFilled onClick={() => setIsPreview(false)} style={{ fontSize: '20px', color: 'red' }} />]}>
+                </Card >
+                {
+                    isPreview &&
+                    <Card className='m-4' style={{ backgroundColor: '#FAFAFA' }} title="PREVIEW" loading={loading} extra={[<CloseSquareFilled onClick={() => setIsPreview(false)} style={{ fontSize: '20px', color: 'red' }} />]}>
+                        <Row gutter={12} >
+                            <Col xs={24} sm={24} md={24} lg={16}>
+                                {/* <Card size="small"
+                                > */}
                                 <Col style={{ margin: '0px', padding: '0px' }}>
                                     <Title level={4}>{previewData?.name ?? "Establishment Name"}&nbsp; {previewData?.branch ?? "Branch"}</Title>
-                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><HomeOutlined />&nbsp;{previewData?.address ?? "Address"}&nbsp; {previewData?.city ?? "City "}&nbsp;</Typography>
-                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><EnvironmentOutlined />&nbsp;{previewData?.district ?? "District "}&nbsp;-&nbsp;{previewData?.pincode ?? "Pincode "}</Typography>
-                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><PhoneOutlined />&nbsp;{previewData?.telephone ?? "Mobile No."}</Typography>
+                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><EnvironmentOutlined />&nbsp;{previewData?.address ?? "Address"}&nbsp;{previewData?.city ?? "City "}&nbsp;{previewData?.district ?? "District "}&nbsp;-&nbsp;{previewData?.pincode ?? "Pincode "}</Typography>
+                                    <Typography style={{ margin: '0px', padding: '0px' }} level={5}><PhoneOutlined />&nbsp;{previewData?.phone ?? "Mobile No."}</Typography>
                                 </Col>
-                            </Card>
-                        </Col>
-                    }
-                    <div className='d-flex justify-content-end mt-4'>
-                        <Form.Item>
-                            <Button type="primary" htmlType="submit" form={'form'} >
-                                Submit
-                            </Button>
-                        </Form.Item>
-                    </div>
-                    <Typography>
-                        <span style={{ color: "red" }}>Important Note :{" "} </span>
-                        This information should be as per the Council Register as it cannot be changed once it is fully authorized.
-                        (Follow Registartion Authority Documents)
-                    </Typography>
-                </Form>
-
-            </Card >
+                                {/* </Card> */}
+                            </Col>
+                        </Row>
+                    </Card >
+                }
+                <div className='d-flex justify-content-end m-4'>
+                    <Form.Item>
+                        <Button type="primary" htmlType="submit" form={'form'} loading={submitLoading}>
+                            Submit
+                        </Button>
+                    </Form.Item>
+                </div>
+                <Typography>
+                    <span style={{ color: "red" }}>Important Note :{" "} </span>
+                    This information should be as per the Council Register as it cannot be changed once it is fully authorized.
+                    (Follow Registartion Authority Documents)
+                </Typography>
+            </Form >
         </>
 
     )

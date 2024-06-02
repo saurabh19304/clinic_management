@@ -10,11 +10,13 @@ import {
 import { Tabs } from "antd";
 import React from "react";
 import PrescriptionConfig from "./Prescription";
+import { useLocation } from 'react-router-dom';
 import DoctorQr from "./DoctorQr";
 import Profile from "../Profile";
 import OfficeDetails from "./OfficeDetails";
 import OfficeProfile from "./OfficeProfile";
 import Prescription from "./PrescriptionNew";
+import BasicDetails from "./BasicDetails";
 const onChange = (key) => {
   console.log(key);
 };
@@ -67,7 +69,7 @@ const items = [
         Basic Details
       </span>
     ),
-    children: <DoctorQr />,
+    children: <BasicDetails />,
   },
   {
     key: "6",
@@ -92,9 +94,10 @@ const items = [
 ];
 
 const Config = () => {
+  const location = useLocation();
   return (
     <React.Fragment>
-      <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
+      <Tabs defaultActiveKey={location?.state ?? "1"} items={items} onChange={onChange} />
     </React.Fragment>
   );
 };

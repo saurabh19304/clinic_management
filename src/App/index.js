@@ -210,6 +210,12 @@ const routes = [
     roles: [1, 4],
   },
   {
+    path: "/basic-details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/index")),
+    roles: [1, 4],
+  },
+  {
     path: "/system-type",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
@@ -249,6 +255,36 @@ const routes = [
     path: "/social-media",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/SocialMedia")),
+    roles: [1, 4],
+  },
+  {
+    path: "/location",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/Location")),
+    roles: [1, 4],
+  },
+  {
+    path: "/timings",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/Timings")),
+    roles: [1, 4],
+  },
+  {
+    path: "/pricing",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/Pricing")),
+    roles: [1, 4],
+  },
+  {
+    path: "/pan-gst-details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/PanGSTDetails")),
+    roles: [1, 4],
+  },
+  {
+    path: "/bank-details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/BankDetails")),
     roles: [1, 4],
   },
 ];
