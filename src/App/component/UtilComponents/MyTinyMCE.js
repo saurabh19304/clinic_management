@@ -11,7 +11,7 @@ const MyTinyEditor = ({
   setOpenEditor,
   placeholder,
 }) => {
-  const TINYMCE_API_KEY = "g8mda2t3wiq0cvb9j0vi993og4lm8rrylzof5e6lml5x8wua";
+  const TINYMCE_API_KEY = "uymztgg0kfkjgzgldhpbwt7thlra2b1g9d451lu1mww6rg4h";
 
   return (
     <Editor

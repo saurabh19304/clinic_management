@@ -109,7 +109,7 @@ const ClinicalDisplay = () => {
             className='ml-4 my-2'
             type={'primary'}
             onClick={() => {
-              navigate("/config");
+              navigate('/config', { state: '3' });
             }}
           ><ArrowLeftOutlined />
           </Button>

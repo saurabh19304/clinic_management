@@ -31,7 +31,7 @@ const PersonIncharge = () => {
                         className='ml-4 my-2'
                         type={'primary'}
                         onClick={() => {
-                            navigate("/config");
+                            navigate('/config', { state: '4' });
                         }}
                     ><ArrowLeftOutlined />
                     </Button>

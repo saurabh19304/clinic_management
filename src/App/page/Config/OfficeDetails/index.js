@@ -30,7 +30,7 @@ const OfficeDetails = () => {
                         >
                             <Row style={{ display: 'flex', alignItems: "center", justifyContent: 'space-between' }}>
                                 <Col>
-                                    <Title level={4}>Clinical Registarion</Title>
+                                    <Title level={4}>Clinical Registration</Title>
                                 </Col>
                                 <Col span={4} style={{ textAlign: "center" }}>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
