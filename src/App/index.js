@@ -117,10 +117,29 @@ const routes = [
     Component: lazy(() => import("./page/AdminDashboard")),
     roles: [1],
   },
+  //CONFIG ROUTES
   {
-    path: "/config",
+    path: "/config/office-profile",
     exact: true,
-    Component: lazy(() => import("./page/Config")),
+    Component: lazy(() => import("./page/Config/OfficeProfile")),
+    roles: [1, 4],
+  },
+  {
+    path: "/config/office-details",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeDetails")),
+    roles: [1, 4],
+  },
+  {
+    path: "/config/doctor-profile",
+    exact: true,
+    Component: lazy(() => import("./page/Profile")),
+    roles: [1, 4],
+  },
+  {
+    path: "/config/prescription",
+    exact: true,
+    Component: lazy(() => import("./page/Config/PrescriptionNew")),
     roles: [1, 4],
   },
   {
@@ -242,7 +261,9 @@ const routes = [
   {
     path: "/clinical-display",
     exact: true,
-    Component: lazy(() => import("./page/Config/OfficeProfile/ClinicalDisplay")),
+    Component: lazy(() =>
+      import("./page/Config/OfficeProfile/ClinicalDisplay")
+    ),
     roles: [1, 4],
   },
   {

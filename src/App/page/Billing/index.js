@@ -9,17 +9,10 @@ import {
   Select,
   Statistic,
   Table,
-  Tag,
   message,
 } from "antd";
 import { useData } from "../../../context/data-context";
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  DollarOutlined,
-  EyeOutlined,
-  FileExcelOutlined,
-} from "@ant-design/icons";
+import { ArrowUpOutlined, FileExcelOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -42,14 +35,11 @@ function Billing() {
   const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
   useEffect(() => {
     fetchBilling({
+      branch: selectedBranch,
       doctor: dataValue?.dataState?.selectedDoctor,
       page: 1,
-      appointment_date__gte: dateRange
-        ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-        : null,
-      appointment_date__lte: dateRange
-        ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-        : null,
+      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       payment_method: paymentMethod,
     });
   }, [dateRange, paymentMethod]);
@@ -75,20 +65,21 @@ function Billing() {
     },
     {
       title: "Patient Name",
-      key: "patient_info",
-      dataIndex: "patient_info",
-      render: (text) => (
+      key: "name",
+      render: (data) => (
         <span className="">
-          {text?.first_name} {text?.last_name}
+          {[
+            data?.patient_first_name ?? "",
+            data?.patient_last_name ?? "",
+          ]?.join(" ")}
         </span>
       ),
     },
 
     {
       title: "Patient Number",
-      key: "patient_info",
-      dataIndex: "patient_info",
-      render: (text) => <span className="">{text?.phone}</span>,
+      key: "contact",
+      render: (data) => <span className="">{data?.patient_contact}</span>,
     },
     {
       title: "Appointment Mode",
@@ -106,16 +97,18 @@ function Billing() {
       title: "Transaction Id",
       key: "transaction_id",
       dataIndex: "transaction_id",
+      render: (data) => <span>{data ?? "N/A"}</span>,
     },
     {
       title: "Transaction Date",
       key: "transaction_date",
-      dataIndex: "transaction_date",
+      dataIndex: "created_at",
+      render: (data) => <span>{dayjs(data)?.format("DD-MM-YYYY")}</span>,
     },
     {
       title: "Payment Method",
-      key: "payment_method",
-      dataIndex: "payment_method",
+      key: "payment_type",
+      dataIndex: "payment_type",
       render: (text) => <span className="text-capitalize">{text}</span>,
     },
   ];
@@ -173,12 +166,12 @@ function Billing() {
             icon={<FileExcelOutlined />}
             onClick={() => {
               downloadReport({
+                branch: selectedBranch,
                 doctor: dataValue?.dataState?.selectedDoctor,
-                page: 1,
-                appointment_date__gte: dateRange
+                date_gte: dateRange
                   ? dayjs(dateRange[0]).format("YYYY-MM-DD")
                   : null,
-                appointment_date__lte: dateRange
+                date_lte: dateRange
                   ? dayjs(dateRange[1]).format("YYYY-MM-DD")
                   : null,
                 payment_method: paymentMethod,
@@ -238,7 +231,15 @@ function Billing() {
           onChange: (current) => {
             setPage({ page: current });
             fetchBilling({
+              branch: selectedBranch,
               doctor: dataValue?.dataState?.selectedDoctor,
+              date_gte: dateRange
+                ? dayjs(dateRange[0]).format("YYYY-MM-DD")
+                : null,
+              date_lte: dateRange
+                ? dayjs(dateRange[1]).format("YYYY-MM-DD")
+                : null,
+              payment_method: paymentMethod,
               page: current,
             });
           },
