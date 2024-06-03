@@ -155,55 +155,55 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/accomplishment",
+    path: "/config/doctor-profile/accomplishment",
     exact: true,
     Component: lazy(() => import("./page/Profile/Accomplishment")),
     roles: [1, 4],
   },
   {
-    path: "/achievement",
+    path: "/config/doctor-profile/achievement",
     exact: true,
     Component: lazy(() => import("./page/Profile/Achievements")),
     roles: [1, 4],
   },
   {
-    path: "/biography",
+    path: "/config/doctor-profile/biography",
     exact: true,
     Component: lazy(() => import("./page/Profile/Biography")),
     roles: [1, 4],
   },
   {
-    path: "/display-profile",
+    path: "/config/doctor-profile/display-profile",
     exact: true,
     Component: lazy(() => import("./page/Profile/DisplayProfile")),
     roles: [1, 4],
   },
   {
-    path: "/experience",
+    path: "/config/doctor-profile/experience",
     exact: true,
     Component: lazy(() => import("./page/Profile/Experience")),
     roles: [1, 4],
   },
   {
-    path: "/membership",
+    path: "/config/doctor-profile/membership",
     exact: true,
     Component: lazy(() => import("./page/Profile/Membership")),
     roles: [1, 4],
   },
   {
-    path: "/profile-documents",
+    path: "/config/doctor-profile/profile-documents",
     exact: true,
     Component: lazy(() => import("./page/Profile/ProfileDocuments")),
     roles: [1, 4],
   },
   {
-    path: "/qualification",
+    path: "/config/doctor-profile/qualification",
     exact: true,
     Component: lazy(() => import("./page/Profile/Qualification")),
     roles: [1, 4],
   },
   {
-    path: "/rmp-authorization",
+    path: "/config/doctor-profile/rmp-authorization",
     exact: true,
     Component: lazy(() => import("./page/Profile/RMPAuthorization")),
     roles: [1, 4],
@@ -215,7 +215,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/clinical-registration",
+    path: "/config/office-details/clinical-registration",
     exact: true,
     Component: lazy(() =>
       import("./page/Config/OfficeDetails/ClinicalRegistration")
@@ -235,37 +235,37 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/system-type",
+    path: "/config/office-details/system-type",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
     roles: [1, 4],
   },
   {
-    path: "/owner",
+    path: "/config/office-details/owner",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/Owner")),
     roles: [1, 4],
   },
   {
-    path: "/person-incharge",
+    path: "/config/office-details/person-incharge",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
     roles: [1, 4],
   },
   {
-    path: "/service-areas",
+    path: "/config/office-details/service-areas",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
     roles: [1, 4],
   },
   {
-    path: "/branding",
+    path: "/config/office-profile/branding",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/Branding")),
     roles: [1, 4],
   },
   {
-    path: "/clinical-display",
+    path: "/config/office-profile/clinical-display",
     exact: true,
     Component: lazy(() =>
       import("./page/Config/OfficeProfile/ClinicalDisplay")
@@ -273,7 +273,7 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/social-media",
+    path: "/config/office-profile/social-media",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/SocialMedia")),
     roles: [1, 4],
