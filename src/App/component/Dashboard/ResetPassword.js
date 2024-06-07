@@ -1,26 +1,36 @@
-import { Button, Form, Input, Modal, message } from "antd";
+import { Button, Form, Input, Modal, message, notification } from "antd";
 import axios from "axios";
-import React from "react";
+import React, { useState } from "react";
+import { useAuth } from "../../../context/auth-context";
 
 function ChangePasswordModal({
   openchangePasswordModal,
   setOpenChangePasswordModal,
 }) {
+  const authData = useAuth();
+  const { logoutHandler } = authData;
+  const [loader, setLoader] = useState(false);
   const onResetHandler = (values) => {
+    setLoader(true);
     if (values?.password !== values.confirm_password) {
       message.error("Confirm Password is not same as Password");
       return;
     }
-
     axios
       .put("apiV1/change-password/", values)
       .then((res) => {
-        console.log(res?.data);
-        message.success("Password change successfully");
+        setOpenChangePasswordModal(false);
+        logoutHandler();
+        notification.info({
+          message: "Password changed successfully! Please login again!",
+        });
       })
       .catch((err) => {
         console.log(err?.message);
-        message.error("user already exists with this email or Contact");
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setLoader(false);
       });
   };
   console.log(openchangePasswordModal, "openchangePasswordModal");
@@ -44,7 +54,7 @@ function ChangePasswordModal({
             name="password"
             rules={[{ required: true, message: "Please input your Password!" }]}
           >
-            <Input />
+            <Input.Password />
           </Form.Item>
 
           <Form.Item
@@ -52,11 +62,16 @@ function ChangePasswordModal({
             name="confirm_password"
             rules={[{ required: true, message: "Please input your Password!" }]}
           >
-            <Input />
+            <Input.Password />
           </Form.Item>
 
           <Form.Item>
-            <Button type="primary" htmlType="submit" className="w-100">
+            <Button
+              loading={loader}
+              type="primary"
+              htmlType="submit"
+              className="w-100"
+            >
               Submit
             </Button>
           </Form.Item>
