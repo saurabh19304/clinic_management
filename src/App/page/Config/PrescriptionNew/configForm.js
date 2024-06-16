@@ -10,6 +10,7 @@ import {
   Slider,
   Switch,
   message,
+  notification,
 } from "antd";
 import Dragger from "antd/es/upload/Dragger";
 import React from "react";
@@ -160,8 +161,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("headerImage", null);
             }}
+            maxSizeInMB={5}
             onChange={(e) => {
-              console.log(e);
               handleChangeSettings("headerImage", e.target.files[0]);
             }}
           />
@@ -198,6 +199,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("footerImage", null);
             }}
+            maxSizeInMB={5}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("footerImage", e.target.files[0]);
@@ -226,6 +228,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("backgroundGraphics", null);
             }}
+            maxSizeInMB={5}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("backgroundGraphics", e.target.files[0]);
@@ -249,6 +252,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("signature", null);
             }}
+            maxSizeInMB={5}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("signature", e.target.files[0]);
