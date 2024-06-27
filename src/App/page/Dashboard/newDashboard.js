@@ -32,10 +32,6 @@ function Dashboard() {
     dayjs(),
     dayjs(),
   ]);
-  const [queueData, setQueueData] = useState(null);
-  const [queueDataLoading, setQueueDataLoading] = useState(true);
-  const [billingData, setBillingData] = useState();
-  const [billingDataLoading, setBillingDataLoading] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState("all");
 
   const dataValue = useData();
@@ -43,44 +39,25 @@ function Dashboard() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
   const { changePassword, changePasswordHandler } = authData;
+
+  const [dashboardData, setDashboardData] = useState({});
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    fetchQueueData({
-      date_gte: dayjs().format("YYYY-MM-DD"),
-      date_lte: dayjs().format("YYYY-MM-DD"),
+    fetchDashboardData({
       doctor: selectedDoctor,
-    });
-    fetchBilling({
-      doctor: selectedDoctor,
-      page: 1,
-      appointment_date__gte: dayjs().format("YYYY-MM-DD"),
-      appointment_date__lte: dayjs().format("YYYY-MM-DD"),
-      payment_method: paymentMethod,
+      branch: selectedBranch,
     });
   }, []);
 
-  const fetchQueueData = (params = {}) => {
-    setQueueDataLoading(true);
+  const fetchDashboardData = (params = {}) => {
+    setLoading(true);
     axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
+      .get(`/apiV1/dashboard/`, { params: { ...params } })
       .then((res) => {
-        setQueueData(res.data);
+        setDashboardData(res.data);
       })
       .catch((error) => console.log(error))
-      .finally(() => setQueueDataLoading(false));
-  };
-
-  const fetchBilling = (params = {}) => {
-    setBillingDataLoading(true);
-    if (params.payment_method == "all") {
-      delete params["payment_method"];
-    }
-    axios
-      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
-      .then((res) => {
-        setBillingData(res.data);
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setBillingDataLoading(false));
+      .finally(() => setLoading(false));
   };
 
   const handleFilterChange = (value) => {
@@ -90,62 +67,38 @@ function Dashboard() {
       setDatePickerVisible(true);
     } else if (value == "today") {
       setSelectedDateRange([dayjs(), dayjs()]);
-      fetchQueueData({
+      fetchDashboardData({
         date_gte: dayjs().format("YYYY-MM-DD"),
         date_lte: dayjs().format("YYYY-MM-DD"),
         doctor: selectedDoctor,
-      });
-      fetchBilling({
-        doctor: selectedDoctor,
-        page: 1,
-        appointment_date__gte: dayjs().format("YYYY-MM-DD"),
-        appointment_date__lte: dayjs().format("YYYY-MM-DD"),
-        payment_method: paymentMethod,
+        branch: selectedBranch,
       });
     } else if (value == "week") {
       setSelectedDateRange([dayjs().subtract(7, "day"), dayjs()]);
-      fetchQueueData({
+      fetchDashboardData({
         date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
         date_lte: dayjs().format("YYYY-MM-DD"),
         doctor: selectedDoctor,
-      });
-      fetchBilling({
-        doctor: selectedDoctor,
-        page: 1,
-        appointment_date__gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
-        appointment_date__lte: dayjs().format("YYYY-MM-DD"),
-        payment_method: paymentMethod,
+        branch: selectedBranch,
       });
     } else if (value == "month") {
       setSelectedDateRange([dayjs().subtract(30, "day"), dayjs()]);
-      fetchQueueData({
+      fetchDashboardData({
         date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
         date_lte: dayjs().format("YYYY-MM-DD"),
         doctor: selectedDoctor,
-      });
-      fetchBilling({
-        doctor: selectedDoctor,
-        page: 1,
-        appointment_date__gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-        appointment_date__lte: dayjs().format("YYYY-MM-DD"),
-        payment_method: paymentMethod,
+        branch: selectedBranch,
       });
     }
   };
 
   const handleDateRangeChange = (values) => {
     setSelectedDateRange(values);
-    fetchQueueData({
+    fetchDashboardData({
       date_gte: dayjs(values[0]).format("YYYY-MM-DD"),
       date_lte: dayjs(values[1]).format("YYYY-MM-DD"),
       doctor: selectedDoctor,
-    });
-    fetchBilling({
-      doctor: selectedDoctor,
-      page: 1,
-      appointment_date__gte: dayjs(values[0]).format("YYYY-MM-DD"),
-      appointment_date__lte: dayjs(values[1]).format("YYYY-MM-DD"),
-      payment_method: paymentMethod,
+      branch: selectedBranch,
     });
   };
 
@@ -182,15 +135,15 @@ function Dashboard() {
         data: [
           {
             name: "Attended",
-            y: queueData?.accepted_count,
+            y: dashboardData?.attended_count,
           },
           {
             name: "Delays",
-            y: queueData?.delayed_count,
+            y: dashboardData?.delayed_count,
           },
           {
             name: "In Queue",
-            y: queueData?.equeue_count,
+            y: dashboardData?.queue_count,
           },
         ],
         colors: ["#1E4DB6", "#02C9D6", "#E39E33", "#14BCC7"],
@@ -289,13 +242,13 @@ function Dashboard() {
         {/* //? ------DATE FILTERS END-------- */}
         {/* //? ----CHART START----- */}
         <Card className="mt-3" style={{ borderWidth: "2px" }}>
-          {queueDataLoading ? (
+          {loading ? (
             <div>
               <Skeleton.Input />
               <Skeleton.Node
                 className="w-100 mt-2"
                 style={{ textAlign: "center", minHeight: "240px" }}
-                active={queueDataLoading}
+                active={loading}
               >
                 <PieChartOutlined style={{ fontSize: 40, color: "#bfbfbf" }} />
               </Skeleton.Node>
@@ -333,11 +286,7 @@ function Dashboard() {
                         </Col>
                       </Row>
                     }
-                    value={
-                      queueData?.equeue_count +
-                      queueData?.accepted_count +
-                      queueData?.delayed_count
-                    }
+                    value={dashboardData?.total_patient ?? 0}
                     valueStyle={{
                       color: "#1677FF",
                     }}
@@ -358,7 +307,7 @@ function Dashboard() {
                         </Col>
                       </Row>
                     }
-                    value={queueData?.accepted_income ?? 0}
+                    value={dashboardData?.incoming_dues ?? 0}
                     valueStyle={{
                       color: "#521DA9",
                     }}
@@ -380,17 +329,6 @@ function Dashboard() {
               style={{ minWidth: "100px" }}
               onChange={(e) => {
                 setPaymentMethod(e);
-                fetchBilling({
-                  doctor: selectedDoctor,
-                  page: 1,
-                  appointment_date__gte: dayjs(selectedDateRange[0]).format(
-                    "YYYY-MM-DD"
-                  ),
-                  appointment_date__lte: dayjs(selectedDateRange[0]).format(
-                    "YYYY-MM-DD"
-                  ),
-                  payment_method: e,
-                });
               }}
               value={paymentMethod}
             >
@@ -400,7 +338,7 @@ function Dashboard() {
             </Select>
           </div>
           <div className="row">
-            {billingDataLoading ? (
+            {loading ? (
               <>
                 <div className="col-md-6">
                   <Skeleton.Input
@@ -431,7 +369,14 @@ function Dashboard() {
                         </Col>
                       </Row>
                     }
-                    value={billingData?.count ?? 0}
+                    value={
+                      paymentMethod == "all"
+                        ? dashboardData?.offline_transaction +
+                          dashboardData?.online_transaction
+                        : paymentMethod == "cash"
+                        ? dashboardData?.offline_transaction
+                        : dashboardData?.online_transaction
+                    }
                     valueStyle={{
                       color: "#FA8B15",
                     }}
@@ -453,9 +398,13 @@ function Dashboard() {
                       </Row>
                     }
                     value={
-                      billingData?.count > 0
-                        ? billingData?.results[0]?.total_amount
-                        : 0
+                      paymentMethod == "all"
+                        ? dashboardData?.offline_transaction_amount ??
+                          0 + dashboardData?.online_transaction_amount ??
+                          0
+                        : paymentMethod == "cash"
+                        ? dashboardData?.offline_transaction_amount ?? 0
+                        : dashboardData?.online_transaction_amount ?? 0
                     }
                     valueStyle={{
                       color: "#52C41A",
