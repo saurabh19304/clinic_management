@@ -75,10 +75,9 @@ const LoginPage = () => {
               otpHandler(token);
             })
             .catch((error) => {
-              // openSnackbar(
-              //   `${error.response.data ?? "Something went wrong!"}`,
-              //   "error"
-              // );
+              message.error(
+                `${error.response.data?.message ?? "Something went wrong!"}`
+              );
             })
             .finally(() => {
               setLoading(false);

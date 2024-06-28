@@ -25,7 +25,8 @@ const token = document.cookie.replace(
   /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
   "$1"
 );
-axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
+if (token)
+  axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
   {
     path: "/",
@@ -404,10 +405,10 @@ function App() {
       </DashboardLayout>
 
       {/* ...........Cange Password Modal................ */}
-      <ChangePasswordModal
+      {/* <ChangePasswordModal
         openchangePasswordModal={authData?.changePassword}
         setOpenChangePasswordModal={authData?.changePasswordHandler}
-      />
+      /> */}
       <GlobalLoading loading={globalLoading} />
     </React.Fragment>
   );

@@ -434,10 +434,10 @@ function Dashboard() {
 
       {/* ...........Cange Password Modal................ */}
 
-      <ChangePasswordModal
+      {/* <ChangePasswordModal
         openchangePasswordModal={changePassword}
         setOpenChangePasswordModal={changePasswordHandler}
-      />
+      /> */}
     </div>
   );
 }

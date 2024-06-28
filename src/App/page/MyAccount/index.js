@@ -14,6 +14,8 @@ import TabPane from "antd/es/tabs/TabPane";
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import axios from "axios";
+import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
+import dayjs from "dayjs";
 
 function MyAccount() {
   const [form] = useForm();
@@ -21,6 +23,7 @@ function MyAccount() {
   const avatarRef = useRef();
   const [userDetails, setUserDetails] = useState();
   const [loading, setLoading] = useState(false);
+  const { changePassword, changePasswordHandler } = authData;
   useEffect(() => {
     fetchUserDetails();
   }, []);
@@ -201,7 +204,12 @@ function MyAccount() {
             <div className="d-flex justify-content-between align-items-center">
               <div className="">
                 <div className="th-16 th-fw-500">Password</div>
-                <p className="th-12 m-0">Changed last 1 year ago</p>
+                <p className="th-12 m-0">
+                  Changed last on{" "}
+                  {dayjs(authData?.currUser?.last_password_changed).format(
+                    "Do MMM, YYYY"
+                  )}
+                </p>
               </div>
               <Button type="primary" onClick={authData?.changePasswordHandler}>
                 Change Password
@@ -211,6 +219,10 @@ function MyAccount() {
           {/* </div> */}
         </TabPane>
       </Tabs>
+      <ChangePasswordModal
+        openchangePasswordModal={changePassword}
+        setOpenChangePasswordModal={changePasswordHandler}
+      />
     </React.Fragment>
   );
 }
