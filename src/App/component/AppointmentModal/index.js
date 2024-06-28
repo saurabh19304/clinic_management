@@ -184,7 +184,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                               {each?.last_name} (
                               {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
                             </div>
-                            <div className="">{searchText}</div>
+                            <div className="">{each?.contact}</div>
                           </div>
                         </Space>
                         <RightCircleFilled
