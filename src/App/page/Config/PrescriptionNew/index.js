@@ -76,9 +76,13 @@ function Prescription() {
     formData.append("show_background", showBackground);
     if (headerImage && typeof headerImage == "object") {
       formData.append("header_image", headerImage, headerImage?.name);
+    } else if (headerImage == null) {
+      formData.append("header_image", "");
     }
     if (footerImage && typeof footerImage == "object") {
       formData.append("footer_image", footerImage, footerImage?.name);
+    } else if (footerImage == null) {
+      formData.append("footer_image", "");
     }
     if (backgroundGraphics && typeof backgroundGraphics == "object") {
       formData.append(
@@ -86,9 +90,13 @@ function Prescription() {
         backgroundGraphics,
         backgroundGraphics?.name
       );
+    } else if (backgroundGraphics == null) {
+      formData.append("background_graphics", "");
     }
     if (signature && typeof signature == "object") {
       formData.append("signature", signature, signature?.name);
+    } else if (signature == null) {
+      formData.append("signature", "");
     }
     if (settings?.id) {
       axios
