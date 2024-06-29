@@ -1,16 +1,19 @@
-import { UserAddOutlined } from "@ant-design/icons";
+import { EditOutlined, UserAddOutlined } from "@ant-design/icons";
 import {
   Button,
   Calendar,
   Col,
   DatePicker,
+  Drawer,
   Form,
   Input,
   InputNumber,
   Modal,
   Row,
+  Space,
   Switch,
   Table,
+  Tag,
   TimePicker,
   message,
 } from "antd";
@@ -28,8 +31,9 @@ function Equeue() {
   const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const [remarkModal, setRemarkModal] = useState(false);
-  const [equeueDate, setEqueueDate] = useState(dayjs());
+
   const [editId, setEditId] = useState();
+  const [drawer, setDrawer] = useState(false);
   const [lastEqueueData, setLastEqueueData] = useState();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
@@ -75,6 +79,7 @@ function Equeue() {
 
   const addEqueue = (values) => {
     const formValues = {
+      average_time: values?.average_time,
       doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
       doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
       expected_time: values.doctor_visiting_time?.format("HH:mm"),
@@ -115,6 +120,30 @@ function Equeue() {
       .finally(() => {});
   };
 
+  const editEqueue = (values) => {
+    const formValues = {
+      average_time: values?.average_time,
+      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
+      expected_time: values.doctor_visiting_time?.format("HH:mm"),
+      is_active: true,
+      doctor: selectedDoctor,
+      branch: selectedBranch,
+      limit: values?.limit,
+    };
+    axios
+      .put(`apiV1/e-queue/${editId}/`, formValues)
+      .then((res) => {
+        message.success("E-Queue updated successfully!");
+        fetchEQueueInfo();
+        onCloseModal();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data ?? "Something went wrong!");
+      })
+      .finally(() => {});
+  };
+
   const changeStatus = (record, status, reason) => {
     setLoading(true);
     let payload = { is_active: status };
@@ -136,6 +165,8 @@ function Equeue() {
 
   const onCloseModal = () => {
     setShowModal(false);
+    setDrawer(false);
+    setEditId();
     formRef.resetFields();
   };
 
@@ -144,6 +175,13 @@ function Equeue() {
     formRef.resetFields(["reason"]);
     setEditId(null);
   };
+
+  function isTodayOrEarlier(date) {
+    const inputDate = dayjs(date);
+    const today = dayjs().startOf("day");
+
+    return inputDate.isSame(today, "day") || inputDate.isBefore(today, "day");
+  }
 
   const columns = [
     {
@@ -164,20 +202,50 @@ function Equeue() {
       width: "225px",
     },
     {
-      title: "Pause",
+      title: "Action",
       key: "is_active",
       render: (record) => (
-        <Switch
-          onChange={() => {
-            if (record?.is_active) {
-              setRemarkModal(true);
-              setEditId(record?.id);
-            } else {
-              changeStatus(record?.id, !record?.is_active);
-            }
-          }}
-          checked={record?.is_active}
-        />
+        <Space>
+          <Switch
+            onChange={() => {
+              if (record?.is_active) {
+                setRemarkModal(true);
+                setEditId(record?.id);
+              } else {
+                changeStatus(record?.id, !record?.is_active);
+              }
+            }}
+            checkedChildren={"Active"}
+            unCheckedChildren={"Paused"}
+            checked={record?.is_active}
+          />
+
+          {!isTodayOrEarlier(record?.date) && (
+            <Tag
+              onClick={() => {
+                setEditId(record?.id);
+                setDrawer(true);
+                formRef.setFieldsValue({
+                  limit: record?.limit,
+                  average_time: record?.average_time,
+                  doctor_visiting_time: dayjs(
+                    record?.doctor_visiting_time,
+                    "HH:mm"
+                  ),
+                  doctor_closing_time: dayjs(
+                    record?.doctor_closing_time,
+                    "HH:mm"
+                  ),
+                });
+              }}
+              color="geekblue"
+              className="th-pointer"
+              icon={<EditOutlined />}
+            >
+              Edit
+            </Tag>
+          )}
+        </Space>
       ),
     },
   ];
@@ -217,6 +285,72 @@ function Equeue() {
           dataSource={allDateEqueueInfo}
         />
       </div>
+      <Drawer
+        footer={[
+          <Button onClick={onCloseModal}>Cancel</Button>,
+          <Button type="primary" htmlType="submit" form="equeueEditForm">
+            Update
+          </Button>,
+        ]}
+        open={drawer}
+        onClose={onCloseModal}
+        title="Edit E-Queue"
+      >
+        <Form
+          form={formRef}
+          layout="vertical"
+          id="equeueEditForm"
+          onFinish={editEqueue}
+          className="mt-3"
+        >
+          <Row gutter={24}>
+            <Col md={24}>
+              <Form.Item
+                name={"limit"}
+                label={"Appointment Limit"}
+                rules={[
+                  { required: true, message: "Enter appointment limit!" },
+                ]}
+              >
+                <InputNumber className="w-100" min={1} />
+              </Form.Item>
+            </Col>
+            <Col md={24}>
+              <Form.Item
+                name={"average_time"}
+                label={"Average Checkup Time"}
+                rules={[
+                  { required: true, message: "Enter average checkup time!" },
+                ]}
+              >
+                <InputNumber className="w-100" min={1} />
+              </Form.Item>
+            </Col>
+            <Col md={24}>
+              <Form.Item
+                name={"doctor_visiting_time"}
+                label={"Doctor Visiting Time"}
+                rules={[
+                  { required: true, message: "Enter doctor visiting time!" },
+                ]}
+              >
+                <TimePicker use12Hours format="h:mm a" className="w-100" />
+              </Form.Item>
+            </Col>
+            <Col md={24}>
+              <Form.Item
+                name={"doctor_closing_time"}
+                label={"Doctor Closing Time"}
+                rules={[
+                  { required: true, message: "Enter doctor closing time!" },
+                ]}
+              >
+                <TimePicker use12Hours format="h:mm a" className="w-100" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Drawer>
       {/* ADD EQUEUE */}
 
       <Modal
