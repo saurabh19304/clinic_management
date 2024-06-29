@@ -66,7 +66,7 @@ export default function PatientForm({
     axios
       .post("/apiV1/patient/", formData)
       .then((res) => {
-        setPatientDetails(res?.data?.response);
+        setPatientDetails(res?.data);
         formRef.current.resetFields();
         handleNext();
       })
