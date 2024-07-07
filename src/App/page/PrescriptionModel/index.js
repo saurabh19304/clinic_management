@@ -60,6 +60,7 @@ import PrescriptionViewStep from "./PrescriptionViewStep";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import printPrescription from "../../utils/printPrescription";
 import getPrescriptionBody from "./getPrescriptionBody";
+import LimitExceedModal from "./LimitExceedModal";
 // import Webcam from "react-webcam";
 
 const followupOptions = [
@@ -209,6 +210,8 @@ function PrescriptionModel() {
   const [nameModal, setNameModal] = useState(false);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateAdded, setTemplateAdded] = useState(false);
+
+  const [limitExceedModal, setLimitExceedModal] = useState(false);
 
   useEffect(() => {
     const handleBackNavigation = (event) => {
@@ -808,18 +811,27 @@ function PrescriptionModel() {
           .put(`/apiV1/appointment/${patient?.appointment_id}/`, {
             is_prescription_generated: true,
           })
-          .then((res) => {})
+          .then((res) => {
+            navigate(`/patient-profile`, {
+              state: {
+                filter_date: location?.state?.filter_date,
+              },
+            });
+          })
           .catch((err) => {
-            console.log(err, "error");
+            message.error(
+              err?.response?.data?.message ?? "Something went wrong!"
+            );
           });
-        navigate(`/patient-profile`, {
-          state: {
-            filter_date: location?.state?.filter_date,
-          },
-        });
       })
-      .catch((res) => {
-        message.error(res?.response?.data?.message ?? "Something went wrong!");
+      .catch((err) => {
+        if (err.response?.data?.message?.includes("limit")) {
+          setLimitExceedModal(true);
+        } else {
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        }
       })
       .finally(() => {
         setSubmitLoading(false);
@@ -1198,6 +1210,7 @@ function PrescriptionModel() {
           setNameModal={setNameModal}
           templateLoading={templateLoading}
           templateAdded={templateAdded}
+          submitLoading={submitLoading}
         />
       ) : (
         <div>
@@ -2927,6 +2940,14 @@ function PrescriptionModel() {
           fullscreen={false}
         />
       </Modal>
+      {limitExceedModal && (
+        <LimitExceedModal
+          open={limitExceedModal}
+          onClose={() => {
+            setLimitExceedModal(false);
+          }}
+        />
+      )}
     </div>
   );
 }

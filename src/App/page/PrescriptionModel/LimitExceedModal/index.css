@@ -1,0 +1,38 @@
+ul.th-bullet {
+    list-style: none;
+    padding-left: 20px;
+}
+/* ul.th-bullet li {
+    background: url('../../../assest/images/mdi_tick.svg') no-repeat left center;
+    background-size: 10px 10px;
+    padding-left: 20px;
+} */
+ul.th-bullet li {
+    position: relative;
+    padding-left: 20px;
+}
+ul.th-bullet li::before {
+    content: "\2713"; /* Unicode for bullet point */
+    color: #01A400;
+    font-size: 16px;
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.th-plan-card{
+    border: 1px solid #A5A5A5;
+    padding: 10px;
+    border-radius: 10px;
+    background: #fbfbfb;
+}
+
+.th-recommended-badge{
+    border-left: 4px solid #FF0000;
+    top: -22px;
+    background: #01549A;
+    padding: 0px 10px;
+    border-radius: 3px 3px 0px 0px;
+    color: white;
+    
+}
