@@ -298,7 +298,7 @@ const SystemType = () => {
                         className='ml-4 my-2'
                         type={'primary'}
                         onClick={() => {
-                            navigate('/config', { state: '4' });
+                            navigate('/config/office-details');
                         }}
                     ><ArrowLeftOutlined />
                     </Button>
@@ -360,7 +360,7 @@ const SystemType = () => {
                         }}>
                             {specialtyList?.length ? (
                                 specialtyList?.map((each) => (
-                                    <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
+                                    <Tag color="geekblue" key={each} closable style={{ overflow: 'hidden' }} onClose={(e) => {
                                         e.preventDefault();
                                         handleRemoveSpecialty(each);
                                     }}>

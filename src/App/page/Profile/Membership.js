@@ -179,7 +179,7 @@ const Membership = () => {
                         <DeleteOutlined className='th-20 text-danger' onClick={() => handleRemoveMembership(each?.id)} />
                       </Col>
                       <Col span={24} className='d-flex'>
-                        <Image width={"50px"} src={experienceImg} />
+                        <Image width={"50px"} src={experienceImg} preview={false} />
                         <div className='ml-4'>
                           <Title level={4}>{each?.title}</Title>
                           <p>{each?.membership_type}</p>

@@ -203,7 +203,7 @@ const Biography = () => {
             <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
               {specialtyList?.length > 0 ? (
                 specialtyList?.map((each) => (
-                  <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
+                  <Tag color="geekblue" key={each} closable style={{ overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
                     handleRemoveSpecialty(each);
                   }}>
@@ -227,7 +227,7 @@ const Biography = () => {
             <Col span={12} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
               {selectedLanguage?.length > 0 ? (
                 selectedLanguage?.map((each) => (
-                  <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
+                  <Tag color="geekblue" key={each} closable style={{ overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
                     handleRemoveLanguage(each);
                   }}>
@@ -279,7 +279,7 @@ const Biography = () => {
             <Col span={8} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", width: "100%" }}>
               {skillsList?.length > 0 ? (
                 skillsList?.map((each) => (
-                  <Tag color="geekblue" key={each} closable style={{ maxWidth: "150px", overflow: "hidden" }} onClose={(e) => {
+                  <Tag color="geekblue" key={each} closable style={{ overflow: "hidden" }} onClose={(e) => {
                     e.preventDefault();
                     handleRemoveSkill(each);
                   }}>

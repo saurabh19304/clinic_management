@@ -15,18 +15,11 @@ const Branding = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [logoFile, setLogoFile] = useState(null);
     const [bannerImageFile, setBannerImageFile] = useState(null);
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewImage, setPreviewImage] = useState('');
     const [id, setId] = useState();
 
     useEffect(() => {
         getPageSetUpData();
     }, []);
-
-    const handlePreview = (file) => {
-        setPreviewImage(file.url || file.preview);
-        setPreviewOpen(true);
-    };
 
     const getPageSetUpData = () => {
         setLoading(true);
@@ -92,7 +85,7 @@ const Branding = () => {
                         className='ml-4 my-2'
                         type={'primary'}
                         onClick={() => {
-                            navigate('/config', { state: '3' });
+                            navigate('/config/office-profile');
                         }}
                     >
                         <ArrowLeftOutlined />

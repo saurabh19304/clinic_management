@@ -22,6 +22,7 @@ const SocialMedia = () => {
 
     useEffect(() => {
         getPageSetUpData();
+        form.setFieldsValue({ 'website': "https://welldonehealth.in/", 'facebook': 'https://www.facebook.com/' })
     }, [])
 
     const getPageSetUpData = () => {
@@ -104,7 +105,7 @@ const SocialMedia = () => {
                         className='ml-4 my-2'
                         type={'primary'}
                         onClick={() => {
-                            navigate('/config', { state: '3' });
+                            navigate('/config/office-profile');
                         }}
                     ><ArrowLeftOutlined />
                     </Button>
@@ -141,33 +142,33 @@ const SocialMedia = () => {
                     </Row>
                     <Row gutter={12} >
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-                            <Form.Item name={'website'} label="Website URL" >
-                                <Input placeholder='Website URL' prefix={<GlobalOutlined style={{ color: '#2a42c9' }} />} />
+                            <Form.Item name={'website'} label="Website URL"  >
+                                <Input type='link' placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<GlobalOutlined style={{ color: '#2a42c9' }} />} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name="google_business" label="Google Business"  >
-                                <Input placeholder='Website URL' prefix={<GoogleOutlined style={{ color: '#01ff12' }} />} />
+                                <Input placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<GoogleOutlined style={{ color: '#EA4335' }} />} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name="facebook" label="Facebook"  >
-                                <Input placeholder='Website URL' prefix={<FacebookOutlined style={{ color: '#2a42c9' }} />} />
+                                <Input placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<FacebookOutlined style={{ color: '#1877F2' }} />} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name="instagram" label="Instagram"  >
-                                <Input placeholder='Website URL' prefix={<InstagramOutlined style={{ color: '#ff00f3' }} />} />
+                                <Input placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<InstagramOutlined style={{ color: '#E1306C' }} />} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name="twitter" label="Twitter"  >
-                                <Input placeholder='Website URL' prefix={<TwitterOutlined style={{ color: '#0617ff' }} />} />
+                                <Input placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<TwitterOutlined style={{ color: '#1DA1F2' }} />} />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Form.Item name="youtube" label="Youtube"  >
-                                <Input placeholder='Website URL' prefix={<YoutubeOutlined style={{ color: '#f30031' }} />} />
+                                <Input placeholder='Website URL' style={{ borderRadius: '5px' }} prefix={<YoutubeOutlined style={{ color: '#FF0000' }} />} />
                             </Form.Item>
                         </Col>
                     </Row>

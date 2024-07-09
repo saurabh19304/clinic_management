@@ -1,42 +1,16 @@
 import { useForm } from 'antd/es/form/Form';
 import React, { useEffect, useState } from 'react';
 import { Row, Col, Button, Form, Checkbox } from 'antd';
-import axios from 'axios';
 
-const ImagingCenter = () => {
+const ImagingCenter = ({ sharedData, setSharedData }) => {
     const [form] = useForm();
-    const [isPrefill, setIsPrefill] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [submitLoading, setSubmitLoading] = useState(false);
-    const [id, setId] = useState();
 
     useEffect(() => {
-        getImagingCenterData();
+        handlePrefill(sharedData);
     }, []);
 
-    const getImagingCenterData = () => {
-        setLoading(true);
-        axios
-            .get(`/apiV1/type-of-establishment/`)
-            .then((res) => {
-                console.log("working")
-                if (res.status === 200 && res?.data?.length > 0) {
-                    setIsPrefill(true);
-                    handlePrefill(res?.data[0]);
-                    setId(res?.data[0]?.id);
-                    console.log('++', res?.data[0])
-                } else {
-                    console.log("++2")
-                }
-            })
-            .catch((error) => console.log(error))
-            .finally(() => {
-                setLoading(false);
-            });
-    };
-
     const handlePrefill = (data) => {
-        const imagingCenterTypes = data?.imaging_center_type ? data?.imaging_center_type.split(',') : [];
+        const imagingCenterTypes = data?.imaging_center_type ? data?.imaging_center_type.split(',') : '';
         const checkboxValues = {
             x_ray: imagingCenterTypes.includes('x_ray'),
             ecg: imagingCenterTypes.includes('ecg'),
@@ -50,7 +24,7 @@ const ImagingCenter = () => {
         });
     };
 
-    const handleSubmitData = () => {
+    const handleChange = () => {
         const values = form.getFieldsValue();
         let imagingCenterArr = [];
         for (const key in values) {
@@ -59,32 +33,10 @@ const ImagingCenter = () => {
             }
         }
 
-        let obj = {
-            imaging_center_type: imagingCenterArr.toString()
-        };
-
-        setSubmitLoading(true);
-        if (isPrefill) {
-            axios
-                .put(`/apiV1/type-of-establishment/${id}/`, obj)
-                .then((res) => {
-                    getImagingCenterData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false);
-                });
-        } else {
-            axios
-                .post(`/apiV1/type-of-establishment/`, obj)
-                .then((res) => {
-                    getImagingCenterData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false);
-                });
-        }
+        setSharedData(prevData => ({
+            ...prevData,
+            imaging_center_type: imagingCenterArr.toString(),
+        }));
     };
 
     return (
@@ -93,6 +45,7 @@ const ImagingCenter = () => {
                 form={form}
                 id="form"
                 layout="vertical"
+                onValuesChange={handleChange}
             >
                 <Row gutter={18} style={{ margin: 'auto', padding: 'auto' }}>
                     <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
@@ -163,13 +116,6 @@ const ImagingCenter = () => {
                     </Col>
                 </Row>
 
-                <div className='d-flex justify-content-end mt-4'>
-                    <Form.Item>
-                        <Button type="primary" htmlType="submit" form="form" onClick={handleSubmitData} loading={submitLoading}>
-                            Submit
-                        </Button>
-                    </Form.Item>
-                </div>
             </Form>
         </>
     );
