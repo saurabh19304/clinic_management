@@ -105,13 +105,18 @@ function ChangePasswordModal({
       });
   };
   const contact = authData.currUser.contact?.toString() ?? "";
+  const onCloseModal = () => {
+    setOpenChangePasswordModal(false);
+    setOtpSent(false);
+    setOtpVerified(false);
+  };
   return (
     <div>
       <Modal
         title="Change Password "
         open={openchangePasswordModal}
         footer={null}
-        onCancel={() => setOpenChangePasswordModal(false)}
+        onCancel={onCloseModal}
       >
         {otpLoading ? (
           <div className="my-3 d-flex justify-content-center">
