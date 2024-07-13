@@ -580,11 +580,14 @@ function PatientDetails({
                   </thead>
                   <tbody className="">
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Weight
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.weight
                             ? `${vitalTrends[date]?.weight} KG`
                             : "NA"}
@@ -592,11 +595,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Height
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.height
                             ? `${vitalTrends[date]?.height} ${vitalTrends[date]?.height_unit}`
                             : "NA"}
@@ -604,11 +610,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Temperature
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.temperature
                             ? `${vitalTrends[date]?.temperature}°F`
                             : "NA"}
@@ -616,13 +625,13 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Blood Group
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
                         <td
                           className="text-center text-capitalize"
-                          style={{ width: "16%" }}
+                          style={{ minWidth: "80px" }}
                         >
                           {vitalTrends[date]?.blood_group
                             ? `${vitalTrends[date]?.blood_group}`
@@ -631,11 +640,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Systolic
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.low_bp
                             ? `${vitalTrends[date]?.low_bp}°F`
                             : "NA"}
@@ -643,11 +655,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Diastolic
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.high_bp
                             ? `${vitalTrends[date]?.high_bp}`
                             : "NA"}
@@ -655,11 +670,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Respiration Rate
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.respiratory_rate
                             ? `${vitalTrends[date]?.respiratory_rate}`
                             : "NA"}
@@ -668,11 +686,14 @@ function PatientDetails({
                     </tr>
 
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Pulse
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.pulse
                             ? `${vitalTrends[date]?.pulse}`
                             : "NA"}
@@ -680,11 +701,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Menstrual Cycle
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.menstrual
                             ? `${vitalTrends[date]?.menstrual}`
                             : "NA"}
@@ -692,11 +716,14 @@ function PatientDetails({
                       ))}
                     </tr>
                     <tr>
-                      <td className="p-2" style={{ width: "50%" }}>
+                      <td className="p-2 fixed-column" style={{ width: "50%" }}>
                         Blood Glucose
                       </td>
                       {Object.keys(vitalTrends)?.map((date) => (
-                        <td className="text-center" style={{ width: "16%" }}>
+                        <td
+                          className="text-center"
+                          style={{ minWidth: "80px" }}
+                        >
                           {vitalTrends[date]?.glucose_level
                             ? `${vitalTrends[date]?.glucose_level} mg/dl`
                             : "NA"}
