@@ -1,4 +1,4 @@
-import { LoadingOutlined, UserOutlined } from "@ant-design/icons";
+import { LoadingOutlined, UndoOutlined, UserOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -22,6 +22,7 @@ function MyAccount() {
   const authData = useAuth();
   const avatarRef = useRef();
   const [userDetails, setUserDetails] = useState();
+  const [avatarData, setAvatarData] = useState();
   const [loading, setLoading] = useState(false);
   const { changePassword, changePasswordHandler } = authData;
   useEffect(() => {
@@ -46,8 +47,7 @@ function MyAccount() {
 
   const handleChangeAvatar = (file) => {
     const formData = new FormData();
-    formData.append("avatar", file, file.name);
-    saveChanges(formData);
+    setAvatarData(file);
   };
   const [avatarLoading, setAvatarLoading] = useState(false);
   const saveChanges = (data) => {
@@ -75,6 +75,12 @@ function MyAccount() {
               <div className="">
                 {loading ? (
                   <Avatar icon={<LoadingOutlined />} size={80} shape="square" />
+                ) : avatarData ? (
+                  <Avatar
+                    src={URL.createObjectURL(avatarData)}
+                    size={80}
+                    shape="square"
+                  />
                 ) : userDetails?.avatar ? (
                   <Avatar src={userDetails?.avatar} size={80} shape="square" />
                 ) : (
@@ -88,15 +94,24 @@ function MyAccount() {
                   ref={avatarRef}
                   className="d-none"
                 />
-                <Button
-                  loading={avatarLoading}
-                  onClick={() => {
-                    avatarRef.current.click();
-                  }}
-                  type="primary"
-                >
-                  Upload Image
-                </Button>
+                {avatarData ? (
+                  <Button
+                    danger
+                    onClick={() => setAvatarData()}
+                    icon={<UndoOutlined />}
+                  >
+                    Undo
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      avatarRef.current.click();
+                    }}
+                    type="primary"
+                  >
+                    Upload Image
+                  </Button>
+                )}
               </div>
             </div>
             <Form form={form} layout="vertical">

@@ -8,6 +8,7 @@ import {
   HistoryOutlined,
   InfoCircleOutlined,
   LeftOutlined,
+  LogoutOutlined,
   PlusOutlined,
   RightOutlined,
   SearchOutlined,
@@ -35,6 +36,7 @@ import {
   Spin,
   Card,
   Calendar,
+  Popconfirm,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -1474,6 +1476,17 @@ function PrescriptionModel() {
               </Tag>
             </Space>
             <div className=" d-flex  text-right">
+              <Popconfirm
+                title="Are you sure you want to exit this page?"
+                okText="Yes"
+                onConfirm={() => {
+                  navigate(`/patient-profile`);
+                }}
+              >
+                <Button icon={<LogoutOutlined />} danger>
+                  Exit
+                </Button>
+              </Popconfirm>
               <Button
                 onClick={() => {
                   setCurrentStep((prev) => prev - 1);
