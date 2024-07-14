@@ -1483,20 +1483,21 @@ function PrescriptionModel() {
                   navigate(`/patient-profile`);
                 }}
               >
-                <Button icon={<LogoutOutlined />} danger>
+                <Button className="mr-3" icon={<LogoutOutlined />} danger>
                   Exit
                 </Button>
               </Popconfirm>
-              <Button
-                onClick={() => {
-                  setCurrentStep((prev) => prev - 1);
-                }}
-                icon={<LeftOutlined />}
-                disabled={currentStep == 0}
-                className="mx-3"
-              >
-                Previous
-              </Button>
+              {currentStep !== 0 && (
+                <Button
+                  onClick={() => {
+                    setCurrentStep((prev) => prev - 1);
+                  }}
+                  icon={<LeftOutlined />}
+                  className="mr-3"
+                >
+                  Previous
+                </Button>
+              )}
               <Button
                 // className="mx-3"
                 loading={submitLoading}

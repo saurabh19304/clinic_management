@@ -309,6 +309,12 @@ const routes = [
     Component: lazy(() => import("./page/Config/BasicDetails/BankDetails")),
     roles: [1, 4],
   },
+  {
+    path: "/subscription-payment-status",
+    exact: true,
+    Component: lazy(() => import("./page/SubscriptionPaymentConfirmation")),
+    roles: [1, 4],
+  },
 ];
 
 function App() {

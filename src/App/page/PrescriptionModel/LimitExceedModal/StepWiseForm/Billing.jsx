@@ -1,7 +1,10 @@
 import { Button, Form, Input } from "antd";
+import { useForm } from "antd/es/form/Form";
 import React from "react";
 
-const Billing = ({ totalPrice, onPay }) => {
+const Billing = ({ totalPrice, onPay, paymentLoading }) => {
+  let gst = Number((totalPrice * 0.18).toFixed(2));
+  const [form] = useForm();
   return (
     <React.Fragment>
       <div className="row mt-3">
@@ -9,13 +12,22 @@ const Billing = ({ totalPrice, onPay }) => {
           <div className="th-plan-card">
             <div className="th-16  th-fw-600">Billing Details</div>
             <div className="mt-2">
-              <Form layout="vertical">
+              <Form
+                form={form}
+                id="billingForm"
+                onFinish={(value) => {
+                  onPay(totalPrice + gst, value);
+                }}
+                layout="vertical"
+              >
                 <div className="row">
                   <div className="col-md-12">
                     <Form.Item
                       name={"house_no"}
                       label={"House No/ building/ apartment"}
-                      required
+                      rules={[
+                        { required: true, message: "This field is required!" },
+                      ]}
                     >
                       <Input className="w-100" />
                     </Form.Item>
@@ -24,7 +36,9 @@ const Billing = ({ totalPrice, onPay }) => {
                     <Form.Item
                       name={"area"}
                       label={"Area/ Colony/ Street/ Sector/ Village"}
-                      required
+                      rules={[
+                        { required: true, message: "This field is required!" },
+                      ]}
                     >
                       <Input className="w-100" />
                     </Form.Item>
@@ -35,12 +49,24 @@ const Billing = ({ totalPrice, onPay }) => {
                     </Form.Item>
                   </div>
                   <div className="col-md-6">
-                    <Form.Item name={"town"} label={"Town/City"} required>
+                    <Form.Item
+                      name={"town"}
+                      label={"Town/City"}
+                      rules={[
+                        { required: true, message: "This field is required!" },
+                      ]}
+                    >
                       <Input className="w-100" />
                     </Form.Item>
                   </div>
                   <div className="col-md-6">
-                    <Form.Item name={"pincode"} label={"Pincode"} required>
+                    <Form.Item
+                      name={"pincode"}
+                      label={"Pincode"}
+                      rules={[
+                        { required: true, message: "This field is required!" },
+                      ]}
+                    >
                       <Input className="w-100" />
                     </Form.Item>
                   </div>
@@ -48,7 +74,9 @@ const Billing = ({ totalPrice, onPay }) => {
                     <Form.Item
                       name={"state"}
                       label={"State / province /region"}
-                      required
+                      rules={[
+                        { required: true, message: "This field is required!" },
+                      ]}
                     >
                       <Input className="w-100" />
                     </Form.Item>
@@ -70,18 +98,24 @@ const Billing = ({ totalPrice, onPay }) => {
               <div className="">
                 <div className="">Tax</div>
               </div>
-              <div className="th-14 th-fw-600 pr-2">₹ 179.20/-</div>
+              <div className="th-14 th-fw-600 pr-2">₹ {gst}/-</div>
             </div>
             <hr className="mt-2 mb-0" />
             <div className="mt-2 d-flex justify-content-between align-items-center">
               <div className="th-fw-600">Total Amount</div>
               <div className="th-14 th-fw-600 pr-2">
-                ₹ {totalPrice + 179.2}
+                ₹ {totalPrice + gst}
                 /-
               </div>
             </div>
             <div className="mt-3 ">
-              <Button onClick={onPay} type="primary" className="w-100">
+              <Button
+                htmlType="submit"
+                form="billingForm"
+                type="primary"
+                className="w-100"
+                loading={paymentLoading}
+              >
                 Proceed
               </Button>
               <p className="text-center th-10 my-1">

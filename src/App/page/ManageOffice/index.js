@@ -100,7 +100,15 @@ function ManageOffice() {
     {
       title: "Access Type",
       key: "access_type",
-      dataIndex: "access_type",
+      render: (data) => (
+        <span className="th-12">
+          {data?.roles?.length > 0
+            ? data?.roles
+                ?.map((e) => e?.role_name?.split("_")?.pop())
+                ?.join(" + ") ?? "-"
+            : "N/A"}
+        </span>
+      ),
     },
     {
       title: "Access",

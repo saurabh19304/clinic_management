@@ -5,12 +5,14 @@ import {
   OrderedListOutlined,
   PlusCircleOutlined,
 } from "@ant-design/icons";
-import { Steps } from "antd";
+import { Steps, message } from "antd";
 import React, { useState } from "react";
 import Plan from "./Plan";
 import AddOns from "./AddOns";
 import Billing from "./Billing";
 import End from "./End";
+import { useData } from "../../../../../context/data-context";
+import axios from "axios";
 const steps = [
   {
     key: 0,
@@ -19,40 +21,67 @@ const steps = [
   },
   {
     key: 1,
-    title: "Add-Ons",
-    icon: <PlusCircleOutlined />,
-  },
-  {
-    key: 2,
     title: "Pay",
     icon: <CreditCardOutlined />,
   },
   {
-    key: 3,
+    key: 2,
     title: "Confirmation",
     icon: <CheckCircleOutlined />,
   },
 ];
 const StepWiseForm = () => {
+  const storedData = useData()?.dataState;
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState();
   const [totalExcludingGst, setTotalExcludingGst] = useState(0);
-  const [extraDoctors, setExtraDoctors] = useState(0);
-  const [extraReceptionists, setExtraReceptionists] = useState(0);
+
+  const { selectedBranch } = storedData;
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  // const [extraDoctors, setExtraDoctors] = useState(0);
+  // const [extraReceptionists, setExtraReceptionists] = useState(0);
   const onSelectPlan = (plan) => {
     setSelectedPlan(plan);
+    setTotalExcludingGst(Number(plan?.charge));
     setCurrentStep((prev) => prev + 1);
   };
-  const onAddOn = (total) => {
-    setTotalExcludingGst(total);
-    setCurrentStep((prev) => prev + 1);
-  };
-  const onPay = () => {
-    setCurrentStep((prev) => prev + 1);
+  // const onAddOn = (total) => {
+  //   setTotalExcludingGst(total);
+  //   setCurrentStep((prev) => prev + 1);
+  // };
+  const onPay = (price, billing_data) => {
+    setPaymentLoading(true);
+    const formData = {
+      plan: selectedPlan?.id,
+      branch: selectedBranch,
+      amount: 1,
+      charge_service_json: JSON.stringify([
+        { gst: (price - totalExcludingGst).toFixed(2) },
+      ]),
+      service_opted: JSON.stringify([
+        { label: selectedPlan?.plan_name, amount: selectedPlan?.charge },
+      ]),
+      billing_address_json: JSON.stringify(billing_data),
+      url: window.location.origin,
+    };
+    console.log(formData);
+    axios
+      .post(`/apiV1/subscription/`, formData)
+      .then((res) => {
+        message.success("Redirected to payment page");
+        window.location.href =
+          res?.data?.data?.instrumentResponse?.redirectInfo?.url;
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setPaymentLoading(false);
+      });
   };
   return (
     <React.Fragment>
-      {currentStep > 0 && currentStep < 3 && (
+      {currentStep > 0 && currentStep < 2 && (
         <div className="position-absolute">
           <LeftOutlined
             onClick={() => {
@@ -81,7 +110,7 @@ const StepWiseForm = () => {
           }}
         >
           {currentStep == 0 && <Plan onSelectPlan={onSelectPlan} />}
-          {currentStep == 1 && (
+          {/* {currentStep == 1 && (
             <AddOns
               selectedPlan={selectedPlan}
               onAddOn={onAddOn}
@@ -90,11 +119,15 @@ const StepWiseForm = () => {
               setExtraDoctors={setExtraDoctors}
               setExtraReceptionists={setExtraReceptionists}
             />
+          )} */}
+          {currentStep == 1 && (
+            <Billing
+              totalPrice={totalExcludingGst}
+              onPay={onPay}
+              paymentLoading={paymentLoading}
+            />
           )}
-          {currentStep == 2 && (
-            <Billing totalPrice={totalExcludingGst} onPay={onPay} />
-          )}
-          {currentStep == 3 && <End totalPrice={totalExcludingGst} />}
+          {currentStep == 2 && <End totalPrice={totalExcludingGst} />}
         </div>
       </div>
     </React.Fragment>
