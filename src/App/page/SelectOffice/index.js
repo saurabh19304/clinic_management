@@ -271,7 +271,7 @@ function SelectOffice() {
                                 You are a{" "}
                                 <span className="th-fw-600">doctor</span> here.
                               </p>
-                              {selectedTab == 1 && (
+                              {/* {selectedTab == 1 && (
                                 <div className="mt-2">
                                   <div className="d-flex flex-wrap">
                                     <Tag
@@ -286,7 +286,7 @@ function SelectOffice() {
                                     </Tag>
                                   </div>
                                 </div>
-                              )}
+                              )} */}
                             </div>
                           </div>
                           <Space>

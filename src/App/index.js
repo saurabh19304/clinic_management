@@ -19,6 +19,7 @@ import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
+import NotFound from "./page/404";
 
 axios.defaults.baseURL = BASE_URL;
 const token = document.cookie.replace(
@@ -405,7 +406,7 @@ function App() {
                 );
               })}
             </Route>
-            <Route path="*" element={<>Not Found</>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
       </DashboardLayout>
