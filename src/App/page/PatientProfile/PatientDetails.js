@@ -37,6 +37,7 @@ import VitalModal from "../../component/VitalModal";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
+import VitalTrendsTable from "./vitalTrendsTable";
 function PatientDetails({
   details,
   fetchQueue,
@@ -559,7 +560,7 @@ function PatientDetails({
               <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
             </div>
             <hr className="m-0 " />
-            {Object.keys(vitalTrends)?.length > 0 ? (
+            {/* {Object.keys(vitalTrends)?.length > 0 ? (
               <div className="vitals_trend th-hidden-scrollbar">
                 <table className="w-100 th-12 trend__table">
                   <thead>
@@ -735,7 +736,8 @@ function PatientDetails({
               </div>
             ) : (
               <Empty className="mt-1" description="No Vitals Recorded" />
-            )}
+            )} */}
+            <VitalTrendsTable vitalTrends={vitalTrends} />
           </div>
         </div>
         <div className="col-md-8">
