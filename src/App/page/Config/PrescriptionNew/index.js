@@ -230,7 +230,7 @@ function Prescription() {
             <div
               className="py-2 px-3 th-hidden-scrollbar"
               style={{
-                maxHeight: "calc(100vh - 260px)",
+                maxHeight: "calc(100vh - 207px)",
                 overflowY: "scroll",
               }}
             >
@@ -280,7 +280,7 @@ function Prescription() {
                 <div
                   className=""
                   style={{
-                    maxHeight: "calc(100vh - 220px)",
+                    maxHeight: "calc(100vh - 170px)",
                     overflowY: "scroll",
                   }}
                   ref={printRef}
