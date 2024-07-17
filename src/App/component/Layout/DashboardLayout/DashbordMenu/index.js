@@ -123,7 +123,7 @@ export const menu = [
   {
     icon: <SettingOutlined />,
     label: "Settings",
-    route: "/config",
+    route: "/config/office-profile",
     roles: [1, 4],
     className: "d-block d-md-none",
     key: 10,

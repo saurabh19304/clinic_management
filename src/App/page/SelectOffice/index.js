@@ -29,6 +29,7 @@ import {
   LogoutOutlined,
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
+import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 function SelectOffice() {
   const authValue = useAuth();
   const dataValue = useData();
@@ -37,6 +38,7 @@ function SelectOffice() {
   const [branchList, setBranchList] = useState([]);
   const [branchLoading, setBranchLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState("1");
+  const [miniOnboarding, setMiniOnboarding] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
     if (selectedTab == 2) {
@@ -178,15 +180,16 @@ function SelectOffice() {
                     key: 2,
                     label: (
                       <div className="d-flex justify-content-between th-12">
-                        <Link to={`/my-account`} className="th-primary">
+                        {/* <Link to={`/my-account`} className="th-primary">
                           My Account
-                        </Link>
-                        <div
+                        </Link> */}
+                        <Button
                           onClick={authValue?.logoutHandler}
-                          className="text-danger"
+                          danger
+                          className="w-100"
                         >
                           <LogoutOutlined /> Sign Out
-                        </div>
+                        </Button>
                       </div>
                     ),
                   },
@@ -215,7 +218,11 @@ function SelectOffice() {
                     </p>
                   </div>
                 </div>
-                <Button icon={<PlusOutlined />} type="primary">
+                <Button
+                  icon={<PlusOutlined />}
+                  onClick={() => setMiniOnboarding(true)}
+                  type="primary"
+                >
                   New Clinic/ Hospital
                 </Button>
               </div>
@@ -358,6 +365,15 @@ function SelectOffice() {
           </div>
         </div>
       </div>
+      <MiniOnboardingModal
+        ONBOARDING_NOT_COMPLETE={miniOnboarding}
+        closable={true}
+        onClose={() => setMiniOnboarding(false)}
+        onlyClinic={true}
+        callBackFunction={
+          selectedTab == 2 ? fetchBranchRequests : fetchBranchList
+        }
+      />
     </React.Fragment>
   );
 }

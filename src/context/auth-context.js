@@ -1,4 +1,4 @@
-import { message } from "antd";
+import { message, notification } from "antd";
 import axios from "axios";
 import jwtDecode from "jwt-decode";
 import { createContext, useContext, useState } from "react";
@@ -84,15 +84,16 @@ const AuthProvider = ({ children }) => {
           );
         }
       }
+      window.location.reload();
     } catch (error) {
-      message.error(
-        error?.response?.data?.message ??
+      notification.error({
+        message:
+          error?.response?.data?.message ??
           error?.response?.data?.detail ??
-          "Something went wrong!"
-      );
+          "Something went wrong!",
+      });
     } finally {
       setLoginLoading(false);
-      window.location.reload();
     }
   };
 

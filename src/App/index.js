@@ -379,16 +379,20 @@ function App() {
     ?.map((each) => each?.path);
   return (
     <React.Fragment>
-      <DashboardLayout
-        visible={dashboardLinks?.includes(window.location.pathname)}
-      >
-        <div>
-          <Routes>
-            <Route element={<PublicRoutes />}>
-              <Route exact path="login" element={<LoginPage />} />
-              {/* <Route exact path="register" element={<RegisterPage />} /> */}
-            </Route>
-            <Route element={<PrivateRoutes />}>
+      <div>
+        <Routes>
+          <Route element={<PublicRoutes />}>
+            <Route exact path="login" element={<LoginPage />} />
+            {/* <Route exact path="register" element={<RegisterPage />} /> */}
+          </Route>
+          <Route element={<PrivateRoutes />}>
+            <Route
+              element={
+                <DashboardLayout
+                  visible={dashboardLinks?.includes(window.location.pathname)}
+                ></DashboardLayout>
+              }
+            >
               {routes?.map(({ path, Component, exact, roles }, index) => {
                 return (
                   <Route
@@ -406,10 +410,10 @@ function App() {
                 );
               })}
             </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-      </DashboardLayout>
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
 
       {/* ...........Cange Password Modal................ */}
       {/* <ChangePasswordModal
