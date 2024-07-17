@@ -37,7 +37,7 @@ function Dashboard() {
   const dataValue = useData();
   const authData = useAuth();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedBranch } = storedData;
+  const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const { changePassword, changePasswordHandler } = authData;
 
   const [dashboardData, setDashboardData] = useState({});
@@ -167,7 +167,7 @@ function Dashboard() {
               <i className="fas fa-clinic-medical px-2 text-white"></i>
             </h5>
             <Typography.Title level={4} className="text-white m-0">
-              Enter Clinic
+              Enter {selectedBranchDetails?.establishment_name}
             </Typography.Title>
           </div>
         </Card>
