@@ -80,6 +80,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     }
     return [-1];
   };
+
   return (
     <React.Fragment>
       <MyDesktop>
@@ -139,7 +140,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 </div>
               </div>
 
-              {!window.location.pathname.includes("/config") && (
+              {role == 1 && !window.location.pathname.includes("/config") && (
                 <div className="d-flex gap-3 px-4 th-pointer">
                   <div
                     onClick={() => {
