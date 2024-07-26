@@ -127,7 +127,7 @@ const Owner = () => {
     };
 
     const stateOptions = stateList?.map((each) =>
-    (<option id={each.id} value={each?.name}>
+    (<option id={each.id} value={each?.id}>
         {each?.name}
     </option>)
     )

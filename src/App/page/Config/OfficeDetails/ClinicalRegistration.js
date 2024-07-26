@@ -182,13 +182,13 @@ const ClinicalRegistration = () => {
                     <Row gutter={12} >
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name={'certificate_registration_number'} label="Certificate of Registration Number" rules={[{ required: 'true', message: "Please enter Registration no." }]}>
+                            <Form.Item name={'certificate_registration_number'} label="Certificate of Registration Number" >
                                 <Input placeholder='MMC Reg no.' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="registration_type" label="Type of Registration" rules={[{ required: 'true', message: "Please enter registration date" }]} >
+                            <Form.Item name="registration_type" label="Type of Registration"  >
                                 <Select placeholder={"Selecet Type of Registration"}>
                                     {registrationOptions}
                                 </Select>
@@ -196,7 +196,7 @@ const ClinicalRegistration = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                            <Form.Item name="expiry_date" label="Expiry Date of Registration" rules={[{ required: 'true', message: "Please enter valid upto date" }]} >
+                            <Form.Item name="expiry_date" label="Expiry Date of Registration" >
                                 <DatePicker style={{ width: "100%" }} />
                             </Form.Item>
                         </Col>
@@ -256,13 +256,13 @@ const ClinicalRegistration = () => {
                         </Col>
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-                            <Form.Item name="std_code" label="STD code" rules={[{ required: 'true', message: "Please enter STD code" }]} >
+                            <Form.Item name="std_code" label="STD code" >
                                 <Input placeholder='Enter STD code' />
                             </Form.Item>
                         </Col>
 
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-                            <Form.Item name="telephone" label="Telephone" rules={[{ required: 'true', message: "Please enter telephone" }]} >
+                            <Form.Item name="telephone" label="Telephone" >
                                 <Input placeholder='Enter telephone' />
                             </Form.Item>
                         </Col>

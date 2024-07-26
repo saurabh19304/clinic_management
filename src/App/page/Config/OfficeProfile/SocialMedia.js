@@ -21,8 +21,14 @@ const SocialMedia = () => {
     const [id, setId] = useState();
 
     useEffect(() => {
+        form.setFieldsValue({
+            'website': "https://welldonehealth.in/",
+            'facebook': 'https://www.facebook.com/',
+            'youtube': 'https://www.youtube.com/',
+            'twitter': 'https://www.twitter.com/',
+            'instagram': 'https://www.instagram.com/'
+        })
         getPageSetUpData();
-        form.setFieldsValue({ 'website': "https://welldonehealth.in/", 'facebook': 'https://www.facebook.com/' })
     }, [])
 
     const getPageSetUpData = () => {
