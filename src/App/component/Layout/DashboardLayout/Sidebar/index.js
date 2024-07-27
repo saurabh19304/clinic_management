@@ -145,9 +145,15 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                     onClick={() => {
                       if (location.pathname === "/prescription") {
                         setWarningModal(true);
-                        setNextRoute(`/config/office-profile`);
+                        if (role == 1) setNextRoute(`/config/office-profile`);
+                        else {
+                          setNextRoute(`/config/doctor-profile`);
+                        }
                       } else {
-                        navigate(`/config/office-profile`);
+                        if (role == 1) navigate(`/config/office-profile`);
+                        else {
+                          navigate(`/config/doctor-profile`);
+                        }
                       }
                     }}
                     className="p-auto m-auto"

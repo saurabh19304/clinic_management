@@ -1,4 +1,4 @@
-import { UserOutlined } from "@ant-design/icons";
+import { LoadingOutlined, UndoOutlined, UserOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -11,18 +11,43 @@ import {
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import TabPane from "antd/es/tabs/TabPane";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import axios from "axios";
+import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
+import dayjs from "dayjs";
 
 function MyAccount() {
   const [form] = useForm();
   const authData = useAuth();
   const avatarRef = useRef();
+  const [userDetails, setUserDetails] = useState();
+  const [avatarData, setAvatarData] = useState();
+  const [loading, setLoading] = useState(false);
+  const { changePassword, changePasswordHandler } = authData;
+  useEffect(() => {
+    fetchUserDetails();
+  }, []);
+
+  function fetchUserDetails() {
+    let id = authData?.currUser?.id;
+    setLoading(true);
+    axios
+      .get(`/apiV1/user/${id}/`)
+      .then((res) => {
+        setUserDetails(res.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }
+
   const handleChangeAvatar = (file) => {
     const formData = new FormData();
-    formData.append("avatar", file, file.name);
-    saveChanges(formData);
+    setAvatarData(file);
   };
   const [avatarLoading, setAvatarLoading] = useState(false);
   const saveChanges = (data) => {
@@ -32,6 +57,7 @@ function MyAccount() {
       .put(`/apiV1/user/${id}/`, data)
       .then((res) => {
         message.success("Successfully saved changes!");
+        fetchUserDetails();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -47,33 +73,45 @@ function MyAccount() {
           <div className="th-grey-card p-2 th-br-4">
             <div className="d-flex align-items-end">
               <div className="">
-                {authData?.currUser?.avatar ? (
+                {loading ? (
+                  <Avatar icon={<LoadingOutlined />} size={80} shape="square" />
+                ) : avatarData ? (
                   <Avatar
-                    src={authData?.currUser?.avatar}
+                    src={URL.createObjectURL(avatarData)}
                     size={80}
                     shape="square"
                   />
+                ) : userDetails?.avatar ? (
+                  <Avatar src={userDetails?.avatar} size={80} shape="square" />
                 ) : (
                   <Avatar icon={<UserOutlined />} size={80} shape="square" />
                 )}
               </div>
               <div className="mx-2">
-                <p className="m-0">No files uploaded</p>
                 <input
                   onChange={(e) => handleChangeAvatar(e.target.files[0])}
                   type="file"
                   ref={avatarRef}
                   className="d-none"
                 />
-                <Button
-                  loading={avatarLoading}
-                  onClick={() => {
-                    avatarRef.current.click();
-                  }}
-                  type="primary"
-                >
-                  Upload Image
-                </Button>
+                {avatarData ? (
+                  <Button
+                    danger
+                    onClick={() => setAvatarData()}
+                    icon={<UndoOutlined />}
+                  >
+                    Undo
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      avatarRef.current.click();
+                    }}
+                    type="primary"
+                  >
+                    Upload Image
+                  </Button>
+                )}
               </div>
             </div>
             <Form form={form} layout="vertical">
@@ -181,7 +219,12 @@ function MyAccount() {
             <div className="d-flex justify-content-between align-items-center">
               <div className="">
                 <div className="th-16 th-fw-500">Password</div>
-                <p className="th-12 m-0">Changed last 1 year ago</p>
+                <p className="th-12 m-0">
+                  Changed last on{" "}
+                  {dayjs(authData?.currUser?.last_password_changed).format(
+                    "Do MMM, YYYY"
+                  )}
+                </p>
               </div>
               <Button type="primary" onClick={authData?.changePasswordHandler}>
                 Change Password
@@ -191,6 +234,10 @@ function MyAccount() {
           {/* </div> */}
         </TabPane>
       </Tabs>
+      <ChangePasswordModal
+        openchangePasswordModal={changePassword}
+        setOpenChangePasswordModal={changePasswordHandler}
+      />
     </React.Fragment>
   );
 }

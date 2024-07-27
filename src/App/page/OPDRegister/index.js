@@ -74,7 +74,8 @@ function OPDRegister() {
   const [selectedAppointmentType, setSelectedAppointmentType] =
     useState("Open");
   const [isClinicBooking, setIsClinicBooking] = useState(true);
-  const { selectedDoctor, selectedDoctorDetails } = dataValue?.dataState;
+  const { selectedDoctor, selectedDoctorDetails, selectedBranch } =
+    dataValue?.dataState;
   useEffect(() => {
     fetchRegisterData({
       doctor: selectedDoctor,
@@ -84,6 +85,7 @@ function OPDRegister() {
       search: contactSearch,
       ...appointmentTypeOptions[selectedAppointmentType],
       is_clinic_booking: isClinicBooking,
+      branch: selectedBranch,
     });
   }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
   function fetchRegisterData(params = {}) {
@@ -134,6 +136,7 @@ function OPDRegister() {
       appointment_date__lte: dateRange
         ? dayjs(dateRange[1]).format("YYYY-MM-DD")
         : null,
+      branch: selectedBranch,
       // payment_method: paymentMethod,
       search: value,
       page: 1,
@@ -393,6 +396,7 @@ function OPDRegister() {
             search: contactSearch,
             ...appointmentTypeOptions[selectedAppointmentType],
             is_clinic_booking: isClinicBooking,
+            branch: selectedBranch,
           });
         }}
       />

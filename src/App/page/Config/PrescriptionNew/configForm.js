@@ -10,6 +10,7 @@ import {
   Slider,
   Switch,
   message,
+  notification,
 } from "antd";
 import Dragger from "antd/es/upload/Dragger";
 import React from "react";
@@ -71,15 +72,15 @@ function ConfigForm({ settings, handleChangeSettings }) {
   } = settings;
   return (
     <Form layout="vertical">
-      <Row gutter={24}>
-        <Col md={12}>
+      <div className="row">
+        <div className="col-md-6">
           <Form.Item label="Default Language">
             <Select placeholder="Select Default Language">
               {languageOptions}
             </Select>
           </Form.Item>
-        </Col>
-        <Col md={12}>
+        </div>
+        <div className="col-md-6">
           <Form.Item label="Font Size" initialValue={settings?.fontSize}>
             <Select
               value={fontSize}
@@ -89,8 +90,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {fontOptions}
             </Select>
           </Form.Item>
-        </Col>
-        <Col md={24}>
+        </div>
+        <div className="col-md-12">
           <Form.Item label="Prescription Template">
             <Select
               value={format}
@@ -100,8 +101,9 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {templateOptions}
             </Select>
           </Form.Item>
-        </Col>
-      </Row>
+        </div>
+      </div>
+
       <hr className="m-0" />
       <Row gutter={24} className="mt-3">
         <Col md={24}>
@@ -117,8 +119,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
         </Col>
       </Row>
       <hr className="m-0" />
-      <Row gutter={24} className="mt-3">
-        <Col md={24}>
+      <div className="row mt-3">
+        <div className="col-md-12">
           <Row justify={"space-between"} align={"middle"}>
             <h6 className="m-0">Headers and Footers</h6>
             <Switch
@@ -128,8 +130,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
               onChange={(e) => handleChangeSettings("customLayout", e)}
             />
           </Row>
-        </Col>
-        <Col md={24} className="mt-3">
+        </div>
+        <div className="col-md-12 mt-3">
           <Row
             style={{ padding: "0 0 8px", margin: 0 }}
             justify={"space-between"}
@@ -153,21 +155,23 @@ function ConfigForm({ settings, handleChangeSettings }) {
               min={0}
             />
           </Form.Item>
-        </Col>
-        <Col md={24}>
+        </div>
+        <div className="col-md-12 ">
           <UploadImage
             value={headerImage}
             handleDeleteImage={() => {
               handleChangeSettings("headerImage", null);
             }}
+            maxSizeInMB={2}
             onChange={(e) => {
-              console.log(e);
               handleChangeSettings("headerImage", e.target.files[0]);
             }}
           />
-        </Col>
-        <Divider className="m-0 mt-3" />
-        <Col md={24} className="mt-3">
+        </div>
+      </div>
+      <Divider className="m-0 mt-3" />
+      <div className="row mt-3">
+        <div className="col-md-12 mt-3">
           <Row
             style={{ padding: "0 0 8px", margin: 0 }}
             justify={"space-between"}
@@ -191,23 +195,24 @@ function ConfigForm({ settings, handleChangeSettings }) {
               min={0}
             />
           </Form.Item>
-        </Col>
-        <Col md={24}>
+        </div>
+        <div className="col-md-12">
           <UploadImage
             value={footerImage}
             handleDeleteImage={() => {
               handleChangeSettings("footerImage", null);
             }}
+            maxSizeInMB={2}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("footerImage", e.target.files[0]);
             }}
           />
-        </Col>
-      </Row>
+        </div>
+      </div>
       <Divider className="m-0 mt-3" />
-      <Row gutter={24} className="mt-3">
-        <Col md={24}>
+      <div className="row mt-3">
+        <div className="col-md-12">
           <Row className="mb-2" justify={"space-between"} align={"middle"}>
             <h6 className="m-0">Background Graphics</h6>
             <Switch
@@ -217,8 +222,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
               onChange={(e) => handleChangeSettings("showBackground", e)}
             />
           </Row>
-        </Col>
-        <Col md={24}>
+        </div>
+        <div className="col-md-12">
           <UploadImage
             showDescription={false}
             style={{ maxWidth: "250px" }}
@@ -226,22 +231,23 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("backgroundGraphics", null);
             }}
+            maxSizeInMB={2}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("backgroundGraphics", e.target.files[0]);
             }}
           />
-        </Col>
-      </Row>
+        </div>
+      </div>
+
       <Divider className="m-0 mt-4" />
-      <Row gutter={24} className="mt-3">
-        <Col md={24}>
+      <div className="row mt-3">
+        <div className="col-md-12">
           <Row className="mb-2" justify={"space-between"} align={"middle"}>
             <h6 className="m-0">Signature</h6>
-            {/* <Switch size="small" /> */}
           </Row>
-        </Col>
-        <Col md={24}>
+        </div>
+        <div className="col-md-12">
           <UploadImage
             showDescription={false}
             style={{ maxWidth: "250px" }}
@@ -249,13 +255,14 @@ function ConfigForm({ settings, handleChangeSettings }) {
             handleDeleteImage={() => {
               handleChangeSettings("signature", null);
             }}
+            maxSizeInMB={2}
             onChange={(e) => {
               console.log(e);
               handleChangeSettings("signature", e.target.files[0]);
             }}
           />
-        </Col>
-      </Row>
+        </div>
+      </div>
     </Form>
   );
 }

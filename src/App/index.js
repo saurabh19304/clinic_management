@@ -19,13 +19,15 @@ import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
+import NotFound from "./page/404";
 
 axios.defaults.baseURL = BASE_URL;
 const token = document.cookie.replace(
   /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
   "$1"
 );
-axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
+if (token)
+  axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
   {
     path: "/",
@@ -122,13 +124,13 @@ const routes = [
     path: "/config/office-profile",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/config/office-details",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/config/doctor-profile",
@@ -155,55 +157,55 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/accomplishment",
+    path: "/config/doctor-profile/accomplishment",
     exact: true,
     Component: lazy(() => import("./page/Profile/Accomplishment")),
     roles: [1, 4],
   },
   {
-    path: "/achievement",
+    path: "/config/doctor-profile/achievement",
     exact: true,
     Component: lazy(() => import("./page/Profile/Achievements")),
     roles: [1, 4],
   },
   {
-    path: "/biography",
+    path: "/config/doctor-profile/biography",
     exact: true,
     Component: lazy(() => import("./page/Profile/Biography")),
     roles: [1, 4],
   },
   {
-    path: "/display-profile",
+    path: "/config/doctor-profile/display-profile",
     exact: true,
     Component: lazy(() => import("./page/Profile/DisplayProfile")),
     roles: [1, 4],
   },
   {
-    path: "/experience",
+    path: "/config/doctor-profile/experience",
     exact: true,
     Component: lazy(() => import("./page/Profile/Experience")),
     roles: [1, 4],
   },
   {
-    path: "/membership",
+    path: "/config/doctor-profile/membership",
     exact: true,
     Component: lazy(() => import("./page/Profile/Membership")),
     roles: [1, 4],
   },
   {
-    path: "/profile-documents",
+    path: "/config/doctor-profile/profile-documents",
     exact: true,
     Component: lazy(() => import("./page/Profile/ProfileDocuments")),
     roles: [1, 4],
   },
   {
-    path: "/qualification",
+    path: "/config/doctor-profile/qualification",
     exact: true,
     Component: lazy(() => import("./page/Profile/Qualification")),
     roles: [1, 4],
   },
   {
-    path: "/rmp-authorization",
+    path: "/config/doctor-profile/rmp-authorization",
     exact: true,
     Component: lazy(() => import("./page/Profile/RMPAuthorization")),
     roles: [1, 4],
@@ -215,18 +217,18 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/clinical-registration",
+    path: "/config/office-details/clinical-registration",
     exact: true,
     Component: lazy(() =>
       import("./page/Config/OfficeDetails/ClinicalRegistration")
     ),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/office-details",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/OfficeDetails")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/basic-details",
@@ -235,48 +237,48 @@ const routes = [
     roles: [1, 4],
   },
   {
-    path: "/system-type",
+    path: "/config/office-details/system-type",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/owner",
+    path: "/config/office-details/owner",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/Owner")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/person-incharge",
+    path: "/config/office-details/person-incharge",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/service-areas",
+    path: "/config/office-details/service-areas",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/branding",
+    path: "/config/office-profile/branding",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/Branding")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/clinical-display",
+    path: "/config/office-profile/clinical-display",
     exact: true,
     Component: lazy(() =>
       import("./page/Config/OfficeProfile/ClinicalDisplay")
     ),
-    roles: [1, 4],
+    roles: [1],
   },
   {
-    path: "/social-media",
+    path: "/config/office-profile/social-media",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/SocialMedia")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/location",
@@ -306,6 +308,12 @@ const routes = [
     path: "/bank-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/BankDetails")),
+    roles: [1, 4],
+  },
+  {
+    path: "/subscription-payment-status",
+    exact: true,
+    Component: lazy(() => import("./page/SubscriptionPaymentConfirmation")),
     roles: [1, 4],
   },
 ];
@@ -371,16 +379,20 @@ function App() {
     ?.map((each) => each?.path);
   return (
     <React.Fragment>
-      <DashboardLayout
-        visible={dashboardLinks?.includes(window.location.pathname)}
-      >
-        <div>
-          <Routes>
-            <Route element={<PublicRoutes />}>
-              <Route exact path="login" element={<LoginPage />} />
-              {/* <Route exact path="register" element={<RegisterPage />} /> */}
-            </Route>
-            <Route element={<PrivateRoutes />}>
+      <div>
+        <Routes>
+          <Route element={<PublicRoutes />}>
+            <Route exact path="login" element={<LoginPage />} />
+            {/* <Route exact path="register" element={<RegisterPage />} /> */}
+          </Route>
+          <Route element={<PrivateRoutes />}>
+            <Route
+              element={
+                <DashboardLayout
+                  visible={dashboardLinks?.includes(window.location.pathname)}
+                ></DashboardLayout>
+              }
+            >
               {routes?.map(({ path, Component, exact, roles }, index) => {
                 return (
                   <Route
@@ -389,8 +401,10 @@ function App() {
                     exact={exact}
                     element={
                       <Suspense fallback={<GlobalLoading loading={true} />}>
-                        {roles?.includes(Number(currUserData?.roles?.id)) && (
+                        {roles?.includes(Number(currUserData?.roles?.id)) ? (
                           <Component />
+                        ) : (
+                          <NotFound />
                         )}
                       </Suspense>
                     }
@@ -398,16 +412,16 @@ function App() {
                 );
               })}
             </Route>
-            <Route path="*" element={<>Not Found</>} />
-          </Routes>
-        </div>
-      </DashboardLayout>
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
 
       {/* ...........Cange Password Modal................ */}
-      <ChangePasswordModal
+      {/* <ChangePasswordModal
         openchangePasswordModal={authData?.changePassword}
         setOpenChangePasswordModal={authData?.changePasswordHandler}
-      />
+      /> */}
       <GlobalLoading loading={globalLoading} />
     </React.Fragment>
   );

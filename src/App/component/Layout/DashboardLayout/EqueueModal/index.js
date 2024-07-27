@@ -4,6 +4,7 @@ import {
   Button,
   Calendar,
   Col,
+  DatePicker,
   Form,
   Input,
   InputNumber,
@@ -116,17 +117,37 @@ function EqueueModal() {
   };
   const addEqueue = (values) => {
     const formValues = {
-      ...values,
-      date: equeueDate.format("YYYY-MM-DD"),
+      average_time: values?.average_time,
       doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
       doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
+      expected_time: values.doctor_visiting_time?.format("HH:mm"),
       is_active: true,
       doctor: selectedDoctor,
       branch: selectedBranch,
+      limit: values?.limit,
     };
 
+    let formData = [];
+
+    // Convert the dates to Date objects
+    let startDate = dayjs(values.date[0]);
+    let endDate = dayjs(values.date[1]);
+
+    // Loop through each date between startDate and endDate
+    for (
+      let currentDate = startDate;
+      currentDate.isBefore(endDate) || currentDate.isSame(endDate);
+      currentDate = currentDate.add(1, "day")
+    ) {
+      let eachDayObj = {
+        ...formValues,
+        date: currentDate.format("YYYY-MM-DD"),
+      };
+      formData.push(eachDayObj);
+    }
+
     axios
-      .post("apiV1/e-queue/", formValues)
+      .post("apiV1/e-queue/", formData)
       .then((res) => {
         message.success("E-Queue created successfully!");
         onCloseModal();
@@ -173,16 +194,15 @@ function EqueueModal() {
       >
         <Row gutter={24}>
           <Col md={24}>
-            <Form.Item name={"date"} label={""}>
-              <div className="">
-                <Calendar
-                  disabledDate={disableDates}
-                  fullscreen={false}
-                  onChange={(value) => {
-                    setEqueueDate(value);
-                  }}
-                />
-              </div>
+            <Form.Item
+              name={"date"}
+              label={"Select Date Range"}
+              rules={[{ required: true, message: "Select a range!" }]}
+            >
+              <DatePicker.RangePicker
+                className="w-100"
+                disabledDate={disableDates}
+              />
             </Form.Item>
           </Col>
           <Col md={12} sm={24}>

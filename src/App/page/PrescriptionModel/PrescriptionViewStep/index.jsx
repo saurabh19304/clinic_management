@@ -38,6 +38,7 @@ function PrescriptionViewStep({
   onSubmit,
   settings,
   followupNote,
+  submitLoading,
 }) {
   const [form] = useForm();
   function saveTemplate(value) {
@@ -62,13 +63,18 @@ function PrescriptionViewStep({
           )}
         </Space>
         <Space className="">
-          <Button icon={<PrinterOutlined />} onClick={onSubmit}>
+          <Button
+            loading={submitLoading}
+            icon={<PrinterOutlined />}
+            onClick={onSubmit}
+          >
             Submit
           </Button>
           <Button
             icon={<PrinterOutlined />}
             onClick={handlePrintAndSave}
             type="primary"
+            loading={submitLoading}
           >
             Print & Submit
           </Button>

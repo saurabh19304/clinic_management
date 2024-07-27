@@ -16,14 +16,23 @@ import { flatMap } from "lodash";
 // import { DatePicker, Space } from 'antd';
 import React, { useEffect, useRef, useState } from "react";
 
-function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
+function MiniOnboardingModal({
+  ONBOARDING_NOT_COMPLETE,
+  closable = false,
+  onClose = null,
+  onlyClinic = false,
+  callBackFunction,
+}) {
   const [currentOfRegister, setCurrentOfRegister] = useState(0);
-  const [registerAs, setRegisterAs] = useState("Professional");
+  const [registerAs, setRegisterAs] = useState(
+    onlyClinic ? "Practice-office" : "Professional"
+  );
   const [profession, setProfession] = useState("register");
   const [registrationAuthority, setRegistrationAuthority] = useState();
   const [practiceSpecialty, setPracticeSpecialty] = useState();
   const [states, setStates] = useState();
   const [form] = useForm();
+  const [submitLoading, setSubmitLoading] = useState(false);
   useEffect(() => {
     fetchRegistrationAuthority();
     fetchPracticeSpecialty();
@@ -75,17 +84,19 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
               }
             }
           >
-            <Segmented
-              defaultValue="Professional"
-              style={{
-                width: "100%",
-                marginBottom: 8,
-              }}
-              className="registeras"
-              value={registerAs}
-              onChange={(value) => setRegisterAs(value)}
-              options={["Professional", "Practice-office", "Both"]}
-            />
+            {!onlyClinic && (
+              <Segmented
+                defaultValue="Professional"
+                style={{
+                  width: "100%",
+                  marginBottom: 8,
+                }}
+                className="registeras"
+                value={registerAs}
+                onChange={(value) => setRegisterAs(value)}
+                options={["Professional", "Practice-office", "Both"]}
+              />
+            )}
             {["Professional", "Both"]?.includes(registerAs) && (
               <div
                 className="w-100"
@@ -798,7 +809,7 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
     title: item.title,
   }));
   function onFinish(values) {
-    console.log(values);
+    setSubmitLoading(true);
     if (registerAs == "Professional" || registerAs == "Practice-office") {
       let api = "doctor-registration";
       if (registerAs == "Professional") {
@@ -811,11 +822,19 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
       axios
         .post(`/apiV1/${api}/`, values)
         .then(() => {
-          message.success("Onboarder successfully!");
-          window.location.reload();
+          message.success("Onboarded successfully!");
+          if (onlyClinic) {
+            callBackFunction();
+            onClose();
+          } else {
+            window.location.reload();
+          }
         })
         .catch((err) => {
           console.error(err);
+        })
+        .finally(() => {
+          setSubmitLoading(false);
         });
     } else {
       let doctorValues = {
@@ -854,6 +873,9 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
         })
         .catch((err) => {
           console.error(err);
+        })
+        .finally(() => {
+          setSubmitLoading(false);
         });
     }
   }
@@ -863,7 +885,8 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
       // open={isPaymentModalOpen}
       open={ONBOARDING_NOT_COMPLETE}
       // onCancel={handlePaymentCancel}
-      closable={false}
+      closable={closable}
+      onCancel={onClose}
       footer={null}
     >
       <Steps current={currentOfRegister} items={itemsOfRegister} />
@@ -888,7 +911,8 @@ function MiniOnboardingModal({ ONBOARDING_NOT_COMPLETE }) {
             type="primary"
             form="registerForm"
             htmlType="submit"
-          // onClick={() => message.success("Processing complete!")}
+            loading={submitLoading}
+            // onClick={() => message.success("Processing complete!")}
           >
             Done
           </Button>

@@ -15,7 +15,12 @@ import {
   Space,
   message,
 } from "antd";
-import { CheckCircleOutlined, SyncOutlined } from "@ant-design/icons";
+import {
+  CheckCircleOutlined,
+  DownOutlined,
+  SyncOutlined,
+  UpOutlined,
+} from "@ant-design/icons";
 
 export default function AppointmentForm({
   patientDetails,
@@ -31,6 +36,8 @@ export default function AppointmentForm({
   const [equeueLoading, setEqueueLoading] = useState(false);
   const [selectedEqueue, setSelectedEqueue] = useState();
   const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
+  const [showAll, setShowAll] = useState(false);
+
   useEffect(() => {
     fetchEqueueInfo({
       doctor: selectedDoctor,
@@ -86,6 +93,7 @@ export default function AppointmentForm({
         setLoading(false);
       });
   };
+  const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
   return (
     <React.Fragment>
       <Form
@@ -144,22 +152,22 @@ export default function AppointmentForm({
               {equeueLoading ? (
                 <Skeleton className="mt-3" />
               ) : equeueData?.length > 0 ? (
-                <Row gutter={24}>
-                  {equeueData?.map((item, index) => {
-                    return (
+                <>
+                  <Row gutter={24}>
+                    {displayedData.map((item, index) => (
                       <Col
+                        key={index}
                         md={12}
                         className="p-1 mb-1"
-                        onClick={() => {
-                          setSelectedEqueue(item?.id);
-                        }}
+                        onClick={() => setSelectedEqueue(item?.id)}
                       >
                         <div
                           style={{
                             background:
-                              selectedEqueue == item?.id ? "#F7FFF6" : "#fff",
+                              selectedEqueue === item?.id ? "#F7FFF6" : "#fff",
                             borderLeft:
-                              selectedEqueue == item?.id && "4px solid #01A400",
+                              selectedEqueue === item?.id &&
+                              "4px solid #01A400",
                           }}
                           className="card p-2 shadow-sm"
                         >
@@ -184,15 +192,25 @@ export default function AppointmentForm({
                           </div>
                           <div className="mt-2">
                             <p className="th-12 m-0">
-                              *Given Time is approximate can vary by +/-
+                              *Given Time is approximate can vary by +/-{" "}
                               {item?.average_time} Min
                             </p>
                           </div>
                         </div>
                       </Col>
-                    );
-                  })}
-                </Row>
+                    ))}
+                  </Row>
+                  {equeueData.length > 2 && (
+                    <div className="text-center mt-2">
+                      <Button
+                        icon={showAll ? <UpOutlined /> : <DownOutlined />}
+                        onClick={() => setShowAll(!showAll)}
+                      >
+                        {showAll ? "Show Less" : "Show More"}
+                      </Button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="mx-auto mt-2">
                   <Empty description="E-queues not available" />

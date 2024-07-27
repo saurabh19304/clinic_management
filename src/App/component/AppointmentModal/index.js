@@ -49,7 +49,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setPatientDetails(null);
   };
   const handleSearchPatient = (params = {}) => {
-    if (search?.length === 10) {
+    if (search?.length > 0) {
       setPatientLoading(true);
       axios
         .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
@@ -66,7 +66,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           setPatientLoading(false);
         });
     } else {
-      message.error("Enter 10 Digit Mobile Number");
+      message.error("Search cannot be empty");
     }
   };
 
@@ -131,16 +131,16 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                     value={search}
                     onKeyDown={(e) => {
                       if (e.key == "Enter") {
-                        handleSearchPatient({ contact: search });
+                        handleSearchPatient({ search: search });
                       }
                     }}
                     maxLength={10}
-                    placeholder="Search by contact"
+                    placeholder="Search by contact/name"
                     suffix={
                       <Button
                         className=""
                         icon={<SearchOutlined />}
-                        onClick={() => handleSearchPatient({ contact: search })}
+                        onClick={() => handleSearchPatient({ search: search })}
                         type="primary"
                         size="small"
                       >
@@ -184,7 +184,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                               {each?.last_name} (
                               {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
                             </div>
-                            <div className="">{searchText}</div>
+                            <div className="">{each?.contact}</div>
                           </div>
                         </Space>
                         <RightCircleFilled

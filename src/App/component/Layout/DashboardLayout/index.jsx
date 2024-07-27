@@ -6,7 +6,7 @@ import Footer from "./Footer";
 import { CalendarOutlined } from "@ant-design/icons";
 import AppointmentModal from "../../AppointmentModal";
 import { useAuth } from "../../../../context/auth-context";
-import { useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import EqueueModal from "./EqueueModal";
 import { useData } from "../../../../context/data-context";
 
@@ -109,7 +109,7 @@ const DashboardLayout = ({ children, visible }) => {
           }}
           className="th-hidden-scrollbar"
         >
-          {children}
+          <Outlet />
         </Content>
         {/* <Footer /> */}
       </Layout>
@@ -130,7 +130,7 @@ const DashboardLayout = ({ children, visible }) => {
       <EqueueModal />
     </Layout>
   ) : (
-    children
+    <Outlet />
   );
 };
 

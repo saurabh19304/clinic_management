@@ -123,7 +123,7 @@ export const menu = [
   {
     icon: <SettingOutlined />,
     label: "Settings",
-    route: "/config",
+    route: "/config/doctor-profile",
     roles: [1, 4],
     className: "d-block d-md-none",
     key: 10,
@@ -141,21 +141,21 @@ export const settingsMenu = [
   {
     icon: <BankOutlined />,
     label: "Office",
-    roles: [4],
+    roles: [1],
     key: 11,
     children: [
       {
         icon: <BankOutlined />,
         label: "Office Profile",
         route: "/config/office-profile",
-        roles: [4],
+        roles: [1],
         key: 11.1,
       },
       {
         icon: <BankOutlined />,
         label: "Office Details",
         route: "/config/office-details",
-        roles: [4],
+        roles: [1],
         key: 11.2,
       },
     ],
