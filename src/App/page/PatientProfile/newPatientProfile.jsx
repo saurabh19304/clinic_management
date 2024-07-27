@@ -41,6 +41,8 @@ function PatientProfile() {
   const [prescriptionHistory, setPrescriptionHistory] = useState([]);
   const [fileHistory, setFileHistory] = useState([]);
   const [vitalTrends, setVitalTrends] = useState([]);
+  const [extraFileList, setExtraFileList] = useState([]);
+  const [extraFileId, setExtraFileId] = useState();
   const navigate = useNavigate();
   useEffect(() => {
     if (selectedDate)
@@ -70,6 +72,9 @@ function PatientProfile() {
           fetchPrescriptionHistory({
             patient: detail?.patient,
             doctor: selectedDoctor,
+          });
+          fetchExtraFiles({
+            patient: detail?.patient,
           });
           fetchPatientTrends({
             patient_id: detail?.patient,
@@ -112,7 +117,7 @@ function PatientProfile() {
             let fileList = data[i]?.files;
             for (let j = 0; j < fileList.length; j++) {
               files.push({
-                files: fileList[j],
+                file: fileList[j],
                 date: data[i]?.date,
               });
             }
@@ -133,6 +138,19 @@ function PatientProfile() {
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
         console.log(err);
+      });
+  }
+  function fetchExtraFiles(params = {}) {
+    axios
+      .get(`apiV1/electronics-health-record/`, { params: { ...params } })
+      .then((res) => {
+        if (res?.data?.length > 0) {
+          setExtraFileId(res?.data[0]?.id);
+          setExtraFileList(res?.data[0]?.files);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
       });
   }
   function handleNewCase(templateDetails) {
@@ -389,8 +407,15 @@ function PatientProfile() {
             prescriptionHistory={prescriptionHistory}
             vitalTrends={vitalTrends}
             fileHistory={fileHistory}
+            extraFileList={extraFileList}
+            extraFileId={extraFileId}
             handleNewCase={handleNewCase}
             handleSelectTemplate={handleSelectTemplate}
+            fetchExtraFiles={() => {
+              fetchExtraFiles({
+                patient: selectedPatient?.patient,
+              });
+            }}
           />
         ) : (
           <div className="d-flex flex-column justify-content-between align-items-center">
