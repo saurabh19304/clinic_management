@@ -6,6 +6,7 @@ import {
   Input,
   InputNumber,
   Select,
+  Spin,
   Tabs,
   message,
 } from "antd";
@@ -24,7 +25,9 @@ function MyAccount() {
   const [userDetails, setUserDetails] = useState();
   const [avatarData, setAvatarData] = useState();
   const [loading, setLoading] = useState(false);
-  const { changePassword, changePasswordHandler } = authData;
+  const { changePassword, changePasswordHandler, refetchCurrentUser } =
+    authData;
+  const [submitLoading, setSubmitLoading] = useState(false);
   useEffect(() => {
     fetchUserDetails();
   }, []);
@@ -36,6 +39,12 @@ function MyAccount() {
       .get(`/apiV1/user/${id}/`)
       .then((res) => {
         setUserDetails(res.data);
+        form.setFieldsValue({
+          age: res?.data?.age,
+          gender: res?.data?.gender,
+          first_name: res?.data?.name?.split(" ")[0],
+          last_name: res?.data?.name?.split(" ")[1],
+        });
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -44,17 +53,15 @@ function MyAccount() {
         setLoading(false);
       });
   }
+  const [avatarLoading, setAvatarLoading] = useState(false);
 
   const handleChangeAvatar = (file) => {
-    const formData = new FormData();
-    setAvatarData(file);
-  };
-  const [avatarLoading, setAvatarLoading] = useState(false);
-  const saveChanges = (data) => {
     setAvatarLoading(true);
+    const formData = new FormData();
+    formData.append("avatar", file, file.name);
     let id = authData?.currUser?.id;
     axios
-      .put(`/apiV1/user/${id}/`, data)
+      .put(`/apiV1/user/${id}/`, formData)
       .then((res) => {
         message.success("Successfully saved changes!");
         fetchUserDetails();
@@ -66,152 +73,201 @@ function MyAccount() {
         setAvatarLoading(false);
       });
   };
+
+  const submitData = (data) => {
+    setSubmitLoading(true);
+    const formData = {
+      name: [data?.first_name ?? "", data?.last_name ?? ""].join(" "),
+      age: data?.age,
+      gender: data?.gender,
+    };
+    let id = authData?.currUser?.id;
+    axios
+      .put(`/apiV1/user/${id}/`, formData)
+      .then((res) => {
+        message.success("Successfully saved changes!");
+        refetchCurrentUser();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setSubmitLoading(false);
+      });
+  };
   return (
     <React.Fragment>
       <Tabs size="large" className="px-3">
         <TabPane tab="Profile" key="1">
-          <div className="th-grey-card p-2 th-br-4">
-            <div className="d-flex align-items-end">
-              <div className="">
-                {loading ? (
-                  <Avatar icon={<LoadingOutlined />} size={80} shape="square" />
-                ) : avatarData ? (
-                  <Avatar
-                    src={URL.createObjectURL(avatarData)}
-                    size={80}
-                    shape="square"
+          <Spin spinning={submitLoading} indicator={<LoadingOutlined />}>
+            <div className="th-grey-card p-2 th-br-4">
+              <div className="d-flex align-items-end">
+                <div className="">
+                  {loading ? (
+                    <Avatar
+                      icon={<LoadingOutlined />}
+                      size={80}
+                      shape="square"
+                    />
+                  ) : avatarData ? (
+                    <Avatar
+                      src={URL.createObjectURL(avatarData)}
+                      size={80}
+                      shape="square"
+                    />
+                  ) : userDetails?.avatar ? (
+                    <Avatar
+                      src={userDetails?.avatar}
+                      size={80}
+                      shape="square"
+                    />
+                  ) : (
+                    <Avatar icon={<UserOutlined />} size={80} shape="square" />
+                  )}
+                </div>
+                <div className="mx-2">
+                  <input
+                    onChange={(e) => handleChangeAvatar(e.target.files[0])}
+                    type="file"
+                    ref={avatarRef}
+                    className="d-none"
                   />
-                ) : userDetails?.avatar ? (
-                  <Avatar src={userDetails?.avatar} size={80} shape="square" />
-                ) : (
-                  <Avatar icon={<UserOutlined />} size={80} shape="square" />
-                )}
-              </div>
-              <div className="mx-2">
-                <input
-                  onChange={(e) => handleChangeAvatar(e.target.files[0])}
-                  type="file"
-                  ref={avatarRef}
-                  className="d-none"
-                />
-                {avatarData ? (
-                  <Button
-                    danger
-                    onClick={() => setAvatarData()}
-                    icon={<UndoOutlined />}
-                  >
-                    Undo
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={() => {
-                      avatarRef.current.click();
-                    }}
-                    type="primary"
-                  >
-                    Upload Image
-                  </Button>
-                )}
-              </div>
-            </div>
-            <Form form={form} layout="vertical">
-              <div className="row mt-3">
-                <div className="col-md-6">
-                  <Form.Item
-                    initialValue={authData?.currUser?.name?.split(" ")[0]}
-                    name={"first_name"}
-                    label="First Name"
-                  >
-                    <Input className="w-100" />
-                  </Form.Item>
-                </div>
-                <div className="col-md-6">
-                  <Form.Item
-                    initialValue={authData?.currUser?.name?.split(" ")[1]}
-                    name={"last_name"}
-                    label="Last Name"
-                  >
-                    <Input className="w-100" />
-                  </Form.Item>
-                </div>
-                <div className="col-md-6">
-                  <Form.Item name={"age"} label="Age">
-                    <InputNumber className="w-100" />
-                  </Form.Item>
-                </div>
-                <div className="col-md-6">
-                  <Form.Item name={"gender"} label="Gender">
-                    <Select className="w-100">
-                      <Select.Option value="male">Male</Select.Option>
-                      <Select.Option value="female">Female</Select.Option>
-                    </Select>
-                  </Form.Item>
+                  {avatarData ? (
+                    <Button
+                      danger
+                      onClick={() => setAvatarData()}
+                      icon={<UndoOutlined />}
+                    >
+                      Undo
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => {
+                        avatarRef.current.click();
+                      }}
+                      type="primary"
+                    >
+                      Upload Image
+                    </Button>
+                  )}
                 </div>
               </div>
-              <div className="d-flex justify-content-end">
-                <Button type="primary">Save Changes</Button>
-              </div>
-            </Form>
-          </div>
-          <div className="d-flex">
-            <div className="w-100">
-              <div className="row mt-3">
-                <div className="col-md-6 ">
-                  <div className="th-grey-card p-2 th-br-4 d-flex flex-column justify-content-between h-100">
-                    <div className="">
-                      <p className="th-fw-500 m-0">My Email Address</p>
-                      <p className="th-12 m-0">
-                        You can use the following email addresses to sign in to
-                        your account and also to reset your password if you ever
-                        forget it.
-                      </p>
-                    </div>
-                    <div className="mt-2 d-flex align-items-center">
-                      <Avatar
-                        size={40}
-                        style={{ background: "#BADAFF" }}
-                        icon={<i className="far fa-envelope th-primary" />}
-                      />
-                      <div className="">
-                        <p className="m-0 mx-2">{authData?.currUser?.email}</p>
-                        <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
-                      </div>
-                    </div>
-                    <div className="my-2 text-center th-primary">
-                      + Add Email Address
-                    </div>
+              <Form
+                form={form}
+                id="userForm"
+                layout="vertical"
+                onFinish={submitData}
+              >
+                <div className="row mt-3">
+                  <div className="col-md-6">
+                    <Form.Item
+                      rules={[{ required: true, message: "This is required!" }]}
+                      name={"first_name"}
+                      label="First Name"
+                    >
+                      <Input className="w-100" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      rules={[{ required: true, message: "This is required!" }]}
+                      name={"last_name"}
+                      label="Last Name"
+                    >
+                      <Input className="w-100" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      rules={[{ required: true, message: "This is required!" }]}
+                      name={"age"}
+                      label="Age"
+                    >
+                      <InputNumber className="w-100" />
+                    </Form.Item>
+                  </div>
+                  <div className="col-md-6">
+                    <Form.Item
+                      rules={[{ required: true, message: "This is required!" }]}
+                      name={"gender"}
+                      label="Gender"
+                    >
+                      <Select className="w-100" placeholder="Select Gender">
+                        <Select.Option value="male">Male</Select.Option>
+                        <Select.Option value="female">Female</Select.Option>
+                      </Select>
+                    </Form.Item>
                   </div>
                 </div>
-                <div className="col-md-6 ">
-                  <div className="th-grey-card p-2 th-br-4 h-100 d-flex flex-column justify-content-between">
-                    <div className="">
-                      <p className="th-fw-500 m-0">My Mobile Numbers</p>
-                      <p className="th-12 m-0">
-                        View and manage all of the mobile numbers associated
-                        with your account.
-                      </p>
-                    </div>
-                    <div className="mt-2 d-flex align-items-center">
-                      <Avatar
-                        size={40}
-                        style={{ background: "#BADAFF" }}
-                        icon={<i className="fas fa-phone-alt th-primary" />}
-                      />
+                <div className="d-flex justify-content-end">
+                  <Button form="userForm" htmlType="submit" type="primary">
+                    Save Changes
+                  </Button>
+                </div>
+              </Form>
+            </div>
+            <div className="d-flex">
+              <div className="w-100">
+                <div className="row mt-3">
+                  <div className="col-md-6 ">
+                    <div className="th-grey-card p-2 th-br-4 d-flex flex-column justify-content-between h-100">
                       <div className="">
-                        <p className="m-0 mx-2">
-                          +91-{authData?.currUser?.contact}
+                        <p className="th-fw-500 m-0">My Email Address</p>
+                        <p className="th-12 m-0">
+                          You can use the following email addresses to sign in
+                          to your account and also to reset your password if you
+                          ever forget it.
                         </p>
-                        <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                      </div>
+                      <div className="mt-2 d-flex align-items-center">
+                        <Avatar
+                          size={40}
+                          style={{ background: "#BADAFF" }}
+                          icon={<i className="far fa-envelope th-primary" />}
+                        />
+                        <div className="">
+                          <p className="m-0 mx-2">
+                            {authData?.currUser?.email}
+                          </p>
+                          <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                        </div>
+                      </div>
+                      <div className="my-2 text-center th-primary">
+                        + Add Email Address
                       </div>
                     </div>
-                    <div className="my-2 text-center th-primary">
-                      + Add Phone Number
+                  </div>
+                  <div className="col-md-6 ">
+                    <div className="th-grey-card p-2 th-br-4 h-100 d-flex flex-column justify-content-between">
+                      <div className="">
+                        <p className="th-fw-500 m-0">My Mobile Numbers</p>
+                        <p className="th-12 m-0">
+                          View and manage all of the mobile numbers associated
+                          with your account.
+                        </p>
+                      </div>
+                      <div className="mt-2 d-flex align-items-center">
+                        <Avatar
+                          size={40}
+                          style={{ background: "#BADAFF" }}
+                          icon={<i className="fas fa-phone-alt th-primary" />}
+                        />
+                        <div className="">
+                          <p className="m-0 mx-2">
+                            +91-{authData?.currUser?.contact}
+                          </p>
+                          <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                        </div>
+                      </div>
+                      <div className="my-2 text-center th-primary">
+                        + Add Phone Number
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </Spin>
         </TabPane>
         <TabPane tab="Security" key="2">
           {/* <div className="d-flex justify-content-center"> */}
