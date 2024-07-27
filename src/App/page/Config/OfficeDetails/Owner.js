@@ -262,7 +262,7 @@ const Owner = () => {
                 </Form>
                 <Typography>
                     <span style={{ color: "red" }}>Important Note :{" "} </span>
-                    A person or organization that has legal authority or control over somthing
+                    A person or organization that has legal authority or control over something
                 </Typography>
             </Card >
 
