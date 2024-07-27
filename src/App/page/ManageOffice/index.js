@@ -8,6 +8,7 @@ import {
   Form,
   Input,
   Modal,
+  Popconfirm,
   Radio,
   Row,
   Segmented,
@@ -26,6 +27,7 @@ import {
   CloseOutlined,
   DeleteOutlined,
   DownOutlined,
+  LoadingOutlined,
   PlusOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
@@ -50,6 +52,8 @@ function ManageOffice() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [openStatusModal, setOpenStatusModal] = useState(false);
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
+
+  const [revokeLoading, setRevokeLoading] = useState(false);
 
   useEffect(() => {
     fetchofficeMembers();
@@ -135,27 +139,6 @@ function ManageOffice() {
     },
   ];
 
-  const columnsOfInvitation = [
-    {
-      title: "Contact",
-      key: "contact",
-      render: (record) => (
-        <p className="m-0">
-          {[
-            record.first_name ?? "",
-            record.middle_name ?? "",
-            record.last_name ?? "",
-          ]?.join(" ")}
-        </p>
-      ),
-    },
-    {
-      title: "Invited Date",
-      key: "date",
-      dataIndex: "date",
-      render: (data) => <span>{dayjs(data).format("Do MMM, YYYY")}</span>,
-    },
-  ];
   useEffect(() => {
     if (openStatusModal) invitationStatus();
   }, [openStatusModal]);
@@ -229,6 +212,47 @@ function ManageOffice() {
     setOpenDocInfoDrawer(false);
     setSelectedDocDetails(null);
   };
+
+  function revokeOffer(id) {
+    setRevokeLoading(true);
+    axios
+      .post(`/apiV1/revoke-invite/`, { invitation_id: id })
+      .then((res) => {
+        message.success("Invitation Revoked!");
+        invitationStatus();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setRevokeLoading(false);
+      });
+  }
+
+  const columnsOfInvitation = [
+    {
+      title: "User",
+      key: "user",
+      render: (record) => (
+        <div>
+          <p className="m-0 th-16 th-fw-500">{record?.contact}</p>
+          <p className="m-0 th-14 th-grey ">
+            {record?.name} - Invited by{" "}
+            <span className="th-primary">{record?.invited_by}</span>
+          </p>
+          <p className="m-0 th-14 text-capitalize">
+            {record?.roles_name?.split("_").pop()?.toLowerCase()}
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: "Invited Date",
+      key: "created_date",
+      dataIndex: "created_date",
+      render: (data) => <span>{dayjs(data).format("Do MMM, YYYY")}</span>,
+    },
+  ];
 
   return (
     <>
@@ -521,19 +545,14 @@ function ManageOffice() {
                     onClick={() =>
                       referDocAndStaff(
                         {
-                          id: each?.id,
-                          doctor_user: selectedDoctorDetails?.user,
-                          doctor: each?.id,
+                          doctor_user: each?.id,
+                          doctor: each?.doctor,
                         },
                         false
                       )
                     }
                   >
-                    {[
-                      each?.first_name ?? " ",
-                      each?.middle_name ?? " ",
-                      each?.last_name ?? "",
-                    ]?.join(" ")}
+                    {each?.name}
                   </div>
                 ))}
               </div>
@@ -553,7 +572,7 @@ function ManageOffice() {
         onCancel={() => {
           setOpenStatusModal(false);
         }}
-        width={window.innerWidth > 600 ? 600 : window.innerWidth - 10}
+        width={window.innerWidth > 900 ? 900 : window.innerWidth - 10}
       >
         <Tabs tabBarGutter={16} className="h-100">
           <TabPane tab="Pending" key="1">
@@ -569,17 +588,25 @@ function ManageOffice() {
                       <Tag className="th-pointer" color="purple">
                         Resend
                       </Tag>
-                      <Tag className="th-pointer" color="error">
-                        Revoke
-                      </Tag>
+                      <Popconfirm
+                        title="Are you sure?"
+                        okText="Yes"
+                        onConfirm={() => revokeOffer(record?.id)}
+                      >
+                        <Tag className="th-pointer" color="error">
+                          Revoke
+                        </Tag>
+                      </Popconfirm>
                     </Space>
                   ),
                 },
               ]}
+              loading={revokeLoading}
               dataSource={invitedDoctorList?.filter(
                 (e) => e?.is_accepted == false && e?.is_denied == false
               )}
               pagination={{ pageSize: 5 }}
+              scroll={{ x: "max-scroll", y: 300 }}
             />
           </TabPane>
           <TabPane tab="Accepted" key="2">
