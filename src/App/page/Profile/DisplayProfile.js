@@ -29,6 +29,7 @@ const DisplayProfile = () => {
   const [address, setAddress] = useState("");
   const [newAddress, setNewAddress] = useState({});
   const [isNewAddress, setIsNewAddress] = useState(false);
+  const [professionList, setProfessionList] = useState([]);
   const [countryList, setCountryList] = useState([
     { id: 1, value: "india", label: "India" },
     { id: 2, value: "other", label: "Other" },
@@ -59,6 +60,7 @@ const DisplayProfile = () => {
   useEffect(() => {
     getProfileData();
     getStateList();
+    getProfessionList();
   }, []);
 
   const getStateList = () => {
@@ -66,6 +68,15 @@ const DisplayProfile = () => {
       .get(`/apiV1/state/`)
       .then((res) => {
         setStateList(res?.data);
+      })
+      .catch((error) => console.log(error));
+  };
+
+  const getProfessionList = () => {
+    axios
+      .get(`/apiV1/profession/`)
+      .then((res) => {
+        setProfessionList(res?.data);
       })
       .catch((error) => console.log(error));
   };
@@ -192,6 +203,11 @@ const DisplayProfile = () => {
       {each?.name}
     </option>
   ));
+  const professionOptions = professionList?.map((each) => (
+    <option id={each.id} value={each?.id}>
+      {each?.profession}
+    </option>
+  ));
   return (
     <>
       <Row
@@ -305,29 +321,53 @@ const DisplayProfile = () => {
               </Form.Item>
             </Col>
           </Row>
-          {address ? (
-            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-block">
-              <Form.Item name={"address"} label="Address">
-                <Radio>
-                  {address?.apartment} {address?.area} {address?.landmark}{" "}
-                  {address?.city}, Pincode-{address?.pincode}
-                </Radio>
-              </Form.Item>
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() => setIsNewAddress(true)}
-              >
-                Add New Address
-              </Button>
+          <Row>
+            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+              {address ? (
+                <Col className="d-block">
+                  <Form.Item name={"address"} label="Address">
+                    <Radio>
+                      {address?.apartment} {address?.area} {address?.landmark}{" "}
+                      {address?.city}, Pincode-{address?.pincode}
+                    </Radio>
+                  </Form.Item>
+                  <Button
+                    icon={<PlusOutlined />}
+                    onClick={() => setIsNewAddress(true)}
+                  >
+                    Add New Address
+                  </Button>
+                </Col>
+              ) : (
+                <Button
+                  icon={<PlusOutlined />}
+                  onClick={() => setIsNewAddress(true)}
+                >
+                  Add New Address
+                </Button>
+              )}
             </Col>
-          ) : (
-            <Button
-              icon={<PlusOutlined />}
-              onClick={() => setIsNewAddress(true)}
-            >
-              Add New Address
-            </Button>
-          )}
+            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-block ">
+              <Form.Item name={"profession"} label="Select Your Profession">
+                <Radio.Group defaultValue={true}>
+                  <Radio value={'register'}>
+                    Register
+                  </Radio>
+                  <Radio value={'provisional'}>
+                    Provisional / Student
+                  </Radio>
+                  <Radio value={'other'}>
+                    Other
+                  </Radio>
+                </Radio.Group>
+              </Form.Item>
+              <Form.Item
+                name={"profession"}
+              >
+                <Select placeholder={"Selecet Profession"}>{professionOptions}</Select>
+              </Form.Item>
+            </Col>
+          </Row>
           <div className="d-flex justify-content-end mt-4">
             <Form.Item>
               <Button type="primary" htmlType="submit" form={"form"}>

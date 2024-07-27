@@ -48,7 +48,7 @@ const ProfileDocuments = () => {
     const value = new FormData();
     value.append("image", profilePicture);
     value.append("file_type", "image");
-    value.append("registration", 141);
+    value.append("registration", id);
     submitData(value);
   };
   const handleSubmitEducationFile = () => {

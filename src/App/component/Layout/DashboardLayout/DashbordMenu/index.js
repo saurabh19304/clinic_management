@@ -158,6 +158,13 @@ export const settingsMenu = [
         roles: [1],
         key: 11.2,
       },
+      {
+        icon: <BankOutlined />,
+        label: "Basic Details",
+        route: "/config/basic-details",
+        roles: [1],
+        key: 11.3,
+      },
     ],
   },
   {
