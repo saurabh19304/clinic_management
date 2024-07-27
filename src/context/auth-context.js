@@ -97,6 +97,62 @@ const AuthProvider = ({ children }) => {
     }
   };
 
+  const refetchCurrentUser = async () => {
+    try {
+      const accessToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+      );
+      const currUserResponse = await getCurrentUser(accessToken);
+      setToken(accessToken);
+      setCurrUser(currUserResponse?.data);
+
+      if (accessToken) {
+        document.cookie = `token=${accessToken}; path=/`;
+      }
+      if (currUserResponse?.data) {
+        localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+        if (currUserResponse?.data?.master_data) {
+          localStorage.setItem(
+            "selectedDoctor",
+            JSON.stringify(currUserResponse?.data?.master_data?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedDoctorDetails",
+            JSON.stringify(currUserResponse?.data?.master_data)
+          );
+        }
+        if (currUserResponse?.data?.default_branch) {
+          let branchDetails = currUserResponse?.data?.default_branch;
+          //ADDING SERVICES CHARGES
+          if (currUserResponse?.data?.service_charges) {
+            branchDetails.service_charges =
+              currUserResponse?.data?.service_charges;
+          }
+          //ADDING DEFAULT SELECTED  BRANCH
+          localStorage.setItem(
+            "selectedBranch",
+            JSON.stringify(branchDetails?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedBranchDetails",
+            JSON.stringify(branchDetails)
+          );
+        }
+      }
+      window.location.reload();
+    } catch (error) {
+      notification.error({
+        message:
+          error?.response?.data?.message ??
+          error?.response?.data?.detail ??
+          "Something went wrong!",
+      });
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
   const otpHandler = async (value) => {
     console.log(value, "value of tokaen in otp");
     setLoginLoading(true);
@@ -148,6 +204,7 @@ const AuthProvider = ({ children }) => {
         loginHandler,
         logoutHandler,
         otpHandler,
+        refetchCurrentUser,
         loginLoading,
         changePassword,
         changePasswordHandler,
