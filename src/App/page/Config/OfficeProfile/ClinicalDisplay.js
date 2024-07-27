@@ -124,36 +124,31 @@ const ClinicalDisplay = () => {
           </Button>
         </Col>
       </Row>
-      <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
+      <Card
+        style={{ backgroundColor: "#FAFAFA" }}
+        loading={loading}
+        className="p-2"
+      >
         <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
           <Row gutter={12} className="ml-2">
-            <Col xs={24} sm={24} md={24} lg={18} xl={18}>
-              <Col span={24} className="d-flex justify-content-between m-2">
-                <Typography.Title level={5}>Display Message</Typography.Title>
-                <Button
-                  icon={
-                    isPreview ? (
-                      <EyeInvisibleTwoTone twoToneColor="#5CB85C" />
-                    ) : (
-                      <EyeTwoTone twoToneColor="#5CB85C" />
-                    )
-                  }
-                  onClick={handlePreviewClick}
-                >
-                  Preview
-                </Button>
-              </Col>
+            <Col span={24}>
               <Card
                 className="p-2 bg-light-subtle"
-                title={
-                  <Input
-                    class="fw-bold"
-                    value={subject}
-                    bordered={false}
-                    placeholder="Subject"
-                    onChange={(e) => setSubjct(e.target.value)}
-                  />
-                }
+                title={" Display Message"}
+                extra={[
+                  <Button
+                    icon={
+                      isPreview ? (
+                        <EyeInvisibleTwoTone twoToneColor="#5CB85C" />
+                      ) : (
+                        <EyeTwoTone twoToneColor="#5CB85C" />
+                      )
+                    }
+                    onClick={handlePreviewClick}
+                  >
+                    Preview
+                  </Button>,
+                ]}
               >
                 <Form.Item name="message">
                   <Input.TextArea
@@ -164,9 +159,6 @@ const ClinicalDisplay = () => {
                   />
                 </Form.Item>
                 <Col className="text-right">
-                  {/* <Button type='primary'>
-                    Add
-                  </Button> */}
                   <Button
                     onClick={() => {
                       setMessage("");
@@ -179,7 +171,7 @@ const ClinicalDisplay = () => {
               </Card>
             </Col>
             {isPreview && (
-              <Col xs={24} sm={24} md={24} lg={18} xl={18} className="mt-3">
+              <Col span={24} className="mt-3">
                 <Card
                   title="Preview"
                   extra={[
@@ -190,7 +182,7 @@ const ClinicalDisplay = () => {
                   ]}
                 >
                   <Col style={{ margin: "0px", padding: "0px" }}>
-                    <Title level={4}>{subject ? subject : "Subject"}</Title>
+                    {/* <Title level={4}>{subject ? subject : "Subject"}</Title> */}
                     <Typography
                       style={{ margin: "0px", padding: "0px" }}
                       level={5}
@@ -210,15 +202,17 @@ const ClinicalDisplay = () => {
                 </Card>
               </Col>
             )}
-            <Col xs={24} sm={24} md={24} lg={18} xl={18} className="mt-4">
-              <Typography.Title level={5}>Statement</Typography.Title>
-              <MyTinyEditor
-                id={"statement"}
-                content={statement}
-                handleEditorChange={handleEditorChange}
-                setOpenEditor={false}
-                placeholder={"Add statement"}
-              />
+
+            <Col span={24} className="mt-4">
+              <Card className="p-2 bg-light-subtle" title={"Statement"}>
+                <MyTinyEditor
+                  id={"statement"}
+                  content={statement}
+                  handleEditorChange={handleEditorChange}
+                  setOpenEditor={false}
+                  placeholder={"Add statement"}
+                />
+              </Card>
             </Col>
           </Row>
           <div className="d-flex justify-content-end mt-4">

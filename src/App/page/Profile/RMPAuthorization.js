@@ -84,12 +84,6 @@ const RMPAuthorization = () => {
     );
   };
 
-  const focusInput = () => {
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-  };
-
   const getStateList = () => {
     axios
       .get(`/apiV1/state/`)

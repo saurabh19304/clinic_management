@@ -435,7 +435,7 @@ const SystemType = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ maxWidth: "150px", overflow: "hidden" }}
+                    style={{ overflow: "hidden" }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveSpecialty(each);

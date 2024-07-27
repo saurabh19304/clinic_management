@@ -240,7 +240,11 @@ export const Qualification = () => {
                         />
                       </Col>
                       <Col span={24} className="d-flex">
-                        <Image width={"50px"} src={graduationImage} />
+                        <Image
+                          width={"50px"}
+                          src={graduationImage}
+                          preview={false}
+                        />
                         <div className="ml-4">
                           <Title level={4}>{each?.qualification}</Title>
                           <p>{each?.faculty}</p>

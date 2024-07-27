@@ -151,7 +151,7 @@ const Owner = () => {
   };
 
   const stateOptions = stateList?.map((each) => (
-    <option id={each.id} value={each?.name}>
+    <option id={each.id} value={each?.id}>
       {each?.name}
     </option>
   ));
@@ -340,7 +340,7 @@ const Owner = () => {
         </Form>
         <Typography>
           <span style={{ color: "red" }}>Important Note : </span>A person or
-          organization that has legal authority or control over somthing
+          organization that has legal authority or control over something
         </Typography>
       </Card>
     </>

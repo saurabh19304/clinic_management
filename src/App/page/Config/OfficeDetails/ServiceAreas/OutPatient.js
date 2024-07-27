@@ -1,38 +1,19 @@
 import { useForm } from 'antd/es/form/Form';
 import React, { useEffect, useState } from 'react';
-import { Row, Col, Button, Form, Checkbox } from 'antd';
+import { Row, Col, Button, Form, Checkbox, message } from 'antd';
 import axios from 'axios';
 
-const OutPatient = () => {
+const OutPatient = ({ sharedData, setSharedData }) => {
     const [form] = useForm();
-    const [isPrefill, setIsPrefill] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [submitLoading, setSubmitLoading] = useState(false);
-    const [id, setId] = useState();
 
     useEffect(() => {
-        getOutpatientData();
-    }, []);
-
-    const getOutpatientData = () => {
-        setLoading(true);
-        axios
-            .get(`/apiV1/type-of-establishment/`)
-            .then((res) => {
-                if (res.status === 200 && res?.data?.length > 0) {
-                    setIsPrefill(true);
-                    handlePrefill(res?.data[0]);
-                    setId(res?.data[0]?.id);
-                }
-            })
-            .catch((error) => console.log(error))
-            .finally(() => {
-                setLoading(false);
-            });
-    };
+        if (sharedData) {
+            handlePrefill(sharedData);
+        }
+    }, [sharedData]);
 
     const handlePrefill = (data) => {
-        const outpatientTypes = data?.outpatient_type ? data?.outpatient_type.split(',') : [];
+        const outpatientTypes = data?.outpatient_type ? data?.outpatient_type.split(',') : '';
         const checkboxValues = {
             single_practitioner: outpatientTypes.includes('single_practitioner'),
             polyclinic: outpatientTypes.includes('polyclinic'),
@@ -50,40 +31,19 @@ const OutPatient = () => {
         });
     };
 
-    const handleSubmitData = () => {
+    const handleChange = () => {
         const values = form.getFieldsValue();
-        let inpatientArr = [];
+        let outpatientArr = [];
         for (const key in values) {
             if (values[key] === true) {
-                inpatientArr.push(key);
+                outpatientArr.push(key);
             }
         }
-        let obj = {
-            outpatient_type: inpatientArr.toString()
-        };
 
-        setSubmitLoading(true);
-        if (isPrefill) {
-            axios
-                .put(`/apiV1/type-of-establishment/${id}/`, obj)
-                .then((res) => {
-                    getOutpatientData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false);
-                });
-        } else {
-            axios
-                .post(`/apiV1/type-of-establishment/`, obj)
-                .then((res) => {
-                    getOutpatientData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false);
-                });
-        }
+        setSharedData(prevData => ({
+            ...prevData,
+            outpatient_type: outpatientArr.toString()
+        }));
     };
 
     return (
@@ -92,6 +52,7 @@ const OutPatient = () => {
                 form={form}
                 id="form"
                 layout="vertical"
+                onValuesChange={handleChange}
             >
                 <Row gutter={18} style={{ margin: 'auto', padding: 'auto' }}>
                     <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
@@ -205,13 +166,6 @@ const OutPatient = () => {
                         </Form.Item>
                     </Col>
                 </Row>
-                <div className='d-flex justify-content-end mt-4'>
-                    <Form.Item>
-                        <Button type="primary" htmlType="submit" form="form" loading={submitLoading} onClick={handleSubmitData}>
-                            Submit
-                        </Button>
-                    </Form.Item>
-                </div>
             </Form>
         </>
     );

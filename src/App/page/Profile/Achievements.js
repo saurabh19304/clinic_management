@@ -270,7 +270,11 @@ const Achievements = () => {
                         />
                       </Col>
                       <Col span={24} className="d-flex">
-                        <Image width={"50px"} src={achievementsIcon} />
+                        <Image
+                          width={"50px"}
+                          src={achievementsIcon}
+                          preview={false}
+                        />
                         <div className="ml-4">
                           <Title level={4}>{each?.title}</Title>
                           <p>{each?.achievement_type}</p>

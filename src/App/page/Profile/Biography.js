@@ -268,7 +268,7 @@ const Biography = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ maxWidth: "150px", overflow: "hidden" }}
+                    style={{ overflow: "hidden" }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveSpecialty(each);
@@ -318,7 +318,7 @@ const Biography = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ maxWidth: "150px", overflow: "hidden" }}
+                    style={{ overflow: "hidden" }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveLanguage(each);
@@ -414,7 +414,7 @@ const Biography = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ maxWidth: "150px", overflow: "hidden" }}
+                    style={{ overflow: "hidden" }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveSkill(each);

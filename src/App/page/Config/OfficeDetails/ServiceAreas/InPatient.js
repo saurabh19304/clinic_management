@@ -3,36 +3,15 @@ import React, { useEffect, useState } from 'react';
 import { Row, Col, Button, Form, Checkbox, Input } from 'antd';
 import axios from 'axios';
 
-const InPatient = () => {
+const InPatient = ({ sharedData, setSharedData }) => {
     const [form] = useForm();
-    const [isPrefill, setIsPrefill] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [submitLoading, setSubmitLoading] = useState(false);
-    const [id, setId] = useState();
 
     useEffect(() => {
-        getInpatientData();
+        handlePrefill(sharedData);
     }, []);
 
-    const getInpatientData = () => {
-        setLoading(true);
-        axios
-            .get(`/apiV1/type-of-establishment/`)
-            .then((res) => {
-                if (res.status === 200 && res?.data?.length > 0) {
-                    setIsPrefill(true);
-                    handlePrefill(res?.data[0]);
-                    setId(res?.data[0]?.id)
-                }
-            })
-            .catch((error) => console.log(error))
-            .finally(() => {
-                setLoading(false);
-            });
-    };
-
     const handlePrefill = (data) => {
-        const inpatientTypes = data?.inpatient_type ? data?.inpatient_type.split(',') : [];
+        const inpatientTypes = data?.inpatient_type ? data?.inpatient_type.split(',') : '';
         const checkboxValues = {
             hospital: inpatientTypes.includes('hospital'),
             nursing_home: inpatientTypes.includes('nursing_home'),
@@ -48,42 +27,21 @@ const InPatient = () => {
         });
     };
 
-    const handleSubmitData = () => {
+
+    const handleChange = () => {
         const values = form.getFieldsValue();
-        let inpatientArr = []
+        let inpatientArr = [];
         for (const key in values) {
             if (values[key] === true) {
-                inpatientArr.push(key)
+                inpatientArr.push(key);
             }
         }
 
-        let obj = {
+        setSharedData(prevData => ({
+            ...prevData,
             inpatient_type: inpatientArr.toString(),
-            inpatient_no_of_beds: values?.inpatient_no_of_beds ?? ''
-        }
-
-        setSubmitLoading(true);
-        if (isPrefill) {
-            axios
-                .put(`/apiV1/type-of-establishment/${id}/`, obj)
-                .then((res) => {
-                    getInpatientData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false);
-                })
-        } else {
-            axios
-                .post(`/apiV1/type-of-establishment/`, obj)
-                .then((res) => {
-                    getInpatientData();
-                })
-                .catch((error) => console.log(error))
-                .finally(() => {
-                    setSubmitLoading(false)
-                })
-        }
+            inpatient_no_of_beds: values?.inpatient_no_of_beds ?? null
+        }));
     };
 
     return (
@@ -92,6 +50,7 @@ const InPatient = () => {
                 form={form}
                 id='form'
                 layout="vertical"
+                onValuesChange={handleChange}
             // onFinish={handleSubmitData}
             >
                 <Row gutter={18} style={{ margin: 'auto', padding: 'auto' }}>
@@ -181,15 +140,10 @@ const InPatient = () => {
                         </Form.Item>
                     </Col>
                 </Row>
-
-                <div className='d-flex justify-content-end mt-4'>
-                    <Button type="primary" htmlType="submit" form={'form'} onClick={handleSubmitData} loading={submitLoading}>
-                        Submit
-                    </Button>
-                </div>
             </Form>
         </>
     );
 };
 
 export default InPatient;
+
