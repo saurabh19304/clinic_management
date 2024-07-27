@@ -29,6 +29,7 @@ const DisplayProfile = () => {
   const [address, setAddress] = useState("");
   const [newAddress, setNewAddress] = useState({});
   const [isNewAddress, setIsNewAddress] = useState(false);
+  const [professionList, setProfessionList] = useState([]);
   const [countryList, setCountryList] = useState([
     { id: 1, value: "india", label: "India" },
     { id: 2, value: "other", label: "Other" },
@@ -59,6 +60,7 @@ const DisplayProfile = () => {
   useEffect(() => {
     getProfileData();
     getStateList();
+    getProfessionList();
   }, []);
 
   const getStateList = () => {
@@ -66,6 +68,15 @@ const DisplayProfile = () => {
       .get(`/apiV1/state/`)
       .then((res) => {
         setStateList(res?.data);
+      })
+      .catch((error) => console.log(error));
+  };
+
+  const getProfessionList = () => {
+    axios
+      .get(`/apiV1/profession/`)
+      .then((res) => {
+        setProfessionList(res?.data);
       })
       .catch((error) => console.log(error));
   };
@@ -133,7 +144,7 @@ const DisplayProfile = () => {
   };
 
   const prefillFormData = (profileData) => {
-    setAddress(profileData?.address[profileData?.address?.length - 1] ?? []);
+    setAddress(profileData?.address[profileData?.address?.length - 1] ?? null);
     form.setFieldsValue({
       suffix: profileData?.suffix ?? "",
       first_name: profileData?.first_name ?? "",
@@ -162,6 +173,7 @@ const DisplayProfile = () => {
       .finally(() => {
         setAddressLoading(false);
         addressForm.resetFields();
+        setIsNewAddress(false);
       });
   };
 
@@ -189,6 +201,11 @@ const DisplayProfile = () => {
   const stateOptions = stateList?.map((each) => (
     <option id={each.id} value={each?.id}>
       {each?.name}
+    </option>
+  ));
+  const professionOptions = professionList?.map((each) => (
+    <option id={each.id} value={each?.id}>
+      {each?.profession}
     </option>
   ));
   return (
@@ -304,149 +321,53 @@ const DisplayProfile = () => {
               </Form.Item>
             </Col>
           </Row>
-          {address ? (
-            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-block">
-              <Form.Item name={"address"} label="Address">
-                <Radio>
-                  {address?.apartment} {address?.area} {address?.landmark}{" "}
-                  {address?.city}, Pincode-{address?.pincode}
-                </Radio>
-              </Form.Item>
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() => setIsNewAddress(true)}
-              >
-                Add New Address
-              </Button>
-            </Col>
-          ) : (
-            <></>
-          )}
-          {isNewAddress ? (
-            <Form
-              form={addressForm}
-              id="addressForm"
-              layout="vertical"
-              onFinish={handleSubmitAddress}
-            >
-              <Card
-                className="mt-4"
-                title={"New Address"}
-                extra={[
-                  <Button onClick={() => setIsNewAddress(false)}>Close</Button>,
+          <Row>
+            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+              {address ? (
+                <Col className="d-block">
+                  <Form.Item name={"address"} label="Address">
+                    <Radio>
+                      {address?.apartment} {address?.area} {address?.landmark}{" "}
+                      {address?.city}, Pincode-{address?.pincode}
+                    </Radio>
+                  </Form.Item>
                   <Button
-                    type="primary"
-                    loading={addressLoading}
-                    className="ml-1"
-                    onClick={handleSubmitAddress}
+                    icon={<PlusOutlined />}
+                    onClick={() => setIsNewAddress(true)}
                   >
-                    Add
-                  </Button>,
-                ]}
+                    Add New Address
+                  </Button>
+                </Col>
+              ) : (
+                <Button
+                  icon={<PlusOutlined />}
+                  onClick={() => setIsNewAddress(true)}
+                >
+                  Add New Address
+                </Button>
+              )}
+            </Col>
+            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-block ">
+              <Form.Item name={"profession"} label="Select Your Profession">
+                <Radio.Group defaultValue={true}>
+                  <Radio value={'register'}>
+                    Register
+                  </Radio>
+                  <Radio value={'provisional'}>
+                    Provisional / Student
+                  </Radio>
+                  <Radio value={'other'}>
+                    Other
+                  </Radio>
+                </Radio.Group>
+              </Form.Item>
+              <Form.Item
+                name={"profession"}
               >
-                <Row gutter={18}>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"apartment"}
-                      label="Apartment"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Input placeholder="Apartment" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"area"}
-                      label="Area"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Input placeholder="Area" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"landmark"}
-                      label="Landmark"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Input placeholder="Landmark" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"city"}
-                      label="City"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Input placeholder="City" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"state"}
-                      label="State "
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Select placeholder={"Selecet State"}>
-                        {stateOptions}
-                      </Select>
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"country"}
-                      label="Country"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Select placeholder="Select Country">
-                        {countryOptions}
-                      </Select>
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"pincode"}
-                      label="Pincode"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Input placeholder="Pincode" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-                    <Form.Item
-                      name={"is_current"}
-                      label="Is current address same as permanent address?"
-                      rules={[
-                        { required: "true", message: "This field is required" },
-                      ]}
-                    >
-                      <Radio.Group>
-                        <Radio value={"true"}>Yes</Radio>
-                        <Radio value={"false"}>No</Radio>
-                      </Radio.Group>
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Card>
-            </Form>
-          ) : (
-            <></>
-          )}
-
+                <Select placeholder={"Selecet Profession"}>{professionOptions}</Select>
+              </Form.Item>
+            </Col>
+          </Row>
           <div className="d-flex justify-content-end mt-4">
             <Form.Item>
               <Button type="primary" htmlType="submit" form={"form"}>
@@ -455,6 +376,131 @@ const DisplayProfile = () => {
             </Form.Item>
           </div>
         </Form>
+        {isNewAddress ? (
+          <Form
+            form={addressForm}
+            id="addressForm"
+            layout="vertical"
+            onFinish={handleSubmitAddress}
+          >
+            <Card
+              className="mt-4"
+              title={"New Address"}
+              actions={[
+                <Button onClick={() => setIsNewAddress(false)}>Close</Button>,
+                <Button
+                  type="primary"
+                  loading={addressLoading}
+                  className="ml-1"
+                  htmlType="submit"
+                  form="addressForm"
+                >
+                  Add
+                </Button>,
+              ]}
+            >
+              <Row gutter={18}>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"apartment"}
+                    label="Apartment"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Input placeholder="Apartment" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"area"}
+                    label="Area"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Input placeholder="Area" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"landmark"}
+                    label="Landmark"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Input placeholder="Landmark" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"city"}
+                    label="City"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Input placeholder="City" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"state"}
+                    label="State"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Select placeholder={"Selecet State"} allowClear>
+                      {stateOptions}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"country"}
+                    label="Country"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Select placeholder="Select Country">
+                      {countryOptions}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"pincode"}
+                    label="Pincode"
+                    rules={[
+                      { required: true, message: "This field is required" },
+                    ]}
+                  >
+                    <Input placeholder="Pincode" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                  <Form.Item
+                    name={"is_current"}
+                    label="Is current address same as permanent address?"
+                    rules={[
+                      { required: "true", message: "This field is required" },
+                    ]}
+                  >
+                    <Radio.Group>
+                      <Radio value={"true"}>Yes</Radio>
+                      <Radio value={"false"}>No</Radio>
+                    </Radio.Group>
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
+          </Form>
+        ) : (
+          <></>
+        )}
       </Card>
     </>
   );

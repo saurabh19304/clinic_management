@@ -3,7 +3,6 @@ import { Card, Typography, Row, Col, Button, Form, Input } from "antd";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
-import axios from "axios";
 
 const PersonIncharge = () => {
   const { Title } = Typography;
@@ -24,7 +23,7 @@ const PersonIncharge = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate(-1, { state: "4" });
+              navigate("/config/office-details");
             }}
           >
             <ArrowLeftOutlined />
