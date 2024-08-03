@@ -619,6 +619,16 @@ function ManageOffice() {
               pagination={{ pageSize: 5 }}
             />
           </TabPane>
+          <TabPane tab="Rejected" key="3">
+            <Table
+              showHeader
+              columns={columnsOfInvitation}
+              dataSource={invitedDoctorList?.filter(
+                (e) => e?.is_denied == true
+              )}
+              pagination={{ pageSize: 5 }}
+            />
+          </TabPane>
         </Tabs>
       </Modal>
     </>
