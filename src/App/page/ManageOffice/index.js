@@ -37,7 +37,6 @@ import dayjs from "dayjs";
 function ManageOffice() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { selectedDoctorDetails } = storedData;
   const [officeMembers, setOfficeMembers] = useState([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [submitLoader, setSubmitLoader] = useState(false);
@@ -139,23 +138,42 @@ function ManageOffice() {
     },
   ];
 
+  const [invitationCount, setInvitationCount] = useState(0);
+  const [invitationLoading, setInvitationLoading] = useState(1);
+  const [invitaionPage, setInvitationPage] = useState(1);
+  const [invitaionPageSize, setInvitaionPageSize] = useState(5);
+  const [invitationActiveTab, setInvitationActiveTab] = useState(1);
   useEffect(() => {
-    if (openStatusModal) invitationStatus();
-  }, [openStatusModal]);
+    if (openStatusModal) {
+      invitationStatus({
+        page: invitaionPage,
+        page_size: invitaionPageSize,
+        is_accepted: invitationActiveTab == 2,
+        is_denied: invitationActiveTab == 3,
+      });
+    } else {
+      setInvitationPage(1);
+      setInvitaionPageSize(5);
+      setInvitationActiveTab(1);
+    }
+  }, [openStatusModal, invitaionPage, invitaionPageSize]);
 
-  function invitationStatus() {
+  function invitationStatus(params = {}) {
+    setInvitationLoading(true);
     axios
-      .get(`apiV1/check-user/?branch=${storedData.selectedBranch}`)
+      .get(`apiV1/check-user/?branch=${storedData.selectedBranch}`, {
+        params: { ...params },
+      })
 
       .then((res) => {
-        setInvitedDoctorList(res.data);
-        console.log(res?.data, "invitationStatus");
+        setInvitedDoctorList(res.data?.results);
+        setInvitationCount(res?.data?.count);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
-        setBranchLoading(false);
+        setInvitationLoading(false);
       });
   }
 
@@ -574,7 +592,19 @@ function ManageOffice() {
         }}
         width={window.innerWidth > 900 ? 900 : window.innerWidth - 10}
       >
-        <Tabs tabBarGutter={16} className="h-100">
+        <Tabs
+          onChange={(key) => {
+            setInvitationActiveTab(key);
+            invitationStatus({
+              page: 1,
+              page_size: invitaionPageSize,
+              is_accepted: key == 2,
+              is_denied: key == 3,
+            });
+          }}
+          tabBarGutter={16}
+          className="h-100"
+        >
           <TabPane tab="Pending" key="1">
             <Table
               showHeader
@@ -583,50 +613,74 @@ function ManageOffice() {
                 {
                   title: "Action",
                   key: "",
-                  render: (record) => (
-                    <Space>
-                      <Tag className="th-pointer" color="purple">
-                        Resend
-                      </Tag>
-                      <Popconfirm
-                        title="Are you sure?"
-                        okText="Yes"
-                        onConfirm={() => revokeOffer(record?.id)}
-                      >
-                        <Tag className="th-pointer" color="error">
-                          Revoke
+                  render: (record) =>
+                    record?.status ? (
+                      <Space>
+                        <Tag className="th-pointer" color="purple">
+                          Resend
                         </Tag>
-                      </Popconfirm>
-                    </Space>
-                  ),
+                        <Popconfirm
+                          title="Are you sure?"
+                          okText="Yes"
+                          onConfirm={() => revokeOffer(record?.id)}
+                        >
+                          <Tag className="th-pointer" color="error">
+                            Revoke
+                          </Tag>
+                        </Popconfirm>
+                      </Space>
+                    ) : (
+                      <Tag color="error">REVOKED</Tag>
+                    ),
                 },
               ]}
-              loading={revokeLoading}
-              dataSource={invitedDoctorList?.filter(
-                (e) => e?.is_accepted == false && e?.is_denied == false
-              )}
-              pagination={{ pageSize: 5 }}
+              loading={invitationLoading}
+              dataSource={invitedDoctorList}
+              pagination={{
+                showSizeChanger: false,
+                defaultPageSize: 5,
+                total: invitationCount,
+                onChange: (current) => {
+                  // setPage({ page: current });
+                  setInvitationPage(current);
+                  // fetchStatementData({
+                  //   page: current,
+                  // });
+                },
+              }}
               scroll={{ x: "max-scroll", y: 300 }}
             />
           </TabPane>
           <TabPane tab="Accepted" key="2">
             <Table
               showHeader
+              loading={invitationLoading}
               columns={columnsOfInvitation}
-              dataSource={invitedDoctorList?.filter(
-                (e) => e?.is_accepted == true
-              )}
-              pagination={{ pageSize: 5 }}
+              dataSource={invitedDoctorList}
+              pagination={{
+                showSizeChanger: false,
+                defaultPageSize: 5,
+                total: invitationCount,
+                onChange: (current) => {
+                  setInvitationPage(current);
+                },
+              }}
             />
           </TabPane>
           <TabPane tab="Rejected" key="3">
             <Table
               showHeader
+              loading={invitationLoading}
               columns={columnsOfInvitation}
-              dataSource={invitedDoctorList?.filter(
-                (e) => e?.is_denied == true
-              )}
-              pagination={{ pageSize: 5 }}
+              dataSource={invitedDoctorList}
+              pagination={{
+                showSizeChanger: false,
+                defaultPageSize: 5,
+                total: invitationCount,
+                onChange: (current) => {
+                  setInvitationPage(current);
+                },
+              }}
             />
           </TabPane>
         </Tabs>
