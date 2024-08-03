@@ -541,7 +541,16 @@ function PatientDetails({
       <div className="mt-3 row">
         <div className="col-md-4">
           <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
-            <div className="d-flex justify-content-between align-items-center  p-2">
+            <div
+              className="d-flex justify-content-between align-items-center  p-2"
+              style={{
+                position: "absolute",
+                width: "-webkit-fill-available",
+                marginRight: "20px",
+                zIndex: "200",
+                background: "#F5F5F5",
+              }}
+            >
               <p className="m-0 th-fw-500 th-14">Electronic Health record</p>
               <Tooltip title="Upload Old Rx, Reports, files">
                 <Button
@@ -553,7 +562,7 @@ function PatientDetails({
                 />
               </Tooltip>
             </div>
-            <hr className="m-0 " />
+            <hr className="m-0 " style={{ marginTop: "40px !important" }} />
             {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
               <>
                 {[...fileHistory, ...extraFileList]?.map((each) => (
@@ -574,44 +583,45 @@ function PatientDetails({
                       </div>
                       <Space className=" " align="center">
                         <p className="th-12 m-0 mx-2">{each?.date}</p>
-                        {isPdfLink(each?.file) ? (
-                          <a href={each?.file} target="_blank">
-                            <Tag color="blue" className="th-12">
-                              View
-                            </Tag>
-                          </a>
-                        ) : (
-                          <>
-                            <Tag
-                              onClick={() => {
+                        <>
+                          <Tag
+                            onClick={() => {
+                              if (isPdfLink(each?.file)) {
+                                let link = document.createElement("a");
+                                link.href = each?.file;
+                                link.target = "_blank";
+                                link.click();
+                                link.remove();
+                              } else {
                                 setImage(each?.file);
                                 setVisible(true);
-                              }}
-                              color="blue"
-                              icon={<EyeOutlined />}
-                              className="th-12 th-pointer"
-                            >
-                              View
-                            </Tag>
-                            <Image
-                              style={{
-                                display: "none",
-                              }}
-                              src={image}
-                              preview={{
-                                visible,
-                                scaleStep,
-                                src: image,
-                                onVisibleChange: (value) => {
-                                  setVisible(value);
-                                  if (!value) {
-                                    setImage(null);
-                                  }
-                                },
-                              }}
-                            />
-                          </>
-                        )}
+                              }
+                            }}
+                            color="blue"
+                            icon={<EyeOutlined />}
+                            className="th-12 th-pointer m-0"
+                          >
+                            View
+                          </Tag>
+                          <Image
+                            style={{
+                              display: "none",
+                            }}
+                            src={image}
+                            preview={{
+                              visible,
+                              scaleStep,
+                              src: image,
+                              onVisibleChange: (value) => {
+                                setVisible(value);
+                                if (!value) {
+                                  setImage(null);
+                                }
+                              },
+                            }}
+                          />
+                        </>
+                        {/* )} */}
                       </Space>
                     </div>
                     <hr className="m-0 " />
