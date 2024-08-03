@@ -78,10 +78,9 @@ function OPDRegister() {
     dataValue?.dataState;
   useEffect(() => {
     fetchRegisterData({
-      doctor: selectedDoctor,
       page: page,
-      appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-      appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+      date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+      date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
       search: contactSearch,
       ...appointmentTypeOptions[selectedAppointmentType],
       is_clinic_booking: isClinicBooking,
@@ -129,13 +128,8 @@ function OPDRegister() {
   function handleSearch(value) {
     setPage(1);
     fetchRegisterData({
-      doctor: selectedDoctor,
-      appointment_date__gte: dateRange
-        ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-        : null,
-      appointment_date__lte: dateRange
-        ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-        : null,
+      date__gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+      date__lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       branch: selectedBranch,
       // payment_method: paymentMethod,
       search: value,
@@ -247,8 +241,8 @@ function OPDRegister() {
 
     downloadReport({
       doctor: selectedDoctor,
-      appointment_date__gte: firstDayOfMonth,
-      appointment_date__lte: lastDayOfMonth,
+      date__gte: firstDayOfMonth,
+      date__lte: lastDayOfMonth,
     });
   };
 
@@ -389,10 +383,9 @@ function OPDRegister() {
         data={selectedAppointment}
         fetchData={() => {
           fetchRegisterData({
-            doctor: selectedDoctor,
             page: page,
-            appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-            appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+            date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+            date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
             search: contactSearch,
             ...appointmentTypeOptions[selectedAppointmentType],
             is_clinic_booking: isClinicBooking,
