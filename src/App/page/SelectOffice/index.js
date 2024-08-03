@@ -253,7 +253,7 @@ function SelectOffice() {
                         <div className="d-flex justify-content-between align-items-start">
                           <div className="d-flex align-items-start">
                             <Avatar
-                              src={branch?.page_logo}
+                              src={branch?.page_logo ?? branch?.logo}
                               size={90}
                               shape="square"
                             />
