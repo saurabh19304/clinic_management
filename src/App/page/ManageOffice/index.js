@@ -237,7 +237,12 @@ function ManageOffice() {
       .post(`/apiV1/revoke-invite/`, { invitation_id: id })
       .then((res) => {
         message.success("Invitation Revoked!");
-        invitationStatus();
+        invitationStatus({
+          page: invitaionPage,
+          page_size: invitaionPageSize,
+          is_accepted: invitationActiveTab == 2,
+          is_denied: invitationActiveTab == 3,
+        });
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");

@@ -103,7 +103,7 @@ const LoginPage = () => {
       message.error("Confirm Password is not same as Password");
       return;
     }
-    values.roles = 4;
+    values.roles = 7;
     axios
       .post("apiV1/user/", values)
       .then((res) => {
