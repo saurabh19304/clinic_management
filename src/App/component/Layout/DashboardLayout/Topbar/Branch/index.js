@@ -59,15 +59,6 @@ function Branch({ width }) {
   };
 
   const handleBranch = (branch) => {
-    setSelectedBranch(branch?.id);
-    setBranchDrawer(false);
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedBranch",
-        value: branch?.id,
-      },
-    });
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
@@ -75,23 +66,48 @@ function Branch({ width }) {
         value: true,
       },
     });
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedBranchDetails",
-        value: branch,
-      },
-    });
-    setTimeout(() => {
-      dataValue.dispatch({
-        type: "SET_STATE",
-        payload: {
-          key: "globalLoading",
-          value: false,
-        },
+    axios
+      .put(`/apiV1/user/${authValue?.currUser?.id}/`, {
+        current_branch: branch?.id,
+      })
+      .then((res) => {
+        setBranchDrawer(false);
+        setSelectedBranch(branch?.id);
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "selectedBranch",
+            value: branch?.id,
+          },
+        });
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "selectedBranchDetails",
+            value: branch,
+          },
+        });
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
+        navigate("/");
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
       });
-      window.location.reload();
-    }, 1000);
   };
 
   return (
@@ -143,7 +159,7 @@ function Branch({ width }) {
               (selectedBranch == branch?.id ? " selected-branch" : "")
             }
             onClick={() => {
-              handleBranch(branch);
+              if (selectedBranch !== branch?.id) handleBranch(branch);
             }}
           >
             <div className="d-flex align-items-center">
