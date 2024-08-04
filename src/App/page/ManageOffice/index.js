@@ -293,7 +293,7 @@ function ManageOffice() {
     {
       title: "Invited Date",
       key: "created_date",
-      dataIndex: "created_date",
+      dataIndex: "created_at",
       render: (data) => <span>{dayjs(data).format("Do MMM, YYYY")}</span>,
     },
   ];
