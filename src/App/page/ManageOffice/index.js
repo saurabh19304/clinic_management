@@ -27,7 +27,6 @@ import {
   CloseOutlined,
   DeleteOutlined,
   DownOutlined,
-  LoadingOutlined,
   PlusOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
@@ -54,21 +53,29 @@ function ManageOffice() {
 
   const [revokeLoading, setRevokeLoading] = useState(false);
 
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   useEffect(() => {
-    fetchofficeMembers();
+    fetchofficeMembers({
+      page: page,
+      pageSize: pageSize,
+      branch: storedData?.selectedBranch,
+      roles: activeTab == "Doctor" ? 4 : 6,
+    });
   }, [storedData]);
 
-  const fetchofficeMembers = () => {
+  const fetchofficeMembers = (params = {}) => {
     setBranchLoading(true);
     axios
-      .get(`apiV1/doctors-in-branch/?branch_id=${storedData?.selectedBranch}`)
+      .get(`apiV1/team/`, { params: { ...params } })
 
       .then((res) => {
-        setOfficeMembers(res.data);
-        console.log(res?.data, "shubham");
+        setTotalCount(res?.data?.count);
+        setOfficeMembers(res.data?.results);
       })
       .catch((err) => {
-        console.log(err, "error");
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
@@ -79,24 +86,22 @@ function ManageOffice() {
   const columns = [
     {
       title: "Name",
-      key: "name",
-      render: (record) => (
+      key: "user",
+      render: (details) => (
         <div className="d-flex align-items-center">
-          <Badge dot color="green" offset={[-8, 26]}>
+          <Badge
+            dot
+            color={details?.is_active ? "green" : "red"}
+            offset={[-8, 26]}
+          >
             <Avatar className="mx-1">
               {[
-                record?.first_name?.substring(0, 1) ?? "",
-                record?.last_name?.substring(0, 1) ?? "",
+                details?.user?.name?.split(" ")[0]?.substring(0, 1) ?? "",
+                details?.user?.name?.split(" ")[1]?.substring(0, 1) ?? "",
               ]?.join("")}
             </Avatar>
           </Badge>
-          <p className="m-0">
-            {[
-              record.first_name ?? "",
-              record.middle_name ?? "",
-              record.last_name ?? "",
-            ]?.join(" ")}
-          </p>
+          <p className="m-0">{details?.user?.name}</p>
         </div>
       ),
     },
@@ -105,18 +110,9 @@ function ManageOffice() {
       key: "access_type",
       render: (data) => (
         <span className="th-12">
-          {data?.roles?.length > 0
-            ? data?.roles
-                ?.map((e) => e?.role_name?.split("_")?.pop())
-                ?.join(" + ") ?? "-"
-            : "N/A"}
+          {data?.roles_name?.split("_")?.pop() ?? "N/A"}
         </span>
       ),
-    },
-    {
-      title: "Access",
-      key: "access",
-      dataIndex: "access",
     },
     {
       title: "Action",
@@ -125,7 +121,6 @@ function ManageOffice() {
         <Button
           className="d-flex  align-items-center"
           onClick={() => {
-            // setDoctorInfo(record?.first_time_charge);
             setSelectedDocDetails(record);
             setOpenDocInfoDrawer(true);
           }}
@@ -252,6 +247,32 @@ function ManageOffice() {
       });
   }
 
+  function alterMemberStatus(method, active) {
+    const formData = {};
+    if (method == "activity") {
+      formData.is_active = !active;
+    } else {
+      formData.is_deleted = true;
+    }
+    axios
+      .put(`/apiV1/team/${selectedDocDetails?.id}/`, formData)
+      .then((res) => {
+        message.success("Action executed successfully!");
+        handleCloseDrawer();
+        setPage(1);
+        fetchofficeMembers({
+          page: 1,
+          pageSize: pageSize,
+          branch: storedData?.selectedBranch,
+          roles: activeTab == "Doctor" ? 4 : 6,
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {});
+  }
+
   const columnsOfInvitation = [
     {
       title: "User",
@@ -286,7 +307,16 @@ function ManageOffice() {
             <div className="d-flex justify-content-between align-items-center flex-wrap">
               <Segmented
                 value={activeTab}
-                onChange={(value) => setActiveTab(value)}
+                onChange={(value) => {
+                  setActiveTab(value);
+                  setPage(1);
+                  fetchofficeMembers({
+                    page: 1,
+                    pageSize: pageSize,
+                    branch: storedData?.selectedBranch,
+                    roles: value == "Doctor" ? 4 : 6,
+                  });
+                }}
                 options={["Doctor", "Staff"]}
               />
               <Space>
@@ -314,7 +344,14 @@ function ManageOffice() {
               columns={columns}
               loading={branchLoading}
               dataSource={officeMembers}
-              pagination={{ pageSize: 4 }}
+              pagination={{
+                pageSize: pageSize,
+                total: totalCount,
+                onChange: (newPage, newPageSize) => {
+                  setPage(newPage);
+                  setPageSize(newPageSize);
+                },
+              }}
             />
           </TabPane>
         </Tabs>
@@ -330,40 +367,49 @@ function ManageOffice() {
         >
           <Row justify={"space-between"} align={"top"}>
             <Space align="start">
-              <Avatar size={50}>
-                {selectedDocDetails?.first_name?.substring(0, 1)}
-              </Avatar>
+              {selectedDocDetails?.user?.avatar ? (
+                <Avatar size={50} src={selectedDocDetails?.user?.avatar} />
+              ) : (
+                <Avatar size={50}>
+                  {[
+                    selectedDocDetails?.user?.name
+                      ?.split(" ")[0]
+                      ?.substring(0, 1) ?? "",
+                    selectedDocDetails?.user?.name
+                      ?.split(" ")[1]
+                      ?.substring(0, 1) ?? "",
+                  ]}
+                </Avatar>
+              )}
               <div className="">
                 <Space>
-                  <p className="m-0 th-16">
-                    {[
-                      selectedDocDetails.first_name ?? "",
-                      selectedDocDetails.middle_name ?? "",
-                      selectedDocDetails.last_name ?? "",
-                    ]?.join(" ")}
-                  </p>
+                  <p className="m-0 th-16">{selectedDocDetails?.user?.name}</p>
                   <Tag color="green-inverse">Active</Tag>
                 </Space>
                 <p className="th-12">
                   Role :{" "}
-                  {selectedDocDetails?.roles?.length > 0
-                    ? selectedDocDetails?.roles
-                        ?.map((e) => e?.role_name?.split("_")?.pop())
-                        ?.join("+") ?? "-"
-                    : "N/A"}
+                  {selectedDocDetails?.roles_name?.split("_")[1] ?? "N/A"}
                 </p>
               </div>
             </Space>
             <Space>
-              {/* <Dropdown
+              <Dropdown
                 placement="bottomRight"
                 menu={{
                   items: [
                     {
                       key: "1",
-                      label: "Mark Inactive",
+                      label: `Mark as ${
+                        selectedDocDetails?.is_active ? "Ina" : "A"
+                      }ctive`,
                       className: "th-12",
                       icon: <CloseCircleOutlined />,
+                      onClick: () => {
+                        alterMemberStatus(
+                          "activity",
+                          selectedDocDetails?.is_active
+                        );
+                      },
                     },
                     {
                       key: "2",
@@ -371,13 +417,16 @@ function ManageOffice() {
                       className: "th-12",
                       icon: <DeleteOutlined />,
                       danger: true,
+                      onClick: () => {
+                        alterMemberStatus("delete");
+                      },
                     },
                   ],
                 }}
                 trigger={["click"]}
               >
                 <Tag icon={<DownOutlined />}>More</Tag>
-              </Dropdown> */}
+              </Dropdown>
               <CloseOutlined
                 className="th-pointer"
                 onClick={handleCloseDrawer}
@@ -388,29 +437,33 @@ function ManageOffice() {
             <TabPane tab="More Details" key="1">
               <div>
                 <p>
-                  <b>Contact :-</b> {selectedDocDetails?.contact}
+                  <b>Contact :-</b> {selectedDocDetails?.user?.contact}
                 </p>
                 <p>
-                  <b>Email :-</b> {selectedDocDetails?.email}
+                  <b>Email :-</b> {selectedDocDetails?.user?.email}
                 </p>
                 <p>
-                  <b>Experience :-</b> {selectedDocDetails?.total_experience}
+                  <b>Experience :-</b>{" "}
+                  {selectedDocDetails?.registration?.total_experience ?? "N/A"}
                 </p>
                 <p>
                   <b>Speciality :-</b>{" "}
-                  {selectedDocDetails?.speciality_treatment}
+                  {selectedDocDetails?.registration?.practice_specialty ??
+                    "N/A"}
                 </p>
                 <p>
-                  <b>Qualification :-</b> {selectedDocDetails?.qualification}
+                  <b>Qualification :-</b>{" "}
+                  {selectedDocDetails?.registration?.qualification ?? "N/A"}
                 </p>
                 <p>
                   <b>Registration Authority :- </b>
 
-                  {selectedDocDetails?.registration_authority__name}
+                  {selectedDocDetails?.registration?.registration_authority ??
+                    "N/A"}
                 </p>
                 <p>
                   <b>Registration No. :-</b>{" "}
-                  {selectedDocDetails?.registration_no}
+                  {selectedDocDetails?.registration?.registration_no ?? "N/A"}
                 </p>
               </div>
             </TabPane>
