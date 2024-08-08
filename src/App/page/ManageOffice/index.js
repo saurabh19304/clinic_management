@@ -384,7 +384,15 @@ function ManageOffice() {
               <div className="">
                 <Space>
                   <p className="m-0 th-16">{selectedDocDetails?.user?.name}</p>
-                  <Tag color="green-inverse">Active</Tag>
+                  <Tag
+                    color={
+                      selectedDocDetails?.is_active
+                        ? "green-inverse"
+                        : "red-inverse"
+                    }
+                  >
+                    {selectedDocDetails?.is_active ? "A" : "Ina"}ctive
+                  </Tag>
                 </Space>
                 <p className="th-12">
                   Role :{" "}
