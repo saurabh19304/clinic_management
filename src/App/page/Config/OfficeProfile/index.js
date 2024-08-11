@@ -27,9 +27,9 @@ const OfficeProfile = () => {
           </Typography>
         </Col>
       </Row>
-      <Card>
+      <Card style={{ backgroundColor: "#FAFAFA" }}>
         <Row gutter={12} style={{ display: "flex", marginTop: "20px" }}>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -44,7 +44,7 @@ const OfficeProfile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Branding</Title>
+                  <Title level={5}>Branding</Title>
                 </Col>
                 <Col span={4} style={{ textAlign: "center" }}>
                   <div
@@ -60,7 +60,7 @@ const OfficeProfile = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -75,7 +75,7 @@ const OfficeProfile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Clinic Display</Title>
+                  <Title level={5}>Clinic Display</Title>
                 </Col>
                 <Col>
                   <div
@@ -91,7 +91,7 @@ const OfficeProfile = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -106,7 +106,7 @@ const OfficeProfile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Social Media</Title>
+                  <Title level={5}>Social Media</Title>
                 </Col>
                 <Col>
                   <div

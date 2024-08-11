@@ -27,7 +27,7 @@ const BasicDetails = () => {
             </Row>
             <Card>
                 <Row gutter={12} style={{ display: "flex", marginTop: '20px' }}>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/location");
@@ -35,17 +35,17 @@ const BasicDetails = () => {
                         >
                             <Row style={{ display: 'flex', alignItems: "center", justifyContent: 'space-between' }}>
                                 <Col>
-                                    <Title level={4}>Location</Title>
+                                    <Title level={5}>Location</Title>
                                 </Col>
                                 <Col span={4} style={{ textAlign: "center" }}>
-                                    <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
+                                    <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px", height: '50px', width: '50px' }}>
                                         <FormOutlined className="th-24" />
                                     </div>
                                 </Col>
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/timings");
@@ -53,18 +53,17 @@ const BasicDetails = () => {
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
                                 <Col>
-                                    <Title level={4}>Timings</Title>
+                                    <Title level={5}>Timings</Title>
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
                                         <LaptopOutlined className="th-24" />
-
                                     </div>
                                 </Col>
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/pricing");
@@ -72,7 +71,7 @@ const BasicDetails = () => {
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
                                 <Col>
-                                    <Title level={4}>Pricing</Title>
+                                    <Title level={5}>Pricing</Title>
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
@@ -82,7 +81,7 @@ const BasicDetails = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/pan-gst-details");
@@ -90,7 +89,7 @@ const BasicDetails = () => {
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
                                 <Col>
-                                    <Title level={4}>Pan / GST Details</Title>
+                                    <Title level={5}>Pan / GST Details</Title>
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>
@@ -100,7 +99,7 @@ const BasicDetails = () => {
                             </Row>
                         </Card>
                     </Col>
-                    <Col xs={24} sm={24} md={12} lg={6} xl={6} className='mb-2'>
+                    <Col xs={24} sm={24} md={12} lg={8} xl={6} className='mb-2'>
                         <Card hoverable
                             onClick={() => {
                                 navigate("/bank-details");
@@ -108,7 +107,7 @@ const BasicDetails = () => {
                         >
                             <Row style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
                                 <Col>
-                                    <Title level={4}>Bank Details</Title>
+                                    <Title level={5}>Bank Details</Title>
                                 </Col>
                                 <Col>
                                     <div style={{ background: "#E8E8E8", borderRadius: "50%", padding: "10px" }}>

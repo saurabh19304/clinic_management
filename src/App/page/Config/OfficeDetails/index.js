@@ -30,9 +30,9 @@ const OfficeDetails = () => {
           </Typography>
         </Col>
       </Row>
-      <Card>
+      <Card style={{ backgroundColor: "#FAFAFA" }}>
         <Row gutter={12} style={{ display: "flex", marginTop: "20px" }}>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -47,7 +47,7 @@ const OfficeDetails = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Clinical Registration</Title>
+                  <Title level={5}>Clinical Registration</Title>
                 </Col>
                 <Col span={4} style={{ textAlign: "center" }}>
                   <div
@@ -63,7 +63,7 @@ const OfficeDetails = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -78,7 +78,7 @@ const OfficeDetails = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>System Type</Title>
+                  <Title level={5}>System Type</Title>
                 </Col>
                 <Col>
                   <div
@@ -94,7 +94,7 @@ const OfficeDetails = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -109,7 +109,7 @@ const OfficeDetails = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Owner</Title>
+                  <Title level={5}>Owner</Title>
                 </Col>
                 <Col>
                   <div
@@ -125,7 +125,7 @@ const OfficeDetails = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -140,7 +140,7 @@ const OfficeDetails = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Person In-Charge</Title>
+                  <Title level={5}>Person In-Charge</Title>
                 </Col>
                 <Col>
                   <div
@@ -156,7 +156,7 @@ const OfficeDetails = () => {
               </Row>
             </Card>
           </Col>
-          <Col xs={24} sm={24} md={12} lg={6} xl={6} className="mb-2">
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card
               hoverable
               onClick={() => {
@@ -171,7 +171,7 @@ const OfficeDetails = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Service Areas</Title>
+                  <Title level={5}>Service Areas</Title>
                 </Col>
                 <Col>
                   <div

@@ -11,15 +11,20 @@ import {
   Card,
   Radio,
   message,
+  Modal,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { PlusOutlined } from "@ant-design/icons";
+import { BulbOutlined, PlusOutlined, ToTopOutlined } from "@ant-design/icons";
 
 import dayjs from "dayjs";
 import axios from "axios";
+import UploadImage from "../../component/UploadImage";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
+  const [id] = useState(
+    JSON.parse(localStorage.getItem("selectedDoctor"))
+  );
   const [addressForm] = Form.useForm();
   const navigate = useNavigate();
   const { Title } = Typography;
@@ -30,6 +35,7 @@ const DisplayProfile = () => {
   const [newAddress, setNewAddress] = useState({});
   const [isNewAddress, setIsNewAddress] = useState(false);
   const [professionList, setProfessionList] = useState([]);
+  const [profilePicture, setProfilePicture] = useState();
   const [countryList, setCountryList] = useState([
     { id: 1, value: "india", label: "India" },
     { id: 2, value: "other", label: "Other" },
@@ -90,26 +96,27 @@ const DisplayProfile = () => {
       birth_date,
       gender,
       blood_group,
+      profession
     } = form.getFieldsValue();
 
-    let obj = {
-      suffix,
-      first_name,
-      last_name,
-      middle_name,
-      dob: dayjs(birth_date).format("YYYY-MM-DD"),
-      gender,
-      blood_group,
-      is_completed: true,
-    };
-    submitData(obj);
+    let formData = new FormData();
+    formData.append('suffix', suffix)
+    formData.append('first_name', first_name)
+    formData.append('last_name', last_name)
+    formData.append('middle_name', middle_name)
+    formData.append('dob', dayjs(birth_date).format("YYYY-MM-DD"))
+    formData.append('gender', gender)
+    formData.append('blood_group', blood_group)
+    formData.append('is_completed', true)
+    formData.append("profession", profession);
+    submitData(formData);
   };
 
   const submitData = (data) => {
     if (prefillData) {
       setLoading(true);
       axios
-        .put(`/apiV1/registration/141/`, data)
+        .put(`/apiV1/registration/${id}/`, data)
         .then((res) => {
           message.success("Successfully Submitted");
           getProfileData();
@@ -144,7 +151,7 @@ const DisplayProfile = () => {
   };
 
   const prefillFormData = (profileData) => {
-    setAddress(profileData?.address[profileData?.address?.length - 1] ?? null);
+    setAddress(profileData?.contact_address ?? null);
     form.setFieldsValue({
       suffix: profileData?.suffix ?? "",
       first_name: profileData?.first_name ?? "",
@@ -153,7 +160,38 @@ const DisplayProfile = () => {
       birth_date: profileData?.dob ? dayjs(profileData?.dob) : "",
       gender: profileData?.gender ?? "",
       blood_group: profileData?.blood_group,
+      address: profileData?.contact_address,
+      profession: profileData?.profession,
     });
+    setProfilePicture(profileData?.profile_picture)
+  };
+
+  const handleSubmitProfile = () => {
+    let formData = new FormData();
+
+    if (profilePicture === null) {
+      formData.append("profile_picture", "");
+      message.info("Deleting profile picture...");
+    } else if (profilePicture instanceof File) {
+      formData.append("profile_picture", profilePicture);
+      message.info("Uploading new profile picture...");
+    } else {
+      message.info("No changes to profile picture.");
+      return;
+    }
+
+    setLoading(true);
+    axios
+      .put(`/apiV1/registration/${id}/`, formData)
+      .then((res) => {
+        message.success("Profile picture updated successfully");
+        getProfileData();
+      })
+      .catch((error) => {
+        console.error("Error updating profile picture:", error);
+        message.error("Failed to update profile picture");
+      })
+      .finally(() => setLoading(false));
   };
 
   const handleSubmitAddress = () => {
@@ -218,7 +256,7 @@ const DisplayProfile = () => {
         }}
       >
         <Col className="d-flex align-items-center">
-          <Title level={3} className="ml-4 my-2">
+          <Title level={3} className="ml-2">
             Doctor Profile
           </Title>
         </Col>
@@ -235,147 +273,190 @@ const DisplayProfile = () => {
         </Col>
       </Row>
       <Card
-        className="m-4"
-        loading={loading}
+        className="m-3 p-2"
         style={{ backgroundColor: "#FAFAFA" }}
       >
-        <Form
-          form={form}
-          id="form"
-          layout="vertical"
-          onFinish={handleSubmitProfileDetails}
-        >
-          <Row gutter={12}>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-flex">
-              <Form.Item
-                name={"suffix"}
-                label="Suffix"
-                className="w-[100] mr-2"
-                rules={[{ required: "true", message: "Please select suffix" }]}
-              >
-                <Select>{suffixOptions}</Select>
-              </Form.Item>
-              <Form.Item
-                name={"first_name"}
-                label="First Name"
-                style={{ width: "100%" }}
-                rules={[
-                  { required: "true", message: "Please enter first name" },
-                ]}
-              >
-                <Input placeholder="First Name" />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"last_name"}
-                label="Last Name"
-                rules={[
-                  { required: "true", message: "Please enter last name" },
-                ]}
-              >
-                <Input placeholder="Last Name" />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item name={"middle_name"} label="Middle Name(optional)">
-                <Input placeholder="Middle Name" />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name="birth_date"
-                label="Date of Birth"
-                rules={[
-                  { required: "true", message: "Please enter birth date" },
-                ]}
-              >
-                <DatePicker style={{ width: "100%" }} />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"gender"}
-                label="Gender"
-                rules={[{ required: "true", message: "Please select gender" }]}
-              >
-                <Select placeholder={"Selecet Gender"}>{genderOptions}</Select>
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"blood_group"}
-                label="Blood Group"
-                rules={[
-                  { required: "true", message: "Please select blood group" },
-                ]}
-              >
-                <Select placeholder={"Selecet Blood Group"}>
-                  {bloodGroupOptions}
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              {address ? (
-                <Col className="d-block">
-                  <Form.Item name={"address"} label="Address">
-                    <Radio>
-                      {address?.apartment} {address?.area} {address?.landmark}{" "}
-                      {address?.city}, Pincode-{address?.pincode}
-                    </Radio>
-                  </Form.Item>
-                  <Button
-                    icon={<PlusOutlined />}
-                    onClick={() => setIsNewAddress(true)}
+        <Row gutter={24}>
+          <Col xs={24} sm={24} md={24} lg={12} xl={12}>
+            <Form
+              form={form}
+              id="form"
+              layout="vertical"
+              onFinish={handleSubmitProfileDetails}
+            >
+              <Row gutter={12}>
+                <Col xs={24} sm={12} md={12} lg={12} xl={12} className="d-flex">
+                  <Form.Item
+                    name={"suffix"}
+                    label="Suffix"
+                    className="w-[100] mr-2"
+                    rules={[{ required: "true", message: "Please select suffix" }]}
                   >
-                    Add New Address
+                    <Select>{suffixOptions}</Select>
+                  </Form.Item>
+                  <Form.Item
+                    name={"first_name"}
+                    label="First Name"
+                    style={{ width: "100%" }}
+                    rules={[
+                      { required: "true", message: "Please enter first name" },
+                    ]}
+                  >
+                    <Input placeholder="First Name" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                  <Form.Item
+                    name={"last_name"}
+                    label="Last Name"
+                    rules={[
+                      { required: "true", message: "Please enter last name" },
+                    ]}
+                  >
+                    <Input placeholder="Last Name" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                  <Form.Item name={"middle_name"} label="Middle Name(optional)">
+                    <Input placeholder="Middle Name" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                  <Form.Item
+                    name="birth_date"
+                    label="Date of Birth"
+                    rules={[
+                      { required: "true", message: "Please enter birth date" },
+                    ]}
+                  >
+                    <DatePicker style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                  <Form.Item
+                    name={"gender"}
+                    label="Gender"
+                    rules={[{ required: "true", message: "Please select gender" }]}
+                  >
+                    <Select placeholder={"Selecet Gender"}>{genderOptions}</Select>
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                  <Form.Item
+                    name={"blood_group"}
+                    label="Blood Group"
+                    rules={[
+                      { required: "true", message: "Please select blood group" },
+                    ]}
+                  >
+                    <Select placeholder={"Selecet Blood Group"}>
+                      {bloodGroupOptions}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={12} lg={12} xl={12} className="d-block ">
+                  <Form.Item
+                    name={"profession"}
+                    label="Select Your Profession"
+                  >
+                    <Select placeholder={"Selecet Profession"}>{professionOptions}</Select>
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row>
+                <Col span={24}>
+                  {address ? (
+                    <Col className="d-block">
+                      <Form.Item name={"address"} label="Address">
+                        <Radio>
+                          {address}
+                        </Radio>
+                      </Form.Item>
+                      <Button
+                        icon={<PlusOutlined />}
+                        onClick={() => setIsNewAddress(true)}
+                      >
+                        Add New Address
+                      </Button>
+                    </Col>
+                  ) : (
+                    <Button
+                      icon={<PlusOutlined />}
+                      onClick={() => setIsNewAddress(true)}
+                    >
+                      Add New Address
+                    </Button>
+                  )}
+                </Col>
+                <Col span={24}>
+                  <div className="d-flex justify-content-end mt-8" >
+                    <Form.Item>
+                      <Button type="primary" htmlType="submit" form={"form"}>
+                        Submit
+                      </Button>
+                    </Form.Item>
+                  </div>
+                </Col>
+              </Row>
+            </Form>
+          </Col>
+          <Col xs={24} sm={24} md={24} lg={12} xl={12}>
+            <Card className="mt-4" title={"Profile Picture"}>
+              <Row>
+                <Col xs={24} sm={24} md={24} lg={24} xl={12}>
+                  <Form.Item valuePropName="fileList">
+                    <UploadImage
+                      showDescription={false}
+                      style={{
+                        maxWidth: "250px",
+                        height: "350px",
+                        margin: "auto",
+                        padding: "auto",
+                      }}
+                      value={profilePicture}
+                      handleDeleteImage={() => {
+                        setProfilePicture(null);
+                      }}
+                      suffix={<ToTopOutlined />}
+                      onChange={(e) => setProfilePicture(e.target.files[0])}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={24} md={24} lg={24} xl={12}>
+                  <Card
+                    title={"Tips"}
+                    extra={
+                      <BulbOutlined
+                        style={{ color: "yellow", fontSize: "20px" }}
+                      />
+                    }
+                    style={{ textAlign: "justify" }}
+                  >
+                    <Typography>
+                      Wearing an apron and stethoscope by an RMP (Registered
+                      Medical Practitioner) signifies professionalism and
+                      instills confidence in patients, emphasizing a
+                      commitment to hygiene and thorough examination.
+                    </Typography>
+                  </Card>
+                  <Button
+                    type="primary"
+                    className="m-2"
+                    loading={loading}
+                    onClick={handleSubmitProfile}
+                  >
+                    Upload Picture
                   </Button>
                 </Col>
-              ) : (
-                <Button
-                  icon={<PlusOutlined />}
-                  onClick={() => setIsNewAddress(true)}
-                >
-                  Add New Address
-                </Button>
-              )}
-            </Col>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8} className="d-block ">
-              <Form.Item name={"profession"} label="Select Your Profession">
-                <Radio.Group defaultValue={true}>
-                  <Radio value={'register'}>
-                    Register
-                  </Radio>
-                  <Radio value={'provisional'}>
-                    Provisional / Student
-                  </Radio>
-                  <Radio value={'other'}>
-                    Other
-                  </Radio>
-                </Radio.Group>
-              </Form.Item>
-              <Form.Item
-                name={"profession"}
-              >
-                <Select placeholder={"Selecet Profession"}>{professionOptions}</Select>
-              </Form.Item>
-            </Col>
-          </Row>
-          <div className="d-flex justify-content-end mt-4">
-            <Form.Item>
-              <Button type="primary" htmlType="submit" form={"form"}>
-                Submit
-              </Button>
-            </Form.Item>
-          </div>
-        </Form>
+              </Row>
+            </Card>
+          </Col>
+        </Row>
         {isNewAddress ? (
           <Form
             form={addressForm}
@@ -400,7 +481,7 @@ const DisplayProfile = () => {
               ]}
             >
               <Row gutter={18}>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"apartment"}
                     label="Apartment"
@@ -411,7 +492,7 @@ const DisplayProfile = () => {
                     <Input placeholder="Apartment" />
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"area"}
                     label="Area"
@@ -422,7 +503,7 @@ const DisplayProfile = () => {
                     <Input placeholder="Area" />
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"landmark"}
                     label="Landmark"
@@ -433,7 +514,7 @@ const DisplayProfile = () => {
                     <Input placeholder="Landmark" />
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"city"}
                     label="City"
@@ -444,7 +525,7 @@ const DisplayProfile = () => {
                     <Input placeholder="City" />
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"state"}
                     label="State"
@@ -457,7 +538,7 @@ const DisplayProfile = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"country"}
                     label="Country"
@@ -470,7 +551,7 @@ const DisplayProfile = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"pincode"}
                     label="Pincode"
@@ -481,7 +562,7 @@ const DisplayProfile = () => {
                     <Input placeholder="Pincode" />
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+                <Col span={24}>
                   <Form.Item
                     name={"is_current"}
                     label="Is current address same as permanent address?"
@@ -498,6 +579,7 @@ const DisplayProfile = () => {
               </Row>
             </Card>
           </Form>
+
         ) : (
           <></>
         )}

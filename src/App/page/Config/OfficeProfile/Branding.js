@@ -50,18 +50,27 @@ const Branding = () => {
     setLogoFile(data?.page_logo);
     form.setFieldsValue({ tagline: data?.tagline });
   };
+
   const handleSubmit = () => {
     const { tagline } = form.getFieldsValue();
     let formData = new FormData();
 
-    if (typeof logoFile == "object") {
-      formData.append("page_logo", logoFile, logoFile?.name);
-    }
-    if (typeof bannerImageFile == "object") {
-      formData.append("banner_image", bannerImageFile, bannerImageFile?.name);
+    if (logoFile instanceof File) {
+      formData.append("page_logo", logoFile, logoFile.name);
+    } else if (logoFile === null) {
+      formData.append("page_logo", "");
     }
 
-    formData.append("tagline", tagline);
+    if (bannerImageFile instanceof File) {
+      formData.append("banner_image", bannerImageFile, bannerImageFile.name);
+    } else if (bannerImageFile === null) {
+      formData.append("banner_image", "");
+    }
+
+    if (tagline) {
+      formData.append("tagline", tagline);
+    }
+
     setSubmitLoading(true);
 
     const request = isPrefill
@@ -72,7 +81,9 @@ const Branding = () => {
       .then((res) => {
         getPageSetUpData();
       })
-      .catch((error) => console.log(error))
+      .catch((error) => {
+        console.error("Error submitting form:", error);
+      })
       .finally(() => {
         setSubmitLoading(false);
       });

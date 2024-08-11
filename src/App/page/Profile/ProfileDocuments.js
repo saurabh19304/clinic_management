@@ -1,124 +1,153 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Form,
-  Input,
-  DatePicker,
-  Select,
   Button,
   Row,
   Col,
   Typography,
   Card,
-  Tag,
   message,
-  Image,
+  Space,
+  Upload,
+  Popconfirm,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { ToTopOutlined, BulbOutlined } from "@ant-design/icons";
+import {
+  FilePdfOutlined,
+  FileImageOutlined,
+  UploadOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import axios from "axios";
-import UploadImage from "../../component/UploadImage";
+
+const { Title } = Typography;
 
 const ProfileDocuments = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
-  const { Title } = Typography;
   const [{ id }] = useState(
     JSON.parse(localStorage.getItem("selectedDoctorDetails"))
   );
-  const [profileData, setProfileData] = useState();
-  const [educationFile, setEducationFile] = useState();
-  const [experienceFile, setExperienceFile] = useState();
-  const [rmpFile, setRmpFile] = useState();
-  const [nameChangeFile, setNameChangeFile] = useState();
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [educationLoading, setEducationLoading] = useState(false);
-  const [experienceLoading, setExperienceLoading] = useState(false);
-  const [nameChangeLoading, setNameChangeLoading] = useState(false);
-  const [rmpLoading, setRMPLoading] = useState(false);
-  const [profilePicture, setProfilePicture] = useState();
+  const [fileList, setFileList] = useState({
+    file: [],
+    education: [],
+    experience: [],
+  });
 
   useEffect(() => {
     getProfileData();
   }, []);
-  const handleSubmitProfile = () => {
-    if (!profilePicture) {
-      message.warning("No file chosen !!");
-      return;
-    }
-    const value = new FormData();
-    value.append("image", profilePicture);
-    value.append("file_type", "image");
-    value.append("registration", id);
-    submitData(value);
-  };
-  const handleSubmitEducationFile = () => {
-    if (!educationFile) {
-      message.warning("No file chosen !!");
-      return;
-    }
-    const value = new FormData();
-    value.append("file", educationFile);
-    value.append("file_type", "education");
-    value.append("registration", id);
-    submitData(value);
-  };
-  const handleSubmitExperienceFile = () => {
-    if (!experienceFile) {
-      message.warning("No file chosen !!");
-      return;
-    }
-    const value = new FormData();
-    value.append("file", experienceFile);
-    value.append("file_type", "experience");
-    value.append("registration", id);
-    submitData(value);
-  };
-  const handleSubmitRMPFile = () => {
-    if (!rmpFile) {
-      message.warning("No file chosen !!");
-      return;
-    }
-    const value = new FormData();
-    value.append("file", rmpFile);
-    value.append("file_type", "file");
-    value.append("registration", id);
-    submitData(value);
-  };
-  const handleSubmitNameChangeFile = () => {
-    if (!nameChangeFile) {
-      message.warning("No file chosen !!");
-      return;
-    }
-    const value = new FormData();
-    value.append("file", nameChangeFile);
-    value.append("file_type", "file");
-    value.append("registration", id);
-    submitData(value);
+
+  const getProfileData = () => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/image-gallery/`)
+      .then((res) => {
+        setDocuments(res.data);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setLoading(false));
   };
 
-  const submitData = (data) => {
+  const handleUpload = (fileType) => {
+    const formData = new FormData();
+    fileList[fileType].forEach((file) => {
+      formData.append("file", file);
+      formData.append("file_type", fileType);
+      formData.append("registration", id);
+    });
+
+    setLoading(true);
     axios
-      .post(`/apiV1/image-gallery/`, data, {
+      .post(`/apiV1/image-gallery/`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
       })
-      .then((res) => {
-        message.success("Successfully Submitted");
+      .then(() => {
+        message.success(`Files uploaded successfully`);
+        setFileList({ ...fileList, [fileType]: [] });
+        getProfileData();
       })
-      .catch((error) =>
-        message.error(error?.data?.message ?? "Something went wrong")
-      );
+      .catch((error) => {
+        console.error(error);
+        message.error(`File upload failed.`);
+      })
+      .finally(() => setLoading(false));
   };
 
-  const getProfileData = () => {
+  const handleDelete = (docId) => {
+    setLoading(true);
     axios
-      .get(`/apiV1/image-gallery/`)
-      .then((res) => {
-        setProfileData(res?.data[0]);
+      .delete(`/apiV1/image-gallery/${docId}/`)
+      .then(() => {
+        message.success("Document deleted successfully");
+        getProfileData();
       })
-      .catch((error) => console.log(error));
+      .catch((error) => {
+        console.log(error);
+        message.error("Failed to delete document");
+      })
+      .finally(() => setLoading(false));
   };
+
+  const renderDocumentPreviews = (fileType) => {
+    const relevantDocs = documents.filter(doc => doc.file_type === fileType);
+    return (
+      <Space direction="vertical" size="small" className="mt-2" style={{ width: '100%' }}>
+        {relevantDocs.map((doc, index) => (
+          <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+            <a
+              href={doc.file || doc.image}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'flex', alignItems: 'center' }}
+            >
+              {doc.file?.endsWith('.pdf') ? <FilePdfOutlined /> : <FileImageOutlined />}
+              <span style={{ marginLeft: '8px', textTransform: 'capitalize' }}>
+                {`${fileType} Document: ${doc.file_name || `Document ${index + 1}`}`}
+              </span>
+            </a>
+            <Popconfirm
+              title="Are you sure you want to delete this document?"
+              onConfirm={() => handleDelete(doc.id)}
+              okText="Yes"
+              cancelText="No"
+            >
+              <Button
+                icon={<DeleteOutlined />}
+                size="small"
+                danger
+              />
+            </Popconfirm>
+          </div>
+        ))}
+      </Space>
+    );
+  };
+
+  const uploadProps = (fileType) => ({
+    beforeUpload: (file) => {
+      setFileList({
+        ...fileList,
+        [fileType]: [...fileList[fileType], file],
+      });
+      return false;
+    },
+    fileList: fileList[fileType],
+    onRemove: (file) => {
+      const index = fileList[fileType].indexOf(file);
+      const newFileList = fileList[fileType].slice();
+      newFileList.splice(index, 1);
+      setFileList({
+        ...fileList,
+        [fileType]: newFileList,
+      });
+    },
+    multiple: true,
+  });
 
   return (
     <>
@@ -137,152 +166,67 @@ const ProfileDocuments = () => {
         <Col>
           <Button
             className="ml-4 my-2"
-            type={"primary"}
-            onClick={() => {
-              navigate(-1);
-            }}
+            type="primary"
+            onClick={() => navigate(-1)}
           >
-            Go Back{" "}
+            Go Back
           </Button>
         </Col>
       </Row>
       <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>
         <Form form={form} id="form" layout="vertical">
-          <Row>
-            <Col xs={24} sm={24} md={24} lg={18} xl={18}>
-              <Card className="w-100 m-2" title={"Profile Picture"}>
-                <Row>
-                  <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-                    <Form.Item valuePropName="fileList">
-                      <UploadImage
-                        showDescription={false}
-                        style={{
-                          maxWidth: "250px",
-                          height: "350px",
-                          margin: "auto",
-                          padding: "auto",
-                        }}
-                        value={profilePicture}
-                        handleDeleteImage={() => {
-                          setProfilePicture(null);
-                        }}
-                        suffix={<ToTopOutlined />}
-                        onChange={(e) => setProfilePicture(e.target.files[0])}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-                    <Card
-                      title={"Tips"}
-                      extra={
-                        <BulbOutlined
-                          style={{ color: "yellow", fontSize: "20px" }}
-                        />
-                      }
-                      style={{ textAlign: "justify" }}
-                    >
-                      <Typography>
-                        Wearing an apron and stethoscope by an RMP (Registered
-                        Medical Practitioner) signifies professionalism and
-                        instills confidence in patients, emphasizing a
-                        commitment to hygiene and thorough examination.
-                      </Typography>
-                    </Card>
-                    <Button
-                      type="primary"
-                      className="m-2"
-                      loading={loading}
-                      onClick={handleSubmitProfile}
-                    >
-                      Upload
-                    </Button>
-                  </Col>
-                </Row>
-              </Card>
-            </Col>
-          </Row>
           <Row gutter={12}>
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Register Medical Practitioner (RMP)">
-                  <div className="d-block d-md-flex align-items-center justify-content-md-between w-100">
-                    <input
-                      type="file"
-                      className="form-control-file mb-2 mb-md-0"
-                      onChange={(e) => setRmpFile(e.target.files[0])}
-                    />
-                    <Button
-                      type="primary"
-                      className="ml-md-2"
-                      loading={rmpLoading}
-                      onClick={handleSubmitRMPFile}
-                    >
-                      Upload
-                    </Button>
-                  </div>
-                </Form.Item>
-              </Card>
-            </Col>
-            <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-              <Card className="w-100 m-2">
-                <Form.Item label="Proof of Changes of Name (if changes)">
-                  <div className="d-block d-md-flex align-items-center justify-content-md-between w-100">
-                    <input
-                      type="file"
-                      className="form-control-file mb-2 mb-md-0"
-                      onChange={(e) => setNameChangeFile(e.target.files[0])}
-                    />
-                    <Button
-                      type="primary"
-                      className="ml-md-2"
-                      loading={nameChangeLoading}
-                      onClick={handleSubmitNameChangeFile}
-                    >
-                      Upload
-                    </Button>
-                  </div>
+                  <Upload {...uploadProps("file")}>
+                    <Button icon={<UploadOutlined />}>Select RMP Document</Button>
+                  </Upload>
+                  <Button
+                    type="primary"
+                    onClick={() => handleUpload("file")}
+                    disabled={fileList.file.length === 0}
+                    style={{ marginTop: '10px' }}
+                  >
+                    Upload RMP Document
+                  </Button>
+                  {renderDocumentPreviews("file")}
                 </Form.Item>
               </Card>
             </Col>
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Education and Background">
-                  <div className="d-block d-md-flex align-items-center justify-content-md-between w-100">
-                    <input
-                      type="file"
-                      className="form-control-file mb-2 mb-md-0"
-                      onChange={(e) => setEducationFile(e.target.files[0])}
-                    />
-                    <Button
-                      type="primary"
-                      className="ml-md-2"
-                      loading={educationLoading}
-                      onClick={handleSubmitEducationFile}
-                    >
-                      Upload
-                    </Button>
-                  </div>
+                  <Upload {...uploadProps("education")}>
+                    <Button icon={<UploadOutlined />}>Select Education Document</Button>
+                  </Upload>
+                  <Button
+                    type="primary"
+                    onClick={() => handleUpload("education")}
+                    disabled={fileList.education.length === 0}
+                    style={{ marginTop: '10px' }}
+                  >
+                    Upload Education Document
+                  </Button>
+                  {renderDocumentPreviews("education")}
                 </Form.Item>
               </Card>
             </Col>
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Training and Experience">
-                  <div className="d-block d-md-flex align-items-center justify-content-md-between w-100">
-                    <input
-                      type="file"
-                      className="form-control-file mb-2 mb-md-0"
-                      onChange={(e) => setExperienceFile(e.target.files[0])}
-                    />
-                    <Button
-                      type="primary"
-                      className="ml-md-2"
-                      loading={experienceLoading}
-                      onClick={handleSubmitExperienceFile}
-                    >
-                      Upload
-                    </Button>
-                  </div>
+                  <Upload {...uploadProps("experience")}>
+                    <Button icon={<UploadOutlined />}>Select Experience Document</Button>
+                  </Upload>
+                  <Button
+                    onClick={() => handleUpload("experience")}
+                    disabled={fileList.experience.length === 0}
+                    style={{ marginTop: '10px' }}
+                    type="primary"
+                  >
+                    Upload Experience Document
+                  </Button>
+                  {renderDocumentPreviews("experience")}
                 </Form.Item>
               </Card>
             </Col>

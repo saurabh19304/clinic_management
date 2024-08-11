@@ -41,14 +41,14 @@ const Profile = () => {
           <Button
             type={"primary"}
             onClick={() => {
-              navigate("/config/doctor-profile/dashboard");
+              navigate("/dashboard");
             }}
           >
             Go To Dashboard{" "}
           </Button>
         </Col>
       </Row>
-      <Card>
+      <Card style={{ backgroundColor: "#FAFAFA" }}>
         <Row>
           <Col>
             <Typography className="mx-2 text-justify">
@@ -74,7 +74,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Display Profile</Title>
+                  <Title level={5}>Display Profile</Title>
                 </Col>
                 <Col>
                   <div
@@ -105,7 +105,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>RMP Authorization</Title>
+                  <Title level={5}>RMP Authorization</Title>
                 </Col>
                 <Col>
                   <div
@@ -136,7 +136,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Qualification</Title>
+                  <Title level={5}>Qualification</Title>
                 </Col>
                 <Col>
                   <div
@@ -167,7 +167,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Experience</Title>
+                  <Title level={5}>Experience</Title>
                 </Col>
                 <Col>
                   <div
@@ -198,7 +198,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Membership</Title>
+                  <Title level={5}>Membership</Title>
                 </Col>
                 <Col>
                   <div
@@ -229,7 +229,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Achievement</Title>
+                  <Title level={5}>Achievement</Title>
                 </Col>
                 <Col>
                   <div
@@ -260,7 +260,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Accomplishment</Title>
+                  <Title level={5}>Accomplishment</Title>
                 </Col>
                 <Col>
                   <div
@@ -291,7 +291,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Biography</Title>
+                  <Title level={5}>Biography</Title>
                 </Col>
                 <Col>
                   <div
@@ -322,7 +322,7 @@ const Profile = () => {
                 }}
               >
                 <Col>
-                  <Title level={4}>Profile Documents</Title>
+                  <Title level={5}>Profile Documents</Title>
                 </Col>
                 <Col>
                   <div

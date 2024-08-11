@@ -284,37 +284,37 @@ const routes = [
     path: "/location",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Location")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/timings",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Timings")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/pricing",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Pricing")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/pan-gst-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/PanGSTDetails")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/bank-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/BankDetails")),
-    roles: [1, 4],
+    roles: [1],
   },
   {
     path: "/subscription-payment-status",
     exact: true,
     Component: lazy(() => import("./page/SubscriptionPaymentConfirmation")),
-    roles: [1, 4],
+    roles: [1],
   },
 ];
 

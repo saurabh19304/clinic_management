@@ -1,9 +1,170 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react';
+import { Form, Input, Button, Radio, Typography, Row, Col, Card, message } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { useForm } from 'antd/es/form/Form';
 
 const PanGSTDetails = () => {
-    return (
-        <div>PanGSTDetails</div>
-    )
-}
 
-export default PanGSTDetails
+    const navigate = useNavigate();
+    const [prefillData, setPrefillData] = useState(false);
+    const [form] = useForm();
+    const [selectedBranchDetails] = useState(
+        JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
+    );
+    const [id, setId] = useState(null);
+    const [loading, setLoading] = useState(false)
+    const [submitLoading, setSubmitLoading] = useState(false)
+    const [gstData, setGstData] = useState([])
+
+    useEffect(() => {
+        fetchData();
+    }, [selectedBranchDetails, form]);
+
+    const fetchData = () => {
+        setLoading(true);
+        axios.get('/apiV1/clinic-details/').then((res) => {
+            console.log('==', res?.data)
+            if (res.data.length) {
+                let gstDetails = res?.data[0]
+                setGstData(res?.data[0])
+                setId(res.data[0]?.id)
+                setPrefillData(true);
+
+                form.setFieldsValue({
+                    pan_number: gstDetails.pan_number,
+                    pan_holder_name: gstDetails.pan_holder_name,
+                    is_gst: gstDetails.is_gst ? 'yes' : 'no',
+                    gst_no: gstDetails.gst_no,
+                    gst_holder_name: gstDetails?.gst_holder_name,
+                    qualification: gstDetails?.qualification
+
+                });
+            } else {
+                setPrefillData(false);
+            }
+        }).catch((err) => {
+            console.log(err);
+            message.error("Failed to fetch data")
+        }).finally(() => {
+            setLoading(false)
+        })
+
+    };
+
+    const handleSubmit = () => {
+        let val = form.getFieldsValue()
+
+        let obj = {
+            pan_number: val.pan_number,
+            pan_holder_name: val.pan_holder_name,
+            is_gst: val.is_gst == 'yes' ? true : false,
+            gst_no: val.gst_no,
+            gst_holder_name: val?.gst_holder_name,
+            qualification: val?.qualification
+        }
+        onSubmit(obj)
+
+    }
+
+    const onSubmit = (data) => {
+        setSubmitLoading(true);
+        const apiCall = prefillData
+            ? axios.put(`/apiV1/person-in-charge/${id}/`, data)
+            : axios.post('/apiV1/person-in-charge/', data);
+
+        apiCall
+            .then(() => {
+                message.success("Successfully Submitted");
+                fetchData();
+            })
+            .catch((error) => {
+                console.log(error);
+                message.error("Submission failed");
+            })
+            .finally(() => setSubmitLoading(false));
+    };
+
+    return (
+        <>
+            <Row
+                style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "10px",
+                }}
+            >
+                <Col>
+                    <Typography.Title level={3} className="ml-4 my-2">
+                        Establishment Location
+                    </Typography.Title>
+                </Col>
+                <Col>
+                    <Button
+                        className="ml-4 my-2"
+                        type={"primary"}
+                        onClick={() => {
+                            navigate(-1);
+                        }}
+                    >
+                        Back
+                    </Button>
+                </Col>
+            </Row>
+            <Card
+                className="m-4"
+                style={{ backgroundColor: "#FAFAFA" }}
+            >
+                <Form form={form} id="form" layout="vertical" onFinish={handleSubmit} loading={loading}>
+                    <Row gutter={16}>
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'pan_number'} label="Pan Card Number" required>
+                                <Input placeholder="Enter Pan Number" />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'pan_holder_name'} label="Name of Pan Card Holder" required>
+                                <Input placeholder="Enter Pan Number" />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'is_gst'} label="Is the GST number">
+                                <Radio.Group defaultValue="yes">
+                                    <Radio value="yes">Yes</Radio>
+                                    <Radio value="no">No</Radio>
+                                </Radio.Group>
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'gst_no'} label="is this business registered for GST?" required>
+                                <Input placeholder="Enter your GSTIN *" />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'gst_holder_name'} label="Legal Name on GST Certificate" required>
+                                <Input placeholder="Enter Name" />
+                            </Form.Item>
+                        </Col>
+                    </Row>
+                    <Col span={24}>
+                        <Form.Item style={{
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            width: "100%",
+                            marginTop: "20px"
+                        }}>
+                            <Button type="primary" htmlType="submit" loading={submitLoading}>
+                                Submit
+                            </Button>
+                        </Form.Item>
+                    </Col>
+                </Form>
+                <Typography><strong><span className='text-danger'>*</span> Note: </strong>
+                    If there is no Business PAN, add Personal PAN
+                </Typography>
+            </Card>
+        </>
+    );
+};
+
+export default PanGSTDetails;

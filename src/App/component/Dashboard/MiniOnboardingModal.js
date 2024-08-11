@@ -621,12 +621,6 @@ function MiniOnboardingModal({
               <Form.Item
                 label="Certificate No"
                 name="certificate_number"
-                rules={[
-                  {
-                    required: true,
-                    message: "Please input your Certificate No!",
-                  },
-                ]}
               >
                 <Input placeholder="Certificate No" />
               </Form.Item>
@@ -724,12 +718,6 @@ function MiniOnboardingModal({
               <Form.Item
                 label="Certificate No"
                 name="certificate_number"
-                rules={[
-                  {
-                    required: true,
-                    message: "Please input your Certificate No!",
-                  },
-                ]}
               >
                 <Input placeholder="Certificate No" />
               </Form.Item>
@@ -912,7 +900,7 @@ function MiniOnboardingModal({
             form="registerForm"
             htmlType="submit"
             loading={submitLoading}
-            // onClick={() => message.success("Processing complete!")}
+          // onClick={() => message.success("Processing complete!")}
           >
             Done
           </Button>
