@@ -20,6 +20,7 @@ import {
   Space,
   Tag,
   Tooltip,
+  Typography,
   message,
 } from "antd";
 import React, { useEffect, useState } from "react";
@@ -38,6 +39,7 @@ import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
+import FileUploadModal from "./FileUploadModal";
 function PatientDetails({
   details,
   fetchQueue,
@@ -46,7 +48,11 @@ function PatientDetails({
   fileHistory,
   handleNewCase,
   handleSelectTemplate,
+  extraFileList,
+  extraFileId,
+  fetchExtraFiles,
 }) {
+  console.log({ fileHistory });
   const [vitalModal, setVitalModal] = useState();
   const [image, setImage] = useState();
   const [visible, setVisible] = useState(false);
@@ -58,6 +64,9 @@ function PatientDetails({
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
   const [paymentModal, setPaymentModal] = useState(false);
+
+  const [fileUploadModal, setFileUploadModal] = useState(false);
+  const [fileUploadLoading, setFileUploadLoading] = useState(false);
   useEffect(() => {
     fetchVitals();
   }, [details]);
@@ -189,6 +198,52 @@ function PatientDetails({
 
     handleSelectTemplate(template);
   }
+
+  const handleSubmitFiles = (files) => {
+    setFileUploadLoading(true);
+    const fileList = files?.map((each) => {
+      let obj = {
+        file: each,
+        date: dayjs().format("YYYY-MM-DD"),
+      };
+      return obj;
+    });
+    const formData = { files: [...fileList, ...extraFileList] };
+    if (extraFileList?.length > 0) {
+      axios
+        .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
+        .then((res) => {
+          message.success("Files added successfully!");
+          setFileUploadModal(false);
+          fetchExtraFiles();
+        })
+        .catch((err) => {
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setFileUploadLoading(false);
+        });
+    } else {
+      formData.patient = details?.patient;
+      axios
+        .post(`/apiV1/electronics-health-record/`, formData)
+        .then((res) => {
+          message.success("Files added successfully!");
+          setFileUploadModal(false);
+          fetchExtraFiles();
+        })
+        .catch((err) => {
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setFileUploadLoading(false);
+        });
+    }
+  };
   let scaleStep = 1;
   const [form] = useForm();
   return (
@@ -486,63 +541,87 @@ function PatientDetails({
       <div className="mt-3 row">
         <div className="col-md-4">
           <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
-            <div className="d-flex justify-content-between align-items-center  p-2">
+            <div
+              className="d-flex justify-content-between align-items-center  p-2"
+              style={{
+                position: "absolute",
+                width: "-webkit-fill-available",
+                marginRight: "20px",
+                zIndex: "200",
+                background: "#F5F5F5",
+              }}
+            >
               <p className="m-0 th-fw-500 th-14">Electronic Health record</p>
               <Tooltip title="Upload Old Rx, Reports, files">
-                <Button size="small" icon={<UploadOutlined />} />
+                <Button
+                  onClick={() => {
+                    setFileUploadModal(true);
+                  }}
+                  size="small"
+                  icon={<UploadOutlined />}
+                />
               </Tooltip>
             </div>
-            <hr className="m-0 " />
-            {fileHistory?.length > 0 ? (
+            <hr className="m-0 " style={{ marginTop: "40px !important" }} />
+            {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
               <>
-                {fileHistory?.map((each) => (
+                {[...fileHistory, ...extraFileList]?.map((each) => (
                   <>
                     <div className="p-2 d-flex justify-content-between align-items-center ">
                       <div>
-                        <p className="m-0 th-fw-400 th-12">
-                          {each?.files?.split("/")?.pop()}
-                        </p>
+                        <Typography.Paragraph
+                          style={{ width: 120 }}
+                          ellipsis={{
+                            tooltip: {
+                              title: each?.file?.split("/")?.pop(),
+                            },
+                          }}
+                          className="m-0 th-fw-400 th-12 "
+                        >
+                          {each?.file?.split("/")?.pop()}
+                        </Typography.Paragraph>
                       </div>
                       <Space className=" " align="center">
                         <p className="th-12 m-0 mx-2">{each?.date}</p>
-                        {isPdfLink(each?.files) ? (
-                          <a href={each?.files} target="_blank">
-                            <Tag color="blue" className="th-12">
-                              View
-                            </Tag>
-                          </a>
-                        ) : (
-                          <>
-                            <Tag
-                              onClick={() => {
-                                setImage(each?.files);
+                        <>
+                          <Tag
+                            onClick={() => {
+                              if (isPdfLink(each?.file)) {
+                                let link = document.createElement("a");
+                                link.href = each?.file;
+                                link.target = "_blank";
+                                link.click();
+                                link.remove();
+                              } else {
+                                setImage(each?.file);
                                 setVisible(true);
-                              }}
-                              color="blue"
-                              icon={<EyeOutlined />}
-                              className="th-12 th-pointer"
-                            >
-                              View
-                            </Tag>
-                            <Image
-                              style={{
-                                display: "none",
-                              }}
-                              src={image}
-                              preview={{
-                                visible,
-                                scaleStep,
-                                src: image,
-                                onVisibleChange: (value) => {
-                                  setVisible(value);
-                                  if (!value) {
-                                    setImage(null);
-                                  }
-                                },
-                              }}
-                            />
-                          </>
-                        )}
+                              }
+                            }}
+                            color="blue"
+                            icon={<EyeOutlined />}
+                            className="th-12 th-pointer m-0"
+                          >
+                            View
+                          </Tag>
+                          <Image
+                            style={{
+                              display: "none",
+                            }}
+                            src={image}
+                            preview={{
+                              visible,
+                              scaleStep,
+                              src: image,
+                              onVisibleChange: (value) => {
+                                setVisible(value);
+                                if (!value) {
+                                  setImage(null);
+                                }
+                              },
+                            }}
+                          />
+                        </>
+                        {/* )} */}
                       </Space>
                     </div>
                     <hr className="m-0 " />
@@ -850,6 +929,13 @@ function PatientDetails({
           appointment={details}
           successCallBack={fetchQueue}
           showAppointmentType={details?.is_clinic_booking}
+        />
+      )}
+      {fileUploadModal && (
+        <FileUploadModal
+          open={fileUploadModal}
+          onClose={() => setFileUploadModal(false)}
+          handleSubmit={handleSubmitFiles}
         />
       )}
     </div>

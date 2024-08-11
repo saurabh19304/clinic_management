@@ -13,6 +13,7 @@ import {
   Segmented,
   Select,
   Space,
+  Switch,
   Table,
   message,
 } from "antd";
@@ -60,6 +61,7 @@ const appointmentTypeOptions = {
 };
 function OPDRegister() {
   const dataValue = useData();
+  const [isBilled, setIsBilled] = useState(true);
   const [dateOption, setDateOption] = useState("today");
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [contactSearch, setContactSearch] = useState(null);
@@ -78,14 +80,14 @@ function OPDRegister() {
     dataValue?.dataState;
   useEffect(() => {
     fetchRegisterData({
-      doctor: selectedDoctor,
       page: page,
-      appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-      appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+      date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+      date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
       search: contactSearch,
       ...appointmentTypeOptions[selectedAppointmentType],
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
+      is_billed: isBilled,
     });
   }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
   function fetchRegisterData(params = {}) {
@@ -129,13 +131,8 @@ function OPDRegister() {
   function handleSearch(value) {
     setPage(1);
     fetchRegisterData({
-      doctor: selectedDoctor,
-      appointment_date__gte: dateRange
-        ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-        : null,
-      appointment_date__lte: dateRange
-        ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-        : null,
+      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       branch: selectedBranch,
       // payment_method: paymentMethod,
       search: value,
@@ -247,8 +244,8 @@ function OPDRegister() {
 
     downloadReport({
       doctor: selectedDoctor,
-      appointment_date__gte: firstDayOfMonth,
-      appointment_date__lte: lastDayOfMonth,
+      date_gte: firstDayOfMonth,
+      date_lte: lastDayOfMonth,
     });
   };
 
@@ -282,7 +279,29 @@ function OPDRegister() {
 
   return (
     <React.Fragment>
-      <div className="th-16  th-fw-500">OPD Register</div>
+      <div className="d-flex justify-content-between align-items-center">
+        <div className="th-16  th-fw-500">OPD Register</div>
+        <Switch
+          checkedChildren="Billed"
+          unCheckedChildren="Unbilled"
+          size="large"
+          checked={isBilled}
+          onChange={(val) => {
+            setIsBilled(val);
+            setPage(1);
+            fetchRegisterData({
+              page: 1,
+              date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+              date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+              search: contactSearch,
+              ...appointmentTypeOptions[selectedAppointmentType],
+              is_clinic_booking: isClinicBooking,
+              branch: selectedBranch,
+              is_billed: val,
+            });
+          }}
+        />
+      </div>
       <hr className="mt-2 mb-3" />
       <div className="d-flex flex-wrap justify-content-between align-items-center my-2">
         <Space className="">
@@ -389,10 +408,9 @@ function OPDRegister() {
         data={selectedAppointment}
         fetchData={() => {
           fetchRegisterData({
-            doctor: selectedDoctor,
             page: page,
-            appointment_date__gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-            appointment_date__lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+            date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+            date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
             search: contactSearch,
             ...appointmentTypeOptions[selectedAppointmentType],
             is_clinic_booking: isClinicBooking,

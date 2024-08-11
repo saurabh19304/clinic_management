@@ -154,28 +154,55 @@ const AuthProvider = ({ children }) => {
   };
 
   const otpHandler = async (value) => {
-    console.log(value, "value of tokaen in otp");
     setLoginLoading(true);
     try {
       // const loginResponse = await axios.post(`/token/`, value);
       const currUserResponse = await getCurrentUser(value);
       setToken(value);
       setCurrUser(currUserResponse?.data);
-
-      console.log(currUserResponse, "currUserResponse");
-
       message.success("Successfully logged in!");
 
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+        if (currUserResponse?.data?.master_data) {
+          localStorage.setItem(
+            "selectedDoctor",
+            JSON.stringify(currUserResponse?.data?.master_data?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedDoctorDetails",
+            JSON.stringify(currUserResponse?.data?.master_data)
+          );
+        }
+        if (currUserResponse?.data?.default_branch) {
+          let branchDetails = currUserResponse?.data?.default_branch;
+          //ADDING SERVICES CHARGES
+          if (currUserResponse?.data?.service_charges) {
+            branchDetails.service_charges =
+              currUserResponse?.data?.service_charges;
+          }
+          //ADDING DEFAULT SELECTED  BRANCH
+          localStorage.setItem(
+            "selectedBranch",
+            JSON.stringify(branchDetails?.id ?? "")
+          );
+          localStorage.setItem(
+            "selectedBranchDetails",
+            JSON.stringify(branchDetails)
+          );
+        }
       }
       document.cookie = `token=${value}; path=/`;
-      // localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
+      window.location.reload();
     } catch (error) {
-      message.error(error?.response?.data?.message ?? "Something went wrong!");
+      notification.error({
+        message:
+          error?.response?.data?.message ??
+          error?.response?.data?.detail ??
+          "Something went wrong!",
+      });
     } finally {
       setLoginLoading(false);
-      // window.location.reload();
     }
   };
 

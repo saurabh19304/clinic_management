@@ -12,6 +12,7 @@ import {
   Tabs,
   Empty,
   Badge,
+  notification,
 } from "antd";
 import Logo from "../../assest/images/welldone.png";
 import WavingHand from "../../assest/images/waving-hand.gif";
@@ -39,6 +40,7 @@ function SelectOffice() {
   const [branchLoading, setBranchLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState("1");
   const [miniOnboarding, setMiniOnboarding] = useState(false);
+  const [createBranchModal, setCreateBranchModal] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
     if (selectedTab == 2) {
@@ -68,6 +70,9 @@ function SelectOffice() {
       .get("apiV1/user-branch/")
       .then((res) => {
         setBranchList((prev) => res.data);
+        if (res?.data?.length == 0) {
+          setMiniOnboarding(true);
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -81,18 +86,52 @@ function SelectOffice() {
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
-        key: "selectedBranch",
-        value: branch?.id,
+        key: "globalLoading",
+        value: true,
       },
     });
-    dataValue.dispatch({
-      type: "SET_STATE",
-      payload: {
-        key: "selectedBranchDetails",
-        value: branch,
-      },
-    });
-    navigate("/");
+    axios
+      .put(`/apiV1/user/${authValue?.currUser?.id}/`, {
+        current_branch: branch?.id,
+      })
+      .then((res) => {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "selectedBranch",
+            value: branch?.id,
+          },
+        });
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "selectedBranchDetails",
+            value: branch,
+          },
+        });
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
+        navigate("/");
+      })
+      .catch((err) => {
+        notification.error({
+          message: err?.response?.data?.message ?? "Something went wrong!",
+        });
+      })
+      .finally(() => {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "globalLoading",
+            value: false,
+          },
+        });
+      });
   }
   function handleInvitation(id, response) {
     let payload = { invitation_id: id };
@@ -128,7 +167,7 @@ function SelectOffice() {
       });
   }
   function handleMakeDefault(branch) {
-    const obj = { default_branch: branch };
+    const obj = { default_branch: branch, current_branch: branch };
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
@@ -220,7 +259,7 @@ function SelectOffice() {
                 </div>
                 <Button
                   icon={<PlusOutlined />}
-                  onClick={() => setMiniOnboarding(true)}
+                  onClick={() => setCreateBranchModal(true)}
                   type="primary"
                 >
                   New Clinic/ Hospital
@@ -253,7 +292,7 @@ function SelectOffice() {
                         <div className="d-flex justify-content-between align-items-start">
                           <div className="d-flex align-items-start">
                             <Avatar
-                              src={branch?.page_logo}
+                              src={branch?.page_logo ?? branch?.logo}
                               size={90}
                               shape="square"
                             />
@@ -366,13 +405,17 @@ function SelectOffice() {
         </div>
       </div>
       <MiniOnboardingModal
-        ONBOARDING_NOT_COMPLETE={miniOnboarding}
+        ONBOARDING_NOT_COMPLETE={createBranchModal}
         closable={true}
-        onClose={() => setMiniOnboarding(false)}
+        onClose={() => setCreateBranchModal(false)}
         onlyClinic={true}
         callBackFunction={
           selectedTab == 2 ? fetchBranchRequests : fetchBranchList
         }
+      />
+      <MiniOnboardingModal
+        ONBOARDING_NOT_COMPLETE={miniOnboarding}
+        onClose={() => setCreateBranchModal(false)}
       />
     </React.Fragment>
   );
