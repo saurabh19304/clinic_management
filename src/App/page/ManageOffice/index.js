@@ -201,7 +201,7 @@ function ManageOffice() {
       formData = {
         branch: storedData?.selectedBranch,
         ...values,
-        role: activeTab == "1" ? 4 : 6,
+        role: activeTab == "Doctor" ? 4 : 6,
         is_invitation: true,
       };
     }
