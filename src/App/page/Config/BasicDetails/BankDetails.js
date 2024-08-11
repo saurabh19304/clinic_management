@@ -1,12 +1,35 @@
-import React, { useState } from 'react';
-import { Card, Radio, Button, Typography, Row, Col, Modal, Form, Input, Select } from 'antd';
-import { DeleteOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Card, Button, Modal, Form, Input, Select, message, Row, Col, Typography, Tag, Space } from 'antd';
+import { DeleteOutlined, BankOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
-const { Text } = Typography;
 const { Option } = Select;
+const { Title, Text } = Typography;
 
 const BankDetails = () => {
+    const [bankDetails, setBankDetails] = useState([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
+    const [form] = Form.useForm();
+    const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        fetchBankDetails();
+    }, []);
+
+    const fetchBankDetails = async () => {
+        setLoading(true);
+        try {
+            const response = await axios.get('/apiV1/clinic-setup/');
+            setBankDetails(response.data);
+        } catch (error) {
+            console.error('Error fetching bank details:', error);
+            message.error('Failed to fetch bank details');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const showModal = () => {
         setIsModalVisible(true);
@@ -14,96 +37,194 @@ const BankDetails = () => {
 
     const handleCancel = () => {
         setIsModalVisible(false);
+        form.resetFields();
     };
 
-    const handleSave = () => {
-        // Handle save logic here
-        setIsModalVisible(false);
+    const onFinish = async (values) => {
+        try {
+            await axios.post('/apiV1/clinic-setup/', values);
+            message.success('Bank details added successfully');
+            setIsModalVisible(false);
+            form.resetFields();
+            fetchBankDetails();
+        } catch (error) {
+            console.error('Error adding bank details:', error);
+            message.error('Failed to add bank details');
+        }
+    };
+
+    const handleDelete = async (id) => {
+        try {
+            await axios.delete(`/apiV1/clinic-setup/${id}/`);
+            message.success('Bank details deleted successfully');
+            fetchBankDetails();
+        } catch (error) {
+            console.error('Error deleting bank details:', error);
+            message.error('Failed to delete bank details');
+        }
+    };
+
+    const handleSetDefault = async (id) => {
+        try {
+            await axios.patch(`/apiV1/clinic-setup/${id}/`, { is_default: true });
+            message.success('Default bank details updated');
+            fetchBankDetails();
+        } catch (error) {
+            console.error('Error setting default bank:', error);
+            message.error('Failed to set default bank');
+        }
     };
 
     return (
-        <div style={{ padding: '20px' }}>
-            <Button type="link" style={{ padding: 0, marginBottom: '20px' }}>
-                <Text style={{ fontSize: '16px', color: '#1890ff' }}>&lt; Back</Text>
-            </Button>
-            <Text style={{ display: 'block', marginBottom: '10px', fontSize: '16px' }}>
-                Establishment Deposit method <Text type="danger">*</Text>
-            </Text>
-            <Card>
-                <Radio.Group defaultValue="a" style={{ width: '100%' }}>
-                    <Card style={{ marginBottom: '10px' }}>
-                        <Row align="middle">
-                            <Col span={18}>
-                                <Radio value="a">
-                                    <Text strong>Rakesh Nandre</Text>
-                                    <br />
-                                    <Text type="secondary">ending in 9874</Text>
-                                </Radio>
-                            </Col>
-                            <Col span={6} style={{ textAlign: 'right' }}>
-                                <Button type="primary" size="small">
-                                    Default for Deposit
-                                </Button>
-                            </Col>
-                        </Row>
-                    </Card>
-                    <Card>
-                        <Row align="middle">
-                            <Col span={18}>
-                                <Radio value="b">
-                                    <Text strong>Rakesh Nandre</Text>
-                                    <br />
-                                    <Text type="secondary">ending in 9874</Text>
-                                </Radio>
-                            </Col>
-                            <Col span={6} style={{ textAlign: 'right' }}>
-                                <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-                            </Col>
-                        </Row>
-                    </Card>
-                </Radio.Group>
+        <div className="p-4">
+            <Row style={{ display: "flex", justifyContent: "space-between", padding: "10px" }}>
+                <Col className="d-flex align-items-center">
+                    <Title level={3} className="ml-4 my-2">Doctor Profile</Title>
+                </Col>
+                <Col>
+                    <Button className="ml-4 my-2" type="primary" onClick={() => navigate(-1)}>
+                        Go Back
+                    </Button>
+                </Col>
+            </Row>
+            <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
+                <Row gutter={[16, 16]}>
+                    {bankDetails.map(detail => (
+                        <Col xs={24} sm={24} md={8} lg={8} xl={8} key={detail.id}>
+                            <Card hoverable className="h-full">
+                                <Card.Meta
+                                    avatar={<BankOutlined style={{ fontSize: '24px', color: '#1890ff' }} />}
+                                    title={<Text strong>{detail.account_holder_name}</Text>}
+                                    description={
+                                        <>
+                                            <Text type="secondary">Account ending in {detail.account_number.slice(-4)}</Text>
+                                            <br />
+                                            <Text type="secondary">{detail.bank_name}</Text>
+                                        </>
+                                    }
+                                />
+                                <Space className="w-full justify-between mt-4">
+                                    {detail.is_default ? (
+                                        <Tag color="success" icon={<CheckCircleOutlined />}>Default for Deposit</Tag>
+                                    ) : (
+                                        <Button type="primary" onClick={() => handleSetDefault(detail.id)} style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}>Set as Default</Button>
+                                    )}
+                                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(detail.id)}>
+                                        Delete
+                                    </Button>
+                                </Space>
+                            </Card>
+                        </Col>
+                    ))}
+                </Row>
+                <Button type="primary" onClick={showModal} className="mt-4" icon={<BankOutlined />}>
+                    Add new bank details
+                </Button>
             </Card>
-            <Button type="primary" style={{ marginTop: '20px' }} onClick={showModal}>
-                Add new bank details
-            </Button>
-
             <Modal
                 title="Add New Bank Details"
                 visible={isModalVisible}
                 onCancel={handleCancel}
-                footer={[
-                    <Button key="cancel" onClick={handleCancel}>
-                        Cancel
-                    </Button>,
-                    <Button key="save" type="primary" onClick={handleSave}>
-                        Save
-                    </Button>,
-                ]}
+                footer={null}
             >
-                <Form layout="vertical">
-                    <Form.Item label="Account Holder Name" required>
-                        <Input placeholder="Enter Account Holder Name" />
+                <Form form={form} onFinish={onFinish} layout="vertical">
+                    <Form.Item
+                        name="account_holder_name"
+                        label="Account Holder Name"
+                        rules={[
+                            { required: true, message: 'Please enter the account holder name' },
+                            { min: 2, message: 'Name must be at least 2 characters long' },
+                            { max: 50, message: 'Name cannot exceed 50 characters' },
+                            { pattern: /^[a-zA-Z\s]*$/, message: 'Name should only contain letters and spaces' }
+                        ]}
+                    >
+                        <Input placeholder='Enter Account Holder Name' />
                     </Form.Item>
-                    <Form.Item label="Account Number" required>
-                        <Input placeholder="Enter Account Number" />
+                    <Form.Item
+                        name="account_number"
+                        label="Account Number"
+                        rules={[
+                            { required: true, message: 'Please enter the account number' },
+                            { min: 8, message: 'Account number must be at least 8 digits long' },
+                            { max: 20, message: 'Account number cannot exceed 20 digits' },
+                            { pattern: /^\d+$/, message: 'Account number should only contain digits' }
+                        ]}
+                    >
+                        <Input placeholder='Enter Account Number' />
                     </Form.Item>
-                    <Form.Item label="Re-Confirm Account Number" required>
-                        <Input placeholder="Enter Account Number" />
+                    <Form.Item
+                        name="reConfirmAccountNumber"
+                        label="Re-Confirm Account Number"
+                        dependencies={['account_number']}
+                        rules={[
+                            { required: true, message: 'Please re-enter the account number' },
+                            ({ getFieldValue }) => ({
+                                validator(_, value) {
+                                    if (!value || getFieldValue('account_number') === value) {
+                                        return Promise.resolve();
+                                    }
+                                    return Promise.reject(new Error('The two account numbers do not match'));
+                                },
+                            }),
+                        ]}
+                    >
+                        <Input placeholder='Re-enter Account Number' />
                     </Form.Item>
-                    <Form.Item label="Bank Name" required>
-                        <Input placeholder="Enter Bank Name" />
+                    <Form.Item
+                        name="bank_name"
+                        label="Bank Name"
+                        rules={[
+                            { required: true, message: 'Please enter the bank name' },
+                            { min: 2, message: 'Bank name must be at least 2 characters long' },
+                            { max: 50, message: 'Bank name cannot exceed 50 characters' }
+                        ]}
+                    >
+                        <Input placeholder='Enter Bank Name' />
                     </Form.Item>
-                    <Form.Item label="IFSC Code" required>
-                        <Input placeholder="Enter 11 Digit IFSC code" suffix={<Text type="success">Verified</Text>} />
+                    <Form.Item
+                        name="ifsc_code"
+                        label="IFSC Code"
+                        rules={[
+                            { required: true, message: 'Please enter the IFSC code' },
+                            { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code' }
+                        ]}
+                    >
+                        <Input placeholder='Enter 11 digit IFSC code' />
                     </Form.Item>
-                    <Form.Item label="Account Type" required>
-                        <Select defaultValue="Saving Account">
-                            <Option value="saving">Saving Account</Option>
-                            <Option value="current">Current Account</Option>
+                    <Form.Item
+                        name="account_type"
+                        label="Account Type"
+                        rules={[{ required: true, message: 'Please select the account type' }]}
+                    >
+                        <Select placeholder='Select Account Type'>
+                            <Option value="Saving">Savings Account</Option>
+                            <Option value="Current">Current Account</Option>
                         </Select>
                     </Form.Item>
-                    <Form.Item label="Branch Address" required>
-                        <Input placeholder="Enter Address" suffix={<Text type="success">Verified</Text>} />
+                    <Form.Item
+                        name="branch_name"
+                        label="Branch Name"
+                        rules={[
+                            { required: true, message: 'Please enter the branch name' },
+                            { max: 50, message: 'Branch name cannot exceed 50 characters' }
+                        ]}
+                    >
+                        <Input placeholder='Enter Branch Name' />
+                    </Form.Item>
+                    <Form.Item
+                        name="bank_address"
+                        label="Bank Address"
+                        rules={[
+                            { required: true, message: 'Please enter the bank address' },
+                            { max: 200, message: 'Address cannot exceed 200 characters' }
+                        ]}
+                    >
+                        <Input.TextArea placeholder='Enter Bank Address' rows={3} />
+                    </Form.Item>
+                    <Form.Item>
+                        <Button type="primary" htmlType="submit">
+                            Submit
+                        </Button>
                     </Form.Item>
                 </Form>
             </Modal>
@@ -112,4 +233,3 @@ const BankDetails = () => {
 };
 
 export default BankDetails;
-

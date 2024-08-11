@@ -272,7 +272,6 @@ const Owner = () => {
               <Form.Item
                 name="std_code"
                 label="STD code"
-                rules={[{ required: "true", message: "Please enter STD code" }]}
               >
                 <Input placeholder="Enter STD code" />
               </Form.Item>
@@ -282,9 +281,6 @@ const Owner = () => {
               <Form.Item
                 name="telephone"
                 label="Telephone"
-                rules={[
-                  { required: "true", message: "Please enter telephone" },
-                ]}
               >
                 <Input placeholder="Enter telephone" />
               </Form.Item>

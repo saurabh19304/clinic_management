@@ -63,9 +63,7 @@ const Biography = () => {
 
   const prefillFormData = (profileData) => {
     form.setFieldsValue({
-      other_achievements: profileData?.other_achievements?.length
-        ? "true"
-        : "false",
+      // other_achievements: profileData?.other_achievements,
       video_consultation: profileData?.video_consultation ? "true" : "false",
       activity: profileData?.activity ?? "",
     });
@@ -88,7 +86,7 @@ const Biography = () => {
   };
 
   const handleSubmitBiographyDetails = () => {
-    const { other_achievements, video_consultation, activity } =
+    const { video_consultation, activity } =
       form.getFieldsValue();
 
     let obj = {
@@ -98,9 +96,9 @@ const Biography = () => {
     if (specialtyList?.length) {
       obj.specialty_treatment = specialtyList.toString();
     }
-    if (other_achievements) {
-      obj.other_achievements = other_achievements;
-    }
+    // if (other_achievements != undefined) {
+    //   obj.other_achievements = other_achievements;
+    // }
     if (video_consultation) {
       obj.video_consultation = video_consultation;
     }
@@ -344,7 +342,7 @@ const Biography = () => {
                 </Radio.Group>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+            {/* <Col xs={24} sm={24} md={12} lg={12} xl={12}>
               <Form.Item
                 name={"other_achievements"}
                 label="Any listed special achievements"
@@ -354,7 +352,7 @@ const Biography = () => {
                   <Radio value={"false"}>No</Radio>
                 </Radio.Group>
               </Form.Item>
-            </Col>
+            </Col> */}
           </Row>
           <Row gutter={12} style={{ display: "flex", alignItems: "center" }}>
             <Col span={24}>

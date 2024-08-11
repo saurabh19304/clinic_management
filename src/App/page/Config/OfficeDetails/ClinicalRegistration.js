@@ -10,6 +10,7 @@ import {
   DatePicker,
   Select,
   Segmented,
+  Space,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,13 +19,15 @@ import {
   PhoneOutlined,
   EnvironmentOutlined,
   HomeOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
+import styles from './clinicalRegistration.scss'
 
 const ClinicalRegistration = () => {
-  const { Title } = Typography;
+  const { Title, Text } = Typography;
   const [loading, setLoading] = useState(false);
   const [form] = useForm();
   const navigate = useNavigate();
@@ -239,7 +242,7 @@ const ClinicalRegistration = () => {
           title="Clinical Registration"
         >
           <Row gutter={12}>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name={"certificate_registration_number"}
                 label="Certificate of Registration Number"
@@ -248,7 +251,7 @@ const ClinicalRegistration = () => {
               </Form.Item>
             </Col>
 
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item name="registration_type" label="Type of Registration">
                 <Select placeholder={"Selecet Type of Registration"}>
                   {registrationOptions}
@@ -256,12 +259,12 @@ const ClinicalRegistration = () => {
               </Form.Item>
             </Col>
 
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item name="expiry_date" label="Expiry Date of Registration">
                 <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={24} md={16} lg={16} xl={8}>
+            <Col xs={24} sm={12} md={18} lg={8} xl={8}>
               <Form.Item name="working_area" label="Working Area">
                 <Segmented
                   layout={"vertical"}
@@ -407,47 +410,37 @@ const ClinicalRegistration = () => {
         </Card>
         {isPreview && (
           <Card
-            className="m-4"
-            style={{ backgroundColor: "#FAFAFA" }}
-            title="PREVIEW"
+            className="preview-card"
+            title={
+              <Space>
+                <Text strong>PREVIEW</Text>
+                <CloseOutlined
+                  onClick={() => setIsPreview(false)}
+                  className="close-icon"
+                />
+              </Space>
+            }
             loading={loading}
-            extra={[
-              <CloseSquareFilled
-                onClick={() => setIsPreview(false)}
-                style={{ fontSize: "20px", color: "red" }}
-              />,
-            ]}
           >
-            <Row gutter={12}>
-              <Col xs={24} sm={24} md={24} lg={16}>
-                {/* <Card size="small"
-                                > */}
-                <Col style={{ margin: "0px", padding: "0px" }}>
-                  <Title level={4}>
-                    {previewData?.name ?? "Establishment Name"}&nbsp;{" "}
-                    {previewData?.branch ?? "Branch"}
-                  </Title>
-                  <Typography
-                    style={{ margin: "0px", padding: "0px" }}
-                    level={5}
-                  >
-                    <EnvironmentOutlined />
-                    &nbsp;{previewData?.address ?? "Address"}&nbsp;
-                    {previewData?.city ?? "City "}&nbsp;
-                    {previewData?.district ?? "District "}&nbsp;-&nbsp;
-                    {previewData?.pincode ?? "Pincode "}
-                  </Typography>
-                  <Typography
-                    style={{ margin: "0px", padding: "0px" }}
-                    level={5}
-                  >
-                    <PhoneOutlined />
-                    &nbsp;{previewData?.phone ?? "Mobile No."}
-                  </Typography>
-                </Col>
-                {/* </Card> */}
-              </Col>
-            </Row>
+            <Space direction="vertical" size="small" className="preview-content">
+              <Title level={4} className="establishment-name">
+                {previewData?.name || "Establishment Name"}{' '}
+                {previewData?.branch || "Branch"}
+              </Title>
+              <Space className="address-line">
+                <EnvironmentOutlined />
+                <Text>
+                  {previewData?.address || "Address"},{' '}
+                  {previewData?.city || "City"},{' '}
+                  {previewData?.district || "District"} - {' '}
+                  {previewData?.pincode || "Pincode"}
+                </Text>
+              </Space>
+              <Space className="phone-line">
+                <PhoneOutlined />
+                <Text>{previewData?.phone || "Mobile No."}</Text>
+              </Space>
+            </Space>
           </Card>
         )}
         <div className="d-flex justify-content-end m-4">

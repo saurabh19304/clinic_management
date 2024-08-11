@@ -78,43 +78,75 @@ const SocialMedia = () => {
     setAnnouncementImg(data?.announcement ?? "");
   };
 
+  // const handleSubmit = () => {
+  //   const { website, google_business, facebook, instagram, twitter, youtube } =
+  //     form.getFieldsValue();
+  //   let formData = new FormData();
+  //   formData.append("website", website);
+  //   if (typeof announcementImg == "object") {
+  //     formData.append("announcement", announcementImg, announcementImg?.name);
+  //   }
+  //   formData.append("google_business", google_business);
+  //   formData.append("facebook", facebook);
+  //   formData.append("instagram", instagram);
+  //   formData.append("youtube", youtube);
+  //   formData.append("twitter", twitter);
+  //   setSubmitLoading(true);
+  //   if (isPrefill) {
+  //     axios
+  //       .put(`/apiV1/page-setup/${id}/`, formData)
+  //       .then((res) => {
+  //         getPageSetUpData();
+  //       })
+  //       .catch((error) => console.log(error))
+  //       .finally(() => {
+  //         setSubmitLoading(false);
+  //       });
+  //   } else {
+  //     axios
+  //       .post(`/apiV1/page-setup/`, formData)
+  //       .then((res) => {
+  //         getPageSetUpData();
+  //       })
+  //       .catch((error) => console.log(error))
+  //       .finally(() => {
+  //         setSubmitLoading(false);
+  //       });
+  //   }
+  // };
+
   const handleSubmit = () => {
     const { website, google_business, facebook, instagram, twitter, youtube } =
       form.getFieldsValue();
     let formData = new FormData();
     formData.append("website", website);
-    if (typeof announcementImg == "object") {
-      formData.append("announcement", announcementImg, announcementImg?.name);
-    }
-    formData.append("google_business", google_business);
-    formData.append("facebook", facebook);
-    formData.append("instagram", instagram);
-    formData.append("youtube", youtube);
-    formData.append("twitter", twitter);
-    setSubmitLoading(true);
-    if (isPrefill) {
-      axios
-        .put(`/apiV1/page-setup/${id}/`, formData)
-        .then((res) => {
-          getPageSetUpData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
-    } else {
-      axios
-        .post(`/apiV1/page-setup/`, formData)
-        .then((res) => {
-          getPageSetUpData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
-    }
-  };
 
+    if (announcementImg && announcementImg instanceof File) {
+      formData.append("announcement", announcementImg, announcementImg.name);
+    } else if (announcementImg === null) {
+      formData.append("announcement", "");
+    }
+
+    formData.append("google_business", google_business || "");
+    formData.append("facebook", facebook || "");
+    formData.append("instagram", instagram || "");
+    formData.append("youtube", youtube || "");
+    formData.append("twitter", twitter || "");
+
+    setSubmitLoading(true);
+    const apiCall = isPrefill
+      ? axios.put(`/apiV1/page-setup/${id}/`, formData)
+      : axios.post(`/apiV1/page-setup/`, formData);
+
+    apiCall
+      .then((res) => {
+        getPageSetUpData();
+      })
+      .catch((error) => console.log(error))
+      .finally(() => {
+        setSubmitLoading(false);
+      });
+  };
   return (
     <>
       <Row className="m-4">
