@@ -12,6 +12,7 @@ import {
   Radio,
   Row,
   Segmented,
+  Select,
   Space,
   Table,
   Tabs,
@@ -32,10 +33,15 @@ import {
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
 import dayjs from "dayjs";
-
+const roles = {
+  All: null,
+  Doctor: 4,
+  Staff: 6,
+};
 function ManageOffice() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
+  const [referForm] = useForm();
   const [officeMembers, setOfficeMembers] = useState([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [submitLoader, setSubmitLoader] = useState(false);
@@ -44,13 +50,13 @@ function ManageOffice() {
 
   const [openReferModal, setOpenReferModal] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("Doctor");
+  const [activeTab, setActiveTab] = useState("All");
   const [contact, setContact] = useState(null);
   const [doctorList, setDoctorList] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [openStatusModal, setOpenStatusModal] = useState(false);
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
-
+  const [inviteRole, setInviteRole] = useState("");
   const [revokeLoading, setRevokeLoading] = useState(false);
 
   const [totalCount, setTotalCount] = useState(0);
@@ -62,7 +68,7 @@ function ManageOffice() {
       page: page,
       pageSize: pageSize,
       branch: storedData?.selectedBranch,
-      roles: activeTab == "Doctor" ? 4 : 6,
+      roles: roles[activeTab],
     });
   }, [storedData]);
 
@@ -179,9 +185,14 @@ function ManageOffice() {
       .get(`apiV1/check-user/?contact=${contact_no}`)
 
       .then((res) => {
-        setDoctorList(res.data);
         if (res?.data?.length === 0) {
           message.info("No contacts found! Add a new contact");
+        } else if (
+          Object.prototype.toString.call(res?.data[0]) === "[object Array]"
+        ) {
+          setDoctorList([]);
+        } else {
+          setDoctorList(res.data);
         }
       })
       .catch((err) => {
@@ -201,7 +212,7 @@ function ManageOffice() {
       formData = {
         branch: storedData?.selectedBranch,
         ...values,
-        role: activeTab == "Doctor" ? 4 : 6,
+        role: inviteRole == "Doctor" ? 4 : 6,
         is_invitation: true,
       };
     }
@@ -211,6 +222,8 @@ function ManageOffice() {
         message.success(res?.data?.message ?? "Something went wrong!");
         setOpenReferModal(false);
         setContact(null);
+        setInviteRole("");
+        referForm.resetFields();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -264,7 +277,7 @@ function ManageOffice() {
           page: 1,
           pageSize: pageSize,
           branch: storedData?.selectedBranch,
-          roles: activeTab == "Doctor" ? 4 : 6,
+          roles: roles[activeTab],
         });
       })
       .catch((err) => {
@@ -314,10 +327,10 @@ function ManageOffice() {
                     page: 1,
                     pageSize: pageSize,
                     branch: storedData?.selectedBranch,
-                    roles: value == "Doctor" ? 4 : 6,
+                    roles: roles[value],
                   });
                 }}
-                options={["Doctor", "Staff"]}
+                options={["All", "Doctor", "Staff"]}
               />
               <Space>
                 <Button
@@ -482,13 +495,15 @@ function ManageOffice() {
 
       {/* Refer  Modal*/}
       <Modal
-        title={`Refer ${activeTab}`}
+        title={`Refer`}
         open={openReferModal}
         footer={null}
         onCancel={() => {
           setOpenReferModal(false);
           setDoctorList(null);
           setContact(null);
+          setInviteRole("");
+          referForm.resetFields();
         }}
       >
         <div>
@@ -518,6 +533,7 @@ function ManageOffice() {
           {doctorList ? (
             doctorList?.length == 0 ? (
               <Form
+                form={referForm}
                 name="referForm"
                 initialValues={{ remember: true }}
                 onFinish={(values) => {
@@ -528,83 +544,108 @@ function ManageOffice() {
                 size="small"
               >
                 <div className="row">
-                  <div className="col-md-6">
+                  <div className="col-md-12">
                     <Form.Item
-                      initialValue={contact}
-                      label={`${activeTab}'s Contact`}
-                      name="contact"
+                      label={`Role`}
+                      name="role_name"
                       rules={[{ required: true, message: "Required!" }]}
                     >
-                      <Input maxLength={10} placeholder="Enter Contact" />
-                    </Form.Item>
-                  </div>
-                  <div className="col-md-6">
-                    <Form.Item
-                      label={`${activeTab}'s First Name`}
-                      name="first_name"
-                      rules={[{ required: true, message: "Required!" }]}
-                    >
-                      <Input placeholder="Enter Name" />
-                    </Form.Item>
-                  </div>
-                  <div className="col-md-6">
-                    <Form.Item
-                      label={`${activeTab}'s Middle Name`}
-                      name="middle_name"
-                    >
-                      <Input placeholder="Enter Name" />
-                    </Form.Item>
-                  </div>
-                  <div className="col-md-6">
-                    <Form.Item
-                      label={`${activeTab}'s Last Name`}
-                      name="last_name"
-                      rules={[{ required: true, message: "Required!" }]}
-                    >
-                      <Input placeholder="Enter Name" />
-                    </Form.Item>
-                  </div>
-                  <div className="col-md-6">
-                    <Form.Item
-                      label="Email ID"
-                      name="email"
-                      rules={[
-                        { required: true, message: "Please input your Email!" },
-                      ]}
-                    >
-                      <Input placeholder="Enter your Email ID" />
-                    </Form.Item>
-                  </div>
-                  {activeTab == "Doctor" && (
-                    <div className="col-md-6">
-                      <Form.Item
-                        label="Registration Number"
-                        name="registration_no"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please input your Registration Number!",
-                          },
-                        ]}
+                      <Select
+                        onChange={(e) => {
+                          setInviteRole(e);
+                        }}
+                        placeholder="Select role"
                       >
-                        <Input placeholder="Enter your Registration Number" />
-                      </Form.Item>
-                    </div>
-                  )}
-                  <div className="col-md-6">
-                    <Form.Item label="Type of Login" name={"role"} required>
-                      {activeTab == "Doctor" ? (
-                        <Radio.Group defaultValue={true}>
-                          <Radio value={1}>Adminstrator ( Admin )</Radio>
-                          <Radio value={4}>Doctor</Radio>
-                        </Radio.Group>
-                      ) : (
-                        <Radio.Group defaultValue={true}>
-                          <Radio value={6}>Reception</Radio>
-                        </Radio.Group>
-                      )}
+                        <Select.Option value="Doctor">Doctor</Select.Option>
+                        <Select.Option value="Staff">Staff</Select.Option>
+                      </Select>
                     </Form.Item>
                   </div>
+                  {inviteRole && (
+                    <>
+                      <div className="col-md-6">
+                        <Form.Item
+                          initialValue={contact}
+                          label={`${inviteRole}'s Contact`}
+                          name="contact"
+                          rules={[{ required: true, message: "Required!" }]}
+                        >
+                          <Input maxLength={10} placeholder="Enter Contact" />
+                        </Form.Item>
+                      </div>
+                      <div className="col-md-6">
+                        <Form.Item
+                          label={`${inviteRole}'s First Name`}
+                          name="first_name"
+                          rules={[{ required: true, message: "Required!" }]}
+                        >
+                          <Input placeholder="Enter Name" />
+                        </Form.Item>
+                      </div>
+                      <div className="col-md-6">
+                        <Form.Item
+                          label={`${inviteRole}'s Middle Name`}
+                          name="middle_name"
+                        >
+                          <Input placeholder="Enter Name" />
+                        </Form.Item>
+                      </div>
+                      <div className="col-md-6">
+                        <Form.Item
+                          label={`${inviteRole}'s Last Name`}
+                          name="last_name"
+                          rules={[{ required: true, message: "Required!" }]}
+                        >
+                          <Input placeholder="Enter Name" />
+                        </Form.Item>
+                      </div>
+                      <div className="col-md-6">
+                        <Form.Item
+                          label="Email ID"
+                          name="email"
+                          rules={[
+                            {
+                              required: true,
+                              message: "Please input your Email!",
+                            },
+                          ]}
+                        >
+                          <Input placeholder="Enter your Email ID" />
+                        </Form.Item>
+                      </div>
+                      {inviteRole == "Doctor" && (
+                        <div className="col-md-6">
+                          <Form.Item
+                            label="Registration Number"
+                            name="registration_no"
+                            rules={[
+                              {
+                                required: true,
+                                message:
+                                  "Please input your Registration Number!",
+                              },
+                            ]}
+                          >
+                            <Input placeholder="Enter your Registration Number" />
+                          </Form.Item>
+                        </div>
+                      )}
+                      <div className="col-md-6">
+                        <Form.Item label="Type of Login" name={"role"} required>
+                          {inviteRole == "Doctor" ? (
+                            <Radio.Group defaultValue={true}>
+                              <Radio value={1}>Adminstrator ( Admin )</Radio>
+                              <Radio value={4}>Doctor</Radio>
+                            </Radio.Group>
+                          ) : (
+                            <Radio.Group defaultValue={true}>
+                              <Radio value={6}>Reception</Radio>
+                            </Radio.Group>
+                          )}
+                        </Form.Item>
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="d-flex justify-content-end">
                   <Form.Item>
@@ -615,7 +656,7 @@ function ManageOffice() {
                       className="w-100"
                       loading={submitLoader}
                     >
-                      Add {activeTab}
+                      Add {inviteRole}
                     </Button>
                   </Form.Item>
                 </div>
