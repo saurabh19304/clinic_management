@@ -231,9 +231,9 @@ const routes = [
     roles: [1, 7, 8],
   },
   {
-    path: "/basic-details",
+    path: "/config/basic-details",
     exact: true,
-    Component: lazy(() => import("./page/Config/BasicDetails/index")),
+    Component: lazy(() => import("./page/Config/BasicDetails")),
     roles: [1, 4, 7, 8],
   },
   {

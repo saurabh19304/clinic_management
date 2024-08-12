@@ -8,7 +8,7 @@ const { Option } = Select;
 const { Title, Text } = Typography;
 
 const BankDetails = () => {
-    const [bankDetails, setBankDetails] = useState([]);
+    const [bankDetails, setBankDetails] = useState([{ id: 1, account_holder_name: 'Dummy', account_number: '12043674567', bank_name: 'SBI', ifsc_code: 'sbi123', account_type: 'current',bank_address:'address 1' }]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [form] = Form.useForm();
     const navigate = useNavigate();
