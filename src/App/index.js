@@ -69,7 +69,7 @@ const routes = [
     path: "/pause-equeue",
     exact: true,
     Component: lazy(() => import("./page/PauseEqueue")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/patient-profile",

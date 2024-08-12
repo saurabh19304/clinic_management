@@ -1,9 +1,20 @@
 import { message, notification } from "antd";
 import axios from "axios";
 import jwtDecode from "jwt-decode";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useReducer, useState } from "react";
 
 const AuthContext = createContext();
+
+const dataReducer = (state, action) => {
+  switch (action.type) {
+    case "SET_STATE":
+      let { payload } = action;
+      localStorage.setItem(payload.key, JSON.stringify(payload.value));
+      return { ...state, [payload.key]: payload.value };
+    default:
+      return {};
+  }
+};
 
 const AuthProvider = ({ children }) => {
   const localAuthToken = document.cookie.replace(
@@ -86,8 +97,7 @@ const AuthProvider = ({ children }) => {
       }
       if (currUserResponse?.data?.roles?.id == 6) {
         window.location.replace("/pause-equeue");
-      }
-      window.location.reload();
+      } else window.location.reload();
     } catch (error) {
       notification.error({
         message:
@@ -226,6 +236,8 @@ const AuthProvider = ({ children }) => {
     }
   }
 
+  const [dataState, dispatch] = useReducer(dataReducer, currUser);
+
   return (
     <AuthContext.Provider
       value={{
@@ -238,6 +250,8 @@ const AuthProvider = ({ children }) => {
         loginLoading,
         changePassword,
         changePasswordHandler,
+        dispatch,
+        dataState,
       }}
     >
       {children}

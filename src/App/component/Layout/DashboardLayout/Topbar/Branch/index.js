@@ -59,6 +59,7 @@ function Branch({ width }) {
   };
 
   const handleBranch = (branch) => {
+    const currUserData = authValue.currUser;
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
@@ -71,6 +72,10 @@ function Branch({ width }) {
         current_branch: branch?.id,
       })
       .then((res) => {
+        let updatedCurrUserData = {
+          ...currUserData,
+          roles: branch?.roles,
+        };
         setBranchDrawer(false);
         setSelectedBranch(branch?.id);
         dataValue.dispatch({
@@ -94,7 +99,18 @@ function Branch({ width }) {
             value: false,
           },
         });
-        navigate("/");
+        authValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "user",
+            value: updatedCurrUserData,
+          },
+        });
+        if (updatedCurrUserData?.roles?.id == 6) {
+          window.location.replace("/equeue");
+        } else {
+          window.location.replace("/");
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");

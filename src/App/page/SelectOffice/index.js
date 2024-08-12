@@ -42,6 +42,7 @@ function SelectOffice() {
   const [miniOnboarding, setMiniOnboarding] = useState(false);
   const [createBranchModal, setCreateBranchModal] = useState(false);
   const navigate = useNavigate();
+  console.log({ authValue });
   useEffect(() => {
     if (selectedTab == 2) {
       fetchBranchRequests();
@@ -83,6 +84,7 @@ function SelectOffice() {
   };
 
   function handleSelectBranch(branch) {
+    const currUserData = authValue.currUser;
     dataValue.dispatch({
       type: "SET_STATE",
       payload: {
@@ -90,11 +92,16 @@ function SelectOffice() {
         value: true,
       },
     });
+
     axios
       .put(`/apiV1/user/${authValue?.currUser?.id}/`, {
         current_branch: branch?.id,
       })
       .then((res) => {
+        let updatedCurrUserData = {
+          ...currUserData,
+          roles: branch?.roles,
+        };
         dataValue.dispatch({
           type: "SET_STATE",
           payload: {
@@ -116,7 +123,18 @@ function SelectOffice() {
             value: false,
           },
         });
-        navigate("/");
+        authValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "user",
+            value: updatedCurrUserData,
+          },
+        });
+        if (updatedCurrUserData?.roles?.id == 6) {
+          window.location.replace("/equeue");
+        } else {
+          window.location.replace("/");
+        }
       })
       .catch((err) => {
         notification.error({

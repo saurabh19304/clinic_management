@@ -24,12 +24,12 @@ export const menu = [
     label: "Office",
     route: "/manage-office",
     key: 2,
-    roles: [4, 7, 8],
+    roles: [7, 8],
   },
   {
     icon: <InteractionOutlined />,
     label: "Reception",
-    roles: [4, 6, 7, 8],
+    roles: [6, 7, 8],
     key: 3,
     children: [
       {
@@ -37,14 +37,14 @@ export const menu = [
         label: "Equeue",
         route: "/pause-equeue",
         key: 3.1,
-        roles: [4, 6, 7, 8],
+        roles: [6, 7, 8],
       },
       {
         icon: <InteractionOutlined />,
         label: "Manage Equeue",
         route: "/equeue",
         key: 3.2,
-        roles: [4, 6, 7, 8],
+        roles: [6, 7, 8],
       },
     ],
   },
@@ -94,21 +94,21 @@ export const menu = [
   {
     icon: <i className="fas fa-rupee-sign"></i>,
     label: "Payments ",
-    roles: [4, 7, 8],
+    roles: [7, 8],
     key: 9,
     children: [
       {
         icon: <i className="fas fa-rupee-sign"></i>,
         label: "Transactions",
         route: "/billing",
-        roles: [4, 7, 8],
+        roles: [7, 8],
         key: 9.1,
       },
       {
         icon: <i className="fas fa-rupee-sign"></i>,
         label: "Settlements",
         route: "/pay-out",
-        roles: [4, 7, 8],
+        roles: [7, 8],
         key: 9.2,
       },
     ],
@@ -164,14 +164,14 @@ export const settingsMenu = [
     icon: <UserOutlined />,
     label: "Doctor Profile",
     route: "/config/doctor-profile",
-    roles: [4, 7, 8],
+    roles: [4, 8],
     key: 12,
   },
   {
     icon: <FileOutlined />,
     label: "Prescription Config",
     route: "/config/prescription",
-    roles: [4, 7, 8],
+    roles: [4, 8],
     key: 13,
   },
 ];

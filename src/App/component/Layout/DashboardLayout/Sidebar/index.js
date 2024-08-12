@@ -121,7 +121,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             </div>
             <div>
               <div></div>
-              <div
+              {/* <div
                 className="d-flex bg-white gap-3 py-2 my-2 th-pointer"
                 onClick={() => {
                   navigate(`/profile`);
@@ -137,33 +137,34 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                   {collapsed && <ProfileOutlined className="th-16" />}
                   <Progress percent={20} size="small" className="w-75 px-2" />
                 </div>
-              </div>
+              </div> */}
 
-              {!window.location.pathname.includes("/config") && (
-                <div className="d-flex gap-3 px-4 th-pointer">
-                  <div
-                    onClick={() => {
-                      if (location.pathname === "/prescription") {
-                        setWarningModal(true);
-                        if (role == 1) setNextRoute(`/config/office-profile`);
-                        else {
-                          setNextRoute(`/config/doctor-profile`);
+              {!window.location.pathname.includes("/config") &&
+                [4, 7, 8]?.includes(role) && (
+                  <div className="d-flex gap-3 px-4 th-pointer">
+                    <div
+                      onClick={() => {
+                        if (location.pathname === "/prescription") {
+                          setWarningModal(true);
+                          if (role == 1) setNextRoute(`/config/office-profile`);
+                          else {
+                            setNextRoute(`/config/doctor-profile`);
+                          }
+                        } else {
+                          if (role == 1) navigate(`/config/office-profile`);
+                          else {
+                            navigate(`/config/doctor-profile`);
+                          }
                         }
-                      } else {
-                        if (role == 1) navigate(`/config/office-profile`);
-                        else {
-                          navigate(`/config/doctor-profile`);
-                        }
-                      }
-                    }}
-                    className="p-auto m-auto"
-                    style={{ color: "#C7CACE" }}
-                  >
-                    <SettingOutlined className="th-16" />
-                    {!collapsed && <span className="px-2">Settings</span>}
+                      }}
+                      className="p-auto m-auto"
+                      style={{ color: "#C7CACE" }}
+                    >
+                      <SettingOutlined className="th-16" />
+                      {!collapsed && <span className="px-2">Settings</span>}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </div>
           </div>
         </Sider>
