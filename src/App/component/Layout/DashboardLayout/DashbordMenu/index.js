@@ -29,7 +29,7 @@ export const menu = [
   {
     icon: <InteractionOutlined />,
     label: "Reception",
-    roles: [4, 7, 8],
+    roles: [4, 6, 7, 8],
     key: 3,
     children: [
       {
@@ -37,14 +37,14 @@ export const menu = [
         label: "Equeue",
         route: "/pause-equeue",
         key: 3.1,
-        roles: [4, 7, 8],
+        roles: [4, 6, 7, 8],
       },
       {
         icon: <InteractionOutlined />,
         label: "Manage Equeue",
         route: "/equeue",
         key: 3.2,
-        roles: [4, 7, 8],
+        roles: [4, 6, 7, 8],
       },
     ],
   },

@@ -84,6 +84,9 @@ const AuthProvider = ({ children }) => {
           );
         }
       }
+      if (currUserResponse?.data?.roles?.id == 6) {
+        window.location.replace("/pause-equeue");
+      }
       window.location.reload();
     } catch (error) {
       notification.error({

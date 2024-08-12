@@ -63,7 +63,7 @@ const routes = [
     path: "/equeue",
     exact: true,
     Component: lazy(() => import("./page/Equeue")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/pause-equeue",
@@ -154,7 +154,7 @@ const routes = [
     path: "/tv",
     exact: true,
     Component: lazy(() => import("./page/EqueueOnTv")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/config/doctor-profile/accomplishment",
