@@ -15,12 +15,14 @@ import axios from "axios";
 import { flatMap } from "lodash";
 // import { DatePicker, Space } from 'antd';
 import React, { useEffect, useRef, useState } from "react";
+import { useData } from "../../../context/data-context";
 
 function MiniOnboardingModal({
   ONBOARDING_NOT_COMPLETE,
   closable = false,
   onClose = null,
   onlyClinic = false,
+  onlyDoctor = false,
   callBackFunction,
 }) {
   const [currentOfRegister, setCurrentOfRegister] = useState(0);
@@ -33,6 +35,9 @@ function MiniOnboardingModal({
   const [states, setStates] = useState();
   const [form] = useForm();
   const [submitLoading, setSubmitLoading] = useState(false);
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { selectedBranch } = storedData;
   useEffect(() => {
     fetchRegistrationAuthority();
     fetchPracticeSpecialty();
@@ -84,7 +89,7 @@ function MiniOnboardingModal({
               }
             }
           >
-            {!onlyClinic && (
+            {!onlyClinic && !onlyDoctor && (
               <Segmented
                 defaultValue="Professional"
                 style={{
@@ -618,10 +623,7 @@ function MiniOnboardingModal({
               >
                 <Input placeholder="Enter Area name or City name" />
               </Form.Item>
-              <Form.Item
-                label="Certificate No"
-                name="certificate_number"
-              >
+              <Form.Item label="Certificate No" name="certificate_number">
                 <Input placeholder="Certificate No" />
               </Form.Item>
 
@@ -715,10 +717,7 @@ function MiniOnboardingModal({
               >
                 <Input placeholder="Enter Area name or City name" />
               </Form.Item>
-              <Form.Item
-                label="Certificate No"
-                name="certificate_number"
-              >
+              <Form.Item label="Certificate No" name="certificate_number">
                 <Input placeholder="Certificate No" />
               </Form.Item>
 
@@ -803,15 +802,17 @@ function MiniOnboardingModal({
       if (registerAs == "Professional") {
         api = "doctor-registration";
         values.is_professional = true;
+        values.branch = selectedBranch;
+        values.roles = onlyDoctor ? 7 : 4;
       } else {
         api = "branch-registration";
-        values.roles = 7;
+        values.roles = 8;
       }
       axios
         .post(`/apiV1/${api}/`, values)
         .then(() => {
           message.success("Onboarded successfully!");
-          if (onlyClinic) {
+          if (onlyClinic || onlyDoctor) {
             callBackFunction();
             onClose();
           } else {
@@ -900,7 +901,7 @@ function MiniOnboardingModal({
             form="registerForm"
             htmlType="submit"
             loading={submitLoading}
-          // onClick={() => message.success("Processing complete!")}
+            // onClick={() => message.success("Processing complete!")}
           >
             Done
           </Button>
