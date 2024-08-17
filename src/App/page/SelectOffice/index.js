@@ -296,38 +296,47 @@ function SelectOffice() {
                 ) : branchList?.length == 0 ? (
                   <Empty className="mt-3" description="No Offices" />
                 ) : (
-                  branchList?.map((branch) => (
-                    <>
-                      <div className="card py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
-                        <div className="d-flex justify-content-between align-items-start">
-                          <div className="d-flex align-items-start">
-                            <Avatar
-                              src={branch?.page_logo ?? branch?.logo}
-                              size={90}
-                              shape="square"
-                            />
-                            <div className="mx-3 ">
-                              <div className="th-14 ">
-                                Branch -{" "}
-                                <span className="th-fw-500">
+                  branchList?.map((branch) => {
+                    let accessList = branch?.roles?.name?.split("_");
+                    let accessString =
+                      accessList?.length > 2
+                        ? [accessList[2], accessList[1]]?.join(" + ")
+                        : accessList?.pop();
+                    return (
+                      <>
+                        <div className="card py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
+                          <div className="d-flex justify-content-between align-items-start">
+                            <div className="d-flex align-items-start">
+                              <Avatar
+                                src={branch?.page_logo ?? branch?.logo}
+                                size={90}
+                                shape="square"
+                              />
+                              <div className="mx-3 ">
+                                <div className="th-14 ">
+                                  Branch -{" "}
+                                  <span className="th-fw-500">
+                                    {selectedTab == 2
+                                      ? branch?.branch_data
+                                      : branch?.branch}
+                                  </span>
+                                </div>
+                                <div className="th-14 th-fw-500">
+                                  {branch?.establishment_name}
+                                </div>
+                                <div className="th-14 ">
                                   {selectedTab == 2
-                                    ? branch?.branch_data
-                                    : branch?.branch}
-                                </span>
-                              </div>
-                              <div className="th-14 th-fw-500">
-                                {branch?.establishment_name}
-                              </div>
-                              <div className="th-14 ">
-                                {selectedTab == 2
-                                  ? branch?.address
-                                  : branch?.owner_details_address}
-                              </div>
-                              <p className="m-0 th-14">
-                                You are a{" "}
-                                <span className="th-fw-600">doctor</span> here.
-                              </p>
-                              {/* {selectedTab == 1 && (
+                                    ? branch?.address
+                                    : branch?.owner_details_address}
+                                </div>
+                                <p className="m-0 th-14">
+                                  You are a{" "}
+                                  <span className="th-fw-600">
+                                    {accessString?.toLowerCase()}
+                                  </span>{" "}
+                                  here.
+                                </p>
+                                {/* {selectedTab == 1 && (
                                 <div className="mt-2">
                                   <div className="d-flex flex-wrap">
                                     <Tag
@@ -343,71 +352,72 @@ function SelectOffice() {
                                   </div>
                                 </div>
                               )} */}
+                              </div>
                             </div>
-                          </div>
-                          <Space>
-                            {selectedTab == 2 ? (
-                              <>
-                                <Button
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    handleInvitation(branch?.id, true);
-                                  }}
-                                >
-                                  Accept
-                                </Button>
-                                <Button
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    handleInvitation(branch?.id, false);
-                                  }}
-                                  danger
-                                >
-                                  Reject
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button
-                                  type="primary"
-                                  onClick={() => {
-                                    handleSelectBranch(branch);
-                                  }}
-                                >
-                                  Go to office
-                                </Button>
-                                {selectedBranch != branch?.id && (
-                                  <Dropdown
-                                    menu={{
-                                      items: [
-                                        {
-                                          key: 1,
-                                          label: "Mark as default",
-                                          icon: (
-                                            <i className="far fa-bookmark" />
-                                          ),
-                                          onClick: (data) => {
-                                            handleMakeDefault(branch?.id);
-                                          },
-                                        },
-                                      ],
+                            <Space>
+                              {selectedTab == 2 ? (
+                                <>
+                                  <Button
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      handleInvitation(branch?.id, true);
                                     }}
-                                    placement="bottomRight"
-                                    trigger={["click"]}
                                   >
-                                    <Button
-                                      className=""
-                                      icon={<EllipsisOutlined rotate={90} />}
-                                    />
-                                  </Dropdown>
-                                )}
-                              </>
-                            )}
-                          </Space>
+                                    Accept
+                                  </Button>
+                                  <Button
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      handleInvitation(branch?.id, false);
+                                    }}
+                                    danger
+                                  >
+                                    Reject
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Button
+                                    type="primary"
+                                    onClick={() => {
+                                      handleSelectBranch(branch);
+                                    }}
+                                  >
+                                    Go to office
+                                  </Button>
+                                  {selectedBranch != branch?.id && (
+                                    <Dropdown
+                                      menu={{
+                                        items: [
+                                          {
+                                            key: 1,
+                                            label: "Mark as default",
+                                            icon: (
+                                              <i className="far fa-bookmark" />
+                                            ),
+                                            onClick: (data) => {
+                                              handleMakeDefault(branch?.id);
+                                            },
+                                          },
+                                        ],
+                                      }}
+                                      placement="bottomRight"
+                                      trigger={["click"]}
+                                    >
+                                      <Button
+                                        className=""
+                                        icon={<EllipsisOutlined rotate={90} />}
+                                      />
+                                    </Dropdown>
+                                  )}
+                                </>
+                              )}
+                            </Space>
+                          </div>
                         </div>
-                      </div>
-                    </>
-                  ))
+                      </>
+                    );
+                  })
                 )}
               </div>
             </div>
