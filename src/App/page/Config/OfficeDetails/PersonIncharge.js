@@ -11,6 +11,9 @@ const PersonIncharge = () => {
   const [doctorsList, setDoctorsList] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState('');
   const [prefillData, setPrefillData] = useState(false);
+  const [isQualification, setIsQualification] = useState(false);
+  const [isRegistrationNo, setIsRegistrationNo] = useState(false);
+  const [isNameOfCouncil, setIsNameOfCouncil] = useState(false);
   const navigate = useNavigate();
   const [form] = useForm();
   const [selectedBranchDetails] = useState(
@@ -58,6 +61,40 @@ const PersonIncharge = () => {
       setLoading(false);
     }
   };
+
+  const handleChange = (id) => {
+    let selectedDoc = doctorsList?.filter((each) => each?.id === id)
+    if (selectedDoc?.length) {
+      form.setFieldsValue({
+        qualification: selectedDoc[0]?.registration?.qualification,
+        name_of_counsil: selectedDoc[0]?.registration?.registration_authority,
+        registration_number: selectedDoc[0]?.registration?.registration_no
+      })
+    }
+    if (selectedDoc[0]?.registration?.qualification) {
+      setIsQualification(true)
+    } else {
+      setIsQualification(false)
+    }
+    if (selectedDoc[0]?.registration?.registration_authority) {
+      setIsNameOfCouncil(true)
+    } else {
+      setIsNameOfCouncil(false)
+    }
+    if (selectedDoc[0]?.registration?.registration_no) {
+      setIsRegistrationNo(true)
+    } else {
+      setIsRegistrationNo(false)
+    }
+  }
+
+  const handleClear = () => {
+    form.setFieldsValue({
+      registration_number: null,
+      name_of_counsil: null,
+      qualification: null,
+    });
+  }
 
   const handleSubmit = () => {
     let val = form.getFieldsValue()
@@ -133,7 +170,10 @@ const PersonIncharge = () => {
                   { required: true, message: "Please select a Registered Medical Practitioner (RMP)" },
                 ]}
               >
-                <Select placeholder="Search & add Registered Medical Practitioner (RMP)" allowClear>
+                <Select placeholder="Search & add Registered Medical Practitioner (RMP)"
+                  allowClear
+                  onClear={handleClear}
+                  onChange={handleChange}>
                   {doctorOptions}
                 </Select>
               </Form.Item>
@@ -146,7 +186,7 @@ const PersonIncharge = () => {
                   { required: true, message: "Please enter qualification" },
                 ]}
               >
-                <Input placeholder="Enter qualification" />
+                <Input disabled={isQualification} placeholder="Enter qualification" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={24} lg={12} xl={8}>
@@ -157,7 +197,7 @@ const PersonIncharge = () => {
                   { required: true, message: "Please enter Registration Number" },
                 ]}
               >
-                <Input placeholder="Enter Registration Number" />
+                <Input disabled={isRegistrationNo} placeholder="Enter Registration Number" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={24} lg={12} xl={8}>
@@ -168,7 +208,7 @@ const PersonIncharge = () => {
                   { required: true, message: "Please enter Name of Council" },
                 ]}
               >
-                <Input placeholder="Enter Name of Council" />
+                <Input disabled={isNameOfCouncil} placeholder="Enter Name of Council" />
               </Form.Item>
             </Col>
           </Row>

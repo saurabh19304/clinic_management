@@ -113,7 +113,8 @@ const Owner = () => {
     axios
       .get(`/apiV1/government/`)
       .then((res) => {
-        if (res.status === 200) {
+
+        if (res.status === 200 && res?.data?.length > 0) {
           setRegistrationData(res?.data[0]);
         }
       })

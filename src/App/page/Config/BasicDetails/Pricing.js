@@ -12,6 +12,9 @@ const Pricing = () => {
     const [newCharge, setNewCharge] = useState('');
     const [newGST, setNewGST] = useState('');
     const [loading, setLoading] = useState(false);
+    const [selectedBranch] = useState(
+        JSON.parse(localStorage.getItem("selectedBranchDetails"))
+    );
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -21,8 +24,10 @@ const Pricing = () => {
     const fetchServices = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('/apiV1/service-charge/');
-            setServices(response.data);
+            const response = await axios.get(`/apiV1/service-charge/${selectedBranch?.id}/`);
+            if (response.status === 200) {
+                setServices(response.data);
+            }
         } catch (error) {
             console.error('Failed to fetch services:', error);
             message.error('Failed to fetch services');
