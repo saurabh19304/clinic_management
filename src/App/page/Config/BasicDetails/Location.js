@@ -23,6 +23,12 @@ const MapComponent = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [submitLoading, setSubmitLoading] = useState(false);
+    const [isPrefill, setIsPrefill] = useState(false);
+    const [id, setId] = useState();
+
+    useEffect(() => {
+        getMapSettingsData();
+    }, []);
 
     useEffect(() => {
         const extractSrcFromEmbed = (embedCode) => {
@@ -32,6 +38,32 @@ const MapComponent = () => {
 
         setIframeSrc(extractSrcFromEmbed(embedLink));
     }, [embedLink]);
+
+    const getMapSettingsData = () => {
+        setLoading(true);
+        const branch = JSON.parse(localStorage.getItem("selectedBranchDetails")) || {};
+        axios.get(`/apiV1/map-setting/?branch=${branch.id}`)
+            .then((res) => {
+                if (res.status === 200 && res?.data?.length > 0) {
+                    prefillFormData(res?.data[0]);
+                    setIsPrefill(true);
+                    setId(res?.data[0]?.id);
+                } else {
+                    setIsPrefill(false);
+                }
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                setLoading(false);
+            });
+    };
+
+    const prefillFormData = (data) => {
+        form.setFieldsValue({
+            embedLink: data?.iframe
+        });
+        setEmbedLink(data?.iframe);
+    };
 
     const handleLinkChange = (event) => {
         setEmbedLink(event.target.value);
@@ -46,12 +78,20 @@ const MapComponent = () => {
         setSubmitLoading(true);
         try {
             const branch = JSON.parse(localStorage.getItem("selectedBranchDetails")) || {};
-            const response = await axios.post('/apiV1/map-setting/', {
+            const data = {
                 iframe: embedLink,
                 branch: branch.id
-            });
+            };
+
+            let response;
+            if (isPrefill) {
+                response = await axios.put(`/apiV1/map-setting/${id}/`, data);
+            } else {
+                response = await axios.post('/apiV1/map-setting/', data);
+            }
+
             message.success('Map settings saved successfully');
-            // You might want to do something with the response here
+            getMapSettingsData();
         } catch (error) {
             console.error('Error submitting map settings:', error);
             message.error('Failed to save map settings');
@@ -82,7 +122,7 @@ const MapComponent = () => {
                     </Button>
                 </Col>
             </Row>
-            <Card style={{ backgroundColor: "#FAFAFA", margin: '30px' }}>
+            <Card style={{ backgroundColor: "#FAFAFA", margin: '30px' }} loading={loading}>
                 <Form form={form} onFinish={handleSubmit}>
                     <Row>
                         <Col span={24}>

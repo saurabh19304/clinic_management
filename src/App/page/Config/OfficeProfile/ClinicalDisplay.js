@@ -39,6 +39,7 @@ const ClinicalDisplay = () => {
 
     formData.append("display_message", message);
     formData.append("statement", statement);
+    formData.append("subject", subject);
     setSubmitLoading(true);
     if (isPrefill) {
       axios
@@ -90,7 +91,8 @@ const ClinicalDisplay = () => {
       statement: data?.statement,
     });
     setStatement(data?.statement ?? "");
-    setMessage(data?.display_message);
+    setMessage(data?.display_message ?? "");
+    setSubjct(data?.subject ?? "")
   };
 
   const handlePreviewClick = () => {
@@ -133,8 +135,16 @@ const ClinicalDisplay = () => {
           <Row gutter={12} className="ml-2">
             <Col span={24}>
               <Card
-                className="p-2 bg-light-subtle"
-                title={" Display Message"}
+                title={
+                  <Input
+                    value={subject}
+                    bordered={false}
+                    className="m-0 p-0"
+                    style={{ fontWeight: '500' }}
+                    placeholder="Subject"
+                    onChange={(e) => setSubjct(e.target.value)}
+                  />
+                }
                 extra={[
                   <Button
                     icon={
@@ -182,21 +192,21 @@ const ClinicalDisplay = () => {
                   ]}
                 >
                   <Col style={{ margin: "0px", padding: "0px" }}>
-                    {/* <Title level={4}>{subject ? subject : "Subject"}</Title> */}
+                    <Title level={4}>{subject ? subject : "Subject"}</Title>
                     <Typography
                       style={{ margin: "0px", padding: "0px" }}
                       level={5}
                     >
-                      <HomeOutlined />
-                      &nbsp;
+                      <HomeOutlined style={{ color: 'red' }} />
+                      &nbsp;&nbsp;
                       {`Message from the office of ${selectedBranch?.establishment_name} ${selectedBranch?.branch}`}
                     </Typography>
                     <Typography
                       style={{ margin: "0px", padding: "0px" }}
                       level={5}
                     >
-                      <MessageOutlined />
-                      &nbsp;{message ? message : "message"}
+                      <MessageOutlined style={{ color: 'green' }} />
+                      &nbsp;&nbsp;{message ? message : "message"}
                     </Typography>
                   </Col>
                 </Card>

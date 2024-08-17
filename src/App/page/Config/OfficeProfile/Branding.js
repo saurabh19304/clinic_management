@@ -49,6 +49,7 @@ const Branding = () => {
     setBannerImageFile(data?.banner_image);
     setLogoFile(data?.page_logo);
     form.setFieldsValue({ tagline: data?.tagline });
+
   };
 
   const handleSubmit = () => {
@@ -69,6 +70,8 @@ const Branding = () => {
 
     if (tagline) {
       formData.append("tagline", tagline);
+    } else {
+      formData.append("tagline", '');
     }
 
     setSubmitLoading(true);

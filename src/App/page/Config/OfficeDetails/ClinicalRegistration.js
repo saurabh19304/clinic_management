@@ -34,7 +34,7 @@ const ClinicalRegistration = () => {
   const [isPrefill, setIsPrefill] = useState(false);
   const [stateList, setStateList] = useState([]);
   const [submitLoading, setSubmitLoading] = useState(false);
-  const [id, setId] = useState("");
+  const [id, setId] = useState(null);
   const [selectedBranchDetails] = useState(
     JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
   );
@@ -46,7 +46,7 @@ const ClinicalRegistration = () => {
     getRegistrationData();
     getStateList();
     getRegistrationList();
-    form.setFieldsValue({ branch: selectedBranchDetails?.branch });
+    // form.setFieldsValue({ branch: selectedBranchDetails?.branch });
   }, []);
 
   const handlePreviewClick = () => {
@@ -94,9 +94,10 @@ const ClinicalRegistration = () => {
 
   const prefillFormData = (data) => {
     form.setFieldsValue({
-      certificate_registration_number: data?.certificate_registration_number,
+      certificate_number: data?.certificate_number,
       expiry_date: dayjs(data?.expiry_date),
-      name: data?.name,
+      establishment_name: data?.establishment_name,
+      branch_name: data?.branch_name,
       address: data?.address,
       state: data?.state,
       district: data?.district,
@@ -115,12 +116,12 @@ const ClinicalRegistration = () => {
 
   const handleSubmitDetails = () => {
     const {
-      certificate_registration_number,
+      certificate_number,
       registration_type,
       expiry_date,
       working_area,
-      name,
-      branch,
+      establishment_name,
+      branch_name,
       address,
       state,
       district,
@@ -133,10 +134,10 @@ const ClinicalRegistration = () => {
     } = form.getFieldsValue();
 
     let obj = {
-      certificate_registration_number,
+      certificate_number,
       registration_type,
       expiry_date: dayjs(expiry_date).format("YYYY-MM-DD"),
-      name,
+      establishment_name,
       address,
       state,
       district,
@@ -146,6 +147,7 @@ const ClinicalRegistration = () => {
       telephone,
       email,
       branch: selectedBranchDetails?.id,
+      branch_name,
       phone,
     };
     if (working_area == "Municipal Corporation") {
@@ -158,7 +160,7 @@ const ClinicalRegistration = () => {
     }
 
     setSubmitLoading(true);
-    if (isPrefill) {
+    if (isPrefill && id) {
       axios
         .put(`/apiV1/government/${id}/`, obj)
         .then((res) => {
@@ -244,7 +246,7 @@ const ClinicalRegistration = () => {
           <Row gutter={12}>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name={"certificate_registration_number"}
+                name={"certificate_number"}
                 label="Certificate of Registration Number"
               >
                 <Input placeholder="MMC Reg no." />
@@ -286,7 +288,7 @@ const ClinicalRegistration = () => {
           <Row gutter={12}>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name={"name"}
+                name={"establishment_name"}
                 label="Establishment Name"
                 rules={[
                   {
@@ -301,7 +303,7 @@ const ClinicalRegistration = () => {
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name="branch"
+                name="branch_name"
                 label="Branch"
                 rules={[{ required: "true", message: "Please enter branch" }]}
               >
@@ -424,7 +426,7 @@ const ClinicalRegistration = () => {
           >
             <Space direction="vertical" size="small" className="preview-content">
               <Title level={4} className="establishment-name">
-                {previewData?.name || "Establishment Name"}{' '}
+                {previewData?.establishment_name || "Establishment Name"}{' '}
                 {previewData?.branch || "Branch"}
               </Title>
               <Space className="address-line">
