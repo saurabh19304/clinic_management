@@ -59,7 +59,7 @@ function ManageOffice() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [openStatusModal, setOpenStatusModal] = useState(false);
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
-  const [inviteRole, setInviteRole] = useState("");
+  const [inviteRole, setInviteRole] = useState(null);
   const [revokeLoading, setRevokeLoading] = useState(false);
 
   const [totalCount, setTotalCount] = useState(0);
@@ -226,11 +226,13 @@ function ManageOffice() {
     axios
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => {
-        message.success(res?.data?.message ?? "Something went wrong!");
+        message.success(
+          `${formData.role == 4 ? "Doctor" : "Staff"} invited successfully!`
+        );
         setOpenReferModal(false);
+        setDoctorList(null);
         setContact(null);
-        setInviteRole("");
-        setDoctorList([]);
+        setInviteRole(null);
         referForm.resetFields();
       })
       .catch((err) => {
@@ -510,8 +512,7 @@ function ManageOffice() {
           setOpenReferModal(false);
           setDoctorList(null);
           setContact(null);
-          setInviteRole("");
-          setDoctorList([]);
+          setInviteRole(null);
           referForm.resetFields();
         }}
       >
