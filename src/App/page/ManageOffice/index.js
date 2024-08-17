@@ -230,6 +230,7 @@ function ManageOffice() {
         setOpenReferModal(false);
         setContact(null);
         setInviteRole("");
+        setDoctorList([]);
         referForm.resetFields();
       })
       .catch((err) => {
@@ -510,6 +511,7 @@ function ManageOffice() {
           setDoctorList(null);
           setContact(null);
           setInviteRole("");
+          setDoctorList([]);
           referForm.resetFields();
         }}
       >
@@ -675,6 +677,7 @@ function ManageOffice() {
                   onChange={(e) => {
                     setInviteRole(e);
                   }}
+                  value={inviteRole}
                   placeholder="Select role*"
                 >
                   <Select.Option value="Doctor">Doctor</Select.Option>
