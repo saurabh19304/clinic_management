@@ -801,7 +801,9 @@ function MiniOnboardingModal({
       let api = "doctor-registration";
       if (registerAs == "Professional") {
         api = "doctor-registration";
-        values.is_professional = true;
+        if (!onlyDoctor) {
+          values.is_professional = true;
+        }
         values.branch = selectedBranch;
         values.roles = onlyDoctor ? 7 : 4;
       } else {

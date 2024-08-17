@@ -1,31 +1,23 @@
 import React, { useEffect, useState } from "react";
 import {
-  Layout,
   Button,
-  Card,
   Avatar,
   message,
-  Skeleton,
   Space,
-  Tag,
   Dropdown,
   Tabs,
   Empty,
-  Badge,
   notification,
 } from "antd";
 import Logo from "../../assest/images/welldone.png";
-import WavingHand from "../../assest/images/waving-hand.gif";
 import axios from "axios";
 import { useAuth } from "../../../context/auth-context";
 import BranchLoading from "./BranchLoading";
 import { useData } from "../../../context/data-context";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   PlusOutlined,
   EllipsisOutlined,
-  DeleteOutlined,
-  EditOutlined,
   UserOutlined,
   LogoutOutlined,
 } from "@ant-design/icons";
