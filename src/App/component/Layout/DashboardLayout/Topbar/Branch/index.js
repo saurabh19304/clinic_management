@@ -180,7 +180,13 @@ function Branch({ width }) {
           >
             <div className="d-flex align-items-center">
               <div className="">
-                <Avatar shape="square" />
+                <Avatar
+                  shape="square"
+                  src={
+                    branch?.page_logo ??
+                    `https://imgs.search.brave.com/qWzc_64LAnLo8qdZOPmXpr1Q7fWwQ0gVSrRG_IB8j98/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90NC5m/dGNkbi5uZXQvanBn/LzAyLzEwLzQ1LzM5/LzM2MF9GXzIxMDQ1/MzkyNV9zcEhkTEhV/Y0RKUzc2b1dLekZw/NG1RZUNLVzhXaXNF/Ui5qcGc`
+                  }
+                />
               </div>
               <div className="ml-2">
                 <div className="th-12">
