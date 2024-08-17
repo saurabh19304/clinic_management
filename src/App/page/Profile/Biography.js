@@ -42,6 +42,9 @@ const Biography = () => {
   const [skillsList, setSkillsList] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [id] = useState(
+    JSON.parse(localStorage.getItem("selectedDoctor"))
+  );
 
   useEffect(() => {
     getBiographyData();
@@ -95,6 +98,8 @@ const Biography = () => {
     };
     if (specialtyList?.length) {
       obj.specialty_treatment = specialtyList.toString();
+    } else {
+      obj.specialty_treatment = null
     }
     // if (other_achievements != undefined) {
     //   obj.other_achievements = other_achievements;
@@ -110,9 +115,13 @@ const Biography = () => {
     }
     if (selectedLanguage?.length) {
       obj.language_json = selectedLanguage.toString();
+    } else {
+      obj.language_json = null
     }
     if (skillsList?.length) {
       obj.skill_json = skillsList.toString();
+    } else {
+      obj.skill_json = null
     }
     submitData(obj);
   };
@@ -120,7 +129,7 @@ const Biography = () => {
   const submitData = (data) => {
     setLoading(true);
     axios
-      .put(`/apiV1/registration/141/`, data)
+      .put(`/apiV1/registration/${id}/`, data)
       .then((res) => {
         message.success("Successfully Submitted");
         getBiographyData();
@@ -183,6 +192,8 @@ const Biography = () => {
   const handleRemoveSpecialty = (tag) => {
     let newSpecialtyList = specialtyList.filter((each) => each != tag);
     setSpecialtyList([...newSpecialtyList]);
+    console.log(newSpecialtyList)
+
   };
   const handleRemoveLanguage = (tag) => {
     let newLanguageList = selectedLanguage.filter((each) => each != tag);
@@ -266,7 +277,7 @@ const Biography = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ overflow: "hidden" }}
+                    style={{ overflow: "hidden", marginBottom: '10px' }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveSpecialty(each);
@@ -275,9 +286,7 @@ const Biography = () => {
                     {each}
                   </Tag>
                 ))
-              ) : (
-                <Tag color="geekblue">No data</Tag>
-              )}
+              ) : <></>}
             </Col>
           </Row>
           <Row gutter={12}>
@@ -316,7 +325,7 @@ const Biography = () => {
                     color="geekblue"
                     key={each}
                     closable
-                    style={{ overflow: "hidden" }}
+                    style={{ overflow: "hidden", marginBottom: '10px' }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveLanguage(each);
@@ -325,9 +334,7 @@ const Biography = () => {
                     {each}
                   </Tag>
                 ))
-              ) : (
-                <Tag color="geekblue">No data</Tag>
-              )}
+              ) : <></>}
             </Col>
           </Row>
           <Row gutter={12}>
@@ -421,9 +428,7 @@ const Biography = () => {
                     {each}
                   </Tag>
                 ))
-              ) : (
-                <Tag color="geekblue">No data</Tag>
-              )}
+              ) : <></>}
             </Col>
           </Row>
 

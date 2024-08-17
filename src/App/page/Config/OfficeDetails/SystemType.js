@@ -120,7 +120,7 @@ const SystemType = () => {
     axios
       .get(`/apiV1/clinical-services/`)
       .then((res) => {
-        if (res.status === 200) {
+        if (res.status === 200 && res?.data?.length > 0) {
           prefillSpecialtyData(res?.data[0]);
           setSPecialtyID(res?.data[0]?.id);
           setIsPrefillSpecialty(true);
@@ -359,8 +359,8 @@ const SystemType = () => {
                   {typeOfSector == "goverment_public"
                     ? governmentSectorOptions
                     : typeOfSector == "private"
-                    ? privateSectorOptions
-                    : []}
+                      ? privateSectorOptions
+                      : []}
                 </Select>
               </Form.Item>
             </Col>

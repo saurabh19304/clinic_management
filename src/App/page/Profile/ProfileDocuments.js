@@ -107,7 +107,7 @@ const ProfileDocuments = () => {
             >
               {doc.file?.endsWith('.pdf') ? <FilePdfOutlined /> : <FileImageOutlined />}
               <span style={{ marginLeft: '8px', textTransform: 'capitalize' }}>
-                {`${fileType} Document: ${doc.file_name || `Document ${index + 1}`}`}
+                {`${fileType} Document ${index + 1}: ${doc.file_name || `File ${index + 1}`}`}
               </span>
             </a>
             <Popconfirm
@@ -123,8 +123,9 @@ const ProfileDocuments = () => {
               />
             </Popconfirm>
           </div>
-        ))}
-      </Space>
+        ))
+        }
+      </Space >
     );
   };
 
@@ -179,8 +180,8 @@ const ProfileDocuments = () => {
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Register Medical Practitioner (RMP)">
-                  <Upload {...uploadProps("file")}>
-                    <Button icon={<UploadOutlined />}>Select RMP Document</Button>
+                  <Upload {...uploadProps("file")} multiple>
+                    <Button icon={<UploadOutlined />}>Select RMP Documents</Button>
                   </Upload>
                   <Button
                     type="primary"
@@ -188,7 +189,7 @@ const ProfileDocuments = () => {
                     disabled={fileList.file.length === 0}
                     style={{ marginTop: '10px' }}
                   >
-                    Upload RMP Document
+                    Upload RMP Documents
                   </Button>
                   {renderDocumentPreviews("file")}
                 </Form.Item>
@@ -197,8 +198,8 @@ const ProfileDocuments = () => {
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Education and Background">
-                  <Upload {...uploadProps("education")}>
-                    <Button icon={<UploadOutlined />}>Select Education Document</Button>
+                  <Upload {...uploadProps("education")} multiple>
+                    <Button icon={<UploadOutlined />}>Select Education Documents</Button>
                   </Upload>
                   <Button
                     type="primary"
@@ -206,7 +207,7 @@ const ProfileDocuments = () => {
                     disabled={fileList.education.length === 0}
                     style={{ marginTop: '10px' }}
                   >
-                    Upload Education Document
+                    Upload Education Documents
                   </Button>
                   {renderDocumentPreviews("education")}
                 </Form.Item>
@@ -215,8 +216,8 @@ const ProfileDocuments = () => {
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Training and Experience">
-                  <Upload {...uploadProps("experience")}>
-                    <Button icon={<UploadOutlined />}>Select Experience Document</Button>
+                  <Upload {...uploadProps("experience")} multiple>
+                    <Button icon={<UploadOutlined />}>Select Experience Documents</Button>
                   </Upload>
                   <Button
                     onClick={() => handleUpload("experience")}
@@ -224,7 +225,7 @@ const ProfileDocuments = () => {
                     style={{ marginTop: '10px' }}
                     type="primary"
                   >
-                    Upload Experience Document
+                    Upload Experience Documents
                   </Button>
                   {renderDocumentPreviews("experience")}
                 </Form.Item>

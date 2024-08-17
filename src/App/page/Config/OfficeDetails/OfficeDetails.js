@@ -48,7 +48,7 @@ const OfficeDetails = () => {
     axios
       .get(`/apiV1/government/${id}/`)
       .then((res) => {
-        if (res.status === 200) {
+        if (res.status === 200 && res?.data?.length > 0) {
           setRegistrationData(res?.data[0]);
           prefillFormData(res?.data[0]);
         } else {

@@ -8,7 +8,7 @@ const { Option } = Select;
 const { Title, Text } = Typography;
 
 const BankDetails = () => {
-    const [bankDetails, setBankDetails] = useState([{ id: 1, account_holder_name: 'Dummy', account_number: '12043674567', bank_name: 'SBI', ifsc_code: 'sbi123', account_type: 'current',bank_address:'address 1' }]);
+    const [bankDetails, setBankDetails] = useState([{ id: 1, account_holder_name: 'Dummy', account_number: '12043674567', bank_name: 'SBI', ifsc_code: 'sbi123', account_type: 'current', bank_address: 'address 1' }]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [form] = Form.useForm();
     const navigate = useNavigate();
@@ -21,7 +21,7 @@ const BankDetails = () => {
     const fetchBankDetails = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('/apiV1/clinic-setup/');
+            const response = await axios.get('/apiV1/clinic-details/');
             setBankDetails(response.data);
         } catch (error) {
             console.error('Error fetching bank details:', error);
@@ -42,7 +42,7 @@ const BankDetails = () => {
 
     const onFinish = async (values) => {
         try {
-            await axios.post('/apiV1/clinic-setup/', values);
+            await axios.post('/apiV1/clinic-details/', values);
             message.success('Bank details added successfully');
             setIsModalVisible(false);
             form.resetFields();
@@ -55,7 +55,7 @@ const BankDetails = () => {
 
     const handleDelete = async (id) => {
         try {
-            await axios.delete(`/apiV1/clinic-setup/${id}/`);
+            await axios.delete(`/apiV1/clinic-details/${id}/`);
             message.success('Bank details deleted successfully');
             fetchBankDetails();
         } catch (error) {
@@ -66,7 +66,7 @@ const BankDetails = () => {
 
     const handleSetDefault = async (id) => {
         try {
-            await axios.patch(`/apiV1/clinic-setup/${id}/`, { is_default: true });
+            await axios.patch(`/apiV1/clinic-details/${id}/`, { is_default: true });
             message.success('Default bank details updated');
             fetchBankDetails();
         } catch (error) {

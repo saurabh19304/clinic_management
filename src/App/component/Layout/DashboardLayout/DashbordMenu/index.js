@@ -134,28 +134,28 @@ export const settingsMenu = [
   {
     icon: <BankOutlined />,
     label: "Office",
-    roles: [7, 8],
+    roles: [4, 7, 8],
     key: 11,
     children: [
       {
         icon: <BankOutlined />,
         label: "Office Profile",
         route: "/config/office-profile",
-        roles: [7, 8],
+        roles: [4, 7, 8],
         key: 11.1,
       },
       {
         icon: <BankOutlined />,
         label: "Office Details",
         route: "/config/office-details",
-        roles: [7, 8],
+        roles: [4, 7, 8],
         key: 11.2,
       },
       {
         icon: <BankOutlined />,
         label: "Basic Details",
         route: "/config/basic-details",
-        roles: [7, 8],
+        roles: [4, 7, 8],
         key: 11.3,
       },
     ],
