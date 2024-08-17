@@ -164,14 +164,14 @@ export const settingsMenu = [
     icon: <UserOutlined />,
     label: "Doctor Profile",
     route: "/config/doctor-profile",
-    roles: [4, 8],
+    roles: [4, 7],
     key: 12,
   },
   {
     icon: <FileOutlined />,
     label: "Prescription Config",
     route: "/config/prescription",
-    roles: [4, 8],
+    roles: [4, 7],
     key: 13,
   },
 ];

@@ -19,8 +19,13 @@ import PatientSkeleton from "./PatientSkeleton";
 import PatientList from "./PatientList";
 import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/auth-context";
+import DoctorOnly from "../DoctorOnly";
 
 function PatientProfile() {
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
+
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const location = useLocation();
@@ -194,6 +199,9 @@ function PatientProfile() {
   }
   function handleSelectTemplate(template) {
     handleNewCase(template);
+  }
+  if (currUserData?.roles?.id == 8) {
+    return <DoctorOnly />;
   }
   return (
     <div

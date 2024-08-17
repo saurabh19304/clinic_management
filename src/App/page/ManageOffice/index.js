@@ -2,6 +2,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Card,
   Drawer,
   Dropdown,
   Empty,
@@ -17,6 +18,7 @@ import {
   Table,
   Tabs,
   Tag,
+  Typography,
   message,
 } from "antd";
 import axios from "axios";
@@ -29,6 +31,7 @@ import {
   DeleteOutlined,
   DownOutlined,
   PlusOutlined,
+  RightOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
@@ -56,7 +59,7 @@ function ManageOffice() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [openStatusModal, setOpenStatusModal] = useState(false);
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
-  const [inviteRole, setInviteRole] = useState("");
+  const [inviteRole, setInviteRole] = useState(null);
   const [revokeLoading, setRevokeLoading] = useState(false);
 
   const [totalCount, setTotalCount] = useState(0);
@@ -114,11 +117,15 @@ function ManageOffice() {
     {
       title: "Access Type",
       key: "access_type",
-      render: (data) => (
-        <span className="th-12">
-          {data?.roles_name?.split("_")?.pop() ?? "N/A"}
-        </span>
-      ),
+      render: (data) => {
+        let accessList = data?.roles_name?.split("_");
+        let accessString =
+          accessList?.length > 2
+            ? [accessList[2], accessList[1]]?.join(" + ")
+            : accessList?.pop();
+
+        return <span className="th-12">{accessString ?? "N/A"}</span>;
+      },
     },
     {
       title: "Action",
@@ -219,10 +226,13 @@ function ManageOffice() {
     axios
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => {
-        message.success(res?.data?.message ?? "Something went wrong!");
+        message.success(
+          `${formData.role == 4 ? "Doctor" : "Staff"} invited successfully!`
+        );
         setOpenReferModal(false);
+        setDoctorList(null);
         setContact(null);
-        setInviteRole("");
+        setInviteRole(null);
         referForm.resetFields();
       })
       .catch((err) => {
@@ -502,7 +512,7 @@ function ManageOffice() {
           setOpenReferModal(false);
           setDoctorList(null);
           setContact(null);
-          setInviteRole("");
+          setInviteRole(null);
           referForm.resetFields();
         }}
       >
@@ -663,21 +673,49 @@ function ManageOffice() {
               </Form>
             ) : (
               <div className="d-flex th-pointer flex-wrap">
+                <Select
+                  className="my-2 mb-3 w-100"
+                  onChange={(e) => {
+                    setInviteRole(e);
+                  }}
+                  value={inviteRole}
+                  placeholder="Select role*"
+                >
+                  <Select.Option value="Doctor">Doctor</Select.Option>
+                  <Select.Option value="Staff">Staff</Select.Option>
+                </Select>
                 {doctorList?.map((each) => (
                   <div
-                    className=" m-1 p-2 border th-br-6"
+                    className="d-flex justify-content-between align-items-center  p-2 border th-br-6 w-100"
                     key={each?.id}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!inviteRole) {
+                        return message.error("Select Role!");
+                      }
                       referDocAndStaff(
                         {
                           doctor_user: each?.id,
                           doctor: each?.doctor,
                         },
                         false
-                      )
-                    }
+                      );
+                    }}
                   >
-                    {each?.name}
+                    <Space>
+                      <Avatar>{each?.name?.substring(0, 1)}</Avatar>
+                      <div className="">
+                        <Typography>{each?.name}</Typography>
+                        <Typography className="th-grey th-12">
+                          {each?.email}
+                        </Typography>
+                      </div>
+                    </Space>
+                    <Button
+                      shape="circle"
+                      // type="primary"
+                      size="small"
+                      icon={<RightOutlined />}
+                    />
                   </div>
                 ))}
               </div>

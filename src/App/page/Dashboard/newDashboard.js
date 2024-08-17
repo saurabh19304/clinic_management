@@ -22,6 +22,7 @@ import { useNavigate } from "react-router-dom";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
 import { useAuth } from "../../../context/auth-context";
+import DoctorOnly from "../DoctorOnly";
 const ONBOARDING_NOT_COMPLETE = true;
 function Dashboard() {
   const navigate = useNavigate();
@@ -150,6 +151,8 @@ function Dashboard() {
       },
     ],
   };
+
+  // return <DoctorOnly />;
 
   return (
     <div className="row w-100 ">
