@@ -803,8 +803,8 @@ function MiniOnboardingModal({
         api = "doctor-registration";
         if (!onlyDoctor) {
           values.is_professional = true;
+          values.branch = selectedBranch;
         }
-        values.branch = selectedBranch;
         values.roles = onlyDoctor ? 7 : 4;
       } else {
         api = "branch-registration";
