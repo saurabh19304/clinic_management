@@ -23,7 +23,9 @@ const PanGSTDetails = () => {
 
     const fetchData = () => {
         setLoading(true);
-        axios.get('/apiV1/clinic-details/').then((res) => {
+        axios.get('/apiV1/clinic-details/', {
+            params: { branch: selectedBranchDetails?.id }
+        }).then((res) => {
             console.log('==', res?.data)
             if (res.data.length) {
                 let gstDetails = res?.data[0]
@@ -61,7 +63,8 @@ const PanGSTDetails = () => {
             is_gst: val.is_gst == 'yes' ? true : false,
             gst_no: val.gst_no,
             gst_holder_name: val?.gst_holder_name,
-            qualification: val?.qualification
+            qualification: val?.qualification,
+            branch: selectedBranchDetails?.id
         }
         onSubmit(obj)
 
@@ -70,8 +73,8 @@ const PanGSTDetails = () => {
     const onSubmit = (data) => {
         setSubmitLoading(true);
         const apiCall = prefillData
-            ? axios.put(`/apiV1/person-in-charge/${id}/`, data)
-            : axios.post('/apiV1/person-in-charge/', data);
+            ? axios.put(`/apiV1/clinic-details/${id}/`, data)
+            : axios.post('/apiV1/clinic-details/', data);
 
         apiCall
             .then(() => {
@@ -96,7 +99,7 @@ const PanGSTDetails = () => {
             >
                 <Col>
                     <Typography.Title level={3} className="ml-4 my-2">
-                        Establishment Location
+                        Establishment Business Details
                     </Typography.Title>
                 </Col>
                 <Col>

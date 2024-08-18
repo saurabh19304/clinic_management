@@ -24,7 +24,9 @@ const Pricing = () => {
     const fetchServices = async () => {
         setLoading(true);
         try {
-            const response = await axios.get(`/apiV1/service-charge/${selectedBranch?.id}/`);
+            const response = await axios.get(`/apiV1/service-charge/`, {
+                params: { branch: selectedBranch?.id }
+            });
             if (response.status === 200) {
                 setServices(response.data);
             }
@@ -48,6 +50,7 @@ const Pricing = () => {
                 service: newService,
                 charge: parseInt(newCharge),
                 gst: newGST ? parseFloat(newGST) : undefined,
+                branch: selectedBranch?.id,
             });
 
             setServices([...services, response.data]);

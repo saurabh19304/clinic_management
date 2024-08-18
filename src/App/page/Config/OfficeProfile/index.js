@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, Typography, Row, Col } from "antd";
+import { Card, Typography, Row, Col, Button } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
   LaptopOutlined,
@@ -13,21 +13,39 @@ const OfficeProfile = () => {
 
   return (
     <>
-      <Row className="p-4">
-        <Col span={24}>
-          <Title level={3} className="mr-4">
-            Office Profile
-          </Title>
-        </Col>
-        <Col span={24}>
-          <Typography className="text-justify">
-            {" "}
-            It ensures patients are well-informed about the clinic/hospital,
-            fostering a positive and informed patient experience.{" "}
-          </Typography>
+      <Row
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          padding: "10px",
+        }}
+      >
+        <Row className="mb-2">
+          <Col span={24}>
+            <Title level={3} className="mr-4">
+              Office Profile
+            </Title>
+          </Col>
+          <Col span={24}>
+            <Typography className="text-justify">
+              {" "}
+              It ensures patients are well-informed about the clinic/hospital,
+              fostering a positive and informed patient experience.{" "}
+            </Typography>
+          </Col>
+        </Row>
+        <Col>
+          <Button
+            type={"primary"}
+            onClick={() => {
+              navigate("/dashboard");
+            }}
+          >
+            Go To Dashboard{" "}
+          </Button>
         </Col>
       </Row>
-      <Card style={{ backgroundColor: "#FAFAFA" }}>
+      <Card style={{ backgroundColor: "#FAFAFA", margin: '10px' }}>
         <Row gutter={12} style={{ display: "flex", marginTop: "20px" }}>
           <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
             <Card

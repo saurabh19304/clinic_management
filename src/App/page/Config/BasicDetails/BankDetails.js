@@ -8,11 +8,14 @@ const { Option } = Select;
 const { Title, Text } = Typography;
 
 const BankDetails = () => {
-    const [bankDetails, setBankDetails] = useState([{ id: 1, account_holder_name: 'Dummy', account_number: '12043674567', bank_name: 'SBI', ifsc_code: 'sbi123', account_type: 'current', bank_address: 'address 1' }]);
+    const [bankDetails, setBankDetails] = useState([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [selectedBranchDetails] = useState(
+        JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
+    );
 
     useEffect(() => {
         fetchBankDetails();
@@ -21,8 +24,8 @@ const BankDetails = () => {
     const fetchBankDetails = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('/apiV1/clinic-details/');
-            setBankDetails(response.data);
+            const response = await axios.get('/apiV1/bank-account/', { params: { branch: selectedBranchDetails?.id } });
+            setBankDetails(response?.data);
         } catch (error) {
             console.error('Error fetching bank details:', error);
             message.error('Failed to fetch bank details');
@@ -41,8 +44,12 @@ const BankDetails = () => {
     };
 
     const onFinish = async (values) => {
+        let obj = {
+            ...values,
+            branch: selectedBranchDetails?.id
+        }
         try {
-            await axios.post('/apiV1/clinic-details/', values);
+            await axios.post('/apiV1/bank-account/', obj);
             message.success('Bank details added successfully');
             setIsModalVisible(false);
             form.resetFields();
@@ -55,7 +62,7 @@ const BankDetails = () => {
 
     const handleDelete = async (id) => {
         try {
-            await axios.delete(`/apiV1/clinic-details/${id}/`);
+            await axios.delete(`/apiV1/bank-account/${id}/`);
             message.success('Bank details deleted successfully');
             fetchBankDetails();
         } catch (error) {
@@ -66,7 +73,7 @@ const BankDetails = () => {
 
     const handleSetDefault = async (id) => {
         try {
-            await axios.patch(`/apiV1/clinic-details/${id}/`, { is_default: true });
+            await axios.put(`/apiV1/bank-account/${id}/`, { is_default: true });
             message.success('Default bank details updated');
             fetchBankDetails();
         } catch (error) {
@@ -89,27 +96,29 @@ const BankDetails = () => {
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
                 <Row gutter={[16, 16]}>
-                    {bankDetails.map(detail => (
-                        <Col xs={24} sm={24} md={8} lg={8} xl={8} key={detail.id}>
+                    {bankDetails?.length > 0 && bankDetails.map(detail => (
+                        <Col xs={24} sm={24} md={12} lg={8} xl={8} key={detail?.id}>
                             <Card hoverable className="h-full">
                                 <Card.Meta
                                     avatar={<BankOutlined style={{ fontSize: '24px', color: '#1890ff' }} />}
-                                    title={<Text strong>{detail.account_holder_name}</Text>}
+                                    title={<Text strong>{detail?.account_holder_name}</Text>}
                                     description={
                                         <>
-                                            <Text type="secondary">Account ending in {detail.account_number.slice(-4)}</Text>
+                                            <Text type="secondary">Account ending in {detail?.account_number?.slice(-4)}</Text>
                                             <br />
-                                            <Text type="secondary">{detail.bank_name}</Text>
+                                            <Text type="secondary">{detail?.bank_name}</Text>
                                         </>
                                     }
                                 />
-                                <Space className="w-full justify-between mt-4">
+                                <Space className="w-full justify-between mt-4" wrap>
                                     {detail.is_default ? (
                                         <Tag color="success" icon={<CheckCircleOutlined />}>Default for Deposit</Tag>
                                     ) : (
-                                        <Button type="primary" onClick={() => handleSetDefault(detail.id)} style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}>Set as Default</Button>
+                                        <Button type="primary" onClick={() => handleSetDefault(detail?.id)} style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}>
+                                            Set as Default
+                                        </Button>
                                     )}
-                                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(detail.id)}>
+                                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(detail?.id)}>
                                         Delete
                                     </Button>
                                 </Space>
