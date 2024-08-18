@@ -18,7 +18,7 @@ import {
   LeftOutlined,
   QrcodeOutlined,
 } from "@ant-design/icons";
-import _ from "lodash";
+import _, { each } from "lodash";
 import axios from "axios";
 const items = [
   {
@@ -52,8 +52,12 @@ function PaymentModal({
 }) {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { selectedBranchDetails, selectedDoctor, selectedDoctorDetails } =
-    storedData;
+  const {
+    selectedBranchDetails,
+    selectedDoctor,
+    selectedDoctorDetails,
+    selectedBranch,
+  } = storedData;
   const [currentStep, setCurrentStep] = useState(0);
   const [appointmentType, setAppointmentType] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -63,27 +67,68 @@ function PaymentModal({
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paidServicesId, setPaidServicesId] = useState([]);
   const [paidServices, setPaidServices] = useState([]);
+  const [firstFeeDetails, setFirstFeeDetails] = useState({
+    paid: false,
+    type: null,
+  });
   useEffect(() => {
-    let servicesOpted = appointment?.services_opted;
-    if (servicesOpted && servicesOpted?.includes("[")) {
-      //PARSING JSON
-      let parsedServices = JSON.parse(servicesOpted);
-      let servicesPaid = [];
-      //CHECKING IF ARRAY OR NOT
-      if (typeof parsedServices == "object") {
-        setPaidServices([...parsedServices]);
-        servicesPaid = [...parsedServices?.map((e) => e?.id)];
+    fetchPaymentDetails({
+      doctor: selectedDoctor,
+      appointment: appointment?.id,
+      branch: selectedBranch,
+    });
+    // let servicesOpted = appointment?.services_opted;
+    // if (servicesOpted && servicesOpted?.includes("[")) {
+    //   //PARSING JSON
+    //   let parsedServices = JSON.parse(servicesOpted);
+    //   let servicesPaid = [];
+    //   //CHECKING IF ARRAY OR NOT
+    //   if (typeof parsedServices == "object") {
+    //     setPaidServices([...parsedServices]);
+    //     servicesPaid = [...parsedServices?.map((e) => e?.id)];
+    //     if (
+    //       parsedServices?.filter((e) => e?.service?.includes("Other Services"))
+    //         ?.length > 0
+    //     ) {
+    //       servicesPaid.push(-1);
+    //     }
+    //   }
+    //   console.log({ servicesPaid });
+    //   setPaidServicesId(servicesPaid);
+    // }
+  }, []);
+
+  const fetchPaymentDetails = (params = {}) => {
+    axios
+      .get(`apiV1/payment-history/`, { params: { ...params } })
+      .then((res) => {
+        let servicesPaid = [];
+        let allPaidData = res?.data?.filter((each) => each?.service_json);
+        let paidServices = allPaidData
+          ?.map((each) => each?.service_json)
+          ?.flat();
+        setPaidServices(paidServices);
+        let firstFee = paidServices?.filter((each) =>
+          ["First Consult", "Follow Up"].includes(each?.service)
+        );
+        console.log({ paidServices, firstFee });
+        servicesPaid = [...paidServices?.map((e) => e?.id)];
         if (
-          parsedServices?.filter((e) => e?.service?.includes("Other Services"))
+          paidServices?.filter((e) => e?.service?.includes("Other Services"))
             ?.length > 0
         ) {
           servicesPaid.push(-1);
         }
-      }
-      console.log({ servicesPaid });
-      setPaidServicesId(servicesPaid);
-    }
-  }, []);
+        if (firstFee?.length > 0) {
+          setFirstFeeDetails({
+            paid: true,
+            type: firstFee[0]?.service,
+          });
+        }
+        setPaidServicesId(servicesPaid);
+      });
+  };
+
   const consultationOptions = {
     first_time_charge: {
       label: "First Consult",
@@ -214,24 +259,30 @@ function PaymentModal({
                 const label = consultationOptions[value].label;
                 const amount = consultationOptions[value].amount;
                 const selected = appointmentType == value;
-                let showPaid = false;
-                if (!showAppointmentType) {
-                  if (
-                    appointment?.is_first_visit &&
-                    value == "first_time_charge"
-                  ) {
-                    showPaid = true;
-                  } else if (
-                    !appointment?.is_first_visit &&
-                    value == "returning_charge"
-                  ) {
-                    showPaid = true;
-                  }
-                }
+                // let showPaid = false;
+                // if (!showAppointmentType) {
+                //   if (
+                //     appointment?.is_first_visit &&
+                //     value == "first_time_charge"
+                //   ) {
+                //     showPaid = true;
+                //   } else if (
+                //     !appointment?.is_first_visit &&
+                //     value == "returning_charge"
+                //   ) {
+                //     showPaid = true;
+                //   }
+                // }
                 return (
                   <div className="col-6" key={value}>
                     <Badge.Ribbon
-                      style={{ display: showPaid ? "block" : "none" }}
+                      style={{
+                        display:
+                          firstFeeDetails?.paid &&
+                          firstFeeDetails?.type == label
+                            ? "block"
+                            : "none",
+                      }}
                       text="Paid"
                       color="green"
                     >
@@ -241,10 +292,10 @@ function PaymentModal({
                           (selected
                             ? "th-select-tag-selected "
                             : "th-select-tag") +
-                          (showAppointmentType ? "" : " disabled-tag")
+                          (firstFeeDetails?.paid ? " disabled-tag" : "")
                         }
                         onClick={() => {
-                          if (showAppointmentType) {
+                          if (!firstFeeDetails?.paid) {
                             setAppointmentType(value);
                           }
                         }}

@@ -10,6 +10,7 @@ import {
   InputNumber,
   Modal,
   Row,
+  Select,
   Switch,
   Table,
   TimePicker,
@@ -31,17 +32,29 @@ function EqueueModal() {
   const [equeueDate, setEqueueDate] = useState(dayjs());
   const [editId, setEditId] = useState();
   const [lastEqueueData, setLastEqueueData] = useState();
+  const [doctors, setDoctors] = useState([]);
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, openEqueueModal } = storedData;
   useEffect(() => {
-    if (openEqueueModal && selectedBranch && selectedDoctor)
+    if (openEqueueModal && selectedBranch && selectedDoctor) {
       fecthLastEqueue({
         is_last: true,
         doctor: selectedDoctor,
         current_date: dayjs().format("YYYY-MM-DD"),
       });
+      fetchDoctors({ roles: "4,7" });
+    }
   }, [selectedBranch, selectedDoctor, openEqueueModal]);
-
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
   const disableDates = (currentDate) => {
     const today = dayjs().startOf("day"); // Get today's date
     // Disable dates from the array and past dates
@@ -122,7 +135,7 @@ function EqueueModal() {
       doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
       expected_time: values.doctor_visiting_time?.format("HH:mm"),
       is_active: true,
-      doctor: selectedDoctor,
+      doctor: values?.doctor,
       branch: selectedBranch,
       limit: values?.limit,
     };
@@ -202,6 +215,29 @@ function EqueueModal() {
               <DatePicker.RangePicker
                 className="w-100"
                 disabledDate={disableDates}
+              />
+            </Form.Item>
+          </Col>
+          <Col md={12} sm={24}>
+            <Form.Item
+              name={"doctor"}
+              label={"Doctor"}
+              rules={[{ required: true, message: "Enter appointment limit!" }]}
+            >
+              <Select
+                className="w-100"
+                placeholder="Select Doctor"
+                options={doctors?.map((each) => {
+                  return {
+                    label: each?.user?.name,
+                    value: each?.registration?.doctor,
+                  };
+                })}
+                showSearch
+                optionFilterProp="children"
+                filterOption={(input, option) =>
+                  (option?.label?.toLowerCase() ?? "").includes(input)
+                }
               />
             </Form.Item>
           </Col>
