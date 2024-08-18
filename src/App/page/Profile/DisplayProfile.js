@@ -141,8 +141,21 @@ const DisplayProfile = () => {
     axios
       .get(`/apiV1/registration/`)
       .then((res) => {
-        prefillFormData(res?.data[0]);
-        res?.data ? setPrefillData(true) : setPrefillData(false);
+        const profileData = res?.data[0];
+        if (profileData) {
+          const sortedAddresses = profileData.address.sort((a, b) => b.is_current - a.is_current);
+          profileData.address = sortedAddresses;
+
+          prefillFormData(profileData);
+          setPrefillData(true);
+
+          const currentAddress = sortedAddresses.find(addr => addr.is_current);
+          if (currentAddress) {
+            form.setFieldsValue({ address: currentAddress.id });
+          }
+        } else {
+          setPrefillData(false);
+        }
       })
       .catch((error) => console.log(error))
       .finally(() => {
@@ -151,7 +164,7 @@ const DisplayProfile = () => {
   };
 
   const prefillFormData = (profileData) => {
-    setAddress(profileData?.contact_address ?? null);
+    setAddress(profileData?.address ?? []);
     form.setFieldsValue({
       suffix: profileData?.suffix ?? "",
       first_name: profileData?.first_name ?? "",
@@ -213,6 +226,28 @@ const DisplayProfile = () => {
         addressForm.resetFields();
         setIsNewAddress(false);
       });
+  };
+
+  const handleAddressChange = (addressId) => {
+    setLoading(true);
+
+    const updatePromises = address.map(addr =>
+      axios.put(`/apiV1/registration-address/${addr.id}/`, { is_current: false })
+    );
+
+    Promise.all(updatePromises)
+      .then(() => {
+        return axios.put(`/apiV1/registration-address/${addressId}/`, { is_current: true });
+      })
+      .then((res) => {
+        // message.success("Address updated successfully");
+        getProfileData();
+      })
+      .catch((error) => {
+        console.error("Error updating address:", error);
+        message.error("Failed to update address");
+      })
+      .finally(() => setLoading(false));
   };
 
   const suffixOptions = suffixList.map((each) => (
@@ -370,12 +405,16 @@ const DisplayProfile = () => {
               </Row>
               <Row>
                 <Col span={24}>
-                  {address ? (
+                  {address?.length > 0 ? (
                     <Col className="d-block">
                       <Form.Item name={"address"} label="Address">
-                        <Radio>
-                          {address}
-                        </Radio>
+                        <Radio.Group onChange={(e) => handleAddressChange(e.target.value)}>
+                          {address.map((addr) => (
+                            <Radio key={addr?.id} value={addr?.id}>
+                              {`${addr?.apartment}, ${addr?.area}, ${addr?.city}, ${addr?.state}, ${addr?.country}, ${addr?.pincode}`}
+                            </Radio>
+                          ))}
+                        </Radio.Group>
                       </Form.Item>
                       <Button
                         icon={<PlusOutlined />}
@@ -392,6 +431,7 @@ const DisplayProfile = () => {
                       Add New Address
                     </Button>
                   )}
+
                 </Col>
                 <Col span={24}>
                   <div className="d-flex justify-content-end mt-8" >
