@@ -10,6 +10,7 @@ import {
   InputNumber,
   Modal,
   Row,
+  Select,
   Space,
   Switch,
   Table,
@@ -35,18 +36,32 @@ function Equeue() {
   const [editId, setEditId] = useState();
   const [drawer, setDrawer] = useState(false);
   const [lastEqueueData, setLastEqueueData] = useState();
+  const [doctors, setDoctors] = useState([]);
   const storedData = dataValue?.dataState;
+
   const { selectedDoctor, selectedBranch } = storedData;
   useEffect(() => {
-    fecthLastEqueue({ is_last: true, doctor: storedData?.selectedDoctor });
+    fecthLastEqueue({ is_last: true });
     fetchEQueueInfo();
+    fetchDoctors({ roles: "4,7" });
   }, []);
+
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
 
   const fetchEQueueInfo = () => {
     setLoading(true);
 
     axios
-      .get(`/apiV1/e-queue/?doctor=${storedData?.selectedDoctor}`)
+      .get(`/apiV1/e-queue/`)
       .then((res) => {
         setAllDateEqueueInfo(res?.data);
         setEqueueCreatedFor(res?.data?.map((each) => each?.date));
@@ -84,7 +99,7 @@ function Equeue() {
       doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
       expected_time: values.doctor_visiting_time?.format("HH:mm"),
       is_active: true,
-      doctor: selectedDoctor,
+      doctor: values?.doctor,
       branch: selectedBranch,
       limit: values?.limit,
     };
@@ -396,6 +411,31 @@ function Equeue() {
             </Col>
             <Col md={12} sm={24}>
               <Form.Item
+                name={"doctor"}
+                label={"Doctor"}
+                rules={[
+                  { required: true, message: "Enter appointment limit!" },
+                ]}
+              >
+                <Select
+                  className="w-100"
+                  placeholder="Select Doctor"
+                  options={doctors?.map((each) => {
+                    return {
+                      label: each?.user?.name,
+                      value: each?.registration?.doctor,
+                    };
+                  })}
+                  showSearch
+                  optionFilterProp="children"
+                  filterOption={(input, option) =>
+                    (option?.label?.toLowerCase() ?? "").includes(input)
+                  }
+                />
+              </Form.Item>
+            </Col>
+            <Col md={12} sm={24}>
+              <Form.Item
                 name={"limit"}
                 label={"Appointment Limit"}
                 rules={[
@@ -405,6 +445,7 @@ function Equeue() {
                 <InputNumber className="w-100" min={1} />
               </Form.Item>
             </Col>
+
             <Col md={12} sm={24}>
               <Form.Item
                 name={"average_time"}

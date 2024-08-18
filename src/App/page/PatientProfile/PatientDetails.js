@@ -519,13 +519,14 @@ function PatientDetails({
         </Tag>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
-          color={details?.is_paid ? "success" : "error"}
+          // color={details?.is_paid ? "success" : "error"}
           icon={<DollarCircleOutlined />}
           onClick={() => {
             setPaymentModal(true);
           }}
         >
-          {details?.is_paid ? "View Payment Details" : "Make Payment"}
+          Payment
+          {/* {details?.is_paid ? "View Payment Details" : "Make Payment"} */}
         </Tag>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
@@ -928,7 +929,7 @@ function PatientDetails({
           onClose={() => setPaymentModal(false)}
           appointment={details}
           successCallBack={fetchQueue}
-          showAppointmentType={details?.is_clinic_booking}
+          // showAppointmentType={details?.is_clinic_booking}
         />
       )}
       {fileUploadModal && (
