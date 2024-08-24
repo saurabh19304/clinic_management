@@ -45,7 +45,7 @@ const routes = [
     path: "/my-account",
     exact: true,
     Component: lazy(() => import("./page/MyAccount")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/dashboard",
