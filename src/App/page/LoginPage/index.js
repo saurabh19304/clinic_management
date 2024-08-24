@@ -1,4 +1,12 @@
-import { Button, Card, Divider, Form, Input, message } from "antd";
+import {
+  Button,
+  Card,
+  Divider,
+  Form,
+  Input,
+  message,
+  notification,
+} from "antd";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
@@ -43,13 +51,12 @@ const LoginPage = () => {
         setOTPRecieved((prev) => true);
         setSeconds(300);
         setIsActive(true);
-        // openSnackbar("OTP sent again!", "success");
+        message.success("OTP sent");
       })
       .catch((err) => {
-        // openSnackbar(
-        //   `${err.response.data ?? "Something went wrong!"}`,
-        //   "error"
-        // );
+        notification.error({
+          message: err.response.data?.message ?? "Something went wrong!",
+        });
       });
   };
 
@@ -88,7 +95,6 @@ const LoginPage = () => {
           setOTPRecieved((prev) => true);
           setSeconds(300);
           setIsActive(true);
-          message.success("OTP sent!");
           resendOTP(values?.contact);
         }
       }
