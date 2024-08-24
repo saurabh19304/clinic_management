@@ -1,5 +1,6 @@
 import {
   Button,
+  Card,
   Form,
   Input,
   InputNumber,
@@ -38,6 +39,15 @@ function MiniOnboardingModal({
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedBranch } = storedData;
+  const [branchValues, setBranchValues] = useState({
+    establishment_name: "",
+    branch: "",
+    address: "",
+    state: "",
+    district: "",
+    city: "",
+    pincode: "",
+  });
   useEffect(() => {
     fetchRegistrationAuthority();
     fetchPracticeSpecialty();
@@ -73,6 +83,32 @@ function MiniOnboardingModal({
         console.error(error);
       });
   }
+
+  const getBranchPreview = () => {
+    return (
+      <div
+        className="th-br-8 p-2"
+        style={{
+          background: "#F5F5F5",
+          border: "1px solid #e5e2e2",
+        }}
+      >
+        <div className="th-primary th-14 th-fw-500">Preview :</div>
+        {branchValues?.establishment_name && branchValues?.branch && (
+          <div className="th-fw-600 th-grey">
+            {branchValues?.establishment_name}, {branchValues?.branch}
+          </div>
+        )}
+        {branchValues?.address && (
+          <div className="">
+            {branchValues?.address}, {branchValues?.city},{" "}
+            {branchValues?.district}, {branchValues?.state} -{" "}
+            {branchValues.pincode}
+          </div>
+        )}
+      </div>
+    );
+  };
   const stepsOfRegister = [
     {
       title: "Register",
@@ -612,7 +648,12 @@ function MiniOnboardingModal({
                   },
                 ]}
               >
-                <Input placeholder="Enter Name" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("establishment_name", e.target.value);
+                  }}
+                  placeholder="Enter Name"
+                />
               </Form.Item>
               <Form.Item
                 label="Branch"
@@ -621,7 +662,12 @@ function MiniOnboardingModal({
                   { required: true, message: "Please input your Branch!" },
                 ]}
               >
-                <Input placeholder="Enter Area name or City name" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("branch", e.target.value);
+                  }}
+                  placeholder="Enter Area name or City name"
+                />
               </Form.Item>
               <Form.Item label="Certificate No" name="certificate_number">
                 <Input placeholder="Certificate No" />
@@ -634,7 +680,12 @@ function MiniOnboardingModal({
                   { required: true, message: "Please input your contact!" },
                 ]}
               >
-                <Input placeholder="Enter Address" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("address", e.target.value);
+                  }}
+                  placeholder="Enter Address"
+                />
               </Form.Item>
               <div className="d-flex justify-content-center">
                 <Form.Item
@@ -645,7 +696,12 @@ function MiniOnboardingModal({
                     { required: true, message: "Please select an State" },
                   ]}
                 >
-                  <Select placeholder="State">
+                  <Select
+                    onChange={(e, obj) => {
+                      handleBranchValues("state", obj?.children);
+                    }}
+                    placeholder="State"
+                  >
                     {states?.map((each) => (
                       <Select.Option key={each.id} value={each.id}>
                         {each.name}
@@ -661,7 +717,13 @@ function MiniOnboardingModal({
                     { required: true, message: "Please select an District" },
                   ]}
                 >
-                  <Input placeholder="District" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("district", e.target.value);
+                    }}
+                    placeholder="District"
+                    className="w-100"
+                  />
                 </Form.Item>
               </div>
               <div className="d-flex justify-content-center">
@@ -669,20 +731,38 @@ function MiniOnboardingModal({
                   className="w-50 mr-1"
                   name="city"
                   label="Village/Town/City"
-                  rules={[{ required: true, message: "City is required" }]}
+                  rules={[
+                    {
+                      required: true,
+                      message: "Please enter Village/Town/City",
+                    },
+                  ]}
                 >
-                  <Input placeholder="Village/Town/City" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("city", e.target.value);
+                    }}
+                    placeholder="Village/Town/City"
+                    className="w-100"
+                  />
                 </Form.Item>
                 <Form.Item
                   className="w-50"
                   name="pincode"
                   label="Pincode"
-                  rules={[{ required: true, message: "Please enter Pincode" }]}
+                  rules={[{ required: true, message: "Please enter pincode" }]}
                 >
-                  <Input placeholder="Pincode" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("pincode", e.target.value);
+                    }}
+                    placeholder="Pincode"
+                    className="w-100"
+                  />
                 </Form.Item>
               </div>
             </Form>
+            {getBranchPreview()}
           </div>
         ) : (
           <div>
@@ -706,7 +786,12 @@ function MiniOnboardingModal({
                   },
                 ]}
               >
-                <Input placeholder="Enter Name" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("establishment_name", e.target.value);
+                  }}
+                  placeholder="Enter Name"
+                />
               </Form.Item>
               <Form.Item
                 label="Branch"
@@ -715,7 +800,12 @@ function MiniOnboardingModal({
                   { required: true, message: "Please input your Branch!" },
                 ]}
               >
-                <Input placeholder="Enter Area name or City name" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("branch", e.target.value);
+                  }}
+                  placeholder="Enter Area name or City name"
+                />
               </Form.Item>
               <Form.Item label="Certificate No" name="certificate_number">
                 <Input placeholder="Certificate No" />
@@ -728,7 +818,12 @@ function MiniOnboardingModal({
                   { required: true, message: "Please input your contact!" },
                 ]}
               >
-                <Input placeholder="Enter Address" />
+                <Input
+                  onChange={(e) => {
+                    handleBranchValues("address", e.target.value);
+                  }}
+                  placeholder="Enter Address"
+                />
               </Form.Item>
               <div className="d-flex justify-content-center">
                 <Form.Item
@@ -739,7 +834,12 @@ function MiniOnboardingModal({
                     { required: true, message: "Please select an State" },
                   ]}
                 >
-                  <Select placeholder="State">
+                  <Select
+                    onChange={(e, obj) => {
+                      handleBranchValues("state", obj?.children);
+                    }}
+                    placeholder="State"
+                  >
                     {states?.map((each) => (
                       <Select.Option key={each.id} value={each.id}>
                         {each.name}
@@ -755,7 +855,13 @@ function MiniOnboardingModal({
                     { required: true, message: "Please select an District" },
                   ]}
                 >
-                  <Input placeholder="District" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("district", e.target.value);
+                    }}
+                    placeholder="District"
+                    className="w-100"
+                  />
                 </Form.Item>
               </div>
               <div className="d-flex justify-content-center">
@@ -763,24 +869,33 @@ function MiniOnboardingModal({
                   className="w-50 mr-1"
                   name="city"
                   label="Village/Town/City"
-                  rules={[
-                    { required: true, message: "Please select an State" },
-                  ]}
+                  rules={[{ required: true, message: "Please enter this" }]}
                 >
-                  <Input placeholder="Village/Town/City" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("city", e.target.value);
+                    }}
+                    placeholder="Village/Town/City"
+                    className="w-100"
+                  />
                 </Form.Item>
                 <Form.Item
                   className="w-50"
                   name="pincode"
                   label="Pincode"
-                  rules={[
-                    { required: true, message: "Please select an District" },
-                  ]}
+                  rules={[{ required: true, message: "Please enter pincode" }]}
                 >
-                  <Input placeholder="Pincode" className="w-100" />
+                  <Input
+                    onChange={(e) => {
+                      handleBranchValues("pincode", e.target.value);
+                    }}
+                    placeholder="Pincode"
+                    className="w-100"
+                  />
                 </Form.Item>
               </div>
             </Form>
+            {getBranchPreview()}
           </div>
         ),
     },
@@ -821,6 +936,15 @@ function MiniOnboardingModal({
           } else {
             window.location.reload();
           }
+          setBranchValues({
+            establishment_name: "",
+            branch: "",
+            address: "",
+            state: "",
+            district: "",
+            city: "",
+            pincode: "",
+          });
         })
         .catch((err) => {
           console.error(err);
@@ -858,6 +982,15 @@ function MiniOnboardingModal({
             .then(() => {
               message.success(`Onboarding Successfull`);
               window.location.reload();
+              setBranchValues({
+                establishment_name: "",
+                branch: "",
+                address: "",
+                state: "",
+                district: "",
+                city: "",
+                pincode: "",
+              });
             })
             .catch((err) => {
               console.error(err);
@@ -871,6 +1004,12 @@ function MiniOnboardingModal({
         });
     }
   }
+  const handleBranchValues = (name, value) => {
+    setBranchValues((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
   return (
     <Modal
       title="Onboarding"
