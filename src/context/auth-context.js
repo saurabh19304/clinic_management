@@ -43,12 +43,12 @@ const AuthProvider = ({ children }) => {
       });
       return currentUserRes;
     } catch (error) {
-      notification.error(
-        error?.response?.data?.message ?? "Something went wrong!"
-      );
-      window.location.replace("/login");
+      console.log("getCurrentUser error", error?.response?.data?.message);
+      notification.error({
+        message:
+          error?.response?.data?.message?.toString() ?? "Something went wrong!",
+      });
       return;
-      console.log("getCurrentUser error", error);
     }
   };
 
@@ -59,14 +59,15 @@ const AuthProvider = ({ children }) => {
     setLoginLoading(true);
     try {
       const loginResponse = await axios.post(`/token/`, formData);
-      message.success("Successfully logged in!");
       const currUserResponse = await getCurrentUser(
         loginResponse?.data?.access
       );
+      if (currUserResponse == undefined || !currUserResponse) {
+        return;
+      }
       setToken(loginResponse?.data?.access);
       setCurrUser(currUserResponse?.data);
-
-      if (loginResponse?.data?.access) {
+      if (loginResponse?.data?.access && currUserResponse) {
         document.cookie = `token=${loginResponse?.data?.access}; path=/`;
       }
       if (currUserResponse?.data) {
@@ -99,9 +100,11 @@ const AuthProvider = ({ children }) => {
           );
         }
       }
-      if (currUserResponse?.data?.roles?.id == 6) {
-        window.location.replace("/pause-equeue");
-      } else window.location.reload();
+      if (currUserResponse) {
+        if (currUserResponse?.data?.roles?.id == 6) {
+          window.location.replace("/pause-equeue");
+        } else window.location.reload();
+      }
     } catch (error) {
       notification.error({
         message:
