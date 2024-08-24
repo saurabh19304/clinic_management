@@ -41,6 +41,10 @@ function Equeue() {
 
   const { selectedDoctor, selectedBranch } = storedData;
   useEffect(() => {
+    formRef.setFieldsValue({
+      doctor_visiting_time: dayjs("10:00 AM", "h:mm A"),
+      doctor_closing_time: dayjs("10:00 PM", "h:mm A"),
+    });
     fecthLastEqueue({ is_last: true });
     fetchEQueueInfo();
     fetchDoctors({ roles: "4,7" });
@@ -413,9 +417,7 @@ function Equeue() {
               <Form.Item
                 name={"doctor"}
                 label={"Doctor"}
-                rules={[
-                  { required: true, message: "Enter appointment limit!" },
-                ]}
+                rules={[{ required: true, message: "Select Doctor!" }]}
               >
                 <Select
                   className="w-100"
@@ -424,10 +426,17 @@ function Equeue() {
                     return {
                       label: each?.user?.name,
                       value: each?.registration?.doctor,
+                      key: each?.registration?.doctor,
                     };
                   })}
+                  onChange={(e) => {
+                    console.log(e);
+                  }}
+                  onSelect={(e, obj) => {
+                    console.log(e, obj);
+                  }}
                   showSearch
-                  optionFilterProp="children"
+                  // optionFilterProp="children"
                   filterOption={(input, option) =>
                     (option?.label?.toLowerCase() ?? "").includes(input)
                   }
@@ -465,7 +474,12 @@ function Equeue() {
                   { required: true, message: "Enter doctor visiting time!" },
                 ]}
               >
-                <TimePicker use12Hours format="h:mm a" className="w-100" />
+                <TimePicker
+                  defaultValue={dayjs("10:00 AM", "h:mm a")}
+                  use12Hours
+                  format="h:mm a"
+                  className="w-100"
+                />
               </Form.Item>
             </Col>
             <Col md={12} sm={24}>

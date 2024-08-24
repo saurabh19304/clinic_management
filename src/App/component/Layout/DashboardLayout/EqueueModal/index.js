@@ -36,6 +36,10 @@ function EqueueModal() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, openEqueueModal } = storedData;
   useEffect(() => {
+    formRef.setFieldsValue({
+      doctor_visiting_time: dayjs("10:00 AM", "h:mm A"),
+      doctor_closing_time: dayjs("10:00 PM", "h:mm A"),
+    });
     if (openEqueueModal && selectedBranch && selectedDoctor) {
       fecthLastEqueue({
         is_last: true,
