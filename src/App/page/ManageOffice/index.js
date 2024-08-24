@@ -36,12 +36,15 @@ import {
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
 import dayjs from "dayjs";
+import { useAuth } from "../../../context/auth-context";
 const roles = {
   All: null,
   Doctor: 4,
   Staff: 6,
 };
 function ManageOffice() {
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const [referForm] = useForm();
@@ -423,46 +426,66 @@ function ManageOffice() {
                 </p>
               </div>
             </Space>
-            <Space>
-              <Dropdown
-                placement="bottomRight"
-                menu={{
-                  items: [
-                    {
-                      key: "1",
-                      label: `Mark as ${
-                        selectedDocDetails?.is_active ? "Ina" : "A"
-                      }ctive`,
-                      className: "th-12",
-                      icon: <CloseCircleOutlined />,
-                      onClick: () => {
-                        alterMemberStatus(
-                          "activity",
-                          selectedDocDetails?.is_active
-                        );
+            {selectedDocDetails?.user?.id !== currUserData?.id && (
+              <Space>
+                <Dropdown
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: "1",
+                        label: (
+                          <Popconfirm
+                            title={`Are you sure to mark ${
+                              selectedDocDetails?.user?.name
+                            } ${
+                              selectedDocDetails?.is_active ? "Ina" : "A"
+                            }ctive?`}
+                            okText={"Yes"}
+                            onConfirm={() => {
+                              alterMemberStatus(
+                                "activity",
+                                selectedDocDetails?.is_active
+                              );
+                            }}
+                          >
+                            Mark as{" "}
+                            {selectedDocDetails?.is_active ? "Ina" : "A"}
+                            ctive
+                          </Popconfirm>
+                        ),
+                        className: "th-12",
+                        icon: <CloseCircleOutlined />,
                       },
-                    },
-                    {
-                      key: "2",
-                      label: "Remove",
-                      className: "th-12",
-                      icon: <DeleteOutlined />,
-                      danger: true,
-                      onClick: () => {
-                        alterMemberStatus("delete");
+                      {
+                        key: "2",
+                        label: (
+                          <Popconfirm
+                            title={`Are you sure to remove ${selectedDocDetails?.user?.name} ?`}
+                            okText={"Yes"}
+                            onConfirm={() => {
+                              alterMemberStatus("delete");
+                            }}
+                          >
+                            Remove
+                          </Popconfirm>
+                        ),
+                        className: "th-12",
+                        icon: <DeleteOutlined />,
+                        danger: true,
                       },
-                    },
-                  ],
-                }}
-                trigger={["click"]}
-              >
-                <Tag icon={<DownOutlined />}>More</Tag>
-              </Dropdown>
-              <CloseOutlined
-                className="th-pointer"
-                onClick={handleCloseDrawer}
-              />
-            </Space>
+                    ],
+                  }}
+                  trigger={["click"]}
+                >
+                  <Tag icon={<DownOutlined />}>More</Tag>
+                </Dropdown>
+                <CloseOutlined
+                  className="th-pointer"
+                  onClick={handleCloseDrawer}
+                />
+              </Space>
+            )}
           </Row>
           <Tabs tabBarGutter={16} className="h-100">
             <TabPane tab="More Details" key="1">
