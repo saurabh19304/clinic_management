@@ -15,6 +15,7 @@ import { useAuth } from "../../../context/auth-context";
 import BranchLoading from "./BranchLoading";
 import { useData } from "../../../context/data-context";
 import { useNavigate } from "react-router-dom";
+import BranchPlaceHolder from "../../assest/images/branch_placeholder.png";
 import {
   PlusOutlined,
   EllipsisOutlined,
@@ -308,9 +309,14 @@ function SelectOffice() {
                           <div className="d-flex justify-content-between align-items-start">
                             <div className="d-flex align-items-start">
                               <Avatar
-                                src={branch?.page_logo ?? branch?.logo}
+                                src={
+                                  branch?.page_logo ??
+                                  branch?.logo ??
+                                  BranchPlaceHolder
+                                }
                                 size={90}
                                 shape="square"
+                                className="shadow-sm"
                               />
                               <div className="mx-3 ">
                                 <div className="th-14 ">

@@ -1017,7 +1017,19 @@ function MiniOnboardingModal({
       open={ONBOARDING_NOT_COMPLETE}
       // onCancel={handlePaymentCancel}
       closable={closable}
-      onCancel={onClose}
+      onCancel={() => {
+        onClose();
+        form.resetFields();
+        setBranchValues({
+          establishment_name: "",
+          branch: "",
+          address: "",
+          state: "",
+          district: "",
+          city: "",
+          pincode: "",
+        });
+      }}
       footer={null}
     >
       <Steps current={currentOfRegister} items={itemsOfRegister} />
