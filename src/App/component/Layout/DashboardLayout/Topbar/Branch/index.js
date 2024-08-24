@@ -107,7 +107,7 @@ function Branch({ width }) {
           },
         });
         if (updatedCurrUserData?.roles?.id == 6) {
-          window.location.replace("/equeue");
+          window.location.replace("/pause-equeue");
         } else {
           window.location.replace("/");
         }
