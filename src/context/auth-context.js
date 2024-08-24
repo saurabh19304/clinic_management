@@ -41,9 +41,13 @@ const AuthProvider = ({ children }) => {
           Authorization: `JWT ${authToken ?? localToken}`,
         },
       });
-      console.log(currentUserRes, "currentUserRes");
       return currentUserRes;
     } catch (error) {
+      notification.error(
+        error?.response?.data?.message ?? "Something went wrong!"
+      );
+      window.location.replace("/login");
+      return;
       console.log("getCurrentUser error", error);
     }
   };
