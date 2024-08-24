@@ -708,7 +708,7 @@ function PauseEqueue() {
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center my-2">
-        <h5>Manage E-Queue</h5>
+        <h5>E-Queue</h5>
         <Button type="primary" onClick={() => window.open("/tv", "_blank")}>
           View on <i className="mx-2 fas fa-tv"></i>
         </Button>

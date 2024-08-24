@@ -272,7 +272,7 @@ function Equeue() {
     <React.Fragment>
       <div className="my-3">
         <div className="d-flex justify-content-between align-items-center">
-          <h5>E-Queue</h5>
+          <h5>Manage E-Queue</h5>
           <Button
             className="my-2"
             onClick={() => {
