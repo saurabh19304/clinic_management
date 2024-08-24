@@ -92,9 +92,6 @@ const LoginPage = () => {
         }
       } else {
         if (values?.contact) {
-          setOTPRecieved((prev) => true);
-          setSeconds(300);
-          setIsActive(true);
           resendOTP(values?.contact);
         }
       }
