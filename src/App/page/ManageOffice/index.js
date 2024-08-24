@@ -338,6 +338,15 @@ function ManageOffice() {
     },
   ];
 
+  const getRoles = (roleNames) => {
+    let accessList = roleNames?.split("_");
+    let accessString =
+      accessList?.length > 2
+        ? [accessList[2], accessList[1]]?.join(" + ")
+        : accessList?.pop();
+    return accessString;
+  };
+
   return (
     <>
       <div>
@@ -435,8 +444,7 @@ function ManageOffice() {
                   </Tag>
                 </Space>
                 <p className="th-12">
-                  Role :{" "}
-                  {selectedDocDetails?.roles_name?.split("_")[1] ?? "N/A"}
+                  Role : {getRoles(selectedDocDetails?.roles_name) ?? "N/A"}
                 </p>
               </div>
             </Space>
