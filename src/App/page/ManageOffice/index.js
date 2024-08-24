@@ -266,6 +266,27 @@ function ManageOffice() {
     setSelectedDocDetails(null);
   };
 
+  function resendInvite(id) {
+    setRevokeLoading(true);
+    axios
+      .post(`/apiV1/resend-invite/`, { invitation_id: id })
+      .then((res) => {
+        message.success("Invitation Resent!");
+        invitationStatus({
+          page: invitaionPage,
+          page_size: invitaionPageSize,
+          is_accepted: invitationActiveTab == 2,
+          is_denied: invitationActiveTab == 3,
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setRevokeLoading(false);
+      });
+  }
+
   function revokeOffer(id) {
     setRevokeLoading(true);
     axios
@@ -806,7 +827,11 @@ function ManageOffice() {
                   render: (record) =>
                     record?.status ? (
                       <Space>
-                        <Tag className="th-pointer" color="purple">
+                        <Tag
+                          className="th-pointer"
+                          color="purple"
+                          onClick={() => resendInvite(record?.id)}
+                        >
                           Resend
                         </Tag>
                         <Popconfirm
