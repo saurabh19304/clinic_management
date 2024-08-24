@@ -42,6 +42,12 @@ const roles = {
   Doctor: 4,
   Staff: 6,
 };
+const access = {
+  4: "Patient Profile, OPD Register",
+  6: "Appointment Confirmations, Daily Schedule",
+  7: "Ownership + Patient Profile, OPD Register",
+  8: "Ownership",
+};
 function ManageOffice() {
   const authData = useAuth();
   const currUserData = authData?.currUser;
@@ -128,6 +134,14 @@ function ManageOffice() {
             : accessList?.pop();
 
         return <span className="th-12">{accessString ?? "N/A"}</span>;
+      },
+    },
+    {
+      title: "Access",
+      key: "access",
+      render: (data) => {
+        let accessList = access[data?.roles];
+        return <span className="">{accessList ?? "N/A"}</span>;
       },
     },
     {
