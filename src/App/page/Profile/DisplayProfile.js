@@ -185,19 +185,33 @@ const DisplayProfile = () => {
       message.info("No changes to profile picture.");
       return;
     }
-
-    setPictureLoading(true);
-    axios
-      .put(`/apiV1/registration/${id}/`, formData)
-      .then((res) => {
-        message.success("Profile picture updated successfully");
-        getProfileData();
-      })
-      .catch((error) => {
-        console.error("Error updating profile picture:", error);
-        message.error("Failed to update profile picture");
-      })
-      .finally(() => setPictureLoading(false));
+    if (prefillData && id) {
+      setPictureLoading(true);
+      axios
+        .put(`/apiV1/registration/${id}/`, formData)
+        .then((res) => {
+          message.success("Profile picture updated successfully");
+          getProfileData();
+        })
+        .catch((error) => {
+          console.error("Error updating profile picture:", error);
+          message.error("Failed to update profile picture");
+        })
+        .finally(() => setPictureLoading(false));
+    } else {
+      setPictureLoading(true);
+      axios
+        .post(`/apiV1/registration/`, formData)
+        .then((res) => {
+          message.success("Profile picture updated successfully");
+          getProfileData();
+        })
+        .catch((error) => {
+          console.error("Error updating profile picture:", error);
+          message.error("Failed to update profile picture");
+        })
+        .finally(() => setPictureLoading(false));
+    }
   };
 
   const handleSubmitAddress = () => {

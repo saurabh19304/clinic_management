@@ -84,9 +84,9 @@ const BankDetails = () => {
 
     return (
         <div className="p-4">
-            <Row style={{ display: "flex", justifyContent: "space-between", padding: "10px" }}>
+            <Row style={{ display: "flex", justifyContent: "space-between" }}>
                 <Col className="d-flex align-items-center">
-                    <Title level={3} className="ml-4 my-2">Doctor Profile</Title>
+                    <Title level={3}>Establishment Deposit Method</Title>
                 </Col>
                 <Col>
                     <Button className="ml-4 my-2" type="primary" onClick={() => navigate(-1)}>

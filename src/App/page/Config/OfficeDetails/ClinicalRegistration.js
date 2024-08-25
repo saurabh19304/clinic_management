@@ -330,6 +330,7 @@ const ClinicalRegistration = () => {
             <Col xs={24} sm={24} md={18} lg={8} xl={8}>
               <Form.Item name="working_area" label="Working Area">
                 <Segmented
+                  block={true}
                   layout={"vertical"}
                   options={[
                     "Municipal Corporation",

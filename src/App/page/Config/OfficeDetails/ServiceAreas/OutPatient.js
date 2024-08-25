@@ -13,10 +13,10 @@ const OutPatient = ({ sharedData, setSharedData }) => {
     }, [sharedData]);
 
     const handlePrefill = (data) => {
-        const outpatientTypes = data?.outpatient_type ? data?.outpatient_type.split(',') : '';
+        const outpatientTypes = Array.isArray(data?.outpatient_type) ? data.outpatient_type : [];
         const checkboxValues = {
             single_practitioner: outpatientTypes.includes('single_practitioner'),
-            polyclinic: outpatientTypes.includes('polyclinic'),
+            polyclinic: outpatientTypes.includes('polyclinic') || outpatientTypes.includes('poly_clinic'),
             sub_center: outpatientTypes.includes('sub_center'),
             physiotherapy_clinic: outpatientTypes.includes('physiotherapy_clinic'),
             infertility_clinic: outpatientTypes.includes('infertility_clinic'),
@@ -42,7 +42,7 @@ const OutPatient = ({ sharedData, setSharedData }) => {
 
         setSharedData(prevData => ({
             ...prevData,
-            outpatient_type: outpatientArr.toString()
+            outpatient_type: outpatientArr
         }));
     };
 
