@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import "./index.css";
 import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, message } from "antd";
@@ -11,28 +11,8 @@ const UploadImage = ({
   maxSizeInMB = 0,
 }) => {
   const inputRef = useRef();
-  const [imageAspectRatio, setImageAspectRatio] = useState(1);
+
   console.log({ inputRef });
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      img.onload = () => {
-        const aspectRatio = img.width / img.height;
-        setImageAspectRatio(aspectRatio);
-
-        if (maxSizeInMB > 0 && file.size > maxSizeInMB * 1024 * 1024) {
-          message.error(`Image size should not exceed ${maxSizeInMB} MB`);
-          inputRef.current.value = null;
-          return;
-        }
-
-        onChange(e);
-      };
-    }
-  };
-
   return (
     <div
       className="w-100 upload-image grid-center th-pointer position-relative"
@@ -60,8 +40,6 @@ const UploadImage = ({
             style={{
               backgroundImage: `url(${typeof value == "object" ? URL.createObjectURL(value) : value
                 })`,
-              backgroundSize: imageAspectRatio === 1 ? "cover" : "contain",
-              backgroundPosition: "center",
             }}
           ></div>
         </>
@@ -88,18 +66,17 @@ const UploadImage = ({
       <input
         key={value}
         ref={inputRef}
-        // onChange={(e) => {
-        //   if (maxSizeInMB > 0) {
-        //     const file = e.target.files[0];
-        //     if (file.size > maxSizeInMB * 1024 * 1024) {
-        //       message.error(`Image size should not exceed ${maxSizeInMB} MB`);
-        //       inputRef.current.value = null;
-        //       return;
-        //     }
-        //   }
-        //   onChange(e);
-        // }}
-        onChange={handleImageUpload}
+        onChange={(e) => {
+          if (maxSizeInMB > 0) {
+            const file = e.target.files[0];
+            if (file.size > maxSizeInMB * 1024 * 1024) {
+              message.error(`Image size should not exceed ${maxSizeInMB} MB`);
+              inputRef.current.value = null;
+              return;
+            }
+          }
+          onChange(e);
+        }}
         type="file"
         className="d-none"
       />
