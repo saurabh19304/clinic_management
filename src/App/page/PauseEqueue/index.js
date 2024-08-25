@@ -714,7 +714,7 @@ function PauseEqueue() {
         </Button>
       </div>
       <div className="my-3">
-        <div className="d-flex justify-content-">
+        <div className="d-flex flex-wrap " style={{ gap: "10px" }}>
           <RangePicker
             onChange={(e) => {
               setSelectedDate(e);
