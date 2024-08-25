@@ -109,9 +109,13 @@ const Biography = () => {
     }
     if (activity) {
       obj.activity = activity;
+    } else {
+      obj.activity = null;
     }
     if (biographyText) {
       obj.biography = biographyText;
+    } else {
+      obj.biography = null;
     }
     if (selectedLanguage?.length) {
       obj.language_json = selectedLanguage.toString();

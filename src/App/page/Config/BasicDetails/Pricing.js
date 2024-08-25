@@ -10,7 +10,7 @@ const Pricing = () => {
     const [services, setServices] = useState([]);
     const [newService, setNewService] = useState('');
     const [newCharge, setNewCharge] = useState('');
-    const [newGST, setNewGST] = useState('');
+    const [newGST, setNewGST] = useState('1');
     const [loading, setLoading] = useState(false);
     const [selectedBranch] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails"))
@@ -49,7 +49,8 @@ const Pricing = () => {
             const response = await axios.post('/apiV1/service-charge/', {
                 service: newService,
                 charge: parseInt(newCharge),
-                gst: newGST ? parseFloat(newGST) : undefined,
+                // gst: newGST ? parseFloat(newGST) : undefined,
+                gst: 1,
                 branch: selectedBranch?.id,
             });
 
@@ -151,8 +152,10 @@ const Pricing = () => {
                             <Col xs={24} sm={12} md={6}>
                                 <Input
                                     placeholder="Enter GST (%)"
-                                    value={newGST}
-                                    onChange={(e) => setNewGST(e.target.value)}
+                                    defaultValue={'0 %'}
+                                    disabled={true}
+                                    // value={newGST}
+                                    // onChange={(e) => setNewGST(e.target.value)}
                                     style={{ marginBottom: '8px' }}
                                 />
                             </Col>

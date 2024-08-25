@@ -29,7 +29,7 @@ const PersonIncharge = () => {
     setLoading(true);
     try {
       const [doctorsResponse, personInChargeResponse] = await Promise.all([
-        axios.get('/apiV1/team', { params: { branch: selectedBranchDetails?.id } }),
+        axios.get('/apiV1/team', { params: { branch: selectedBranchDetails?.id, roles: [4, 7].toString() } }),
         axios.get('/apiV1/person-in-charge/')
       ]);
 

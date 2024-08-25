@@ -64,9 +64,9 @@ const RMPAuthorization = () => {
     form.setFieldsValue({
       registration_authority: profileData?.registration_authority,
       qualification: profileData?.qualification ?? "",
-      first_name: profileData?.first_name ?? "",
-      last_name: profileData?.last_name ?? "",
-      middle_name: profileData?.middle_name ?? "",
+      name_as_per_registration: profileData?.name_as_per_registration ?? "",
+      // last_name: profileData?.last_name ?? "",
+      // middle_name: profileData?.middle_name ?? "",
       registration_date: profileData?.registration_date
         ? dayjs(profileData?.registration_date)
         : "",
@@ -113,9 +113,9 @@ const RMPAuthorization = () => {
     const {
       registration_authority,
       qualification,
-      first_name,
-      last_name,
-      middle_name,
+      name_as_per_registration,
+      // last_name,
+      // middle_name,
       registration_date,
       valid_upto,
       registration_no,
@@ -128,9 +128,7 @@ const RMPAuthorization = () => {
     let obj = {
       registration_authority,
       qualification,
-      first_name,
-      last_name,
-      middle_name,
+      name_as_per_registration,
       registration_no,
       country,
       state,
@@ -319,30 +317,30 @@ const RMPAuthorization = () => {
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
-                name={"first_name"}
-                label="First Name (as per registration)"
+                name={"name_as_per_registration"}
+                label="Name (as per registration)"
               >
-                <Input placeholder="First Name" />
+                <Input placeholder="Enter Name" />
               </Form.Item>
             </Col>
 
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+            {/* <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"last_name"}
                 label="Last Name (as per registration)"
               >
                 <Input placeholder="Last Name" />
               </Form.Item>
-            </Col>
+            </Col> */}
 
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+            {/* <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"middle_name"}
                 label="Middle Name (as per registration)"
               >
                 <Input placeholder="Middle Name" />
               </Form.Item>
-            </Col>
+            </Col> */}
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item

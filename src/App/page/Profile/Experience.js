@@ -257,11 +257,10 @@ const Experience = () => {
                 <Col xs={24} sm={24} md={12} lg={8} xl={8}>
                   <Card
                     style={{ marginBottom: "10px" }}
-                    className={`${
-                      currentCard == each?.id
-                        ? "border border-5 border-secondary"
-                        : ""
-                    }`}
+                    className={`${currentCard == each?.id
+                      ? "border border-5 border-secondary"
+                      : ""
+                      }`}
                     onClick={() => handleCardClick(each)}
                   >
                     <Row>
@@ -297,7 +296,7 @@ const Experience = () => {
                       <Col span={24} className="d-flex mt-2">
                         <BookOutlined className="mr-3 th-24 text-secondary" />
                         <Title level={5}>
-                          {each?.from_date} t {each?.to_date}
+                          {each?.from_date} to {each?.to_date}
                         </Title>
                       </Col>
                     </Row>

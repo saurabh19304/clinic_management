@@ -41,6 +41,22 @@ const ClinicalRegistration = () => {
   const [isPreview, setIsPreview] = useState(false);
   const [previewData, setPreviewData] = useState({});
   const [registrationTypes, setRegistrationTypes] = useState([]);
+  const [branchValues, setBranchValues] = useState({
+    establishment_name: "",
+    branch_name: "",
+    address: "",
+    state: "",
+    district: "",
+    city: "",
+    pincode: "",
+  });
+
+  const handleBranchValues = (name, value) => {
+    setBranchValues((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
   useEffect(() => {
     getRegistrationData();
@@ -50,9 +66,13 @@ const ClinicalRegistration = () => {
   }, []);
 
   const handlePreviewClick = () => {
-    let value = form.getFieldsValue();
-    setPreviewData(value);
+    let values = form.getFieldsValue();
+    setBranchValues(values);
     setIsPreview(true);
+  };
+
+  const closePreview = () => {
+    setIsPreview(false);
   };
 
   const getStateList = () => {
@@ -136,7 +156,6 @@ const ClinicalRegistration = () => {
     let obj = {
       certificate_number,
       registration_type,
-      expiry_date: dayjs(expiry_date).format("YYYY-MM-DD"),
       establishment_name,
       address,
       state,
@@ -150,6 +169,9 @@ const ClinicalRegistration = () => {
       branch_name,
       phone,
     };
+    if (expiry_date && dayjs(expiry_date).isValid()) {
+      obj.expiry_date = dayjs(expiry_date).format("YYYY-MM-DD");
+    }
     if (working_area == "Municipal Corporation") {
       obj.muncipal_corporation = true;
       obj.non_muncipal_corporation = false;
@@ -181,6 +203,39 @@ const ClinicalRegistration = () => {
           setSubmitLoading(false);
         });
     }
+  };
+
+  const getBranchPreview = () => {
+    return (
+      <div
+        className="th-br-8 p-2 m-4"
+        style={{
+          background: "#F5F5F5",
+          border: "1px solid #e5e2e2",
+        }}
+      >
+        <div className="w-full d-flex" style={{ justifyContent: "space-between" }}>
+          <div className="th-primary th-14 th-fw-500">Preview :</div>
+          <Button
+            onClick={closePreview}
+            icon={<CloseOutlined />}
+            size="small"
+          />
+        </div>
+        {branchValues?.establishment_name && branchValues?.branch_name && (
+          <div className="th-fw-600 th-grey">
+            {branchValues?.establishment_name}, {branchValues?.branch_name}
+          </div>
+        )}
+        {branchValues?.address && (
+          <div className="">
+            {branchValues?.address}, {branchValues?.city},{" "}
+            {branchValues?.district}, {branchValues?.state} -{" "}
+            {branchValues.pincode}
+          </div>
+        )}
+      </div>
+    );
   };
 
   const stateOptions = stateList?.map((each) => (
@@ -266,7 +321,7 @@ const ClinicalRegistration = () => {
                 <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={18} lg={8} xl={8}>
+            <Col xs={24} sm={24} md={18} lg={8} xl={8}>
               <Form.Item name="working_area" label="Working Area">
                 <Segmented
                   layout={"vertical"}
@@ -297,7 +352,8 @@ const ClinicalRegistration = () => {
                   },
                 ]}
               >
-                <Input placeholder="eg. Sai Hospital, Sai Clinic, Sai Nursing Home etc" />
+                <Input placeholder="eg. Sai Hospital, Sai Clinic, Sai Nursing Home etc"
+                  onChange={(e) => handleBranchValues("establishment_name", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -307,7 +363,7 @@ const ClinicalRegistration = () => {
                 label="Branch"
                 rules={[{ required: "true", message: "Please enter branch" }]}
               >
-                <Input placeholder="Enter area name or city name" />
+                <Input placeholder="Enter area name or city name" onChange={(e) => handleBranchValues("branch_name", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -317,7 +373,7 @@ const ClinicalRegistration = () => {
                 label="Address"
                 rules={[{ required: "true", message: "Please enter address" }]}
               >
-                <Input placeholder="Enter address" />
+                <Input placeholder="Enter address" onChange={(e) => handleBranchValues("address", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -327,7 +383,7 @@ const ClinicalRegistration = () => {
                 label="State"
                 rules={[{ required: "true", message: "Please select state" }]}
               >
-                <Select placeholder={"Selecet State"}>{stateOptions}</Select>
+                <Select placeholder={"Selecet State"} onChange={(e) => handleBranchValues("state", e.target.value)} >{stateOptions}</Select>
               </Form.Item>
             </Col>
 
@@ -339,7 +395,7 @@ const ClinicalRegistration = () => {
                   { required: "true", message: "Please select district" },
                 ]}
               >
-                <Input placeholder="District" />
+                <Input placeholder="District" onChange={(e) => handleBranchValues("district", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -349,7 +405,7 @@ const ClinicalRegistration = () => {
                 label="Village / Town / City"
                 rules={[{ required: "true", message: "Please enter city" }]}
               >
-                <Input placeholder="Enter city" />
+                <Input placeholder="Enter city" onChange={(e) => handleBranchValues("city", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -359,7 +415,7 @@ const ClinicalRegistration = () => {
                 label="Pin code"
                 rules={[{ required: "true", message: "Please enter pincode" }]}
               >
-                <Input placeholder="Enter pincode" />
+                <Input placeholder="Enter pincode" onChange={(e) => handleBranchValues("pincode", e.target.value)} />
               </Form.Item>
             </Col>
 
@@ -410,7 +466,7 @@ const ClinicalRegistration = () => {
             </Col>
           </Row>
         </Card>
-        {isPreview && (
+        {/* {isPreview && (
           <Card
             className="preview-card"
             title={
@@ -444,7 +500,8 @@ const ClinicalRegistration = () => {
               </Space>
             </Space>
           </Card>
-        )}
+        )} */}
+        {isPreview && getBranchPreview()}
         <div className="d-flex justify-content-end m-4">
           <Form.Item>
             <Button
@@ -463,7 +520,7 @@ const ClinicalRegistration = () => {
           changed once it is fully authorized. (Follow Registartion Authority
           Documents)
         </Typography>
-      </Form>
+      </Form >
     </>
   );
 };

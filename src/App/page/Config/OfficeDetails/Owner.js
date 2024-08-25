@@ -80,7 +80,7 @@ const Owner = () => {
 
   const prefillData = (data) => {
     form.setFieldsValue({
-      name: data?.name,
+      name: data?.establishment_name,
       address: data?.address,
       state: data?.state,
       district: data?.district,
