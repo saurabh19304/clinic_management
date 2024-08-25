@@ -1,5 +1,6 @@
 import {
   CloseCircleOutlined,
+  LoadingOutlined,
   RightCircleFilled,
   SearchOutlined,
 } from "@ant-design/icons";
@@ -87,6 +88,37 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
+  const [doctorLoading, setDoctorLoading] = useState({ show: false, id: null });
+  const handleSelectDoctor = (doctor) => {
+    setDoctorLoading({
+      show: true,
+      id: doctor?.id,
+    });
+    axios
+      .get(`apiV1/doctor-charge/`, {
+        params: { doctor: doctor?.registration?.doctor },
+      })
+      .then((res) => {
+        if (res?.data?.first_time_charge && res?.data?.returning_charge) {
+          setSelectedDoctor({
+            ...doctor,
+            first_time_charge: res?.data?.first_time_charge,
+            returning_charge: res?.data?.returning_charge,
+          });
+        } else {
+          message.error("No charges defined for this doctor!");
+        }
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setDoctorLoading({
+          show: false,
+          id: null,
+        });
+      });
+  };
   return (
     <React.Fragment>
       <div className="">
@@ -137,7 +169,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                       <Row
                         className="mb-2 p-2 border th-br-5 th-pointer w-100"
                         onClick={() => {
-                          setSelectedDoctor(each);
+                          handleSelectDoctor(each);
                         }}
                         justify={"space-between"}
                         align={"middle"}
@@ -157,10 +189,18 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                             <div className="th-12">{each?.user?.contact}</div>
                           </div>
                         </Space>
-                        <RightCircleFilled
-                          className="th-primary"
-                          style={{ fontSize: "20px" }}
-                        />
+                        {doctorLoading?.show &&
+                        each?.id == doctorLoading?.id ? (
+                          <LoadingOutlined
+                            className="th-primary"
+                            style={{ fontSize: "20px" }}
+                          />
+                        ) : (
+                          <RightCircleFilled
+                            className="th-primary"
+                            style={{ fontSize: "20px" }}
+                          />
+                        )}
                       </Row>
                     );
                   })

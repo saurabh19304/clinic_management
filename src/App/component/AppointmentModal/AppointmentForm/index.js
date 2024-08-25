@@ -72,8 +72,8 @@ export default function AppointmentForm({
       reason: values?.reason,
       is_equeue: true,
       amount: values?.is_first_visit
-        ? selectedDoctorDetails?.first_time_charge
-        : selectedDoctorDetails?.returning_charge,
+        ? selectedDoctor?.first_time_charge
+        : selectedDoctor?.returning_charge,
       branch: selectedBranch,
       payment_method: "cash",
       date: equeueData?.find((i) => i.id == selectedEqueue)?.date,
@@ -173,7 +173,7 @@ export default function AppointmentForm({
                 shape="circle"
                 onClick={() => {
                   fetchEqueueInfo({
-                    doctor: selectedDoctor,
+                    doctor: selectedDoctor?.registration?.doctor,
                     branch: selectedBranch,
                   });
                 }}
