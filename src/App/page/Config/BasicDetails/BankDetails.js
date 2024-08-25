@@ -126,9 +126,27 @@ const BankDetails = () => {
                         </Col>
                     ))}
                 </Row>
-                <Button type="primary" onClick={showModal} className="mt-4" icon={<BankOutlined />}>
-                    Add new bank details
-                </Button>
+                <Row justify="end" style={{ marginTop: '20px' }}>
+                    <Col>
+                        <Button type="primary" onClick={showModal} className="mt-4" icon={<BankOutlined />}>
+                            Add new bank details
+                        </Button>
+                    </Col>
+                </Row>
+
+                <Row className='mt-4'>
+                    <Col>
+                        <Text style={{ color: 'grey' }}>
+                            By submitting these bank details, I agree to accept online payment from patients after consultation through weldonehealth.in. Fees received from patients will be credited to this account.
+                        </Text>
+                    </Col>
+                    <Col className='mt-2'>
+                        <Text style={{ color: 'grey' }}>
+                            <span style={{ color: 'red' }}>Note :</span> On submission of details, ₹1 will be credited to your account. This is to ensure that all your future settlements with Welldone are seamless.
+                        </Text>
+                    </Col>
+                </Row>
+
             </Card>
             <Modal
                 title="Add New Bank Details"
@@ -143,7 +161,6 @@ const BankDetails = () => {
                         rules={[
                             { required: true, message: 'Please enter the account holder name' },
                             { min: 2, message: 'Name must be at least 2 characters long' },
-                            { max: 50, message: 'Name cannot exceed 50 characters' },
                             { pattern: /^[a-zA-Z\s]*$/, message: 'Name should only contain letters and spaces' }
                         ]}
                     >
@@ -172,7 +189,7 @@ const BankDetails = () => {
                                     if (!value || getFieldValue('account_number') === value) {
                                         return Promise.resolve();
                                     }
-                                    return Promise.reject(new Error('The two account numbers do not match'));
+                                    return Promise.reject(new Error('The account numbers you entered do not match.'));
                                 },
                             }),
                         ]}
@@ -195,10 +212,10 @@ const BankDetails = () => {
                         label="IFSC Code"
                         rules={[
                             { required: true, message: 'Please enter the IFSC code' },
-                            { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code' }
+                            { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code (Example: SBIN0000270)' }
                         ]}
                     >
-                        <Input placeholder='Enter 11 digit IFSC code' />
+                        <Input placeholder='Enter 11 digit IFSC code (Example : SBIN0000270)' />
                     </Form.Item>
                     <Form.Item
                         name="account_type"
@@ -230,11 +247,16 @@ const BankDetails = () => {
                     >
                         <Input.TextArea placeholder='Enter Bank Address' rows={3} />
                     </Form.Item>
-                    <Form.Item>
-                        <Button type="primary" htmlType="submit">
-                            Submit
-                        </Button>
-                    </Form.Item>
+                    <Row justify="end" style={{ marginTop: '20px' }}>
+                        <Col>
+                            <Form.Item>
+                                <Button type="primary" htmlType="submit">
+                                    Submit
+                                </Button>
+                            </Form.Item>
+                        </Col>
+                    </Row>
+
                 </Form>
             </Modal>
         </div>

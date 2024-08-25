@@ -110,6 +110,15 @@ const SocialMedia = () => {
         setSubmitLoading(false);
       });
   };
+
+  const validateUrl = (_, value) => {
+    const urlPattern = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
+    if (!value || urlPattern.test(value)) {
+      return Promise.resolve();
+    }
+    return Promise.reject('Please enter a valid URL');
+  };
+
   return (
     <>
       <Row className="m-4">
@@ -158,17 +167,23 @@ const SocialMedia = () => {
           </Row>
           <Row gutter={12}>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name={"website"} label="Website URL">
+              <Form.Item name={"website"} label="Website URL"
+                rules={[
+                  { validator: validateUrl }
+                ]}>
                 <Input
                   type="link"
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
                   prefix={<GlobalOutlined style={{ color: "#2a42c9" }} />}
+
                 />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="google_business" label="Google Business">
+              <Form.Item name="google_business" label="Google Business" rules={[
+                { validator: validateUrl }
+              ]} >
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
@@ -177,7 +192,9 @@ const SocialMedia = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="facebook" label="Facebook">
+              <Form.Item name="facebook" label="Facebook" rules={[
+                { validator: validateUrl }
+              ]}>
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
@@ -185,7 +202,9 @@ const SocialMedia = () => {
                 />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+            <Col xs={24} sm={12} md={12} lg={8} xl={8} rules={[
+              { validator: validateUrl }
+            ]}>
               <Form.Item name="instagram" label="Instagram">
                 <Input
                   placeholder="Website URL"
@@ -195,7 +214,9 @@ const SocialMedia = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="twitter" label="Twitter">
+              <Form.Item name="twitter" label="Twitter" rules={[
+                { validator: validateUrl }
+              ]}>
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
@@ -204,7 +225,9 @@ const SocialMedia = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="youtube" label="Youtube">
+              <Form.Item name="youtube" label="Youtube" rules={[
+                { validator: validateUrl }
+              ]}>
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}

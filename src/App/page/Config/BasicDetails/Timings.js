@@ -15,6 +15,15 @@ const Timings = () => {
     const [allDaysLunchBreak, setAllDaysLunchBreak] = useState(false);
 
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const dayColors = {
+        Monday: '#E6F7FF',    // Light Blue
+        Tuesday: '#F6FFED',   // Light Green
+        Wednesday: '#FFF7E6', // Light Orange
+        Thursday: '#FFF1F0',  // Light Red
+        Friday: '#F9F0FF',    // Light Purple
+        Saturday: '#FFFBE6',  // Light Yellow
+        Sunday: '#F0F5FF',    // Light Indigo
+    };
 
     useEffect(() => {
         getTimingsData();
@@ -92,8 +101,82 @@ const Timings = () => {
         const newValues = {};
         days.forEach(day => {
             newValues[`${day}_${type}`] = time;
+            if (type === 'startTime' || type === 'endTime') {
+                newValues[`${day}_isOpen`] = true;
+            }
         });
         form.setFieldsValue(newValues);
+    };
+
+    const SetTimeForAllDays = ({ form, setAllDaysTiming, allDaysLunchBreak, setAllDaysLunchBreak }) => {
+        return (
+            <Col xs={24} sm={12} md={12} lg={12}>
+                <Card title="Set Time for All Days" size="small" headStyle={{
+                    backgroundColor: '#F0F5FF', // Light Indigo color
+                }}>
+                    <Form.Item valuePropName="checked">
+                        <Switch checkedChildren="Open" unCheckedChildren="Closed" defaultChecked />
+                    </Form.Item>
+                    <Row gutter={8}>
+                        <Col span={12}>
+                            <Form.Item label="Start">
+                                <TimePicker
+                                    format="h:mm a"
+                                    onChange={(time) => setAllDaysTiming(time, 'startTime')}
+                                    style={{ width: '100%' }}
+                                />
+                            </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                            <Form.Item label="End">
+                                <TimePicker
+                                    format="h:mm a"
+                                    onChange={(time) => setAllDaysTiming(time, 'endTime')}
+                                    style={{ width: '100%' }}
+                                />
+                            </Form.Item>
+                        </Col>
+                    </Row>
+                    <Form.Item valuePropName="checked">
+                        <Switch
+                            checkedChildren="Lunch"
+                            unCheckedChildren="No Lunch"
+                            checked={allDaysLunchBreak}
+                            onChange={(checked) => {
+                                setAllDaysLunchBreak(checked);
+                                const newValues = {};
+                                days.forEach(day => {
+                                    newValues[`${day}_isLunchBreak`] = checked;
+                                });
+                                form.setFieldsValue(newValues);
+                            }}
+                        />
+                    </Form.Item>
+                    {allDaysLunchBreak && (
+                        <Row gutter={8}>
+                            <Col span={12}>
+                                <Form.Item label="Lunch Start">
+                                    <TimePicker
+                                        format="h:mm a"
+                                        onChange={(time) => setAllDaysTiming(time, 'lunchStartTime')}
+                                        style={{ width: '100%' }}
+                                    />
+                                </Form.Item>
+                            </Col>
+                            <Col span={12}>
+                                <Form.Item label="Lunch End">
+                                    <TimePicker
+                                        format="h:mm a"
+                                        onChange={(time) => setAllDaysTiming(time, 'lunchEndTime')}
+                                        style={{ width: '100%' }}
+                                    />
+                                </Form.Item>
+                            </Col>
+                        </Row>
+                    )}
+                </Card>
+            </Col>
+        );
     };
 
     return (
@@ -120,95 +203,22 @@ const Timings = () => {
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA", margin: '20px' }} loading={loading}>
                 <Form form={form} onFinish={onFinish} layout="vertical">
-                    {/* <Card title="Set Time for All Days" size="small">
-                        <Row gutter={[16, 16]} align="middle">
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Start Time">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'startTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="End Time">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'endTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Lunch Break">
-                                    <Switch
-                                        checkedChildren="Yes"
-                                        unCheckedChildren="No"
-                                        onChange={(checked) => {
-                                            const newValues = {};
-                                            days.forEach(day => {
-                                                newValues[`${day}_isLunchBreak`] = checked;
-                                            });
-                                            form.setFieldsValue(newValues);
-                                        }}
-                                    />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Lunch Start">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'lunchStartTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Lunch End">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'lunchEndTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                    </Card> */}
-                    <Card title="Set Time for All Days" size="small">
-                        <Row gutter={[16, 16]} align="middle">
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Start Time">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'startTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="End Time">
-                                    <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'endTime')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={12} md={8} lg={6}>
-                                <Form.Item label="Lunch Break">
-                                    <Switch
-                                        checkedChildren="Yes"
-                                        unCheckedChildren="No"
-                                        checked={allDaysLunchBreak}
-                                        onChange={(checked) => {
-                                            setAllDaysLunchBreak(checked);
-                                            const newValues = {};
-                                            days.forEach(day => {
-                                                newValues[`${day}_isLunchBreak`] = checked;
-                                            });
-                                            form.setFieldsValue(newValues);
-                                        }}
-                                    />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                        {allDaysLunchBreak && (
-                            <Row gutter={[16, 16]} align="middle">
-                                <Col xs={24} sm={12} md={8} lg={6}>
-                                    <Form.Item label="Lunch Start">
-                                        <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'lunchStartTime')} style={{ width: '100%' }} />
-                                    </Form.Item>
-                                </Col>
-                                <Col xs={24} sm={12} md={8} lg={6}>
-                                    <Form.Item label="Lunch End">
-                                        <TimePicker format="HH:mm" onChange={(time) => setAllDaysTiming(time, 'lunchEndTime')} style={{ width: '100%' }} />
-                                    </Form.Item>
-                                </Col>
-                            </Row>
-                        )}
-                    </Card>
+                    <Row justify="center" style={{ marginBottom: '20px' }}>
+                        <SetTimeForAllDays
+                            form={form}
+                            setAllDaysTiming={setAllDaysTiming}
+                            allDaysLunchBreak={allDaysLunchBreak}
+                            setAllDaysLunchBreak={setAllDaysLunchBreak}
+                        />
+                    </Row>
                     <Divider />
                     <Row gutter={[16, 16]}>
                         {days.map(day => (
                             <Col key={day} xs={24} sm={12} md={8} lg={6}>
-                                <Card title={day} size="small">
+                                <Card title={day} size="small" headStyle={{
+                                    backgroundColor: dayColors[day],
+                                    // color: ['Saturday', 'Tuesday'].includes(day) ? 'rgba(0, 0, 0, 0.85)' : 'white'
+                                }}>
                                     <Form.Item name={`${day}_isOpen`} valuePropName="checked">
                                         <Switch checkedChildren="Open" unCheckedChildren="Closed" />
                                     </Form.Item>
@@ -219,12 +229,12 @@ const Timings = () => {
                                                     <Row gutter={8}>
                                                         <Col span={12}>
                                                             <Form.Item name={`${day}_startTime`} label="Start">
-                                                                <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                                                                <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                             </Form.Item>
                                                         </Col>
                                                         <Col span={12}>
                                                             <Form.Item name={`${day}_endTime`} label="End">
-                                                                <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                                                                <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                             </Form.Item>
                                                         </Col>
                                                     </Row>
@@ -237,12 +247,12 @@ const Timings = () => {
                                                                 <Row gutter={8}>
                                                                     <Col span={12}>
                                                                         <Form.Item name={`${day}_lunchStartTime`} label="Lunch Start">
-                                                                            <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                                                                            <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                                         </Form.Item>
                                                                     </Col>
                                                                     <Col span={12}>
                                                                         <Form.Item name={`${day}_lunchEndTime`} label="Lunch End">
-                                                                            <TimePicker format="HH:mm" style={{ width: '100%' }} />
+                                                                            <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                                         </Form.Item>
                                                                     </Col>
                                                                 </Row>
@@ -257,11 +267,15 @@ const Timings = () => {
                             </Col>
                         ))}
                     </Row>
-                    <Form.Item>
-                        <Button type="primary" htmlType="submit" loading={submitLoading} className='my-4'>
-                            Save Timings
-                        </Button>
-                    </Form.Item>
+                    <Row justify="end" style={{ marginTop: '20px' }}>
+                        <Col>
+                            <Form.Item>
+                                <Button type="primary" htmlType="submit" loading={submitLoading}>
+                                    Save Timings
+                                </Button>
+                            </Form.Item>
+                        </Col>
+                    </Row>
                 </Form>
             </Card>
         </>

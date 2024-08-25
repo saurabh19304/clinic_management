@@ -13,7 +13,6 @@ import UploadImage from "../../../component/UploadImage";
 const Branding = () => {
   const [form] = useForm();
   const navigate = useNavigate();
-  const [pageSetUpData, setPageSetUpData] = useState("");
   const [isPrefill, setIsPrefill] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -31,7 +30,6 @@ const Branding = () => {
       .get(`/apiV1/page-setup/`)
       .then((res) => {
         if (res.status === 200 && res?.data?.length > 0) {
-          setPageSetUpData(res?.data[0]);
           prefillFormData(res?.data[0]);
           setId(res?.data[0]?.id);
           setIsPrefill(true);

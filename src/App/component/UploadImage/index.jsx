@@ -11,6 +11,7 @@ const UploadImage = ({
   maxSizeInMB = 0,
 }) => {
   const inputRef = useRef();
+
   console.log({ inputRef });
   return (
     <div
@@ -37,9 +38,8 @@ const UploadImage = ({
           <div
             className="w-100 h-100 th-bg-img"
             style={{
-              backgroundImage: `url(${
-                typeof value == "object" ? URL.createObjectURL(value) : value
-              })`,
+              backgroundImage: `url(${typeof value == "object" ? URL.createObjectURL(value) : value
+                })`,
             }}
           ></div>
         </>

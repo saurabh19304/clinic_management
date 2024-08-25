@@ -187,7 +187,7 @@ const SystemType = () => {
     };
 
     setSubmitLoading(true);
-    if (isPrefillSystemType) {
+    if (isPrefillSystemType && systemTypeID) {
       axios
         .put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1)
         .then((res) => {
@@ -208,7 +208,7 @@ const SystemType = () => {
           setSubmitLoading(false);
         });
     }
-    if (isPrefillMedicine) {
+    if (isPrefillMedicine && medicineID) {
       axios
         .put(`/apiV1/system-of-medicine/${medicineID}/`, obj2)
         .then((res) => {
