@@ -29,6 +29,7 @@ const DisplayProfile = () => {
   const navigate = useNavigate();
   const { Title } = Typography;
   const [loading, setLoading] = useState(false);
+  const [pictureLoading, setPictureLoading] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
   const [prefillData, setPrefillData] = useState(false);
   const [address, setAddress] = useState("");
@@ -114,7 +115,6 @@ const DisplayProfile = () => {
 
   const submitData = (data) => {
     if (prefillData) {
-      setLoading(true);
       axios
         .put(`/apiV1/registration/${id}/`, data)
         .then((res) => {
@@ -122,9 +122,7 @@ const DisplayProfile = () => {
           getProfileData();
         })
         .catch((error) => console.log(error))
-        .finally(() => setLoading(false));
     } else {
-      setLoading(true);
       axios
         .post(`/apiV1/registration/`, data)
         .then((res) => {
@@ -132,12 +130,10 @@ const DisplayProfile = () => {
           getProfileData();
         })
         .catch((error) => console.log(error))
-        .finally(() => setLoading(false));
     }
   };
 
   const getProfileData = () => {
-    setLoading(true);
     axios
       .get(`/apiV1/registration/`)
       .then((res) => {
@@ -158,9 +154,6 @@ const DisplayProfile = () => {
         }
       })
       .catch((error) => console.log(error))
-      .finally(() => {
-        setLoading(false);
-      });
   };
 
   const prefillFormData = (profileData) => {
@@ -192,19 +185,33 @@ const DisplayProfile = () => {
       message.info("No changes to profile picture.");
       return;
     }
-
-    setLoading(true);
-    axios
-      .put(`/apiV1/registration/${id}/`, formData)
-      .then((res) => {
-        message.success("Profile picture updated successfully");
-        getProfileData();
-      })
-      .catch((error) => {
-        console.error("Error updating profile picture:", error);
-        message.error("Failed to update profile picture");
-      })
-      .finally(() => setLoading(false));
+    if (prefillData && id) {
+      setPictureLoading(true);
+      axios
+        .put(`/apiV1/registration/${id}/`, formData)
+        .then((res) => {
+          message.success("Profile picture updated successfully");
+          getProfileData();
+        })
+        .catch((error) => {
+          console.error("Error updating profile picture:", error);
+          message.error("Failed to update profile picture");
+        })
+        .finally(() => setPictureLoading(false));
+    } else {
+      setPictureLoading(true);
+      axios
+        .post(`/apiV1/registration/`, formData)
+        .then((res) => {
+          message.success("Profile picture updated successfully");
+          getProfileData();
+        })
+        .catch((error) => {
+          console.error("Error updating profile picture:", error);
+          message.error("Failed to update profile picture");
+        })
+        .finally(() => setPictureLoading(false));
+    }
   };
 
   const handleSubmitAddress = () => {
@@ -229,7 +236,6 @@ const DisplayProfile = () => {
   };
 
   const handleAddressChange = (addressId) => {
-    setLoading(true);
 
     const updatePromises = address.map(addr =>
       axios.put(`/apiV1/registration-address/${addr.id}/`, { is_current: false })
@@ -247,7 +253,6 @@ const DisplayProfile = () => {
         console.error("Error updating address:", error);
         message.error("Failed to update address");
       })
-      .finally(() => setLoading(false));
   };
 
   const suffixOptions = suffixList.map((each) => (
@@ -436,7 +441,7 @@ const DisplayProfile = () => {
                 <Col span={24}>
                   <div className="d-flex justify-content-end mt-8" >
                     <Form.Item>
-                      <Button type="primary" htmlType="submit" form={"form"}>
+                      <Button type="primary" htmlType="submit" form={"form"} loading={loading}>
                         Submit
                       </Button>
                     </Form.Item>
@@ -487,7 +492,7 @@ const DisplayProfile = () => {
                   <Button
                     type="primary"
                     className="m-2"
-                    loading={loading}
+                    loading={pictureLoading}
                     onClick={handleSubmitProfile}
                   >
                     Upload Picture

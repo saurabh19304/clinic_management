@@ -65,26 +65,36 @@ const PanGSTDetails = () => {
         }
 
         setIsVerifying(true);
-        axios.get('/pan/', { params: { pan_number: panNumber } })
+        const formData = new FormData();
+        formData.append('pan_number', panNumber);
+
+        axios.post('https://apidemo.welldonehealth.in/apiV1/pan/', formData)
             .then((response) => {
-                if (response.data.verified) {
+                const { valid, message: apiMessage, status_code, pan } = response.data;
+
+                if (valid) {
                     setIsPanVerified(true);
-                    message.success('PAN verified successfully');
+                    message.success(`PAN ${pan} verified successfully`);
                 } else {
                     setIsPanVerified(false);
-                    message.error('PAN verification failed');
+                    message.error(`PAN verification failed`);
                 }
             })
             .catch((error) => {
                 console.error('PAN verification error:', error);
-                message.error('PAN verification failed');
+                message.error('PAN verification failed due to an internal error.');
             })
             .finally(() => {
                 setIsVerifying(false);
             });
-    }
+    };
 
     const handleSubmit = () => {
+        if (!isPanVerified) {
+            message.error('Please verify the PAN number before submitting');
+            return;
+        }
+
         let val = form.getFieldsValue()
 
         let obj = {
@@ -97,8 +107,23 @@ const PanGSTDetails = () => {
             branch: selectedBranchDetails?.id
         }
         onSubmit(obj)
-
     }
+
+    // const handleSubmit = () => {
+    //     let val = form.getFieldsValue()
+
+    //     let obj = {
+    //         pan_number: val.pan_number,
+    //         pan_holder_name: val.pan_holder_name,
+    //         is_gst: val.is_gst == 'yes' ? true : false,
+    //         gst_no: val.gst_no,
+    //         gst_holder_name: val?.gst_holder_name,
+    //         qualification: val?.qualification,
+    //         branch: selectedBranchDetails?.id
+    //     }
+    //     onSubmit(obj)
+
+    // }
 
     const onSubmit = (data) => {
         setSubmitLoading(true);
@@ -150,7 +175,7 @@ const PanGSTDetails = () => {
             >
                 <Form form={form} id="form" layout="vertical" onFinish={handleSubmit} loading={loading}>
                     <Row gutter={16}>
-                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                        {/* <Col xs={24} sm={24} md={12} lg={6} xl={6}>
                             <Form.Item name={'pan_number'} label="Pan Card Number" required>
                                 <Input placeholder="Enter Pan Number" />
                             </Form.Item>
@@ -170,6 +195,27 @@ const PanGSTDetails = () => {
                                 >
                                     {isPanVerified ? 'Verified' : 'Verify'}
                                 </Button>
+                            </Form.Item>
+                        </Col> */}
+                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                            <Form.Item name={'pan_number'} label="Pan Card Number" required>
+                                <Input
+                                    placeholder="Enter Pan Number"
+                                    suffix={
+                                        <Button
+                                            size='small'
+                                            type={isPanVerified ? "primary" : "default"}
+                                            onClick={verifyPan}
+                                            loading={isVerifying}
+                                            style={{
+                                                backgroundColor: isPanVerified ? '#52c41a' : undefined,
+                                                borderColor: isPanVerified ? '#52c41a' : undefined
+                                            }}
+                                        >
+                                            {isPanVerified ? 'Verified' : 'Verify'}
+                                        </Button>
+                                    }
+                                />
                             </Form.Item>
                         </Col>
                         <Col xs={24} sm={24} md={12} lg={6} xl={6}>

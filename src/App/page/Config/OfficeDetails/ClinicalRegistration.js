@@ -115,7 +115,6 @@ const ClinicalRegistration = () => {
   const prefillFormData = (data) => {
     form.setFieldsValue({
       certificate_number: data?.certificate_number,
-      expiry_date: dayjs(data?.expiry_date),
       establishment_name: data?.establishment_name,
       branch_name: data?.branch_name,
       address: data?.address,
@@ -132,6 +131,11 @@ const ClinicalRegistration = () => {
         ? "Non-Municipal Corporation"
         : "Municipal Corporation",
     });
+    if (data?.expiry_date) {
+      form.setFieldsValue({
+        expiry_date: dayjs(data?.expiry_date)
+      })
+    }
   };
 
   const handleSubmitDetails = () => {
@@ -171,6 +175,8 @@ const ClinicalRegistration = () => {
     };
     if (expiry_date && dayjs(expiry_date).isValid()) {
       obj.expiry_date = dayjs(expiry_date).format("YYYY-MM-DD");
+    } else {
+      obj.expiry_date = null
     }
     if (working_area == "Municipal Corporation") {
       obj.muncipal_corporation = true;
@@ -324,6 +330,7 @@ const ClinicalRegistration = () => {
             <Col xs={24} sm={24} md={18} lg={8} xl={8}>
               <Form.Item name="working_area" label="Working Area">
                 <Segmented
+                  block={true}
                   layout={"vertical"}
                   options={[
                     "Municipal Corporation",

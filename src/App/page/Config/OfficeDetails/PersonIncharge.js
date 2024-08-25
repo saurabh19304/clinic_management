@@ -51,6 +51,22 @@ const PersonIncharge = () => {
           name_of_counsil: personInCharge.name_of_counsil,
           qualification: personInCharge.qualification,
         });
+        if (personInCharge?.qualification) {
+          setIsQualification(true)
+        } else {
+          setIsQualification(false)
+        }
+        if (personInCharge?.name_of_counsil) {
+          setIsNameOfCouncil(true)
+        } else {
+          setIsNameOfCouncil(false)
+        }
+        if (personInCharge?.registration_number) {
+          setIsRegistrationNo(true)
+        } else {
+          setIsRegistrationNo(false)
+        }
+
       } else {
         setPrefillData(false);
       }
@@ -65,23 +81,46 @@ const PersonIncharge = () => {
   const handleChange = (id) => {
     let selectedDoc = doctorsList?.filter((each) => each?.id === id)
     if (selectedDoc?.length) {
-      form.setFieldsValue({
-        qualification: selectedDoc[0]?.registration?.qualification,
-        name_of_counsil: selectedDoc[0]?.registration?.registration_authority,
-        registration_number: selectedDoc[0]?.registration?.registration_no
-      })
+      if (selectedDoc[0]?.registration?.qualification) {
+        form.setFieldsValue({
+          qualification: selectedDoc[0]?.registration?.qualification,
+        })
+      } else if (selectedDoctor?.qualification) {
+        form.setFieldsValue({
+          qualification: selectedDoctor?.qualification,
+        })
+      }
+      if (selectedDoc[0]?.registration?.name_of_counsil) {
+        form.setFieldsValue({
+          name_of_counsil: selectedDoc[0]?.registration?.name_of_counsil,
+        })
+      } else if (selectedDoctor?.name_of_counsil) {
+        form.setFieldsValue({
+          name_of_counsil: selectedDoctor?.name_of_counsil,
+        })
+      }
+      if (selectedDoc[0]?.registration?.registration_number) {
+        form.setFieldsValue({
+          registration_number: selectedDoc[0]?.registration?.registration_number,
+        })
+      } else if (selectedDoctor?.registration_number) {
+        form.setFieldsValue({
+          registration_number: selectedDoctor?.registration_number,
+        })
+      }
     }
-    if (selectedDoc[0]?.registration?.qualification) {
+
+    if (selectedDoc[0]?.registration?.qualification || selectedDoctor?.qualification) {
       setIsQualification(true)
     } else {
       setIsQualification(false)
     }
-    if (selectedDoc[0]?.registration?.registration_authority) {
+    if (selectedDoc[0]?.registration?.registration_authority || selectedDoctor?.name_of_counsil) {
       setIsNameOfCouncil(true)
     } else {
       setIsNameOfCouncil(false)
     }
-    if (selectedDoc[0]?.registration?.registration_no) {
+    if (selectedDoc[0]?.registration?.registration_no || selectedDoctor?.registration_number) {
       setIsRegistrationNo(true)
     } else {
       setIsRegistrationNo(false)
@@ -89,12 +128,12 @@ const PersonIncharge = () => {
   }
 
   const handleClear = () => {
-    form.setFieldsValue({
-      registration_number: null,
-      name_of_counsil: null,
-      qualification: null,
-    });
-  }
+    form.resetFields(['registration_number', 'name_of_counsil', 'qualification']);
+    setIsQualification(false);
+    setIsRegistrationNo(false);
+    setIsNameOfCouncil(false);
+  };
+
 
   const handleSubmit = () => {
     let val = form.getFieldsValue()
@@ -148,7 +187,7 @@ const PersonIncharge = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate("/config/office-details");
+              navigate(-1, { state: "4" });
             }}
           >
             <ArrowLeftOutlined />

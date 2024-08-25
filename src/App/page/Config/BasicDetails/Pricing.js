@@ -121,7 +121,7 @@ const Pricing = () => {
                                             </Tag>
                                             {item.gst && (
                                                 <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center' }} color='blue'>
-                                                    GST: {item.gst}%
+                                                    GST: {item.gst}
                                                 </Tag>
                                             )}
                                         </div>
