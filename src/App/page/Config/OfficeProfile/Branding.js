@@ -115,7 +115,7 @@ const Branding = () => {
               <Card
                 className="p-2 bg-light-subtle"
                 title="Page Logo"
-                style={{ height: "300px", textAlign: "center" }}
+                style={{ textAlign: "center" }}
               >
                 <Form.Item
                   name="page_logo"
@@ -125,7 +125,8 @@ const Branding = () => {
                   <UploadImage
                     showDescription={false}
                     style={{
-                      maxWidth: "250px",
+                      maxWidth: "350px",
+                      height: "300px",
                       margin: "auto",
                       padding: "auto",
                     }}
@@ -146,7 +147,7 @@ const Branding = () => {
               <Card
                 className="p-2 bg-light-subtle"
                 title="Banner Image"
-                style={{ height: "300px", textAlign: "center" }}
+                style={{ textAlign: "center" }}
               >
                 <Form.Item
                   name="banner_image"
@@ -156,7 +157,8 @@ const Branding = () => {
                   <UploadImage
                     showDescription={false}
                     style={{
-                      maxWidth: "250px",
+                      maxWidth: "350px",
+                      height: "300px",
                       margin: "auto",
                       padding: "auto",
                     }}

@@ -17,24 +17,17 @@ const OfficeProfile = () => {
         style={{
           display: "flex",
           justifyContent: "space-between",
-          padding: "10px",
+          padding: "15px",
         }}
       >
-        <Row className="mb-2">
-          <Col span={24}>
+        <Row >
+          <Col >
             <Title level={3} className="mr-4">
-              Office Profile
+              Office Profile{" "}
             </Title>
           </Col>
-          <Col span={24}>
-            <Typography className="text-justify">
-              {" "}
-              It ensures patients are well-informed about the clinic/hospital,
-              fostering a positive and informed patient experience.{" "}
-            </Typography>
-          </Col>
         </Row>
-        <Col>
+        <Col >
           <Button
             type={"primary"}
             onClick={() => {
@@ -45,6 +38,13 @@ const OfficeProfile = () => {
           </Button>
         </Col>
       </Row>
+      <Col>
+        <Typography className="text-justify ml-3 mr-3 mb-4">
+          It ensures patients are well-informed about the clinic/hospital,
+          fostering a positive and informed patient experience.{" "}
+        </Typography>
+      </Col>
+
       <Card style={{ backgroundColor: "#FAFAFA", margin: '10px' }}>
         <Row gutter={12} style={{ display: "flex", marginTop: "20px" }}>
           <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
