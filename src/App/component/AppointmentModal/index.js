@@ -14,9 +14,10 @@ import {
   Spin,
   Steps,
   Tabs,
+  Typography,
   message,
 } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import PatientForm from "./PatientForm";
 import "./index.css";
 import AppointmentForm from "./AppointmentForm";
@@ -26,7 +27,8 @@ import TabPane from "antd/es/tabs/TabPane";
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
-
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState();
   const [search, setSearch] = useState("");
   const [searchText, setSearchText] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(false);
@@ -34,6 +36,10 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [patientLoading, setPatientLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState("1");
+
+  useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
+  }, []);
 
   const handleButtonClick = () => {
     // Switch to the second tab when the button is clicked
@@ -47,6 +53,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setSelectedPatient(false);
     setPatientList(false);
     setPatientDetails(null);
+    setSelectedDoctor();
   };
   const handleSearchPatient = (params = {}) => {
     if (search?.length > 0) {
@@ -70,13 +77,15 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     }
   };
 
-  const getRandomColor = () => {
-    const letters = "0123456789ABCDEF";
-    let color = "#";
-    for (let i = 0; i < 6; i++) {
-      color += letters[Math.floor(Math.random() * 16)];
-    }
-    return color;
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
   };
   return (
     <React.Fragment>
@@ -104,18 +113,62 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           className="th-full-screen-modal"
         >
           {selectedPatient ? (
-            <div
-              className="th-hidden-scrollbar"
-              style={{
-                maxHeight: "400px",
-                overflowY: "scroll",
-              }}
-            >
-              <AppointmentForm
-                patientDetails={patientDetails}
-                closeModal={handleClose}
-              />
-            </div>
+            selectedDoctor ? (
+              <div
+                className="th-hidden-scrollbar"
+                style={{
+                  maxHeight: "400px",
+                  overflowY: "scroll",
+                }}
+              >
+                <AppointmentForm
+                  patientDetails={patientDetails}
+                  closeModal={handleClose}
+                  selectedDoctor={selectedDoctor}
+                />
+              </div>
+            ) : (
+              <div>
+                <div className="th-16 th-fw-500 mb-2">Select Doctor</div>
+                {doctors?.length > 0 ? (
+                  doctors?.map((each) => {
+                    let avatar = each?.user?.name?.split(" ");
+                    return (
+                      <Row
+                        className="mb-2 p-2 border th-br-5 th-pointer w-100"
+                        onClick={() => {
+                          setSelectedDoctor(each);
+                        }}
+                        justify={"space-between"}
+                        align={"middle"}
+                      >
+                        <Space>
+                          <Avatar className="mr-2" src={each?.user?.avatar}>
+                            {!each?.user?.avatar &&
+                              [
+                                avatar[0]?.substring(0, 1)?.toUpperCase(),
+                                avatar[avatar.length - 1]
+                                  ?.substring(0, 1)
+                                  ?.toUpperCase() ?? "",
+                              ]?.join("")}
+                          </Avatar>
+                          <div className="">
+                            <div className="">Dr. {each?.user?.name}</div>
+                            <div className="th-12">{each?.user?.contact}</div>
+                          </div>
+                        </Space>
+                        <RightCircleFilled
+                          className="th-primary"
+                          style={{ fontSize: "20px" }}
+                        />
+                      </Row>
+                    );
+                  })
+                ) : (
+                  <Empty description="No doctors in branch" />
+                )}
+              </div>
+            )
           ) : (
             <Tabs
               tabBarGutter={16}

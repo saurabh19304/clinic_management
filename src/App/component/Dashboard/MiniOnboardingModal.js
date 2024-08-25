@@ -1,11 +1,13 @@
 import {
   Button,
   Card,
+  Col,
   Form,
   Input,
   InputNumber,
   Modal,
   Radio,
+  Row,
   Segmented,
   Select,
   Steps,
@@ -507,6 +509,44 @@ function MiniOnboardingModal({
                   ))}
                 </Select>
               </Form.Item>
+              <Row gutter={[20, 0]}>
+                <Col xs={12}>
+                  <Form.Item
+                    className="w-100 mr-1"
+                    label="First Consult Charges"
+                    name="first_time_charge"
+                    onKeyDown={(e) => {
+                      isNaN(Number(e.key)) && e.preventDefault();
+                    }}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please enter charges",
+                      },
+                    ]}
+                  >
+                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                  </Form.Item>
+                </Col>
+                <Col xs={12}>
+                  <Form.Item
+                    className="w-100 mr-1"
+                    label="Returning Charges"
+                    name="returning_charge"
+                    onKeyDown={(e) => {
+                      isNaN(Number(e.key)) && e.preventDefault();
+                    }}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please enter charges",
+                      },
+                    ]}
+                  >
+                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                  </Form.Item>
+                </Col>
+              </Row>
             </Form>
             <div className="my-2">
               <p className="th-10">
@@ -636,6 +676,44 @@ function MiniOnboardingModal({
                   ))}
                 </Select>
               </Form.Item>
+              <Row gutter={[20, 0]}>
+                <Col xs={12}>
+                  <Form.Item
+                    className="w-100 mr-1"
+                    label="First Consult Charges"
+                    name="first_time_charge"
+                    onKeyDown={(e) => {
+                      isNaN(Number(e.key)) && e.preventDefault();
+                    }}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please enter charges",
+                      },
+                    ]}
+                  >
+                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                  </Form.Item>
+                </Col>
+                <Col xs={12}>
+                  <Form.Item
+                    className="w-100 mr-1"
+                    label="Returning Charges"
+                    name="returning_charge"
+                    onKeyDown={(e) => {
+                      isNaN(Number(e.key)) && e.preventDefault();
+                    }}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please enter charges",
+                      },
+                    ]}
+                  >
+                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                  </Form.Item>
+                </Col>
+              </Row>
               <h5 className="mt-3 ">Branch Details</h5>
               <hr className="mb-3 mt-0" />
               <Form.Item
@@ -961,6 +1039,8 @@ function MiniOnboardingModal({
         qualification: values?.qualification,
         registration_authority: values?.registration_authority,
         registration_no: values?.registration_no,
+        first_time_charge: values?.first_time_charge,
+        returning_charge: values?.returning_charge,
       };
       let clinicValues = {
         establishment_name: values?.establishment_name,

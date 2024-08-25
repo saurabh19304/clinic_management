@@ -87,7 +87,7 @@ function SelectOffice() {
     });
 
     axios
-      .put(`/apiV1/user/${authValue?.currUser?.id}/`, {
+      .post(`/apiV1/change-branch/`, {
         current_branch: branch?.id,
       })
       .then((res) => {
@@ -124,7 +124,7 @@ function SelectOffice() {
           },
         });
         if (updatedCurrUserData?.roles?.id == 6) {
-          window.location.replace("/equeue");
+          window.location.replace("/pause-equeue");
         } else {
           window.location.replace("/");
         }
