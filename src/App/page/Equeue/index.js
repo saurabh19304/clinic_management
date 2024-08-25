@@ -41,10 +41,6 @@ function Equeue() {
 
   const { selectedDoctor, selectedBranch } = storedData;
   useEffect(() => {
-    formRef.setFieldsValue({
-      doctor_visiting_time: dayjs("10:00 AM", "h:mm A"),
-      doctor_closing_time: dayjs("10:00 PM", "h:mm A"),
-    });
     fecthLastEqueue({ is_last: true });
     fetchEQueueInfo();
     fetchDoctors({ roles: "4,7" });
@@ -281,11 +277,11 @@ function Equeue() {
                 limit: lastEqueueData?.limit,
                 average_time: lastEqueueData?.average_time,
                 doctor_visiting_time: dayjs(
-                  lastEqueueData?.doctor_visiting_time,
+                  lastEqueueData?.doctor_visiting_time ?? "10:00:00",
                   "HH:mm"
                 ),
                 doctor_closing_time: dayjs(
-                  lastEqueueData?.doctor_closing_time,
+                  lastEqueueData?.doctor_closing_time ?? "22:00:00",
                   "HH:mm"
                 ),
               });
@@ -474,12 +470,7 @@ function Equeue() {
                   { required: true, message: "Enter doctor visiting time!" },
                 ]}
               >
-                <TimePicker
-                  defaultValue={dayjs("10:00 AM", "h:mm a")}
-                  use12Hours
-                  format="h:mm a"
-                  className="w-100"
-                />
+                <TimePicker use12Hours format="h:mm a" className="w-100" />
               </Form.Item>
             </Col>
             <Col md={12} sm={24}>
