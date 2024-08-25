@@ -68,7 +68,7 @@ function Branch({ width }) {
       },
     });
     axios
-      .put(`/apiV1/user/${authValue?.currUser?.id}/`, {
+      .post(`/apiV1/change-branch/`, {
         current_branch: branch?.id,
       })
       .then((res) => {

@@ -205,6 +205,11 @@ function Equeue() {
       dataIndex: "date",
     },
     {
+      title: "Doctor",
+      key: "doctor",
+      dataIndex: "doctor_name",
+    },
+    {
       title: "Limit",
       key: "limit",
       dataIndex: "limit",

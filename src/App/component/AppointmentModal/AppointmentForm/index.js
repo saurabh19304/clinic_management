@@ -4,6 +4,7 @@ import { useAuth } from "../../../../context/auth-context";
 import dayjs from "dayjs";
 import axios from "axios";
 import {
+  Avatar,
   Button,
   Col,
   Empty,
@@ -26,6 +27,7 @@ export default function AppointmentForm({
   patientDetails,
   closeModal,
   contact,
+  selectedDoctor,
 }) {
   const formRef = useRef();
   const dataValue = useData();
@@ -35,15 +37,16 @@ export default function AppointmentForm({
   const [equeueData, setEqueueData] = useState([]);
   const [equeueLoading, setEqueueLoading] = useState(false);
   const [selectedEqueue, setSelectedEqueue] = useState();
-  const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
+  const { selectedBranch, selectedDoctorDetails } = storedData;
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    fetchEqueueInfo({
-      doctor: selectedDoctor,
-      branch: selectedBranch,
-    });
-  }, []);
+    if (selectedDoctor)
+      fetchEqueueInfo({
+        doctor: selectedDoctor?.registration?.doctor,
+        branch: selectedBranch,
+      });
+  }, [selectedDoctor]);
   const fetchEqueueInfo = (params = {}) => {
     setEqueueLoading(true);
     axios
@@ -63,7 +66,7 @@ export default function AppointmentForm({
   const onSubmit = (values) => {
     setLoading(true);
     let payload = {
-      doctor: selectedDoctor,
+      doctor: selectedDoctor?.registration?.doctor,
       slot: null,
       is_first_visit: values?.is_first_visit,
       reason: values?.reason,
@@ -96,6 +99,35 @@ export default function AppointmentForm({
   const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
   return (
     <React.Fragment>
+      <Row
+        className="mb-2 p-2 border th-br-5 th-pointer w-100 "
+        justify={"space-between"}
+        align={"middle"}
+        style={{
+          background: "#F0F5FF",
+          border: "1px solid #3F96FE !important",
+        }}
+      >
+        <Space>
+          <Avatar className="mr-2" src={selectedDoctor?.user?.avatar}>
+            {!selectedDoctor?.user?.avatar &&
+              [
+                selectedDoctor?.user?.name
+                  ?.split(" ")[0]
+                  ?.substring(0, 1)
+                  ?.toUpperCase(),
+                selectedDoctor?.user?.name
+                  ?.split(" ")[1]
+                  ?.substring(0, 1)
+                  ?.toUpperCase() ?? "",
+              ]?.join("")}
+          </Avatar>
+          <div className="">
+            <div className="">Dr. {selectedDoctor?.user?.name}</div>
+            <div className="th-12">{selectedDoctor?.user?.contact}</div>
+          </div>
+        </Space>
+      </Row>
       <Form
         onFinish={onSubmit}
         ref={formRef}
