@@ -43,8 +43,8 @@ const PanGSTDetails = () => {
                     gst_no: gstDetails.gst_no,
                     gst_holder_name: gstDetails?.gst_holder_name,
                     qualification: gstDetails?.qualification
-
                 });
+                setIsPanVerified(gstDetails?.pan_verified ? true : false)
             } else {
                 setPrefillData(false);
             }
@@ -70,14 +70,14 @@ const PanGSTDetails = () => {
 
         axios.post('https://apidemo.welldonehealth.in/apiV1/pan/', formData)
             .then((response) => {
-                const { valid, message: apiMessage, status_code, pan } = response.data;
+                const { valid, message: apiMessage, status, pan } = response.data;
 
-                if (valid) {
+                if (status == 200) {
                     setIsPanVerified(true);
-                    message.success(`PAN ${pan} verified successfully`);
+                    message.success(`PAN verified successfully`);
                 } else {
                     setIsPanVerified(false);
-                    message.error(`PAN verification failed`);
+                    message.error(apiMessage);
                 }
             })
             .catch((error) => {
@@ -104,7 +104,8 @@ const PanGSTDetails = () => {
             gst_no: val.gst_no,
             gst_holder_name: val?.gst_holder_name,
             qualification: val?.qualification,
-            branch: selectedBranchDetails?.id
+            branch: selectedBranchDetails?.id,
+            pan_verified: isPanVerified
         }
         onSubmit(obj)
     }
@@ -159,11 +160,9 @@ const PanGSTDetails = () => {
                 </Col>
                 <Col>
                     <Button
-                        className="ml-4 my-2"
+                        className="ml-4 my-2 mx-2"
                         type={"primary"}
-                        onClick={() => {
-                            navigate(-1);
-                        }}
+                        onClick={() => navigate('/config/basic-details')}
                     >
                         Back
                     </Button>
@@ -204,12 +203,13 @@ const PanGSTDetails = () => {
                                     suffix={
                                         <Button
                                             size='small'
-                                            type={isPanVerified ? "primary" : "default"}
+                                            // type={isPanVerified ? "" : "primary"}
                                             onClick={verifyPan}
                                             loading={isVerifying}
                                             style={{
-                                                backgroundColor: isPanVerified ? '#52c41a' : undefined,
-                                                borderColor: isPanVerified ? '#52c41a' : undefined
+                                                backgroundColor: isPanVerified ? 'green' : '#1677ff',
+                                                borderColor: isPanVerified ? '#52c41a' : undefined,
+                                                color: 'white'
                                             }}
                                         >
                                             {isPanVerified ? 'Verified' : 'Verify'}

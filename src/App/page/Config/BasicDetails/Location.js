@@ -116,7 +116,7 @@ const MapComponent = () => {
                     <Button
                         className="ml-4 my-2"
                         type="primary"
-                        onClick={() => navigate(-1)}
+                        onClick={() => navigate('/config/basic-details')}
                     >
                         Back
                     </Button>
