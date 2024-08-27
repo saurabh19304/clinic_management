@@ -149,7 +149,7 @@ const OfficeDetails = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate(-1, { state: "4" });
+              navigate('/config/office-details', { state: "4" });
             }}
           >
             <ArrowLeftOutlined />
