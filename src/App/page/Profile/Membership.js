@@ -141,7 +141,7 @@ const Membership = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate(-1);
+              navigate('/config/doctor-profile');
             }}
           >
             Go Back{" "}

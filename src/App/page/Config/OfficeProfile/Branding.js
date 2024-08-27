@@ -101,7 +101,7 @@ const Branding = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate(-1, { state: "3" });
+              navigate('/config/office-profile', { state: "3" });
             }}
           >
             <ArrowLeftOutlined />

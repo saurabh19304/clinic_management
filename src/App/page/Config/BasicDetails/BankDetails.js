@@ -13,10 +13,12 @@ const BankDetails = () => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [isIFSCVerified, setIsIFSCVerified] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
+    const [resMessage, setResMessage] = useState(null);
     const [selectedBranchDetails] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
     );
-
     useEffect(() => {
         fetchBankDetails();
     }, []);
@@ -44,6 +46,11 @@ const BankDetails = () => {
     };
 
     const onFinish = async (values) => {
+        if (!isIFSCVerified) {
+            message.error('Please verify the IFSC Code before submitting');
+            return;
+        }
+
         let obj = {
             ...values,
             branch: selectedBranchDetails?.id
@@ -54,6 +61,7 @@ const BankDetails = () => {
             setIsModalVisible(false);
             form.resetFields();
             fetchBankDetails();
+            setResMessage(null);
         } catch (error) {
             console.error('Error adding bank details:', error);
             message.error('Failed to add bank details');
@@ -82,6 +90,39 @@ const BankDetails = () => {
         }
     };
 
+    const verifyIfscCode = () => {
+        const ifscCode = form.getFieldValue('ifsc_code');
+        if (!ifscCode) {
+            message.error('Please enter IFSC code');
+            return;
+        }
+
+        setIsVerifying(true);
+        const formData = new FormData();
+        formData.append('ifsc_code', ifscCode);
+
+        axios.post('/apiV1/ifsc/', formData)
+            .then((response) => {
+                const { valid, message: apiMessage, status } = response.data;
+
+                if (status == 200) {
+                    setIsIFSCVerified(true);
+                    message.success(`IFSC code is verified successfully`);
+                    setResMessage(apiMessage)
+                } else {
+                    setIsIFSCVerified(false);
+                    message.error(`IFSC code verification failed`);
+                }
+            })
+            .catch((error) => {
+                console.error('PAN verification error:', error);
+                message.error('PAN verification failed due to an internal error.');
+            })
+            .finally(() => {
+                setIsVerifying(false);
+            });
+    };
+
     return (
         <div className="p-4">
             <Row style={{ display: "flex", justifyContent: "space-between" }}>
@@ -89,7 +130,7 @@ const BankDetails = () => {
                     <Title level={3}>Establishment Deposit Method</Title>
                 </Col>
                 <Col>
-                    <Button className="ml-4 my-2" type="primary" onClick={() => navigate(-1)}>
+                    <Button className="ml-4 my-2" type="primary" onClick={() => navigate('/config/basic-details')}>
                         Go Back
                     </Button>
                 </Col>
@@ -207,16 +248,38 @@ const BankDetails = () => {
                     >
                         <Input placeholder='Enter Bank Name' />
                     </Form.Item>
-                    <Form.Item
-                        name="ifsc_code"
-                        label="IFSC Code"
-                        rules={[
-                            { required: true, message: 'Please enter the IFSC code' },
-                            { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code (Example: SBIN0000270)' }
-                        ]}
-                    >
-                        <Input placeholder='Enter 11 digit IFSC code (Example : SBIN0000270)' />
-                    </Form.Item>
+
+                    <>
+                        <Form.Item
+                            name="ifsc_code"
+                            label="IFSC Code"
+                            rules={[
+                                { required: true, message: 'Please enter the IFSC code' },
+                                { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code (Example: SBIN0000270)' }
+                            ]}
+                        >
+                            <Input placeholder='Enter 11 digit IFSC code (Example : SBIN0000270)' suffix={
+                                <Button
+                                    size='small'
+                                    onClick={verifyIfscCode}
+                                    loading={isVerifying}
+                                    style={{
+                                        backgroundColor: isIFSCVerified ? 'green' : '#1677ff',
+                                        borderColor: isIFSCVerified ? '#52c41a' : undefined,
+                                        color: 'white'
+                                    }}
+                                >
+                                    {isIFSCVerified ? 'Verified' : 'Verify'}
+                                </Button>
+                            } />
+                        </Form.Item>
+                        {
+                            resMessage ?
+                                <p className='mb-2 px-4' style={{ marginTop: '-20px', fontSize: '12px', color: 'grey' }}>
+                                    {resMessage}
+                                </p> : <></>
+                        }
+                    </>
                     <Form.Item
                         name="account_type"
                         label="Account Type"
