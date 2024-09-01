@@ -58,6 +58,7 @@ function PaymentModal({
     selectedDoctorDetails,
     selectedBranch,
   } = storedData;
+  const [servicesOffered, setServicesOffered] = useState([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [appointmentType, setAppointmentType] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -67,15 +68,19 @@ function PaymentModal({
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paidServicesId, setPaidServicesId] = useState([]);
   const [paidServices, setPaidServices] = useState([]);
+  const [consultationOptions, setConsultationOptions] = useState({});
   const [firstFeeDetails, setFirstFeeDetails] = useState({
     paid: false,
     type: null,
   });
   useEffect(() => {
     fetchPaymentDetails({
-      doctor: selectedDoctor,
+      doctor: appointment?.doctor,
       appointment: appointment?.id,
       branch: selectedBranch,
+    });
+    fetchDoctorCharges({
+      doctor: appointment?.doctor,
     });
     // let servicesOpted = appointment?.services_opted;
     // if (servicesOpted && servicesOpted?.includes("[")) {
@@ -98,6 +103,28 @@ function PaymentModal({
     // }
   }, []);
 
+  const fetchDoctorCharges = (params = {}) => {
+    axios
+      .get(`apiV1/doctor-charge/`, { params: { ...params } })
+      .then((res) => {
+        const options = {
+          first_time_charge: {
+            label: "First Consult",
+            amount: res?.data?.first_time_charge,
+          },
+          returning_charge: {
+            label: "Follow Up",
+            amount: res?.data?.returning_charge,
+          },
+        };
+        setConsultationOptions(options);
+        setServicesOffered(res?.data?.charges);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+
   const fetchPaymentDetails = (params = {}) => {
     axios
       .get(`apiV1/payment-history/`, { params: { ...params } })
@@ -111,7 +138,6 @@ function PaymentModal({
         let firstFee = paidServices?.filter((each) =>
           ["First Consult", "Follow Up"].includes(each?.service)
         );
-        console.log({ paidServices, firstFee });
         servicesPaid = [...paidServices?.map((e) => e?.id)];
         if (
           paidServices?.filter((e) => e?.service?.includes("Other Services"))
@@ -129,16 +155,6 @@ function PaymentModal({
       });
   };
 
-  const consultationOptions = {
-    first_time_charge: {
-      label: "First Consult",
-      amount: selectedDoctorDetails?.first_time_charge,
-    },
-    returning_charge: {
-      label: "Follow Up",
-      amount: selectedDoctorDetails?.returning_charge,
-    },
-  };
   const hanldeAddService = (item) => {
     if (!selectedServices?.map((e) => e?.id)?.includes(item?.id)) {
       setTotalServiceCharges((prev) => prev + item?.charge);
@@ -151,7 +167,7 @@ function PaymentModal({
     }
   };
   const handleFirstStep = () => {
-    if (showAppointmentType) {
+    if (!firstFeeDetails?.paid) {
       if (!appointmentType) return message.error("Select appointment type");
     } else {
       if (totalServiceCharges == 0 && extraServiceCharge == 0) {
@@ -170,10 +186,10 @@ function PaymentModal({
         service: "Other Services",
       });
     }
-    if (showAppointmentType) {
+    if (!firstFeeDetails.paid) {
       selectedServiceList.push({
-        charge: consultationOptions[appointmentType].amount,
-        service: consultationOptions[appointmentType].label,
+        charge: consultationOptions[appointmentType]?.amount,
+        service: consultationOptions[appointmentType]?.label,
       });
     }
     selectedServiceList = selectedServiceList?.map((each) => {
@@ -253,7 +269,7 @@ function PaymentModal({
               onChange={(e) => setAppointmentType(e.target.value)}
               className="row mb-2"
               value={appointmentType}
-              disabled={!showAppointmentType}
+              disabled={firstFeeDetails?.paid}
             >
               {Object.keys(consultationOptions)?.map((value) => {
                 const label = consultationOptions[value].label;
@@ -318,7 +334,7 @@ function PaymentModal({
               <InfoCircleOutlined className="mx-2" /> :
             </Tooltip>
           </p>
-          {selectedBranchDetails?.service_charges?.map((each) => {
+          {servicesOffered?.map((each) => {
             let selected = selectedServices
               ?.map((e) => e?.id)
               ?.includes(each?.id);
@@ -353,14 +369,14 @@ function PaymentModal({
           <div className="d-flex justify-content-between mt-1">
             <p className="m-0 th-14 th-fw-500">
               Other service charges{" "}
-              {paidServicesId?.includes(-1) && (
+              {/* {paidServicesId?.includes(-1) && (
                 <Badge count="Paid" size="small" color="green" />
-              )}
+              )} */}
             </p>
             <InputNumber
               prefix={"₹"}
               min={0}
-              disabled={paidServicesId?.includes(-1)}
+              // disabled={paidServicesId?.includes(-1)}
               value={extraServiceCharge}
               onChange={(e) => {
                 setExtraServiceCharge(e);

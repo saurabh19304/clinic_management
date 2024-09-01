@@ -1,13 +1,51 @@
-import { Button, Result } from "antd";
+import { Button, Result, message } from "antd";
 import Typography from "antd/es/typography/Typography";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 import { useAuth } from "../../../context/auth-context";
+import axios from "axios";
 
 const DoctorOnly = () => {
+  const [loading, setLoading] = useState(false);
   const [registerModal, setRegisterModal] = useState(false);
+  const [branchDetails, setBranchDetails] = useState();
   const authData = useAuth();
-  const { refetchCurrentUser } = authData;
+  const { refetchCurrentUser, currUser } = authData;
+
+  useEffect(() => {
+    fetchBranchDetails();
+  }, []);
+
+  const fetchBranchDetails = () => {
+    axios
+      .get(`/apiV1/user-branch/`)
+      .then((res) => {
+        setBranchDetails(res?.data[0] ?? null);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+
+  const changeToDoctor = () => {
+    setLoading(true);
+    axios
+      .put(`/apiV1/team/${branchDetails?.roles?.team}/`, {
+        roles: 7,
+      })
+      .then((res) => {
+        refetchCurrentUser();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  console.log({ currUser });
+
   return (
     <div className="h-100 d-flex justify-content-center align-items-center">
       <Result
@@ -34,10 +72,15 @@ const DoctorOnly = () => {
           <>
             <Button
               onClick={() => {
-                setRegisterModal(true);
+                if (currUser?.master_data) {
+                  changeToDoctor();
+                } else {
+                  setRegisterModal(true);
+                }
               }}
               type="primary"
               key="console"
+              loading={loading}
             >
               Start Registration
             </Button>
