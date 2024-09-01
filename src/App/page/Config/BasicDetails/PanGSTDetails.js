@@ -1,180 +1,196 @@
-import React, { useEffect, useState } from 'react';
-import { Form, Input, Button, Radio, Typography, Row, Col, Card, message } from 'antd';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import { useForm } from 'antd/es/form/Form';
+import React, { useEffect, useState } from "react";
+import {
+  Form,
+  Input,
+  Button,
+  Radio,
+  Typography,
+  Row,
+  Col,
+  Card,
+  message,
+} from "antd";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { useForm } from "antd/es/form/Form";
 
 const PanGSTDetails = () => {
+  const navigate = useNavigate();
+  const [prefillData, setPrefillData] = useState(false);
+  const [form] = useForm();
+  const [selectedBranchDetails] = useState(
+    JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
+  );
+  const [id, setId] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [gstData, setGstData] = useState([]);
+  const [isGST, setIsGST] = useState(false);
+  const [isPanVerified, setIsPanVerified] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
 
-    const navigate = useNavigate();
-    const [prefillData, setPrefillData] = useState(false);
-    const [form] = useForm();
-    const [selectedBranchDetails] = useState(
-        JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
-    );
-    const [id, setId] = useState(null);
-    const [loading, setLoading] = useState(false)
-    const [submitLoading, setSubmitLoading] = useState(false)
-    const [gstData, setGstData] = useState([])
-    const [isGST, setIsGST] = useState(false)
-    const [isPanVerified, setIsPanVerified] = useState(false);
-    const [isVerifying, setIsVerifying] = useState(false);
+  useEffect(() => {
+    fetchData();
+  }, [selectedBranchDetails, form]);
 
-    useEffect(() => {
-        fetchData();
-    }, [selectedBranchDetails, form]);
+  const fetchData = () => {
+    setLoading(true);
+    axios
+      .get("/apiV1/clinic-details/", {
+        params: { branch: selectedBranchDetails?.id },
+      })
+      .then((res) => {
+        if (res.data.length) {
+          let gstDetails = res?.data[0];
+          setGstData(res?.data[0]);
+          setId(res.data[0]?.id);
+          setPrefillData(true);
+          setIsGST(res.data[0]?.is_gst);
 
-    const fetchData = () => {
-        setLoading(true);
-        axios.get('/apiV1/clinic-details/', {
-            params: { branch: selectedBranchDetails?.id }
-        }).then((res) => {
-            if (res.data.length) {
-                let gstDetails = res?.data[0]
-                setGstData(res?.data[0])
-                setId(res.data[0]?.id)
-                setPrefillData(true);
-                setIsGST(res.data[0]?.is_gst)
-
-                form.setFieldsValue({
-                    pan_number: gstDetails.pan_number,
-                    pan_holder_name: gstDetails.pan_holder_name,
-                    is_gst: gstDetails.is_gst ? 'yes' : 'no',
-                    gst_no: gstDetails.gst_no,
-                    gst_holder_name: gstDetails?.gst_holder_name,
-                    qualification: gstDetails?.qualification
-                });
-                setIsPanVerified(gstDetails?.pan_verified ? true : false)
-            } else {
-                setPrefillData(false);
-            }
-        }).catch((err) => {
-            console.log(err);
-            message.error("Failed to fetch data")
-        }).finally(() => {
-            setLoading(false)
-        })
-
-    };
-
-    const verifyPan = () => {
-        const panNumber = form.getFieldValue('pan_number');
-        if (!panNumber) {
-            message.error('Please enter a PAN number');
-            return;
+          form.setFieldsValue({
+            pan_number: gstDetails.pan_number,
+            pan_holder_name: gstDetails.pan_holder_name,
+            is_gst: gstDetails.is_gst ? "yes" : "no",
+            gst_no: gstDetails.gst_no,
+            gst_holder_name: gstDetails?.gst_holder_name,
+            qualification: gstDetails?.qualification,
+          });
+          setIsPanVerified(gstDetails?.pan_verified ? true : false);
+        } else {
+          setPrefillData(false);
         }
+      })
+      .catch((err) => {
+        console.log(err);
+        message.error("Failed to fetch data");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
 
-        setIsVerifying(true);
-        const formData = new FormData();
-        formData.append('pan_number', panNumber);
-
-        axios.post('https://apidemo.welldonehealth.in/apiV1/pan/', formData)
-            .then((response) => {
-                const { valid, message: apiMessage, status, pan } = response.data;
-
-                if (status == 200) {
-                    setIsPanVerified(true);
-                    message.success(`PAN verified successfully`);
-                } else {
-                    setIsPanVerified(false);
-                    message.error(apiMessage);
-                }
-            })
-            .catch((error) => {
-                console.error('PAN verification error:', error);
-                message.error('PAN verification failed due to an internal error.');
-            })
-            .finally(() => {
-                setIsVerifying(false);
-            });
-    };
-
-    const handleSubmit = () => {
-        if (!isPanVerified) {
-            message.error('Please verify the PAN number before submitting');
-            return;
-        }
-
-        let val = form.getFieldsValue()
-
-        let obj = {
-            pan_number: val.pan_number,
-            pan_holder_name: val.pan_holder_name,
-            is_gst: val.is_gst == 'yes' ? true : false,
-            gst_no: val.gst_no,
-            gst_holder_name: val?.gst_holder_name,
-            qualification: val?.qualification,
-            branch: selectedBranchDetails?.id,
-            pan_verified: isPanVerified
-        }
-        onSubmit(obj)
+  const verifyPan = () => {
+    const panNumber = form.getFieldValue("pan_number");
+    if (!panNumber) {
+      message.error("Please enter a PAN number");
+      return;
     }
 
-    // const handleSubmit = () => {
-    //     let val = form.getFieldsValue()
+    setIsVerifying(true);
+    const formData = new FormData();
+    formData.append("pan_number", panNumber);
 
-    //     let obj = {
-    //         pan_number: val.pan_number,
-    //         pan_holder_name: val.pan_holder_name,
-    //         is_gst: val.is_gst == 'yes' ? true : false,
-    //         gst_no: val.gst_no,
-    //         gst_holder_name: val?.gst_holder_name,
-    //         qualification: val?.qualification,
-    //         branch: selectedBranchDetails?.id
-    //     }
-    //     onSubmit(obj)
+    axios
+      .post("https://apidemo.welldonehealth.in/apiV1/pan/", formData)
+      .then((response) => {
+        const { valid, message: apiMessage, status, pan } = response.data;
 
-    // }
+        if (status == 200) {
+          setIsPanVerified(true);
+          message.success(`PAN verified successfully`);
+        } else {
+          setIsPanVerified(false);
+          message.error(apiMessage);
+        }
+      })
+      .catch((error) => {
+        console.error("PAN verification error:", error);
+        message.error("PAN verification failed due to an internal error.");
+      })
+      .finally(() => {
+        setIsVerifying(false);
+      });
+  };
 
-    const onSubmit = (data) => {
-        setSubmitLoading(true);
-        const apiCall = prefillData
-            ? axios.put(`/apiV1/clinic-details/${id}/`, data)
-            : axios.post('/apiV1/clinic-details/', data);
+  const handleSubmit = () => {
+    if (!isPanVerified) {
+      message.error("Please verify the PAN number before submitting");
+      return;
+    }
 
-        apiCall
-            .then(() => {
-                message.success("Successfully Submitted");
-                fetchData();
-            })
-            .catch((error) => {
-                console.log(error);
-                message.error("Submission failed");
-            })
-            .finally(() => setSubmitLoading(false));
+    let val = form.getFieldsValue();
+
+    let obj = {
+      pan_number: val.pan_number,
+      pan_holder_name: val.pan_holder_name,
+      is_gst: val.is_gst == "yes" ? true : false,
+      gst_no: val.gst_no,
+      gst_holder_name: val?.gst_holder_name,
+      qualification: val?.qualification,
+      branch: selectedBranchDetails?.id,
+      pan_verified: isPanVerified,
     };
+    onSubmit(obj);
+  };
 
-    return (
-        <>
-            <Row
-                style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "10px",
-                }}
-            >
-                <Col>
-                    <Typography.Title level={3} className="ml-4 my-2">
-                        Establishment Business Details
-                    </Typography.Title>
-                </Col>
-                <Col>
-                    <Button
-                        className="ml-4 my-2 mx-2"
-                        type={"primary"}
-                        onClick={() => navigate('/config/basic-details')}
-                    >
-                        Back
-                    </Button>
-                </Col>
-            </Row>
-            <Card
-                className="m-4"
-                style={{ backgroundColor: "#FAFAFA" }}
-            >
-                <Form form={form} id="form" layout="vertical" onFinish={handleSubmit} loading={loading}>
-                    <Row gutter={16}>
-                        {/* <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+  // const handleSubmit = () => {
+  //     let val = form.getFieldsValue()
+
+  //     let obj = {
+  //         pan_number: val.pan_number,
+  //         pan_holder_name: val.pan_holder_name,
+  //         is_gst: val.is_gst == 'yes' ? true : false,
+  //         gst_no: val.gst_no,
+  //         gst_holder_name: val?.gst_holder_name,
+  //         qualification: val?.qualification,
+  //         branch: selectedBranchDetails?.id
+  //     }
+  //     onSubmit(obj)
+
+  // }
+
+  const onSubmit = (data) => {
+    setSubmitLoading(true);
+    const apiCall = prefillData
+      ? axios.put(`/apiV1/clinic-details/${id}/`, data)
+      : axios.post("/apiV1/clinic-details/", data);
+
+    apiCall
+      .then(() => {
+        message.success("Successfully Submitted");
+        fetchData();
+      })
+      .catch((error) => {
+        console.log(error);
+        message.error("Submission failed");
+      })
+      .finally(() => setSubmitLoading(false));
+  };
+
+  return (
+    <>
+      <Row
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          padding: "10px",
+        }}
+      >
+        <Col>
+          <Typography.Title level={3} className="ml-4 my-2">
+            Establishment Business Details
+          </Typography.Title>
+        </Col>
+        <Col>
+          <Button
+            className="ml-4 my-2 mx-2"
+            type={"primary"}
+            onClick={() => navigate("/config/basic-details")}
+          >
+            Back
+          </Button>
+        </Col>
+      </Row>
+      <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>
+        <Form
+          form={form}
+          id="form"
+          layout="vertical"
+          onFinish={handleSubmit}
+          loading={loading}
+        >
+          <Row gutter={16}>
+            {/* <Col xs={24} sm={24} md={12} lg={6} xl={6}>
                             <Form.Item name={'pan_number'} label="Pan Card Number" required>
                                 <Input placeholder="Enter Pan Number" />
                             </Form.Item>
@@ -196,78 +212,117 @@ const PanGSTDetails = () => {
                                 </Button>
                             </Form.Item>
                         </Col> */}
-                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                            <Form.Item name={'pan_number'} label="Pan Card Number" required>
-                                <Input
-                                    placeholder="Enter Pan Number"
-                                    suffix={
-                                        <Button
-                                            size='small'
-                                            // type={isPanVerified ? "" : "primary"}
-                                            onClick={verifyPan}
-                                            loading={isVerifying}
-                                            style={{
-                                                backgroundColor: isPanVerified ? 'green' : '#1677ff',
-                                                borderColor: isPanVerified ? '#52c41a' : undefined,
-                                                color: 'white'
-                                            }}
-                                        >
-                                            {isPanVerified ? 'Verified' : 'Verify'}
-                                        </Button>
-                                    }
-                                />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                            <Form.Item name={'pan_holder_name'} label="Name of Pan Card Holder" required>
-                                <Input placeholder="Enter Pan Number" />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                            <Form.Item name={'is_gst'} label="Is the GST number">
-                                <Radio.Group defaultValue="no" onChange={(e) => setIsGST(e.target.value == 'yes' ? true : false)}>
-                                    <Radio value="yes">Yes</Radio>
-                                    <Radio value="no">No</Radio>
-                                </Radio.Group>
-                            </Form.Item>
-                        </Col>
-                        {
-                            isGST ?
-                                <>
-                                    <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                                        <Form.Item name={'gst_no'} label="is this business registered for GST?" required>
-                                            <Input placeholder="Enter your GSTIN *" />
-                                        </Form.Item>
-                                    </Col>
-                                    <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                                        <Form.Item name={'gst_holder_name'} label="Legal Name on GST Certificate" required>
-                                            <Input placeholder="Enter Name" />
-                                        </Form.Item>
-                                    </Col>
-                                </>
-                                : <></>
-                        }
-
-                    </Row>
-                    <Col span={24}>
-                        <Form.Item style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            width: "100%",
-                            marginTop: "20px"
-                        }}>
-                            <Button type="primary" htmlType="submit" loading={submitLoading}>
-                                Submit
-                            </Button>
-                        </Form.Item>
-                    </Col>
-                </Form>
-                <Typography><strong><span className='text-danger'>*</span> Note: </strong>
-                    If there is no Business PAN, add Personal PAN
-                </Typography>
-            </Card>
-        </>
-    );
+            <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+              <Form.Item
+                shouldUpdate
+                name={"pan_number"}
+                label="Pan Card Number"
+                required
+              >
+                <Input
+                  placeholder="Enter Pan Number"
+                  onChange={(e) => {
+                    form.setFieldsValue({
+                      pan_number: e.target.value?.toUpperCase(),
+                    });
+                  }}
+                  suffix={
+                    <Button
+                      size="small"
+                      // type={isPanVerified ? "" : "primary"}
+                      onClick={verifyPan}
+                      loading={isVerifying}
+                      style={{
+                        backgroundColor: isPanVerified ? "green" : "#1677ff",
+                        borderColor: isPanVerified ? "#52c41a" : undefined,
+                        color: "white",
+                      }}
+                    >
+                      {isPanVerified ? "Verified" : "Verify"}
+                    </Button>
+                  }
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+              <Form.Item
+                name={"pan_holder_name"}
+                label="Name of Pan Card Holder"
+                required
+              >
+                <Input placeholder="Enter Pan Number" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+              <Form.Item name={"is_gst"} label="Is the GST number">
+                <Radio.Group
+                  defaultValue="no"
+                  onChange={(e) =>
+                    setIsGST(e.target.value == "yes" ? true : false)
+                  }
+                >
+                  <Radio value="yes">Yes</Radio>
+                  <Radio value="no">No</Radio>
+                </Radio.Group>
+              </Form.Item>
+            </Col>
+            {isGST ? (
+              <>
+                <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                  <Form.Item
+                    name={"gst_no"}
+                    label="is this business registered for GST?"
+                    required
+                    shouldUpdate
+                  >
+                    <Input
+                      onChange={(e) => {
+                        form.setFieldsValue({
+                          gst_no: e.target.value?.toUpperCase(),
+                        });
+                      }}
+                      placeholder="Enter your GSTIN *"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={24} md={12} lg={6} xl={6}>
+                  <Form.Item
+                    name={"gst_holder_name"}
+                    label="Legal Name on GST Certificate"
+                    required
+                  >
+                    <Input placeholder="Enter Name" />
+                  </Form.Item>
+                </Col>
+              </>
+            ) : (
+              <></>
+            )}
+          </Row>
+          <Col span={24}>
+            <Form.Item
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                width: "100%",
+                marginTop: "20px",
+              }}
+            >
+              <Button type="primary" htmlType="submit" loading={submitLoading}>
+                Submit
+              </Button>
+            </Form.Item>
+          </Col>
+        </Form>
+        <Typography>
+          <strong>
+            <span className="text-danger">*</span> Note:{" "}
+          </strong>
+          If there is no Business PAN, add Personal PAN
+        </Typography>
+      </Card>
+    </>
+  );
 };
 
 export default PanGSTDetails;
