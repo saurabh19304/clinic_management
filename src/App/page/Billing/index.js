@@ -1,5 +1,4 @@
-import React, { useRef, useEffect } from "react";
-
+import React, { useEffect, useState } from "react";
 import {
   Button,
   Card,
@@ -10,34 +9,31 @@ import {
   Statistic,
   Table,
   message,
+  Spin,
 } from "antd";
 import { useData } from "../../../context/data-context";
-import { ArrowUpOutlined, FileExcelOutlined } from "@ant-design/icons";
-import { useState } from "react";
+import { FileExcelOutlined } from "@ant-design/icons";
 import axios from "axios";
 import dayjs from "dayjs";
-import SkeletonInput from "antd/es/skeleton/Input";
 import { saveAs } from "file-saver";
+
 function Billing() {
   const dataValue = useData();
-
   const [billingList, setBillingList] = useState([]);
-
   const [loading, setLoading] = useState(false);
   const [downloadLoading, setDownloadLoading] = useState(false);
-
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [paymentMethod, setPaymentMethod] = useState(null);
-  //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [totalAmount, setTotalAmount] = useState(null);
-  const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
+
+  const { selectedDoctor, selectedBranch } = dataValue?.dataState;
+
   useEffect(() => {
     fetchBilling({
       branch: selectedBranch,
-      doctor: dataValue?.dataState?.selectedDoctor,
+      doctor: selectedDoctor,
       page: 1,
       date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
       date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
@@ -45,7 +41,6 @@ function Billing() {
     });
   }, [dateRange, paymentMethod]);
 
-  // Fetch Billing List
   const fetchBilling = (params = {}) => {
     setLoading(true);
     axios
@@ -69,12 +64,13 @@ function Billing() {
       title: "Appointment Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
+      render: (date) => dayjs(date).format("DD-MM-YYYY"),
     },
     {
       title: "Appointment Mode",
       key: "gateway_transaction_id",
       dataIndex: "gateway_transaction_id",
-      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+      render: (text) => (text ? "Online" : "Counter"),
     },
     {
       title: "Doctor Name",
@@ -84,45 +80,24 @@ function Billing() {
     {
       title: "Patient Name",
       key: "name",
-      render: (data) => (
-        <span className="">
-          {[
-            data?.patient_first_name ?? "",
-            data?.patient_last_name ?? "",
-          ]?.join(" ")}
-        </span>
-      ),
+      render: (data) =>
+        `${data?.patient_first_name ?? ""} ${data?.patient_last_name ?? ""}`,
     },
-    
-
     {
       title: "Patient Number",
       key: "contact",
-      render: (data) => <span className="">{data?.patient_contact}</span>,
+      render: (data) => data?.patient_contact,
     },
-    
     {
       title: "Amount",
       key: "amount",
       dataIndex: "amount",
     },
-    // {
-    //   title: "Transaction Id",
-    //   key: "transaction_id",
-    //   dataIndex: "transaction_id",
-    //   render: (data) => <span>{data ?? "N/A"}</span>,
-    // },
-    // {
-    //   title: "Transaction Date",
-    //   key: "transaction_date",
-    //   dataIndex: "created_at",
-    //   render: (data) => <span>{dayjs(data)?.format("DD-MM-YYYY")}</span>,
-    // },
     {
       title: "Payment Method",
       key: "payment_type",
       dataIndex: "payment_type",
-      render: (text) => <span className="text-capitalize">{text}</span>,
+      render: (text) => <span style={{ textTransform: "capitalize" }}>{text}</span>,
     },
   ];
 
@@ -139,93 +114,75 @@ function Billing() {
       .catch((error) => {
         message.error(error.response.data.message ?? "Something went wrong!");
       })
-      .finally((res) => {
-        setDownloadLoading(false);
-      });
+      .finally(() => setDownloadLoading(false));
   };
+
   return (
-    <>
-      <div className="my-3 row">
-        <div className="col-md-4 my-2">
+    <div style={{ padding: "24px" }}>
+      <Row gutter={[16, 16]}>
+        <Col span={8}>
           <DatePicker.RangePicker
-            allowClear
-            onChange={(val) => {
-              if (val === null) {
-                setDateRange([dayjs(), dayjs()]);
-              } else {
-                setDateRange(val);
-              }
-            }}
+            onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
             value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
-            className="w-100"
+            style={{ width: "100%" }}
           />
-        </div>
-        <div className="col-md-4 my-2">
+        </Col>
+        <Col span={8}>
           <Select
-            allowClear
             onChange={(e) => setPaymentMethod(e)}
-            className="w-100"
-            placeholder="Payment Method"
             value={paymentMethod}
+            style={{ width: "100%" }}
+            placeholder="Select Payment Method"
+            allowClear
           >
             <Select.Option value={null}>All</Select.Option>
-            <Select.Option value={"cash"}>Cash</Select.Option>
-            <Select.Option value={"online"}>Online</Select.Option>
+            <Select.Option value="cash">Cash</Select.Option>
+            <Select.Option value="online">Online</Select.Option>
           </Select>
-        </div>
-        <div className="col-md-4 my-2">
+        </Col>
+        <Col span={8} style={{ textAlign: "right" }}>
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
-            onClick={() => {
-              downloadReport({
-                branch: selectedBranch,
-                doctor: dataValue?.dataState?.selectedDoctor,
-                date_gte: dateRange
-                  ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-                  : null,
-                date_lte: dateRange
-                  ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-                  : null,
-                payment_method: paymentMethod,
-              });
-            }}
+            loading={downloadLoading}
+            onClick={() => downloadReport({
+              branch: selectedBranch,
+              doctor: selectedDoctor,
+              date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+              date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+              payment_method: paymentMethod,
+            })}
+            style={{ width: "100%" }}
           >
-            Get Report
+            Download Report
           </Button>
-        </div>
-      </div>
-      <Row gutter={18} className="my-3">
-        <Col sm={12} md={6}>
-          <Card bordered={false} className="h-100">
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
             {loading ? (
-              <>
-                <SkeletonInput className="w-100 mb-2" />
-                <SkeletonInput />
-              </>
+              <Spin />
             ) : (
               <Statistic
                 title="Transaction Count"
                 value={totalCount ?? 0}
                 valueStyle={{ color: "#3f8600" }}
-                prefix={<ArrowUpOutlined />}
               />
             )}
           </Card>
         </Col>
-        <Col sm={12} md={6}>
-          <Card bordered={false} className="h-100">
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
             {loading ? (
-              <>
-                <SkeletonInput className="w-100 mb-2" />
-                <SkeletonInput />
-              </>
+              <Spin />
             ) : (
               <Statistic
                 title="Total Transaction Amount"
-                value={totalCount > 0 ? totalAmount : 0}
+                value={totalAmount ?? 0}
                 valueStyle={{ color: "#3f8600" }}
-                prefix={<i class="fas fa-rupee-sign"></i>}
+                prefix="₹"
               />
             )}
           </Card>
@@ -236,29 +193,26 @@ function Billing() {
         loading={loading}
         columns={columns}
         dataSource={billingList}
-        scroll={{ x: "max-content" }}
+        style={{ marginTop: "24px" }}
         pagination={{
-          showSizeChanger: false,
-          defaultPageSize: 50,
+          current: page,
+          pageSize: 50,
           total: totalCount,
           onChange: (current) => {
-            setPage({ page: current });
+            setPage(current);
             fetchBilling({
               branch: selectedBranch,
-              doctor: dataValue?.dataState?.selectedDoctor,
-              date_gte: dateRange
-                ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-                : null,
-              date_lte: dateRange
-                ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-                : null,
+              doctor: selectedDoctor,
+              date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+              date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
               payment_method: paymentMethod,
               page: current,
             });
           },
         }}
+        scroll={{ x: "100%" }}
       />
-    </>
+    </div>
   );
 }
 
