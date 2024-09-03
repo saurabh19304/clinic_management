@@ -31,6 +31,7 @@ function Billing() {
   //pagination states
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
+  const [totalAmount, setTotalAmount] = useState(null);
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, selectedDoctorDetails } = storedData;
   useEffect(() => {
@@ -52,6 +53,7 @@ function Billing() {
       .then((res) => {
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
+        setTotalAmount(res?.data?.total_amount);
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
@@ -59,9 +61,25 @@ function Billing() {
 
   const columns = [
     {
+      title: "Appointment No.",
+      key: "appointment_no",
+      dataIndex: "appointment_no",
+    },
+    {
       title: "Appointment Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
+    },
+    {
+      title: "Appointment Mode",
+      key: "gateway_transaction_id",
+      dataIndex: "gateway_transaction_id",
+      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
+    },
+    {
+      title: "Doctor Name",
+      key: "doctor_name",
+      dataIndex: "doctor_name",
     },
     {
       title: "Patient Name",
@@ -75,36 +93,31 @@ function Billing() {
         </span>
       ),
     },
+    
 
     {
       title: "Patient Number",
       key: "contact",
       render: (data) => <span className="">{data?.patient_contact}</span>,
     },
-    {
-      title: "Appointment Mode",
-      key: "gateway_transaction_id",
-      dataIndex: "gateway_transaction_id",
-      render: (text) => <span className="">{text ? "Online" : "Counter"}</span>,
-    },
-
+    
     {
       title: "Amount",
       key: "amount",
       dataIndex: "amount",
     },
-    {
-      title: "Transaction Id",
-      key: "transaction_id",
-      dataIndex: "transaction_id",
-      render: (data) => <span>{data ?? "N/A"}</span>,
-    },
-    {
-      title: "Transaction Date",
-      key: "transaction_date",
-      dataIndex: "created_at",
-      render: (data) => <span>{dayjs(data)?.format("DD-MM-YYYY")}</span>,
-    },
+    // {
+    //   title: "Transaction Id",
+    //   key: "transaction_id",
+    //   dataIndex: "transaction_id",
+    //   render: (data) => <span>{data ?? "N/A"}</span>,
+    // },
+    // {
+    //   title: "Transaction Date",
+    //   key: "transaction_date",
+    //   dataIndex: "created_at",
+    //   render: (data) => <span>{dayjs(data)?.format("DD-MM-YYYY")}</span>,
+    // },
     {
       title: "Payment Method",
       key: "payment_type",
@@ -120,7 +133,7 @@ function Billing() {
       .then((res) => {
         const csvData = res.data;
         const blob = new Blob([csvData], { type: "text/csv" });
-        saveAs(blob, `${selectedDoctorDetails?.first_name}_transactions.csv`);
+        saveAs(blob, `${dateRange[0]}_${dateRange[1]}_transactions.csv`);
         message.success("Download started!");
       })
       .catch((error) => {
@@ -210,7 +223,7 @@ function Billing() {
             ) : (
               <Statistic
                 title="Total Transaction Amount"
-                value={totalCount > 0 ? billingList[0]?.total_amount : 0}
+                value={totalCount > 0 ? totalAmount : 0}
                 valueStyle={{ color: "#3f8600" }}
                 prefix={<i class="fas fa-rupee-sign"></i>}
               />
