@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Button,
   Card,
@@ -10,12 +10,14 @@ import {
   Table,
   message,
   Spin,
+  Input,
 } from "antd";
 import { useData } from "../../../context/data-context";
-import { FileExcelOutlined } from "@ant-design/icons";
+import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
 import axios from "axios";
 import dayjs from "dayjs";
 import { saveAs } from "file-saver";
+import { debounce } from "lodash";
 
 function Billing() {
   const dataValue = useData();
@@ -24,11 +26,20 @@ function Billing() {
   const [downloadLoading, setDownloadLoading] = useState(false);
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
   const [paymentMethod, setPaymentMethod] = useState(null);
+  const [appointmentNo, setAppointmentNo] = useState("");
+  const [debouncedAppointmentNo, setDebouncedAppointmentNo] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [totalAmount, setTotalAmount] = useState(null);
 
   const { selectedDoctor, selectedBranch } = dataValue?.dataState;
+
+  const debouncedSearch = useCallback(
+    debounce((value) => {
+      setDebouncedAppointmentNo(value);
+    }, 800),
+    []
+  );
 
   useEffect(() => {
     fetchBilling({
@@ -38,8 +49,9 @@ function Billing() {
       date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
       date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       payment_method: paymentMethod,
+      search: debouncedAppointmentNo,
     });
-  }, [dateRange, paymentMethod]);
+  }, [dateRange, paymentMethod, debouncedAppointmentNo]);
 
   const fetchBilling = (params = {}) => {
     setLoading(true);
@@ -52,6 +64,11 @@ function Billing() {
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
+  };
+
+  const handleAppointmentNoChange = (e) => {
+    setAppointmentNo(e.target.value);
+    debouncedSearch(e.target.value);
   };
 
   const columns = [
@@ -120,14 +137,14 @@ function Billing() {
   return (
     <div style={{ padding: "24px" }}>
       <Row gutter={[16, 16]}>
-        <Col span={8}>
+        <Col span={6}>
           <DatePicker.RangePicker
             onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
             value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
             style={{ width: "100%" }}
           />
         </Col>
-        <Col span={8}>
+        <Col span={6}>
           <Select
             onChange={(e) => setPaymentMethod(e)}
             value={paymentMethod}
@@ -140,7 +157,15 @@ function Billing() {
             <Select.Option value="online">Online</Select.Option>
           </Select>
         </Col>
-        <Col span={8} style={{ textAlign: "right" }}>
+        <Col span={6}>
+          <Input
+            placeholder="Search by Appointment No."
+            prefix={<SearchOutlined />}
+            value={appointmentNo}
+            onChange={handleAppointmentNoChange}
+          />
+        </Col>
+        <Col span={6} style={{ textAlign: "right" }}>
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
@@ -151,6 +176,7 @@ function Billing() {
               date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
               date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
               payment_method: paymentMethod,
+              appointment_no: debouncedAppointmentNo,
             })}
             style={{ width: "100%" }}
           >
@@ -206,6 +232,7 @@ function Billing() {
               date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
               date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
               payment_method: paymentMethod,
+              appointment_no: debouncedAppointmentNo,
               page: current,
             });
           },
