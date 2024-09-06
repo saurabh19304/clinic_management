@@ -11,6 +11,8 @@ import {
   message,
   Spin,
   Input,
+  Segmented,
+  Tooltip
 } from "antd";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -28,9 +30,14 @@ function Billing() {
   const [paymentMethod, setPaymentMethod] = useState(null);
   const [appointmentNo, setAppointmentNo] = useState("");
   const [debouncedAppointmentNo, setDebouncedAppointmentNo] = useState("");
+  const [isClinic, setIsClinic] = useState(null);
+  const [selectedOrigin, setSelectedOrigin] = useState(null);
+  const [paymentType, setPaymentType] = useState(null);
+  const [paymentStatus, setPaymentStatus] = useState(null);
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [totalAmount, setTotalAmount] = useState(null);
+  const [totalRefundAmount, setTotalRefundAmount] = useState(null);
 
   const { selectedDoctor, selectedBranch } = dataValue?.dataState;
 
@@ -42,16 +49,31 @@ function Billing() {
   );
 
   useEffect(() => {
-    fetchBilling({
+    const params = {
       branch: selectedBranch,
       doctor: selectedDoctor,
       page: 1,
       date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
       date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       payment_method: paymentMethod,
-      search: debouncedAppointmentNo,
-    });
-  }, [dateRange, paymentMethod, debouncedAppointmentNo]);
+      is_clinic: isClinic,
+      is_refund: paymentType,
+      payment_status: paymentStatus,
+    };
+
+    if (debouncedAppointmentNo) {
+      params.search = debouncedAppointmentNo;
+    }
+
+    fetchBilling(params);
+  }, [
+    dateRange,
+    paymentMethod,
+    debouncedAppointmentNo,
+    isClinic,
+    paymentType,
+    paymentStatus,
+  ]);
 
   const fetchBilling = (params = {}) => {
     setLoading(true);
@@ -61,6 +83,7 @@ function Billing() {
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
+        setTotalRefundAmount(res?.data?.refunded_amount);
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
@@ -69,6 +92,39 @@ function Billing() {
   const handleAppointmentNoChange = (e) => {
     setAppointmentNo(e.target.value);
     debouncedSearch(e.target.value);
+  };
+
+  const handleSegmentedChange = (value) => {
+    setSelectedOrigin(value);
+    if (value === "Patient-to-clinic") {
+      setIsClinic(true);
+    } else if (value === "Patient-to-Welldone-to-clinic") {
+      setIsClinic(false);
+    } else {
+      setIsClinic(null);
+    }
+  };
+
+  const handlePaymentTypeChange = (value) => {
+    if (value === "Refunds") {
+      setPaymentType(true);
+    } else if (value === "Payments") {
+      setPaymentType(false);
+    } else {
+      setPaymentType(null);
+    }
+  };
+
+  const handlePaymentStatusChange = (value) => {
+    if (value === "Completed") {
+      setPaymentStatus("completed");
+    } else if (value === "Pending") {
+      setPaymentStatus("pending");
+    } else if (value === "Failed") {
+      setPaymentStatus("failed");
+    } else{
+      setPaymentStatus(null);
+    }
   };
 
   const columns = [
@@ -83,6 +139,13 @@ function Billing() {
       dataIndex: "appointment_date",
       render: (date) => dayjs(date).format("DD-MM-YYYY"),
     },
+    {
+      title: "Transaction type",
+      key: "is_refund",
+      dataIndex: "is_refund",
+      render: (isRefund) => (isRefund ? "Refund" : "Patient Payment"),
+    },
+    
     {
       title: "Appointment Mode",
       key: "gateway_transaction_id",
@@ -109,12 +172,21 @@ function Billing() {
       title: "Amount",
       key: "amount",
       dataIndex: "amount",
+      render: (amount, record) => {
+        // Check if is_refund is true, then show negative amount in red
+        if (record.is_refund) {
+          return <span style={{ color: "red" }}>-₹{amount}</span>;
+        }
+        return `₹${amount}`; // Else show the normal amount
+      },
     },
     {
       title: "Payment Method",
       key: "payment_type",
       dataIndex: "payment_type",
-      render: (text) => <span style={{ textTransform: "capitalize" }}>{text}</span>,
+      render: (text) => (
+        <span style={{ textTransform: "capitalize" }}>{text}</span>
+      ),
     },
   ];
 
@@ -135,16 +207,16 @@ function Billing() {
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <Row gutter={[16, 16]}>
-        <Col span={6}>
+    <div style={{ padding: "24px" }} >
+      <Row gutter={[16, 16]} className="d-flex justify-content-between align-items-center">
+        <Col xs={24} sm={12} md={6}>
           <DatePicker.RangePicker
             onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
             value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
             style={{ width: "100%" }}
           />
         </Col>
-        <Col span={6}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Select
             onChange={(e) => setPaymentMethod(e)}
             value={paymentMethod}
@@ -156,59 +228,112 @@ function Billing() {
             <Select.Option value="cash">Cash</Select.Option>
             <Select.Option value="online">Online</Select.Option>
           </Select>
-        </Col>
-        <Col span={6}>
+        </Col> */}
+        <Col xs={24} sm={12} md={6}>
           <Input
             placeholder="Search by Appointment No."
             prefix={<SearchOutlined />}
             value={appointmentNo}
             onChange={handleAppointmentNoChange}
+            allowClear
           />
         </Col>
-        <Col span={6} style={{ textAlign: "right" }}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
             loading={downloadLoading}
-            onClick={() => downloadReport({
-              branch: selectedBranch,
-              doctor: selectedDoctor,
-              date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
-              date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
-              payment_method: paymentMethod,
-              appointment_no: debouncedAppointmentNo,
-            })}
+            onClick={() =>
+              downloadReport({
+                branch: selectedBranch,
+                doctor: selectedDoctor,
+                date_gte: dateRange
+                  ? dayjs(dateRange[0]).format("YYYY-MM-DD")
+                  : null,
+                date_lte: dateRange
+                  ? dayjs(dateRange[1]).format("YYYY-MM-DD")
+                  : null,
+                payment_method: paymentMethod,
+                appointment_no: debouncedAppointmentNo,
+              })
+            }
             style={{ width: "100%" }}
           >
             Download Report
           </Button>
+        </Col> */}
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginTop: "24px" }} >
+        <Col xs={24} sm={8} md={6}>
+          <Segmented
+            options={["All", "Payments", "Refunds"]}
+            onChange={handlePaymentTypeChange}
+            block
+          />
+        </Col>
+
+        <Col xs={24} sm={8} md={6}>
+          <Segmented
+            options={["All", "Completed", "Pending", "Failed"]}
+            onChange={handlePaymentStatusChange}
+            block
+          />
+        </Col>
+
+        <Col xs={24} sm={8} md={6}>
+          <Tooltip title={selectedOrigin}>
+            <Segmented
+              options={[
+                "All",
+                "Patient-to-clinic",
+                "Patient-to-Welldone-to-clinic",
+              ]}
+              onChange={handleSegmentedChange}
+              block
+            />
+          </Tooltip>
         </Col>
       </Row>
 
       <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+      <Col xs={24} sm={12} md={8}>
+          <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
             ) : (
               <Statistic
                 title="Transaction Count"
                 value={totalCount ?? 0}
-                valueStyle={{ color: "#3f8600" }}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
               />
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+        <Col xs={24} sm={12} md={8}>
+          <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
             ) : (
               <Statistic
                 title="Total Transaction Amount"
                 value={totalAmount ?? 0}
-                valueStyle={{ color: "#3f8600" }}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
                 prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+        
+        <Col xs={24} sm={12} md={8}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Refund Count"
+                value={totalRefundAmount ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
               />
             )}
           </Card>
@@ -226,15 +351,22 @@ function Billing() {
           total: totalCount,
           onChange: (current) => {
             setPage(current);
-            fetchBilling({
+            const params = {
               branch: selectedBranch,
               doctor: selectedDoctor,
-              date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
-              date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+              date_gte: dateRange
+                ? dayjs(dateRange[0]).format("YYYY-MM-DD")
+                : null,
+              date_lte: dateRange[1] ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
               payment_method: paymentMethod,
               appointment_no: debouncedAppointmentNo,
+              is_clinic: isClinic,
+              payment_type: paymentType,
+              payment_status: paymentStatus,
               page: current,
-            });
+            };
+
+            fetchBilling(params);
           },
         }}
         scroll={{ x: "100%" }}

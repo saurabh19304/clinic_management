@@ -25,11 +25,11 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const handleCancel = (values) => {
     let formData = {
       ...values,
-      appointment_id: data?.id,
+      appointment_id: data?.appointment_id,
     };
     setLoading(true);
     axios
-      .post(`/apiV1/patient-appointment-cancel/`, formData)
+      .post(`/apiV1/clinic-cancel-appointment/`, formData)
       .then((res) => {
         message.success(
           "Appointment cancelled and refund initiated successfully!"
