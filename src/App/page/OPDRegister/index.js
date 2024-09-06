@@ -87,13 +87,13 @@ function OPDRegister() {
       ...appointmentTypeOptions[selectedAppointmentType],
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
-      is_billed: isBilled,
+      // is_billed: isBilled,
     });
   }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
   function fetchRegisterData(params = {}) {
     setLoading(true);
     axios
-      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+      .get(`/apiV1/opd-register/`, { params: { ...params } })
       .then((res) => {
         setRegisterData(res?.data?.results);
         setTotalCount(res?.data?.count);
@@ -148,48 +148,49 @@ function OPDRegister() {
     },
     {
       title: "Patient Name",
-      key: "patient_info",
-      dataIndex: "patient_info",
+      key: "patient_name",
+      dataIndex: "patient_name",
       render: (text) => (
-        <span className="">
-          {text?.first_name} {text?.last_name}
+        <span className="text-capitalize">
+          {text}
         </span>
       ),
     },
     {
       title: "Gender",
-      key: "patient_info",
-      dataIndex: "patient_info",
+      key: "patient_gender",
+      dataIndex: "patient_gender",
       render: (text) => (
-        <span className="">
-          {text?.gender} - {text?.age}
+        <span className="text-capitalize">
+          {text}
         </span>
       ),
     },
+    
     {
-      title: "Date",
+      title: "Appointment Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
       render: (date) => (
         <span className="">{dayjs(date)?.format("DD MMM YYYY")}</span>
       ),
     },
+    // {
+    //   title: "Professional Services Provided",
+    //   key: "services_opted",
+    //   dataIndex: "services_opted",
+    //   render: (text) => (
+    //     <span className="text-capitalize">
+    //       {text?.includes("[")
+    //         ? JSON.parse(text)
+    //             ?.map((e) => e?.service)
+    //             ?.join(",")
+    //         : text ?? "N/A"}
+    //     </span>
+    //   ),
+    // },
     {
-      title: "Professional Services Provided",
-      key: "services_opted",
-      dataIndex: "services_opted",
-      render: (text) => (
-        <span className="text-capitalize">
-          {text?.includes("[")
-            ? JSON.parse(text)
-                ?.map((e) => e?.service)
-                ?.join(",")
-            : text ?? "N/A"}
-        </span>
-      ),
-    },
-    {
-      title: "Type",
+      title: "Appointment Type",
       key: "is_first_visit",
       dataIndex: "is_first_visit",
       render: (text) => (
@@ -198,33 +199,36 @@ function OPDRegister() {
         </span>
       ),
     },
-    {
-      title: "Status",
-      key: "payment_method",
-      dataIndex: "payment_method",
-      render: (text) => <span className="text-capitalize">{text}</span>,
-    },
-    {
-      title: "Fees Recieved",
-      key: "amount",
-      dataIndex: "amount",
-    },
+    // {
+    //   title: "Status",
+    //   key: "payment_method",
+    //   dataIndex: "payment_method",
+    //   render: (text) => <span className="text-capitalize">{text}</span>,
+    // },
+    // {
+    //   title: "Fees Recieved",
+    //   key: "amount",
+    //   dataIndex: "amount",
+    // },
   ];
   if (selectedAppointmentType == "Open") {
     columns.push({
       title: "Action",
       key: "amount",
       render: (data) => (
-        <Popconfirm
-          title="Are you sure to cancel this appointment?"
-          okText="Yes"
-          cancelText="No"
-          onConfirm={() => handleOpenCancelModal(data)}
-        >
-          <Button size="small" danger>
-            Cancel
+        // <Popconfirm
+        //   title="Are you sure to cancel this appointment?"
+        //   okText="Yes"
+        //   cancelText="No"
+        //   onConfirm={() => handleOpenCancelModal(data)}
+        // >
+        //   <Button size="small" danger>
+        //     Action
+        //   </Button>
+        // </Popconfirm>
+        <Button size="small" onClick={() => handleOpenCancelModal(data)}>
+            Select
           </Button>
-        </Popconfirm>
       ),
     });
   }
@@ -281,7 +285,7 @@ function OPDRegister() {
     <React.Fragment>
       <div className="d-flex justify-content-between align-items-center">
         <div className="th-16  th-fw-500">OPD Register</div>
-        <Switch
+        {/* <Switch
           checkedChildren="Billed"
           unCheckedChildren="Unbilled"
           size="large"
@@ -300,7 +304,7 @@ function OPDRegister() {
               is_billed: val,
             });
           }}
-        />
+        /> */}
       </div>
       <hr className="mt-2 mb-3" />
       <div className="d-flex flex-wrap justify-content-between align-items-center my-2">
@@ -361,6 +365,7 @@ function OPDRegister() {
           />
         </Space>
       </div>
+      
       <div className="my-3">
         <Space size={"large"} wrap>
           <Segmented
@@ -374,6 +379,7 @@ function OPDRegister() {
           />
         </Space>
       </div>
+
       <Table
         className="my-3"
         dataSource={registerData}

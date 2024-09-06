@@ -14,7 +14,7 @@ import React, { useState } from "react";
 
 function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const [form] = useForm();
-  const [refundTotal, setRefundTotal] = useState(false);
+  const [refundTotal, setRefundTotal] = useState(true);
   const [loading, setLoading] = useState(false);
   const handleTotalRefund = (event) => {
     setRefundTotal(event.target.checked);
@@ -22,6 +22,8 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       form.setFieldValue("refund", Number(data?.amount));
     }
   };
+  console.log(data, "data");
+
   const handleCancel = (values) => {
     let formData = {
       ...values,
@@ -45,6 +47,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         setLoading(false);
       });
   };
+
   return (
     <Modal
       title="Cancel Appointment"
@@ -62,6 +65,9 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         layout="vertical"
         form={form}
         onFinish={handleCancel}
+        initialValues={{
+          amount: data?.amount,
+        }}
       >
         <Form.Item
           label="Cancellation Reason"
@@ -90,6 +96,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
           rules={[{ required: true, message: "This field is required!" }]}
         >
           <InputNumber
+            
             max={data?.amount}
             onChange={(e) => {
               setRefundTotal(e == data?.amount);

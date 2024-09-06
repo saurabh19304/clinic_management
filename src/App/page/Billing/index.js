@@ -12,7 +12,8 @@ import {
   Spin,
   Input,
   Segmented,
-  Tooltip
+  Tooltip,
+  Space,
 } from "antd";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -122,7 +123,7 @@ function Billing() {
       setPaymentStatus("pending");
     } else if (value === "Failed") {
       setPaymentStatus("failed");
-    } else{
+    } else {
       setPaymentStatus(null);
     }
   };
@@ -145,7 +146,7 @@ function Billing() {
       dataIndex: "is_refund",
       render: (isRefund) => (isRefund ? "Refund" : "Patient Payment"),
     },
-    
+
     {
       title: "Appointment Mode",
       key: "gateway_transaction_id",
@@ -187,18 +188,14 @@ function Billing() {
       render: (text) => {
         try {
           const services = JSON.parse(text);
-          const serviceNames = services.map(service => service.service);
-          return (
-            <span>
-              {serviceNames.join(", ")}
-            </span>
-          );
+          const serviceNames = services.map((service) => service.service);
+          return <span>{serviceNames.join(", ")}</span>;
         } catch (error) {
           return <span>{text}</span>;
         }
       },
     },
-    
+
     {
       title: "Payment Method",
       key: "payment_type",
@@ -227,13 +224,10 @@ function Billing() {
             color = "gray";
         }
         return (
-          <span style={{ textTransform: "capitalize", color }}>
-            {text}
-          </span>
+          <span style={{ textTransform: "capitalize", color }}>{text}</span>
         );
       },
-    }
-    
+    },
   ];
 
   const downloadReport = (params = {}) => {
@@ -253,8 +247,11 @@ function Billing() {
   };
 
   return (
-    <div style={{ padding: "24px" }} >
-      <Row gutter={[16, 16]} className="d-flex justify-content-between align-items-center">
+    <div style={{ padding: "24px" }}>
+      <Row
+        gutter={[16, 16]}
+        className="d-flex justify-content-between align-items-center"
+      >
         <Col xs={24} sm={12} md={6}>
           <DatePicker.RangePicker
             onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
@@ -309,41 +306,33 @@ function Billing() {
           </Button>
         </Col> */}
       </Row>
+      <div className="my-3">
 
-      <Row gutter={[16, 16]} style={{ marginTop: "24px" }} >
-        <Col xs={24} sm={8} md={6}>
+
+      <Space size={"large"} wrap>
+        <Segmented
+          options={["All", "Payments", "Refunds"]}
+          onChange={handlePaymentTypeChange}
+        />
+        <Segmented
+          options={["All", "Completed", "Pending", "Failed"]}
+          onChange={handlePaymentStatusChange}
+        />
+        <Tooltip title={selectedOrigin}>
           <Segmented
-            options={["All", "Payments", "Refunds"]}
-            onChange={handlePaymentTypeChange}
-            block
+            options={[
+              "All",
+              "Patient-to-clinic",
+              "Patient-to-Welldone-to-clinic",
+            ]}
+            onChange={handleSegmentedChange}
           />
-        </Col>
-
-        <Col xs={24} sm={8} md={6}>
-          <Segmented
-            options={["All", "Completed", "Pending", "Failed"]}
-            onChange={handlePaymentStatusChange}
-            block
-          />
-        </Col>
-
-        <Col xs={24} sm={8} md={6}>
-          <Tooltip title={selectedOrigin}>
-            <Segmented
-              options={[
-                "All",
-                "Patient-to-clinic",
-                "Patient-to-Welldone-to-clinic",
-              ]}
-              onChange={handleSegmentedChange}
-              block
-            />
-          </Tooltip>
-        </Col>
-      </Row>
+        </Tooltip>
+      </Space>
+      </div>
 
       <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
-      <Col xs={24} sm={12} md={8}>
+        <Col xs={24} sm={12} md={8}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -370,7 +359,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        
+
         <Col xs={24} sm={12} md={8}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
@@ -403,7 +392,9 @@ function Billing() {
               date_gte: dateRange
                 ? dayjs(dateRange[0]).format("YYYY-MM-DD")
                 : null,
-              date_lte: dateRange[1] ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+              date_lte: dateRange[1]
+                ? dayjs(dateRange[1]).format("YYYY-MM-DD")
+                : null,
               payment_method: paymentMethod,
               appointment_no: debouncedAppointmentNo,
               is_clinic: isClinic,
