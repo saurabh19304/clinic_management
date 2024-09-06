@@ -181,6 +181,25 @@ function Billing() {
       },
     },
     {
+      title: "Service",
+      key: "service_json",
+      dataIndex: "service_json",
+      render: (text) => {
+        try {
+          const services = JSON.parse(text);
+          const serviceNames = services.map(service => service.service);
+          return (
+            <span>
+              {serviceNames.join(", ")}
+            </span>
+          );
+        } catch (error) {
+          return <span>{text}</span>;
+        }
+      },
+    },
+    
+    {
       title: "Payment Method",
       key: "payment_type",
       dataIndex: "payment_type",
@@ -188,6 +207,33 @@ function Billing() {
         <span style={{ textTransform: "capitalize" }}>{text}</span>
       ),
     },
+    {
+      title: "Status",
+      key: "payment_status",
+      dataIndex: "payment_status",
+      render: (text) => {
+        let color;
+        switch (text.toLowerCase()) {
+          case "success":
+            color = "green";
+            break;
+          case "pending":
+            color = "yellow";
+            break;
+          case "failed":
+            color = "red";
+            break;
+          default:
+            color = "gray";
+        }
+        return (
+          <span style={{ textTransform: "capitalize", color }}>
+            {text}
+          </span>
+        );
+      },
+    }
+    
   ];
 
   const downloadReport = (params = {}) => {
