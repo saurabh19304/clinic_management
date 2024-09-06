@@ -412,6 +412,7 @@ function OPDRegister() {
         open={cancelModal}
         onClose={handleCloseCancelModal}
         data={selectedAppointment}
+        
         fetchData={() => {
           fetchRegisterData({
             page: page,
