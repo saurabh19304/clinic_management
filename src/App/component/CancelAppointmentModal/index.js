@@ -93,11 +93,14 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   };
 
   const calculateTotalRefund = useMemo(() => {
-    return selectedRows.reduce(
-      (total, row) => total + (revisedAmounts[row.id] || row.amount),
-      0
-    );
+    return selectedRows
+      .filter((row) => !row.is_refund) // Exclude refunded rows
+      .reduce(
+        (total, row) => total + (revisedAmounts[row.id] || row.amount),
+        0
+      );
   }, [selectedRows, revisedAmounts]);
+  
 
   const columns = useMemo(
     () => [
