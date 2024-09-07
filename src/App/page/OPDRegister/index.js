@@ -160,15 +160,16 @@ function OPDRegister() {
       ),
     },
     {
-      title: "Gender",
-      key: "patient_gender",
+      title: "Gender & Age",
+      key: "patient_gender_age",
       dataIndex: "patient_gender",
-      render: (text) => (
+      render: (text, record) => (
         <span className="text-capitalize">
-          {text}
+          {`${text} / ${record.patient_age}`}
         </span>
       ),
     },
+    
     
     {
       title: "Appointment Date",
