@@ -14,7 +14,7 @@ import {
   Segmented,
   Tooltip,
   Space,
-  Badge
+  Badge,
 } from "antd";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -40,6 +40,9 @@ function Billing() {
   const [totalCount, setTotalCount] = useState(null);
   const [totalAmount, setTotalAmount] = useState(null);
   const [totalRefundAmount, setTotalRefundAmount] = useState(null);
+  const [totalOnlinePaymentAmount, setTotalOnlinePaymentAmount] =
+    useState(null);
+  const [totalCashPaymentAmount, setTotalCashPaymentAmount] = useState(null);
 
   const { selectedDoctor, selectedBranch } = dataValue?.dataState;
 
@@ -86,6 +89,8 @@ function Billing() {
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
         setTotalRefundAmount(res?.data?.refunded_amount);
+        setTotalOnlinePaymentAmount(res?.data?.online_amount);
+        setTotalCashPaymentAmount(res?.data?.cash_amount);
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
@@ -134,10 +139,8 @@ function Billing() {
       title: "Appointment No.",
       key: "appointment_no",
       dataIndex: "appointment_no",
-      width: 'auto',
-      render: (text) => (
-        <div style={{ whiteSpace: 'nowrap' }}>{text}</div> 
-      ),
+      width: "auto",
+      render: (text) => <div style={{ whiteSpace: "nowrap" }}>{text}</div>,
     },
     {
       title: "Appointment Date",
@@ -162,10 +165,8 @@ function Billing() {
       title: "Doctor Name",
       key: "doctor_name",
       dataIndex: "doctor_name",
-      width: 'auto',
-      render: (text) => (
-        <div style={{ whiteSpace: 'nowrap' }}>{text}</div> 
-      ),
+      width: "auto",
+      render: (text) => <div style={{ whiteSpace: "nowrap" }}>{text}</div>,
     },
     {
       title: "Patient Name",
@@ -190,10 +191,13 @@ function Billing() {
               style={{ backgroundColor: "#f5222d", marginRight: 8 }}
             />
           )}
-          {`₹${amount}`}
+          <span style={{ color: record.is_refund ? "#f5222d" : "" }}>
+            {record.is_refund ? `-₹${amount}` : `₹${amount}`}
+          </span>
         </>
       ),
     },
+
     {
       title: "Service",
       key: "service_json",
@@ -320,45 +324,30 @@ function Billing() {
         </Col> */}
       </Row>
       <div className="my-3">
-
-
-      <Space size={"large"} wrap>
-        <Segmented
-          options={["All", "Payments", "Refunds"]}
-          onChange={handlePaymentTypeChange}
-        />
-        <Segmented
-          options={["All", "Completed", "Pending", "Failed"]}
-          onChange={handlePaymentStatusChange}
-        />
-        <Tooltip title={selectedOrigin}>
+        <Space size={"large"} wrap>
           <Segmented
-            options={[
-              "All",
-              "Patient-to-clinic",
-              "Patient-to-Welldone-to-clinic",
-            ]}
-            onChange={handleSegmentedChange}
+            options={["All", "Payments", "Refunds"]}
+            onChange={handlePaymentTypeChange}
           />
-        </Tooltip>
-      </Space>
+          <Segmented
+            options={["All", "Completed", "Pending", "Failed"]}
+            onChange={handlePaymentStatusChange}
+          />
+          <Tooltip title={selectedOrigin}>
+            <Segmented
+              options={[
+                "All",
+                "Patient-to-clinic",
+                "Patient-to-Welldone-to-clinic",
+              ]}
+              onChange={handleSegmentedChange}
+            />
+          </Tooltip>
+        </Space>
       </div>
 
       <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
-        <Col xs={24} sm={12} md={8}>
-          <Card style={{ textAlign: "center" }}>
-            {loading ? (
-              <Spin />
-            ) : (
-              <Statistic
-                title="Transaction Count"
-                value={totalCount ?? 0}
-                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-              />
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -371,17 +360,45 @@ function Billing() {
               />
             )}
           </Card>
-        </Col>
-
+        </Col> */}
         <Col xs={24} sm={12} md={8}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
             ) : (
               <Statistic
-                title="Refund Count"
+                title="Online Transaction Amount"
+                value={totalOnlinePaymentAmount ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} md={8}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Cash Transaction Amount"
+                value={totalCashPaymentAmount ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} md={8}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Refund Amount"
                 value={totalRefundAmount ?? 0}
                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
               />
             )}
           </Card>

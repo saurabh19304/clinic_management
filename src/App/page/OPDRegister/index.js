@@ -84,12 +84,15 @@ function OPDRegister() {
       date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
       date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
       search: contactSearch,
-      ...appointmentTypeOptions[selectedAppointmentType],
+      // ...appointmentTypeOptions[selectedAppointmentType],
+      appointment_type: selectedAppointmentType,
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
-      // is_billed: isBilled,
+      
     });
   }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
+
+
   function fetchRegisterData(params = {}) {
     setLoading(true);
     axios
@@ -371,7 +374,11 @@ function OPDRegister() {
           <Segmented
             value={selectedAppointmentType}
             onChange={handleAppointmentTypeChange}
-            options={["Open", "Completed", "Cancelled"]}
+            options={[
+              { label: "Open", value: "open" },
+              { label: "Completed", value: "completed" },
+              { label: "Cancelled", value: "cancelled" }
+            ]}
           />
           <Segmented
             onChange={handleAppointmentSource}
