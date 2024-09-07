@@ -14,6 +14,7 @@ import {
   Segmented,
   Tooltip,
   Space,
+  Badge
 } from "antd";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -133,6 +134,10 @@ function Billing() {
       title: "Appointment No.",
       key: "appointment_no",
       dataIndex: "appointment_no",
+      width: 'auto',
+      render: (text) => (
+        <div style={{ whiteSpace: 'nowrap' }}>{text}</div> 
+      ),
     },
     {
       title: "Appointment Date",
@@ -157,6 +162,10 @@ function Billing() {
       title: "Doctor Name",
       key: "doctor_name",
       dataIndex: "doctor_name",
+      width: 'auto',
+      render: (text) => (
+        <div style={{ whiteSpace: 'nowrap' }}>{text}</div> 
+      ),
     },
     {
       title: "Patient Name",
@@ -173,13 +182,17 @@ function Billing() {
       title: "Amount",
       key: "amount",
       dataIndex: "amount",
-      render: (amount, record) => {
-        // Check if is_refund is true, then show negative amount in red
-        if (record.is_refund) {
-          return <span style={{ color: "red" }}>-₹{amount}</span>;
-        }
-        return `₹${amount}`; // Else show the normal amount
-      },
+      render: (amount, record) => (
+        <>
+          {record.is_cancelled && (
+            <Badge
+              count="Cancelled"
+              style={{ backgroundColor: "#f5222d", marginRight: 8 }}
+            />
+          )}
+          {`₹${amount}`}
+        </>
+      ),
     },
     {
       title: "Service",
