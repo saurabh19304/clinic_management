@@ -375,11 +375,7 @@ function OPDRegister() {
           <Segmented
             value={selectedAppointmentType}
             onChange={handleAppointmentTypeChange}
-            options={[
-              { label: "Open", value: "open" },
-              { label: "Completed", value: "completed" },
-              { label: "Cancelled", value: "cancelled" }
-            ]}
+            options={["Open", "Completed", "Cancelled"]}
           />
           <Segmented
             onChange={handleAppointmentSource}

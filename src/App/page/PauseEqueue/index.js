@@ -448,7 +448,7 @@ function PauseEqueue() {
                 Mark as done <RightCircleFilled />
               </Tag>
             )}
-            {selectedTab === "2" && (
+            {/* {selectedTab === "2" && (
               <>
                 <Tag
                   style={{
@@ -498,7 +498,7 @@ function PauseEqueue() {
                   Create Pres
                 </Tag>
               </>
-            )}
+            )} */}
           </Space>
         ),
     },
