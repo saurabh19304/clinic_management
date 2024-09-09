@@ -347,21 +347,21 @@ function Billing() {
       </div>
 
       <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
-        {/* <Col xs={24} sm={12} md={6}>
+        <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
             ) : (
               <Statistic
-                title="Total Transaction Amount"
+                title="Net Transaction Amount"
                 value={totalAmount ?? 0}
                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
                 prefix="₹"
               />
             )}
           </Card>
-        </Col> */}
-        <Col xs={24} sm={12} md={8}>
+        </Col>
+        <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -375,7 +375,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} md={8}>
+        <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -389,7 +389,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} md={8}>
+        <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
