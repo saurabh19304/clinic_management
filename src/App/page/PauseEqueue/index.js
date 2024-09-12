@@ -39,8 +39,6 @@ import { toInteger } from "lodash";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "antd/es/form/Form";
 import moment from "moment";
-import SkeletonAvatar from "antd/es/skeleton/Avatar";
-import SkeletonInput from "antd/es/skeleton/Input";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
 import VitalModal from "../../component/VitalModal";
@@ -58,7 +56,6 @@ function PauseEqueue() {
   const [selectedTab, setSelectedTab] = useState("1");
   const [selectedDate, setSelectedDate] = useState([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
-  const [newModal, setNewModal] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState();
   // VITAL STATE
   const [patientVitals, setPatientVitals] = useState();

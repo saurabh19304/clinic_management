@@ -1476,17 +1476,19 @@ function PrescriptionModel() {
               </Tag>
             </Space>
             <div className=" d-flex  text-right">
-              <Popconfirm
-                title="Are you sure you want to exit this page?"
-                okText="Yes"
-                onConfirm={() => {
-                  navigate(`/patient-profile`);
-                }}
-              >
-                <Button className="mr-3" icon={<LogoutOutlined />} danger>
-                  Exit
-                </Button>
-              </Popconfirm>
+              {currentStep == 0 && (
+                <Popconfirm
+                  title="Are you sure you want to exit this page?"
+                  okText="Yes"
+                  onConfirm={() => {
+                    navigate(`/patient-profile`);
+                  }}
+                >
+                  <Button className="mr-3" icon={<LogoutOutlined />} danger>
+                    Exit
+                  </Button>
+                </Popconfirm>
+              )}
               {currentStep !== 0 && (
                 <Button
                   onClick={() => {

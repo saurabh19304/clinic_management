@@ -120,11 +120,10 @@ function PrescriptionPreview({
                   <div style={{ fontWeight: "600", fontSize: headingFont }}>
                     Dr.{" "}
                     {(
-                      doctor?.first_name +
-                      " " +
-                      doctor?.middle_name +
-                      " " +
-                      doctor?.last_name
+                      doctor?.first_name ??
+                      "" + " " + doctor?.middle_name ??
+                      "" + " " + doctor?.last_name ??
+                      ""
                     )?.toUpperCase()}
                   </div>
                   <div style={{ fontWeight: "500", fontSize: paraFont }}>
