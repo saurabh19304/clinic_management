@@ -2,20 +2,20 @@ import React, { useEffect, useState } from "react";
 import { Card, Typography, Row, Col, Button, Form, Input, Select, message } from "antd";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 
 const PersonIncharge = () => {
   const { Title } = Typography;
   const [loading, setLoading] = useState(false);
   const [doctorsList, setDoctorsList] = useState([]);
-  const [selectedDoctor, setSelectedDoctor] = useState('');
   const [prefillData, setPrefillData] = useState(false);
-  const [isQualification, setIsQualification] = useState(false);
-  const [isRegistrationNo, setIsRegistrationNo] = useState(false);
-  const [isNameOfCouncil, setIsNameOfCouncil] = useState(false);
+  const [fieldStates, setFieldStates] = useState({
+    isQualification: false,
+    isRegistrationNo: false,
+    isNameOfCouncil: false
+  });
   const navigate = useNavigate();
-  const [form] = useForm();
+  const [form] = Form.useForm();
   const [selectedBranchDetails] = useState(
     JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
   );
@@ -37,10 +37,9 @@ const PersonIncharge = () => {
 
       if (personInChargeResponse.data.length) {
         const personInCharge = personInChargeResponse.data[0];
-        setId(personInChargeResponse.data[0]?.id)
-        setSelectedDoctor(personInCharge);
+        setId(personInCharge?.id);
         setPrefillData(true);
-
+        
         const matchingDoctor = doctorsResponse.data.find(
           doctor => doctor.user?.email === personInCharge.email
         );
@@ -48,30 +47,20 @@ const PersonIncharge = () => {
         form.setFieldsValue({
           person_incharge: matchingDoctor?.id ?? "",
           registration_number: personInCharge.registration_number,
-          name_of_counsil: personInCharge.name_of_counsil,
+          name_of_council: personInCharge.name_of_council,
           qualification: personInCharge.qualification,
         });
-        if (personInCharge?.qualification) {
-          setIsQualification(true)
-        } else {
-          setIsQualification(false)
-        }
-        if (personInCharge?.name_of_counsil) {
-          setIsNameOfCouncil(true)
-        } else {
-          setIsNameOfCouncil(false)
-        }
-        if (personInCharge?.registration_number) {
-          setIsRegistrationNo(true)
-        } else {
-          setIsRegistrationNo(false)
-        }
 
+        setFieldStates({
+          isQualification: !!personInCharge?.qualification,
+          isRegistrationNo: !!personInCharge?.registration_number,
+          isNameOfCouncil: !!personInCharge?.name_of_council,
+        });
       } else {
         setPrefillData(false);
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
       message.error("Failed to fetch data");
     } finally {
       setLoading(false);
@@ -79,80 +68,53 @@ const PersonIncharge = () => {
   };
 
   const handleChange = (id) => {
-    let selectedDoc = doctorsList?.filter((each) => each?.id === id)
-    if (selectedDoc?.length) {
-      if (selectedDoc[0]?.registration?.qualification) {
-        form.setFieldsValue({
-          qualification: selectedDoc[0]?.registration?.qualification,
-        })
-      } else if (selectedDoctor?.qualification) {
-        form.setFieldsValue({
-          qualification: selectedDoctor?.qualification,
-        })
-      }
-      if (selectedDoc[0]?.registration?.name_of_counsil) {
-        form.setFieldsValue({
-          name_of_counsil: selectedDoc[0]?.registration?.name_of_counsil,
-        })
-      } else if (selectedDoctor?.name_of_counsil) {
-        form.setFieldsValue({
-          name_of_counsil: selectedDoctor?.name_of_counsil,
-        })
-      }
-      if (selectedDoc[0]?.registration?.registration_number) {
-        form.setFieldsValue({
-          registration_number: selectedDoc[0]?.registration?.registration_number,
-        })
-      } else if (selectedDoctor?.registration_number) {
-        form.setFieldsValue({
-          registration_number: selectedDoctor?.registration_number,
-        })
-      }
-    }
+    const selectedDoctor = doctorsList.find(doctor => doctor.id === id);
 
-    if (selectedDoc[0]?.registration?.qualification || selectedDoctor?.qualification) {
-      setIsQualification(true)
-    } else {
-      setIsQualification(false)
-    }
-    if (selectedDoc[0]?.registration?.registration_authority || selectedDoctor?.name_of_counsil) {
-      setIsNameOfCouncil(true)
-    } else {
-      setIsNameOfCouncil(false)
-    }
-    if (selectedDoc[0]?.registration?.registration_no || selectedDoctor?.registration_number) {
-      setIsRegistrationNo(true)
-    } else {
-      setIsRegistrationNo(false)
-    }
-  }
+    if (selectedDoctor) {
+      const { registration } = selectedDoctor;
+      form.setFieldsValue({
+        qualification: registration?.qualification || selectedDoctor?.qualification || "",
+        name_of_council: registration?.name_of_council || selectedDoctor?.name_of_council || "",
+        registration_number: registration?.registration_number || selectedDoctor?.registration_number || ""
+      });
 
-  const handleClear = () => {
-    form.resetFields(['registration_number', 'name_of_counsil', 'qualification']);
-    setIsQualification(false);
-    setIsRegistrationNo(false);
-    setIsNameOfCouncil(false);
+      setFieldStates({
+        isQualification: !!(registration?.qualification || selectedDoctor?.qualification),
+        isNameOfCouncil: !!(registration?.name_of_council || selectedDoctor?.name_of_council),
+        isRegistrationNo: !!(registration?.registration_number || selectedDoctor?.registration_number)
+      });
+    }
   };
 
+  const handleClear = () => {
+    form.resetFields(['registration_number', 'name_of_council', 'qualification']);
+    setFieldStates({
+      isQualification: false,
+      isRegistrationNo: false,
+      isNameOfCouncil: false
+    });
+  };
 
   const handleSubmit = () => {
-    let val = form.getFieldsValue()
-    let selectedVal = doctorsList.find(item => item.id === val.person_incharge)
-    if (selectedVal) {
-      let obj = {
-        name: selectedVal.user?.name,
-        phone: selectedVal.user?.contact,
-        email: selectedVal.user?.email,
-        branch: selectedVal.branch,
-        registration_number: val?.registration_number,
-        name_of_counsil: val?.name_of_counsil,
-        qualification: val?.qualification
-      }
-      onSubmit(obj)
-    }
-  }
+    const formData = form.getFieldsValue();
+    const selectedDoctor = doctorsList.find(doctor => doctor.id === formData.person_incharge);
 
-  const onSubmit = (data) => {
+    if (selectedDoctor) {
+      const payload = {
+        name: selectedDoctor.user?.name,
+        phone: selectedDoctor.user?.contact,
+        email: selectedDoctor.user?.email,
+        branch: selectedDoctor.branch,
+        registration_number: formData.registration_number,
+        name_of_council: formData.name_of_council,
+        qualification: formData.qualification
+      };
+
+      submitData(payload);
+    }
+  };
+
+  const submitData = (data) => {
     setLoading(true);
     const apiCall = prefillData
       ? axios.put(`/apiV1/person-in-charge/${id}/`, data)
@@ -164,17 +126,11 @@ const PersonIncharge = () => {
         fetchData();
       })
       .catch((error) => {
-        console.log(error);
+        console.error(error);
         message.error("Submission failed");
       })
       .finally(() => setLoading(false));
   };
-
-  const doctorOptions = doctorsList.map((each) => (
-    <option key={each.id} value={each.id}>
-      {each.user?.name + " " + `[ ${each.user?.contact} ]`}
-    </option>
-  ));
 
   return (
     <>
@@ -186,68 +142,60 @@ const PersonIncharge = () => {
           <Button
             className="ml-4 my-2"
             type={"primary"}
-            onClick={() => {
-              navigate('/config/office-details', { state: "4" });
-            }}
+            onClick={() => navigate('/config/office-details', { state: "4" })}
           >
             <ArrowLeftOutlined />
           </Button>
         </Col>
       </Row>
-      <Card
-        className="m-4"
-        loading={loading}
-        style={{ backgroundColor: "#FAFAFA" }}
-      >
+      <Card className="m-4" loading={loading} style={{ backgroundColor: "#FAFAFA" }}>
         <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
           <Row gutter={12}>
-            <Col xs={24} sm={24} md={24} lg={12} xl={8}>
+            <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="person_incharge"
                 label="Choose any one Registered Medical Practitioner (RMP)"
-                rules={[
-                  { required: true, message: "Please select a Registered Medical Practitioner (RMP)" },
-                ]}
+                rules={[{ required: true, message: "Please select a Registered Medical Practitioner (RMP)" }]}
               >
-                <Select placeholder="Search & add Registered Medical Practitioner (RMP)"
+                <Select
+                  placeholder="Search & add Registered Medical Practitioner (RMP)"
                   allowClear
                   onClear={handleClear}
-                  onChange={handleChange}>
-                  {doctorOptions}
+                  onChange={handleChange}
+                >
+                  {doctorsList.map(doctor => (
+                    <Select.Option key={doctor.id} value={doctor.id}>
+                      {doctor.user?.name} [ {doctor.user?.contact} ]
+                    </Select.Option>
+                  ))}
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={24} md={24} lg={12} xl={8}>
+            <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="qualification"
                 label="Qualification"
-                rules={[
-                  { required: true, message: "Please enter qualification" },
-                ]}
+                rules={[{ required: true, message: "Please enter qualification" }]}
               >
-                <Input disabled={isQualification} placeholder="Enter qualification" />
+                <Input disabled={fieldStates.isQualification} placeholder="Enter qualification" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={24} md={24} lg={12} xl={8}>
+            <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="registration_number"
                 label="Registration Number"
-                rules={[
-                  { required: true, message: "Please enter Registration Number" },
-                ]}
+                rules={[{ required: true, message: "Please enter Registration Number" }]}
               >
-                <Input disabled={isRegistrationNo} placeholder="Enter Registration Number" />
+                <Input disabled={fieldStates.isRegistrationNo} placeholder="Enter Registration Number" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={24} md={24} lg={12} xl={8}>
+            <Col xs={24} sm={24} md={12}>
               <Form.Item
-                name="name_of_counsil"
+                name="name_of_council"
                 label="Name of Council"
-                rules={[
-                  { required: true, message: "Please enter Name of Council" },
-                ]}
+                rules={[{ required: true, message: "Please enter Name of Council" }]}
               >
-                <Input disabled={isNameOfCouncil} placeholder="Enter Name of Council" />
+                <Input disabled={fieldStates.isNameOfCouncil} placeholder="Enter Name of Council" />
               </Form.Item>
             </Col>
           </Row>
@@ -260,9 +208,8 @@ const PersonIncharge = () => {
           </div>
         </Form>
         <Typography>
-          <span style={{ color: "red" }}> Note : </span>
-          The person responsible for overseeing and managing the day-to-day
-          operations of the clinic. This person can change at any time.
+          <span style={{ color: "red" }}>Note:</span> The person responsible for overseeing and managing the
+          day-to-day operations of the clinic. This person can change at any time.
         </Typography>
       </Card>
     </>
