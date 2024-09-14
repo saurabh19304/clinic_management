@@ -11,6 +11,7 @@ import {
   Card,
   Tag,
   message,
+  InputNumber,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
@@ -76,6 +77,7 @@ const RMPAuthorization = () => {
       state: profileData?.state,
       contact_address: profileData?.contact_address ?? "",
       practice_specialty: profileData?.practice_specialty,
+      total_experience: profileData?.total_experience
     });
     setSpecialtyList(
       profileData?.specialty_treatment
@@ -123,6 +125,7 @@ const RMPAuthorization = () => {
       state,
       contact_address,
       practice_specialty,
+      total_experience,
     } = form.getFieldsValue();
 
     let obj = {
@@ -136,6 +139,7 @@ const RMPAuthorization = () => {
       registration_date: dayjs(registration_date).format("YYYY-MM-DD"),
       valid_upto: dayjs(valid_upto).format("YYYY-MM-DD"),
       practice_specialty,
+      total_experience
     };
 
     submitData(obj);
@@ -374,6 +378,15 @@ const RMPAuthorization = () => {
                 >
                   {practiceSpecialtyOptions}
                 </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+              <Form.Item
+                name={"total_experience"}
+                label="Total Experience"
+                rules={[{ required: "true", message: "Please enter experience" }]}
+              >
+                <Input placeholder="Total Experience" />
               </Form.Item>
             </Col>
           </Row>

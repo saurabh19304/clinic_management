@@ -74,8 +74,8 @@ function ConfigForm({ settings, handleChangeSettings }) {
     <Form layout="vertical">
       <div className="row">
         <div className="col-md-6">
-          <Form.Item label="Default Language">
-            <Select placeholder="Select Default Language">
+          <Form.Item label="Default Language" initialValue={settings?.communicationLanguage}>
+            <Select placeholder="Select Default Language" value={settings?.communicationLanguage} onChange={(e) => handleChangeSettings("communicationLanguage", e)}>
               {languageOptions}
             </Select>
           </Form.Item>

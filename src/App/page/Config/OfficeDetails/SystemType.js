@@ -10,6 +10,7 @@ import {
   Tag,
   Select,
   Checkbox,
+  message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftOutlined } from "@ant-design/icons";
@@ -36,7 +37,7 @@ const SystemType = () => {
   const [specialtyID, setSPecialtyID] = useState("");
   const [systemOfMedicineList, setSystemOfMedicineList] = useState([]);
   const [ownershipList, setOwnershipList] = useState([
-    { id: 1, name: "Government / Public Sector", value: "goverment_public" },
+    { id: 1, name: "Government / Public Sector", value: "government_public" },
     { id: 2, name: "Private Sector", value: "private" },
   ]);
   const [privateSectorList, setPrivateSectorList] = useState([
@@ -52,9 +53,9 @@ const SystemType = () => {
     { id: 6, name: "Others", value: "others" },
   ]);
   const [governmentSectorList, setGovernmentSectorList] = useState([
-    { id: 1, name: "Central Government", value: "central_goverment" },
-    { id: 2, name: "State Government", value: "state_goverment" },
-    { id: 3, name: "Local Government", value: "local_goverment" },
+    { id: 1, name: "Central Government", value: "central_government" },
+    { id: 2, name: "State Government", value: "state_government" },
+    { id: 3, name: "Local Government", value: "local_government" },
     { id: 4, name: "Private Sector Undertaking", value: "public_sector" },
     { id: 5, name: "Others", value: "others" },
   ]);
@@ -70,9 +71,9 @@ const SystemType = () => {
     { label: "Ayurveda", value: "ayurveda" },
     { label: "Homeopathy", value: "homeopathy" },
     { label: "Unani", value: "unani" },
-    { label: "Sidda", value: "sidda" },
+    { label: "Sidda", value: "siddha" },
     { label: "Naturopathy", value: "naturopathy" },
-    { label: "Sowa-Rigpa", value: "sowa-rigpa" },
+    { label: "Sowa-Rigpa", value: "sowa_rigpa" },
     { label: "Yoga", value: "yoga" },
   ]);
 
@@ -99,6 +100,7 @@ const SystemType = () => {
         setLoading(false);
       });
   };
+
   const getSystemOfMedicineData = () => {
     setLoading(true);
     axios
@@ -115,6 +117,7 @@ const SystemType = () => {
         setLoading(false);
       });
   };
+
   const getClinicalServicesData = () => {
     setLoading(true);
     axios
@@ -138,9 +141,9 @@ const SystemType = () => {
   };
 
   const handlePrefillSector = (data) => {
-    if (data?.type_of_ownership == "goverment_public") {
-      form.setFieldsValue({ sector: data?.goverment_public });
-    } else if (data?.type_of_ownership == "private") {
+    if (data?.type_of_ownership === "government_public") {
+      form.setFieldsValue({ sector: data?.government_public });
+    } else if (data?.type_of_ownership === "private") {
       form.setFieldsValue({ sector: data?.private_sector });
     }
   };
@@ -148,7 +151,7 @@ const SystemType = () => {
   const prefillMedicineData = (data) => {
     let medicineArr = [];
     for (const key in data) {
-      if (data[key] == true) {
+      if (data[key] === true) {
         medicineArr.push(key);
       }
     }
@@ -163,15 +166,14 @@ const SystemType = () => {
   const handleSubmit = () => {
     const { type_of_ownership, sector, medicine, clinical_service } =
       form.getFieldsValue();
-    const values = form.getFieldsValue();
 
     let obj1 = { type_of_ownership };
-    if (type_of_ownership == "goverment_public") {
-      obj1.goverment_public = sector;
+    if (type_of_ownership === "government_public") {
+      obj1.government_public = sector;
       obj1.private_sector = null;
-    } else if (type_of_ownership == "private") {
+    } else if (type_of_ownership === "private") {
       obj1.private_sector = sector;
-      obj1.goverment_public = null;
+      obj1.government_public = null;
     }
 
     let obj2 = medicineOptions.reduce((acc, each) => {
@@ -187,69 +189,42 @@ const SystemType = () => {
     };
 
     setSubmitLoading(true);
+    const promises = [];
+
     if (isPrefillSystemType && systemTypeID) {
-      axios
-        .put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1)
-        .then((res) => {
-          getSystemTypeData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(
+        axios.put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1)
+      );
     } else {
-      axios
-        .post(`/apiV1/type-of-ownership/`, obj1)
-        .then((res) => {
-          getSystemTypeData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(axios.post(`/apiV1/type-of-ownership/`, obj1));
     }
+
     if (isPrefillMedicine && medicineID) {
-      axios
-        .put(`/apiV1/system-of-medicine/${medicineID}/`, obj2)
-        .then((res) => {
-          getSystemOfMedicineData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(
+        axios.put(`/apiV1/system-of-medicine/${medicineID}/`, obj2)
+      );
     } else {
-      axios
-        .post(`/apiV1/system-of-medicine/`, obj2)
-        .then((res) => {
-          getSystemOfMedicineData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(axios.post(`/apiV1/system-of-medicine/`, obj2));
     }
+
     if (isPrefillSpecialty) {
-      axios
-        .put(`/apiV1/clinical-services/${specialtyID}/`, obj3)
-        .then((res) => {
-          getClinicalServicesData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(
+        axios.put(`/apiV1/clinical-services/${specialtyID}/`, obj3)
+      );
     } else {
-      axios
-        .post(`/apiV1/clinical-services/`, obj3)
-        .then((res) => {
-          getClinicalServicesData();
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      promises.push(axios.post(`/apiV1/clinical-services/`, obj3));
     }
+
+    Promise.all(promises)
+      .then(() => {
+        getSystemTypeData();
+        getSystemOfMedicineData();
+        getClinicalServicesData();
+      })
+      .catch((error) => console.log(error))
+      .finally(() => {
+        setSubmitLoading(false);
+      });
   };
 
   const handleOwnershipChange = () => {
@@ -275,7 +250,7 @@ const SystemType = () => {
   };
 
   const handleRemoveSpecialty = (tag) => {
-    let newSpecialtyList = specialtyList.filter((each) => each != tag);
+    let newSpecialtyList = specialtyList.filter((each) => each !== tag);
     setSpecialtyList([...newSpecialtyList]);
   };
 
@@ -284,26 +259,27 @@ const SystemType = () => {
   };
 
   const ownershipOptions = ownershipList?.map((each) => (
-    <option id={each.id} value={each?.value}>
+    <Select.Option key={each.id} value={each?.value}>
       {each?.name}
-    </option>
+    </Select.Option>
   ));
+
   const privateSectorOptions = privateSectorList?.map((each) => (
-    <option id={each.id} value={each?.value}>
+    <Select.Option key={each.id} value={each?.value}>
       {each?.name}
-    </option>
+    </Select.Option>
   ));
 
   const governmentSectorOptions = governmentSectorList?.map((each) => (
-    <option id={each.id} value={each?.value}>
+    <Select.Option key={each.id} value={each?.value}>
       {each?.name}
-    </option>
+    </Select.Option>
   ));
 
   const clinicalServicesOptions = clinicalServicesList?.map((each) => (
-    <option id={each.id} value={each?.value}>
+    <Select.Option key={each.id} value={each?.value}>
       {each?.name}
-    </option>
+    </Select.Option>
   ));
 
   return (
@@ -317,7 +293,7 @@ const SystemType = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/office-details', { state: "4" });
+              navigate("/config/office-details", { state: "4" });
             }}
           >
             <ArrowLeftOutlined />
@@ -335,13 +311,11 @@ const SystemType = () => {
               <Form.Item
                 name={"type_of_ownership"}
                 label="Type of ownership"
-                rules={[
-                  { required: "true", message: "Please select ownership" },
-                ]}
+                rules={[{ required: true, message: "Please select ownership" }]}
               >
                 <Select
                   allowClear
-                  placeholder={"Selecet State"}
+                  placeholder={"Select Ownership"}
                   onChange={handleOwnershipChange}
                 >
                   {ownershipOptions}
@@ -353,14 +327,14 @@ const SystemType = () => {
               <Form.Item
                 name={"sector"}
                 label="Select Sector"
-                rules={[{ required: "true", message: "Please select sector" }]}
+                rules={[{ required: true, message: "Please select sector" }]}
               >
-                <Select allowClear placeholder={"Selecet Sector"}>
-                  {typeOfSector == "goverment_public"
+                <Select allowClear placeholder={"Select Sector"}>
+                  {typeOfSector === "government_public"
                     ? governmentSectorOptions
-                    : typeOfSector == "private"
-                      ? privateSectorOptions
-                      : []}
+                    : typeOfSector === "private"
+                    ? privateSectorOptions
+                    : []}
                 </Select>
               </Form.Item>
             </Col>
@@ -371,12 +345,12 @@ const SystemType = () => {
                 label="Clinical Services"
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please select clinical services",
                   },
                 ]}
               >
-                <Select allowClear placeholder={"Selecet Clinical Services"}>
+                <Select allowClear placeholder={"Select Clinical Services"}>
                   {clinicalServicesOptions}
                 </Select>
               </Form.Item>
@@ -389,8 +363,8 @@ const SystemType = () => {
                 label="System of Medicine"
                 rules={[
                   {
-                    required: "true",
-                    message: "Please select atleast one system of medicine",
+                    required: true,
+                    message: "Please select at least one system of medicine",
                   },
                 ]}
               >
@@ -412,25 +386,35 @@ const SystemType = () => {
               xl={2}
               style={{ display: "flex", alignItems: "center" }}
             >
-              <Button size="medium" type="primary" onClick={handleAddSpecialty}>
+              <Button
+                size="medium"
+                type="primary"
+                onClick={() => {
+                  const specialty = inputRef.current?.input?.value?.trim();
+                  if (specialty) {
+                    handleAddSpecialty(specialty);
+                  } else {
+                    message.error("Please enter a specialty.");
+                  }
+                }}
+              >
                 Add
               </Button>
             </Col>
             <Col
               span={24}
-              title="Speciality List"
+              title="Specialty List"
               style={{
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
-                backgroundColor: "white",
                 padding: "10px",
                 borderRadius: "5px",
                 marginTop: "5px",
               }}
             >
-              {specialtyList?.length ? (
-                specialtyList?.map((each) => (
+              {specialtyList?.length > 0 &&
+                specialtyList.map((each) => (
                   <Tag
                     color="geekblue"
                     key={each}
@@ -443,10 +427,7 @@ const SystemType = () => {
                   >
                     {each}
                   </Tag>
-                ))
-              ) : (
-                <Tag color="geekblue">No data</Tag>
-              )}
+                ))}
             </Col>
           </Row>
 

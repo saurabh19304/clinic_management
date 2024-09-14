@@ -8,7 +8,7 @@ import {
   YoutubeOutlined,
   FacebookOutlined,
   InstagramOutlined,
-  LinkOutlined,
+  LinkedinOutlined,
 } from "@ant-design/icons";
 import {
   Image,
@@ -25,6 +25,8 @@ import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import UploadImage from "../../../component/UploadImage";
+import { useAuth } from "../../../../context/auth-context";
+
 
 const SocialMedia = () => {
   const [form] = useForm();
@@ -34,6 +36,9 @@ const SocialMedia = () => {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [announcementImg, setAnnouncementImg] = useState(null);
   const [id, setId] = useState();
+  const authData = useAuth();
+
+
 
   useEffect(() => {
     form.setFieldsValue({
@@ -67,7 +72,7 @@ const SocialMedia = () => {
 
   const prefillFormData = (data) => {
     form.setFieldsValue({
-      website: data?.website,
+      website: `https://welldonehealth.in/hospital-page/${authData.currUser.current_branch.slug}`,
       google_business: data?.google_business,
       facebook: data?.facebook,
       instagram: data?.instagram,
@@ -140,13 +145,13 @@ const SocialMedia = () => {
       <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
         <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
           <Row className="mb-4">
-            <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+            <Col xs={24} sm={24} md={24} lg={24} xl={24}>
               <Card className="p-2 bg-light-subtle" title="Announcement">
                 <Form.Item name="announcement" valuePropName="fileList">
                   <UploadImage
                     showDescription={false}
                     style={{
-                      maxWidth: "250px",
+                      maxWidth: "350px",
                       margin: "auto",
                       padding: "auto",
                     }}
@@ -176,18 +181,19 @@ const SocialMedia = () => {
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
                   prefix={<GlobalOutlined style={{ color: "#2a42c9" }} />}
+                  disabled
 
                 />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="google_business" label="Google Business" rules={[
+              <Form.Item name="linkedin" label="Linkedin" rules={[
                 { validator: validateUrl }
               ]} >
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}
-                  prefix={<GoogleOutlined style={{ color: "#EA4335" }} />}
+                  prefix={<LinkedinOutlined style={{ color: "#EA4335" }} />}
                 />
               </Form.Item>
             </Col>
@@ -205,7 +211,9 @@ const SocialMedia = () => {
             <Col xs={24} sm={12} md={12} lg={8} xl={8} rules={[
               { validator: validateUrl }
             ]}>
-              <Form.Item name="instagram" label="Instagram">
+              <Form.Item name="instagram" label="Instagram"  rules={[
+                { validator: validateUrl }
+              ]}>
                 <Input
                   placeholder="Website URL"
                   style={{ borderRadius: "5px" }}

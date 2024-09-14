@@ -404,7 +404,7 @@ function ManageOffice() {
                   icon={<PlusOutlined />}
                   onClick={() => setOpenReferModal(true)}
                 >
-                  Refer
+                  Invite
                 </Button>
               </Space>
             </div>
@@ -571,7 +571,7 @@ function ManageOffice() {
 
       {/* Refer  Modal*/}
       <Modal
-        title={`Refer`}
+        title={`Invite`}
         open={openReferModal}
         footer={null}
         onCancel={() => {
@@ -586,6 +586,7 @@ function ManageOffice() {
           {(!doctorList || doctorList?.length > 0) && (
             <div className="d-flex justify-content-center align-items-center">
               <Input
+                placeholder="Search by contact or email"
                 className="w-100 mx-1"
                 value={contact}
                 maxLength={10}
@@ -772,8 +773,9 @@ function ManageOffice() {
                       <div className="">
                         <Typography>{each?.name}</Typography>
                         <Typography className="th-grey th-12">
-                          {each?.email}
+                          {each?.email} ({each?.contact})
                         </Typography>
+                        
                       </div>
                     </Space>
                     <Button
