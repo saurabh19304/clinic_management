@@ -154,6 +154,7 @@ function Prescription() {
             footerImage: data?.footer_image,
             backgroundGraphics: data?.background_graphics,
             signature: data?.signature,
+            communicationLanguage: data?.communication_language
           };
           setSettings({
             ...settingsObj,

@@ -117,15 +117,15 @@ function PrescriptionPreview({
             <table className="image-table">
               <tr>
                 <td style={{ textAlign: "start" }}>
-                  <div style={{ fontWeight: "600", fontSize: headingFont }}>
-                    Dr.{" "}
-                    {(
-                      doctor?.first_name ??
-                      "" + " " + doctor?.middle_name ??
-                      "" + " " + doctor?.last_name ??
-                      ""
-                    )?.toUpperCase()}
-                  </div>
+                <div style={{ fontWeight: "600", fontSize: headingFont }}>
+                  Dr.{" "}
+                  {[
+                    doctor?.first_name || "",
+                    doctor?.middle_name || "",
+                    doctor?.last_name || ""
+                  ].filter(Boolean).join(" ").toUpperCase()}
+                </div>
+
                   <div style={{ fontWeight: "500", fontSize: paraFont }}>
                     {doctor?.practice_specialty__specialty?.toUpperCase()}
                   </div>
@@ -584,13 +584,8 @@ function PrescriptionPreview({
                 <div style={{ textAlign: "right" }}>
                   {signature && <img src={signature} height={80} />}
                   <div className="th-fw-600">
-                    {" "}
                     Dr.{" "}
-                    {doctor?.first_name +
-                      " " +
-                      doctor?.middle_name +
-                      " " +
-                      doctor?.last_name}
+                    {`${doctor?.first_name || ""} ${doctor?.middle_name || ""} ${doctor?.last_name || ""}`.trim()}
                   </div>
                   <div className="">(Reg No : {doctor?.registration_no})</div>
                 </div>
