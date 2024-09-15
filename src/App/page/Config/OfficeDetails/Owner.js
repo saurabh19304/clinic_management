@@ -86,6 +86,7 @@ const Owner = () => {
       district: data?.district,
       city: data?.city,
       pincode: data?.pincode,
+
       std_code: data?.std_code,
       telephone: data?.telephone,
       email: data?.email,
@@ -100,6 +101,7 @@ const Owner = () => {
       district: data?.district,
       city: data?.city,
       pincode: data?.pincode,
+      phone: data?.phone,
       std_code: data?.std_code,
       telephone: data?.telephone,
       email: data?.email,
@@ -113,7 +115,6 @@ const Owner = () => {
     axios
       .get(`/apiV1/government/`)
       .then((res) => {
-
         if (res.status === 200 && res?.data?.length > 0) {
           setRegistrationData(res?.data[0]);
         }
@@ -173,7 +174,7 @@ const Owner = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/office-details', { state: "4" });
+              navigate("/config/office-details", { state: "4" });
             }}
           >
             <ArrowLeftOutlined />
@@ -268,21 +269,26 @@ const Owner = () => {
                 <Input placeholder="Enter pincode" />
               </Form.Item>
             </Col>
-
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name="std_code"
-                label="STD code"
+                name="phone"
+                label="Mobile Number"
+                rules={[
+                  { required: "true", message: "Please enter mobile number" },
+                ]}
               >
+                <Input placeholder="Enter Mobile Number" />
+              </Form.Item>
+            </Col>
+
+            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+              <Form.Item name="std_code" label="STD code">
                 <Input placeholder="Enter STD code" />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item
-                name="telephone"
-                label="Telephone"
-              >
+              <Form.Item name="telephone" label="Telephone">
                 <Input placeholder="Enter telephone" />
               </Form.Item>
             </Col>
