@@ -8,6 +8,7 @@ import axios from "axios";
 import ConfigForm from "./configForm";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
+import { useAuth } from "../../../../context/auth-context";
 const initialSetting = {
   fontSize: 14,
   customLayout: false,
@@ -154,7 +155,7 @@ function Prescription() {
             footerImage: data?.footer_image,
             backgroundGraphics: data?.background_graphics,
             signature: data?.signature,
-            communicationLanguage: data?.communication_language
+            communicationLanguage: data?.communication_language,
           };
           setSettings({
             ...settingsObj,

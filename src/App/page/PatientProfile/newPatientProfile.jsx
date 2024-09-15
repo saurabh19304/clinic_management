@@ -249,6 +249,7 @@ function PatientProfile() {
                 type="primary"
                 size="small"
                 icon={<LeftOutlined />}
+                disabled={!selectedDate}
                 onClick={() => {
                   setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
                   setSelectedPatient(null);
@@ -271,6 +272,7 @@ function PatientProfile() {
                 shape="circle"
                 type="primary"
                 size="small"
+                disabled={!selectedDate}
                 icon={<RightOutlined />}
                 onClick={() => {
                   setSelectedDate(dayjs(selectedDate).add(1, "days"));
