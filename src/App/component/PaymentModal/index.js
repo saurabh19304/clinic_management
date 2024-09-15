@@ -20,6 +20,7 @@ import {
 } from "@ant-design/icons";
 import _, { each } from "lodash";
 import axios from "axios";
+import { generateUniqueIntId } from "../../utils/constants";
 const items = [
   {
     title: "",
@@ -193,11 +194,13 @@ function PaymentModal({
       });
     }
     selectedServiceList = selectedServiceList?.map((each) => {
-      return {
+      let obj = {
         ...each,
         discount: 0,
         gst: 0,
+        id: each?.id ?? generateUniqueIntId(),
       };
+      return obj;
     });
     let formData = {
       services_opted: JSON.stringify([...selectedServiceList, ...paidServices]),
@@ -367,16 +370,10 @@ function PaymentModal({
             );
           })}
           <div className="d-flex justify-content-between mt-1">
-            <p className="m-0 th-14 th-fw-500">
-              Other service charges{" "}
-              {/* {paidServicesId?.includes(-1) && (
-                <Badge count="Paid" size="small" color="green" />
-              )} */}
-            </p>
+            <p className="m-0 th-14 th-fw-500">Other service charges </p>
             <InputNumber
               prefix={"₹"}
               min={0}
-              // disabled={paidServicesId?.includes(-1)}
               value={extraServiceCharge}
               onChange={(e) => {
                 setExtraServiceCharge(e);

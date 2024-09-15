@@ -1,71 +1,206 @@
 import {
+  CloseCircleFilled,
+  InfoCircleOutlined,
+  LeftOutlined,
+  LoadingOutlined,
+} from "@ant-design/icons";
+import {
   Checkbox,
   Form,
   InputNumber,
   Modal,
-  Radio,
   Select,
-  Table,
   message,
   Button,
-  Tooltip
+  Tooltip,
+  Spin,
+  Empty,
+  Badge,
+  Result,
+  Statistic,
+  Row,
+  Col,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import TextArea from "antd/es/input/TextArea";
 import axios from "axios";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
+import "./index.css";
+import _ from "lodash";
 
 function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const [form] = useForm();
   const [loading, setLoading] = useState(false);
-  const [paymentHistory, setPaymentHistory] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
-  const [selectAll, setSelectAll] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [revisedAmounts, setRevisedAmounts] = useState({});
-
+  const [paidServices, setPaidServices] = useState([]);
+  const [firstFee, setFirstFee] = useState(null);
+  const [appointmentCancelOpted, setAppointmentCancelOpted] = useState(false);
+  const [servicesSelected, setServicesSelected] = useState([]);
+  const [tempServices, setTempServices] = useState([]);
+  const [tempFirstFee, setTempFirstFee] = useState();
+  const [step, setStep] = useState(1);
+  const [refundDetails, setRefuncDetails] = useState({
+    total: 0,
+    cash: 0,
+    online: 0,
+  });
   useEffect(() => {
     if (data?.id && open) {
-      axios
-        .get(`/apiV1/payment-history/?appointment=${data?.id}&is_cancelled=false`)
-        .then((res) => setPaymentHistory(res.data))
-        .catch(() => message.error("Failed to load payment history!"));
+      fetchPaymentData({
+        appointment: data?.id,
+      });
     }
-  }, [data?.id, open]);
+  }, [data, open]);
+
+  const fetchPaymentData = (params = {}) => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/service-history/`, { params: { ...params } })
+      .then((res) => {
+        let allServices = res?.data;
+        let firstFee = allServices?.filter((each) =>
+          ["First Consult", "Follow Up"].includes(each?.service)
+        );
+        let services = allServices
+          ?.filter(
+            (each) => !["First Consult", "Follow Up"].includes(each?.service)
+          )
+          ?.map((each) => ({
+            ...each,
+            id: each?.id ?? -1,
+            prevCharge: each?.charge,
+          }));
+
+        if (firstFee?.length > 0) {
+          let fee = {
+            ...firstFee[0],
+            prevCharge: firstFee[0]?.charge,
+          };
+          setFirstFee(fee);
+          setTempFirstFee(fee);
+        }
+        setPaidServices([...services]);
+        setTempServices([...services]);
+      })
+      .catch(() => message.error("Failed to load payment history!"))
+      .finally(() => {
+        setLoading(false);
+      });
+  };
 
   const handleModalClose = () => {
-    form.resetFields();
-    setSelectedRows([]);
-    setSelectAll(false);
-    setShowForm(false);
-    setPaymentHistory([]);
-    setRevisedAmounts({});
+    setAppointmentCancelOpted(false);
+    setServicesSelected([]);
+    setPaidServices([]);
+    setFirstFee();
+    setStep(1);
     onClose();
   };
 
-
-  const handleCancel = (values) => {
+  const hanldeAddService = (item) => {
+    if (!servicesSelected?.map((e) => e?.id)?.includes(item?.id)) {
+      // setTotalServiceCharges((prev) => prev + item?.charge);
+      setServicesSelected([...servicesSelected, item]);
+    } else {
+      // setTotalServiceCharges((prev) => prev - item?.charge);
+      setServicesSelected([
+        ...servicesSelected?.filter((e) => e?.id !== item?.id),
+      ]);
+    }
+  };
+  const handleChangeCharges = (newCharge, item) => {
+    let prevItems = JSON.parse(JSON.stringify(paidServices));
+    let prevSelectedItems = JSON.parse(JSON.stringify(servicesSelected));
+    prevItems?.forEach((each) => {
+      if (each?.id === item?.id) {
+        each.charge = newCharge;
+      }
+    });
+    prevSelectedItems?.forEach((each) => {
+      if (each?.id === item?.id) {
+        each.charge = newCharge;
+      }
+    });
+    setPaidServices([...prevItems]);
+    setServicesSelected([...prevSelectedItems]);
+  };
+  console.log({ firstFee, paidServices });
+  const handleCancelAppointment = (values) => {
+    let serviceArray = [];
+    if (appointmentCancelOpted) {
+      serviceArray.push({
+        ...firstFee,
+        revised_amount: firstFee?.charge,
+        charge: firstFee?.prevCharge,
+      });
+    }
+    serviceArray = [
+      ...serviceArray,
+      ...servicesSelected?.map((each) => ({
+        ...each,
+        revised_amount: each?.charge,
+        charge: each?.prevCharge,
+      })),
+    ];
+    serviceArray?.forEach((each) => {
+      delete each.prevCharge;
+    });
+    let groupedServices = _.groupBy(
+      serviceArray,
+      (service) => service?.payment_history
+    );
+    let paymentHistory = [];
+    Object.keys(groupedServices)?.map((group) => {
+      const obj = {
+        payment_history: group,
+        services: groupedServices[group],
+      };
+      paymentHistory.push(obj);
+    });
     const formData = {
       ...values,
       appointment: data?.id,
-      payments: JSON.stringify(
-        selectedRows.map((row) => ({
-          id: row.id,
-          revised_amount: revisedAmounts[row.id] || row.amount,
-          transaction_id: row.transaction_id,
-          gateway_transaction_id: row.gateway_transaction_id,
-          charge: row?.amount,
-          service: row?.service_json?.[0]?.service,
-
-        }))
-      ),
+      payments: JSON.stringify(serviceArray),
+      cancelled_payments: JSON.stringify(paymentHistory),
     };
+    if (appointmentCancelOpted) {
+      formData.is_appointment_cancelled = true;
+    }
+    let paymentMethods = serviceArray?.map((e) => e?.payment_type);
+    if (
+      paymentMethods?.includes("cash") &&
+      paymentMethods?.includes("online")
+    ) {
+      formData.refund_method = "both";
+    } else if (
+      paymentMethods?.includes("cash") &&
+      !paymentMethods?.includes("online")
+    ) {
+      formData.refund_method = "cash";
+    } else {
+      formData.refund_method = "online";
+    }
     setLoading(true);
     axios
       .post(`/apiV1/clinic-cancel-appointment/`, formData)
       .then(() => {
-        message.success("Appointment cancelled and refund initiated successfully!");
-        handleModalClose();
+        message.success(
+          "Appointment cancelled and refund initiated successfully!"
+        );
+        // handleModalClose();
+        let cashAmount = _.sumBy(
+          serviceArray?.filter((e) => e?.payment_type == "cash"),
+          (each) => each?.revised_amount
+        );
+        let onlineAmount = _.sumBy(
+          serviceArray?.filter((e) => e?.payment_type == "online"),
+          (each) => each?.revised_amount
+        );
+        setRefuncDetails({
+          total: cashAmount + onlineAmount,
+          cash: cashAmount,
+          online: onlineAmount,
+        });
+        setStep(3);
         fetchData();
       })
       .catch((err) =>
@@ -74,204 +209,311 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       .finally(() => setLoading(false));
   };
 
-  const handleSelectAll = (checked) => {
-    setSelectAll(checked);
-    setSelectedRows(checked ? [...paymentHistory] : []);
-  };
-
-  const handleRowSelect = (record, selected) => {
-    const newSelectedRows = selected
-      ? [...selectedRows, record]
-      : selectedRows.filter((row) => row.id !== record.id);
-
-    setSelectedRows(newSelectedRows);
-    setSelectAll(newSelectedRows.length === paymentHistory.length);
-  };
-
-  const handleRevisedAmountChange = (id, value) => {
-    setRevisedAmounts((prevState) => ({ ...prevState, [id]: value }));
-  };
-
-  const calculateTotalRefund = useMemo(() => {
-    return selectedRows
-      .filter((row) => !row.is_refund) // Exclude refunded rows
-      .reduce(
-        (total, row) => total + (revisedAmounts[row.id] || row.amount),
-        0
-      );
-  }, [selectedRows, revisedAmounts]);
-  
-
-  const columns = useMemo(
-    () => [
-      {
-        title: (
-          <Checkbox
-            style={{ color: "#fff" }} // Update checkbox label color
-            checked={selectAll}
-            onChange={(e) => handleSelectAll(e.target.checked)}
-            disabled={paymentHistory.every((row) => row.is_refund)} // Disable Select All if all rows are refunded
-          >
-            Select All
-          </Checkbox>
-        ),
-        dataIndex: "checkbox",
-        key: "checkbox",
-        render: (_, record) => {
-          if (record.is_refund) {
-            return (
-              <Tooltip title={`Refunded on ${record.refund_date}`}>
-                <Checkbox checked disabled />
-              </Tooltip>
-            );
-          }
-          return (
-            <Checkbox
-              checked={selectedRows.some((row) => row.id === record.id)}
-              onChange={(e) => handleRowSelect(record, e.target.checked)}
-            />
-          );
-        },
-      },
-      {
-        title: "Service",
-        dataIndex: "service_json",
-        key: "service_json",
-        render: (service_json) =>
-          Array.isArray(service_json) && service_json.length > 0
-            ? service_json[0]?.service || "-"
-            : "-",
-      },
-      {
-        title: "Original Amount",
-        dataIndex: "amount",
-        key: "amount",
-      },
-      {
-        title: "Revised Amount",
-        dataIndex: "revised_amount",
-        key: "revised_amount",
-        render: (_, record) => {
-          if (record.is_refund) {
-            return <InputNumber disabled value={record.amount} />;
-          }
-          return (
-            <InputNumber
-              min={0}
-              max={record.amount}
-              value={revisedAmounts[record.id] || record.amount}
-              onChange={(value) => handleRevisedAmountChange(record.id, value)}
-            />
-          );
-        },
-      },
-    ],
-    [selectAll, selectedRows, revisedAmounts, paymentHistory]
-  );
-
   return (
     <Modal
-      title="Cancel Appointment"
+      title={
+        <div>
+          {step == 2 && (
+            <LeftOutlined
+              onClick={() => {
+                if (loading) return;
+                setStep(1);
+              }}
+              className="pr-2"
+            />
+          )}
+          Cancel Services or Appointment
+        </div>
+      }
       open={open}
       onCancel={handleModalClose}
-      footer={null}
-    >
-      {!showForm ? (
-        <div>
-          <Table
-            columns={columns}
-            dataSource={paymentHistory}
-            rowKey="payment_id"
-            pagination={false}
-          />
-          <div style={{ textAlign: "right" }}>
+      footer={
+        <div className="w-100">
+          {step == 1 ? (
+            (firstFee || paidServices?.length > 0) && (
+              <Button
+                className="w-100"
+                type="primary"
+                disabled={
+                  !appointmentCancelOpted && servicesSelected?.length == 0
+                }
+                onClick={() => {
+                  setStep((prev) => prev + 1);
+                }}
+              >
+                Proceed to refund ₹
+                {(appointmentCancelOpted ? firstFee?.charge : 0) +
+                  _.sumBy(servicesSelected, (each) => each?.charge)}
+              </Button>
+            )
+          ) : step == 2 ? (
             <Button
+              className="w-100"
               type="primary"
               onClick={() => {
-                form.setFieldsValue({ amount: calculateTotalRefund });
-                setShowForm(true);
+                form.submit();
               }}
-              disabled={selectedRows.length === 0}
             >
-              Next
+              Initiate Refund
             </Button>
-          </div>
+          ) : (
+            <Button className="w-100" type="primary" onClick={handleModalClose}>
+              Close
+            </Button>
+          )}
         </div>
-      ) : (
-        <Form
-          layout="vertical"
-          form={form}
-          onFinish={handleCancel}
-          initialValues={{
-            amount: calculateTotalRefund,
-            
-          }}
-        >
-          <Form.Item
-            label="Cancellation Reason"
-            name="cancellation_reason"
-            rules={[{ required: true, message: "This field is required!" }]}
-          >
-            <Select>
-              <Select.Option value="by_doctor">Cancelled by doctor</Select.Option>
-              <Select.Option value="by_patient">Cancelled by patient</Select.Option>
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            label="Refund Amount"
-            name="amount"
-            // extra={
-            //   <Checkbox
-            //     onChange={(e) => handleTotalRefund(e.target.checked)}
-            //     checked={calculateTotalRefund === data?.amount}
-            //   >
-            //     Refund Complete Amount
-            //   </Checkbox>
-            // }
-            rules={[{ required: true, message: "This field is required!" }]}
-          >
-            <InputNumber
-              max={data?.amount}
-              value={calculateTotalRefund}
-              className="w-100"
-              readOnly
-            />
-          </Form.Item>
-
-          <Form.Item
-            label="Reason for refund"
-            name="refund_reason"
-            rules={[{ required: true, message: "This field is required!" }]}
-          >
-            <TextArea rows={3} className="w-100" placeholder="Reason for refund" />
-          </Form.Item>
-
-          <Form.Item
-            label="Refund Method"
-            name="refund_method"
-            rules={[{ required: true, message: "This field is required!" }]}
-          >
-            <Radio.Group>
-              <Radio value="cash">Cash</Radio>
-              <Radio value="online">Online</Radio>
-            </Radio.Group>
-          </Form.Item>
-
-          <div className="d-flex justify-content-between">
-            <Button
-              type="default"
-              onClick={() => setShowForm(false)}
-              style={{ marginRight: 8 }}
-            >
-              Previous
-            </Button>
-            <Button type="primary" htmlType="submit" loading={loading}>
-              Submit
-            </Button>
+      }
+    >
+      <Spin
+        spinning={loading}
+        indicator={<LoadingOutlined className="th-primary" />}
+      >
+        {!firstFee && paidServices?.length == 0 ? (
+          <Empty description="No payment made" />
+        ) : step == 1 ? (
+          <div>
+            <div>
+              <p className="m-0 mb-1">Do you want to cancel the appointment?</p>
+              <div
+                className={
+                  " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                  (appointmentCancelOpted
+                    ? "th-cancel-select-tag-selected "
+                    : "th-cancel-select-tag ")
+                  // +
+                  // (alreadyPaid ? " disabled-cancel-tag" : "")
+                }
+                onClick={() => {
+                  if (!appointmentCancelOpted) {
+                    setServicesSelected([
+                      ...tempServices?.filter((e) => !e?.is_cancelled),
+                    ]);
+                    setPaidServices([...tempServices]);
+                    setAppointmentCancelOpted(true);
+                  }
+                }}
+              >
+                <p className="m-0 th-14 th-fw-500">
+                  {appointmentCancelOpted && (
+                    <CloseCircleFilled
+                      onClick={() => {
+                        setServicesSelected([]);
+                        setPaidServices([...tempServices]);
+                        setAppointmentCancelOpted(false);
+                      }}
+                      className="pr-2 th-primary"
+                    />
+                  )}
+                  {firstFee?.service}
+                </p>
+                {appointmentCancelOpted ? (
+                  <InputNumber
+                    size="small"
+                    controls={false}
+                    value={firstFee?.charge}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onChange={(e) => {
+                      setFirstFee((prev) => ({
+                        ...prev,
+                        charge: e,
+                      }));
+                    }}
+                    max={firstFee?.charge}
+                    prefix={"₹"}
+                  />
+                ) : (
+                  <p className="m-0 th-14">₹{firstFee?.charge}</p>
+                )}
+              </div>
+            </div>
+            {!appointmentCancelOpted && (
+              <div className="d-flex justify-content-around align-items-center">
+                <hr style={{ minWidth: "150px" }} />
+                <div className=" th-18 th-fw-500">or</div>
+                <hr style={{ minWidth: "150px" }} />
+              </div>
+            )}
+            <div className="mb-4">
+              {!appointmentCancelOpted && (
+                <p className="m-0 mb-1">
+                  Do you want to cancel specific services?
+                  <Tooltip title="Select services to cancel">
+                    <InfoCircleOutlined className="mx-2" /> :
+                  </Tooltip>
+                </p>
+              )}
+              <div className="">
+                {servicesSelected?.length > 0 && !appointmentCancelOpted && (
+                  <div className="d-flex mb-1">
+                    <Checkbox
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setServicesSelected([...paidServices]);
+                        } else {
+                          setServicesSelected([]);
+                          setPaidServices([...tempServices]);
+                        }
+                      }}
+                      checked={servicesSelected?.length == paidServices?.length}
+                      className="pr-2"
+                    >
+                      {" "}
+                      {servicesSelected?.length == paidServices?.length
+                        ? "Deselect All"
+                        : "Select All"}
+                    </Checkbox>
+                  </div>
+                )}
+                {paidServices?.map((each) => {
+                  let selected = servicesSelected
+                    ?.map((e) => e?.id)
+                    ?.includes(each?.id);
+                  let cancelled = each?.is_cancelled;
+                  // let alreadyPaid = paidServicesId?.includes(each?.id);
+                  return (
+                    <div
+                      key={`${each?.id}-${each?.charge}`}
+                      className={
+                        " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                        (selected
+                          ? "th-cancel-select-tag-selected "
+                          : "th-cancel-select-tag ") +
+                        (cancelled ? " disabled-cancel-tag" : "")
+                      }
+                      onClick={() => {
+                        if (cancelled) {
+                          return;
+                        }
+                        if (!appointmentCancelOpted) {
+                          hanldeAddService(each);
+                          setAppointmentCancelOpted(false);
+                          setFirstFee(tempFirstFee);
+                        }
+                      }}
+                      style={{
+                        cursor: cancelled ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      <p className="m-0 th-14 th-fw-500">
+                        {each?.service}{" "}
+                        {cancelled && (
+                          <Badge count="Cancelled" size="small" color="red" />
+                        )}
+                      </p>
+                      {selected ? (
+                        <InputNumber
+                          size="small"
+                          controls={false}
+                          value={each?.charge}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          onChange={(e) => {
+                            handleChangeCharges(e, each);
+                          }}
+                          max={each?.charge}
+                          prefix={"₹"}
+                        />
+                      ) : (
+                        <p className="m-0 th-14">
+                          <span className="text-danger">
+                            {cancelled
+                              ? `- ₹${each?.revised_amount}`
+                              : `₹${each?.charge}`}
+                          </span>
+                          {cancelled &&
+                            each?.revised_amount !== each?.charge && (
+                              <span className=""> / ₹{each?.charge}</span>
+                            )}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </Form>
-      )}
+        ) : step == 2 ? (
+          <Form
+            layout="vertical"
+            form={form}
+            onFinish={handleCancelAppointment}
+            initialValues={{
+              amount:
+                (appointmentCancelOpted ? firstFee?.charge : 0) +
+                _.sumBy(servicesSelected, (each) => each?.charge),
+            }}
+          >
+            <Form.Item
+              label="Cancellation Reason"
+              name="cancellation_reason"
+              rules={[{ required: true, message: "This field is required!" }]}
+            >
+              <Select>
+                <Select.Option value="by_doctor">
+                  Cancelled by doctor
+                </Select.Option>
+                <Select.Option value="by_patient">
+                  Cancelled by patient
+                </Select.Option>
+              </Select>
+            </Form.Item>
+
+            <Form.Item
+              label="Refund Amount"
+              name="amount"
+              rules={[{ required: true, message: "This field is required!" }]}
+            >
+              <InputNumber className="w-100" readOnly />
+            </Form.Item>
+
+            <Form.Item
+              label="Reason for refund"
+              name="refund_reason"
+              rules={[{ required: true, message: "This field is required!" }]}
+            >
+              <TextArea
+                rows={3}
+                className="w-100"
+                placeholder="Reason for refund"
+              />
+            </Form.Item>
+          </Form>
+        ) : (
+          <Result
+            className="mt-5"
+            style={{ padding: 0 }}
+            status="success"
+            title="Success!"
+            subTitle={`Refund of ₹ ${refundDetails?.total} initiated!`}
+            extra={[
+              <Row gutter={[12, 12]} className="">
+                <Col xs={12}>
+                  <Statistic
+                    title="Refund by cash"
+                    value={refundDetails?.cash}
+                    valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                    prefix="₹"
+                    className="th-cancel-select-tag py-1 px-3"
+                  />
+                </Col>
+                <Col xs={12}>
+                  <Statistic
+                    title="Refund by online"
+                    value={refundDetails?.online}
+                    valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                    prefix="₹"
+                    className="th-cancel-select-tag py-1 px-3"
+                  />
+                </Col>
+              </Row>,
+              ,
+            ]}
+          />
+        )}
+      </Spin>
     </Modal>
   );
 }

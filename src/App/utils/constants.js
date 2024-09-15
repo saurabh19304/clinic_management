@@ -22,3 +22,7 @@ export const dashboardChartTitle = {
   week: "Weekly Count",
   month: "Monthly Count",
 };
+
+export const generateUniqueIntId = () => {
+  return Date.now() + Math.floor(Math.random() * 10000);
+};

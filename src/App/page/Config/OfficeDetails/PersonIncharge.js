@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Card, Typography, Row, Col, Button, Form, Input, Select, message } from "antd";
+import {
+  Card,
+  Typography,
+  Row,
+  Col,
+  Button,
+  Form,
+  Input,
+  Select,
+  message,
+} from "antd";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import axios from "axios";
@@ -12,7 +22,7 @@ const PersonIncharge = () => {
   const [fieldStates, setFieldStates] = useState({
     isQualification: false,
     isRegistrationNo: false,
-    isNameOfCouncil: false
+    isNameOfCouncil: false,
   });
   const navigate = useNavigate();
   const [form] = Form.useForm();
@@ -29,8 +39,13 @@ const PersonIncharge = () => {
     setLoading(true);
     try {
       const [doctorsResponse, personInChargeResponse] = await Promise.all([
-        axios.get('/apiV1/team', { params: { branch: selectedBranchDetails?.id, roles: [4, 7].toString() } }),
-        axios.get('/apiV1/person-in-charge/')
+        axios.get("/apiV1/team", {
+          params: {
+            branch: selectedBranchDetails?.id,
+            roles: [4, 7].toString(),
+          },
+        }),
+        axios.get("/apiV1/person-in-charge/"),
       ]);
 
       setDoctorsList(doctorsResponse.data);
@@ -39,9 +54,9 @@ const PersonIncharge = () => {
         const personInCharge = personInChargeResponse.data[0];
         setId(personInCharge?.id);
         setPrefillData(true);
-        
+
         const matchingDoctor = doctorsResponse.data.find(
-          doctor => doctor.user?.email === personInCharge.email
+          (doctor) => doctor.user?.email === personInCharge.email
         );
 
         form.setFieldsValue({
@@ -68,36 +83,56 @@ const PersonIncharge = () => {
   };
 
   const handleChange = (id) => {
-    const selectedDoctor = doctorsList.find(doctor => doctor.id === id);
+    const selectedDoctor = doctorsList.find((doctor) => doctor.id === id);
 
     if (selectedDoctor) {
       const { registration } = selectedDoctor;
       form.setFieldsValue({
-        qualification: registration?.qualification || selectedDoctor?.qualification || "",
-        name_of_council: registration?.name_of_council || selectedDoctor?.name_of_council || "",
-        registration_number: registration?.registration_number || selectedDoctor?.registration_number || ""
+        qualification:
+          registration?.qualification || selectedDoctor?.qualification || "",
+        name_of_council:
+          registration?.name_of_council ||
+          selectedDoctor?.name_of_council ||
+          "",
+        registration_number:
+          registration?.registration_number ||
+          selectedDoctor?.registration_number ||
+          "",
       });
 
       setFieldStates({
-        isQualification: !!(registration?.qualification || selectedDoctor?.qualification),
-        isNameOfCouncil: !!(registration?.name_of_council || selectedDoctor?.name_of_council),
-        isRegistrationNo: !!(registration?.registration_number || selectedDoctor?.registration_number)
+        isQualification: !!(
+          registration?.qualification || selectedDoctor?.qualification
+        ),
+        isNameOfCouncil: !!(
+          registration?.name_of_council || selectedDoctor?.name_of_council
+        ),
+        isRegistrationNo: !!(
+          registration?.registration_number ||
+          selectedDoctor?.registration_number
+        ),
       });
     }
   };
 
   const handleClear = () => {
-    form.resetFields(['registration_number', 'name_of_council', 'qualification']);
+    form.resetFields([
+      "registration_number",
+      "name_of_council",
+      "qualification",
+    ]);
     setFieldStates({
       isQualification: false,
       isRegistrationNo: false,
-      isNameOfCouncil: false
+      isNameOfCouncil: false,
     });
   };
 
   const handleSubmit = () => {
     const formData = form.getFieldsValue();
-    const selectedDoctor = doctorsList.find(doctor => doctor.id === formData.person_incharge);
+    const selectedDoctor = doctorsList.find(
+      (doctor) => doctor.id === formData.person_incharge
+    );
 
     if (selectedDoctor) {
       const payload = {
@@ -107,7 +142,7 @@ const PersonIncharge = () => {
         branch: selectedDoctor.branch,
         registration_number: formData.registration_number,
         name_of_council: formData.name_of_council,
-        qualification: formData.qualification
+        qualification: formData.qualification,
       };
 
       submitData(payload);
@@ -118,7 +153,7 @@ const PersonIncharge = () => {
     setLoading(true);
     const apiCall = prefillData
       ? axios.put(`/apiV1/person-in-charge/${id}/`, data)
-      : axios.post('/apiV1/person-in-charge/', data);
+      : axios.post("/apiV1/person-in-charge/", data);
 
     apiCall
       .then(() => {
@@ -142,20 +177,30 @@ const PersonIncharge = () => {
           <Button
             className="ml-4 my-2"
             type={"primary"}
-            onClick={() => navigate('/config/office-details', { state: "4" })}
+            onClick={() => navigate("/config/office-details", { state: "4" })}
           >
             <ArrowLeftOutlined />
           </Button>
         </Col>
       </Row>
-      <Card className="m-4" loading={loading} style={{ backgroundColor: "#FAFAFA" }}>
+      <Card
+        className="m-4"
+        loading={loading}
+        style={{ backgroundColor: "#FAFAFA" }}
+      >
         <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
           <Row gutter={12}>
             <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="person_incharge"
                 label="Choose any one Registered Medical Practitioner (RMP)"
-                rules={[{ required: true, message: "Please select a Registered Medical Practitioner (RMP)" }]}
+                rules={[
+                  {
+                    required: true,
+                    message:
+                      "Please select a Registered Medical Practitioner (RMP)",
+                  },
+                ]}
               >
                 <Select
                   placeholder="Search & add Registered Medical Practitioner (RMP)"
@@ -163,7 +208,7 @@ const PersonIncharge = () => {
                   onClear={handleClear}
                   onChange={handleChange}
                 >
-                  {doctorsList.map(doctor => (
+                  {doctorsList.map((doctor) => (
                     <Select.Option key={doctor.id} value={doctor.id}>
                       {doctor.user?.name} [ {doctor.user?.contact} ]
                     </Select.Option>
@@ -175,27 +220,42 @@ const PersonIncharge = () => {
               <Form.Item
                 name="qualification"
                 label="Qualification"
-                rules={[{ required: true, message: "Please enter qualification" }]}
+                rules={[
+                  { required: true, message: "Please enter qualification" },
+                ]}
               >
-                <Input disabled={fieldStates.isQualification} placeholder="Enter qualification" />
+                <Input
+                  disabled={fieldStates.isQualification}
+                  placeholder="Enter qualification"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="registration_number"
                 label="Registration Number"
-                rules={[{ required: true, message: "Please enter Registration Number" }]}
+                rules={[
+                  {
+                    required: true,
+                    message: "Please enter Registration Number",
+                  },
+                ]}
               >
-                <Input disabled={fieldStates.isRegistrationNo} placeholder="Enter Registration Number" />
+                <Input
+                  disabled={fieldStates.isRegistrationNo}
+                  placeholder="Enter Registration Number"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12}>
               <Form.Item
                 name="name_of_council"
                 label="Name of Council"
-                rules={[{ required: true, message: "Please enter Name of Council" }]}
+                rules={[
+                  { required: true, message: "Please enter Name of Council" },
+                ]}
               >
-                <Input disabled={fieldStates.isNameOfCouncil} placeholder="Enter Name of Council" />
+                <Input disabled={true} placeholder="Enter Name of Council" />
               </Form.Item>
             </Col>
           </Row>
@@ -208,8 +268,9 @@ const PersonIncharge = () => {
           </div>
         </Form>
         <Typography>
-          <span style={{ color: "red" }}>Note:</span> The person responsible for overseeing and managing the
-          day-to-day operations of the clinic. This person can change at any time.
+          <span style={{ color: "red" }}>Note:</span> The person responsible for
+          overseeing and managing the day-to-day operations of the clinic. This
+          person can change at any time.
         </Typography>
       </Card>
     </>

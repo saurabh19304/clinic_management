@@ -88,10 +88,8 @@ function OPDRegister() {
       appointment_type: selectedAppointmentType,
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
-      
     });
   }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
-
 
   function fetchRegisterData(params = {}) {
     setLoading(true);
@@ -153,11 +151,7 @@ function OPDRegister() {
       title: "Patient Name",
       key: "patient_name",
       dataIndex: "patient_name",
-      render: (text) => (
-        <span className="text-capitalize">
-          {text}
-        </span>
-      ),
+      render: (text) => <span className="text-capitalize">{text}</span>,
     },
     {
       title: "Gender & Age",
@@ -169,8 +163,7 @@ function OPDRegister() {
         </span>
       ),
     },
-    
-    
+
     {
       title: "Appointment Date",
       key: "appointment_date",
@@ -209,11 +202,16 @@ function OPDRegister() {
     //   dataIndex: "payment_method",
     //   render: (text) => <span className="text-capitalize">{text}</span>,
     // },
-    // {
-    //   title: "Fees Recieved",
-    //   key: "amount",
-    //   dataIndex: "amount",
-    // },
+    {
+      title: "Fees Recieved",
+      key: "amount",
+      dataIndex: "amount",
+    },
+    {
+      title: "Services",
+      key: "amount",
+      dataIndex: "amount",
+    },
   ];
   if (selectedAppointmentType == "Open") {
     columns.push({
@@ -231,8 +229,8 @@ function OPDRegister() {
         //   </Button>
         // </Popconfirm>
         <Button size="small" onClick={() => handleOpenCancelModal(data)}>
-            Select
-          </Button>
+          Select
+        </Button>
       ),
     });
   }
@@ -369,7 +367,7 @@ function OPDRegister() {
           />
         </Space>
       </div>
-      
+
       <div className="my-3">
         <Space size={"large"} wrap>
           <Segmented
@@ -416,14 +414,13 @@ function OPDRegister() {
         open={cancelModal}
         onClose={handleCloseCancelModal}
         data={selectedAppointment}
-        
         fetchData={() => {
           fetchRegisterData({
             page: page,
             date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
             date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
             search: contactSearch,
-            ...appointmentTypeOptions[selectedAppointmentType],
+            appointment_type: selectedAppointmentType,
             is_clinic_booking: isClinicBooking,
             branch: selectedBranch,
           });

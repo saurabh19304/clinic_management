@@ -77,7 +77,7 @@ const RMPAuthorization = () => {
       state: profileData?.state,
       contact_address: profileData?.contact_address ?? "",
       practice_specialty: profileData?.practice_specialty,
-      total_experience: profileData?.total_experience
+      total_experience: profileData?.total_experience,
     });
     setSpecialtyList(
       profileData?.specialty_treatment
@@ -139,7 +139,7 @@ const RMPAuthorization = () => {
       registration_date: dayjs(registration_date).format("YYYY-MM-DD"),
       valid_upto: dayjs(valid_upto).format("YYYY-MM-DD"),
       practice_specialty,
-      total_experience
+      total_experience,
     };
 
     submitData(obj);
@@ -211,7 +211,7 @@ const RMPAuthorization = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/doctor-profile');
+              navigate("/config/doctor-profile");
             }}
           >
             Go Back{" "}
@@ -383,10 +383,23 @@ const RMPAuthorization = () => {
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"total_experience"}
-                label="Total Experience"
-                rules={[{ required: "true", message: "Please enter experience" }]}
+                label="Total Experience (Years)"
+                rules={[
+                  { required: "true", message: "" },
+                  {
+                    validator(_, value) {
+                      if (isNaN(Number(value))) {
+                        return Promise.reject("Enter numbers only");
+                      }
+                      if (!value) {
+                        return Promise.reject("Please enter experience");
+                      }
+                      return Promise.resolve();
+                    },
+                  },
+                ]}
               >
-                <Input placeholder="Total Experience" />
+                <Input className="w-100" placeholder="Total Experience" />
               </Form.Item>
             </Col>
           </Row>

@@ -22,9 +22,7 @@ import UploadImage from "../../component/UploadImage";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
-  const [id] = useState(
-    JSON.parse(localStorage.getItem("selectedDoctor"))
-  );
+  const [id] = useState(JSON.parse(localStorage.getItem("selectedDoctor")));
   const [addressForm] = Form.useForm();
   const navigate = useNavigate();
   const { Title } = Typography;
@@ -97,18 +95,18 @@ const DisplayProfile = () => {
       birth_date,
       gender,
       blood_group,
-      profession
+      profession,
     } = form.getFieldsValue();
 
     let formData = new FormData();
-    formData.append('suffix', suffix)
-    formData.append('first_name', first_name)
-    formData.append('last_name', last_name)
-    formData.append('middle_name', middle_name)
-    formData.append('dob', dayjs(birth_date).format("YYYY-MM-DD"))
-    formData.append('gender', gender)
-    formData.append('blood_group', blood_group)
-    formData.append('is_completed', true)
+    formData.append("suffix", suffix);
+    formData.append("first_name", first_name);
+    formData.append("last_name", last_name);
+    formData.append("middle_name", middle_name);
+    formData.append("dob", dayjs(birth_date).format("YYYY-MM-DD"));
+    formData.append("gender", gender);
+    formData.append("blood_group", blood_group);
+    formData.append("is_completed", true);
     formData.append("profession", profession);
     submitData(formData);
   };
@@ -121,7 +119,7 @@ const DisplayProfile = () => {
           message.success("Successfully Submitted");
           getProfileData();
         })
-        .catch((error) => console.log(error))
+        .catch((error) => console.log(error));
     } else {
       axios
         .post(`/apiV1/registration/`, data)
@@ -129,7 +127,7 @@ const DisplayProfile = () => {
           message.success("Successfully Submitted");
           getProfileData();
         })
-        .catch((error) => console.log(error))
+        .catch((error) => console.log(error));
     }
   };
 
@@ -139,13 +137,17 @@ const DisplayProfile = () => {
       .then((res) => {
         const profileData = res?.data[0];
         if (profileData) {
-          const sortedAddresses = profileData.address.sort((a, b) => b.is_current - a.is_current);
+          const sortedAddresses = profileData.address.sort(
+            (a, b) => b.is_current - a.is_current
+          );
           profileData.address = sortedAddresses;
 
           prefillFormData(profileData);
           setPrefillData(true);
 
-          const currentAddress = sortedAddresses.find(addr => addr.is_current);
+          const currentAddress = sortedAddresses.find(
+            (addr) => addr.is_current
+          );
           if (currentAddress) {
             form.setFieldsValue({ address: currentAddress.id });
           }
@@ -153,7 +155,7 @@ const DisplayProfile = () => {
           setPrefillData(false);
         }
       })
-      .catch((error) => console.log(error))
+      .catch((error) => console.log(error));
   };
 
   const prefillFormData = (profileData) => {
@@ -169,7 +171,7 @@ const DisplayProfile = () => {
       address: profileData?.contact_address,
       profession: profileData?.profession,
     });
-    setProfilePicture(profileData?.profile_picture)
+    setProfilePicture(profileData?.profile_picture);
   };
 
   const handleSubmitProfile = () => {
@@ -236,14 +238,17 @@ const DisplayProfile = () => {
   };
 
   const handleAddressChange = (addressId) => {
-
-    const updatePromises = address.map(addr =>
-      axios.put(`/apiV1/registration-address/${addr.id}/`, { is_current: false })
+    const updatePromises = address.map((addr) =>
+      axios.put(`/apiV1/registration-address/${addr.id}/`, {
+        is_current: false,
+      })
     );
 
     Promise.all(updatePromises)
       .then(() => {
-        return axios.put(`/apiV1/registration-address/${addressId}/`, { is_current: true });
+        return axios.put(`/apiV1/registration-address/${addressId}/`, {
+          is_current: true,
+        });
       })
       .then((res) => {
         // message.success("Address updated successfully");
@@ -252,7 +257,7 @@ const DisplayProfile = () => {
       .catch((error) => {
         console.error("Error updating address:", error);
         message.error("Failed to update address");
-      })
+      });
   };
 
   const suffixOptions = suffixList.map((each) => (
@@ -305,17 +310,14 @@ const DisplayProfile = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/doctor-profile');
+              navigate("/config/doctor-profile");
             }}
           >
             Go Back{" "}
           </Button>
         </Col>
       </Row>
-      <Card
-        className="m-3 p-2"
-        style={{ backgroundColor: "#FAFAFA" }}
-      >
+      <Card className="m-3 p-2" style={{ backgroundColor: "#FAFAFA" }}>
         <Row gutter={24}>
           <Col xs={24} sm={24} md={24} lg={12} xl={12}>
             <Form
@@ -330,7 +332,9 @@ const DisplayProfile = () => {
                     name={"suffix"}
                     label="Suffix"
                     className="w-[100] mr-2"
-                    rules={[{ required: "true", message: "Please select suffix" }]}
+                    rules={[
+                      { required: "true", message: "Please select suffix" },
+                    ]}
                   >
                     <Select>{suffixOptions}</Select>
                   </Form.Item>
@@ -380,9 +384,13 @@ const DisplayProfile = () => {
                   <Form.Item
                     name={"gender"}
                     label="Gender"
-                    rules={[{ required: "true", message: "Please select gender" }]}
+                    rules={[
+                      { required: "true", message: "Please select gender" },
+                    ]}
                   >
-                    <Select placeholder={"Selecet Gender"}>{genderOptions}</Select>
+                    <Select placeholder={"Selecet Gender"}>
+                      {genderOptions}
+                    </Select>
                   </Form.Item>
                 </Col>
 
@@ -391,7 +399,10 @@ const DisplayProfile = () => {
                     name={"blood_group"}
                     label="Blood Group"
                     rules={[
-                      { required: "true", message: "Please select blood group" },
+                      {
+                        required: "true",
+                        message: "Please select blood group",
+                      },
                     ]}
                   >
                     <Select placeholder={"Selecet Blood Group"}>
@@ -399,12 +410,24 @@ const DisplayProfile = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={12} lg={12} xl={12} className="d-block ">
+                <Col
+                  xs={24}
+                  sm={12}
+                  md={12}
+                  lg={12}
+                  xl={12}
+                  className="d-block "
+                >
                   <Form.Item
                     name={"profession"}
                     label="Select Your Profession"
+                    rules={[
+                      { required: true, message: "Profession is required" },
+                    ]}
                   >
-                    <Select placeholder={"Selecet Profession"}>{professionOptions}</Select>
+                    <Select placeholder={"Selecet Profession"}>
+                      {professionOptions}
+                    </Select>
                   </Form.Item>
                 </Col>
               </Row>
@@ -413,7 +436,9 @@ const DisplayProfile = () => {
                   {address?.length > 0 ? (
                     <Col className="d-block">
                       <Form.Item name={"address"} label="Address">
-                        <Radio.Group onChange={(e) => handleAddressChange(e.target.value)}>
+                        <Radio.Group
+                          onChange={(e) => handleAddressChange(e.target.value)}
+                        >
                           {address.map((addr) => (
                             <Radio key={addr?.id} value={addr?.id}>
                               {`${addr?.apartment}, ${addr?.area}, ${addr?.city}, ${addr?.state}, ${addr?.country}, ${addr?.pincode}`}
@@ -436,12 +461,16 @@ const DisplayProfile = () => {
                       Add New Address
                     </Button>
                   )}
-
                 </Col>
                 <Col span={24}>
-                  <div className="d-flex justify-content-end mt-8" >
+                  <div className="d-flex justify-content-end mt-8">
                     <Form.Item>
-                      <Button type="primary" htmlType="submit" form={"form"} loading={loading}>
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        form={"form"}
+                        loading={loading}
+                      >
                         Submit
                       </Button>
                     </Form.Item>
@@ -485,8 +514,8 @@ const DisplayProfile = () => {
                     <Typography>
                       Wearing an apron and stethoscope by an RMP (Registered
                       Medical Practitioner) signifies professionalism and
-                      instills confidence in patients, emphasizing a
-                      commitment to hygiene and thorough examination.
+                      instills confidence in patients, emphasizing a commitment
+                      to hygiene and thorough examination.
                     </Typography>
                   </Card>
                   <Button
@@ -624,7 +653,6 @@ const DisplayProfile = () => {
               </Row>
             </Card>
           </Form>
-
         ) : (
           <></>
         )}
