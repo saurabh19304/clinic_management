@@ -589,7 +589,6 @@ function ManageOffice() {
                 placeholder="Search by contact or email"
                 className="w-100 mx-1"
                 value={contact}
-                maxLength={10}
                 onKeyDown={(e) => {
                   if (e.key == "Enter") {
                     numberCheck(e.target.value);
@@ -775,7 +774,6 @@ function ManageOffice() {
                         <Typography className="th-grey th-12">
                           {each?.email} ({each?.contact})
                         </Typography>
-                        
                       </div>
                     </Space>
                     <Button
