@@ -367,85 +367,90 @@ function PauseEqueue() {
       key: "action",
       // fixed: "right",
       render: (data) =>
-        dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
-          <Space>
-            <Tag
-              role="button"
-              className="th-14"
-              type="primary"
-              color="purple"
-              onClick={() => {
-                openVitalModal(data?.patient);
-              }}
-              icon={<HeartOutlined />}
-            >
-              Vitals
-            </Tag>
-            {selectedTab === "0" && (
+        data?.is_cancelled ? (
+          <Tag color="red-inverse">
+            Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+          </Tag>
+        ) : (
+          dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+            <Space>
               <Tag
                 role="button"
                 className="th-14"
                 type="primary"
+                color="purple"
                 onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: false,
-                    is_delayed: false,
-                  });
+                  openVitalModal(data?.patient);
                 }}
+                icon={<HeartOutlined />}
               >
-                Move to queue <RightCircleFilled />
+                Vitals
               </Tag>
-            )}
-            {selectedTab === "1" && (
-              <Tag
-                role="button"
-                className="th-14"
-                icon={<LeftCircleFilled />}
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: false,
-                    is_delayed: true,
-                  });
-                }}
-              >
-                Delay Patient
-              </Tag>
-            )}
-            <Tag
-              role="button"
-              className="th-14"
-              type="primary"
-              color={data?.is_paid ? "green" : "red"}
-            >
-              <span
-                onClick={() => {
-                  setIsPaymentModalOpen(true);
-                  setSelectedAppointment(data);
-                }}
-              >
-                {data?.is_paid ? "Paid" : "Unpaid"}
-              </span>
-            </Tag>
-            {selectedTab === "1" && (
+              {selectedTab === "0" && (
+                <Tag
+                  role="button"
+                  className="th-14"
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: false,
+                      is_delayed: false,
+                    });
+                  }}
+                >
+                  Move to queue <RightCircleFilled />
+                </Tag>
+              )}
+              {selectedTab === "1" && (
+                <Tag
+                  role="button"
+                  className="th-14"
+                  icon={<LeftCircleFilled />}
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: false,
+                      is_delayed: true,
+                    });
+                  }}
+                >
+                  Delay Patient
+                </Tag>
+              )}
               <Tag
                 role="button"
                 className="th-14"
                 type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: true,
-                    is_delayed: false,
-                  });
-                }}
+                color={data?.is_paid ? "green" : "red"}
               >
-                Mark as done <RightCircleFilled />
+                <span
+                  onClick={() => {
+                    setIsPaymentModalOpen(true);
+                    setSelectedAppointment(data);
+                  }}
+                >
+                  {data?.is_paid ? "Paid" : "Unpaid"}
+                </span>
               </Tag>
-            )}
-            {/* {selectedTab === "2" && (
+              {selectedTab === "1" && (
+                <Tag
+                  role="button"
+                  className="th-14"
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: true,
+                      is_delayed: false,
+                    });
+                  }}
+                >
+                  Mark as done <RightCircleFilled />
+                </Tag>
+              )}
+              {/* {selectedTab === "2" && (
               <>
                 <Tag
                   style={{
@@ -496,7 +501,8 @@ function PauseEqueue() {
                 </Tag>
               </>
             )} */}
-          </Space>
+            </Space>
+          )
         ),
     },
   ];
@@ -525,136 +531,142 @@ function PauseEqueue() {
       key: "action",
       // fixed: "right",
       render: (data) =>
-        dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
-          <div
-            className={
-              "w-100 d-flex " +
-              (selectedTab === "0"
-                ? "justify-content-end"
-                : "justify-content-between")
-            }
-            direction="horizontal"
-          >
-            <Button
-              role="button"
-              className="th-14"
-              danger
-              shape="circle"
-              size="small"
-              onClick={() => {
-                openVitalModal(data?.patient);
-              }}
-              icon={<HeartOutlined />}
-            />
-            {selectedTab === "0" && (
+        data?.is_cancelled ? (
+          <Tag color="red-inverse">
+            Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+          </Tag>
+        ) : (
+          dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+            <div
+              className={
+                "w-100 d-flex " +
+                (selectedTab === "0"
+                  ? "justify-content-end"
+                  : "justify-content-between")
+              }
+              direction="horizontal"
+            >
               <Button
-                size="small"
+                role="button"
+                className="th-14"
+                danger
                 shape="circle"
-                icon={<RightOutlined />}
-                type="primary"
+                size="small"
                 onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: false,
-                    is_delayed: false,
-                  });
+                  openVitalModal(data?.patient);
                 }}
-              ></Button>
-            )}
-            {selectedTab === "1" && (
-              <>
+                icon={<HeartOutlined />}
+              />
+              {selectedTab === "0" && (
                 <Button
                   size="small"
                   shape="circle"
-                  icon={<LeftOutlined />}
+                  icon={<RightOutlined />}
                   type="primary"
                   onClick={() => {
                     movePatient(data?.id, {
                       date: data?.appointment_date,
                       is_accepted: false,
-                      is_delayed: true,
-                    });
-                  }}
-                ></Button>
-                <Tag
-                  role="button"
-                  className="th-14"
-                  type="primary"
-                  color={data?.is_paid ? "green" : "red"}
-                >
-                  <Tooltip title={data?.services_opted}>
-                    <span
-                      onClick={() => {
-                        if (!data?.is_paid) {
-                          showpaymentModal();
-                          setSelectedPatient(data);
-                        }
-                      }}
-                    >
-                      {data?.is_paid ? "Paid" : "Unpaid"}
-                    </span>
-                  </Tooltip>
-                </Tag>
-              </>
-            )}
-
-            {selectedTab === "1" && (
-              <Button
-                size="small"
-                shape="circle"
-                type="primary"
-                onClick={() => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: true,
-                    is_delayed: false,
-                  });
-                }}
-                icon={<RightOutlined />}
-              ></Button>
-            )}
-            {selectedTab === "2" && (
-              <>
-                <Button
-                  size="small"
-                  shape="circle"
-                  icon={<LeftOutlined />}
-                  type="primary"
-                  onClick={() => {
-                    movePatient(data?.id, {
-                      date: moment()?.format("YYYY-MM-DD"),
-                      is_accepted: false,
                       is_delayed: false,
                     });
                   }}
-                />
+                ></Button>
+              )}
+              {selectedTab === "1" && (
+                <>
+                  <Button
+                    size="small"
+                    shape="circle"
+                    icon={<LeftOutlined />}
+                    type="primary"
+                    onClick={() => {
+                      movePatient(data?.id, {
+                        date: data?.appointment_date,
+                        is_accepted: false,
+                        is_delayed: true,
+                      });
+                    }}
+                  ></Button>
+                  <Tag
+                    role="button"
+                    className="th-14"
+                    type="primary"
+                    color={data?.is_paid ? "green" : "red"}
+                  >
+                    <Tooltip title={data?.services_opted}>
+                      <span
+                        onClick={() => {
+                          if (!data?.is_paid) {
+                            showpaymentModal();
+                            setSelectedPatient(data);
+                          }
+                        }}
+                      >
+                        {data?.is_paid ? "Paid" : "Unpaid"}
+                      </span>
+                    </Tooltip>
+                  </Tag>
+                </>
+              )}
+
+              {selectedTab === "1" && (
                 <Button
                   size="small"
                   shape="circle"
-                  icon={<FilePdfOutlined />}
-                  danger
-                  // type="primary"
+                  type="primary"
                   onClick={() => {
-                    let obj = {
-                      id: data?.patient,
-                      first_name: data?.patient__first_name,
-                      last_name: data?.patient__last_name,
-                      middle_name: data?.patient__middle_name,
-                      gender: data?.patient__gender,
-                      age: data?.patient__age,
-                      blood_group: data?.patient__blood_group,
-                      weight: data?.patient__weight,
-                    };
-                    navigate(`/prescription`, {
-                      state: {
-                        patient: obj,
-                      },
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: true,
+                      is_delayed: false,
                     });
                   }}
-                />
-              </>
-            )}
-          </div>
+                  icon={<RightOutlined />}
+                ></Button>
+              )}
+              {selectedTab === "2" && (
+                <>
+                  <Button
+                    size="small"
+                    shape="circle"
+                    icon={<LeftOutlined />}
+                    type="primary"
+                    onClick={() => {
+                      movePatient(data?.id, {
+                        date: moment()?.format("YYYY-MM-DD"),
+                        is_accepted: false,
+                        is_delayed: false,
+                      });
+                    }}
+                  />
+                  <Button
+                    size="small"
+                    shape="circle"
+                    icon={<FilePdfOutlined />}
+                    danger
+                    // type="primary"
+                    onClick={() => {
+                      let obj = {
+                        id: data?.patient,
+                        first_name: data?.patient__first_name,
+                        last_name: data?.patient__last_name,
+                        middle_name: data?.patient__middle_name,
+                        gender: data?.patient__gender,
+                        age: data?.patient__age,
+                        blood_group: data?.patient__blood_group,
+                        weight: data?.patient__weight,
+                      };
+                      navigate(`/prescription`, {
+                        state: {
+                          patient: obj,
+                        },
+                      });
+                    }}
+                  />
+                </>
+              )}
+            </div>
+          )
         ),
     },
   ];
