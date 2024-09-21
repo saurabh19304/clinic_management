@@ -10,6 +10,7 @@ import {
   Steps,
   Tooltip,
   message,
+  notification,
 } from "antd";
 import React, { useEffect, useState } from "react";
 import "./index.css";
@@ -68,11 +69,13 @@ function PaymentModal({
   const [paymentNumber, setPaymentNumber] = useState(
     appointment?.patient__contact ?? null
   );
+  const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
   const [firstFeeDetails, setFirstFeeDetails] = useState({
     paid: false,
     type: null,
   });
+  const [checkingStatus, setCheckingStatus] = useState(false);
   useEffect(() => {
     fetchPaymentDetails({
       doctor: appointment?.doctor,
@@ -229,11 +232,7 @@ function PaymentModal({
       .then((res) => {
         message.success("Payment link sent!");
         setLinkSent(true);
-        // setCurrentStep(2);
-        // if (res?.data?.success == true) {
-        //   window.location.href =
-        //     res?.data?.data?.instrumentResponse?.redirectInfo?.url;
-        // }
+        setPaymentDetails(res?.data?.data);
       })
       .catch((error) => {
         message.error(
@@ -273,6 +272,44 @@ function PaymentModal({
       title: "",
     },
   ];
+
+  const checkStatus = () => {
+    setCheckingStatus(true);
+    const formData = new FormData();
+    formData.append("merchantTransactionId", paymentDetails?.transactionId);
+    formData.append("appointment", appointment?.id);
+    axios
+      .post("apiV1/payment-verify/", formData)
+      .then((res) => {
+        if (res?.data?.code === "PAYMENT_SUCCESS") {
+          notification.success({
+            message: "Payment recieved",
+          });
+          onClose();
+          if (successCallBack) {
+            successCallBack();
+          }
+        } else if (res?.data?.code === "PAYMENT_ERROR") {
+          notification.error({
+            message: "Something went wrong!",
+          });
+        } else if (res?.data?.code === "PAYMENT_PENDING") {
+          notification.warning({
+            message: "Payment pending!",
+          });
+        } else if (res?.data?.success == false) {
+          notification.error({
+            message: "Payment details not found!",
+          });
+        }
+      })
+      .catch((err) => {
+        console.log("error", err);
+      })
+      .finally(() => {
+        setCheckingStatus(false);
+      });
+  };
 
   const stepContents = {
     0: {
@@ -532,7 +569,12 @@ function PaymentModal({
               Send Payment Link
             </Button>
           )}
-          <Button disabled={!linkSent} icon={<ReloadOutlined />}>
+          <Button
+            loading={checkingStatus}
+            onClick={checkStatus}
+            disabled={!linkSent || !paymentDetails}
+            icon={<ReloadOutlined />}
+          >
             Check Status
           </Button>
         </div>
@@ -548,6 +590,7 @@ function PaymentModal({
   //     />
   //   );
   // }
+
   return (
     <Modal
       title={stepContents[currentStep].title}
