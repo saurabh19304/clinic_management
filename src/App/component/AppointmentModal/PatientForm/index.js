@@ -19,7 +19,7 @@ import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 
 export default function PatientForm({
-  handleNext,
+  // handleNext,
   setPatientDetails,
   contact,
 }) {
@@ -68,7 +68,7 @@ export default function PatientForm({
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.current.resetFields();
-        handleNext();
+        // handleNext();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");

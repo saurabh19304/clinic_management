@@ -322,10 +322,11 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                   <div className="mt-2">
                     {currentStep === 0 && (
                       <PatientForm
-                        handleNext={() => {
-                          setCurrentStep("1");
-                        }}
+                        // handleNext={() => {
+                        //   setCurrentStep("1");
+                        // }}
                         setPatientDetails={(value) => {
+                          setSelectedPatient(true);
                           setPatientDetails(value);
                         }}
                         contact={search}
