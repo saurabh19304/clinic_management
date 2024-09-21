@@ -202,16 +202,6 @@ function OPDRegister() {
     //   dataIndex: "payment_method",
     //   render: (text) => <span className="text-capitalize">{text}</span>,
     // },
-    {
-      title: "Fees Recieved",
-      key: "amount",
-      dataIndex: "amount",
-    },
-    {
-      title: "Services",
-      key: "amount",
-      dataIndex: "amount",
-    },
   ];
   if (selectedAppointmentType == "Open") {
     columns.push({
