@@ -557,32 +557,33 @@ function PaymentModal({
             />
           </div>
         ),
-      footer: (
-        <div className="d-flex justify-content-between">
-          {linkSent ? (
-            <Button danger icon={<CloseCircleOutlined />}>
-              Cancel Request
-            </Button>
-          ) : (
+      footer:
+        paymentMethod === "cash" ? null : (
+          <div className="d-flex justify-content-between">
+            {linkSent ? (
+              <Button danger icon={<CloseCircleOutlined />}>
+                Cancel Request
+              </Button>
+            ) : (
+              <Button
+                onClick={handlePayment}
+                loading={paymentLoading}
+                icon={<SendOutlined />}
+                type="primary"
+              >
+                Send Payment Link
+              </Button>
+            )}
             <Button
-              onClick={handlePayment}
-              loading={paymentLoading}
-              icon={<SendOutlined />}
-              type="primary"
+              loading={checkingStatus}
+              onClick={checkStatus}
+              disabled={!linkSent || !paymentDetails}
+              icon={<ReloadOutlined />}
             >
-              Send Payment Link
+              Check Status
             </Button>
-          )}
-          <Button
-            loading={checkingStatus}
-            onClick={checkStatus}
-            disabled={!linkSent || !paymentDetails}
-            icon={<ReloadOutlined />}
-          >
-            Check Status
-          </Button>
-        </div>
-      ),
+          </div>
+        ),
     },
   };
   // if (appointment?.is_paid) {
