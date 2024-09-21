@@ -103,7 +103,9 @@ function PaymentModal({
         };
         setConsultationOptions(options);
         setServicesOffered(res?.data?.charges);
-        let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+        let servicesOptedJSON = appointment?.services_opted
+          ? JSON.parse(appointment?.services_opted) ?? []
+          : [];
         let cancelledServiceIds = servicesOptedJSON
           ?.filter((e) => e?.is_cancelled && e?.is_cancelled == true)
           ?.map((e) => e?.id);
