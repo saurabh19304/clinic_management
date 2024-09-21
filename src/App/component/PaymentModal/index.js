@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  Input,
   InputNumber,
   Modal,
   Radio,
@@ -14,24 +15,17 @@ import React, { useEffect, useState } from "react";
 import "./index.css";
 import { useData } from "../../../context/data-context";
 import {
+  CloseCircleOutlined,
   InfoCircleOutlined,
   LeftOutlined,
   QrcodeOutlined,
+  ReloadOutlined,
+  SendOutlined,
 } from "@ant-design/icons";
 import _, { each } from "lodash";
 import axios from "axios";
 import { generateUniqueIntId } from "../../utils/constants";
-const items = [
-  {
-    title: "",
-  },
-  {
-    title: "",
-  },
-  {
-    title: "",
-  },
-];
+
 const paymentMethodList = [
   {
     label: "Cash",
@@ -39,7 +33,7 @@ const paymentMethodList = [
     icon: <i className="fas fa-rupee-sign"></i>,
   },
   {
-    label: "Scan QR Code",
+    label: "Online Payment",
     value: "online",
     icon: <QrcodeOutlined />,
   },
@@ -71,6 +65,10 @@ function PaymentModal({
   const [paidServices, setPaidServices] = useState([]);
   const [consultationOptions, setConsultationOptions] = useState({});
   const [cancelledServices, setCancelledServices] = useState([]);
+  const [paymentNumber, setPaymentNumber] = useState(
+    appointment?.patient__contact ?? null
+  );
+  const [linkSent, setLinkSent] = useState(false);
   const [firstFeeDetails, setFirstFeeDetails] = useState({
     paid: false,
     type: null,
@@ -200,9 +198,6 @@ function PaymentModal({
         !cancelledServices?.includes(each?.id) &&
         !selectedList?.includes(each?.id)
     );
-    // console.log([...selectedServiceList, ...updatedPaidServices], "Existing");
-    // console.log([...selectedServiceList], "Current");
-    // return;
     let formData = {
       services_opted: JSON.stringify([
         ...selectedServiceList,
@@ -221,8 +216,7 @@ function PaymentModal({
       formData = {
         ...formData,
         branch: selectedBranchDetails?.id,
-        contact: appointment?.patient__contact,
-
+        contact: paymentNumber,
         url: "https://clinic.welldonehealth.in",
       };
       handleOnlinePayment(formData);
@@ -231,14 +225,15 @@ function PaymentModal({
 
   const handleOnlinePayment = (formData) => {
     axios
-      .post(`apiV1/payment/`, formData)
+      .post(`apiV1/payment-link/`, formData)
       .then((res) => {
-        message.success("Redirecting to payment");
-        setCurrentStep(2);
-        if (res?.data?.success == true) {
-          window.location.href =
-            res?.data?.data?.instrumentResponse?.redirectInfo?.url;
-        }
+        message.success("Payment link sent!");
+        setLinkSent(true);
+        // setCurrentStep(2);
+        // if (res?.data?.success == true) {
+        //   window.location.href =
+        //     res?.data?.data?.instrumentResponse?.redirectInfo?.url;
+        // }
       })
       .catch((error) => {
         message.error(
@@ -266,6 +261,19 @@ function PaymentModal({
         setPaymentLoading(false);
       });
   };
+
+  const items = [
+    {
+      title: "",
+    },
+    {
+      title: "",
+    },
+    {
+      title: "",
+    },
+  ];
+
   const stepContents = {
     0: {
       title: "Services Opted",
@@ -442,7 +450,13 @@ function PaymentModal({
       footer: (
         <div className="w-100">
           <Button
-            onClick={handlePayment}
+            onClick={() => {
+              if (paymentMethod == "cash") {
+                handlePayment();
+              } else {
+                setCurrentStep(2);
+              }
+            }}
             type="primary"
             className="w-100"
             loading={paymentLoading}
@@ -454,36 +468,75 @@ function PaymentModal({
     },
     2: {
       title: "Finish",
-      body: (
-        <Result
-          style={{ padding: 0 }}
-          status="success"
-          title="Success!"
-          subTitle={`Collect cash for payment of ₹${
-            (appointmentType
-              ? consultationOptions[appointmentType].amount
-              : 0) +
-            totalServiceCharges +
-            extraServiceCharge
-          }`}
-          extra={[
-            <Button
-              onClick={() => {
-                onClose();
-                if (successCallBack) {
-                  successCallBack();
+      body:
+        paymentMethod === "cash" ? (
+          <Result
+            style={{ padding: 0 }}
+            status="success"
+            title="Success!"
+            subTitle={`Collect cash for payment of ₹${
+              (appointmentType
+                ? consultationOptions[appointmentType].amount
+                : 0) +
+              totalServiceCharges +
+              extraServiceCharge
+            }`}
+            extra={[
+              <Button
+                onClick={() => {
+                  onClose();
+                  if (successCallBack) {
+                    successCallBack();
+                  }
+                }}
+                type="primary"
+                key="console"
+              >
+                Close
+              </Button>,
+              ,
+            ]}
+          />
+        ) : (
+          <div className="">
+            <div className="pl-1 pb-1">
+              Mobile number <span className="text-danger">*</span>
+            </div>
+            <Input
+              onChange={(e) => {
+                if (isNaN(Number(e.target.value))) {
+                  return;
+                } else {
+                  setPaymentNumber(e.target.value?.trim());
                 }
               }}
+              maxLength={10}
+              placeholder="Mobile Number"
+              value={paymentNumber}
+            />
+          </div>
+        ),
+      footer: (
+        <div className="d-flex justify-content-between">
+          {linkSent ? (
+            <Button danger icon={<CloseCircleOutlined />}>
+              Cancel Request
+            </Button>
+          ) : (
+            <Button
+              onClick={handlePayment}
+              loading={paymentLoading}
+              icon={<SendOutlined />}
               type="primary"
-              key="console"
             >
-              Close
-            </Button>,
-            ,
-          ]}
-        />
+              Send Payment Link
+            </Button>
+          )}
+          <Button disabled={!linkSent} icon={<ReloadOutlined />}>
+            Check Status
+          </Button>
+        </div>
       ),
-      footer: null,
     },
   };
   // if (appointment?.is_paid) {
