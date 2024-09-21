@@ -103,9 +103,10 @@ function PaymentModal({
         };
         setConsultationOptions(options);
         setServicesOffered(res?.data?.charges);
-        let servicesOptedJSON = appointment?.services_opted
-          ? JSON.parse(appointment?.services_opted) ?? []
-          : [];
+        let servicesOptedJSON = [];
+        if (appointment?.services_opted) {
+          servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+        }
         let cancelledServiceIds = servicesOptedJSON
           ?.filter((e) => e?.is_cancelled && e?.is_cancelled == true)
           ?.map((e) => e?.id);
@@ -119,7 +120,9 @@ function PaymentModal({
 
   const fetchPaymentDetails = (params = {}) => {
     let servicesPaid = [];
-    const paidServices = JSON.parse(appointment?.services_opted);
+    const paidServices = appointment?.services_opted
+      ? JSON.parse(appointment?.services_opted) ?? []
+      : [];
     setPaidServices(paidServices);
     let firstFee = paidServices?.filter((each) =>
       ["First Consult", "Follow Up"].includes(each?.service)
@@ -138,7 +141,6 @@ function PaymentModal({
       });
     }
     setPaidServicesId(servicesPaid);
-    console.log({ servicesPaid, paidServices });
     // axios
     //   .get(`apiV1/payment-history/`, { params: { ...params } })
     //   .then((res) => {
