@@ -70,6 +70,7 @@ function PaymentModal({
   const [paidServicesId, setPaidServicesId] = useState([]);
   const [paidServices, setPaidServices] = useState([]);
   const [consultationOptions, setConsultationOptions] = useState({});
+  const [cancelledServices, setCancelledServices] = useState([]);
   const [firstFeeDetails, setFirstFeeDetails] = useState({
     paid: false,
     type: null,
@@ -83,25 +84,6 @@ function PaymentModal({
     fetchDoctorCharges({
       doctor: appointment?.doctor,
     });
-    // let servicesOpted = appointment?.services_opted;
-    // if (servicesOpted && servicesOpted?.includes("[")) {
-    //   //PARSING JSON
-    //   let parsedServices = JSON.parse(servicesOpted);
-    //   let servicesPaid = [];
-    //   //CHECKING IF ARRAY OR NOT
-    //   if (typeof parsedServices == "object") {
-    //     setPaidServices([...parsedServices]);
-    //     servicesPaid = [...parsedServices?.map((e) => e?.id)];
-    //     if (
-    //       parsedServices?.filter((e) => e?.service?.includes("Other Services"))
-    //         ?.length > 0
-    //     ) {
-    //       servicesPaid.push(-1);
-    //     }
-    //   }
-    //   console.log({ servicesPaid });
-    //   setPaidServicesId(servicesPaid);
-    // }
   }, []);
 
   const fetchDoctorCharges = (params = {}) => {
@@ -120,40 +102,50 @@ function PaymentModal({
         };
         setConsultationOptions(options);
         setServicesOffered(res?.data?.charges);
+        let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+        let cancelledServiceIds = servicesOptedJSON
+          ?.filter((e) => e?.is_cancelled && e?.is_cancelled == true)
+          ?.map((e) => e?.id);
+        setCancelledServices([...cancelledServiceIds]);
       })
       .catch((err) => {
+        console.log({ err });
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
 
   const fetchPaymentDetails = (params = {}) => {
-    axios
-      .get(`apiV1/payment-history/`, { params: { ...params } })
-      .then((res) => {
-        let servicesPaid = [];
-        let allPaidData = res?.data?.filter((each) => each?.service_json);
-        let paidServices = allPaidData
-          ?.map((each) => each?.service_json)
-          ?.flat();
-        setPaidServices(paidServices);
-        let firstFee = paidServices?.filter((each) =>
-          ["First Consult", "Follow Up"].includes(each?.service)
-        );
-        servicesPaid = [...paidServices?.map((e) => e?.id)];
-        if (
-          paidServices?.filter((e) => e?.service?.includes("Other Services"))
-            ?.length > 0
-        ) {
-          servicesPaid.push(-1);
-        }
-        if (firstFee?.length > 0) {
-          setFirstFeeDetails({
-            paid: true,
-            type: firstFee[0]?.service,
-          });
-        }
-        setPaidServicesId(servicesPaid);
+    let servicesPaid = [];
+    const paidServices = JSON.parse(appointment?.services_opted);
+    setPaidServices(paidServices);
+    let firstFee = paidServices?.filter((each) =>
+      ["First Consult", "Follow Up"].includes(each?.service)
+    );
+    servicesPaid = [...paidServices?.map((e) => e?.id)];
+    if (
+      paidServices?.filter((e) => e?.service?.includes("Other Services"))
+        ?.length > 0
+    ) {
+      servicesPaid.push(-1);
+    }
+    if (firstFee?.length > 0) {
+      setFirstFeeDetails({
+        paid: true,
+        type: firstFee[0]?.service,
       });
+    }
+    setPaidServicesId(servicesPaid);
+    console.log({ servicesPaid, paidServices });
+    // axios
+    //   .get(`apiV1/payment-history/`, { params: { ...params } })
+    //   .then((res) => {
+    //     let servicesPaid = [];
+    //     let allPaidData = res?.data?.filter((each) => each?.service_json);
+    //     let paidServices = allPaidData
+    //       ?.map((each) => each?.service_json)
+    //       ?.flat();
+
+    //   });
   };
 
   const hanldeAddService = (item) => {
@@ -202,8 +194,20 @@ function PaymentModal({
       };
       return obj;
     });
+    let selectedList = selectedServiceList?.map((each) => each?.id);
+    let updatedPaidServices = paidServices?.filter(
+      (each) =>
+        !cancelledServices?.includes(each?.id) &&
+        !selectedList?.includes(each?.id)
+    );
+    // console.log([...selectedServiceList, ...updatedPaidServices], "Existing");
+    // console.log([...selectedServiceList], "Current");
+    // return;
     let formData = {
-      services_opted: JSON.stringify([...selectedServiceList, ...paidServices]),
+      services_opted: JSON.stringify([
+        ...selectedServiceList,
+        ...updatedPaidServices,
+      ]),
       current_service_opted: JSON.stringify([...selectedServiceList]),
       amount: _.sumBy(selectedServiceList, (e) => e?.charge),
       patient: appointment?.patient,
@@ -342,6 +346,9 @@ function PaymentModal({
               ?.map((e) => e?.id)
               ?.includes(each?.id);
             let alreadyPaid = paidServicesId?.includes(each?.id);
+            if (cancelledServices?.includes(each?.id)) {
+              alreadyPaid = false;
+            }
             return (
               <div
                 key={each?.id}

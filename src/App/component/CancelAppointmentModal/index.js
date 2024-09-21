@@ -350,13 +350,18 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                     <Checkbox
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setServicesSelected([...paidServices]);
+                          setServicesSelected([
+                            ...paidServices?.filter((e) => !e?.is_cancelled),
+                          ]);
                         } else {
                           setServicesSelected([]);
                           setPaidServices([...tempServices]);
                         }
                       }}
-                      checked={servicesSelected?.length == paidServices?.length}
+                      checked={
+                        servicesSelected?.length ==
+                        paidServices?.filter((e) => !e?.is_cancelled)?.length
+                      }
                       className="pr-2"
                     >
                       {" "}
@@ -377,7 +382,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                       key={`${each?.id}-${each?.charge}`}
                       className={
                         " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
-                        (selected
+                        (selected && !cancelled
                           ? "th-cancel-select-tag-selected "
                           : "th-cancel-select-tag ") +
                         (cancelled ? " disabled-cancel-tag" : "")
@@ -402,7 +407,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                           <Badge count="Cancelled" size="small" color="red" />
                         )}
                       </p>
-                      {selected ? (
+                      {selected && !cancelled ? (
                         <InputNumber
                           size="small"
                           controls={false}
@@ -418,7 +423,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                         />
                       ) : (
                         <p className="m-0 th-14">
-                          <span className="text-danger">
+                          <span className={cancelled && "text-danger"}>
                             {cancelled
                               ? `- ₹${each?.revised_amount}`
                               : `₹${each?.charge}`}
