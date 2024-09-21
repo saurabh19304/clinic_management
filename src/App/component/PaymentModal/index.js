@@ -69,6 +69,7 @@ function PaymentModal({
   const [paymentNumber, setPaymentNumber] = useState(
     appointment?.patient__contact ?? null
   );
+  const [cancelling, setCancelling] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
   const [firstFeeDetails, setFirstFeeDetails] = useState({
@@ -277,13 +278,35 @@ function PaymentModal({
     },
   ];
 
+  const cancelRequest = () => {
+    setCancelling(true);
+    const formData = new FormData();
+    formData.append("merchantTransactionId", paymentDetails?.transactionId);
+    formData.append("appointment", appointment?.id);
+    axios
+      .post("apiV1/cancel-payment-link/", formData)
+      .then((res) => {
+        message.success("Payment cancelled successfully!");
+        onClose();
+        if (successCallBack) {
+          successCallBack();
+        }
+      })
+      .catch((err) => {
+        console.log("error", err);
+      })
+      .finally(() => {
+        setCancelling(false);
+      });
+  };
+
   const checkStatus = () => {
     setCheckingStatus(true);
     const formData = new FormData();
     formData.append("merchantTransactionId", paymentDetails?.transactionId);
     formData.append("appointment", appointment?.id);
     axios
-      .post("apiV1/payment-verify/", formData)
+      .post("apiV1/verify-payment-link/", formData)
       .then((res) => {
         if (res?.data?.code === "PAYMENT_SUCCESS") {
           notification.success({
@@ -561,7 +584,12 @@ function PaymentModal({
         paymentMethod === "cash" ? null : (
           <div className="d-flex justify-content-between">
             {linkSent ? (
-              <Button danger icon={<CloseCircleOutlined />}>
+              <Button
+                loading={cancelling}
+                onClick={cancelRequest}
+                danger
+                icon={<CloseCircleOutlined />}
+              >
                 Cancel Request
               </Button>
             ) : (
