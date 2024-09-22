@@ -1,6 +1,7 @@
 import React from "react";
 import "./index.css";
 import dayjs from "dayjs";
+import { Tag } from "antd";
 function PatientCard({ details, onClick, selected, collapsed }) {
   let name = [
     details?.patient__first_name ?? "",
@@ -10,6 +11,7 @@ function PatientCard({ details, onClick, selected, collapsed }) {
   let time = dayjs(details?.doctor_expected_visiting_time, "HH:mm:ss").format(
     "hh:mm A"
   );
+  let cancelled = details?.is_cancelled;
   return (
     <div
       className={
@@ -20,14 +22,29 @@ function PatientCard({ details, onClick, selected, collapsed }) {
           ? " accepted"
           : "")
       }
+      style={{
+        cursor: cancelled ? "not-allowed" : "pointer",
+        background: cancelled && "#fff0f0",
+      }}
       onClick={(e) => {
         e.preventDefault();
-        onClick();
+        if (!cancelled) onClick();
       }}
     >
       <div className="patient-card__serial-no text-center">
         <h2 className="th-fw-400 m-0">{details?.equeue_no}</h2>
         <p className="m-0 th-10">{time}</p>
+        {cancelled && (
+          <Tag
+            style={{
+              padding: " 0px 4px",
+            }}
+            className="th-9 m-0"
+            color="error"
+          >
+            Cancelled
+          </Tag>
+        )}
       </div>
       {!collapsed && (
         <div className="patient-card__details">

@@ -70,7 +70,7 @@ function PatientProfile() {
           ...res.data?.equeue,
         ];
         setInQueue([...in_queue]);
-        if (in_queue?.length > 0) {
+        if (in_queue?.length > 0 && !in_queue[0]?.is_cancelled) {
           let detail = in_queue[0];
           setSelectedPatient(detail);
           setCollapsed(true);
