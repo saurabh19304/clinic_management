@@ -237,7 +237,7 @@ function PaymentModal({
       .then((res) => {
         message.success("Payment link sent!");
         setLinkSent(true);
-        setPaymentDetails(res?.data?.data);
+        setPaymentDetails(res?.data);
       })
       .catch((error) => {
         message.error(
@@ -281,7 +281,7 @@ function PaymentModal({
   const cancelRequest = () => {
     setCancelling(true);
     const formData = new FormData();
-    formData.append("merchantTransactionId", paymentDetails?.transactionId);
+    formData.append("transaction_id", paymentDetails?.transaction_id);
     formData.append("appointment", appointment?.id);
     axios
       .post("apiV1/cancel-payment-link/", formData)
@@ -303,12 +303,12 @@ function PaymentModal({
   const checkStatus = () => {
     setCheckingStatus(true);
     const formData = new FormData();
-    formData.append("merchantTransactionId", paymentDetails?.transactionId);
+    formData.append("transaction_id", paymentDetails?.transaction_id);
     formData.append("appointment", appointment?.id);
     axios
-      .post("apiV1/verify-payment-link/", formData)
+      .post("apiV1/rzp-verify/", formData)
       .then((res) => {
-        if (res?.data?.code === "PAYMENT_SUCCESS") {
+        if (res?.data?.message === "success") {
           notification.success({
             message: "Payment recieved",
           });
@@ -316,15 +316,15 @@ function PaymentModal({
           if (successCallBack) {
             successCallBack();
           }
-        } else if (res?.data?.code === "PAYMENT_ERROR") {
+        } else if (res?.data?.message === "failed") {
           notification.error({
             message: "Something went wrong!",
           });
-        } else if (res?.data?.code === "PAYMENT_PENDING") {
+        } else if (res?.data?.message === "pending") {
           notification.warning({
             message: "Payment pending!",
           });
-        } else if (res?.data?.success == false) {
+        } else {
           notification.error({
             message: "Payment details not found!",
           });
