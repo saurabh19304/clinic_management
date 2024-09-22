@@ -233,7 +233,7 @@ function PaymentModal({
 
   const handleOnlinePayment = (formData) => {
     axios
-      .post(`apiV1/payment-link/`, formData)
+      .post(`apiV1/rzp-payment-link/`, formData)
       .then((res) => {
         message.success("Payment link sent!");
         setLinkSent(true);
