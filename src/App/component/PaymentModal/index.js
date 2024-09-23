@@ -284,7 +284,7 @@ function PaymentModal({
     formData.append("transaction_id", paymentDetails?.transaction_id);
     formData.append("appointment", appointment?.id);
     axios
-      .post("apiV1/cancel-payment-link/", formData)
+      .post("apiV1/rzp-cancel-payment-link/", formData)
       .then((res) => {
         message.success("Payment cancelled successfully!");
         onClose();
