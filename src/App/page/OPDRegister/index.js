@@ -23,6 +23,7 @@ import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import { saveAs } from "file-saver";
 import CancelAppointmentModal from "../../component/CancelAppointmentModal";
+import generateInvoice from "../../utils/generateInvoice";
 const dateOptions = [
   {
     value: "today",
@@ -76,6 +77,12 @@ function OPDRegister() {
   const [selectedAppointmentType, setSelectedAppointmentType] =
     useState("Open");
   const [isClinicBooking, setIsClinicBooking] = useState(true);
+  const [invoiceStates, setInvoiceStates] = useState({
+    modal: false,
+    id: null,
+    details: null,
+    loading: false,
+  });
   const { selectedDoctor, selectedDoctorDetails, selectedBranch } =
     dataValue?.dataState;
   useEffect(() => {
@@ -140,6 +147,94 @@ function OPDRegister() {
       page: 1,
     });
   }
+
+  function transformData(inputData) {
+    return inputData.map((item, index) => {
+      // Calculate values
+      const unitCost = parseFloat(item?.charge);
+      const discountAmount = parseFloat(item?.discount) || 0;
+      const gstPercentage = item.gst__percentage || 0;
+
+      // Calculate net amount (before GST)
+      const netAmount = unitCost - discountAmount;
+
+      // Calculate GST amount
+      const gstAmount = (netAmount * gstPercentage) / 100;
+
+      // Calculate total amount
+      const totalAmount = netAmount + gstAmount;
+
+      return {
+        serialNo: index + 1,
+        description: item?.service,
+        qty: 1, // Assuming quantity is always 1
+        perUnitCost: unitCost?.toFixed(2),
+        dicount: discountAmount?.toFixed(2),
+        netAmount: netAmount?.toFixed(2),
+        gst: gstPercentage + "%",
+        taxAmount: gstAmount?.toFixed(2),
+        totalAmount: totalAmount?.toFixed(2),
+        isCancelled:
+          item?.is_cancelled && item?.is_cancelled == true ? true : false,
+      };
+    });
+  }
+
+  const downloadInvoice = (data) => {
+    let params = { appointment: data?.id };
+    setInvoiceStates((prev) => ({
+      ...prev,
+      loading: true,
+      id: data?.id,
+    }));
+    axios
+      .get(`/apiV1/service-history/`, { params: { ...params } })
+      .then((res) => {
+        const servicesPaid = transformData(res?.data);
+        const details = {
+          appointmentDetails: {
+            appointmentNumber: data?.appointment_number,
+            appointmentDate: data?.appointment_date,
+            bookedDate: data?.created_at,
+          },
+          patientDetails: {
+            name: data?.patient_name,
+            age: data?.patient_age,
+            gender: data?.patient_gender,
+          },
+          clinicDetails: {
+            doctorName: data?.doctor_name,
+          },
+          servicesPaid: servicesPaid,
+        };
+        // return console.log({ details });
+        const pdfBlob = generateInvoice(details);
+        // Create a URL for the blob
+        const blobUrl = URL.createObjectURL(pdfBlob);
+
+        // Create a temporary anchor element
+        const downloadLink = document.createElement("a");
+        downloadLink.href = blobUrl;
+        downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
+
+        // Append the anchor to the body, click it, and remove it
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+
+        // Release the blob URL
+        URL.revokeObjectURL(blobUrl);
+        message.success("Invoice will be downloaded!");
+      })
+      .catch(() => message.error("Failed to load payment history!"))
+      .finally(() => {
+        setInvoiceStates((prev) => ({
+          id: null,
+          loading: false,
+        }));
+      });
+  };
+
   const columns = [
     {
       title: "S. No.",
@@ -220,6 +315,22 @@ function OPDRegister() {
         // </Popconfirm>
         <Button size="small" onClick={() => handleOpenCancelModal(data)}>
           Select
+        </Button>
+      ),
+    });
+  }
+  if (selectedAppointmentType == "Completed") {
+    columns.push({
+      title: "Action",
+      key: "amount",
+      render: (data) => (
+        <Button
+          loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
+          icon={<DownloadOutlined />}
+          size="small"
+          onClick={() => downloadInvoice(data)}
+        >
+          Invoice
         </Button>
       ),
     });
