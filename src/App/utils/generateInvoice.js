@@ -26,9 +26,9 @@ const generateInvoice = (details) => {
     // Invoice details
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text("Invoice No.#3256526", 150, 10);
-    doc.text("Invoice Details.#3256526", 150, 15);
-    doc.text("Invoice Date.17-02-2024", 150, 20);
+    doc.text(`Invoice No. #${details?.invoiceNo}`, 150, 10);
+    doc.text(`Invoice Details. WELL-${details?.patientDetails?.patientId}`, 150, 15);
+    doc.text(`Invoice Date. ${details?.invoiceDate}`, 150, 20);
 
     // Horizontal line
     doc.setDrawColor(0);
@@ -79,12 +79,12 @@ const generateInvoice = (details) => {
   // Clinic Details (Left side)
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
-  doc.text("Clinic Details:", 10, 35);
+  doc.text("Doctor & Clinic/Hospital Details:", 10, 35);
   doc.setFont("helvetica", "normal");
   let yPos = 40;
   yPos +=
     addWrappedText(
-      `${details.clinicDetails.doctorName}\n456 Clinic Ave, City\nPAN: ABCDE1234F\nGST: 18ABCDE1234F1Z5`,
+      `${details.clinicDetails.doctorName}\n\n${details?.clinicDetails?.clinicNameShort}\n${details.clinicDetails.clinicAddress}\nPAN: ${details.clinicDetails.clinicPan}\nGST: ${details.clinicDetails.clinicGst}`,
       10,
       yPos,
       90,
@@ -98,7 +98,7 @@ const generateInvoice = (details) => {
   let rightYPos = 40;
   rightYPos +=
     addWrappedText(
-      `${details.patientDetails.name} (${details.patientDetails.age}/${details.patientDetails.gender})\n123 Main St, City, Country`,
+      `${details.patientDetails.name} (${details.patientDetails.age}/${details.patientDetails.gender})\n${details.patientDetails.address}`,
       110,
       rightYPos,
       90,
@@ -115,6 +115,8 @@ const generateInvoice = (details) => {
     addWrappedText(
       `Appointment No.: ${
         details.appointmentDetails.appointmentNumber
+      }\nOPD No.: ${
+        details.appointmentDetails.opdNumber
       }\nBooked on: ${dayjs(details.appointmentDetails.bookedDate).format(
         "Do MMM, YYYY, HH:mm:ss"
       )}\nAppointment Date: ${details.appointmentDetails.appointmentDate}`,
@@ -309,7 +311,7 @@ const generateInvoice = (details) => {
   let signatureY = finalY + 2;
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
-  doc.text("For Sai Hospital & Maternity Center", 138, signatureY + 15);
+  doc.text(`${details?.clinicDetails?.clinicName}`, 138, signatureY + 15);
   doc.setFontSize(9);
   doc.text("Authorized Signatory", 165, signatureY + 35);
 

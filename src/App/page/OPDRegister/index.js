@@ -191,21 +191,40 @@ function OPDRegister() {
       .get(`/apiV1/service-history/`, { params: { ...params } })
       .then((res) => {
         const servicesPaid = transformData(res?.data);
+
+        function generateInvoiceNo() {
+          const randomLetters = Math.random().toString(36).substring(2, 6).toUpperCase(); // Random letters
+          const randomNumbers = Math.floor(Math.random() * 9000 + 1000); // Random 4-digit number
+          return `INV-${randomLetters}-${randomNumbers}`;
+        }
+        const invoiceNo = generateInvoiceNo();
+
         const details = {
           appointmentDetails: {
             appointmentNumber: data?.appointment_number,
             appointmentDate: data?.appointment_date,
-            bookedDate: data?.created_at,
+            bookedDate:  data?.created_at,
+            opdNumber:  data?.equeue_no,
           },
           patientDetails: {
             name: data?.patient_name,
             age: data?.patient_age,
             gender: data?.patient_gender,
+            address: data?.patient_address || '',
+            patientId: data?.patient
           },
           clinicDetails: {
             doctorName: data?.doctor_name,
+            clinicAddress: data?.clinic_address,
+            clinicPan: data?.clinic_pan,
+            clinicGst: data?.clinic_gst_no,
+            clinicName: data?.clinic_name,
+            clinicNameShort: data?.clinic_name_short,
+
           },
           servicesPaid: servicesPaid,
+          invoiceNo: invoiceNo,
+          invoiceDate: dayjs().format('YYYY-MM-DD')
         };
         // return console.log({ details });
         const pdfBlob = generateInvoice(details);
