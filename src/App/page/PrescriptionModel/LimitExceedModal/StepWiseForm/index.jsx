@@ -70,6 +70,13 @@ const StepWiseForm = () => {
   }
   const onPay = (price, billing_data) => {
     setPaymentLoading(true);
+    const serviceJson = [
+      {
+        charge: selectedPlan?.charge,
+        service: selectedPlan?.plan_name,
+        gst: (price - totalExcludingGst).toFixed(2),
+      },
+    ];
     const formData = {
       plan: selectedPlan?.id,
       // branch: selectedBranch,
@@ -80,6 +87,7 @@ const StepWiseForm = () => {
       // service_opted: JSON.stringify([
       //   { label: selectedPlan?.plan_name, amount: selectedPlan?.charge },
       // ]),
+      service_json: JSON.stringify(serviceJson),
       billing_address_json: JSON.stringify(billing_data),
       // url: window.location.origin,
     };
@@ -87,7 +95,7 @@ const StepWiseForm = () => {
     axios
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
-        message.success("Redirected to payment page");
+        message.success("Click to pay!");
         injectPaymentGateway(res.data);
       })
       .catch((err) => {
