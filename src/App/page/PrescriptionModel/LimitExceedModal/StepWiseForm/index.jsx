@@ -35,7 +35,7 @@ const StepWiseForm = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState();
   const [totalExcludingGst, setTotalExcludingGst] = useState(0);
-
+  const [paymentButton, setPaymentButton] = useState(null);
   const { selectedBranch } = storedData;
   const [paymentLoading, setPaymentLoading] = useState(false);
   // const [extraDoctors, setExtraDoctors] = useState(0);
@@ -49,30 +49,49 @@ const StepWiseForm = () => {
   //   setTotalExcludingGst(total);
   //   setCurrentStep((prev) => prev + 1);
   // };
+
+  function injectPaymentGateway(htmlContent) {
+    // Create a temporary div to parse the HTML
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlContent, "text/html");
+
+    // Extract the button and script
+    const button = doc.getElementById("rzp-button1");
+    setPaymentButton(button);
+    const script = doc.querySelector("script:not([src])");
+    console.log({ button, script });
+    // Inject the button into your page
+    document.body.appendChild(button);
+
+    // Create and execute the script
+    const newScript = document.createElement("script");
+    newScript.textContent = script.textContent;
+    document.body.appendChild(newScript);
+  }
   const onPay = (price, billing_data) => {
     setPaymentLoading(true);
     const formData = {
       plan: selectedPlan?.id,
-      branch: selectedBranch,
+      // branch: selectedBranch,
       amount: 1,
-      charge_service_json: JSON.stringify([
-        { gst: (price - totalExcludingGst).toFixed(2) },
-      ]),
-      service_opted: JSON.stringify([
-        { label: selectedPlan?.plan_name, amount: selectedPlan?.charge },
-      ]),
+      // charge_service_json: JSON.stringify([
+      //   { gst: (price - totalExcludingGst).toFixed(2) },
+      // ]),
+      // service_opted: JSON.stringify([
+      //   { label: selectedPlan?.plan_name, amount: selectedPlan?.charge },
+      // ]),
       billing_address_json: JSON.stringify(billing_data),
-      url: window.location.origin,
+      // url: window.location.origin,
     };
     console.log(formData);
     axios
-      .post(`/apiV1/subscription/`, formData)
+      .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
         message.success("Redirected to payment page");
-        window.location.href =
-          res?.data?.data?.instrumentResponse?.redirectInfo?.url;
+        injectPaymentGateway(res.data);
       })
       .catch((err) => {
+        console.log({ err });
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
@@ -125,6 +144,7 @@ const StepWiseForm = () => {
               totalPrice={totalExcludingGst}
               onPay={onPay}
               paymentLoading={paymentLoading}
+              paymentButton={paymentButton}
             />
           )}
           {currentStep == 2 && <End totalPrice={totalExcludingGst} />}

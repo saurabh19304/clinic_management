@@ -1,8 +1,8 @@
 import { Button, Form, Input } from "antd";
 import { useForm } from "antd/es/form/Form";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
-const Billing = ({ totalPrice, onPay, paymentLoading }) => {
+const Billing = ({ totalPrice, onPay, paymentLoading, paymentButton }) => {
   let gst = Number((totalPrice * 0.18).toFixed(2));
   const [form] = useForm();
   return (
@@ -108,16 +108,23 @@ const Billing = ({ totalPrice, onPay, paymentLoading }) => {
                 /-
               </div>
             </div>
+            {console.log({ paymentButton })}
             <div className="mt-3 ">
-              <Button
-                htmlType="submit"
-                form="billingForm"
-                type="primary"
-                className="w-100"
-                loading={paymentLoading}
-              >
-                Proceed
-              </Button>
+              {paymentButton ? (
+                // <div dangerouslySetInnerHTML={{ __html: paymentButton }} />
+                // <>{paymentButton}</>
+                <PaymentButton paymentButton={paymentButton} />
+              ) : (
+                <Button
+                  htmlType="submit"
+                  form="billingForm"
+                  type="primary"
+                  className="w-100"
+                  loading={paymentLoading}
+                >
+                  Proceed
+                </Button>
+              )}
               <p className="text-center th-10 my-1">
                 by proceeding you agree to our Privacy policy.
               </p>
@@ -130,3 +137,17 @@ const Billing = ({ totalPrice, onPay, paymentLoading }) => {
 };
 
 export default Billing;
+
+function PaymentButton({ paymentButton }) {
+  const buttonContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (buttonContainerRef.current && paymentButton) {
+      buttonContainerRef.current.appendChild(paymentButton);
+    }
+  }, [paymentButton]);
+
+  return (
+    <div className="th-rzp-btn w-100" style={{}} ref={buttonContainerRef}></div>
+  );
+}

@@ -36,3 +36,13 @@ ul.th-bullet li::before {
     color: white;
     
 }
+
+.th-rzp-btn button{
+    width: 100%;
+    background: #01549A;
+    padding: 2px 2px;
+    color: white;
+    border-radius: 4px;
+    outline: none;
+    border: none;
+}
