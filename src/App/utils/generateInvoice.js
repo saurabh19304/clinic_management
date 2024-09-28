@@ -27,7 +27,11 @@ const generateInvoice = (details) => {
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     doc.text(`Invoice No. #${details?.invoiceNo}`, 150, 10);
-    doc.text(`Invoice Details. WELL-${details?.patientDetails?.patientId}`, 150, 15);
+    doc.text(
+      `Invoice Details. WELL-${details?.patientDetails?.patientId}`,
+      150,
+      15
+    );
     doc.text(`Invoice Date. ${details?.invoiceDate}`, 150, 20);
 
     // Horizontal line
@@ -115,11 +119,11 @@ const generateInvoice = (details) => {
     addWrappedText(
       `Appointment No.: ${
         details.appointmentDetails.appointmentNumber
-      }\nOPD No.: ${
-        details.appointmentDetails.opdNumber
-      }\nBooked on: ${dayjs(details.appointmentDetails.bookedDate).format(
-        "Do MMM, YYYY, HH:mm:ss"
-      )}\nAppointment Date: ${details.appointmentDetails.appointmentDate}`,
+      }\nOPD No.: ${details.appointmentDetails.opdNumber}\nBooked on: ${dayjs(
+        details.appointmentDetails.bookedDate
+      ).format("Do MMM, YYYY, HH:mm:ss")}\nAppointment Date: ${
+        details.appointmentDetails.appointmentDate
+      }`,
       10,
       yPos,
       180,
@@ -311,9 +315,13 @@ const generateInvoice = (details) => {
   let signatureY = finalY + 2;
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
-  doc.text(`${details?.clinicDetails?.clinicName}`, 138, signatureY + 15);
+  doc.text(`${details?.clinicDetails?.clinicName}`, 197, signatureY + 15, {
+    align: "right",
+  });
   doc.setFontSize(9);
-  doc.text("Authorized Signatory", 165, signatureY + 35);
+  doc.text("Authorized Signatory", 197, signatureY + 35, {
+    align: "right",
+  });
 
   // Add footer to first page
   addFooter();
