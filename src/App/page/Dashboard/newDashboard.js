@@ -4,6 +4,7 @@ import { dashboardChartTitle, dateFilters } from "../../utils/constants";
 import DateRangeModal from "./dateRangeModal";
 import dayjs from "dayjs";
 import {
+  Button,
   Card,
   Col,
   Progress,
@@ -23,6 +24,7 @@ import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
 import { useAuth } from "../../../context/auth-context";
 import DoctorOnly from "../DoctorOnly";
+import LimitExceedModal from "../PrescriptionModel/LimitExceedModal";
 const ONBOARDING_NOT_COMPLETE = true;
 function Dashboard() {
   const navigate = useNavigate();
@@ -40,7 +42,7 @@ function Dashboard() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const { changePassword, changePasswordHandler } = authData;
-
+  const [limitExceedModal, setLimitExceedModal] = useState(false);
   const [dashboardData, setDashboardData] = useState({});
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -201,6 +203,20 @@ function Dashboard() {
             </div>
           </div>
         </Card>
+        <Button
+          type="primary"
+          onClick={() => {
+            setLimitExceedModal(true);
+          }}
+        >
+          Buy
+        </Button>
+        <LimitExceedModal
+          open={limitExceedModal}
+          onClose={() => {
+            setLimitExceedModal(false);
+          }}
+        />
       </div>
       {/* //? Left Panel End */}
 
