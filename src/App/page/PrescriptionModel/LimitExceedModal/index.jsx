@@ -25,7 +25,13 @@ const LimitExceedModal = ({ open, onClose }) => {
       >
         <div className="th-hidden-scrollbar">
           {stepWiseForm ? (
-            <StepWiseForm />
+            <StepWiseForm
+              onClose={() => {
+                onClose();
+                localStorage.removeItem("subscriptionPaymentStatus");
+                localStorage.removeItem("react_subscriptionPaymentStatus");
+              }}
+            />
           ) : (
             <div className="">
               <h5 className="text-danger th-fw-600">

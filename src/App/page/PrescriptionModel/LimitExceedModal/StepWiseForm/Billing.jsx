@@ -2,7 +2,13 @@ import { Button, Form, Input } from "antd";
 import { useForm } from "antd/es/form/Form";
 import React, { useEffect, useRef } from "react";
 
-const Billing = ({ totalPrice, onPay, paymentLoading, paymentButton }) => {
+const Billing = ({
+  totalPrice,
+  onPay,
+  paymentLoading,
+  setStatusLoading,
+  paymentButton,
+}) => {
   let gst = Number((totalPrice * 0.18).toFixed(2));
   const [form] = useForm();
   return (
@@ -108,12 +114,16 @@ const Billing = ({ totalPrice, onPay, paymentLoading, paymentButton }) => {
                 /-
               </div>
             </div>
-            {console.log({ paymentButton })}
             <div className="mt-3 ">
               {paymentButton ? (
                 // <div dangerouslySetInnerHTML={{ __html: paymentButton }} />
                 // <>{paymentButton}</>
-                <PaymentButton paymentButton={paymentButton} />
+                <PaymentButton
+                  onClick={() => {
+                    setStatusLoading(true);
+                  }}
+                  paymentButton={paymentButton}
+                />
               ) : (
                 <Button
                   htmlType="submit"
@@ -138,7 +148,7 @@ const Billing = ({ totalPrice, onPay, paymentLoading, paymentButton }) => {
 
 export default Billing;
 
-function PaymentButton({ paymentButton }) {
+function PaymentButton({ paymentButton, onClick }) {
   const buttonContainerRef = useRef(null);
 
   useEffect(() => {
@@ -148,6 +158,11 @@ function PaymentButton({ paymentButton }) {
   }, [paymentButton]);
 
   return (
-    <div className="th-rzp-btn w-100" style={{}} ref={buttonContainerRef}></div>
+    <div
+      onClick={onClick}
+      className="th-rzp-btn w-100"
+      style={{}}
+      ref={buttonContainerRef}
+    ></div>
   );
 }

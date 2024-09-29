@@ -1,7 +1,8 @@
 import React from "react";
 import DoneIcon from "../../../../assest/images/done-filled.svg";
 import dayjs from "dayjs";
-const End = ({ totalPrice }) => {
+import { Button } from "antd";
+const End = ({ totalPrice, onClose }) => {
   return (
     <React.Fragment>
       <div className="mt-5 row justify-content-center">
@@ -35,6 +36,9 @@ const End = ({ totalPrice }) => {
                 </p>
               </div>
             </div>
+            <Button onClick={onClose} type="primary" className="w-100">
+              Close
+            </Button>
           </div>
         </div>
       </div>
