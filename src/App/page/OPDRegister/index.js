@@ -230,11 +230,10 @@ function OPDRegister() {
           invoiceNo: invoiceNo,
           invoiceDate: dayjs().format("YYYY-MM-DD"),
         };
-        // return console.log({ details });
         // Generate QR code
-        const qrLink = `https://jspdf-playground.netlify.app/`; // Replace with your actual dynamic link
+        const qrLink = `https://welldonehealth.in/`;
         const qrCodeDataUrl = await generateQR(qrLink);
-        console.log({ qrCodeDataUrl });
+
         const pdfBlob = generateInvoice(details, qrCodeDataUrl);
         // Create a URL for the blob
         const blobUrl = URL.createObjectURL(pdfBlob);
