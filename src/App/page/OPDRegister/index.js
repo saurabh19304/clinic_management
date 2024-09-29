@@ -24,6 +24,7 @@ import { useData } from "../../../context/data-context";
 import { saveAs } from "file-saver";
 import CancelAppointmentModal from "../../component/CancelAppointmentModal";
 import generateInvoice from "../../utils/generateInvoice";
+import generateQR from "../../utils/generateQr";
 const dateOptions = [
   {
     value: "today",
@@ -180,7 +181,16 @@ function OPDRegister() {
     });
   }
 
-  const downloadInvoice = (data) => {
+  function generateInvoiceNo() {
+    const randomLetters = Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase(); // Random letters
+    const randomNumbers = Math.floor(Math.random() * 9000 + 1000); // Random 4-digit number
+    return `INV-${randomLetters}-${randomNumbers}`;
+  }
+
+  const downloadInvoice = async (data) => {
     let params = { appointment: data?.id };
     setInvoiceStates((prev) => ({
       ...prev,
@@ -189,17 +199,9 @@ function OPDRegister() {
     }));
     axios
       .get(`/apiV1/service-history/`, { params: { ...params } })
-      .then((res) => {
+      .then(async (res) => {
         const servicesPaid = transformData(res?.data);
 
-        function generateInvoiceNo() {
-          const randomLetters = Math.random()
-            .toString(36)
-            .substring(2, 6)
-            .toUpperCase(); // Random letters
-          const randomNumbers = Math.floor(Math.random() * 9000 + 1000); // Random 4-digit number
-          return `INV-${randomLetters}-${randomNumbers}`;
-        }
         const invoiceNo = generateInvoiceNo();
 
         const details = {
@@ -229,7 +231,11 @@ function OPDRegister() {
           invoiceDate: dayjs().format("YYYY-MM-DD"),
         };
         // return console.log({ details });
-        const pdfBlob = generateInvoice(details);
+        // Generate QR code
+        const qrLink = `https://jspdf-playground.netlify.app/`; // Replace with your actual dynamic link
+        const qrCodeDataUrl = await generateQR(qrLink);
+        console.log({ qrCodeDataUrl });
+        const pdfBlob = generateInvoice(details, qrCodeDataUrl);
         // Create a URL for the blob
         const blobUrl = URL.createObjectURL(pdfBlob);
 
