@@ -211,6 +211,12 @@ const routes = [
     roles: [1, 4, 7, 8],
   },
   {
+    path: "/config/doctor-profile/profession-fees",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/ProfessionFees")),
+    roles: [1, 4, 7, 8],
+  },
+  {
     path: "/profile",
     exact: true,
     Component: lazy(() => import("./page/Profile")),

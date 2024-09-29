@@ -12,6 +12,7 @@ import {
   CrownOutlined,
   FileTextOutlined,
 } from "@ant-design/icons";
+import MoneyBag from "../../assest/images/money_bag.svg";
 
 const Profile = () => {
   const { Title } = Typography;
@@ -334,6 +335,29 @@ const Profile = () => {
                   >
                     <FileTextOutlined className="th-24" />
                   </div>
+                </Col>
+              </Row>
+            </Card>
+          </Col>
+          <Col xs={24} sm={24} md={12} lg={8} xl={6} className="mb-2">
+            <Card
+              hoverable
+              onClick={() => {
+                navigate("/config/doctor-profile/profession-fees");
+              }}
+            >
+              <Row
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Col>
+                  <Title level={5}>Profession Fees</Title>
+                </Col>
+                <Col>
+                  <img src={MoneyBag} height={45} />
                 </Col>
               </Row>
             </Card>
