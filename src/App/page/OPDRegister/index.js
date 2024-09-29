@@ -193,7 +193,10 @@ function OPDRegister() {
         const servicesPaid = transformData(res?.data);
 
         function generateInvoiceNo() {
-          const randomLetters = Math.random().toString(36).substring(2, 6).toUpperCase(); // Random letters
+          const randomLetters = Math.random()
+            .toString(36)
+            .substring(2, 6)
+            .toUpperCase(); // Random letters
           const randomNumbers = Math.floor(Math.random() * 9000 + 1000); // Random 4-digit number
           return `INV-${randomLetters}-${randomNumbers}`;
         }
@@ -203,15 +206,15 @@ function OPDRegister() {
           appointmentDetails: {
             appointmentNumber: data?.appointment_number,
             appointmentDate: data?.appointment_date,
-            bookedDate:  data?.created_at,
-            opdNumber:  data?.equeue_no,
+            bookedDate: data?.created_at,
+            opdNumber: data?.equeue_no,
           },
           patientDetails: {
             name: data?.patient_name,
             age: data?.patient_age,
             gender: data?.patient_gender,
-            address: data?.patient_address || '',
-            patientId: data?.patient
+            address: data?.patient_address || "",
+            patientId: data?.patient,
           },
           clinicDetails: {
             doctorName: data?.doctor_name,
@@ -220,11 +223,10 @@ function OPDRegister() {
             clinicGst: data?.clinic_gst_no,
             clinicName: data?.clinic_name,
             clinicNameShort: data?.clinic_name_short,
-
           },
           servicesPaid: servicesPaid,
           invoiceNo: invoiceNo,
-          invoiceDate: dayjs().format('YYYY-MM-DD')
+          invoiceDate: dayjs().format("YYYY-MM-DD"),
         };
         // return console.log({ details });
         const pdfBlob = generateInvoice(details);
@@ -303,19 +305,29 @@ function OPDRegister() {
     {
       title: "Appointment Type",
       key: "is_first_visit",
-      dataIndex: "is_first_visit",
-      render: (text) => (
+      render: (data) => (
         <span className="text-capitalize">
-          {text?.is_first_visit ? "First Time" : "Returning"}
+          {data?.is_first_visit ? "First Time" : "Returning"}
         </span>
       ),
     },
-    // {
-    //   title: "Status",
-    //   key: "payment_method",
-    //   dataIndex: "payment_method",
-    //   render: (text) => <span className="text-capitalize">{text}</span>,
-    // },
+    {
+      title: "Status",
+      key: "paid_amount",
+      dataIndex: "paid_amount",
+      render: (text) => (
+        <span className="text-capitalize">{text ? "Paid" : "Unpaid"}</span>
+      ),
+    },
+    {
+      title: "Paid Amount",
+      key: "paid_amount",
+      dataIndex: "paid_amount",
+      className: "text-center",
+      render: (text) => (
+        <span className="text-center w-100">{text ?? "N/A"}</span>
+      ),
+    },
   ];
   if (selectedAppointmentType == "Open") {
     columns.push({
