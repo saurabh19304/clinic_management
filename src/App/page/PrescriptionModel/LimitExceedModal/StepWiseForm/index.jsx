@@ -36,8 +36,8 @@ const StepWiseForm = ({ onClose }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState();
   const [totalExcludingGst, setTotalExcludingGst] = useState(0);
-  const [paymentButton, setPaymentButton] = useState(null);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState();
   // const [extraDoctors, setExtraDoctors] = useState(0);
   // const [extraReceptionists, setExtraReceptionists] = useState(0);
   const onSelectPlan = (plan) => {
@@ -46,58 +46,11 @@ const StepWiseForm = ({ onClose }) => {
     setCurrentStep((prev) => prev + 1);
   };
 
-  const [subscriptionStatus, setSubscriptionStatus] = useState(
-    localStorage.getItem("react_subscriptionPaymentStatus") || ""
-  );
-
-  useEffect(() => {
-    const checkStorage = () => {
-      const status = localStorage.getItem("react_subscriptionPaymentStatus");
-      if (status !== subscriptionStatus) {
-        setSubscriptionStatus(status);
-        let parsedStatus = JSON.parse(status);
-        console.log({ parsedStatus, status });
-        if (parsedStatus?.success == true) {
-          setStatusLoading(false);
-          message.success("Payment completed!");
-          setCurrentStep((prev) => prev + 1);
-        }
-        // Perform any other actions you need here
-      }
-    };
-
-    // Check immediately
-    checkStorage();
-
-    // Then set up an interval to check periodically
-    const intervalId = setInterval(checkStorage, 1000); // Check every second
-
-    return () => clearInterval(intervalId);
-  }, [subscriptionStatus]);
-
   // const onAddOn = (total) => {
   //   setTotalExcludingGst(total);
   //   setCurrentStep((prev) => prev + 1);
   // };
 
-  function injectPaymentGateway(htmlContent) {
-    // Create a temporary div to parse the HTML
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(htmlContent, "text/html");
-
-    // Extract the button and script
-    const button = doc.getElementById("rzp-button1");
-    setPaymentButton(button);
-    const script = doc.querySelector("script:not([src])");
-    console.log({ button, script });
-    // Inject the button into your page
-    document.body.appendChild(button);
-
-    // Create and execute the script
-    const newScript = document.createElement("script");
-    newScript.textContent = script.textContent;
-    document.body.appendChild(newScript);
-  }
   const onPay = (price, billing_data) => {
     setPaymentLoading(true);
     const serviceJson = [
@@ -118,7 +71,7 @@ const StepWiseForm = ({ onClose }) => {
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
         message.success("Click to pay!");
-        injectPaymentGateway(res.data);
+        openRazorPay(res.data?.order_id, selectedPlan);
       })
       .catch((err) => {
         console.log({ err });
@@ -128,6 +81,65 @@ const StepWiseForm = ({ onClose }) => {
         setPaymentLoading(false);
       });
   };
+
+  const openRazorPay = (orderId, plan) => {
+    var options = {
+      key: "rzp_test_OSP9OedkxWcZpD", // Enter the Key ID generated from the Dashboard
+      amount: plan?.charge, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
+      currency: "INR",
+      name: "Welldone Health",
+      description: plan?.service,
+      image:
+        "https://clinic.welldonehealth.in/static/media/favIcon.212454f12da9c0677c76.png",
+      order_id: orderId, //This is a sample Order ID. Pass the `id` obtained in the response of Step 1
+      handler: function (response) {
+        checkPaymentStatus(response);
+      },
+      retry: false,
+      theme: {
+        color: "#42BAF8",
+      },
+    };
+    var rzp1 = new window.Razorpay(options);
+
+    rzp1.on("payment.failed", function (response) {
+      const responseObj = {
+        razorpay_order_id: response.error.data.error.metadata.order_id,
+        razorpay_payment_id: response.error.data.error.metadata.payment_id,
+      };
+      console.log({ responseObj });
+      checkPaymentStatus(responseObj);
+    });
+    rzp1.open();
+  };
+
+  const checkPaymentStatus = (response) => {
+    setStatusLoading(true);
+    const formData = {
+      razorpay_order_id: response?.razorpay_order_id,
+      razorpay_payment_id: response?.razorpay_payment_id,
+      razorpay_signature: response?.razorpay_signature,
+    };
+    // if (!response?.razorpay_signature) delete formData.razorpay_signature;
+    axios
+      .post(`/apiV1/rzp/rzp-verify-gateway/`, formData)
+      .then((res) => {
+        if (res?.data?.success == true) {
+          message.success("Payment completed!");
+          setPaymentStatus(true);
+        }
+        setCurrentStep((prev) => prev + 1);
+      })
+      .catch(() => {
+        message.error("Payment failed!");
+        setPaymentStatus(false);
+        setCurrentStep((prev) => prev + 1);
+      })
+      .finally(() => {
+        setStatusLoading(false);
+      });
+  };
+
   return (
     <React.Fragment>
       <Spin
@@ -191,12 +203,19 @@ const StepWiseForm = ({ onClose }) => {
                 totalPrice={totalExcludingGst}
                 onPay={onPay}
                 paymentLoading={paymentLoading}
-                paymentButton={paymentButton}
                 setStatusLoading={setStatusLoading}
               />
             )}
             {currentStep == 2 && (
-              <End onClose={onClose} totalPrice={totalExcludingGst} />
+              <End
+                onClose={onClose}
+                totalPrice={totalExcludingGst}
+                paymentStatus={paymentStatus}
+                retryPayment={() => {
+                  setPaymentStatus();
+                  setCurrentStep(1);
+                }}
+              />
             )}
           </div>
         </div>
