@@ -211,6 +211,7 @@ const StepWiseForm = ({ onClose }) => {
                 onClose={onClose}
                 totalPrice={totalExcludingGst}
                 paymentStatus={paymentStatus}
+                selectedPlan={selectedPlan}
                 retryPayment={() => {
                   setPaymentStatus();
                   setCurrentStep(1);
