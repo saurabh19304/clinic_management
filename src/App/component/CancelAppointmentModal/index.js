@@ -20,6 +20,7 @@ import {
   Statistic,
   Row,
   Col,
+  Input,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import TextArea from "antd/es/input/TextArea";
@@ -110,16 +111,19 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const handleChangeCharges = (newCharge, item) => {
     let prevItems = JSON.parse(JSON.stringify(paidServices));
     let prevSelectedItems = JSON.parse(JSON.stringify(servicesSelected));
+    console.log({ paidServices, servicesSelected });
     prevItems?.forEach((each) => {
-      if (each?.id === item?.id) {
+      if (each?.id === item?.id && !each?.is_cancelled) {
         each.charge = newCharge;
       }
     });
     prevSelectedItems?.forEach((each) => {
-      if (each?.id === item?.id) {
+      if (each?.id === item?.id && !each?.is_cancelled) {
         each.charge = newCharge;
       }
     });
+    console.log("==============================");
+    console.log({ prevItems, prevSelectedItems });
     setPaidServices([...prevItems]);
     setServicesSelected([...prevSelectedItems]);
   };
@@ -307,7 +311,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   {firstFee?.service}
                 </p>
                 {appointmentCancelOpted ? (
-                  <InputNumber
+                  <Input
                     size="small"
                     controls={false}
                     value={firstFee?.charge}
@@ -315,15 +319,41 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                       e.stopPropagation();
                     }}
                     onChange={(e) => {
-                      setFirstFee((prev) => ({
-                        ...prev,
-                        charge: e,
-                      }));
+                      if (isNaN(Number(e.target.value))) {
+                        return;
+                      }
+                      if (Number(e.target.value) <= firstFee?.prevCharge) {
+                        setFirstFee((prev) => ({
+                          ...prev,
+                          charge: Number(e.target.value),
+                        }));
+                      } else {
+                        return message.error(
+                          "The refund amount should be less than actual charge!"
+                        );
+                      }
                     }}
-                    max={firstFee?.charge}
+                    style={{ maxWidth: "80px" }}
                     prefix={"₹"}
                   />
                 ) : (
+                  // <InputNumber
+                  //   size="small"
+                  //   controls={false}
+                  //   value={firstFee?.charge}
+                  //   onClick={(e) => {
+                  //     e.stopPropagation();
+                  //   }}
+                  //   onChange={(e) => {
+                  //     console.log({ firstFee });
+                  //     setFirstFee((prev) => ({
+                  //       ...prev,
+                  //       charge: e,
+                  //     }));
+                  //   }}
+                  //   max={firstFee?.charge}
+                  //   prefix={"₹"}
+                  // />
                   <p className="m-0 th-14">₹{firstFee?.charge}</p>
                 )}
               </div>
@@ -379,7 +409,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   // let alreadyPaid = paidServicesId?.includes(each?.id);
                   return (
                     <div
-                      key={`${each?.id}-${each?.charge}`}
+                      key={`${each?.id}-${cancelled}`}
                       className={
                         " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
                         (selected && !cancelled
@@ -408,7 +438,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                         )}
                       </p>
                       {selected && !cancelled ? (
-                        <InputNumber
+                        <Input
                           size="small"
                           controls={false}
                           value={each?.charge}
@@ -416,9 +446,21 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                             e.stopPropagation();
                           }}
                           onChange={(e) => {
-                            handleChangeCharges(e, each);
+                            if (isNaN(Number(e.target.value))) {
+                              return;
+                            }
+                            if (Number(e.target.value) <= each?.prevCharge) {
+                              handleChangeCharges(
+                                Number(e?.target?.value),
+                                each
+                              );
+                            } else {
+                              return message.error(
+                                "The refund amount should be less than actual charge!"
+                              );
+                            }
                           }}
-                          max={each?.charge}
+                          style={{ maxWidth: "80px" }}
                           prefix={"₹"}
                         />
                       ) : (
