@@ -194,6 +194,7 @@ function PatientProfile() {
       state: {
         patient: obj,
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
+        appointmentDetails: selectedPatient,
       },
     });
   }

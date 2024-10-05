@@ -63,6 +63,7 @@ import TemplateDrawer from "../../component/TemplateDrawer";
 import printPrescription from "../../utils/printPrescription";
 import getPrescriptionBody from "./getPrescriptionBody";
 import LimitExceedModal from "./LimitExceedModal";
+import PaymentModal from "../../component/PaymentModal";
 // import Webcam from "react-webcam";
 
 const followupOptions = [
@@ -116,6 +117,7 @@ function PrescriptionModel() {
     selectedDoctor,
     settings,
   } = dataValue?.dataState;
+  const [paymentModal, setPaymentModal] = useState(false);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
@@ -1450,7 +1452,8 @@ function PrescriptionModel() {
               )}
               <Tag
                 className="th-14 py-1 th-br-5 th-pointer"
-                color="green"
+                // color="green"
+                onClick={() => setPaymentModal(true)}
                 icon={<DollarCircleOutlined />}
               >
                 View Payment
@@ -2967,6 +2970,15 @@ function PrescriptionModel() {
           onClose={() => {
             setLimitExceedModal(false);
           }}
+        />
+      )}
+      {paymentModal && (
+        <PaymentModal
+          open={paymentModal}
+          onClose={() => setPaymentModal(false)}
+          appointment={location?.state?.appointmentDetails}
+          successCallBack={() => {}}
+          // showAppointmentType={details?.is_clinic_booking}
         />
       )}
     </div>
