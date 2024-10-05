@@ -308,14 +308,7 @@ function OPDRegister() {
         </span>
       ),
     },
-    {
-      title: "Status",
-      key: "paid_amount",
-      dataIndex: "paid_amount",
-      render: (text) => (
-        <span className="text-capitalize">{text ? "Paid" : "Unpaid"}</span>
-      ),
-    },
+
     {
       title: "Paid Amount",
       key: "paid_amount",
@@ -360,6 +353,18 @@ function OPDRegister() {
         >
           Invoice
         </Button>
+      ),
+    });
+  }
+  if (selectedAppointmentType == "Cancelled") {
+    columns.push({
+      title: "Status",
+      key: "cancellation_reason",
+      dataIndex: "cancellation_reason",
+      render: (text) => (
+        <span className="text-capitalize">
+          {text ? text?.split("_")?.join(" ") : "N/A"}
+        </span>
       ),
     });
   }
