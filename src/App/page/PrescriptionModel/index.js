@@ -750,7 +750,7 @@ function PrescriptionModel() {
     }
   }, []);
 
-  const onSubmit = () => {
+  const onSubmit = (print = false) => {
     const prescriptionDetails = getMinimisedPrescription();
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
@@ -814,6 +814,9 @@ function PrescriptionModel() {
             is_prescription_generated: true,
           })
           .then((res) => {
+            if (print) {
+              handlePrint();
+            }
             navigate(`/patient-profile`, {
               state: {
                 filter_date: location?.state?.filter_date,
@@ -1159,6 +1162,9 @@ function PrescriptionModel() {
   }
 
   function handlePrintAndSave() {
+    onSubmit(true);
+  }
+  function handlePrint() {
     const prescriptionDetails = getMinimisedPrescription();
     printPrescription({
       appointment_number: patient?.appointment_number,
@@ -1168,7 +1174,6 @@ function PrescriptionModel() {
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
-      callbackFunction: onSubmit,
     });
   }
   function handleSelectFollowUp(value) {

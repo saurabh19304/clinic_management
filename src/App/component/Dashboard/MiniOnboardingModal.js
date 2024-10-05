@@ -19,6 +19,7 @@ import { flatMap } from "lodash";
 // import { DatePicker, Space } from 'antd';
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
+import { useAuth } from "../../../context/auth-context";
 
 function MiniOnboardingModal({
   ONBOARDING_NOT_COMPLETE,
@@ -39,7 +40,9 @@ function MiniOnboardingModal({
   const [form] = useForm();
   const [submitLoading, setSubmitLoading] = useState(false);
   const dataValue = useData();
+  const authData = useAuth();
   const storedData = dataValue?.dataState;
+  const { refetchCurrentUser } = authData;
   const { selectedBranch } = storedData;
   const [branchValues, setBranchValues] = useState({
     establishment_name: "",
@@ -1011,7 +1014,9 @@ function MiniOnboardingModal({
           if (onlyClinic || onlyDoctor) {
             callBackFunction();
             onClose();
+            refetchCurrentUser();
           } else {
+            refetchCurrentUser();
             window.location.reload();
           }
           setBranchValues({
@@ -1061,6 +1066,7 @@ function MiniOnboardingModal({
             .post(`/apiV1/doctor-registration/`, doctorValues)
             .then(() => {
               message.success(`Onboarding Successfull`);
+              refetchCurrentUser();
               window.location.reload();
               setBranchValues({
                 establishment_name: "",
