@@ -242,6 +242,11 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   !appointmentCancelOpted && servicesSelected?.length == 0
                 }
                 onClick={() => {
+                  form.setFieldsValue({
+                    amount:
+                      (appointmentCancelOpted ? firstFee?.charge : 0) +
+                      _.sumBy(servicesSelected, (each) => each?.charge),
+                  });
                   setStep((prev) => prev + 1);
                 }}
               >
@@ -487,11 +492,6 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
             layout="vertical"
             form={form}
             onFinish={handleCancelAppointment}
-            initialValues={{
-              amount:
-                (appointmentCancelOpted ? firstFee?.charge : 0) +
-                _.sumBy(servicesSelected, (each) => each?.charge),
-            }}
           >
             <Form.Item
               label="Cancellation Reason"
