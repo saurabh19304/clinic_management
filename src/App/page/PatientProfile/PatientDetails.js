@@ -4,6 +4,7 @@ import {
   EyeOutlined,
   FilePdfOutlined,
   HistoryOutlined,
+  InfoCircleOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
   UploadOutlined,
@@ -11,6 +12,7 @@ import {
 } from "@ant-design/icons";
 import {
   Avatar,
+  Badge,
   Button,
   Empty,
   Form,
@@ -52,7 +54,16 @@ function PatientDetails({
   extraFileId,
   fetchExtraFiles,
 }) {
-  console.log({ fileHistory });
+  let delayed = false;
+  let delayedBy = 0;
+  if (prescriptionHistory?.length > 0) {
+    let followUpDate = prescriptionHistory[0]?.prescription?.next_follow_up;
+    const diffBetweenAppointments = dayjs(followUpDate).diff(dayjs(), "days");
+    if (diffBetweenAppointments < 0) {
+      delayed = true;
+      delayedBy = Math.abs(diffBetweenAppointments);
+    }
+  }
   const [vitalModal, setVitalModal] = useState();
   const [image, setImage] = useState();
   const [visible, setVisible] = useState(false);
@@ -246,6 +257,7 @@ function PatientDetails({
   };
   let scaleStep = 1;
   const [form] = useForm();
+  console.log({ delayed, delayedBy });
   return (
     <div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -300,10 +312,19 @@ function PatientDetails({
                 </Space>
               )}
             </div>
+            <div className="my-1">
+              {delayed && (
+                <Tag
+                  className="th-14 py-1 th-br-5 th-pointer"
+                  color="red"
+                  icon={<InfoCircleOutlined />}
+                >{`Follow up date missed by ${delayedBy} days.`}</Tag>
+              )}
+            </div>
           </div>
 
           <MyDesktop>
-            <Space className="w-100 mx-3" wrap>
+            <Space className="w-100 mx-3 mr-4" wrap>
               {vitals?.weight && (
                 <Tag
                   color="white"
@@ -485,6 +506,7 @@ function PatientDetails({
           </MyDesktop>
         </div>
       </div>
+
       <Space className="mt-1" wrap>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
