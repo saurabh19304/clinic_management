@@ -521,6 +521,7 @@ const DisplayProfile = () => {
                   <Button
                     type="primary"
                     className="m-2"
+                    disabled={!profilePicture}
                     loading={pictureLoading}
                     onClick={handleSubmitProfile}
                   >
