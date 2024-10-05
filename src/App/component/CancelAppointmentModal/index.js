@@ -473,7 +473,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                           <span className={cancelled && "text-danger"}>
                             {cancelled
                               ? `- ₹${each?.revised_amount}`
-                              : `₹${each?.charge}`}
+                              : `₹${each?.prevCharge}`}
                           </span>
                           {cancelled &&
                             each?.revised_amount !== each?.charge && (
