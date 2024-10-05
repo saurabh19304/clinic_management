@@ -7,12 +7,10 @@ import {
   PlusCircleOutlined,
 } from "@ant-design/icons";
 import { Spin, Steps, message } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Plan from "./Plan";
-import AddOns from "./AddOns";
 import Billing from "./Billing";
 import End from "./End";
-import { useData } from "../../../../../context/data-context";
 import axios from "axios";
 const steps = [
   {
@@ -37,7 +35,10 @@ const StepWiseForm = ({ onClose }) => {
   const [selectedPlan, setSelectedPlan] = useState();
   const [totalExcludingGst, setTotalExcludingGst] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState();
+  const [paymentDetails, setPaymentDetails] = useState({
+    success: false,
+    invoiceLink: null,
+  });
   // const [extraDoctors, setExtraDoctors] = useState(0);
   // const [extraReceptionists, setExtraReceptionists] = useState(0);
   const onSelectPlan = (plan) => {
@@ -126,13 +127,19 @@ const StepWiseForm = ({ onClose }) => {
       .then((res) => {
         if (res?.data?.success == true) {
           message.success("Payment completed!");
-          setPaymentStatus(true);
+          setPaymentDetails({
+            success: true,
+            invoiceLink: res?.data?.invoice,
+          });
         }
         setCurrentStep((prev) => prev + 1);
       })
       .catch(() => {
         message.error("Payment failed!");
-        setPaymentStatus(false);
+        setPaymentDetails({
+          success: false,
+          invoiceLink: null,
+        });
         setCurrentStep((prev) => prev + 1);
       })
       .finally(() => {
@@ -177,7 +184,7 @@ const StepWiseForm = ({ onClose }) => {
             size="small"
             items={steps}
             current={currentStep}
-            onChange={(e) => setCurrentStep(e)}
+            // onChange={(e) => setCurrentStep(e)}
           />
           <div
             className="th-hidden-scrollbar"
@@ -210,10 +217,14 @@ const StepWiseForm = ({ onClose }) => {
               <End
                 onClose={onClose}
                 totalPrice={totalExcludingGst}
-                paymentStatus={paymentStatus}
+                paymentStatus={paymentDetails?.success}
+                invoiceLink={paymentDetails?.invoiceLink}
                 selectedPlan={selectedPlan}
                 retryPayment={() => {
-                  setPaymentStatus();
+                  setPaymentDetails({
+                    success: false,
+                    invoiceLink: null,
+                  });
                   setCurrentStep(1);
                 }}
               />
