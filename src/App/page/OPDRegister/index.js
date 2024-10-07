@@ -7,9 +7,11 @@ import {
   Button,
   Calendar,
   DatePicker,
+  Form,
   Input,
   Modal,
   Popconfirm,
+  Radio,
   Segmented,
   Select,
   Space,
@@ -26,6 +28,7 @@ import CancelAppointmentModal from "../../component/CancelAppointmentModal";
 import generateInvoice from "../../utils/generateInvoice";
 import generateQR from "../../utils/generateQr";
 import generateInvoiceNo from "../../utils/generateInvoiceNo";
+import { useForm } from "antd/es/form/Form";
 const dateOptions = [
   {
     value: "today",
@@ -85,6 +88,11 @@ function OPDRegister() {
     details: null,
     loading: false,
   });
+  const [specificAppointmentData, setSpecificAppointmentData] = useState({
+    loading: false,
+    id: null,
+  });
+  const [cancelForm] = useForm();
   const { selectedDoctor, selectedDoctorDetails, selectedBranch } =
     dataValue?.dataState;
   useEffect(() => {
@@ -253,6 +261,36 @@ function OPDRegister() {
       });
   };
 
+  const cancelUnpaidAppointment = (formValues) => {
+    setSpecificAppointmentData({
+      loading: true,
+      id: formValues?.appointment,
+    });
+    axios
+      .post(`/apiV1/clinic-cancel-appointment/`, formValues)
+      .then(() => {
+        message.success("Appointment cancelled !");
+        fetchRegisterData({
+          page: page,
+          date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+          search: contactSearch,
+          appointment_type: selectedAppointmentType,
+          is_clinic_booking: isClinicBooking,
+          branch: selectedBranch,
+        });
+      })
+      .catch((err) =>
+        message.error(err?.response?.data?.message || "Something went wrong!")
+      )
+      .finally(() => {
+        setSpecificAppointmentData({
+          loading: false,
+          id: null,
+        });
+      });
+  };
+
   const columns = [
     {
       title: "S. No.",
@@ -323,21 +361,74 @@ function OPDRegister() {
     columns.push({
       title: "Action",
       key: "amount",
-      render: (data) => (
-        // <Popconfirm
-        //   title="Are you sure to cancel this appointment?"
-        //   okText="Yes"
-        //   cancelText="No"
-        //   onConfirm={() => handleOpenCancelModal(data)}
-        // >
-        //   <Button size="small" danger>
-        //     Action
-        //   </Button>
-        // </Popconfirm>
-        <Button size="small" onClick={() => handleOpenCancelModal(data)}>
-          Select
-        </Button>
-      ),
+      render: (data) =>
+        data?.paid_amount ? (
+          <Button size="small" onClick={() => handleOpenCancelModal(data)}>
+            Cancel Appointment/Services
+          </Button>
+        ) : (
+          <Popconfirm
+            title={
+              <div style={{ minWidth: "300px" }}>
+                <p className="m-0">Are you sure to cancel the appointment?</p>
+                <Form
+                  onFinish={(value) => {
+                    let formValues = {
+                      no_payment: true,
+                      amount: 0,
+                      appointment: data?.id,
+                      is_appointment_cancelled: true,
+                      ...value,
+                    };
+                    cancelUnpaidAppointment(formValues);
+                  }}
+                  className="mt-2"
+                  layout="vertical"
+                  form={cancelForm}
+                >
+                  <Form.Item
+                    name={"cancellation_reason"}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Select either of the choices!",
+                      },
+                    ]}
+                  >
+                    <Radio.Group>
+                      <Radio value="by_doctor">Cancelled by doctor</Radio>
+                      <Radio value="by_patient">Cancelled by patient</Radio>
+                    </Radio.Group>
+                  </Form.Item>
+                </Form>
+              </div>
+            }
+            icon={null}
+            children={<Input />}
+            okText="Yes"
+            okButtonProps={{
+              onClick: () => {
+                cancelForm.submit();
+              },
+              loading: specificAppointmentData?.loading,
+            }}
+            onCancel={() => {
+              cancelForm.resetFields();
+            }}
+            cancelText="No"
+          >
+            <Button
+              loading={
+                specificAppointmentData?.id === data?.id &&
+                specificAppointmentData?.loading
+              }
+              size="small"
+              danger
+            >
+              Action
+            </Button>
+          </Popconfirm>
+        ),
     });
   }
   if (selectedAppointmentType == "Completed") {
