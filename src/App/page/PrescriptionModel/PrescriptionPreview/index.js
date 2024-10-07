@@ -117,14 +117,17 @@ function PrescriptionPreview({
             <table className="image-table">
               <tr>
                 <td style={{ textAlign: "start" }}>
-                <div style={{ fontWeight: "600", fontSize: headingFont }}>
-                  Dr.{" "}
-                  {[
-                    doctor?.first_name || "",
-                    doctor?.middle_name || "",
-                    doctor?.last_name || ""
-                  ].filter(Boolean).join(" ").toUpperCase()}
-                </div>
+                  <div style={{ fontWeight: "600", fontSize: headingFont }}>
+                    Dr.{" "}
+                    {[
+                      doctor?.first_name || "",
+                      doctor?.middle_name || "",
+                      doctor?.last_name || "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                      .toUpperCase()}
+                  </div>
 
                   <div style={{ fontWeight: "500", fontSize: paraFont }}>
                     {doctor?.practice_specialty__specialty?.toUpperCase()}
@@ -222,11 +225,11 @@ function PrescriptionPreview({
                               textTransform: "capitalize",
                             }}
                           >
-                            {(patient?.first_name ?? "") +
-                              " " +
-                              (patient?.middle_name ?? "") +
-                              " " +
-                              (patient?.last_name ?? "")}
+                            {[
+                              patient?.first_name ?? "",
+                              patient?.middle_name ?? "",
+                              patient?.last_name ?? "",
+                            ]?.join(" ")}
                           </div>
                         </td>
                       </tr>
@@ -585,7 +588,9 @@ function PrescriptionPreview({
                   {signature && <img src={signature} height={80} />}
                   <div className="th-fw-600">
                     Dr.{" "}
-                    {`${doctor?.first_name || ""} ${doctor?.middle_name || ""} ${doctor?.last_name || ""}`.trim()}
+                    {`${doctor?.first_name || ""} ${
+                      doctor?.middle_name || ""
+                    } ${doctor?.last_name || ""}`.trim()}
                   </div>
                   <div className="">(Reg No : {doctor?.registration_no})</div>
                 </div>

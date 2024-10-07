@@ -1,0 +1,103 @@
+import { CloseOutlined } from "@ant-design/icons";
+import { Form, Input } from "antd";
+import { useWatch } from "antd/es/form/Form";
+import Modal from "antd/es/modal/Modal";
+import React, { useEffect } from "react";
+
+const CreateDoctorCard = ({
+  open,
+  onClose,
+  onSubmit,
+  form,
+  doctorRecommending,
+  patientName,
+  loading,
+}) => {
+  const doctorName = useWatch("doctor_name", form);
+  const clinicName = useWatch("clinic_name", form);
+  const publicPhone = useWatch("public_phone_no", form);
+
+  return (
+    <Modal
+      open={open}
+      closable={true}
+      closeIcon={<CloseOutlined onClick={onClose} />}
+      okButtonProps={{
+        onClick: () => {
+          form.submit();
+        },
+        className: "w-100",
+        loading: loading,
+      }}
+      okText={"Submit"}
+      cancelButtonProps={{ style: { display: "none" } }}
+      title="Create Doctor Referral Card"
+    >
+      <Form className="mt-3" layout="vertical" form={form} onFinish={onSubmit}>
+        <Form.Item
+          rules={[{ required: true, message: "Doctor name is required!" }]}
+          name={"doctor_name"}
+        >
+          <Input placeholder={`Doctor's Name`} className="w-100" />
+        </Form.Item>
+        <Form.Item
+          rules={[{ required: true, message: "Speciality is required!" }]}
+          name={"speciality"}
+        >
+          <Input placeholder={`Speciality`} className="w-100" />
+        </Form.Item>
+        <Form.Item
+          rules={[{ required: true, message: "Phone Number is required!" }]}
+          name={"contact"}
+          extra="Whatsapp number is preferred for easy communication with doctors."
+        >
+          <Input placeholder={`Phone Number`} className="w-100" />
+        </Form.Item>
+        <Form.Item
+          rules={[{ required: true, message: "Clinic Name is required!" }]}
+          name={"clinic_name"}
+        >
+          <Input placeholder={`Clinic/Hospital Name`} className="w-100" />
+        </Form.Item>
+        <Form.Item
+          rules={[{ required: true, message: "Address is required!" }]}
+          name={"clinic_address"}
+        >
+          <Input.TextArea
+            rows={3}
+            placeholder={`Clinic/Hospital Address`}
+            className="w-100"
+          />
+        </Form.Item>
+        <Form.Item
+          rules={[{ required: true, message: "Public Phone No is required!" }]}
+          name={"public_phone_no"}
+        >
+          <Input placeholder={`Public Contact No`} className="w-100" />
+        </Form.Item>
+      </Form>
+      <div className="details_card p-3">
+        <p className="m-0">
+          Dear, <b>{patientName}</b>
+        </p>
+        <p className="m-0">After your recent evaluation,</p>
+        <p className="m-0">
+          Dr. <b>{doctorName ?? `[Doctor Name]`}</b>, is recommended as further
+          specialist.
+        </p>
+        <p className="m-0">
+          Contact <b>{clinicName ?? `[Clinic Name]`}</b> on{" "}
+          <b>{publicPhone ?? `[Clinic Number]`}</b> to confirm.
+        </p>
+        <div className="mt-2">
+          <p className="m-0">Recommended by,</p>
+          <p className="m-0">
+            <b>{doctorRecommending}</b>
+          </p>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+export default CreateDoctorCard;
