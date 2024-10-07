@@ -62,7 +62,9 @@ function PatientProfile() {
   const fetchQueue = (params = {}) => {
     setQueueLoading(true);
     axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, {
+        params: { ...params, is_paid: true },
+      })
       .then((res) => {
         setQueueData(res.data);
         let in_queue = [

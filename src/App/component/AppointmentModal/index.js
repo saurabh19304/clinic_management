@@ -185,7 +185,9 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                               ]?.join("")}
                           </Avatar>
                           <div className="">
-                            <div className="">Dr. {each?.user?.name}</div>
+                            <div className="">
+                              Dr. {each?.registration?.name}
+                            </div>
                             <div className="th-12">{each?.user?.contact}</div>
                           </div>
                         </Space>

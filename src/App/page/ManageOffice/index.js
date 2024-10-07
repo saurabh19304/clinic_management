@@ -119,7 +119,7 @@ function ManageOffice() {
               ]?.join("")}
             </Avatar>
           </Badge>
-          <p className="m-0">{details?.user?.name}</p>
+          <p className="m-0">{details?.registration?.name}</p>
         </div>
       ),
     },
@@ -442,10 +442,10 @@ function ManageOffice() {
               ) : (
                 <Avatar size={50}>
                   {[
-                    selectedDocDetails?.user?.name
+                    selectedDocDetails?.registration?.name
                       ?.split(" ")[0]
                       ?.substring(0, 1) ?? "",
-                    selectedDocDetails?.user?.name
+                    selectedDocDetails?.registration?.name
                       ?.split(" ")[1]
                       ?.substring(0, 1) ?? "",
                   ]}
@@ -453,7 +453,9 @@ function ManageOffice() {
               )}
               <div className="">
                 <Space>
-                  <p className="m-0 th-16">{selectedDocDetails?.user?.name}</p>
+                  <p className="m-0 th-16">
+                    {selectedDocDetails?.registration?.name}
+                  </p>
                   <Tag
                     color={
                       selectedDocDetails?.is_active
