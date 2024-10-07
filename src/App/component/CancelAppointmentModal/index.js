@@ -342,24 +342,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                     prefix={"₹"}
                   />
                 ) : (
-                  // <InputNumber
-                  //   size="small"
-                  //   controls={false}
-                  //   value={firstFee?.charge}
-                  //   onClick={(e) => {
-                  //     e.stopPropagation();
-                  //   }}
-                  //   onChange={(e) => {
-                  //     console.log({ firstFee });
-                  //     setFirstFee((prev) => ({
-                  //       ...prev,
-                  //       charge: e,
-                  //     }));
-                  //   }}
-                  //   max={firstFee?.charge}
-                  //   prefix={"₹"}
-                  // />
-                  <p className="m-0 th-14">₹{firstFee?.charge}</p>
+                  <p className="m-0 th-14">₹{firstFee?.prevCharge}</p>
                 )}
               </div>
             </div>

@@ -425,7 +425,7 @@ function Equeue() {
                   placeholder="Select Doctor"
                   options={doctors?.map((each) => {
                     return {
-                      label: each?.user?.name,
+                      label: each?.registration?.name,
                       value: each?.registration?.doctor,
                       key: each?.registration?.doctor,
                     };
