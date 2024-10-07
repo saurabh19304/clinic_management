@@ -13,9 +13,9 @@ const CreateDoctorCard = ({
   patientName,
   loading,
 }) => {
-  const doctorName = useWatch("doctor_name", form);
-  const clinicName = useWatch("clinic_name", form);
-  const publicPhone = useWatch("public_phone_no", form);
+  const doctorName = useWatch("lead_name", form);
+  const specialty = useWatch("specialty", form);
+  const clinicAddress = useWatch("address", form);
 
   return (
     <Modal
@@ -36,13 +36,13 @@ const CreateDoctorCard = ({
       <Form className="mt-3" layout="vertical" form={form} onFinish={onSubmit}>
         <Form.Item
           rules={[{ required: true, message: "Doctor name is required!" }]}
-          name={"doctor_name"}
+          name={"lead_name"}
         >
           <Input placeholder={`Doctor's Name`} className="w-100" />
         </Form.Item>
         <Form.Item
           rules={[{ required: true, message: "Speciality is required!" }]}
-          name={"speciality"}
+          name={"specialty"}
         >
           <Input placeholder={`Speciality`} className="w-100" />
         </Form.Item>
@@ -71,7 +71,7 @@ const CreateDoctorCard = ({
         </Form.Item>
         <Form.Item
           rules={[{ required: true, message: "Public Phone No is required!" }]}
-          name={"public_phone_no"}
+          name={"clinic_contact"}
         >
           <Input placeholder={`Public Contact No`} className="w-100" />
         </Form.Item>
@@ -80,20 +80,21 @@ const CreateDoctorCard = ({
         <p className="m-0">
           Dear, <b>{patientName}</b>
         </p>
-        <p className="m-0">After your recent evaluation,</p>
         <p className="m-0">
-          Dr. <b>{doctorName ?? `[Doctor Name]`}</b>, is recommended as further
-          specialist.
+          After reviewing your case, I recommend you visit Dr.{" "}
+          <b>{doctorName ?? `[Doctor Name]`}</b>, a specialist in{" "}
+          <b>{specialty ?? `[Specialty]`}</b>. Their clinic is at{" "}
+          <b>{clinicAddress ?? `[Clinic Address]`}</b>.
         </p>
         <p className="m-0">
-          Contact <b>{clinicName ?? `[Clinic Name]`}</b> on{" "}
-          <b>{publicPhone ?? `[Clinic Number]`}</b> to confirm.
+          Please bring your medical records with you to the appointment.
         </p>
         <div className="mt-2">
-          <p className="m-0">Recommended by,</p>
+          <p className="m-0">Best,</p>
           <p className="m-0">
-            <b>{doctorRecommending}</b>
+            <b>{doctorRecommending},</b>
           </p>
+          <p className="m-0">Welldone Health</p>
         </div>
       </div>
     </Modal>

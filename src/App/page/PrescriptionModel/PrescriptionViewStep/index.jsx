@@ -40,6 +40,8 @@ function PrescriptionViewStep({
   settings,
   followupNote,
   submitLoading,
+  referredDoctor,
+  setReferredDoctor,
 }) {
   const [form] = useForm();
   function saveTemplate(value) {
@@ -67,7 +69,9 @@ function PrescriptionViewStep({
           <Button
             loading={submitLoading}
             icon={<PrinterOutlined />}
-            onClick={onSubmit}
+            onClick={() => {
+              onSubmit(false);
+            }}
           >
             Submit
           </Button>
@@ -82,22 +86,6 @@ function PrescriptionViewStep({
         </Space>
       </div>
       <div className=" row px-3">
-        <div className="p-2 col-md-4">
-          <DoctorReferral
-            doctorName={`Dr. ${[
-              doctor?.first_name || "",
-              doctor?.middle_name || "",
-              doctor?.last_name || "",
-            ]
-              .filter(Boolean)
-              .join(" ")}`}
-            patientName={[
-              patient?.first_name ?? "",
-              patient?.middle_name ?? "",
-              patient?.last_name ?? "",
-            ]?.join(" ")}
-          />
-        </div>
         <div className="col-md-8 p-2">
           <div
             className="th-br-8 card th-hidden-scrollbar shadow-sm"
@@ -123,6 +111,24 @@ function PrescriptionViewStep({
               followupNote={followupNote}
             />
           </div>
+        </div>
+        <div className="p-2 col-md-4">
+          <DoctorReferral
+            doctorName={`Dr. ${[
+              doctor?.first_name || "",
+              doctor?.middle_name || "",
+              doctor?.last_name || "",
+            ]
+              .filter(Boolean)
+              .join(" ")}`}
+            patientName={[
+              patient?.first_name ?? "",
+              patient?.middle_name ?? "",
+              patient?.last_name ?? "",
+            ]?.join(" ")}
+            selectedCard={referredDoctor}
+            setSelectedCard={setReferredDoctor}
+          />
         </div>
       </div>
       <Modal

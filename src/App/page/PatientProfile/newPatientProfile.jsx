@@ -164,6 +164,7 @@ function PatientProfile() {
       appointment_id: data?.id,
       appointment_number: data?.appointment_number,
       id: data?.patient,
+      contact: data?.patient__contact,
       first_name: data?.patient__first_name,
       last_name: data?.patient__last_name,
       middle_name: data?.patient__middle_name,

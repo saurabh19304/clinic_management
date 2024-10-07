@@ -131,7 +131,7 @@ function PrescriptionModel() {
   const [historyModal, setHistoryModal] = useState(false);
   const [history, setHistory] = useState([]);
   const [templateDrawer, setTemplateDrawer] = useState(false);
-
+  const [referredDoctor, setReferredDoctor] = useState();
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -751,6 +751,34 @@ function PrescriptionModel() {
       );
     }
   }, []);
+  console.log({ patientssssss: patient });
+  const referDoctor = () => {
+    const doctor = dataValue?.dataState?.selectedDoctorDetails;
+    const formValue = {
+      patient_name: patient?.first_name,
+      patient_contact: patient?.contact,
+      referred_doctor_name: referredDoctor?.name,
+      clinic_address: referredDoctor?.clinic_address,
+      specialty: referredDoctor?.specialty,
+      doctor_name: `Dr. ${[
+        doctor?.first_name || "",
+        doctor?.middle_name || "",
+        doctor?.last_name || "",
+      ]
+        .filter(Boolean)
+        .join(" ")}`,
+    };
+    axios
+      .post(`/apiV1/doctor-referral-message/`, formValue)
+      .then((res) => {
+        message.success(`Doctor referred successfully!`);
+      })
+      .catch((error) => {
+        message.error(
+          error?.response?.data?.message ?? "Error in referring doctor!"
+        );
+      });
+  };
 
   const onSubmit = (print = false) => {
     const prescriptionDetails = getMinimisedPrescription();
@@ -818,6 +846,9 @@ function PrescriptionModel() {
           .then((res) => {
             if (print) {
               handlePrint();
+            }
+            if (referredDoctor) {
+              referDoctor();
             }
             navigate(`/patient-profile`, {
               state: {
@@ -1220,6 +1251,8 @@ function PrescriptionModel() {
           templateLoading={templateLoading}
           templateAdded={templateAdded}
           submitLoading={submitLoading}
+          referredDoctor={referredDoctor}
+          setReferredDoctor={setReferredDoctor}
         />
       ) : (
         <div>

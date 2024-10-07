@@ -22,13 +22,17 @@ import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 import CreateDoctorCard from "./CreateDoctorCard";
 
-const DoctorReferral = ({ doctorName, patientName }) => {
+const DoctorReferral = ({
+  doctorName,
+  patientName,
+  selectedCard,
+  setSelectedCard,
+}) => {
   const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState();
   const [doctorList, setDoctorList] = useState([]);
   const [createModal, setCreateModal] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
-  const [selectedCard, setSelectedCard] = useState(null);
   const [form] = useForm();
   useEffect(() => {
     if (searchText) {
@@ -53,12 +57,11 @@ const DoctorReferral = ({ doctorName, patientName }) => {
   };
   const addDoctor = (values) => {
     setCreateLoading(true);
-    let formValues = { ...values, lead_name: values?.doctor_name };
     axios
-      .post(`/apiV1/doctor-referral/`, formValues)
+      .post(`/apiV1/doctor-referral/`, values)
       .then((res) => {
         message.success("Referral card created!");
-        setDoctorList([res?.data]);
+        setDoctorList([{ ...res?.data, name: res?.data?.lead_name }]);
         form.resetFields();
         setSelectedCard(res?.data);
         setCreateModal(false);
