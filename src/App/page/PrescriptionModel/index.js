@@ -842,6 +842,7 @@ function PrescriptionModel() {
         axios
           .put(`/apiV1/appointment/${patient?.appointment_id}/`, {
             is_prescription_generated: true,
+            is_accepted: true,
           })
           .then((res) => {
             if (print) {

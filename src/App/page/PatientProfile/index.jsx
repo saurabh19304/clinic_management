@@ -57,7 +57,9 @@ function PatientProfile() {
   const fetchTodayQueue = (params = {}) => {
     setTodayLoading(true);
     axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, {
+        params: { ...params, is_paid: true },
+      })
       .then((res) => {
         setTodayQueue(
           res.data?.accepted?.filter(
