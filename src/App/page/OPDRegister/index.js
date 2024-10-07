@@ -269,7 +269,7 @@ function OPDRegister() {
     axios
       .post(`/apiV1/clinic-cancel-appointment/`, formValues)
       .then(() => {
-        message.success("Appointment cancelled !");
+        message.success("Appointment cancelled!");
         fetchRegisterData({
           page: page,
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
