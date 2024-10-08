@@ -103,6 +103,13 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       setServicesSelected([...servicesSelected, item]);
     } else {
       // setTotalServiceCharges((prev) => prev - item?.charge);
+      let newPaidServices = [...paidServices];
+      newPaidServices?.forEach((each) => {
+        if (each?.id === item?.id) {
+          each.charge = each?.prevCharge;
+        }
+      });
+      setPaidServices([...newPaidServices]);
       setServicesSelected([
         ...servicesSelected?.filter((e) => e?.id !== item?.id),
       ]);
@@ -310,6 +317,10 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   {appointmentCancelOpted && (
                     <CloseCircleFilled
                       onClick={() => {
+                        setFirstFee((prev) => ({
+                          ...prev,
+                          charge: prev?.prevCharge,
+                        }));
                         setServicesSelected([]);
                         setPaidServices([...tempServices]);
                         setAppointmentCancelOpted(false);
@@ -350,7 +361,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                 )}
               </div>
             </div>
-            {!appointmentCancelOpted && servicesSelected?.length > 0 && (
+            {!appointmentCancelOpted && paidServices?.length > 0 && (
               <div className="d-flex justify-content-around align-items-center">
                 <hr style={{ minWidth: "150px" }} />
                 <div className=" th-18 th-fw-500">or</div>
@@ -358,7 +369,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
               </div>
             )}
             <div className="mb-4">
-              {!appointmentCancelOpted && servicesSelected?.length > 0 && (
+              {!appointmentCancelOpted && paidServices?.length > 0 && (
                 <p className="m-0 mb-1">
                   Do you want to cancel specific services?
                   <Tooltip title="Select services to cancel">
