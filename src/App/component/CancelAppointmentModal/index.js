@@ -242,10 +242,14 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   !appointmentCancelOpted && servicesSelected?.length == 0
                 }
                 onClick={() => {
+                  let amount =
+                    (appointmentCancelOpted ? firstFee?.charge : 0) +
+                    _.sumBy(servicesSelected, (each) => each?.charge);
+                  if (amount <= 0) {
+                    return message.error("Refund amount should be more than 0");
+                  }
                   form.setFieldsValue({
-                    amount:
-                      (appointmentCancelOpted ? firstFee?.charge : 0) +
-                      _.sumBy(servicesSelected, (each) => each?.charge),
+                    amount: amount,
                   });
                   setStep((prev) => prev + 1);
                 }}
@@ -346,7 +350,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                 )}
               </div>
             </div>
-            {!appointmentCancelOpted && (
+            {!appointmentCancelOpted && servicesSelected?.length > 0 && (
               <div className="d-flex justify-content-around align-items-center">
                 <hr style={{ minWidth: "150px" }} />
                 <div className=" th-18 th-fw-500">or</div>
@@ -354,7 +358,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
               </div>
             )}
             <div className="mb-4">
-              {!appointmentCancelOpted && (
+              {!appointmentCancelOpted && servicesSelected?.length > 0 && (
                 <p className="m-0 mb-1">
                   Do you want to cancel specific services?
                   <Tooltip title="Select services to cancel">

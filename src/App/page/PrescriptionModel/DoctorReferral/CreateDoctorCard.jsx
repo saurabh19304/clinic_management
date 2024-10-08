@@ -15,7 +15,7 @@ const CreateDoctorCard = ({
 }) => {
   const doctorName = useWatch("lead_name", form);
   const specialty = useWatch("specialty", form);
-  const clinicAddress = useWatch("address", form);
+  const clinicAddress = useWatch("clinic_address", form);
 
   return (
     <Modal

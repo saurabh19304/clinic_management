@@ -834,6 +834,8 @@ function PrescriptionModel() {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
     }
     formValue.prescription = prescriptionData;
+    console.log({ formValue });
+    return;
     axios
       .post(`/apiV1/prescription/`, formValue)
       .then((res) => {
@@ -1218,7 +1220,7 @@ function PrescriptionModel() {
   }
   return (
     <div className="">
-      {previewModal ? (
+      {!previewModal ? (
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}
           patient={patient}

@@ -3,6 +3,7 @@ import {
   LoadingOutlined,
   PhoneOutlined,
   PlusOutlined,
+  SearchOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import {
@@ -12,6 +13,7 @@ import {
   Empty,
   Input,
   Row,
+  Skeleton,
   Space,
   Tag,
   message,
@@ -39,6 +41,8 @@ const DoctorReferral = ({
       fetchDoctors({
         search: searchText,
       });
+    } else {
+      setDoctorList([]);
     }
   }, [searchText]);
   const fetchDoctors = (params = {}) => {
@@ -94,11 +98,50 @@ const DoctorReferral = ({
           onChange={(e) => {
             setSearchText(e?.target.value);
           }}
-          suffix={loading && <LoadingOutlined />}
+          suffix={<SearchOutlined />}
         />
       </div>
       {loading ? (
-        <>Loading...</>
+        <Row className="mt-3" gutter={[10, 10]}>
+          {[1, 2]?.map((each) => (
+            <Col md={12} key={each}>
+              <div className="th-pointer w-100 details_card th-br-8 doctor_card">
+                <div className="p-2">
+                  <div className="th-16 th-fw-500">
+                    <Skeleton.Input size="small" />
+                  </div>
+                  <div className="mt-2 ">
+                    <Skeleton.Input className="w-100" />
+                  </div>
+                </div>
+                <>
+                  <hr className="m-0" />
+                  <div className="mt-1 px-2 pb-2 th-16 th-fw-400">
+                    <Skeleton.Input size="small" />
+                  </div>
+                </>
+              </div>
+            </Col>
+          ))}
+          <Col md={24}>
+            <div className="th-pointer details_card w-100  th-br-8">
+              <div className="p-2">
+                <Space>
+                  <Skeleton.Avatar size={60} />
+                  <div>
+                    <div className="th-18 th-fw-500">
+                      <Skeleton.Input />
+                    </div>
+                  </div>
+                </Space>
+                <Space direction="vertical" className="mt-2 w-100">
+                  <Skeleton.Input size="small" className="w-100" />
+                  <Skeleton.Input size="small" className="w-100" />
+                </Space>
+              </div>
+            </div>
+          </Col>
+        </Row>
       ) : doctorList?.length > 0 ? (
         <div className="">
           <Row className="mt-3" gutter={[10, 10]}>
@@ -113,7 +156,7 @@ const DoctorReferral = ({
                     }}
                     className="th-pointer details_card w-100  th-br-8"
                     style={{
-                      border: `1px solid ${selected ? "#0858D9" : "#F5F5F5"}`,
+                      border: `2px solid ${selected ? "#0858D9" : "#F5F5F5"}`,
                     }}
                   >
                     <div className="p-2">
@@ -182,7 +225,7 @@ const DoctorReferral = ({
                     }}
                     className="th-pointer w-100 details_card th-br-8 doctor_card"
                     style={{
-                      border: `1px solid ${selected ? "#0858D9" : "#F5F5F5"}`,
+                      border: `2px solid ${selected ? "#0858D9" : "#F5F5F5"}`,
                     }}
                   >
                     <div className="p-2">

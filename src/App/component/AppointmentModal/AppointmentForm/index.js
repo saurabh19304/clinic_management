@@ -123,7 +123,7 @@ export default function AppointmentForm({
               ]?.join("")}
           </Avatar>
           <div className="">
-            <div className="">Dr. {selectedDoctor?.user?.name}</div>
+            <div className="">Dr. {selectedDoctor?.registration?.name}</div>
             <div className="th-12">{selectedDoctor?.user?.contact}</div>
           </div>
         </Space>
