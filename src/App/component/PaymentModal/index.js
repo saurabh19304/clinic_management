@@ -26,6 +26,7 @@ import {
 import _, { each } from "lodash";
 import axios from "axios";
 import { generateUniqueIntId } from "../../utils/constants";
+import MyDesktop from "../UtilComponents/MyDesktop";
 
 const paymentMethodList = [
   {
@@ -631,12 +632,14 @@ function PaymentModal({
       onCancel={onClose}
       footer={stepContents[currentStep].footer}
     >
-      <Steps
-        current={currentStep}
-        onChange={null}
-        labelPlacement="vertical"
-        items={items}
-      />
+      <MyDesktop>
+        <Steps
+          current={currentStep}
+          onChange={null}
+          labelPlacement="vertical"
+          items={items}
+        />
+      </MyDesktop>
       <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
         {stepContents[currentStep].body}
       </div>

@@ -596,10 +596,8 @@ function PauseEqueue() {
                     <Tooltip title={data?.services_opted}>
                       <span
                         onClick={() => {
-                          if (!data?.is_paid) {
-                            showpaymentModal();
-                            setSelectedPatient(data);
-                          }
+                          setIsPaymentModalOpen(true);
+                          setSelectedAppointment(data);
                         }}
                       >
                         {data?.is_paid ? "Paid" : "Unpaid"}
