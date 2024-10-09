@@ -39,13 +39,21 @@ export default function AppointmentForm({
   const [selectedEqueue, setSelectedEqueue] = useState();
   const { selectedBranch, selectedDoctorDetails } = storedData;
   const [showAll, setShowAll] = useState(false);
-
+  const [returningExpired, setReturningExpired] = useState(false);
   useEffect(() => {
-    if (selectedDoctor)
+    if (selectedDoctor) {
+      const patientLastAppointment = patientDetails?.last_appointment;
+      if (patientLastAppointment) {
+        const isExpired =
+          dayjs().diff(dayjs(patientLastAppointment), "day") >
+          selectedDoctor?.returning_expire_duration;
+        setReturningExpired(isExpired);
+      }
       fetchEqueueInfo({
         doctor: selectedDoctor?.registration?.doctor,
         branch: selectedBranch,
       });
+    }
   }, [selectedDoctor]);
   const fetchEqueueInfo = (params = {}) => {
     setEqueueLoading(true);
@@ -71,7 +79,9 @@ export default function AppointmentForm({
       is_first_visit: values?.is_first_visit,
       reason: values?.reason,
       is_equeue: true,
-      amount: values?.is_first_visit
+      amount: returningExpired
+        ? selectedDoctor?.first_time_charge
+        : values?.is_first_visit
         ? selectedDoctor?.first_time_charge
         : selectedDoctor?.returning_charge,
       branch: selectedBranch,
@@ -128,6 +138,15 @@ export default function AppointmentForm({
           </div>
         </Space>
       </Row>
+      {returningExpired && (
+        <div className="text-danger">
+          *Note :{" "}
+          <i>
+            The returning consultation period has expired, and the consultation
+            fee will now be the same as the initial consultation fee.
+          </i>
+        </div>
+      )}
       <Form
         onFinish={onSubmit}
         ref={formRef}

@@ -102,6 +102,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         if (res?.data?.first_time_charge && res?.data?.returning_charge) {
           setSelectedDoctor({
             ...doctor,
+            returning_expire_duration: res?.data?.returning_expire_duration,
             first_time_charge: res?.data?.first_time_charge,
             returning_charge: res?.data?.returning_charge,
           });
@@ -149,7 +150,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
               <div
                 className="th-hidden-scrollbar"
                 style={{
-                  maxHeight: "400px",
+                  maxHeight: "490px",
                   overflowY: "scroll",
                 }}
               >
@@ -260,6 +261,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                           setSelectedPatient(true);
                           setPatientDetails({
                             id: each?.id,
+                            last_appointment: each?.last_appointment,
                           });
                         }}
                         justify={"space-between"}
