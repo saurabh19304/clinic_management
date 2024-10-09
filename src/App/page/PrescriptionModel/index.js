@@ -1220,7 +1220,7 @@ function PrescriptionModel() {
   }
   return (
     <div className="">
-      {!previewModal ? (
+      {previewModal ? (
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}
           patient={patient}
