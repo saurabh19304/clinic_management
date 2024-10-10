@@ -120,6 +120,7 @@ const StepWiseForm = ({ onClose }) => {
       razorpay_order_id: response?.razorpay_order_id,
       razorpay_payment_id: response?.razorpay_payment_id,
       razorpay_signature: response?.razorpay_signature,
+      plan: response?.plan,
     };
     // if (!response?.razorpay_signature) delete formData.razorpay_signature;
     axios
