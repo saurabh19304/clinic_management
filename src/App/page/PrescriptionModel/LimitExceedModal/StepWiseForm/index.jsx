@@ -72,7 +72,7 @@ const StepWiseForm = ({ onClose }) => {
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
         message.success("Click to pay!");
-        openRazorPay(res.data?.order_id, selectedPlan);
+        openRazorPay(res.data?.order_id, res?.data?.plan, selectedPlan);
       })
       .catch((err) => {
         console.log({ err });
@@ -83,7 +83,7 @@ const StepWiseForm = ({ onClose }) => {
       });
   };
 
-  const openRazorPay = (orderId, plan) => {
+  const openRazorPay = (orderId, planUserMappingId, plan) => {
     var options = {
       key: "rzp_test_OSP9OedkxWcZpD", // Enter the Key ID generated from the Dashboard
       amount: plan?.charge, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
@@ -94,7 +94,7 @@ const StepWiseForm = ({ onClose }) => {
         "https://clinic.welldonehealth.in/static/media/favIcon.212454f12da9c0677c76.png",
       order_id: orderId, //This is a sample Order ID. Pass the `id` obtained in the response of Step 1
       handler: function (response) {
-        checkPaymentStatus(response);
+        checkPaymentStatus({ ...response, plan: planUserMappingId });
       },
       retry: false,
       theme: {
