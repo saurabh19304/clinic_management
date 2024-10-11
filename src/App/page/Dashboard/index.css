@@ -44,3 +44,33 @@
     display: grid;
     place-items: center;
 }
+
+.detail-card{
+    border: 1px solid #dfdfdf;
+    border-radius: 20px;
+    /* display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: all 0.2s ease; */
+}
+
+.shortcut-item:hover{
+    background: #f8f8f8;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.segmented-custom{
+    padding: 6px 10px;
+}
+
+.segmented-item{
+    padding: 1px 10px;
+}
+
+
+.vertical-grey-hr{
+    height: 16px;
+    width: 1px;
+    background: #D1D1D1;
+}
