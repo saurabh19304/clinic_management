@@ -75,7 +75,8 @@ const iconsColorsMapping = {
     color: "green",
   },
 };
-const TransactionsCard = () => {
+const TransactionsCard = (transactionData) => {
+  
   return (
     <div className="shadow-sm px-3 py-3  th-br-20 detail-card h-100">
       <div className="d-flex align-items-center">
