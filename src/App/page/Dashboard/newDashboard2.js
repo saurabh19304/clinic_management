@@ -10,10 +10,9 @@ import ShortcutTv from "../../assest/images/dashboard/shortcuts-tv.svg";
 import ShortcutsOpdRegister from "../../assest/images/dashboard/shortcuts-opd-register.svg";
 import ShortcutAnatomy from "../../assest/images/dashboard/shortcuts-anatomy.svg";
 import ShortcutManageEqueue from "../../assest/images/dashboard/shortcuts-manage-equeue.svg";
-import SubscribeCardDoctorImg from "../../assest/images/dashboard/doctor_img_1.png";
+import TransactionIcon from "../../assest/images/dashboard/transaction-icon.svg";
 import "./index.css";
-import { useNavigate } from "react-router-dom";
-import { ArrowRightOutlined } from "@ant-design/icons";
+import { useNavigate, Link } from "react-router-dom";
 import PerformanceCard from "./PerformanceCard";
 import OPDCard from "./OPDCard";
 import ReceptionCard from "./ReceptionCard";
@@ -21,22 +20,24 @@ import TransactionsCard from "./TransactionsCard";
 import Features from "./Extras/Features";
 import Videos from "./Extras/Videos";
 import WhatsNew from "./Extras/WhatsNew";
+import SubscriptionCard from "./SubscriptionCard";
 
 const shortcutItems = [
+  
   {
     title: "Create eQueue",
     icon: ShortcutCreateEqueue,
-    link: ``,
+    link: `/pause-equeue`,
   },
   {
     title: "eQueue TV",
     icon: ShortcutTv,
-    link: ``,
+    link: `/tv`,
   },
   {
     title: "OPD Register",
     icon: ShortcutsOpdRegister,
-    link: ``,
+    link: `/opd-register`,
   },
   {
     title: "Human Anatomy and Physiology (HAP)",
@@ -46,7 +47,17 @@ const shortcutItems = [
   {
     title: "Manage eQueue",
     icon: ShortcutManageEqueue,
-    link: ``,
+    link: `/equeue`,
+  },
+  {
+    title: "Office",
+    icon: ShortcutTv,
+    link: `/manage-office`,
+  },
+  {
+    title: "Transaction History",
+    icon: TransactionIcon,
+    link: `/billing`,
   },
 ];
 
@@ -57,8 +68,6 @@ const NewDashboard2 = () => {
   const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const [dashboardData, setDashboardData] = useState({});
   const [loading, setLoading] = useState(true);
-
-
 
   useEffect(() => {
     fetchDashboardData({
@@ -114,19 +123,21 @@ const NewDashboard2 = () => {
           </Card>
         </Col>
         <Col md={8} xs={24}>
-          <div className="shadow-sm px-2 py-2  th-br-20 detail-card h-100">
+          <div className="shadow-sm px-2 py-2 th-br-20 detail-card h-100">
             <div className="d-flex flex-column justify-content-between h-100">
               <div className="m-0 th-fw-500 th-16">Shortcuts</div>
               <div className="">
-                {shortcutItems?.map(({ title, icon, link }) => (
-                  <div className="shortcut-item px-2">
-                    <div
-                      style={{ gap: 8 }}
-                      className="d-flex align-items-center mb-1 py-1 "
-                    >
-                      <img src={icon} height={20} />{" "}
-                      <p className="m-0">{title}</p>
-                    </div>
+                {shortcutItems?.map(({ title, icon, link }, index) => (
+                  <div key={index} className="shortcut-item px-2">
+                    <Link to={link} >
+                      <div
+                        style={{ gap: 8 }}
+                        className="d-flex align-items-center mb-1 py-1 text-dark" 
+                      >
+                        <img src={icon} height={20} alt={title} />
+                        <p className="m-0" style={{ textDecoration: "none" }}>{title}</p>
+                      </div>
+                    </Link>
                   </div>
                 ))}
               </div>
@@ -134,35 +145,7 @@ const NewDashboard2 = () => {
           </div>
         </Col>
         <Col md={8} xs={24}>
-          <div className="shadow-sm th-bg-primary h-100  th-br-20 detail-card ">
-            <div className="row ">
-              <div className="col-8 text-center text-white px-4 pt-2">
-                <p className="m-0 th-26 th-fw-600 ">Register now</p>
-                <p className="m-0 th-fw-600">
-                  & get membership at just ₹999/- with 6-month subscription
-                  free*
-                </p>
-                <p className="m-0 mt-2 th-12 th-fw-600">
-                  Expand your clinical practice from waiting for patients to
-                  continuous Real-time patient flow.
-                </p>
-              </div>
-              <div className="col-4 overflow-hidden">
-                <img
-                  src={SubscribeCardDoctorImg}
-                  className="w-100"
-                  style={{ maxHeight: "200px", objectFit: "contain" }}
-                />
-              </div>
-            </div>
-            <div className="px-2 th-primary th-10 bg-white">
-              Limited period offer. *Terms and conditions apply
-            </div>
-            <div className="text-white m-0 px-3 py-2 d-flex justify-content-between align-items-center">
-              <div className="">Register now to start getting patients</div>
-              <ArrowRightOutlined />
-            </div>
-          </div>
+        <SubscriptionCard subscriptionData={dashboardData?.plan_data}/>
         </Col>
         <Col md={8} xs={24}>
           <PerformanceCard performanceData={dashboardData?.performance}/>
@@ -173,7 +156,7 @@ const NewDashboard2 = () => {
         <Col md={8} xs={24}>
           <ReceptionCard receptionData={dashboardData?.reception_status}/>
         </Col>
-        <Col md={24} xs={24}>
+        <Col md={8} xs={24}>
           <TransactionsCard transactionData={dashboardData?.payment_over_view}/>
         </Col>
       </Row>
