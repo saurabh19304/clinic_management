@@ -1,5 +1,6 @@
 import { Card, Col, Row, Typography } from "antd";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { useData } from "../../../context/data-context";
 import ClinicCardBg from "../../assest/images/dashboard/cliniic_card_background.svg";
 import ClinicCardArrow from "../../assest/images/dashboard/clinic_card_arrow.svg";
@@ -54,6 +55,29 @@ const NewDashboard2 = () => {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
+  const [dashboardData, setDashboardData] = useState({});
+  const [loading, setLoading] = useState(true);
+
+
+
+  useEffect(() => {
+    fetchDashboardData({
+      doctor: selectedDoctor,
+      branch: selectedBranch,
+    });
+  }, []);
+
+  const fetchDashboardData = (params = {}) => {
+    setLoading(true);
+    axios
+      .get(`/apiV1/dashboard/`, { params: { ...params } })
+      .then((res) => {
+        setDashboardData(res.data);
+      })
+      .catch((error) => console.log(error))
+      .finally(() => setLoading(false));
+  };
+
   return (
     <div>
       <Row gutter={[10, 20]}>
@@ -141,16 +165,16 @@ const NewDashboard2 = () => {
           </div>
         </Col>
         <Col md={8} xs={24}>
-          <PerformanceCard />
+          <PerformanceCard performanceData={dashboardData?.performance}/>
         </Col>
         <Col md={8} xs={24}>
-          <OPDCard />
+          <OPDCard opdData={dashboardData?.out_patient_department}/>
         </Col>
         <Col md={8} xs={24}>
-          <ReceptionCard />
+          <ReceptionCard receptionData={dashboardData?.reception_status}/>
         </Col>
-        <Col md={8} xs={24}>
-          <TransactionsCard />
+        <Col md={24} xs={24}>
+          <TransactionsCard transactionData={dashboardData?.payment_over_view}/>
         </Col>
       </Row>
       <Row className="mt-3" gutter={[10, 20]}>

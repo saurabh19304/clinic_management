@@ -5,7 +5,7 @@ import HighchartsReact from "highcharts-react-official";
 import IncreaseIcon from "../../assest/images/dashboard/performance-increase.svg";
 import DecreaseIcon from "../../assest/images/dashboard/performance-decrease.svg";
 const performcards = ["New Patients", "Online Services", "Daily Services"];
-const PerformanceCard = () => {
+const PerformanceCard = ({performanceData}) => {
   const chartOptions = {
     chart: {
       type: "spline",
@@ -132,7 +132,7 @@ const PerformanceCard = () => {
                   width: 25,
                 }}
               />
-              <div className="th-28 th-fw-600">8,490</div>
+              <div className="th-28 th-fw-600">{performanceData?.online_service?.digital_opd}</div>
             </div>
           </div>
           <div className="col-6">
@@ -145,7 +145,7 @@ const PerformanceCard = () => {
                   width: 25,
                 }}
               />
-              <div className="th-28 th-fw-600">9,250</div>
+              <div className="th-28 th-fw-600">{performanceData?.online_service?.physical_opd}</div>
             </div>
           </div>
         </div>

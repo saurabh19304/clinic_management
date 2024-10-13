@@ -9,7 +9,8 @@ const colors = {
   completed: "#01A400",
   delay: "#CD07FF",
 };
-const ReceptionCard = () => {
+const ReceptionCard = ({receptionData}) => {
+
   const chartOptions = {
     chart: {
       type: "pie",
@@ -34,27 +35,27 @@ const ReceptionCard = () => {
         data: [
           {
             name: "Booked",
-            y: 50,
+            y: receptionData?.booked,
             color: colors["booked"], // Blue
           },
           {
             name: "Reviewed",
-            y: 10,
+            y: receptionData?.review,
             color: colors["reviewed"], // Yellow
           },
           {
             name: "Cancelled",
-            y: 5,
+            y: receptionData?.cancelled,
             color: colors["cancelled"], // Red
           },
           {
             name: "Completed",
-            y: 40,
+            y: receptionData?.today_completed_count,
             color: colors["completed"], // Green
           },
           {
             name: "Delay",
-            y: 5,
+            y: receptionData?.today_delayed_count,
             color: colors["delay"], // Purple
           },
         ],
@@ -96,7 +97,7 @@ const ReceptionCard = () => {
               />
               <div className="">
                 <div className="">Booked</div>
-                <div className="th-fw-500">50</div>
+                <div className="th-fw-500">{receptionData?.booked}</div>
               </div>
             </div>
           </div>
@@ -108,7 +109,7 @@ const ReceptionCard = () => {
               />
               <div className="">
                 <div className="">Reviewed</div>
-                <div className="th-fw-500">10</div>
+                <div className="th-fw-500">{receptionData?.review}</div>
               </div>
             </div>
           </div>
@@ -120,7 +121,7 @@ const ReceptionCard = () => {
               />
               <div className="">
                 <div className="">Cancelled</div>
-                <div className="th-fw-500">5</div>
+                <div className="th-fw-500">{receptionData?.cancelled}</div>
               </div>
             </div>
           </div>
@@ -132,7 +133,7 @@ const ReceptionCard = () => {
               />
               <div className="">
                 <div className="">Completed</div>
-                <div className="th-fw-500">40</div>
+                <div className="th-fw-500">{receptionData?.today_completed_count}</div>
               </div>
             </div>
           </div>
@@ -144,7 +145,7 @@ const ReceptionCard = () => {
               />
               <div className="">
                 <div className="">Delay</div>
-                <div className="th-fw-500">5</div>
+                <div className="th-fw-500">{receptionData?.today_delayed_count}</div>
               </div>
             </div>
           </div>

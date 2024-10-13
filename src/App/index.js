@@ -32,7 +32,7 @@ const routes = [
   {
     path: "/",
     exact: true,
-    Component: lazy(() => import("./page/Dashboard/newDashboard")),
+    Component: lazy(() => import("./page/Dashboard/newDashboard2")),
     roles: [1, 4, 7, 8],
   },
   {
@@ -50,7 +50,7 @@ const routes = [
   {
     path: "/dashboard",
     exact: true,
-    Component: lazy(() => import("./page/Dashboard/newDashboard")),
+    Component: lazy(() => import("./page/Dashboard/newDashboard2")),
     roles: [1, 4, 7, 8],
   },
   {
