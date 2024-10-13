@@ -12,7 +12,7 @@ import ShortcutAnatomy from "../../assest/images/dashboard/shortcuts-anatomy.svg
 import ShortcutManageEqueue from "../../assest/images/dashboard/shortcuts-manage-equeue.svg";
 import TransactionIcon from "../../assest/images/dashboard/transaction-icon.svg";
 import "./index.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import PerformanceCard from "./PerformanceCard";
 import OPDCard from "./OPDCard";
 import ReceptionCard from "./ReceptionCard";
@@ -27,17 +27,17 @@ const shortcutItems = [
   {
     title: "Create eQueue",
     icon: ShortcutCreateEqueue,
-    link: ``,
+    link: `/pause-equeue`,
   },
   {
     title: "eQueue TV",
     icon: ShortcutTv,
-    link: ``,
+    link: `/tv`,
   },
   {
     title: "OPD Register",
     icon: ShortcutsOpdRegister,
-    link: ``,
+    link: `/opd-register`,
   },
   {
     title: "Human Anatomy and Physiology (HAP)",
@@ -47,17 +47,17 @@ const shortcutItems = [
   {
     title: "Manage eQueue",
     icon: ShortcutManageEqueue,
-    link: ``,
+    link: `/equeue`,
   },
   {
     title: "Office",
     icon: ShortcutTv,
-    link: ``,
+    link: `/manage-office`,
   },
   {
     title: "Transaction History",
     icon: TransactionIcon,
-    link: ``,
+    link: `/billing`,
   },
 ];
 
@@ -123,19 +123,21 @@ const NewDashboard2 = () => {
           </Card>
         </Col>
         <Col md={8} xs={24}>
-          <div className="shadow-sm px-2 py-2  th-br-20 detail-card h-100">
+          <div className="shadow-sm px-2 py-2 th-br-20 detail-card h-100">
             <div className="d-flex flex-column justify-content-between h-100">
               <div className="m-0 th-fw-500 th-16">Shortcuts</div>
               <div className="">
-                {shortcutItems?.map(({ title, icon, link }) => (
-                  <div className="shortcut-item px-2">
-                    <div
-                      style={{ gap: 8 }}
-                      className="d-flex align-items-center mb-1 py-1 "
-                    >
-                      <img src={icon} height={20} />{" "}
-                      <p className="m-0">{title}</p>
-                    </div>
+                {shortcutItems?.map(({ title, icon, link }, index) => (
+                  <div key={index} className="shortcut-item px-2">
+                    <Link to={link} >
+                      <div
+                        style={{ gap: 8 }}
+                        className="d-flex align-items-center mb-1 py-1 text-dark" 
+                      >
+                        <img src={icon} height={20} alt={title} />
+                        <p className="m-0" style={{ textDecoration: "none" }}>{title}</p>
+                      </div>
+                    </Link>
                   </div>
                 ))}
               </div>

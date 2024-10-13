@@ -49,7 +49,7 @@ const TransactionsCard = ({ transactionData }) => (
 
             {/* Transaction Amount */}
             <div style={{ color }}>
-              {is_refund ? "-" : "+"} ₹{Math.abs(Number(amount))}
+              {is_subscription ? '' : is_refund ? "-" : "+"} ₹{Math.abs(Number(amount))}
             </div>
           </div>
         );
