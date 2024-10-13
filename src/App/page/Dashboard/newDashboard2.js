@@ -173,7 +173,7 @@ const NewDashboard2 = () => {
         <Col md={8} xs={24}>
           <ReceptionCard receptionData={dashboardData?.reception_status}/>
         </Col>
-        <Col md={24} xs={24}>
+        <Col md={8} xs={24}>
           <TransactionsCard transactionData={dashboardData?.payment_over_view}/>
         </Col>
       </Row>
