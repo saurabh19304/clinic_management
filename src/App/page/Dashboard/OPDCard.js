@@ -6,10 +6,9 @@ const colors = {
   open: "orange",
   completed: "#8E72EF",
   cancelled: "#348FFD",
-  delayed: "grey"
+  delayed: "grey",
 };
-const OPDCard = ({opdData}) => {
-
+const OPDCard = ({ opdData }) => {
   return (
     <div className="shadow-sm px-3 py-3  th-br-20 detail-card h-100">
       <div className="d-flex align-items-center">
@@ -20,7 +19,7 @@ const OPDCard = ({opdData}) => {
         <div
           className="text-center p-2"
           style={{
-            width: "15%",
+            width: `${opdData?.today_open_count_percentage}%`,
             background: colors["open"],
             borderRadius: "10px 0px 0px 10px",
           }}
@@ -28,57 +27,69 @@ const OPDCard = ({opdData}) => {
         <div
           className="text-center p-2"
           style={{
-            width: "25%",
+            width: `${opdData?.today_completed_percentage}%`,
             background: colors["completed"],
           }}
         ></div>
         <div
           className="text-center p-2"
-          style={{ width: "60%", background: colors["cancelled"] }}
+          style={{
+            width: `${opdData?.today_cancelled_percentage}%`,
+            background: colors["cancelled"],
+          }}
         ></div>
-        
+
         <div
           className="text-center p-2"
           style={{
-            width: "25%",
+            width: `${opdData?.today_delayed_percentage}%`,
             background: colors["delayed"],
             borderRadius: "0px 10px 10px 0px",
           }}
         ></div>
       </div>
+
       <div className=" w-100 th-14  d-flex">
         <div
           className="text-center"
           style={{
-            width: "15%",
+            width: `${opdData?.today_open_count_percentage}%`,
           }}
         >
-          15%
+          {opdData?.today_open_count_percentage}%
         </div>
-        <div className="text-center" style={{ width: "60%" }}>
-          60%
-        </div>
+
         <div
           className="text-center"
           style={{
-            width: "25%",
+            width: `${opdData?.today_completed_percentage}%`,
           }}
         >
-          25%
+          {opdData?.today_completed_percentage}%
         </div>
+
         <div
           className="text-center"
           style={{
-            width: "25%",
+            width: `${opdData?.today_cancelled_percentage}%`,
           }}
         >
-          25%
+          {opdData?.today_cancelled_percentage}%
+        </div>
+
+        <div
+          className="text-center"
+          style={{
+            width: `${opdData?.today_delayed_percentage}%`,
+          }}
+        >
+          {opdData?.today_delayed_percentage}%
         </div>
       </div>
       <hr className="mt-3" />
       <div className="d-flex justify-content-between align-items-center th-fw-500">
         <div className="">Total</div>
-        <div className="">150</div>
+        <div className="">{opdData?.today_total_count}</div>
       </div>
       <div className="mt-3 d-flex flex-column" style={{ gap: "10px" }}>
         <div
@@ -95,7 +106,7 @@ const OPDCard = ({opdData}) => {
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <div className="">{opdData?.today_open_count}</div>
             <div className="vertical-grey-hr"></div>
-            <div className="">15%</div>
+            <div className="">{opdData?.today_open_count_percentage}%</div>
           </div>
         </div>
         <div
@@ -112,7 +123,7 @@ const OPDCard = ({opdData}) => {
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <div className="">{opdData?.today_completed_count}</div>
             <div className="vertical-grey-hr"></div>
-            <div className="">60%</div>
+            <div className="">{opdData?.today_completed_percentage}%</div>
           </div>
         </div>
         <div
@@ -129,7 +140,7 @@ const OPDCard = ({opdData}) => {
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <div className="">{opdData?.today_cancelled_count}</div>
             <div className="vertical-grey-hr"></div>
-            <div className="">25%</div>
+            <div className="">{opdData?.today_cancelled_percentage}%</div>
           </div>
         </div>
         <div
@@ -146,7 +157,7 @@ const OPDCard = ({opdData}) => {
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <div className="">{opdData?.today_delayed_count}</div>
             <div className="vertical-grey-hr"></div>
-            <div className="">25%</div>
+            <div className="">{opdData?.today_delayed_percentage}%</div>
           </div>
         </div>
       </div>
@@ -162,8 +173,10 @@ const OPDCard = ({opdData}) => {
                 <img src={FirstTimeIcon} height={20} />
               </div>
               <div className="mt-2">
-                <span className="th-fw-500">{opdData?.first_time_patient_count}</span>
-                <span className="th-text-hint">(60%)</span>
+                <span className="th-fw-500">
+                  {opdData?.first_time_patient_count}
+                </span>
+                <span className="th-text-hint">({opdData?.first_time_patient_percentage}%)</span>
               </div>
             </div>
           </div>
@@ -177,8 +190,10 @@ const OPDCard = ({opdData}) => {
                 <img src={ReturningIcon} height={20} />
               </div>
               <div className="mt-2">
-                <span className="th-fw-500">{opdData?.returning_patient_count}</span>
-                <span className="th-text-hint">(60%)</span>
+                <span className="th-fw-500">
+                  {opdData?.returning_patient_count}
+                </span>
+                <span className="th-text-hint">({opdData?.returning_patient_percentage}%)</span>
               </div>
             </div>
           </div>
