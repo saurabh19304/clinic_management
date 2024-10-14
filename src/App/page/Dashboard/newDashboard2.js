@@ -23,7 +23,6 @@ import WhatsNew from "./Extras/WhatsNew";
 import SubscriptionCard from "./SubscriptionCard";
 
 const shortcutItems = [
-  
   {
     title: "Create eQueue",
     icon: ShortcutCreateEqueue,
@@ -94,8 +93,8 @@ const NewDashboard2 = () => {
           <Card
             className=" d-flex align-items-center th-pointer th-bg-img position-relative th-br-20 h-100"
             style={{
-              height: "200px",
               backgroundImage: `url(${ClinicCardBg})`,
+              minHeight: `200px`,
             }}
             onClick={() => {
               navigate(`/patient-profile`);
@@ -124,18 +123,20 @@ const NewDashboard2 = () => {
         </Col>
         <Col md={8} xs={24}>
           <div className="shadow-sm px-2 py-2 th-br-20 detail-card h-100">
-            <div className="d-flex flex-column justify-content-between h-100">
+            <div className=" h-100">
               <div className="m-0 th-fw-500 th-16">Shortcuts</div>
-              <div className="">
+              <div className=" mt-3 d-flex flex-column">
                 {shortcutItems?.map(({ title, icon, link }, index) => (
                   <div key={index} className="shortcut-item px-2">
-                    <Link to={link} >
+                    <Link to={link}>
                       <div
                         style={{ gap: 8 }}
-                        className="d-flex align-items-center mb-1 py-1 text-dark" 
+                        className="d-flex align-items-center mb-1 py-1 text-dark"
                       >
                         <img src={icon} height={20} alt={title} />
-                        <p className="m-0" style={{ textDecoration: "none" }}>{title}</p>
+                        <p className="m-0" style={{ textDecoration: "none" }}>
+                          {title}
+                        </p>
                       </div>
                     </Link>
                   </div>
@@ -145,19 +146,21 @@ const NewDashboard2 = () => {
           </div>
         </Col>
         <Col md={8} xs={24}>
-        <SubscriptionCard subscriptionData={dashboardData?.plan_data}/>
+          <SubscriptionCard subscriptionData={dashboardData?.plan_data} />
         </Col>
         <Col md={8} xs={24}>
-          <PerformanceCard performanceData={dashboardData?.performance}/>
+          <PerformanceCard performanceData={dashboardData?.performance} />
         </Col>
         <Col md={8} xs={24}>
-          <OPDCard opdData={dashboardData?.out_patient_department}/>
+          <OPDCard opdData={dashboardData?.out_patient_department} />
         </Col>
         <Col md={8} xs={24}>
-          <ReceptionCard receptionData={dashboardData?.reception_status}/>
+          <ReceptionCard receptionData={dashboardData?.reception_status} />
         </Col>
         <Col md={8} xs={24}>
-          <TransactionsCard transactionData={dashboardData?.payment_over_view}/>
+          <TransactionsCard
+            transactionData={dashboardData?.payment_over_view}
+          />
         </Col>
       </Row>
       <Row className="mt-3" gutter={[10, 20]}>
