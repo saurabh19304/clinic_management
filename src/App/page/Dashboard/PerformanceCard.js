@@ -67,6 +67,20 @@ const PerformanceCard = ({ performanceData }) => {
 export default PerformanceCard;
 
 const OnlineServicesCard = ({ performanceData }) => {
+  const formattedData = performanceData?.online_service?.monthly_sales?.map(
+    (sale) => [
+      Date.UTC(
+        new Date(sale?.month).getUTCFullYear(),
+        new Date(sale?.month).getUTCMonth(),
+        new Date(sale?.month).getUTCDate()
+      ),
+      Math.round(sale?.total_paid),
+    ]
+  );
+  const totalPaid = _.sumBy(
+    performanceData?.online_service?.monthly_sales,
+    (e) => e?.total_paid
+  );
   const chartOptions = {
     chart: {
       type: "spline",
@@ -92,14 +106,14 @@ const OnlineServicesCard = ({ performanceData }) => {
       visible: false, // Hide the left Y-axis
     },
     tooltip: {
-      enabled: false, // Disable tooltips for a cleaner look
+      enabled: true, // Disable tooltips for a cleaner look
     },
     plotOptions: {
       spline: {
         lineWidth: 4,
-        marker: {
-          enabled: false, // Disable markers for smooth lines
-        },
+        // marker: {
+        //   enabled: false, // Disable markers for smooth lines
+        // },
         color: "#955FFF", // Line color
         shadow: {
           color: "rgba(149, 95, 255, 0.5)",
@@ -114,19 +128,13 @@ const OnlineServicesCard = ({ performanceData }) => {
         },
       },
     },
+    legend: {
+      enabled: false,
+    },
     series: [
       {
         name: "Data Series",
-        data: [
-          // Replace this with your data points
-          [Date.UTC(2024, 5, 1), 4],
-          [Date.UTC(2024, 6, 1), 6],
-          [Date.UTC(2024, 7, 1), 9],
-          [Date.UTC(2024, 8, 1), 8],
-          [Date.UTC(2024, 9, 1), 7],
-          [Date.UTC(2024, 10, 1), 9],
-          [Date.UTC(2024, 11, 1), 6],
-        ],
+        data: formattedData,
       },
     ],
     navigation: {
@@ -191,7 +199,7 @@ const OnlineServicesCard = ({ performanceData }) => {
         <div className="d-flex p-3 w-100 justify-content-between align-items-start">
           <div className="">
             <p className="m-0 th-14">Total Online Services</p>
-            <div className="th-28 th-fw-600">₹59,410</div>
+            <div className="th-28 th-fw-600">₹{Math.round(totalPaid)}</div>
           </div>
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <img
@@ -286,13 +294,11 @@ const NewPatientsCard = ({ performanceData }) => {
 
 const DailyServicesCard = ({ performanceData }) => {
   const graphData = performanceData?.daily_service?.daily_income;
-  const maxValue = _.sumBy(graphData, (e) => e?.net_amount) / graphData?.length; // Max height for each column
+  const maxValue = _.sumBy(graphData, (e) => e?.total_paid) / graphData?.length; // Max height for each column
 
-  //   const currentData = [40, 50, 30, 60, 70, 80, 50]; // Your actual data
-
-  // Extracting x-axis categories (days) and series data (net_amount)
+  // Extracting x-axis categories (days) and series data (total_paid)
   const categories = graphData.map((item) => dayjs(item.day).format("ddd"));
-  const netAmounts = graphData?.map((item) => item?.net_amount);
+  const netAmounts = graphData?.map((item) => item?.total_paid);
   const remainingData = netAmounts.map((value) => maxValue - value);
   const chartOptions = {
     chart: {
@@ -305,7 +311,6 @@ const DailyServicesCard = ({ performanceData }) => {
     },
     xAxis: {
       categories: categories,
-      //   crosshair: true,
       lineWidth: 0,
     },
     yAxis: {
