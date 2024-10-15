@@ -11,6 +11,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
+import _ from "lodash";
 const performcards = ["New Patients", "Online Services", "Daily Services"];
 const PerformanceCard = ({ performanceData }) => {
   const [selectedPerformanceKey, setSelectedPerformanceKey] =
@@ -285,14 +286,14 @@ const NewPatientsCard = ({ performanceData }) => {
 
 const DailyServicesCard = ({ performanceData }) => {
   const graphData = performanceData?.daily_service?.daily_income;
-  const maxValue = 100; // Max height for each column
+  const maxValue = _.sumBy(graphData, (e) => e?.net_amount) / graphData?.length; // Max height for each column
 
-  const currentData = [40, 50, 30, 60, 70, 80, 50]; // Your actual data
+  //   const currentData = [40, 50, 30, 60, 70, 80, 50]; // Your actual data
 
   // Extracting x-axis categories (days) and series data (net_amount)
   const categories = graphData.map((item) => dayjs(item.day).format("ddd"));
-  //   const netAmounts = graphData?.map((item) => item?.net_amount);
-  const remainingData = currentData.map((value) => maxValue - value);
+  const netAmounts = graphData?.map((item) => item?.net_amount);
+  const remainingData = netAmounts.map((value) => maxValue - value);
   const chartOptions = {
     chart: {
       type: "column",
@@ -303,7 +304,7 @@ const DailyServicesCard = ({ performanceData }) => {
       text: null,
     },
     xAxis: {
-      categories: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      categories: categories,
       //   crosshair: true,
       lineWidth: 0,
     },
@@ -324,10 +325,11 @@ const DailyServicesCard = ({ performanceData }) => {
     plotOptions: {
       column: {
         stacking: "normal", // Enables stacked column
-        pointPadding: 0.4,
-        borderWidth: 0,
-        groupPadding: 0,
-        borderRadius: 10,
+        // pointPadding: 0.4,
+        // borderWidth: 0,
+        // groupPadding: 0,
+        // borderRadius: 10,
+        width: 10,
       },
     },
     series: [
@@ -339,7 +341,7 @@ const DailyServicesCard = ({ performanceData }) => {
       },
       {
         name: "Current",
-        data: currentData,
+        data: netAmounts,
         color: "#9969FF", // Darker color for the filled part
       },
     ],
@@ -390,7 +392,7 @@ const DailyServicesCard = ({ performanceData }) => {
         <div className="d-flex p-3 w-100 justify-content-between align-items-start">
           <div className="">
             <p className="m-0 th-14">Average Weekly Services</p>
-            <div className="th-28 th-fw-600">₹2,950</div>
+            <div className="th-28 th-fw-600">₹{maxValue}</div>
           </div>
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <img
