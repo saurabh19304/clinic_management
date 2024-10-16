@@ -150,7 +150,7 @@ function Billing() {
       title: "Appointment Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
-      render: (date) => dayjs(date).format("DD-MM-YYYY"),
+      render: (date) => dayjs(date).format("DD-MM-YYYY") ?? "N/A",
     },
     {
       title: "Transaction type",
@@ -170,18 +170,20 @@ function Billing() {
       key: "doctor_name",
       dataIndex: "doctor_name",
       width: "auto",
-      render: (text) => <div style={{ whiteSpace: "nowrap" }}>{text}</div>,
+      render: (text) => (
+        <div style={{ whiteSpace: "nowrap" }}>{text ?? "N/A"}</div>
+      ),
     },
     {
       title: "Patient Name",
       key: "name",
       render: (data) =>
-        `${data?.patient_first_name ?? ""} ${data?.patient_last_name ?? ""}`,
+        `${data?.patient_first_name ?? ""} ${data?.patient_last_name ?? "N/A"}`,
     },
     {
       title: "Patient Number",
       key: "contact",
-      render: (data) => data?.patient_contact,
+      render: (data) => data?.patient_contact ?? "N/A",
     },
     {
       title: "Amount",
