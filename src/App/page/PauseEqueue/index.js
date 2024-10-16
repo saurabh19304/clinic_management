@@ -21,6 +21,7 @@ import {
   Select,
   Tooltip,
   Input,
+  notification,
 } from "antd";
 import {
   FilePdfFilled,
@@ -81,7 +82,7 @@ function PauseEqueue() {
       fetchQueue({
         date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-        doctor: selectedDoctor,
+        // doctor: selectedDoctor,
       });
     fetchDocProfile();
   }, [selectedDate, selectedDoctor, selectedBranch]);
@@ -102,7 +103,7 @@ function PauseEqueue() {
   const movePatient = (patient, value) => {
     const payload = {
       branch: selectedBranch,
-      doctor: selectedDoctor,
+      // doctor: selectedDoctor,
       id: patient,
       ...value,
     };
@@ -440,6 +441,13 @@ function PauseEqueue() {
                   className="th-14"
                   type="primary"
                   onClick={() => {
+                    if (!data?.is_paid) {
+                      setIsPaymentModalOpen(true);
+                      setSelectedAppointment(data);
+                      return notification.error({
+                        message: "Please pay to proceed!",
+                      });
+                    }
                     movePatient(data?.id, {
                       date: data?.appointment_date,
                       is_accepted: true,
@@ -613,6 +621,13 @@ function PauseEqueue() {
                   shape="circle"
                   type="primary"
                   onClick={() => {
+                    if (!data?.is_paid) {
+                      setIsPaymentModalOpen(true);
+                      setSelectedAppointment(data);
+                      return notification.error({
+                        message: "Please pay to proceed!",
+                      });
+                    }
                     movePatient(data?.id, {
                       date: data?.appointment_date,
                       is_accepted: true,
@@ -696,7 +711,7 @@ function PauseEqueue() {
           date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
           date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
 
-          doctor: selectedDoctor,
+          // doctor: selectedDoctor,
         });
         message.success("Payment completed!");
       })
@@ -736,7 +751,7 @@ function PauseEqueue() {
                 fetchQueue({
                   date_gte: dayjs().format("YYYY-MM-DD"),
                   date_lte: dayjs().format("YYYY-MM-DD"),
-                  doctor: selectedDoctor,
+                  // doctor: selectedDoctor,
                 });
               }}
             >
@@ -749,7 +764,7 @@ function PauseEqueue() {
                 fetchQueue({
                   date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
                   date_lte: dayjs().format("YYYY-MM-DD"),
-                  doctor: selectedDoctor,
+                  // doctor: selectedDoctor,
                 });
               }}
             >
@@ -761,7 +776,7 @@ function PauseEqueue() {
                 fetchQueue({
                   date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
                   date_lte: dayjs().format("YYYY-MM-DD"),
-                  doctor: selectedDoctor,
+                  // doctor: selectedDoctor,
                 });
               }}
             >
@@ -784,7 +799,7 @@ function PauseEqueue() {
                     date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
                     date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
 
-                    doctor: selectedDoctor,
+                    // doctor: selectedDoctor,
                   })
                 }
                 loading={loadingQueue}
@@ -883,7 +898,7 @@ function PauseEqueue() {
             fetchQueue({
               date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
               date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
+              // doctor: selectedDoctor,
             });
           }
         }}
@@ -900,7 +915,7 @@ function PauseEqueue() {
             fetchQueue({
               date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
               date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
+              // doctor: selectedDoctor,
             });
           }}
         />

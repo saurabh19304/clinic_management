@@ -21,44 +21,8 @@ import Features from "./Extras/Features";
 import Videos from "./Extras/Videos";
 import WhatsNew from "./Extras/WhatsNew";
 import SubscriptionCard from "./SubscriptionCard";
-
-const shortcutItems = [
-  {
-    title: "Create eQueue",
-    icon: ShortcutCreateEqueue,
-    link: `/pause-equeue`,
-  },
-  {
-    title: "eQueue TV",
-    icon: ShortcutTv,
-    link: `/tv`,
-  },
-  {
-    title: "OPD Register",
-    icon: ShortcutsOpdRegister,
-    link: `/opd-register`,
-  },
-  {
-    title: "Human Anatomy and Physiology (HAP)",
-    icon: ShortcutAnatomy,
-    link: ``,
-  },
-  {
-    title: "Manage eQueue",
-    icon: ShortcutManageEqueue,
-    link: `/equeue`,
-  },
-  {
-    title: "Office",
-    icon: ShortcutTv,
-    link: `/manage-office`,
-  },
-  {
-    title: "Transaction History",
-    icon: TransactionIcon,
-    link: `/billing`,
-  },
-];
+import AnatomyDrawer from "../../component/AnatomyDrawer";
+import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
 
 const NewDashboard2 = () => {
   const navigate = useNavigate();
@@ -66,7 +30,51 @@ const NewDashboard2 = () => {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const [dashboardData, setDashboardData] = useState({});
+  const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
+  const [showEqueueModal, setShowEqueueModal] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const shortcutItems = [
+    {
+      title: "Create eQueue",
+      icon: ShortcutCreateEqueue,
+      onClick: () => {
+        setShowEqueueModal(true);
+      },
+    },
+    {
+      title: "eQueue TV",
+      icon: ShortcutTv,
+      link: `/tv`,
+    },
+    {
+      title: "OPD Register",
+      icon: ShortcutsOpdRegister,
+      link: `/opd-register`,
+    },
+    {
+      title: "Human Anatomy and Physiology (HAP)",
+      icon: ShortcutAnatomy,
+      onClick: () => {
+        setShowAnatomyDrawer(true);
+      },
+    },
+    {
+      title: "Manage eQueue",
+      icon: ShortcutManageEqueue,
+      link: `/equeue`,
+    },
+    {
+      title: "Office",
+      icon: ShortcutTv,
+      link: `/manage-office`,
+    },
+    {
+      title: "Transaction History",
+      icon: TransactionIcon,
+      link: `/billing`,
+    },
+  ];
 
   useEffect(() => {
     fetchDashboardData({
@@ -126,19 +134,27 @@ const NewDashboard2 = () => {
             <div className=" h-100">
               <div className="m-0 th-fw-500 th-16">Shortcuts</div>
               <div className=" mt-3 d-flex flex-column">
-                {shortcutItems?.map(({ title, icon, link }, index) => (
-                  <div key={index} className="shortcut-item px-2">
-                    <Link to={link}>
-                      <div
-                        style={{ gap: 8 }}
-                        className="d-flex align-items-center mb-1 py-1 text-dark"
-                      >
-                        <img src={icon} height={20} alt={title} />
-                        <p className="m-0" style={{ textDecoration: "none" }}>
-                          {title}
-                        </p>
-                      </div>
-                    </Link>
+                {shortcutItems?.map(({ title, icon, link, onClick }, index) => (
+                  <div
+                    key={index}
+                    className="shortcut-item px-2"
+                    onClick={() => {
+                      if (link) {
+                        navigate(link);
+                      } else {
+                        onClick();
+                      }
+                    }}
+                  >
+                    <div
+                      style={{ gap: 8 }}
+                      className="d-flex align-items-center mb-1 py-1 text-dark"
+                    >
+                      <img src={icon} height={20} alt={title} />
+                      <p className="m-0" style={{ textDecoration: "none" }}>
+                        {title}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -174,6 +190,17 @@ const NewDashboard2 = () => {
           <WhatsNew />
         </Col>
       </Row>
+      <AnatomyDrawer
+        showAnatomyDrawer={showAnatomyDrawer}
+        setShowAnatomyDrawer={setShowAnatomyDrawer}
+      />
+      <ExplicitEqueueModal
+        open={showEqueueModal}
+        onCloseModal={() => {
+          setShowEqueueModal(false);
+        }}
+        callbackFunc={null}
+      />
     </div>
   );
 };

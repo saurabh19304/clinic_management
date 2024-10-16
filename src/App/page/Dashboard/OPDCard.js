@@ -2,6 +2,7 @@ import React from "react";
 import OPDIcon from "../../assest/images/dashboard/opd-icon.svg";
 import FirstTimeIcon from "../../assest/images/dashboard/opd-first-time.svg";
 import ReturningIcon from "../../assest/images/dashboard/opd-returning.svg";
+import { Tooltip } from "antd";
 const colors = {
   open: "orange",
   completed: "#8E72EF",
@@ -16,40 +17,59 @@ const OPDCard = ({ opdData }) => {
         <p className="m-0 th-18 th-fw-500">Out-Patient Department</p>
       </div>
       <div className="mt-3 w-100 th-10 th-fw-600  d-flex">
-        <div
-          className="text-center p-2"
-          style={{
-            width: `${opdData?.today_open_count_percentage}%`,
-            background: colors["open"],
-            borderRadius: "10px 0px 0px 10px",
-          }}
-        ></div>
-        <div
-          className="text-center p-2"
-          style={{
-            width: `${opdData?.today_completed_percentage}%`,
-            background: colors["completed"],
-          }}
-        ></div>
-        <div
-          className="text-center p-2"
-          style={{
-            width: `${opdData?.today_cancelled_percentage}%`,
-            background: colors["cancelled"],
-          }}
-        ></div>
-
-        <div
-          className="text-center p-2"
-          style={{
-            width: `${opdData?.today_delayed_percentage}%`,
-            background: colors["delayed"],
-            borderRadius: "0px 10px 10px 0px",
-          }}
-        ></div>
+        <Tooltip
+          color="orange"
+          title={`Open : ${opdData?.today_open_count_percentage}%`}
+        >
+          <div
+            className="text-center p-2"
+            style={{
+              width: `${opdData?.today_open_count_percentage}%`,
+              background: colors["open"],
+              borderRadius: "10px 0px 0px 10px",
+            }}
+          ></div>
+        </Tooltip>
+        <Tooltip
+          color="purple"
+          title={`Completed : ${opdData?.today_completed_percentage}%`}
+        >
+          <div
+            className="text-center p-2"
+            style={{
+              width: `${opdData?.today_completed_percentage}%`,
+              background: colors["completed"],
+            }}
+          ></div>
+        </Tooltip>
+        <Tooltip
+          color="blue"
+          title={`Cancelled : ${opdData?.today_cancelled_percentage}%`}
+        >
+          <div
+            className="text-center p-2"
+            style={{
+              width: `${opdData?.today_cancelled_percentage}%`,
+              background: colors["cancelled"],
+            }}
+          ></div>
+        </Tooltip>
+        <Tooltip
+          color="red"
+          title={`Delayed : ${opdData?.today_delayed_percentage}%`}
+        >
+          <div
+            className="text-center p-2"
+            style={{
+              width: `${opdData?.today_delayed_percentage}%`,
+              background: colors["delayed"],
+              borderRadius: "0px 10px 10px 0px",
+            }}
+          ></div>
+        </Tooltip>
       </div>
 
-      <div className=" w-100 th-14  d-flex">
+      {/* <div className=" w-100 th-14  d-flex">
         <div
           className="text-center"
           style={{
@@ -85,7 +105,7 @@ const OPDCard = ({ opdData }) => {
         >
           {opdData?.today_delayed_percentage}%
         </div>
-      </div>
+      </div> */}
       <hr className="mt-3" />
       <div className="d-flex justify-content-between align-items-center th-fw-500">
         <div className="">Total</div>
@@ -176,7 +196,9 @@ const OPDCard = ({ opdData }) => {
                 <span className="th-fw-500">
                   {opdData?.first_time_patient_count}
                 </span>
-                <span className="th-text-hint">({opdData?.first_time_patient_percentage}%)</span>
+                <span className="th-text-hint">
+                  ({opdData?.first_time_patient_percentage}%)
+                </span>
               </div>
             </div>
           </div>
@@ -193,7 +215,9 @@ const OPDCard = ({ opdData }) => {
                 <span className="th-fw-500">
                   {opdData?.returning_patient_count}
                 </span>
-                <span className="th-text-hint">({opdData?.returning_patient_percentage}%)</span>
+                <span className="th-text-hint">
+                  ({opdData?.returning_patient_percentage}%)
+                </span>
               </div>
             </div>
           </div>

@@ -24,6 +24,7 @@ import {
   Tooltip,
   Typography,
   message,
+  notification,
 } from "antd";
 import React, { useEffect, useState } from "react";
 import "./index.css";
@@ -514,6 +515,10 @@ function PatientDetails({
           icon={<PlusCircleOutlined />}
           onClick={(e) => {
             e.preventDefault();
+            if (!details?.is_paid) {
+              setPaymentModal(true);
+              return notification.error({ message: "Please pay to proceed!" });
+            }
             handleNewCase();
           }}
         >
@@ -523,7 +528,15 @@ function PatientDetails({
           <Tag
             className="th-14 py-1 th-br-5 th-pointer"
             color="geekblue"
-            onClick={handleRepeatLastCase}
+            onClick={() => {
+              if (!details?.is_paid) {
+                setPaymentModal(true);
+                return notification.error({
+                  message: "Please pay to proceed!",
+                });
+              }
+              handleRepeatLastCase();
+            }}
             icon={<ReloadOutlined />}
           >
             Last Case Follow-up/Repeat
@@ -534,6 +547,12 @@ function PatientDetails({
           color="volcano"
           icon={<FilePdfOutlined />}
           onClick={() => {
+            if (!details?.is_paid) {
+              setPaymentModal(true);
+              return notification.error({
+                message: "Please pay to proceed!",
+              });
+            }
             setTemplateDrawer(true);
           }}
         >

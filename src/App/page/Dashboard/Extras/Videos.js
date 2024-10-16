@@ -5,7 +5,7 @@ import VideoThumbnail from "../../../assest/images/dashboard/video-thumbnail.png
 import { Tag } from "antd";
 const Videos = () => {
   return (
-    <ExtraCard title={"Features and Quick tips"} icon={VideoIcon}>
+    <ExtraCard title={"Video Guide"} icon={VideoIcon}>
       {[1, 2]?.map((each) => (
         <div className="d-flex align-items-center mb-3" style={{ gap: 10 }}>
           <img src={VideoThumbnail} height={70} />

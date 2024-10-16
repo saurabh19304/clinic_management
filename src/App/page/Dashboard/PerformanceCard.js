@@ -67,6 +67,8 @@ const PerformanceCard = ({ performanceData }) => {
 export default PerformanceCard;
 
 const OnlineServicesCard = ({ performanceData }) => {
+  const monthlySales =
+    performanceData?.online_service?.monthly_sales?.reverse();
   const formattedData = performanceData?.online_service?.monthly_sales?.map(
     (sale) => [
       Date.UTC(
@@ -77,6 +79,11 @@ const OnlineServicesCard = ({ performanceData }) => {
       Math.round(sale?.total_paid),
     ]
   );
+  let percentage = 0;
+  if (monthlySales?.length > 1) {
+    let diff = monthlySales[0] - monthlySales[1];
+    percentage = ((diff / monthlySales[1]) * 100).toFixed(2);
+  }
   const totalPaid = _.sumBy(
     performanceData?.online_service?.monthly_sales,
     (e) => e?.total_paid
@@ -202,15 +209,23 @@ const OnlineServicesCard = ({ performanceData }) => {
             <div className="th-28 th-fw-600">₹{Math.round(totalPaid)}</div>
           </div>
           <div className="d-flex align-items-center" style={{ gap: 5 }}>
-            <img
-              src={IncreaseIcon}
+            {percentage !== 0 && (
+              <img
+                src={percentage > 0 ? IncreaseIcon : DecreaseIcon}
+                style={{
+                  height: 25,
+                  width: 25,
+                }}
+              />
+            )}
+            <p
+              className="m-0 th-fw-500"
               style={{
-                height: 25,
-                width: 25,
+                color:
+                  percentage > 0 ? "#00A748" : percentage < 0 ? "#F57D00" : "",
               }}
-            />
-            <p className="m-0 th-fw-500" style={{ color: "#00A748" }}>
-              15.52%
+            >
+              {percentage}%
             </p>
           </div>
         </div>
@@ -298,7 +313,10 @@ const DailyServicesCard = ({ performanceData }) => {
 
   // Extracting x-axis categories (days) and series data (total_paid)
   const categories = graphData.map((item) => dayjs(item.day).format("ddd"));
-  const netAmounts = graphData?.map((item) => item?.total_paid);
+  const netAmounts = graphData?.map((item) =>
+    Math.round(Number(item?.total_paid))
+  );
+  const totalPaidAmt = _.sum(netAmounts);
   const remainingData = netAmounts.map((value) => maxValue - value);
   const chartOptions = {
     chart: {
@@ -345,7 +363,7 @@ const DailyServicesCard = ({ performanceData }) => {
         enableMouseTracking: false, // Disable hover for the remaining part
       },
       {
-        name: "Current",
+        name: "Amount",
         data: netAmounts,
         color: "#9969FF", // Darker color for the filled part
       },
@@ -353,9 +371,9 @@ const DailyServicesCard = ({ performanceData }) => {
     credits: {
       enabled: false,
     },
-    tooltip: {
-      enabled: false,
-    },
+    // tooltip: {
+    //   enabled: false,
+    // },
   };
   return (
     <div>
@@ -397,9 +415,11 @@ const DailyServicesCard = ({ performanceData }) => {
         <div className="d-flex p-3 w-100 justify-content-between align-items-start">
           <div className="">
             <p className="m-0 th-14">Average Weekly Services</p>
-            <div className="th-28 th-fw-600">₹{maxValue}</div>
+            <div className="th-28 th-fw-600">
+              ₹{Math.round(Number(maxValue))}
+            </div>
           </div>
-          <div className="d-flex align-items-center" style={{ gap: 5 }}>
+          {/* <div className="d-flex align-items-center" style={{ gap: 5 }}>
             <img
               src={DecreaseIcon}
               style={{
@@ -410,7 +430,7 @@ const DailyServicesCard = ({ performanceData }) => {
             <p className="m-0 th-fw-500" style={{ color: "#F57D00" }}>
               15.52%
             </p>
-          </div>
+          </div> */}
         </div>
         <HighchartsReact highcharts={Highcharts} options={chartOptions} />
       </div>

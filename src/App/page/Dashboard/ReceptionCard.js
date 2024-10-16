@@ -2,6 +2,7 @@ import React from "react";
 import ReceptionIcon from "../../assest/images/dashboard/reception-icon.svg";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
+import { Link } from "react-router-dom";
 const colors = {
   booked: "#0881D8",
   reviewed: "#FFC000",
@@ -9,8 +10,7 @@ const colors = {
   completed: "#01A400",
   delay: "#CD07FF",
 };
-const ReceptionCard = ({receptionData}) => {
-
+const ReceptionCard = ({ receptionData }) => {
   const chartOptions = {
     chart: {
       type: "pie",
@@ -133,7 +133,9 @@ const ReceptionCard = ({receptionData}) => {
               />
               <div className="">
                 <div className="">Completed</div>
-                <div className="th-fw-500">{receptionData?.today_completed_count}</div>
+                <div className="th-fw-500">
+                  {receptionData?.today_completed_count}
+                </div>
               </div>
             </div>
           </div>
@@ -145,12 +147,19 @@ const ReceptionCard = ({receptionData}) => {
               />
               <div className="">
                 <div className="">Delay</div>
-                <div className="th-fw-500">{receptionData?.today_delayed_count}</div>
+                <div className="th-fw-500">
+                  {receptionData?.today_delayed_count}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+      <Link to={"/pause-equeue"}>
+        <div className="mt-2 th-black th-bg-grey-1 py-1 th-br-8 text-center w-100">
+          More Details
+        </div>
+      </Link>
     </div>
   );
 };

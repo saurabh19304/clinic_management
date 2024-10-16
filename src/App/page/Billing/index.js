@@ -140,7 +140,11 @@ function Billing() {
       key: "appointment_no",
       dataIndex: "appointment_no",
       width: "auto",
-      render: (text) => <div style={{ whiteSpace: "nowrap" }}>{text}</div>,
+      render: (text) => (
+        <div className="text-center" style={{ whiteSpace: "nowrap" }}>
+          {text ?? "N/A"}
+        </div>
+      ),
     },
     {
       title: "Appointment Date",

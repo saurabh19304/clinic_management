@@ -63,7 +63,7 @@ function PatientProfile() {
     setQueueLoading(true);
     axios
       .get(`/apiV1/appointment-received/`, {
-        params: { ...params, is_paid: true },
+        params: { ...params },
       })
       .then((res) => {
         setQueueData(res.data);
