@@ -17,6 +17,7 @@ import {
   Space,
   Switch,
   Table,
+  Tooltip,
   message,
 } from "antd";
 import axios from "axios";
@@ -401,36 +402,38 @@ function OPDRegister() {
             <Button size="small" onClick={() => handleOpenCancelModal(data)}>
               Cancel Appointment/Services
             </Button>
-            <Popconfirm
-              title={
-                <div style={{ maxWidth: "300px" }}>
-                  <p className="m-0">Are you sure?</p>
-                  <p>
-                    Your consultation with <b>{data?.doctor_name}</b> on{" "}
-                    <b>
-                      {dayjs(data?.appointment_date)?.format("DD/MM/YYYY")}{" "}
-                    </b>
-                    is successfully completed. Confirm to mark it as Closed.
-                  </p>
-                </div>
-              }
-              okButtonProps={{
-                onClick: () => handleCloseAppointment(data),
-                loading:
-                  specificAppointmentData?.id === data?.id &&
-                  specificAppointmentData?.loading,
-              }}
-            >
-              <Button
-                loading={
-                  specificAppointmentData?.id === data?.id &&
-                  specificAppointmentData?.loading
+            <Tooltip title="When you “Close” the consultation, it will be marked complete, and your payout will be credited in the next settlement cycle">
+              <Popconfirm
+                title={
+                  <div style={{ maxWidth: "300px" }}>
+                    <p className="m-0">Are you sure?</p>
+                    <p>
+                      Your consultation with <b>{data?.doctor_name}</b> on{" "}
+                      <b>
+                        {dayjs(data?.appointment_date)?.format("DD/MM/YYYY")}{" "}
+                      </b>
+                      is successfully completed. Confirm to mark it as Closed.
+                    </p>
+                  </div>
                 }
-                size="small"
+                okButtonProps={{
+                  onClick: () => handleCloseAppointment(data),
+                  loading:
+                    specificAppointmentData?.id === data?.id &&
+                    specificAppointmentData?.loading,
+                }}
               >
-                Close
-              </Button>
-            </Popconfirm>
+                <Button
+                  loading={
+                    specificAppointmentData?.id === data?.id &&
+                    specificAppointmentData?.loading
+                  }
+                  size="small"
+                >
+                  Close
+                </Button>
+              </Popconfirm>
+            </Tooltip>
           </Space>
         ) : (
           <Popconfirm
