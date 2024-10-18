@@ -14,19 +14,12 @@
     ></script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
-      (function () {
-        const originalSetItem = localStorage.setItem;
-        localStorage.setItem = function (key, value) {
-          originalSetItem.apply(this, arguments);
-          if (key !== "subscriptionPaymentStatus") return;
-          const newKey = `react_${key}`;
-          originalSetItem.call(localStorage, newKey, value);
-          const event = new Event("localStorage");
-          event.key = newKey;
-          event.value = value;
-          window.dispatchEvent(event);
-        };
-      })();
+      window.addEventListener("error", (e) => {
+        // prompt user to confirm refresh
+        if (/Loading chunk [\d]+ failed/.test(e.message)) {
+          window.location.reload();
+        }
+      });
     </script>
     <!-- CHAT WOOT -->
     <!-- <script>
