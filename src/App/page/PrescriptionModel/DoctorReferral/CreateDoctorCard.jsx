@@ -15,7 +15,9 @@ const CreateDoctorCard = ({
 }) => {
   const doctorName = useWatch("lead_name", form);
   const specialty = useWatch("specialty", form);
+  const clinicName = useWatch("clinic_name", form);
   const clinicAddress = useWatch("clinic_address", form);
+  const publicContact = useWatch("clinic_contact", form);
 
   return (
     <Modal
@@ -83,8 +85,10 @@ const CreateDoctorCard = ({
         <p className="m-0">
           After reviewing your case, I recommend you visit Dr.{" "}
           <b>{doctorName ?? `[Doctor Name]`}</b>, a specialist in{" "}
-          <b>{specialty ?? `[Specialty]`}</b>. Their clinic is at{" "}
-          <b>{clinicAddress ?? `[Clinic Address]`}</b>.
+          <b>{specialty ?? `[Specialty]`}</b>. Their clinic{" "}
+          <b>{clinicName ?? `[Clinic Name]`}</b> is at{" "}
+          <b>{clinicAddress ?? `[Clinic Address]`}</b>. For more info contact
+          them on <b>{publicContact ?? `[Clinic Contact]`}</b>.
         </p>
         <p className="m-0">
           Please bring your medical records with you to the appointment.
