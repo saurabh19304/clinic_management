@@ -638,7 +638,18 @@ function PrescriptionPreview({
                 }}
               >
                 <div style={{ fontSize: paraFont }}>
-                  {clinicDetails?.owner_details_address?.toUpperCase()}
+                  {clinicDetails?.owner_details_address?.address?.toUpperCase()}
+                </div>
+              </div>
+              <div
+                style={{
+                  fontSize: "10px !important",
+                  paddingLeft: "5px",
+                  color: "rgba(0, 0, 0, 0.40)",
+                }}
+              >
+                <div style={{ fontSize: paraFont }}>
+                  {clinicDetails?.owner_details_address?.public_contact?.toUpperCase()}
                 </div>
               </div>
             </div>

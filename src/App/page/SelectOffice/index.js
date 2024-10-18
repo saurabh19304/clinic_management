@@ -333,7 +333,7 @@ function SelectOffice() {
                                 <div className="th-14 ">
                                   {selectedTab == 2
                                     ? branch?.address
-                                    : branch?.owner_details_address}
+                                    : branch?.owner_details_address?.address}
                                 </div>
                                 <p className="m-0 th-14">
                                   You are a{" "}
