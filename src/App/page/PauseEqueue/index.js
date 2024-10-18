@@ -51,7 +51,7 @@ function PauseEqueue() {
   const [form] = useForm();
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
+  const { selectedBranch, selectedBranchDetails } = storedData;
   const { token } = theme.useToken();
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
@@ -70,6 +70,8 @@ function PauseEqueue() {
   const [extraServiceCharge, setExtraServiceCharge] = useState(null);
   const [current, setCurrent] = useState(0);
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState();
 
   const [referedBy, setReferedBy] = useState("");
 
@@ -82,10 +84,22 @@ function PauseEqueue() {
       fetchQueue({
         date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-        // doctor: selectedDoctor,
+        doctor: selectedDoctor,
       });
     fetchDocProfile();
+    fetchDoctors({ roles: "4,7" });
   }, [selectedDate, selectedDoctor, selectedBranch]);
+
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
 
   // FETCH EQUEUE DATA
   const fetchQueue = (params = {}) => {
@@ -103,7 +117,7 @@ function PauseEqueue() {
   const movePatient = (patient, value) => {
     const payload = {
       branch: selectedBranch,
-      // doctor: selectedDoctor,
+      doctor: selectedDoctor,
       id: patient,
       ...value,
     };
@@ -520,7 +534,20 @@ function PauseEqueue() {
       title: "Patient Name",
       key: "patient__first_name",
       render: (data) => (
-        <div className="">
+        <Space className="">
+          <Button
+            size="small"
+            shape="circle"
+            icon={<LeftOutlined />}
+            type="primary"
+            onClick={() => {
+              movePatient(data?.id, {
+                date: data?.appointment_date,
+                is_accepted: false,
+                is_delayed: selectedTab === "1",
+              });
+            }}
+          ></Button>
           <Badge
             size="small"
             color={getRandomColor(data?.equeue_no)}
@@ -531,7 +558,7 @@ function PauseEqueue() {
             </Avatar>
           </Badge>{" "}
           <span className="pl-2">{data?.patient__first_name}</span>
-        </div>
+        </Space>
       ),
     },
     {
@@ -582,7 +609,7 @@ function PauseEqueue() {
               )}
               {selectedTab === "1" && (
                 <>
-                  <Button
+                  {/* <Button
                     size="small"
                     shape="circle"
                     icon={<LeftOutlined />}
@@ -594,7 +621,7 @@ function PauseEqueue() {
                         is_delayed: true,
                       });
                     }}
-                  ></Button>
+                  ></Button> */}
                   <Tag
                     role="button"
                     className="th-14"
@@ -639,7 +666,7 @@ function PauseEqueue() {
               )}
               {selectedTab === "2" && (
                 <>
-                  <Button
+                  {/* <Button
                     size="small"
                     shape="circle"
                     icon={<LeftOutlined />}
@@ -651,8 +678,8 @@ function PauseEqueue() {
                         is_delayed: false,
                       });
                     }}
-                  />
-                  <Button
+                  /> */}
+                  {/* <Button
                     size="small"
                     shape="circle"
                     icon={<FilePdfOutlined />}
@@ -675,7 +702,7 @@ function PauseEqueue() {
                         },
                       });
                     }}
-                  />
+                  /> */}
                 </>
               )}
             </div>
@@ -684,41 +711,6 @@ function PauseEqueue() {
     },
   ];
 
-  const onThankYou = (id, status) => {
-    handlePaymentCancel();
-    const payload = {
-      amount: totalPayment + extraServiceCharge,
-      appointment_date: "2023-10-15",
-      branch: selectedBranch,
-      date: "2023-10-15",
-      doctor: selectedDoctor,
-      is_equeue: true,
-      is_first_visit: false,
-      patient: 337,
-      payment_method: "cash",
-      slot: null,
-      is_paid: status,
-    };
-    axios
-      .put(`/apiV1/appointment/${id}/`, {
-        is_paid: status,
-        services_opted: JSON.stringify(selectedServices),
-        amount: totalPayment + extraServiceCharge,
-        payment_method: "cash",
-      })
-      .then((res) => {
-        fetchQueue({
-          date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-          date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-
-          // doctor: selectedDoctor,
-        });
-        message.success("Payment completed!");
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      );
-  };
   const openVitalModal = (id) => {
     setVitalModal(true);
     setPatientVitals(id);
@@ -731,58 +723,82 @@ function PauseEqueue() {
     <div>
       <div className="d-flex justify-content-between align-items-center my-2">
         <h5>E-Queue</h5>
-        <Button type="primary" onClick={() => window.open("/tv", "_blank")}>
-          View on <i className="mx-2 fas fa-tv"></i>
-        </Button>
+        <MyDesktop>
+          <Button type="primary" onClick={() => window.open("/tv", "_blank")}>
+            View on <i className="mx-2 fas fa-tv"></i>
+          </Button>
+        </MyDesktop>
       </div>
       <div className="my-3">
         <div className="d-flex flex-wrap " style={{ gap: "10px" }}>
+          <Select
+            placeholder="Select Doctor"
+            options={doctors?.map((each) => {
+              return {
+                label: each?.registration?.name,
+                value: each?.registration?.doctor,
+                key: each?.registration?.doctor,
+              };
+            })}
+            onChange={(e) => setSelectedDoctor(e)}
+            showSearch
+            filterOption={(input, option) =>
+              (option?.label?.toLowerCase() ?? "").includes(input)
+            }
+            style={{ minWidth: "200px" }}
+            allowClear
+            onClear={() => {
+              setSelectedDoctor();
+            }}
+          />
           <RangePicker
             onChange={(e) => {
               setSelectedDate(e);
             }}
             defaultValue={[dayjs(), dayjs()]}
           />
-          <div>
-            <Button
-              className="mx-1"
-              type="primary"
-              onClick={() => {
-                fetchQueue({
-                  date_gte: dayjs().format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
-                  // doctor: selectedDoctor,
-                });
-              }}
-            >
-              Today <i className="mx-1 fas fa-calendar"></i>
-            </Button>
-            <Button
-              className="mx-1"
-              type="primary"
-              onClick={() => {
-                fetchQueue({
-                  date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
-                  // doctor: selectedDoctor,
-                });
-              }}
-            >
-              Week <i className="mx-1 fas fa-calendar-week"></i>
-            </Button>
-            <Button
-              type="primary"
-              onClick={() => {
-                fetchQueue({
-                  date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
-                  // doctor: selectedDoctor,
-                });
-              }}
-            >
-              Month <i className="mx-1 fas fa-calendar-alt"></i>
-            </Button>
-          </div>
+          <MyDesktop>
+            <div>
+              <Button
+                className="mx-1"
+                type="primary"
+                onClick={() => {
+                  fetchQueue({
+                    date_gte: dayjs().format("YYYY-MM-DD"),
+                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    doctor: selectedDoctor,
+                  });
+                }}
+              >
+                Today <i className="mx-1 fas fa-calendar"></i>
+              </Button>
+              <Button
+                className="mx-1"
+                type="primary"
+                onClick={() => {
+                  fetchQueue({
+                    date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
+                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    doctor: selectedDoctor,
+                  });
+                }}
+              >
+                Week <i className="mx-1 fas fa-calendar-week"></i>
+              </Button>
+              <Button
+                type="primary"
+                onClick={() => {
+                  fetchQueue({
+                    date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
+                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    doctor: selectedDoctor,
+                  });
+                }}
+              >
+                Month <i className="mx-1 fas fa-calendar-alt"></i>
+              </Button>
+            </div>
+          </MyDesktop>
         </div>
         <div className="my-3">
           <Tabs
@@ -799,7 +815,7 @@ function PauseEqueue() {
                     date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
                     date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
 
-                    // doctor: selectedDoctor,
+                    doctor: selectedDoctor,
                   })
                 }
                 loading={loadingQueue}
@@ -898,7 +914,7 @@ function PauseEqueue() {
             fetchQueue({
               date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
               date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-              // doctor: selectedDoctor,
+              doctor: selectedDoctor,
             });
           }
         }}
@@ -915,7 +931,7 @@ function PauseEqueue() {
             fetchQueue({
               date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
               date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
-              // doctor: selectedDoctor,
+              doctor: selectedDoctor,
             });
           }}
         />
