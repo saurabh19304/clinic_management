@@ -345,12 +345,12 @@ function PauseEqueue() {
     {
       title: "Patient Name",
       key: "patient__first_name",
-      render: (data) => (
+      render: (data, i, j) => (
         <div className="">
           <Badge
             size="small"
             color={getRandomColor(data?.equeue_no)}
-            count={data?.equeue_no}
+            count={j + 1}
           >
             <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           </Badge>{" "}

@@ -261,6 +261,40 @@ function OPDRegister() {
       });
   };
 
+  const handleCloseAppointment = (data) => {
+    setSpecificAppointmentData({
+      loading: true,
+      id: data?.id,
+    });
+    const formValues = {
+      is_prescription_generated: true,
+      is_accepted: true,
+    };
+    axios
+      .put(`/apiV1/appointment/${data?.id}/`, formValues)
+      .then(() => {
+        message.success("Appointment closed!");
+        fetchRegisterData({
+          page: page,
+          date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+          search: contactSearch,
+          appointment_type: selectedAppointmentType,
+          is_clinic_booking: isClinicBooking,
+          branch: selectedBranch,
+        });
+      })
+      .catch((err) =>
+        message.error(err?.response?.data?.message || "Something went wrong!")
+      )
+      .finally(() => {
+        setSpecificAppointmentData({
+          loading: false,
+          id: null,
+        });
+      });
+  };
+
   const cancelUnpaidAppointment = (formValues) => {
     setSpecificAppointmentData({
       loading: true,
@@ -363,9 +397,41 @@ function OPDRegister() {
       key: "amount",
       render: (data) =>
         data?.paid_amount ? (
-          <Button size="small" onClick={() => handleOpenCancelModal(data)}>
-            Cancel Appointment/Services
-          </Button>
+          <Space>
+            <Button size="small" onClick={() => handleOpenCancelModal(data)}>
+              Cancel Appointment/Services
+            </Button>
+            <Popconfirm
+              title={
+                <div style={{ maxWidth: "300px" }}>
+                  <p className="m-0">Are you sure?</p>
+                  <p>
+                    Your consultation with <b>{data?.doctor_name}</b> on{" "}
+                    <b>
+                      {dayjs(data?.appointment_date)?.format("DD/MM/YYYY")}{" "}
+                    </b>
+                    is successfully completed. Confirm to mark it as Closed.
+                  </p>
+                </div>
+              }
+              okButtonProps={{
+                onClick: () => handleCloseAppointment(data),
+                loading:
+                  specificAppointmentData?.id === data?.id &&
+                  specificAppointmentData?.loading,
+              }}
+            >
+              <Button
+                loading={
+                  specificAppointmentData?.id === data?.id &&
+                  specificAppointmentData?.loading
+                }
+                size="small"
+              >
+                Close
+              </Button>
+            </Popconfirm>
+          </Space>
         ) : (
           <Popconfirm
             title={
@@ -425,7 +491,7 @@ function OPDRegister() {
               size="small"
               danger
             >
-              Action
+              Cancel Appointment
             </Button>
           </Popconfirm>
         ),
