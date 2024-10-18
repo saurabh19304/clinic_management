@@ -141,17 +141,17 @@ function PrescriptionPreview({
                 </td>
                 <td></td>
                 <td>
-                  <img
+                  {/* <img
                     loading="eager"
                     className="th-image-logo"
                     src={logo}
                     alt="First Image"
                     style={{ height: pageSize == "A5" ? "60px" : "100px" }}
-                  />
+                  /> */}
                 </td>
               </tr>
             </table>
-            <div className="th-blue-line" style={{ marginTop: "20px" }}></div>
+            <div className="th-blue-line" style={{ marginTop: "0px" }}></div>
             <div className="th-red-line"></div>
             <div
               className="th-blue-line"
