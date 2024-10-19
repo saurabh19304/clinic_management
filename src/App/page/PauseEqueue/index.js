@@ -552,17 +552,8 @@ function PauseEqueue() {
               });
             }}
           ></Button>
-          <div
-            style={{
-              background: `${getRandomColor(data?.equeue_no)}`,
-              height: "20px",
-              width: "20px",
-            }}
-            className="d-flex align-items-center justify-content-center th-br-50"
-          >
-            {j + 1}
-          </div>{" "}
           <div className="">
+            {j + 1}.{" "}
             {[
               data?.patient__first_name ?? "",
               data?.patient__last_name ?? "",
