@@ -533,8 +533,12 @@ function PauseEqueue() {
     {
       title: "Patient Name",
       key: "patient__first_name",
-      render: (data) => (
-        <Space className="">
+      render: (data, i, j) => (
+        <div
+          className="d-flex align-items-center"
+          style={{ gap: "10px" }}
+          align="center"
+        >
           <Button
             size="small"
             shape="circle"
@@ -548,17 +552,23 @@ function PauseEqueue() {
               });
             }}
           ></Button>
-          <Badge
-            size="small"
-            color={getRandomColor(data?.equeue_no)}
-            count={data?.equeue_no}
+          <div
+            style={{
+              background: `${getRandomColor(data?.equeue_no)}`,
+              height: "20px",
+              width: "20px",
+            }}
+            className="d-flex align-items-center justify-content-center th-br-50"
           >
-            <Avatar size={"small"}>
-              {data?.patient__first_name?.substring(0, 1)}
-            </Avatar>
-          </Badge>{" "}
-          <span className="pl-2">{data?.patient__first_name}</span>
-        </Space>
+            {j + 1}
+          </div>{" "}
+          <div className="">
+            {[
+              data?.patient__first_name ?? "",
+              data?.patient__last_name ?? "",
+            ]?.join(" ")}
+          </div>
+        </div>
       ),
     },
     {
