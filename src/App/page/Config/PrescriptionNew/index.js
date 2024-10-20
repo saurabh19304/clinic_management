@@ -2,13 +2,12 @@ import { Button, Col, Row, Space, Spin, message } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../../context/data-context";
-import { dummyPrescriptionData } from "./dummyPrescriptionData";
 import logo from "../../../assest/images/welldone.png";
 import axios from "axios";
 import ConfigForm from "./configForm";
+import { dummyData } from "./dummyPrescriptionData";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
-import { useAuth } from "../../../../context/auth-context";
 const initialSetting = {
   fontSize: 14,
   customLayout: false,
@@ -16,7 +15,7 @@ const initialSetting = {
   topMargin: 0,
   bottomMargin: 0,
   format: "general",
-  language: "english",
+  communicationLanguage: "en",
   showBackground: false,
   headerImage: null,
   footerImage: null,
@@ -25,6 +24,7 @@ const initialSetting = {
 };
 function Prescription() {
   const dataValue = useData();
+  const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
   const { selectedDoctorDetails, selectedBranchDetails, selectedDoctor } =
     dataValue?.dataState;
   const printRef = useRef();
@@ -47,6 +47,7 @@ function Prescription() {
 
   const discardChanges = () => {
     setSettings({ ...originalSetting });
+    setDummyPrescriptionData(dummyData);
   };
 
   const handleSave = () => {
@@ -59,7 +60,7 @@ function Prescription() {
       topMargin,
       bottomMargin,
       format,
-      language,
+      communicationLanguage,
       showBackground,
       headerImage,
       footerImage,
@@ -73,7 +74,7 @@ function Prescription() {
     formData.append("top_margin", topMargin);
     formData.append("bottom_margin", bottomMargin);
     formData.append("prescription_formate", format);
-    formData.append("communication_language", language);
+    formData.append("communication_language", communicationLanguage);
     formData.append("show_background", showBackground);
     if (headerImage && typeof headerImage == "object") {
       formData.append("header_image", headerImage, headerImage?.name);
@@ -157,6 +158,9 @@ function Prescription() {
             signature: data?.signature,
             communicationLanguage: data?.communication_language,
           };
+          if (data?.communication_language !== "en") {
+            translate(data?.communication_language, "en");
+          }
           setSettings({
             ...settingsObj,
           });
@@ -179,10 +183,14 @@ function Prescription() {
   };
 
   const handleChangeSettings = (name, value) => {
-    setSettings({
-      ...settings,
-      [name]: value,
-    });
+    if (name == "communicationLanguage") {
+      translate(value, settings?.communicationLanguage);
+    } else {
+      setSettings({
+        ...settings,
+        [name]: value,
+      });
+    }
   };
 
   const print = () => {
@@ -218,6 +226,131 @@ function Prescription() {
       },
       callbackFunction: handleSave,
     });
+  };
+
+  const makeApiCall = (value, source, target) => {
+    // Assuming the API endpoint is the same, only changing the payload or params
+    return axios.post("/apiV1/prescription-translator/", {
+      source_language: source,
+      target_language: target,
+      input: value,
+    });
+  };
+
+  const handleTranslations = async (
+    medicinalValues,
+    adviceValues,
+    instructionValues,
+    source,
+    target
+  ) => {
+    try {
+      /// For medicinalValues, map over each sub-array and resolve it using Promise.all
+      const medicinalPromises = Promise.all(
+        medicinalValues.map(async (subArray) =>
+          Promise.all(
+            subArray.map(async (each) => {
+              const response = await makeApiCall(each, source, target);
+              return response.data?.result; // Return only the data part of the response
+            })
+          )
+        )
+      );
+
+      // Map directly for adviceValues and instructionValues, returning only the data
+      const advicePromises = Promise.all(
+        adviceValues.map(async (value) => {
+          const response = await makeApiCall(value, source, target);
+          return response.data?.result; // Return only the data part
+        })
+      );
+
+      const instructionPromises = Promise.all(
+        instructionValues.map(async (value) => {
+          const response = await makeApiCall(value, source, target);
+          return response.data?.result; // Return only the data part
+        })
+      );
+
+      // Combine all promises into one array
+      const allPromises = [
+        medicinalPromises,
+        advicePromises,
+        instructionPromises,
+      ];
+
+      // Use Promise.all to wait for all API calls to finish
+      const results = await Promise.all(allPromises);
+
+      return results;
+    } catch (error) {
+      // Handle any error that occurs during the API calls
+      console.error("An API call failed", error);
+      return [];
+    }
+  };
+
+  const translate = async (changedLanguage, prevLanguage) => {
+    const targetLanguage = changedLanguage;
+    const sourceLanguage = prevLanguage;
+    if (changedLanguage == "en") {
+      setDummyPrescriptionData(dummyData);
+      setSettings((prev) => ({
+        ...prev,
+        communicationLanguage: targetLanguage,
+      }));
+      return;
+    }
+    setLoading(true);
+    try {
+      const medicinalValues = dummyPrescriptionData?.prescription?.map(
+        (each) => [
+          each?.route_obj?.title,
+          each?.route_obj?.description,
+          each?.frequency_obj?.title,
+          each?.Intake_obj?.title,
+        ]
+      );
+      const adviceValues = dummyPrescriptionData?.advice;
+      const instructionValues = dummyPrescriptionData?.instruction;
+      const translations = await handleTranslations(
+        medicinalValues,
+        adviceValues,
+        instructionValues,
+        sourceLanguage,
+        targetLanguage
+      );
+      const translatedMedicineValues = translations[0];
+      const translatedAdvices = translations[1];
+      const translatedInstructions = translations[2];
+      const prevMedicineData = JSON.parse(
+        JSON.stringify(dummyPrescriptionData?.prescription)
+      );
+      console.log({ prevMedicineData });
+      prevMedicineData?.forEach((each, ind) => {
+        each.route_obj.title = translatedMedicineValues[ind][0];
+        each.route_obj.description = translatedMedicineValues[ind][1];
+        each.frequency_obj.title = translatedMedicineValues[ind][2];
+        each.Intake_obj.title = translatedMedicineValues[ind][3];
+        console.log({ each, b: translatedMedicineValues[ind] });
+      });
+
+      setDummyPrescriptionData((prev) => ({
+        ...prev,
+        prescription: prevMedicineData,
+        advice: translatedAdvices,
+        instruction: translatedInstructions,
+      }));
+      setSettings((prev) => ({
+        ...prev,
+        communicationLanguage: targetLanguage,
+      }));
+    } catch (error) {
+      console.log(error);
+      message.error("Translation error!");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

@@ -1,4 +1,4 @@
-export const dummyPrescriptionData = {
+export const dummyData = {
   patient: {
     appointment_id: 1036,
     appointment_number: "WELLXXXXXXX-#",

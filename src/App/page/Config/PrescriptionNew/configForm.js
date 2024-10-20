@@ -18,15 +18,15 @@ import UploadImage from "../../../component/UploadImage";
 const languages = [
   {
     label: "English",
-    value: "english",
+    value: "en",
   },
   {
     label: "हिन्दी",
-    value: "hindi",
+    value: "hi",
   },
   {
     label: "मराठी",
-    value: "marathi",
+    value: "mr",
   },
 ];
 const templates = [
@@ -74,8 +74,15 @@ function ConfigForm({ settings, handleChangeSettings }) {
     <Form layout="vertical">
       <div className="row">
         <div className="col-md-6">
-          <Form.Item label="Default Language" initialValue={settings?.communicationLanguage}>
-            <Select placeholder="Select Default Language" value={settings?.communicationLanguage} onChange={(e) => handleChangeSettings("communicationLanguage", e)}>
+          <Form.Item
+            label="Default Language"
+            initialValue={settings?.communicationLanguage}
+          >
+            <Select
+              placeholder="Select Default Language"
+              value={settings?.communicationLanguage}
+              onChange={(e) => handleChangeSettings("communicationLanguage", e)}
+            >
               {languageOptions}
             </Select>
           </Form.Item>
