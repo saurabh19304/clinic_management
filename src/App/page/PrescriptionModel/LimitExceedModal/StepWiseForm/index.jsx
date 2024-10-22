@@ -71,7 +71,7 @@ const StepWiseForm = ({ onClose }) => {
     axios
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
-        message.success("Click to pay!");
+        // message.success("Click to pay!");
         openRazorPay(res.data?.order_id, res?.data?.plan, selectedPlan);
       })
       .catch((err) => {
@@ -84,8 +84,10 @@ const StepWiseForm = ({ onClose }) => {
   };
 
   const openRazorPay = (orderId, planUserMappingId, plan) => {
+    const RZP_KEY = process.env.RZP_KEY;
+
     var options = {
-      key: "rzp_test_OSP9OedkxWcZpD", // Enter the Key ID generated from the Dashboard
+      key: RZP_KEY,
       amount: plan?.charge, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
       currency: "INR",
       name: "Welldone Health",
