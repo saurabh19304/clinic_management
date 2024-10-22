@@ -33,11 +33,13 @@ const paymentMethodList = [
     label: "Cash",
     value: "cash",
     icon: <i className="fas fa-rupee-sign"></i>,
+    disabled: false,
   },
   {
     label: "Online Payment",
     value: "online",
     icon: <QrcodeOutlined />,
+    disabled: true,
   },
 ];
 function PaymentModal({
@@ -488,19 +490,24 @@ function PaymentModal({
       ),
       body: (
         <Radio.Group value={paymentMethod}>
-          {paymentMethodList?.map(({ label, value, icon }) => {
+          {paymentMethodList?.map(({ label, value, icon, disabled }) => {
             let selected = value == paymentMethod;
             return (
               <div key={value} className="">
                 <div
                   className={
                     "th-pointer d-flex rounded justify-content-between mb-2 p-2 w-100  " +
-                    (selected ? "th-select-tag-selected" : "th-select-tag")
+                    (selected
+                      ? "th-select-tag-selected"
+                      : disabled
+                      ? "disabled-tag"
+                      : "th-select-tag")
                   }
                   onClick={() => setPaymentMethod(value)}
+                  style={{ cursor: disabled ? "not-allowed" : "pointer" }}
                 >
                   <Space className="">
-                    <Radio value={value} />
+                    <Radio value={value} disabled={disabled} />
                     <p className="m-0 th-14">{label}</p>
                   </Space>
                   <p className={"m-0 th-18 " + (selected ? "th-primary" : "")}>

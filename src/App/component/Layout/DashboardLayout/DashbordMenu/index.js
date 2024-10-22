@@ -104,13 +104,13 @@ export const menu = [
         roles: [7, 8],
         key: 9.1,
       },
-      {
-        icon: <i className="fas fa-rupee-sign"></i>,
-        label: "Settlements",
-        route: "/pay-out",
-        roles: [7, 8],
-        key: 9.2,
-      },
+      // {
+      //   icon: <i className="fas fa-rupee-sign"></i>,
+      //   label: "Settlements",
+      //   route: "/pay-out",
+      //   roles: [7, 8],
+      //   key: 9.2,
+      // },
     ],
   },
   {

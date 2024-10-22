@@ -7,6 +7,11 @@
     background-color: #f2eeee;
     border: 1px solid #949494;
 }
+.th-select-tag-disable{
+    gap: 10px;
+    border: 1px solid #949494;
+    background: #e4e9ed;
+}
 .th-select-tag-selected{
     gap: 10px;
     border: 1px solid #0094FF;
