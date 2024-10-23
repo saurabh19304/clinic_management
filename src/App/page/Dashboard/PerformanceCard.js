@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import _ from "lodash";
+import { Link } from "react-router-dom";
 const performcards = ["New Patients", "Online Services", "Daily Services"];
 const PerformanceCard = ({ performanceData }) => {
   const [selectedPerformanceKey, setSelectedPerformanceKey] =
@@ -240,8 +241,8 @@ const NewPatientsCard = ({ performanceData }) => {
     <div>
       <div className="mt-3 detail-card p-3 shadow-sm">
         <Space>
-          <Avatar size={120} />
-          <div className="">
+          {/* <Avatar size={120} /> */}
+          {/* <div className="">
             <div className="">
               <p className="m-0 th-14">Top Patient</p>
               <p className="th-fw-600 th-18">Rakesh Nandre</p>
@@ -250,9 +251,9 @@ const NewPatientsCard = ({ performanceData }) => {
               <p className="m-0 th-14">Daily Procedure</p>
               <p className="th-fw-600 th-18">10 Services</p>
             </div>
-          </div>
+          </div> */}
         </Space>
-        <hr />
+        {/* <hr /> */}
         <div className="d-flex p-3 w-100 justify-content-between align-items-start">
           <div className="">
             <p className="m-0 th-14">Total New Patients</p>
@@ -298,9 +299,11 @@ const NewPatientsCard = ({ performanceData }) => {
               icon={<AntDesignOutlined />}
             />
           </Avatar.Group>
-          <div className="th-bg-grey-1 th-br-8 px-3">
-            View All <ArrowRightOutlined />
-          </div>
+          <Link to={`/opd-register`}>
+            <div className="th-bg-grey-1 th-br-8 px-3">
+              View All <ArrowRightOutlined />
+            </div>
+          </Link>
         </div>
       </div>
     </div>

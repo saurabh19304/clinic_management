@@ -130,10 +130,13 @@ const NewDashboard2 = () => {
           </Card>
         </Col>
         <Col md={8} xs={24}>
-          <div className="shadow-sm px-2 py-2 th-br-20 detail-card h-100">
-            <div className=" h-100">
+          <div className="shadow-sm px-2 py-2 th-br-20 detail-card ">
+            <div className=" ">
               <div className="m-0 th-fw-500 th-16">Shortcuts</div>
-              <div className=" mt-3 d-flex flex-column">
+              <div
+                className=" mt-3 d-flex flex-column"
+                style={{ maxHeight: "160px", overflowY: "scroll" }}
+              >
                 {shortcutItems?.map(({ title, icon, link, onClick }, index) => (
                   <div
                     key={index}

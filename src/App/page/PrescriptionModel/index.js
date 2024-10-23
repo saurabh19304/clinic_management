@@ -1763,6 +1763,7 @@ function PrescriptionModel() {
                               value={observationField}
                               placeholder="Write Observation here..."
                             />
+                            <div className="th-12">Press enter to save!</div>
                             <div className="d-flex gap-3 flex-wrap">
                               {/* {observationTagList?.map((each) => (
                                 <Tag
@@ -1995,6 +1996,7 @@ function PrescriptionModel() {
                               value={summaryField}
                               placeholder="Write Summary here..."
                             />
+                            <div className="th-12">Press enter to save!</div>
 
                             {summaryTagList?.map((each) => (
                               <Tag
@@ -2310,6 +2312,7 @@ function PrescriptionModel() {
                           value={adviceField}
                           placeholder="Write Advice here..."
                         />
+                        <div className="th-12">Press enter to save!</div>
 
                         {adviceTagList?.map((each) => (
                           <Tag
@@ -2400,6 +2403,7 @@ function PrescriptionModel() {
                           value={instructionField}
                           placeholder="Write Instruction here..."
                         />
+                        <div className="th-12">Press enter to save!</div>
 
                         {instructionTagList?.map((each) => (
                           <Tag

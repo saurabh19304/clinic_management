@@ -647,7 +647,7 @@ function OPDRegister() {
             }}
             maxLength={10}
             minLength={10}
-            placeholder="Search by contact"
+            placeholder="Search by contact/appointment number"
             suffix={
               <SearchOutlined
                 className="th-pointer"

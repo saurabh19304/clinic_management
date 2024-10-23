@@ -503,7 +503,11 @@ function PaymentModal({
                       ? "disabled-tag"
                       : "th-select-tag")
                   }
-                  onClick={() => setPaymentMethod(value)}
+                  onClick={() => {
+                    if (!disabled) {
+                      setPaymentMethod(value);
+                    }
+                  }}
                   style={{ cursor: disabled ? "not-allowed" : "pointer" }}
                 >
                   <Space className="">
