@@ -22,6 +22,7 @@ import {
   SyncOutlined,
   UpOutlined,
 } from "@ant-design/icons";
+import ExplicitEqueueModal from "../../ExplicitEqueueModal";
 
 export default function AppointmentForm({
   patientDetails,
@@ -40,6 +41,7 @@ export default function AppointmentForm({
   const { selectedBranch, selectedDoctorDetails } = storedData;
   const [showAll, setShowAll] = useState(false);
   const [returningExpired, setReturningExpired] = useState(false);
+  const [showEqueueModal, setShowEqueueModal] = useState(false);
   useEffect(() => {
     if (selectedDoctor) {
       const patientLastAppointment = patientDetails?.last_appointment;
@@ -264,23 +266,51 @@ export default function AppointmentForm({
                 </>
               ) : (
                 <div className="mx-auto mt-2">
-                  <Empty description="E-queues not available" />
+                  <Empty description="E-Queues not available for this clinic!" />
+                  <div className="th-12 text-center">
+                    Appointment cannot be booked until e-Queue is not created!
+                  </div>
+                  <div className="text-center mt-2">
+                    <Button
+                      onClick={() => {
+                        setShowEqueueModal(true);
+                      }}
+                      type="primary"
+                    >
+                      Create e-Queue
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
           </Col>
         </Row>
       </Form>
-      <div className="d-flex justify-content-end">
-        <Button
-          form="appointmentForm"
-          loading={loading}
-          htmlType="submit"
-          type="primary"
-        >
-          Submit
-        </Button>
-      </div>
+      {equeueData?.length > 0 && (
+        <div className="d-flex justify-content-end">
+          <Button
+            form="appointmentForm"
+            loading={loading}
+            htmlType="submit"
+            type="primary"
+          >
+            Submit
+          </Button>
+        </div>
+      )}
+      <ExplicitEqueueModal
+        open={showEqueueModal}
+        onCloseModal={() => {
+          setShowEqueueModal(false);
+        }}
+        preSelectedDoctor={selectedDoctor?.registration?.doctor}
+        callbackFunc={() => {
+          fetchEqueueInfo({
+            doctor: selectedDoctor?.registration?.doctor,
+            branch: selectedBranch,
+          });
+        }}
+      />
     </React.Fragment>
   );
 }

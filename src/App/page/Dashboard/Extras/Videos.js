@@ -2,25 +2,38 @@ import React from "react";
 import ExtraCard from "./ExtraCard";
 import VideoIcon from "../../../assest/images/dashboard/video-guide-icon.svg";
 import VideoThumbnail from "../../../assest/images/dashboard/video-thumbnail.png";
-import { Tag } from "antd";
-const Videos = () => {
+import { Col, Tag } from "antd";
+const Videos = ({ data }) => {
+  if (data?.length == 0) {
+    return null;
+  }
   return (
-    <ExtraCard title={"Video Guide"} icon={VideoIcon}>
-      {[1, 2]?.map((each) => (
-        <div className="d-flex align-items-center mb-3" style={{ gap: 10 }}>
-          <img src={VideoThumbnail} height={70} />
-          <div className="">
-            <Tag className="th-br-10 th-10" color="volcano">
-              Most Watched
-            </Tag>
-            <div className="th-fw-500 th-12 mt-1">
-              Step-1, How to create a daily eQueue for patients to make Faster
-              Online Appointments
+    <Col md={8} xs={24}>
+      <ExtraCard title={"Video Guide"} icon={VideoIcon}>
+        {data?.map((each) => (
+          <a key={each?.id} href={each?.link} target="__blank">
+            <div
+              className="d-flex align-items-center mb-3 th-black"
+              style={{ gap: 10 }}
+            >
+              <img
+                src={each?.image_url}
+                height={70}
+                className="th-br-8 shadow-sm"
+              />
+              <div className="">
+                {each?.most_watched && (
+                  <Tag className="th-br-10 th-8 px-1 py-0" color="volcano">
+                    Most Watched
+                  </Tag>
+                )}
+                <div className="th-fw-500 th-12 mt-1">{each?.title}</div>
+              </div>
             </div>
-          </div>
-        </div>
-      ))}
-    </ExtraCard>
+          </a>
+        ))}
+      </ExtraCard>
+    </Col>
   );
 };
 

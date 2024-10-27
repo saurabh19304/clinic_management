@@ -23,6 +23,7 @@ import WhatsNew from "./Extras/WhatsNew";
 import SubscriptionCard from "./SubscriptionCard";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
+import _ from "lodash";
 
 const NewDashboard2 = () => {
   const navigate = useNavigate();
@@ -33,6 +34,8 @@ const NewDashboard2 = () => {
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const [dashboardLinks, setDashboardLinks] = useState({});
 
   const shortcutItems = [
     {
@@ -89,6 +92,11 @@ const NewDashboard2 = () => {
       .get(`/apiV1/dashboard/`, { params: { ...params } })
       .then((res) => {
         setDashboardData(res.data);
+        let groupedLinks = _.groupBy(
+          res?.data?.dashboard_links,
+          (e) => e?.type
+        );
+        setDashboardLinks(groupedLinks);
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
@@ -165,7 +173,10 @@ const NewDashboard2 = () => {
           </div>
         </Col>
         <Col md={8} xs={24}>
-          <SubscriptionCard subscriptionData={dashboardData?.plan_data} />
+          <SubscriptionCard
+            data={dashboardLinks["subscription"] ?? []}
+            subscriptionData={dashboardData?.plan_data}
+          />
         </Col>
         <Col md={8} xs={24}>
           <PerformanceCard performanceData={dashboardData?.performance} />
@@ -183,15 +194,11 @@ const NewDashboard2 = () => {
         </Col>
       </Row>
       <Row className="mt-3" gutter={[10, 20]}>
-        <Col md={8} xs={24}>
-          <Features />
-        </Col>
-        <Col md={8} xs={24}>
-          <Videos />
-        </Col>
-        <Col md={8} xs={24}>
-          <WhatsNew />
-        </Col>
+        <Features data={dashboardLinks["quick_links"] ?? []} />
+
+        <Videos data={dashboardLinks["youtube"] ?? []} />
+
+        <WhatsNew data={dashboardLinks["whats_new"] ?? []} />
       </Row>
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}

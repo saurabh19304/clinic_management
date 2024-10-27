@@ -14,7 +14,13 @@ const ExtraCard = ({
           <p className="m-0 th-18 th-fw-500">{title}</p>
         </div>
       </div>
-      <div className={"px-3 pt-3 " + (noChildrenBottomPadding ? "" : "pb-3")}>
+      <div
+        className={"px-3 pt-3 " + (noChildrenBottomPadding ? "" : "pb-3")}
+        style={{
+          maxHeight: "220px",
+          overflowY: "scroll",
+        }}
+      >
         {children}
       </div>
     </div>

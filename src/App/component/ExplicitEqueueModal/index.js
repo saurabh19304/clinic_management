@@ -16,7 +16,12 @@ import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
 
-const ExplicitEqueueModal = ({ open, onCloseModal, callbackFunc }) => {
+const ExplicitEqueueModal = ({
+  open,
+  onCloseModal,
+  callbackFunc,
+  preSelectedDoctor,
+}) => {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch } = storedData;
@@ -44,6 +49,7 @@ const ExplicitEqueueModal = ({ open, onCloseModal, callbackFunc }) => {
             res?.data?.doctor_closing_time ?? "22:00:00",
             "HH:mm"
           ),
+          doctor: preSelectedDoctor ?? null,
         });
       })
       .catch((err) => {

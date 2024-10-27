@@ -2,15 +2,22 @@ import React, { useEffect, useState } from "react";
 import { ArrowRightOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import SubscribeCardDoctorImg from "../../assest/images/dashboard/doctor_img_1.png";
 import { Spin } from "antd"; // Ant Design's spinner for loading state
+import LimitExceedModal from "../PrescriptionModel/LimitExceedModal";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import MyMobile from "../../component/UtilComponents/MyMobile";
 
-const SubscriptionCard = ({ subscriptionData }) => {
+const SubscriptionCard = ({ subscriptionData, data }) => {
   const [loading, setLoading] = useState(true);
-
+  const [subscriptionModal, setSubscriptionModal] = useState(false);
   useEffect(() => {
     if (Array.isArray(subscriptionData)) {
       setLoading(false);
     }
   }, [subscriptionData]);
+
+  const openSubscriptionModal = () => {
+    setSubscriptionModal(true);
+  };
 
   if (loading) {
     return (
@@ -24,10 +31,39 @@ const SubscriptionCard = ({ subscriptionData }) => {
   }
 
   if (!subscriptionData || subscriptionData.length === 0) {
+    if (data?.length > 0) {
+      return (
+        <>
+          <MyDesktop>
+            <img
+              className="th-br-20 shadow-sm th-pointer"
+              src={data[0]?.image_url}
+              height={215}
+              onClick={openSubscriptionModal}
+            />
+          </MyDesktop>
+          <MyMobile>
+            <img
+              className="th-br-20 shadow-sm th-pointer"
+              src={data[0]?.image_url}
+              width={"100%"}
+              onClick={openSubscriptionModal}
+            />
+          </MyMobile>
+          <LimitExceedModal
+            open={subscriptionModal}
+            onClose={() => {
+              setSubscriptionModal(false);
+            }}
+          />
+        </>
+      );
+    }
     return (
       <div
-        className="shadow-sm th-bg-primary  th-br-20 detail-card "
-        style={{ maxHeight: "215px", overflowY: "scroll" }}
+        className="shadow-sm th-bg-primary  th-br-20 detail-card th-pointer"
+        style={{ overflow: "hidden" }}
+        onClick={openSubscriptionModal}
       >
         <div className="row ">
           <div className="col-8 text-center text-white px-4 pt-2">
@@ -55,6 +91,12 @@ const SubscriptionCard = ({ subscriptionData }) => {
           <div className="">Register now to start getting patients</div>
           <ArrowRightOutlined />
         </div>
+        <LimitExceedModal
+          open={subscriptionModal}
+          onClose={() => {
+            setSubscriptionModal(false);
+          }}
+        />
       </div>
     );
   }

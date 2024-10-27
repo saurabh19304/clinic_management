@@ -1,7 +1,7 @@
 import React from "react";
 import ExtraCard from "./ExtraCard";
 import FeatureIcon from "../../../assest/images/dashboard/feature-icon.svg";
-import { Space, Tag } from "antd";
+import { Col, Space, Tag } from "antd";
 const features = [
   "Simplify the Booking Process",
   "Real-Time Availability",
@@ -10,17 +10,22 @@ const features = [
   "Encourage Feedback and Reviews",
   "Increase OPD through Welldone Health!",
 ];
-const Features = () => {
+const Features = ({ data }) => {
+  if (data?.length == 0) {
+    return null;
+  }
   return (
-    <ExtraCard title={"Features and Quick tips"} icon={FeatureIcon}>
-      <Space style={{ gap: 15 }} wrap>
-        {features?.map((each) => (
-          <Tag color="blue" className="th-14 th-br-15" key={each}>
-            {each}
-          </Tag>
-        ))}
-      </Space>
-    </ExtraCard>
+    <Col md={8} xs={24}>
+      <ExtraCard title={"Features and Quick tips"} icon={FeatureIcon}>
+        <Space style={{ gap: 15 }} wrap>
+          {data?.map((each) => (
+            <Tag color="blue" className="th-14 th-br-15" key={each}>
+              {each?.title}
+            </Tag>
+          ))}
+        </Space>
+      </ExtraCard>
+    </Col>
   );
 };
 
