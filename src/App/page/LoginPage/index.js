@@ -1,9 +1,12 @@
 import {
   Button,
   Card,
+  Col,
   Divider,
   Form,
   Input,
+  Row,
+  Space,
   message,
   notification,
 } from "antd";
@@ -11,6 +14,15 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
+import LoginImage1 from "../../assest/images/login/login_image_1.png";
+import LoginImage2 from "../../assest/images/login/login_image_2.png";
+import LoginImage3 from "../../assest/images/login/login_image_3.png";
+import LoginImage4 from "../../assest/images/login/login_image_4.png";
+import Slider from "react-slick";
+import "slick-carousel/slick/slick.css";
+import "slick-carousel/slick/slick-theme.css";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import { YoutubeFilled } from "@ant-design/icons";
 
 const LoginPage = () => {
   const authValue = useAuth();
@@ -26,6 +38,16 @@ const LoginPage = () => {
   const [isActive, setIsActive] = useState(false);
 
   const [register, setRegister] = useState(false);
+
+  const settings = {
+    slidesToShow: 1,
+    slidesToScroll: 1,
+    // autoplay: true,
+    autoplaySpeed: 3000,
+    dots: true,
+    infinite: true,
+    arrows: false,
+  };
 
   useEffect(() => {
     let interval = null;
@@ -137,229 +159,286 @@ const LoginPage = () => {
   let second = Math.ceil(divisor_for_seconds);
 
   return (
-    <div className="th-flex-center" style={{ height: "100vh" }}>
-      {!register ? (
-        <Card className="" style={{ minWidth: "25.33rem", padding: "1rem" }}>
-          <h3>Sign In</h3>
-          <p className="text-secondary pt-1">
-            {!loginOTP ? "Login and password" : "With Contact"}
-          </p>
-          {!loginOTP ? (
-            <Form
-              name="loginForm"
-              initialValues={{ remember: true }}
-              onFinish={onFinish}
-              onFinishFailed={onFinishFailed}
-              autoComplete="off"
-              layout="vertical"
-            >
-              <Form.Item
-                label="Contact"
-                name="contact"
-                rules={[
-                  { required: true, message: "Please input your contact!" },
-                ]}
-              >
-                <Input />
-              </Form.Item>
-
-              <Form.Item
-                label="Password"
-                name="password"
-                rules={[
-                  { required: true, message: "Please input your password!" },
-                ]}
-              >
-                <Input.Password />
-              </Form.Item>
-
-              <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  className="w-100"
-                  loading={loginLoading}
+    <Row
+      className="bg-white"
+      style={{ maxHeight: "100vh", overflowY: "hidden" }}
+    >
+      <Col md={12} xs={24}>
+        <div className="th-flex-center" style={{ height: "100vh" }}>
+          {!register ? (
+            <div className="" style={{ minWidth: "25.33rem", padding: "1rem" }}>
+              <div className="d-flex justify-content-between">
+                <h3>Sign In</h3>
+                <a
+                  href="https://www.youtube.com/watch?v=PDLNsprFQRg"
+                  target="__blank"
                 >
-                  Submit
-                </Button>
-              </Form.Item>
-            </Form>
-          ) : (
-            <Form
-              name="loginForm"
-              initialValues={{ remember: true }}
-              onFinish={onFinish}
-              onFinishFailed={onFinishFailed}
-              autoComplete="off"
-              layout="vertical"
-            >
-              <Form.Item
-                label="Contact"
-                name="contact"
-                rules={[
-                  { required: true, message: "Please input your contact!" },
-                ]}
-              >
-                <Input />
-              </Form.Item>
-              {OTPRecieved && (
-                <Form.Item
-                  label="otp"
-                  name="otp"
-                  rules={[
-                    { required: true, message: "Please input your otp!" },
-                  ]}
+                  <YoutubeFilled
+                    className="th-16"
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+              </div>
+              <p className="text-secondary pt-1">
+                {!loginOTP ? "Login and password" : "With Contact"}
+              </p>
+              {!loginOTP ? (
+                <Form
+                  name="loginForm"
+                  initialValues={{ remember: true }}
+                  onFinish={onFinish}
+                  onFinishFailed={onFinishFailed}
+                  autoComplete="off"
+                  layout="vertical"
                 >
-                  <Input />
-                </Form.Item>
+                  <Form.Item
+                    label="Contact"
+                    name="contact"
+                    rules={[
+                      { required: true, message: "Please input your contact!" },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Password"
+                    name="password"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please input your password!",
+                      },
+                    ]}
+                  >
+                    <Input.Password />
+                  </Form.Item>
+
+                  <Form.Item>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      className="w-100"
+                      loading={loginLoading}
+                    >
+                      Submit
+                    </Button>
+                  </Form.Item>
+                </Form>
+              ) : (
+                <Form
+                  name="loginForm"
+                  initialValues={{ remember: true }}
+                  onFinish={onFinish}
+                  onFinishFailed={onFinishFailed}
+                  autoComplete="off"
+                  layout="vertical"
+                >
+                  <Form.Item
+                    label="Contact"
+                    name="contact"
+                    rules={[
+                      { required: true, message: "Please input your contact!" },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                  {OTPRecieved && (
+                    <Form.Item
+                      label="otp"
+                      name="otp"
+                      rules={[
+                        { required: true, message: "Please input your otp!" },
+                      ]}
+                    >
+                      <Input />
+                    </Form.Item>
+                  )}
+                  <Form.Item>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      className="w-100"
+                      loading={loginLoading}
+                    >
+                      {loginOTP
+                        ? OTPRecieved
+                          ? "Login"
+                          : "Get OTP"
+                        : !authValue?.loginLoading
+                        ? "Login"
+                        : "Logging in..."}
+                    </Button>
+                  </Form.Item>
+                </Form>
               )}
-              <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  className="w-100"
-                  loading={loginLoading}
-                >
-                  {loginOTP
-                    ? OTPRecieved
-                      ? "Login"
-                      : "Get OTP"
-                    : !authValue?.loginLoading
-                    ? "Login"
-                    : "Logging in..."}
-                </Button>
-              </Form.Item>
-            </Form>
-          )}
-          <div
-            className="th-pointer"
-            onClick={() => {
-              setLoginOTP((prevState) => !prevState);
-              setOTPRecieved(false);
-            }}
-          >
-            Want to sign in with <span>{!loginOTP ? "OTP" : "password"}</span> ?
-          </div>
-          {OTPRecieved && loginOTP && (
-            <div className="col-md-12">
-              <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
-                <Button
-                  type="primary"
-                  disabled={seconds > 0}
-                  onClick={resendOTP}
-                  htmlType="submit"
-                  className="w-50"
-                  loading={loginLoading}
-                >
-                  Resend OTP
-                </Button>
-                {seconds > 0 && (
-                  <div className="font-size-16">
-                    {minutes}:{second < 10 ? "0" + second : second}
+              <div
+                className="th-pointer"
+                onClick={() => {
+                  setLoginOTP((prevState) => !prevState);
+                  setOTPRecieved(false);
+                }}
+              >
+                Want to sign in with{" "}
+                <span>{!loginOTP ? "OTP" : "password"}</span> ?
+              </div>
+              {OTPRecieved && loginOTP && (
+                <div className="col-md-12">
+                  <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
+                    <Button
+                      type="primary"
+                      disabled={seconds > 0}
+                      onClick={resendOTP}
+                      htmlType="submit"
+                      className="w-50"
+                      loading={loginLoading}
+                    >
+                      Resend OTP
+                    </Button>
+                    {seconds > 0 && (
+                      <div className="font-size-16">
+                        {minutes}:{second < 10 ? "0" + second : second}
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+              )}
+              <div className="d-flex flex-column justify-content-center align-items-center">
+                <Divider />
+                <p>Don't have an account ?</p>
+                <Button className="w-100" onClick={() => setRegister(true)}>
+                  Register for new account
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div style={{ minWidth: "25.33rem", padding: "1rem" }}>
+                <div className="d-flex justify-content-between">
+                  <h3 className="mb-1">Register</h3>
+                  <a
+                    href="https://www.youtube.com/watch?v=PDLNsprFQRg"
+                    target="__blank"
+                  >
+                    <YoutubeFilled
+                      className="th-16"
+                      style={{ color: "#FE0000" }}
+                    />{" "}
+                    Need Help?
+                  </a>
+                </div>
+                <Form
+                  name="registerForm"
+                  initialValues={{ remember: true }}
+                  onFinish={onRegister}
+                  onFinishFailed={onFinishFailed}
+                  autoComplete="off"
+                  layout="vertical"
+                >
+                  <Form.Item
+                    label="Name"
+                    name="name"
+                    rules={[
+                      { required: true, message: "Please input your contact!" },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Email"
+                    name="email"
+                    rules={[
+                      { required: true, message: "Please input your contact!" },
+                      {
+                        type: "email",
+                        message: "Please enter a valid email address!",
+                      },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                  <Form.Item
+                    label="Contact"
+                    name="contact"
+                    rules={[
+                      { required: true, message: "Please input your contact!" },
+                      {
+                        pattern: /^\d{10}$/,
+                        message: "Please enter a valid 10-digit number",
+                      },
+                      {
+                        len: 10,
+                        message: "Contact number must be 10 digits long",
+                      },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                  <Form.Item
+                    label="Password"
+                    name="password"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please input your password!",
+                      },
+                    ]}
+                  >
+                    <Input.Password />
+                  </Form.Item>
+                  <Form.Item
+                    label="Confirm Password"
+                    name="confirm_password"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please confirm your password!",
+                      },
+                    ]}
+                  >
+                    <Input.Password />
+                  </Form.Item>
+
+                  <Form.Item>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      className="w-100"
+                      loading={loginLoading}
+                    >
+                      Submit
+                    </Button>
+                  </Form.Item>
+                </Form>
+                <div
+                  className="th-pointer"
+                  onClick={() => {
+                    setRegister(false);
+                  }}
+                >
+                  Login
+                </div>
               </div>
             </div>
           )}
-          <div className="d-flex flex-column justify-content-center align-items-center">
-            <Divider />
-            <p>Don't have an account ?</p>
-            <Button className="w-100" onClick={() => setRegister(true)}>
-              Register for new account
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <div>
-          <Card style={{ minWidth: "25.33rem", padding: "1rem" }}>
-            <h3 className="mb-1">Register</h3>
-            <Form
-              name="registerForm"
-              initialValues={{ remember: true }}
-              onFinish={onRegister}
-              onFinishFailed={onFinishFailed}
-              autoComplete="off"
-              layout="vertical"
-            >
-              <Form.Item
-                label="Name"
-                name="name"
-                rules={[
-                  { required: true, message: "Please input your contact!" },
-                ]}
-              >
-                <Input />
-              </Form.Item>
-
-              <Form.Item
-                label="Email"
-                name="email"
-                rules={[
-                  { required: true, message: "Please input your contact!" },
-                  {
-                    type: "email",
-                    message: "Please enter a valid email address!",
-                  },
-                ]}
-              >
-                <Input />
-              </Form.Item>
-              <Form.Item
-                label="Contact"
-                name="contact"
-                rules={[
-                  { required: true, message: "Please input your contact!" },
-                  {
-                    pattern: /^\d{10}$/,
-                    message: "Please enter a valid 10-digit number",
-                  },
-                  { len: 10, message: "Contact number must be 10 digits long" },
-                ]}
-              >
-                <Input />
-              </Form.Item>
-              <Form.Item
-                label="Password"
-                name="password"
-                rules={[
-                  { required: true, message: "Please input your password!" },
-                ]}
-              >
-                <Input.Password />
-              </Form.Item>
-              <Form.Item
-                label="Confirm Password"
-                name="confirm_password"
-                rules={[
-                  { required: true, message: "Please confirm your password!" },
-                ]}
-              >
-                <Input.Password />
-              </Form.Item>
-
-              <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  className="w-100"
-                  loading={loginLoading}
-                >
-                  Submit
-                </Button>
-              </Form.Item>
-            </Form>
-            <div
-              className="th-pointer"
-              onClick={() => {
-                setRegister(false);
-              }}
-            >
-              Login
-            </div>
-          </Card>
         </div>
-      )}
-    </div>
+      </Col>
+      <MyDesktop>
+        <Col md={12} xs={24} className="">
+          <Slider {...settings} className="d-flex justify-content-center">
+            {[LoginImage1, LoginImage2, LoginImage3, LoginImage4]?.map(
+              (each) => (
+                <div className="p-2 ">
+                  <img src={each} style={{ width: "100%" }} />
+                </div>
+              )
+            )}
+          </Slider>
+        </Col>
+      </MyDesktop>
+    </Row>
   );
 };
 

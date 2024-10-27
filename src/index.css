@@ -33,3 +33,20 @@ code {
   border: 1px solid #dfdfdf;
   background-color: #F5F5F5;
 }
+
+
+.slick-slider .slick-dots{
+  bottom: 200px;
+}
+
+.slick-slider .slick-dots  li button::before {
+  font-size: 20px;
+
+}
+
+
+.slick-slider .slick-dots  li.slick-active button::before {
+  color: #01549A;
+  opacity: 1;
+
+}
