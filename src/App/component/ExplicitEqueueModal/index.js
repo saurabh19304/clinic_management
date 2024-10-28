@@ -28,11 +28,34 @@ const ExplicitEqueueModal = ({
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [formRef] = useForm();
+  const doctorInputValue = Form.useWatch("doctor", formRef);
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
-    fetchEQueueInfo();
     fecthLastEqueue({ is_last: true });
   }, []);
+
+  useEffect(() => {
+    console.log({ doctorInputValue });
+    if (doctorInputValue) {
+      formRef.resetFields(["date"]);
+      fetchEQueueInfo();
+    }
+  }, [doctorInputValue]);
+
+  const fetchEQueueInfo = () => {
+    axios
+      .get(`/apiV1/e-queue/`)
+      .then((res) => {
+        setEqueueCreatedFor(
+          res?.data
+            ?.filter((e) => e?.doctor == doctorInputValue)
+            ?.map((each) => each?.date)
+        );
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
 
   const fecthLastEqueue = (params = {}) => {
     axios
@@ -51,17 +74,6 @@ const ExplicitEqueueModal = ({
           ),
           doctor: preSelectedDoctor ?? null,
         });
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      });
-  };
-
-  const fetchEQueueInfo = () => {
-    axios
-      .get(`/apiV1/e-queue/`)
-      .then((res) => {
-        setEqueueCreatedFor(res?.data?.map((each) => each?.date));
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -167,18 +179,6 @@ const ExplicitEqueueModal = ({
         className="mt-3"
       >
         <Row gutter={24}>
-          <Col md={24}>
-            <Form.Item
-              name={"date"}
-              label={"Select Date Range"}
-              rules={[{ required: true, message: "Select a range!" }]}
-            >
-              <DatePicker.RangePicker
-                className="w-100"
-                disabledDate={disableDates}
-              />
-            </Form.Item>
-          </Col>
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor"}
@@ -211,7 +211,19 @@ const ExplicitEqueueModal = ({
               <InputNumber className="w-100" min={1} />
             </Form.Item>
           </Col>
-
+          <Col md={24}>
+            <Form.Item
+              name={"date"}
+              label={"Select Date Range"}
+              rules={[{ required: true, message: "Select a range!" }]}
+            >
+              <DatePicker.RangePicker
+                className="w-100"
+                disabledDate={disableDates}
+                disabled={!doctorInputValue}
+              />
+            </Form.Item>
+          </Col>
           <Col md={12} sm={24}>
             <Form.Item
               name={"average_time"}
