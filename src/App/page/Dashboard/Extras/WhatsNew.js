@@ -17,7 +17,7 @@ const WhatsNew = ({ data }) => {
         noChildrenBottomPadding={true}
       >
         <div className="mb-3 d-flex flex-wrap justify-content-between">
-          <div className="th-fw-500">{data[0]?.title}</div>
+          <div className="th-fw-500 th-12">{data[0]?.title}</div>
           <div
             onClick={() => {
               navigate(`${data[0]?.link}`);

@@ -42,7 +42,7 @@ const LoginPage = () => {
   const settings = {
     slidesToShow: 1,
     slidesToScroll: 1,
-    // autoplay: true,
+    autoplay: true,
     autoplaySpeed: 3000,
     dots: true,
     infinite: true,
