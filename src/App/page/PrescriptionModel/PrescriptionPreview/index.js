@@ -584,7 +584,7 @@ function PrescriptionPreview({
                 </div>
               </td>
               <td style={{ width: "50%" }}>
-                <div style={{ textAlign: "right" }}>
+                <div style={{ float: "right" }}>
                   {signature && <img src={signature} height={80} />}
                   <div className="th-fw-600">
                     Dr.{" "}
