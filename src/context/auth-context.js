@@ -227,28 +227,34 @@ const AuthProvider = ({ children }) => {
   };
 
   const logoutHandler = () => {
-    const currentBranch = currUser?.current_branch?.id;
     const defaultBranch = currUser?.default_branch?.id;
-    console.log({ currentBranch, defaultBranch });
-    setLoginLoading(true);
-    axios
-      .post(`/apiV1/change-branch/`, {
-        current_branch: defaultBranch,
-      })
-      .then(() => {
-        setToken("");
-        setCurrUser(null);
-        localStorage.clear();
-        document.cookie =
-          "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      })
-      .catch((err) => {
-        console.log("Something went wrong!", err);
-      })
-      .finally(() => {
-        setLoginLoading(false);
-      });
+    if (defaultBranch) {
+      setLoginLoading(true);
+      axios
+        .post(`/apiV1/change-branch/`, {
+          current_branch: defaultBranch,
+        })
+        .then(() => {
+          clearToken();
+        })
+        .catch((err) => {
+          console.log("Something went wrong!", err);
+        })
+        .finally(() => {
+          setLoginLoading(false);
+        });
+    } else {
+      clearToken();
+    }
   };
+
+  const clearToken = () => {
+    setToken("");
+    setCurrUser(null);
+    localStorage.clear();
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+  };
+
   const changePasswordHandler = () => {
     setChangePassword(!changePassword);
   };
