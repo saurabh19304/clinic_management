@@ -105,23 +105,28 @@ function ManageOffice() {
     {
       title: "Name",
       key: "user",
-      render: (details) => (
-        <div className="d-flex align-items-center">
-          <Badge
-            dot
-            color={details?.is_active ? "green" : "red"}
-            offset={[-8, 26]}
-          >
-            <Avatar className="mx-1">
-              {[
-                details?.user?.name?.split(" ")[0]?.substring(0, 1) ?? "",
-                details?.user?.name?.split(" ")[1]?.substring(0, 1) ?? "",
-              ]?.join("")}
-            </Avatar>
-          </Badge>
-          <p className="m-0">{details?.registration?.name}</p>
-        </div>
-      ),
+      render: (details) => {
+        const name = [4, 7].includes(details?.roles)
+          ? details?.registration?.name
+          : details?.user?.name;
+        return (
+          <div className="d-flex align-items-center">
+            <Badge
+              dot
+              color={details?.is_active ? "green" : "red"}
+              offset={[-8, 26]}
+            >
+              <Avatar className="mx-1">
+                {[
+                  name?.split(" ")[0]?.substring(0, 1) ?? "",
+                  name?.split(" ")[1]?.substring(0, 1) ?? "",
+                ]?.join("")}
+              </Avatar>
+            </Badge>
+            <p className="m-0">{name}</p>
+          </div>
+        );
+      },
     },
     {
       title: "Access Type",
@@ -646,7 +651,24 @@ function ManageOffice() {
                           initialValue={contact}
                           label={`${inviteRole}'s Contact`}
                           name="contact"
-                          rules={[{ required: true, message: "Required!" }]}
+                          rules={[
+                            { required: true },
+                            {
+                              validator(_, value) {
+                                if (value && value?.length !== 10) {
+                                  return Promise.reject(
+                                    "Invalid contact number!"
+                                  );
+                                }
+                                if (!value) {
+                                  return Promise.reject(
+                                    "Enter contact number!"
+                                  );
+                                }
+                                return Promise.resolve();
+                              },
+                            },
+                          ]}
                         >
                           <Input maxLength={10} placeholder="Enter Contact" />
                         </Form.Item>

@@ -20,7 +20,10 @@ const DoctorOnly = () => {
     axios
       .get(`/apiV1/user-branch/`)
       .then((res) => {
-        setBranchDetails(res?.data[0] ?? null);
+        setBranchDetails(
+          res?.data?.filter((e) => e?.id === currUser?.current_branch?.id)[0] ??
+            null
+        );
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");

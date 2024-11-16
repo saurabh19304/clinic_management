@@ -12,13 +12,12 @@ function EqueueOnTv() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedDoctorDetails, selectedBranchDetails } =
     storedData;
-  const Qrurl = `https://play.google.com/store/apps/details?id=com.welldone.welldone_app`;
+  const Qrurl = `https://welldonehealth.in/book-appointment?doctor=${selectedDoctorDetails?.slug}&branch=${selectedBranchDetails?.slug}`;
 
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [equeueActive, setEqueueActive] = useState(false);
-  const [temp, setTemp] = useState("temp");
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
@@ -127,13 +126,9 @@ function EqueueOnTv() {
         height: "100vh",
       }}
     >
-      <div
-        style={{
-          background: "red",
-        }}
-      >
+      <div className="bg-primary">
         <div
-          className="moving-message py-2"
+          className="moving-message py-3 th-20"
           style={{
             color: "#ffffff",
           }}
@@ -297,7 +292,6 @@ function EqueueOnTv() {
                           }}
                         >
                           <Avatar
-                            // size={60}
                             size="default"
                             style={{
                               background: index == 0 ? "red" : "#00549D",
@@ -332,16 +326,16 @@ function EqueueOnTv() {
                 )}
               </div>
               <div
-                className="d-flex flex-column align-items-center px-5 py-2 bg-white"
+                className="d-flex flex-column align-items-center justify-content-center  px-5 py-2 bg-white "
                 style={{
                   width: "40%",
+                  height: "calc(100vh - 40px)",
                 }}
               >
                 <div
                   style={{
-                    border: "3px solid red",
-                    width: "180px",
-                    height: "180px",
+                    width: "200px",
+                    height: "200px",
                     borderRadius: "50%",
                     backgroundSize: "cover",
                     backgroundPosition: "center",
@@ -351,13 +345,16 @@ function EqueueOnTv() {
                         : PLACEHOLDER_DOC_IMAGE
                     })`,
                   }}
+                  className="shadow-lg"
                 />
                 <h2
                   className="text-center"
                   style={{
                     color: "#1D5F99",
                   }}
-                >{`Dr. ${selectedDoctorDetails?.first_name} ${selectedDoctorDetails?.middle_name} ${selectedDoctorDetails?.last_name}`}</h2>
+                >{`Dr. ${selectedDoctorDetails?.first_name ?? ""} ${
+                  selectedDoctorDetails?.middle_name ?? ""
+                } ${selectedDoctorDetails?.last_name ?? ""}`}</h2>
                 <p
                   className="text-center pt-3"
                   style={{

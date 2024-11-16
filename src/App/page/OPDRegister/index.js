@@ -503,14 +503,21 @@ function OPDRegister() {
       title: "Action",
       key: "amount",
       render: (data) => (
-        <Button
-          loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
-          icon={<DownloadOutlined />}
-          size="small"
-          onClick={() => downloadInvoice(data)}
-        >
-          Invoice
-        </Button>
+        <Space>
+          <Button
+            loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
+            icon={<DownloadOutlined />}
+            size="small"
+            onClick={() => downloadInvoice(data)}
+          >
+            Invoice
+          </Button>
+          <a href={data?.prescription} target="_blank">
+            <Button icon={<DownloadOutlined />} size="small">
+              Prescription
+            </Button>
+          </a>
+        </Space>
       ),
     });
   }

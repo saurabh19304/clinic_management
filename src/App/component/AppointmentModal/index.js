@@ -1,6 +1,7 @@
 import {
   CloseCircleOutlined,
   LoadingOutlined,
+  PlusOutlined,
   RightCircleFilled,
   SearchOutlined,
 } from "@ant-design/icons";
@@ -17,6 +18,7 @@ import {
   Tabs,
   Typography,
   message,
+  notification,
 } from "antd";
 import React, { useEffect, useState } from "react";
 import PatientForm from "./PatientForm";
@@ -25,6 +27,7 @@ import AppointmentForm from "./AppointmentForm";
 import MyDesktop from "../UtilComponents/MyDesktop";
 import axios from "axios";
 import TabPane from "antd/es/tabs/TabPane";
+import { useNavigate } from "react-router-dom";
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
@@ -37,6 +40,8 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [patientLoading, setPatientLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState("1");
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
@@ -107,7 +112,24 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             returning_charge: res?.data?.returning_charge,
           });
         } else {
-          message.error("No charges defined for this doctor!");
+          notification.error({
+            message: (
+              <div>
+                <div>No charges defined for this doctor!</div>
+                <Button
+                  className="mt-3"
+                  icon={<PlusOutlined />}
+                  type="primary"
+                  onClick={() => {
+                    closeModal();
+                    navigate(`/config/doctor-profile/profession-fees`);
+                  }}
+                >
+                  Add Fees
+                </Button>
+              </div>
+            ),
+          });
         }
       })
       .catch((err) => {

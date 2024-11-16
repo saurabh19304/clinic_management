@@ -207,51 +207,63 @@ export default function AppointmentForm({
               ) : equeueData?.length > 0 ? (
                 <>
                   <Row gutter={24}>
-                    {displayedData.map((item, index) => (
-                      <Col
-                        key={index}
-                        md={12}
-                        className="p-1 mb-1"
-                        onClick={() => setSelectedEqueue(item?.id)}
-                      >
-                        <div
-                          style={{
-                            background:
-                              selectedEqueue === item?.id ? "#F7FFF6" : "#fff",
-                            borderLeft:
-                              selectedEqueue === item?.id &&
-                              "4px solid #01A400",
-                          }}
-                          className="card p-2 shadow-sm"
+                    {displayedData.map((item, index) => {
+                      const isToday = dayjs(item?.date).isSame(dayjs(), "day");
+                      return (
+                        <Col
+                          key={index}
+                          md={12}
+                          className="p-1 mb-1"
+                          onClick={() => setSelectedEqueue(item?.id)}
                         >
-                          <div className="th-16">
-                            {dayjs(item?.date).isSame(dayjs(), "day")
-                              ? "Today"
-                              : dayjs(item?.date).format("Do MMM, YYYY")}
-                          </div>
-                          <hr className="m-0" />
-                          <div className="mt-2 d-flex align-items-center gap-2">
-                            <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                              {item?.current_equeue + 1}
+                          <div
+                            style={{
+                              background:
+                                selectedEqueue === item?.id
+                                  ? "#F7FFF6"
+                                  : "#fff",
+                              borderLeft:
+                                selectedEqueue === item?.id &&
+                                "4px solid #01A400",
+                            }}
+                            className="card p-2 shadow-sm"
+                          >
+                            <div className="th-16">
+                              {isToday
+                                ? "Today"
+                                : dayjs(item?.date).format("Do MMM, YYYY")}
                             </div>
-                            <div className="ml-2">
-                              <div className="th-fw-400">Waiting Number</div>
-                              <div className="th-18 th-primary th-fw-500">
-                                {dayjs(item?.expected_time, "HH:mm:ss").format(
-                                  "hh:mm A"
-                                )}
+                            <hr className="m-0" />
+                            <div className="mt-2 d-flex align-items-center gap-2">
+                              <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                                {item?.current_equeue + 1}
+                              </div>
+                              <div className="ml-2">
+                                <div className="th-fw-400">Waiting Number</div>
+                                <div className="th-18 th-primary th-fw-500">
+                                  {}
+                                  {isToday &&
+                                  dayjs().isAfter(
+                                    dayjs(item?.expected_time, "HH:mm:ss")
+                                  )
+                                    ? dayjs().format("hh:mm A")
+                                    : dayjs(
+                                        item?.expected_time,
+                                        "HH:mm:ss"
+                                      ).format("hh:mm A")}
+                                </div>
                               </div>
                             </div>
+                            <div className="mt-2">
+                              <p className="th-12 m-0">
+                                *Given Time is approximate can vary by +/-{" "}
+                                {item?.average_time} Min
+                              </p>
+                            </div>
                           </div>
-                          <div className="mt-2">
-                            <p className="th-12 m-0">
-                              *Given Time is approximate can vary by +/-{" "}
-                              {item?.average_time} Min
-                            </p>
-                          </div>
-                        </div>
-                      </Col>
-                    ))}
+                        </Col>
+                      );
+                    })}
                   </Row>
                   {equeueData.length > 2 && (
                     <div className="text-center mt-2">

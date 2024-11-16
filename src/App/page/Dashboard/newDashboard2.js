@@ -44,16 +44,19 @@ const NewDashboard2 = () => {
       onClick: () => {
         setShowEqueueModal(true);
       },
+      openInNewTab: false,
     },
     {
       title: "eQueue TV",
       icon: ShortcutTv,
       link: `/tv`,
+      openInNewTab: true,
     },
     {
       title: "OPD Register",
       icon: ShortcutsOpdRegister,
       link: `/opd-register`,
+      openInNewTab: false,
     },
     {
       title: "Human Anatomy and Physiology (HAP)",
@@ -61,21 +64,25 @@ const NewDashboard2 = () => {
       onClick: () => {
         setShowAnatomyDrawer(true);
       },
+      openInNewTab: false,
     },
     {
       title: "Manage eQueue",
       icon: ShortcutManageEqueue,
       link: `/equeue`,
+      openInNewTab: false,
     },
     {
       title: "Office",
       icon: ShortcutTv,
       link: `/manage-office`,
+      openInNewTab: false,
     },
     {
       title: "Transaction History",
       icon: TransactionIcon,
       link: `/billing`,
+      openInNewTab: false,
     },
   ];
 
@@ -145,29 +152,37 @@ const NewDashboard2 = () => {
                 className=" mt-3 d-flex flex-column"
                 style={{ maxHeight: "160px", overflowY: "scroll" }}
               >
-                {shortcutItems?.map(({ title, icon, link, onClick }, index) => (
-                  <div
-                    key={index}
-                    className="shortcut-item px-2"
-                    onClick={() => {
-                      if (link) {
-                        navigate(link);
-                      } else {
-                        onClick();
-                      }
-                    }}
-                  >
+                {shortcutItems?.map(
+                  ({ title, icon, link, onClick, openInNewTab }, index) => (
                     <div
-                      style={{ gap: 8 }}
-                      className="d-flex align-items-center mb-1 py-1 text-dark"
+                      key={index}
+                      className="shortcut-item px-2"
+                      onClick={() => {
+                        if (link) {
+                          if (openInNewTab) {
+                            const a = document.createElement("a");
+                            a.href = link;
+                            a.target = "__blank";
+                            a.click();
+                            a.remove();
+                          } else navigate(link);
+                        } else {
+                          onClick();
+                        }
+                      }}
                     >
-                      <img src={icon} height={20} alt={title} />
-                      <p className="m-0" style={{ textDecoration: "none" }}>
-                        {title}
-                      </p>
+                      <div
+                        style={{ gap: 8 }}
+                        className="d-flex align-items-center mb-1 py-1 text-dark"
+                      >
+                        <img src={icon} height={20} alt={title} />
+                        <p className="m-0" style={{ textDecoration: "none" }}>
+                          {title}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                )}
               </div>
             </div>
           </div>
