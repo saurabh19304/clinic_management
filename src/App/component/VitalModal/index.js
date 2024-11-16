@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { DeleteOutlined, UserOutlined } from "@ant-design/icons";
+import {
+  DeleteOutlined,
+  DownloadOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -16,8 +20,14 @@ import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import axios from "axios";
+import { generateVitalsPdf } from "../../utils/generateVitalsPdf";
+import generateQR from "../../utils/generateQr";
+import { useData } from "../../../context/data-context";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { selectedDoctorDetails, selectedBranchDetails } = storedData;
   const [vitalModalLoading, setVitalModalLoading] = useState(true);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalSubmitLoading, setVitalSubmitLoading] = useState(false);
@@ -87,6 +97,53 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
         setVitalSubmitLoading(false);
       });
   }
+  const generateVitalsSlip = async () => {
+    try {
+      // Get the current form data
+      const formData = form.getFieldsValue();
+      const patientData = {
+        ...formData,
+        name: [
+          patientVitals?.first_name ?? "",
+          patientVitals?.last_name ?? "",
+        ]?.join(" "),
+        age: patientVitals?.age,
+        sex: patientVitals?.sex,
+        reg_id: patientVitals?.reg_id,
+        doctor: selectedDoctorDetails,
+        clinicDetails: selectedBranchDetails,
+      }; // Optional: Check the form data in the console
+
+      console.log({ patientData });
+      // Prepare the QR link
+      const qrLink = `https://welldonehealth.in/book-appointment?doctor=${selectedDoctorDetails?.slug}&branch=${selectedBranchDetails?.slug}`;
+      const qrCodeDataUrl = await generateQR(qrLink);
+
+      // Include the form data and QR code in the PDF generation
+      const pdfBlob = generateVitalsPdf(patientData, qrCodeDataUrl);
+
+      // Create a URL for the blob
+      const blobUrl = URL.createObjectURL(pdfBlob);
+
+      // Create a temporary anchor element
+      const downloadLink = document.createElement("a");
+      downloadLink.href = blobUrl;
+      downloadLink.download = `vitals_slip.pdf`;
+
+      // Append the anchor to the body, click it, and remove it
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+
+      // Release the blob URL
+      URL.revokeObjectURL(blobUrl);
+
+      message.success("Vitals slip downloaded successfully!");
+    } catch (error) {
+      message.error("Failed to generate vitals slip!");
+      console.error(error);
+    }
+  };
 
   const {
     first_name = "",
@@ -102,6 +159,9 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
       closeIcon={null}
       onCancel={onClose}
       footer={[
+        <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />}>
+          Print
+        </Button>,
         <Button onClick={onClose}>Close</Button>,
         <Button
           danger
