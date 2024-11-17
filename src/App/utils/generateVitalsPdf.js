@@ -153,7 +153,7 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
     10,
     footerStartY + 34
   );
-  doc.text(`${clinic?.owner_details_address.address}`, 10, footerStartY + 40);
+  doc.text(`${clinic?.owner_details_address?.address}`, 10, footerStartY + 40);
 
   return doc.output("blob");
 };
