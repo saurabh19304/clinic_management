@@ -113,8 +113,6 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
         doctor: selectedDoctorDetails,
         clinicDetails: selectedBranchDetails,
       }; // Optional: Check the form data in the console
-
-      console.log({ patientData });
       // Prepare the QR link
       const qrLink = `https://welldonehealth.in/book-appointment?doctor=${selectedDoctorDetails?.slug}&branch=${selectedBranchDetails?.slug}`;
       const qrCodeDataUrl = await generateQR(qrLink);
@@ -137,6 +135,8 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
 
       // Release the blob URL
       URL.revokeObjectURL(blobUrl);
+
+      updateVitals(formData);
 
       message.success("Vitals slip downloaded successfully!");
     } catch (error) {

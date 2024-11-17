@@ -40,8 +40,14 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
   doc.text(`Date: ${new Date().toLocaleDateString()}`, 120, 50);
   doc.text(`Name: ${patientData?.name}`, 12, 56);
   doc.text(`Referred By: ${referredBy}`, 120, 56);
-  doc.text(`Age / Gender: ${patientData?.age || "N/A"} Years / N/A`, 12, 62);
-  doc.text(`Wt (kg): ${patientData?.weight}`, 120, 62);
+  doc.text(
+    `Age / Gender: ${patientData?.age || "--"} Years / ${
+      patientData?.gender || "--"
+    }`,
+    12,
+    62
+  );
+  doc.text(`Wt (kg): ${patientData?.weight ?? "--"}}`, 120, 62);
 
   // Primary Sign Section
   doc.setFont("helvetica", "bold");
@@ -50,20 +56,34 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text(`Pulse (Heart beat / min): ${patientData?.pulse}`, 12, 86);
+
+  // Add logic for conditional display of values in Primary Sign Section
+  doc.text(`Pulse (Heart beat / min): ${patientData?.pulse || "--"}`, 12, 86);
   doc.text(
-    `Blood Pressure (Systolic-Diastolic): ${patientData?.low_bp}-${patientData?.high_bp} mm/Hg`,
+    `Blood Pressure (Systolic-Diastolic): ${
+      patientData?.low_bp && patientData?.high_bp
+        ? `${patientData?.low_bp}-${patientData?.high_bp} mm/Hg`
+        : "--"
+    }`,
     12,
     92
   );
-  doc.text(`Body Temperature (°F): ${patientData?.temperature}`, 12, 98);
   doc.text(
-    `Respiratory Rate (Breaths/min): ${patientData?.respiratory_rate}`,
+    `Body Temperature (°F): ${patientData?.temperature || "--"}`,
+    12,
+    98
+  );
+  doc.text(
+    `Respiratory Rate (Breaths/min): ${patientData?.respiratory_rate || "--"}`,
     12,
     104
   );
   doc.text(
-    `Height: ${patientData?.height} ${patientData?.height_unit}`,
+    `Height: ${
+      patientData?.height
+        ? `${patientData?.height} ${patientData?.height_unit}`
+        : "--"
+    }`,
     12,
     110
   );
@@ -75,15 +95,25 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text(`Menstrual Cycle (Days/MC): ${patientData?.menstrual}`, 12, 132);
+
+  // Add logic for conditional display of values in Other Signs Section
   doc.text(
-    `Blood Glucose Level (mg/dL): ${patientData?.glucose_level}`,
+    `Menstrual Cycle (Days/MC): ${patientData?.menstrual || "--"}`,
+    12,
+    132
+  );
+  doc.text(
+    `Blood Glucose Level (mg/dL): ${patientData?.glucose_level || "--"}`,
     12,
     138
   );
-  doc.text(`Blood Group: ${patientData?.blood_group.toUpperCase()}`, 12, 144);
-  doc.text(`Allergy: ${patientData?.allergy}`, 12, 150);
-  doc.text(`Medical History: ${patientData?.medical_history}`, 12, 156);
+  doc.text(
+    `Blood Group: ${patientData?.blood_group?.toUpperCase() || "--"}`,
+    12,
+    144
+  );
+  doc.text(`Allergy: ${patientData?.allergy || "--"}`, 12, 150);
+  doc.text(`Medical History: ${patientData?.medical_history || "--"}`, 12, 156);
 
   // Footer Section
   const clinic = patientData?.clinicDetails;
@@ -93,13 +123,13 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
   doc.setFontSize(10);
 
   // QR Code Image
-  doc.addImage(doctorQr, "PNG", 12, footerStartY + 2, 14, 14);
+  doc.addImage(doctorQr, "PNG", 8, footerStartY - 20, 40, 40);
   doc.text(
-    "Scan the QR every time you visit your doctor?.",
-    28,
+    "Scan the QR every time you visit your doctor.",
+    50,
     footerStartY + 6
   );
-  doc.text("welldonehealth.in", 28, footerStartY + 12);
+  doc.text("welldonehealth.in", 50, footerStartY + 12);
 
   // Record Info
   doc.text("Record by", 190, footerStartY + 6, { align: "right" });
