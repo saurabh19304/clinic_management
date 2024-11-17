@@ -63,7 +63,6 @@ function PauseEqueue() {
   const [vitalModal, setVitalModal] = useState(false);
   //Payment State
   const [selectedPatient, setSelectedPatient] = useState(null);
-  const [docServicesList, setDocServicesList] = useState([]);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [totalPayment, setTotalPayment] = useState(0);
   const [selectedServices, setSelectedServices] = useState([]);
@@ -86,7 +85,6 @@ function PauseEqueue() {
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    fetchDocProfile();
     fetchDoctors({ roles: "4,7" });
   }, [selectedDate, selectedDoctor, selectedBranch]);
 
@@ -137,21 +135,6 @@ function PauseEqueue() {
         message.error(
           error?.response?.data?.message ?? "Something went wrong!"
         );
-      });
-  };
-
-  // DOC PROFILE for SERVICES LIST
-  const fetchDocProfile = () => {
-    axios
-      .get(
-        `/apiV1/doctors-profile/?slug=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`
-      )
-      .then((res) => {
-        console.log(res?.data?.service_charge, "doc info");
-        setDocServicesList(res?.data?.service_charge);
-      })
-      .catch((err) => {
-        console.error("Error", err);
       });
   };
 
