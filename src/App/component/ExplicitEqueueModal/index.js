@@ -129,7 +129,7 @@ const ExplicitEqueueModal = ({
       formData.push(eachDayObj);
     }
     axios
-      .post("apiV1/e-queue/", formData)
+      .post("apiV1/create-equeue/", formData)
       .then((res) => {
         message.success("E-Queue created successfully!");
         if (callbackFunc) {
