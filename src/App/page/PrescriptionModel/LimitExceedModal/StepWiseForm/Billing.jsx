@@ -110,7 +110,7 @@ const Billing = ({
             <div className="mt-2 d-flex justify-content-between align-items-center">
               <div className="th-fw-600">Total Amount</div>
               <div className="th-14 th-fw-600 pr-2">
-                ₹ {totalPrice + gst}
+                ₹ {(totalPrice + gst).toFixed(2)}
                 /-
               </div>
             </div>
