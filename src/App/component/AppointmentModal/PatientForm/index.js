@@ -62,7 +62,7 @@ export default function PatientForm({
     if (avatar) {
       formData.append("avatar", avatar, avatar.name);
     }
-    formData.append("user", currUserData?.id);
+    // formData.append("user", currUserData?.id);
     axios
       .post("/apiV1/patient/", formData)
       .then((res) => {
