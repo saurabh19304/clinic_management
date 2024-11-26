@@ -232,7 +232,7 @@ function OPDRegister() {
           invoiceDate: dayjs().format("YYYY-MM-DD"),
         };
         // Generate QR code
-        const qrLink = `https://welldonehealth.in/`;
+        const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
         const qrCodeDataUrl = await generateQR(qrLink);
 
         const pdfBlob = generateInvoice(details, qrCodeDataUrl);
