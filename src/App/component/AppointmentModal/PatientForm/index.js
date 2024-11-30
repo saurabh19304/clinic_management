@@ -8,31 +8,18 @@ import {
   InputNumber,
   Row,
   Select,
-  Space,
-  Tag,
   message,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useRef, useState } from "react";
-import { useData } from "../../../../context/data-context";
-import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 
-export default function PatientForm({
-  // handleNext,
-  setPatientDetails,
-  contact,
-}) {
+export default function PatientForm({ setPatientDetails, contact }) {
   const formRef = useRef();
   const [avatar, setAvatar] = useState();
   const [selectedImage, setSelectedImage] = useState(null);
-  const [medicalHistory, setMedicalHistory] = useState([]);
   const [loading, setLoading] = useState(false);
-  const dataValue = useData();
-  const authData = useAuth();
-  const storedData = dataValue?.dataState;
-  const currUserData = authData?.currUser;
-  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
@@ -44,16 +31,14 @@ export default function PatientForm({
     }
     setSelectedImage(URL.createObjectURL(file));
   };
+
   const onSubmit = (values) => {
-    const { selectedBranch } = storedData;
     setLoading(true);
     const payload = {
       ...values,
-      medical_history: medicalHistory,
-      branch: selectedBranch,
+      avatar,
     };
     var formData = new FormData();
-
     for (var key in payload) {
       if (!!payload[key]) {
         formData.append(key, payload[key]);
@@ -62,22 +47,20 @@ export default function PatientForm({
     if (avatar) {
       formData.append("avatar", avatar, avatar.name);
     }
-    // formData.append("user", currUserData?.id);
     axios
       .post("/apiV1/patient/", formData)
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.current.resetFields();
-        // handleNext();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
-        console.log(err, "err");
       })
       .finally(() => {
         setLoading(false);
       });
   };
+
   return (
     <React.Fragment>
       <Form
@@ -138,13 +121,28 @@ export default function PatientForm({
             <Form.Item
               name={"first_name"}
               label={"First Name"}
-              rules={[{ required: true, message: "First name is required!" }]}
+              rules={[
+                { required: true, message: "First name is required!" },
+                {
+                  pattern: /^[A-Za-z]+$/,
+                  message: "Only alphabets are allowed!",
+                },
+              ]}
             >
               <Input className="w-100" placeholder="First Name" />
             </Form.Item>
           </Col>
           <Col md={8}>
-            <Form.Item name={"middle_name"} label={"Middle Name"}>
+            <Form.Item
+              name={"middle_name"}
+              label={"Middle Name"}
+              rules={[
+                {
+                  pattern: /^[A-Za-z]+$/,
+                  message: "Only alphabets are allowed!",
+                },
+              ]}
+            >
               <Input className="w-100" placeholder="Middle Name" />
             </Form.Item>
           </Col>
@@ -152,7 +150,13 @@ export default function PatientForm({
             <Form.Item
               name={"last_name"}
               label={"Last Name"}
-              rules={[{ required: true, message: "Last name is required!" }]}
+              rules={[
+                { required: true, message: "Last name is required!" },
+                {
+                  pattern: /^[A-Za-z]+$/,
+                  message: "Only alphabets are allowed!",
+                },
+              ]}
             >
               <Input className="w-100" placeholder="Last Name" />
             </Form.Item>
@@ -199,13 +203,23 @@ export default function PatientForm({
               label={"Whatsapp Number"}
               rules={[
                 { required: true, message: "Whatsapp number is required!" },
+                { pattern: /^\d{10}$/, message: "Must be exactly 10 digits!" },
               ]}
             >
               <Input className="w-100" placeholder="Whatsapp number" />
             </Form.Item>
           </Col>
           <Col md={8}>
-            <Form.Item name={"email"} label={"Email Address"}>
+            <Form.Item
+              name={"email"}
+              label={"Email Address"}
+              rules={[
+                {
+                  type: "email",
+                  message: "Please enter a valid email address!",
+                },
+              ]}
+            >
               <Input className="w-100" placeholder="Email" />
             </Form.Item>
           </Col>
@@ -224,7 +238,13 @@ export default function PatientForm({
           </Col>
           <Col md={8}>
             <Form.Item
-              rules={[{ required: true, message: "City is required!" }]}
+              rules={[
+                { required: true, message: "City is required!" },
+                {
+                  pattern: /^[A-Za-z\s]+$/,
+                  message: "Only alphabets are allowed!",
+                },
+              ]}
               label="City"
               name="city"
             >
@@ -232,76 +252,21 @@ export default function PatientForm({
             </Form.Item>
           </Col>
           <Col md={8}>
-            <Form.Item label="Address" name="address">
+            <Form.Item
+              label="Address"
+              name="address"
+              rules={[
+                {
+                  max: 200,
+                  message: "Address cannot exceed 200 characters!",
+                },
+              ]}
+            >
               <TextArea rows={3} />
             </Form.Item>
           </Col>
-          {/* Now added in vitals */}
-          {/* <Col md={8}>
-            <Form.Item label="Allergy(If any)" name="allergy">
-              <Input className="w-100" placeholder="Allergy" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item name="medicalHistory" label="Medical History">
-              <Space.Compact className="w-100">
-                <Input
-                  size="large"
-                  value={medicalHistoryInput}
-                  onChange={(e) => {
-                    setMedicalHistoryInput(e.target.value);
-                  }}
-                />
-                <Button
-                  onClick={() => {
-                    if (!medicalHistoryInput) {
-                      return;
-                    }
-                    setMedicalHistory((p) => [...p, medicalHistoryInput]);
-                    setMedicalHistoryInput("");
-                  }}
-                  size="large"
-                  type="primary"
-                >
-                  Add
-                </Button>
-              </Space.Compact>
-              <div className="d-flex flex-wrap gap-3">
-                {medicalHistory?.map((item, index) => {
-                  return (
-                    <Tag
-                      key={item}
-                      color="#7594D1"
-                      closable
-                      className="my-2"
-                      onClose={(e) => {
-                        setMedicalHistory((a) => a.filter((i) => i !== item));
-                      }}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      {item}
-                    </Tag>
-                  );
-                })}
-              </div>
-            </Form.Item>
-          </Col> */}
         </Row>
       </Form>
-      <div className="d-flex justify-content-end pt-3">
-        <Button
-          form="patientForm"
-          loading={loading}
-          htmlType="submit"
-          type="primary"
-        >
-          Next <RightOutlined />
-        </Button>
-      </div>
     </React.Fragment>
   );
 }

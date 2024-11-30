@@ -4,6 +4,7 @@ import {
   DeleteOutlined,
   DollarCircleOutlined,
   EditOutlined,
+  EnterOutlined,
   FilePdfOutlined,
   HistoryOutlined,
   InfoCircleOutlined,
@@ -1216,6 +1217,76 @@ function PrescriptionModel() {
       setFollowUpDateModal(true);
     }
   }
+
+  const saveObservation = (e) => {
+    e.preventDefault();
+    setObservations([...observations, observationField.trim()]);
+
+    observationTagList?.length > 0
+      ? localStorage.setItem(
+          "observation-taglist",
+          JSON.stringify([
+            ...observations,
+            ...observationTagList,
+            observationField.trim(),
+          ])
+        )
+      : localStorage.setItem(
+          "observation-taglist",
+          JSON.stringify([...observations, observationField.trim()])
+        );
+    setObservationField("");
+  };
+
+  const saveSummary = (e) => {
+    e.preventDefault();
+    setSummaries([...summaries, summaryField.trim()]);
+    summaryTagList?.length > 0
+      ? localStorage.setItem(
+          "summary-taglist",
+          JSON.stringify([...summaries, ...summaryTagList, summaryField.trim()])
+        )
+      : localStorage.setItem(
+          "summary-taglist",
+          JSON.stringify([...summaries, summaryField.trim()])
+        );
+    setSummaryField("");
+  };
+
+  const saveAdvice = (e) => {
+    e.preventDefault();
+    setAdvice([...advice, adviceField.trim()]);
+    adviceTagList?.length > 0
+      ? localStorage.setItem(
+          "advice-taglist",
+          JSON.stringify([...advice, ...adviceTagList, adviceField.trim()])
+        )
+      : localStorage.setItem(
+          "advice-taglist",
+          JSON.stringify([...advice, adviceField.trim()])
+        );
+    setAdviceField("");
+  };
+
+  const saveInstruction = (e) => {
+    e.preventDefault();
+    setInstruction([...instruction, instructionField.trim()]);
+    instructionTagList?.length > 0
+      ? localStorage.setItem(
+          "instruction-taglist",
+          JSON.stringify([
+            ...instruction,
+            ...instructionTagList,
+            instructionField.trim(),
+          ])
+        )
+      : localStorage.setItem(
+          "instruction-taglist",
+          JSON.stringify([...instruction, instructionField.trim()])
+        );
+    setInstructionField("");
+  };
+
   return (
     <div className="">
       {previewModal ? (
@@ -1546,13 +1617,13 @@ function PrescriptionModel() {
                 // className="mx-3"
                 loading={submitLoading}
                 onClick={() => {
-                  if (validateStep()) {
-                    if (currentStep == 4) {
-                      setPreviewModal(true);
-                    } else {
-                      setCurrentStep((prev) => prev + 1);
-                    }
+                  // if (validateStep()) {
+                  if (currentStep == 4) {
+                    setPreviewModal(true);
+                  } else {
+                    setCurrentStep((prev) => prev + 1);
                   }
+                  // }
                 }}
                 type="primary"
                 icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
@@ -1735,33 +1806,23 @@ function PrescriptionModel() {
                                   e.key === "Enter" &&
                                   observationField?.length > 0
                                 ) {
-                                  e.preventDefault();
-                                  setObservations([
-                                    ...observations,
-                                    observationField.trim(),
-                                  ]);
-
-                                  observationTagList?.length > 0
-                                    ? localStorage.setItem(
-                                        "observation-taglist",
-                                        JSON.stringify([
-                                          ...observations,
-                                          ...observationTagList,
-                                          observationField.trim(),
-                                        ])
-                                      )
-                                    : localStorage.setItem(
-                                        "observation-taglist",
-                                        JSON.stringify([
-                                          ...observations,
-                                          observationField.trim(),
-                                        ])
-                                      );
-                                  setObservationField("");
+                                  saveObservation(e);
                                 }
                               }}
                               value={observationField}
                               placeholder="Write Observation here..."
+                              suffix={
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12"
+                                  size="small"
+                                  onClick={saveObservation}
+                                  hidden={observationField?.length == 0}
+                                >
+                                  Save
+                                </Button>
+                              }
                             />
                             <div className="th-12">Press enter to save!</div>
                             <div className="d-flex gap-3 flex-wrap">
@@ -1969,32 +2030,23 @@ function PrescriptionModel() {
                                   e.key === "Enter" &&
                                   summaryField?.length > 0
                                 ) {
-                                  e.preventDefault();
-                                  setSummaries([
-                                    ...summaries,
-                                    summaryField.trim(),
-                                  ]);
-                                  summaryTagList?.length > 0
-                                    ? localStorage.setItem(
-                                        "summary-taglist",
-                                        JSON.stringify([
-                                          ...summaries,
-                                          ...summaryTagList,
-                                          summaryField.trim(),
-                                        ])
-                                      )
-                                    : localStorage.setItem(
-                                        "summary-taglist",
-                                        JSON.stringify([
-                                          ...summaries,
-                                          summaryField.trim(),
-                                        ])
-                                      );
-                                  setSummaryField("");
+                                  saveSummary(e);
                                 }
                               }}
                               value={summaryField}
                               placeholder="Write Summary here..."
+                              suffix={
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12"
+                                  size="small"
+                                  onClick={saveSummary}
+                                  hidden={summaryField?.length == 0}
+                                >
+                                  Save
+                                </Button>
+                              }
                             />
                             <div className="th-12">Press enter to save!</div>
 
@@ -2288,29 +2340,23 @@ function PrescriptionModel() {
                           }}
                           onKeyPress={(e) => {
                             if (e.key === "Enter" && adviceField?.length > 0) {
-                              e.preventDefault();
-                              setAdvice([...advice, adviceField.trim()]);
-                              adviceTagList?.length > 0
-                                ? localStorage.setItem(
-                                    "advice-taglist",
-                                    JSON.stringify([
-                                      ...advice,
-                                      ...adviceTagList,
-                                      adviceField.trim(),
-                                    ])
-                                  )
-                                : localStorage.setItem(
-                                    "advice-taglist",
-                                    JSON.stringify([
-                                      ...advice,
-                                      adviceField.trim(),
-                                    ])
-                                  );
-                              setAdviceField("");
+                              saveAdvice(e);
                             }
                           }}
                           value={adviceField}
                           placeholder="Write Advice here..."
+                          suffix={
+                            <Button
+                              type="primary"
+                              icon={<EnterOutlined />}
+                              className="th-12"
+                              size="small"
+                              onClick={saveAdvice}
+                              hidden={adviceField?.length == 0}
+                            >
+                              Save
+                            </Button>
+                          }
                         />
                         <div className="th-12">Press enter to save!</div>
 
@@ -2366,43 +2412,38 @@ function PrescriptionModel() {
                             </Tag>
                           ))}
                         </div>
-                        <TextArea
-                          rows={4}
-                          onChange={(e) => {
-                            setInstructionField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              instructionField?.length > 0
-                            ) {
-                              e.preventDefault();
-                              setInstruction([
-                                ...instruction,
-                                instructionField.trim(),
-                              ]);
-                              instructionTagList?.length > 0
-                                ? localStorage.setItem(
-                                    "instruction-taglist",
-                                    JSON.stringify([
-                                      ...instruction,
-                                      ...instructionTagList,
-                                      instructionField.trim(),
-                                    ])
-                                  )
-                                : localStorage.setItem(
-                                    "instruction-taglist",
-                                    JSON.stringify([
-                                      ...instruction,
-                                      instructionField.trim(),
-                                    ])
-                                  );
-                              setInstructionField("");
-                            }
-                          }}
-                          value={instructionField}
-                          placeholder="Write Instruction here..."
-                        />
+                        <div className="position-relative">
+                          <TextArea
+                            rows={4}
+                            onChange={(e) => {
+                              setInstructionField(e.target.value);
+                            }}
+                            onKeyPress={(e) => {
+                              if (
+                                e.key === "Enter" &&
+                                instructionField?.length > 0
+                              ) {
+                                saveInstruction(e);
+                              }
+                            }}
+                            value={instructionField}
+                            placeholder="Write Instruction here..."
+                          />
+                          <Button
+                            type="primary"
+                            icon={<EnterOutlined />}
+                            className="th-12 position-absolute"
+                            size="small"
+                            onClick={saveInstruction}
+                            style={{
+                              top: "10px",
+                              right: "11px",
+                            }}
+                            hidden={instructionField?.length == 0}
+                          >
+                            Save
+                          </Button>
+                        </div>
                         <div className="th-12">Press enter to save!</div>
 
                         {instructionTagList?.map((each) => (

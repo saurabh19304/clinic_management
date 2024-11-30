@@ -335,21 +335,25 @@ function PrescriptionPreview({
             </tbody>
           </table>
         </div>
-        <div style={blackLineStyle}></div>
-        <div style={{ paddingLeft: "5px" }}>
-          <span style={{ fontWeight: "600", fontSize: headingFont }}>
-            VITALS :
-          </span>{" "}
-          <span
-            style={{
-              marginLeft: "10px",
-              fontSize: paraFont,
-              textTransform: "capitalize",
-            }}
-          >
-            {vitals?.length > 0 ? vitals?.join(", ") : "N/A"}
-          </span>
-        </div>
+        {vitals?.length > 0 && (
+          <>
+            <div style={blackLineStyle}></div>
+            <div style={{ paddingLeft: "5px" }}>
+              <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                VITALS :
+              </span>{" "}
+              <span
+                style={{
+                  marginLeft: "10px",
+                  fontSize: paraFont,
+                  textTransform: "capitalize",
+                }}
+              >
+                {vitals?.length > 0 ? vitals?.join(", ") : "N/A"}
+              </span>
+            </div>
+          </>
+        )}
         {symptoms?.length > 0 && (
           <>
             <div style={blackLineStyle}></div>

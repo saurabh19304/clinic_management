@@ -38,18 +38,37 @@ function Equeue() {
   const [drawer, setDrawer] = useState(false);
   const [lastEqueueData, setLastEqueueData] = useState();
   const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState();
   const storedData = dataValue?.dataState;
 
-  const { selectedDoctor, selectedBranch } = storedData;
+  const { selectedBranch } = storedData;
+
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+
   useEffect(() => {
-    fetchEQueueInfo();
+    fetchEQueueInfo({
+      doctor: selectedDoctor,
+    });
+  }, [selectedDoctor]);
+
+  useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
   }, []);
 
-  const fetchEQueueInfo = () => {
+  const fetchEQueueInfo = (params = {}) => {
     setLoading(true);
 
     axios
-      .get(`/apiV1/e-queue/`)
+      .get(`/apiV1/e-queue/`, { params: { ...params } })
       .then((res) => {
         setAllDateEqueueInfo(res?.data);
         setEqueueCreatedFor(res?.data?.map((each) => each?.date));
@@ -69,7 +88,6 @@ function Equeue() {
       doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
       expected_time: values.doctor_visiting_time?.format("HH:mm"),
       is_active: true,
-      doctor: selectedDoctor,
       branch: selectedBranch,
       limit: values?.limit,
     };
@@ -223,6 +241,28 @@ function Equeue() {
           >
             Add E-Queue
           </Button>
+        </div>
+        <div className="my-2">
+          <Select
+            placeholder="Select Doctor"
+            options={doctors?.map((each) => {
+              return {
+                label: each?.registration?.name,
+                value: each?.registration?.doctor,
+                key: each?.registration?.doctor,
+              };
+            })}
+            onChange={(e) => setSelectedDoctor(e)}
+            showSearch
+            filterOption={(input, option) =>
+              (option?.label?.toLowerCase() ?? "").includes(input)
+            }
+            style={{ minWidth: "200px" }}
+            allowClear
+            onClear={() => {
+              setSelectedDoctor();
+            }}
+          />
         </div>
         <Table
           scroll={{ x: "max-content" }}

@@ -314,7 +314,7 @@ const LoginPage = () => {
             </div>
           ) : (
             <div>
-              <div style={{ minWidth: "25.33rem", padding: "1rem" }}>
+              <div style={{ width: "25.33rem", padding: "1rem" }}>
                 <div className="d-flex justify-content-between">
                   <h3 className="mb-1">Register</h3>
                   <a
@@ -379,15 +379,23 @@ const LoginPage = () => {
                   <Form.Item
                     label="Password"
                     name="password"
+                    extra="Password Requirements: At least 8 characters, One uppercase letter (A-Z), One lowercase letter (a-z), One number (0-9), One special character (@, $, !, %, *, ?, &)"
                     rules={[
                       {
                         required: true,
                         message: "Please input your password!",
                       },
+                      {
+                        pattern:
+                          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
+                        message:
+                          "Password must be at least 8 characters long, include one uppercase letter, one lowercase letter, one number, and one special character.",
+                      },
                     ]}
                   >
-                    <Input.Password />
+                    <Input.Password placeholder="Enter your password (e.g., Password@123)" />
                   </Form.Item>
+
                   <Form.Item
                     label="Confirm Password"
                     name="confirm_password"
