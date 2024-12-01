@@ -104,13 +104,6 @@ export const menu = [
         roles: [7, 8],
         key: 9.1,
       },
-      // {
-      //   icon: <i className="fas fa-rupee-sign"></i>,
-      //   label: "Settlements",
-      //   route: "/pay-out",
-      //   roles: [7, 8],
-      //   key: 9.2,
-      // },
     ],
   },
   {
@@ -168,8 +161,8 @@ export const settingsMenu = [
     key: 12,
   },
   {
-    icon: <FileOutlined />,
-    label: "Prescription Config",
+    icon: <i className="fas fa-prescription"></i>,
+    label: "RX Settings",
     route: "/config/prescription",
     roles: [4, 7],
     key: 13,

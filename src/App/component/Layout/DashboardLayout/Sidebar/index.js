@@ -7,11 +7,7 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import {
-  SettingOutlined,
-  DoubleRightOutlined,
-  ProfileOutlined,
-} from "@ant-design/icons";
+import { SettingOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();

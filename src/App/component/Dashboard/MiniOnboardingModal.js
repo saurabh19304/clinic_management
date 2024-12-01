@@ -1120,7 +1120,7 @@ function MiniOnboardingModal({
     >
       <Steps current={currentOfRegister} items={itemsOfRegister} />
       <div
-        className="th-hidden-scrollbar"
+        // className="th-hidden-scrollbar"
         style={{ maxHeight: "400px", overflowY: "scroll", overflowX: "hidden" }}
       >
         {stepsOfRegister[currentOfRegister].content}

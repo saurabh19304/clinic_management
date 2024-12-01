@@ -68,8 +68,9 @@ const PerformanceCard = ({ performanceData }) => {
 export default PerformanceCard;
 
 const OnlineServicesCard = ({ performanceData }) => {
-  const monthlySales =
-    performanceData?.online_service?.monthly_sales?.reverse();
+  const monthlySales = performanceData?.online_service?.monthly_sales
+    ?.map((e) => e?.total_paid)
+    .reverse();
   const formattedData = performanceData?.online_service?.monthly_sales?.map(
     (sale) => [
       Date.UTC(

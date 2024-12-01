@@ -34,6 +34,7 @@ function EqueueModal() {
   const [lastEqueueData, setLastEqueueData] = useState();
   const [doctors, setDoctors] = useState([]);
   const storedData = dataValue?.dataState;
+  const doctorInputValue = Form.useWatch("doctor", formRef);
   const { selectedDoctor, selectedBranch, openEqueueModal } = storedData;
   useEffect(() => {
     formRef.setFieldsValue({
@@ -210,18 +211,6 @@ function EqueueModal() {
         onFinish={addEqueue}
       >
         <Row gutter={24}>
-          <Col md={24}>
-            <Form.Item
-              name={"date"}
-              label={"Select Date Range"}
-              rules={[{ required: true, message: "Select a range!" }]}
-            >
-              <DatePicker.RangePicker
-                className="w-100"
-                disabledDate={disableDates}
-              />
-            </Form.Item>
-          </Col>
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor"}
@@ -254,6 +243,20 @@ function EqueueModal() {
               <InputNumber className="w-100" min={1} />
             </Form.Item>
           </Col>
+          <Col md={24}>
+            <Form.Item
+              name={"date"}
+              label={"Select Date Range"}
+              rules={[{ required: true, message: "Select a range!" }]}
+            >
+              <DatePicker.RangePicker
+                className="w-100"
+                disabledDate={disableDates}
+                disabled={!doctorInputValue}
+              />
+            </Form.Item>
+          </Col>
+
           <Col md={12} sm={24}>
             <Form.Item
               name={"average_time"}
