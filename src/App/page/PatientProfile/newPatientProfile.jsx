@@ -35,7 +35,9 @@ function PatientProfile() {
   const [selectedDate, setSelectedDate] = useState(
     dayjs(location?.state?.filter_date) ?? dayjs()
   );
-  const [selectedTab, setSelectedTab] = useState("Queue");
+  const [selectedTab, setSelectedTab] = useState(
+    location?.state?.selectedTab ?? "Queue"
+  );
   const [queueData, setQueueData] = useState([]);
   const [inQueue, setInQueue] = useState([]);
   const [recent, setRecent] = useState([]);
@@ -72,7 +74,11 @@ function PatientProfile() {
           ...res.data?.equeue,
         ];
         setInQueue([...in_queue]);
-        if (in_queue?.length > 0 && !in_queue[0]?.is_cancelled) {
+        if (
+          in_queue?.length > 0 &&
+          !in_queue[0]?.is_cancelled &&
+          selectedTab === "Queue"
+        ) {
           let detail = in_queue[0];
           setSelectedPatient(detail);
           setCollapsed(true);
@@ -87,16 +93,34 @@ function PatientProfile() {
             patient_id: detail?.patient,
           });
         }
-        setRecent([
-          ...res?.data?.accepted?.filter((e) => e.is_prescription_generated),
-        ]);
+        const recentList = res?.data?.accepted?.filter(
+          (e) => e.is_prescription_generated
+        );
+        if (
+          recentList?.length > 0 &&
+          recentList[0]?.is_cancelled &&
+          selectedTab == "Recent"
+        ) {
+          const detail = recentList[0];
+          setSelectedPatient(detail);
+          setSelectedPatient(detail);
+          setCollapsed(true);
+          fetchPrescriptionHistory({
+            patient: detail?.patient,
+            doctor: selectedDoctor,
+          });
+          fetchExtraFiles({
+            patient: detail?.patient,
+          });
+          fetchPatientTrends({
+            patient_id: detail?.patient,
+          });
+        }
+        setRecent(recentList);
         setDelay([...res?.data?.delayed]);
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
-        console.log(error);
+        console.log(error, error?.response?.data?.message);
       })
       .finally(() => setQueueLoading(false));
   };

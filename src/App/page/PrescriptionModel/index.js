@@ -65,6 +65,7 @@ import printPrescription from "../../utils/printPrescription";
 import getPrescriptionBody from "./getPrescriptionBody";
 import LimitExceedModal from "./LimitExceedModal";
 import PaymentModal from "../../component/PaymentModal";
+import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
 // import Webcam from "react-webcam";
 
 const followupOptions = [
@@ -217,7 +218,8 @@ function PrescriptionModel() {
   const [templateAdded, setTemplateAdded] = useState(false);
 
   const [limitExceedModal, setLimitExceedModal] = useState(false);
-
+  const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
+    useState(false);
   useEffect(() => {
     const handleBackNavigation = (event) => {
       // Detect the browser back button press
@@ -839,7 +841,6 @@ function PrescriptionModel() {
       .post(`/apiV1/prescription/`, formValue)
       .then((res) => {
         message.success("Prescription Created Successfully!");
-        setPreviewModal(false);
         axios
           .put(`/apiV1/appointment/${patient?.appointment_id}/`, {
             is_prescription_generated: true,
@@ -852,11 +853,8 @@ function PrescriptionModel() {
             if (referredDoctor) {
               referDoctor();
             }
-            navigate(`/patient-profile`, {
-              state: {
-                filter_date: location?.state?.filter_date,
-              },
-            });
+            setPreviewModal(false);
+            setPrescriptionGeneratedModal(true);
           })
           .catch((err) => {
             message.error(
@@ -1287,6 +1285,23 @@ function PrescriptionModel() {
     setInstructionField("");
   };
 
+  const handleNavigatePostCompletion = (next = true) => {
+    if (next) {
+      navigate(`/patient-profile`, {
+        state: {
+          filter_date: location?.state?.filter_date,
+        },
+      });
+    } else {
+      navigate(`/patient-profile`, {
+        state: {
+          filter_date: location?.state?.filter_date,
+          selectedTab: "Recent",
+        },
+      });
+    }
+  };
+
   return (
     <div className="">
       {previewModal ? (
@@ -1617,13 +1632,13 @@ function PrescriptionModel() {
                 // className="mx-3"
                 loading={submitLoading}
                 onClick={() => {
-                  // if (validateStep()) {
-                  if (currentStep == 4) {
-                    setPreviewModal(true);
-                  } else {
-                    setCurrentStep((prev) => prev + 1);
+                  if (validateStep()) {
+                    if (currentStep == 4) {
+                      setPreviewModal(true);
+                    } else {
+                      setCurrentStep((prev) => prev + 1);
+                    }
                   }
-                  // }
                 }}
                 type="primary"
                 icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
@@ -3060,6 +3075,10 @@ function PrescriptionModel() {
           // showAppointmentType={details?.is_clinic_booking}
         />
       )}
+      <PostPrescriptionGenerationModal
+        open={prescriptionGeneratedModal}
+        handleNavigatePostCompletion={handleNavigatePostCompletion}
+      />
     </div>
   );
 }
