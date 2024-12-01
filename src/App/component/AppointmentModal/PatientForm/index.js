@@ -8,18 +8,31 @@ import {
   InputNumber,
   Row,
   Select,
+  Space,
+  Tag,
   message,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useRef, useState } from "react";
+import { useData } from "../../../../context/data-context";
+import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 
-export default function PatientForm({ setPatientDetails, contact }) {
+export default function PatientForm({
+  // handleNext,
+  setPatientDetails,
+  contact,
+}) {
   const formRef = useRef();
   const [avatar, setAvatar] = useState();
   const [selectedImage, setSelectedImage] = useState(null);
+  const [medicalHistory, setMedicalHistory] = useState([]);
   const [loading, setLoading] = useState(false);
-
+  const dataValue = useData();
+  const authData = useAuth();
+  const storedData = dataValue?.dataState;
+  const currUserData = authData?.currUser;
+  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
@@ -31,14 +44,16 @@ export default function PatientForm({ setPatientDetails, contact }) {
     }
     setSelectedImage(URL.createObjectURL(file));
   };
-
   const onSubmit = (values) => {
+    const { selectedBranch } = storedData;
     setLoading(true);
     const payload = {
       ...values,
-      avatar,
+      medical_history: medicalHistory,
+      branch: selectedBranch,
     };
     var formData = new FormData();
+
     for (var key in payload) {
       if (!!payload[key]) {
         formData.append(key, payload[key]);
@@ -47,20 +62,22 @@ export default function PatientForm({ setPatientDetails, contact }) {
     if (avatar) {
       formData.append("avatar", avatar, avatar.name);
     }
+    // formData.append("user", currUserData?.id);
     axios
       .post("/apiV1/patient/", formData)
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.current.resetFields();
+        // handleNext();
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+        console.log(err, "err");
       })
       .finally(() => {
         setLoading(false);
       });
   };
-
   return (
     <React.Fragment>
       <Form
@@ -267,6 +284,16 @@ export default function PatientForm({ setPatientDetails, contact }) {
           </Col>
         </Row>
       </Form>
+      <div className="d-flex justify-content-end pt-3">
+        <Button
+          form="patientForm"
+          loading={loading}
+          htmlType="submit"
+          type="primary"
+        >
+          Next <RightOutlined />
+        </Button>
+      </div>
     </React.Fragment>
   );
 }
