@@ -12,7 +12,7 @@ function EqueueOnTv() {
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedDoctorDetails, selectedBranchDetails } =
     storedData;
-  const Qrurl = `https://welldonehealth.in/book-appointment?doctor=${selectedDoctorDetails?.slug}&branch=${selectedBranchDetails?.slug}`;
+  const Qrurl = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
 
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);

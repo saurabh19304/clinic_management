@@ -7,7 +7,10 @@ const ExtraCard = ({
   noChildrenBottomPadding = false,
 }) => {
   return (
-    <div className="shadow-sm  th-br-20 detail-card h-100">
+    <div
+      className="shadow-sm  th-br-20 detail-card h-100"
+      style={{ maxHeight: "270px" }}
+    >
       <div className="px-3 py-2 " style={{ borderBottom: "1px solid #CCCCCC" }}>
         <div className="d-flex  align-items-center">
           <img className="mr-2" src={icon} height={18} />

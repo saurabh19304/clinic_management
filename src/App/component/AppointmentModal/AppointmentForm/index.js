@@ -38,10 +38,12 @@ export default function AppointmentForm({
   const [equeueData, setEqueueData] = useState([]);
   const [equeueLoading, setEqueueLoading] = useState(false);
   const [selectedEqueue, setSelectedEqueue] = useState();
-  const { selectedBranch, selectedDoctorDetails } = storedData;
+  const { selectedBranch, selectedDoctorDetails, appointmentCounter } =
+    storedData;
   const [showAll, setShowAll] = useState(false);
   const [returningExpired, setReturningExpired] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
+
   useEffect(() => {
     if (selectedDoctor) {
       const patientLastAppointment = patientDetails?.last_appointment;
@@ -98,10 +100,18 @@ export default function AppointmentForm({
       .then(() => {
         message.success("Appointment Booked Successfully!");
         formRef.current.resetFields();
-
         closeModal();
+        const newAppointmentCounter = appointmentCounter + 1;
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "appointmentCounter",
+            value: newAppointmentCounter,
+          },
+        });
       })
       .catch((err) => {
+        console.log({ err });
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {

@@ -1,5 +1,6 @@
 import {
   CloseCircleOutlined,
+  LeftOutlined,
   LoadingOutlined,
   PlusOutlined,
   RightCircleFilled,
@@ -16,7 +17,6 @@ import {
   Spin,
   Steps,
   Tabs,
-  Typography,
   message,
   notification,
 } from "antd";
@@ -38,6 +38,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [selectedPatient, setSelectedPatient] = useState(false);
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
 
   const [activeTab, setActiveTab] = useState("1");
 
@@ -161,7 +162,25 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
               onClick={handleClose}
             />
           }
-          title="Add Appointment"
+          title={
+            <div>
+              <LeftOutlined
+                className="mr-2"
+                onClick={() => {
+                  if (activeStep !== 1) {
+                    if (activeStep === 2) {
+                      setSelectedDoctor(null);
+                      setSelectedPatient(null);
+                    } else if (activeStep === 3) {
+                      setSelectedDoctor(null);
+                    }
+                    setActiveStep((prev) => prev - 1);
+                  }
+                }}
+              />
+              Add Appointment
+            </div>
+          }
           footer={null}
           width={window.innerWidth > 700 ? 700 : window.innerWidth - 10}
           centered={false}
@@ -193,6 +212,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                         className="mb-2 p-2 border th-br-5 th-pointer w-100"
                         onClick={() => {
                           handleSelectDoctor(each);
+                          setActiveStep(3);
                         }}
                         justify={"space-between"}
                         align={"middle"}
@@ -280,6 +300,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                       <Row
                         className="mb-2 p-2 border th-br-5 th-pointer w-100"
                         onClick={() => {
+                          setActiveStep(2);
                           setSelectedPatient(true);
                           setPatientDetails({
                             id: each?.id,

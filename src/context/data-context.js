@@ -22,6 +22,8 @@ const initialData = {
     localStorage.getItem("selectedBranchDetails")
   ),
   settings: JSON.parse(localStorage.getItem("settings")),
+  appointmentCounter:
+    JSON.parse(localStorage.getItem("appointmentCounter")) ?? 0,
 };
 
 const dataReducer = (state, action) => {

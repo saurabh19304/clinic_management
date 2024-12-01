@@ -207,14 +207,13 @@ const NewDashboard2 = () => {
             transactionData={dashboardData?.payment_over_view}
           />
         </Col>
-      </Row>
-      <Row className="mt-3" gutter={[10, 20]}>
         <Features data={dashboardLinks["quick_links"] ?? []} />
 
         <Videos data={dashboardLinks["youtube"] ?? []} />
 
         <WhatsNew data={dashboardLinks["whats_new"] ?? []} />
       </Row>
+
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}

@@ -51,7 +51,8 @@ function PauseEqueue() {
   const [form] = useForm();
   const navigate = useNavigate();
   const storedData = dataValue?.dataState;
-  const { selectedBranch, selectedBranchDetails } = storedData;
+  const { selectedBranch, selectedBranchDetails, appointmentCounter } =
+    storedData;
   const { token } = theme.useToken();
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
@@ -86,7 +87,7 @@ function PauseEqueue() {
         doctor: selectedDoctor,
       });
     fetchDoctors({ roles: "4,7" });
-  }, [selectedDate, selectedDoctor, selectedBranch]);
+  }, [selectedDate, selectedDoctor, selectedBranch, appointmentCounter]);
 
   const fetchDoctors = (params = {}) => {
     axios

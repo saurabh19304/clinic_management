@@ -29,8 +29,12 @@ function PatientProfile() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const location = useLocation();
-  const { todaysEqueueCreated, selectedDoctor, selectedDoctorDetails } =
-    storedData;
+  const {
+    todaysEqueueCreated,
+    selectedDoctor,
+    selectedDoctorDetails,
+    appointmentCounter,
+  } = storedData;
   console.log(dayjs(location?.state?.filter_date), "filterDate");
   const [selectedDate, setSelectedDate] = useState(
     dayjs(location?.state?.filter_date) ?? dayjs()
@@ -58,7 +62,7 @@ function PatientProfile() {
         date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-  }, [selectedDate]);
+  }, [selectedDate, appointmentCounter]);
 
   // FETCH EQUEUE DATA
   const fetchQueue = (params = {}) => {

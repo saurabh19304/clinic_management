@@ -278,15 +278,13 @@ const NewPatientsCard = ({ performanceData }) => {
         <div className="mt-2 w-100 d-flex justify-content-between align-items-center">
           <Avatar.Group>
             <Avatar src="https://api.dicebear.com/7.x/miniavs/svg?seed=1" />
-            <a href="https://ant.design">
-              <Avatar
-                style={{
-                  backgroundColor: "#f56a00",
-                }}
-              >
-                K
-              </Avatar>
-            </a>
+            <Avatar
+              style={{
+                backgroundColor: "#f56a00",
+              }}
+            >
+              K
+            </Avatar>
             <Avatar
               style={{
                 backgroundColor: "#87d068",
