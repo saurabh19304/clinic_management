@@ -142,7 +142,7 @@ const OnlineServicesCard = ({ performanceData }) => {
     },
     series: [
       {
-        name: "Data Series",
+        name: "Amount",
         data: formattedData,
       },
     ],
