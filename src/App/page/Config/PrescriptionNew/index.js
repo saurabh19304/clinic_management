@@ -8,6 +8,7 @@ import ConfigForm from "./configForm";
 import { dummyData } from "./dummyPrescriptionData";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
+import { translateHandler } from "../../../utils/getTranslations";
 const initialSetting = {
   fontSize: 14,
   customLayout: false,
@@ -228,68 +229,6 @@ function Prescription() {
     });
   };
 
-  const makeApiCall = (value, source, target) => {
-    // Assuming the API endpoint is the same, only changing the payload or params
-    return axios.post("/apiV1/prescription-translator/", {
-      source_language: source,
-      target_language: target,
-      input: value,
-    });
-  };
-
-  const handleTranslations = async (
-    medicinalValues,
-    adviceValues,
-    instructionValues,
-    source,
-    target
-  ) => {
-    try {
-      /// For medicinalValues, map over each sub-array and resolve it using Promise.all
-      const medicinalPromises = Promise.all(
-        medicinalValues.map(async (subArray) =>
-          Promise.all(
-            subArray.map(async (each) => {
-              const response = await makeApiCall(each, source, target);
-              return response.data?.result; // Return only the data part of the response
-            })
-          )
-        )
-      );
-
-      // Map directly for adviceValues and instructionValues, returning only the data
-      const advicePromises = Promise.all(
-        adviceValues.map(async (value) => {
-          const response = await makeApiCall(value, source, target);
-          return response.data?.result; // Return only the data part
-        })
-      );
-
-      const instructionPromises = Promise.all(
-        instructionValues.map(async (value) => {
-          const response = await makeApiCall(value, source, target);
-          return response.data?.result; // Return only the data part
-        })
-      );
-
-      // Combine all promises into one array
-      const allPromises = [
-        medicinalPromises,
-        advicePromises,
-        instructionPromises,
-      ];
-
-      // Use Promise.all to wait for all API calls to finish
-      const results = await Promise.all(allPromises);
-
-      return results;
-    } catch (error) {
-      // Handle any error that occurs during the API calls
-      console.error("An API call failed", error);
-      return [];
-    }
-  };
-
   const translate = async (changedLanguage, prevLanguage) => {
     const targetLanguage = changedLanguage;
     const sourceLanguage = prevLanguage;
@@ -303,44 +242,64 @@ function Prescription() {
     }
     setLoading(true);
     try {
-      const medicinalValues = dummyPrescriptionData?.prescription?.map(
-        (each) => [
-          each?.route_obj?.title,
-          each?.route_obj?.description,
-          each?.frequency_obj?.title,
-          each?.Intake_obj?.title,
-        ]
-      );
-      const adviceValues = dummyPrescriptionData?.advice;
-      const instructionValues = dummyPrescriptionData?.instruction;
-      const translations = await handleTranslations(
-        medicinalValues,
-        adviceValues,
-        instructionValues,
+      const values = {
+        prescription: dummyPrescriptionData?.prescription?.map((each) => ({
+          frequency_obj: {
+            title: each?.frequency_obj?.title,
+          },
+          Intake_obj: {
+            title: each?.Intake_obj?.title,
+          },
+          route_obj: {
+            title: [
+              each?.route_obj?.title ?? "",
+              each?.route_obj?.description ?? "",
+            ]?.join("*"),
+          },
+        })),
+        instruction: dummyPrescriptionData?.instruction?.join("*"),
+        advice: dummyPrescriptionData?.advice?.join("*"),
+      };
+      const translationRes = await translateHandler(
+        values,
         sourceLanguage,
         targetLanguage
       );
-      const translatedMedicineValues = translations[0];
-      const translatedAdvices = translations[1];
-      const translatedInstructions = translations[2];
+
+      const translationData = translationRes?.data?.result;
+
       const prevMedicineData = JSON.parse(
         JSON.stringify(dummyPrescriptionData?.prescription)
       );
-      console.log({ prevMedicineData });
+
       prevMedicineData?.forEach((each, ind) => {
-        each.route_obj.title = translatedMedicineValues[ind][0];
-        each.route_obj.description = translatedMedicineValues[ind][1];
-        each.frequency_obj.title = translatedMedicineValues[ind][2];
-        each.Intake_obj.title = translatedMedicineValues[ind][3];
-        console.log({ each, b: translatedMedicineValues[ind] });
+        let route_obj_og =
+          translationData?.prescription[ind]?.route_obj?.title.split("*");
+        let route_obj = {
+          title: route_obj_og[0] ?? "",
+          description: route_obj_og[1] ?? "",
+        };
+        each.frequency_obj = {
+          ...each?.frequency_obj,
+          ...translationData?.prescription[ind]?.frequency_obj,
+        };
+        each.Intake_obj = {
+          ...each?.Intake_obj,
+          ...translationData?.prescription[ind]?.Intake_obj,
+        };
+        each.route_obj = {
+          ...each?.route_obj,
+          ...route_obj,
+        };
       });
 
       setDummyPrescriptionData((prev) => ({
         ...prev,
         prescription: prevMedicineData,
-        advice: translatedAdvices,
-        instruction: translatedInstructions,
+        advice: translationData?.advice?.split("*"),
+        instruction: translationData?.instruction?.split("*"),
       }));
+
       setSettings((prev) => ({
         ...prev,
         communicationLanguage: targetLanguage,

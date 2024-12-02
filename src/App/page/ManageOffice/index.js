@@ -734,7 +734,7 @@ function ManageOffice() {
                         <Form.Item label="Type of Login" name={"role"} required>
                           {inviteRole == "Doctor" ? (
                             <Radio.Group defaultValue={true}>
-                              <Radio value={1}>Adminstrator ( Admin )</Radio>
+                              <Radio value={7}>Adminstrator ( Admin )</Radio>
                               <Radio value={4}>Doctor</Radio>
                             </Radio.Group>
                           ) : (

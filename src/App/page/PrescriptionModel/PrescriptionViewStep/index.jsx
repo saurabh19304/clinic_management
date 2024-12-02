@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import "../index.css";
 import { Avatar, Button, Form, Input, Modal, Space, Tag } from "antd";
@@ -13,6 +13,12 @@ import {
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
 import DoctorReferral from "../DoctorReferral";
+import {
+  getTranslatedAdvice,
+  getTranslatedInstruction,
+  getTranslatedPrescription,
+} from "../../../utils/getTranslations";
+import { useData } from "../../../../context/data-context";
 function PrescriptionViewStep({
   appointment_number,
   patient,
@@ -44,9 +50,64 @@ function PrescriptionViewStep({
   setReferredDoctor,
 }) {
   const [form] = useForm();
+  const dataValue = useData();
+  const { settings: config } = dataValue?.dataState;
   function saveTemplate(value) {
     saveAsTemplate(value?.title);
   }
+  const [translatedData, setTranslatedData] = useState({
+    prescription: prescription,
+    instruction: instruction,
+    advice: advice,
+  });
+
+  // useEffect(() => {
+  //   getTranslatedPrescription(translatedData?.prescription);
+  // }, []);
+  useEffect(() => {
+    getTranslatedPrescription(
+      translatedData.prescription,
+      config?.language ?? "en"
+    )
+      .then((data) => {
+        console.log({ data });
+        setTranslatedData((prev) => ({
+          ...prev,
+          prescription: data,
+        }));
+      })
+      .catch((err) => {
+        console.log(err);
+      });
+
+    getTranslatedInstruction(
+      translatedData.instruction,
+      config?.language ?? "en"
+    )
+      .then((data) => {
+        console.log({ data });
+        setTranslatedData((prev) => ({
+          ...prev,
+          instruction: data,
+        }));
+      })
+      .catch((err) => {
+        console.log(err);
+      });
+
+    getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
+      .then((data) => {
+        console.log({ data });
+        setTranslatedData((prev) => ({
+          ...prev,
+          advice: data,
+        }));
+      })
+      .catch((err) => {
+        console.log(err);
+      });
+  }, []);
+
   return (
     <>
       <div className="d-flex justify-content-between px-2">
@@ -98,14 +159,14 @@ function PrescriptionViewStep({
               vitalSigns={vitalSigns}
               diagnosis={diagnosis}
               summary={summary}
-              prescription={prescription}
+              prescription={translatedData?.prescription}
               clinicDetails={clinicDetails}
-              instruction={instruction}
+              instruction={translatedData?.instruction}
               tests={tests}
               observation={observation}
               symptoms={symptoms}
               revisit={revisit}
-              advice={advice}
+              advice={translatedData?.advice}
               date={date}
               {...settings}
               followupNote={followupNote}

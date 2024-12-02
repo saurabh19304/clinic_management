@@ -66,6 +66,7 @@ import getPrescriptionBody from "./getPrescriptionBody";
 import LimitExceedModal from "./LimitExceedModal";
 import PaymentModal from "../../component/PaymentModal";
 import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
+import { getAllTranslated } from "../../utils/getTranslations";
 // import Webcam from "react-webcam";
 
 const followupOptions = [
@@ -783,18 +784,38 @@ function PrescriptionModel() {
       });
   };
 
-  const onSubmit = (print = false) => {
+  const onSubmit = async (print = false) => {
     const prescriptionDetails = getMinimisedPrescription();
+    setSubmitLoading(true);
+    const {
+      prescription: translatedPrescription,
+      advice: translatedAdvice,
+      instruction: translatedInstruction,
+    } = await getAllTranslated(
+      prescriptionDetails.prescription,
+      prescriptionDetails?.instruction,
+      prescriptionDetails?.advice,
+      settings?.language ?? "en"
+    );
+    console.log({
+      translatedPrescription,
+      translatedAdvice,
+      translatedInstruction,
+    });
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
       patient: patient,
-      prescriptionDetails: prescriptionDetails,
+      prescriptionDetails: {
+        ...prescriptionDetails,
+        prescription: translatedPrescription,
+        advice: translatedAdvice,
+        instruction: translatedInstruction,
+      },
       date: dayjs().format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       setting: settings,
     });
-    setSubmitLoading(true);
 
     const { selectedDoctor } = dataValue?.dataState;
     let formValue = {
@@ -818,11 +839,11 @@ function PrescriptionModel() {
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
       diagnosis_file: diagnosisFile,
-      prescription: prescription,
+      prescription: translatedPrescription,
       files: files,
-      advice: advice,
+      advice: translatedAdvice,
       advice_file: adviceFile,
-      instruction: instruction,
+      instruction: translatedInstruction,
       instruction_file: instructionFile,
       lab_test: labTest,
       vital_sign: vitalSign,
