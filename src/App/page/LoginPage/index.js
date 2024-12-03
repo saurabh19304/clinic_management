@@ -14,10 +14,6 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
-import LoginImage1 from "../../assest/images/login/login_image_1.png";
-import LoginImage2 from "../../assest/images/login/login_image_2.png";
-import LoginImage3 from "../../assest/images/login/login_image_3.png";
-import LoginImage4 from "../../assest/images/login/login_image_4.png";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -157,6 +153,13 @@ const LoginPage = () => {
   let minutes = Math.floor(divisor_for_minutes / 60);
   let divisor_for_seconds = divisor_for_minutes % 60;
   let second = Math.ceil(divisor_for_seconds);
+
+  const slider_images = [
+      "https://d10xay0j85xemm.cloudfront.net/utils/login_image_1.png",
+      "https://d10xay0j85xemm.cloudfront.net/utils/login_image_2.png",
+      "https://d10xay0j85xemm.cloudfront.net/utils/login_image_3.png",
+      "https://d10xay0j85xemm.cloudfront.net/utils/login_image_4.png",
+    ]
 
   return (
     <Row
@@ -434,17 +437,16 @@ const LoginPage = () => {
         </div>
       </Col>
       <MyDesktop>
-        <Col md={12} xs={24} className="">
-          <Slider {...settings} className="d-flex justify-content-center">
-            {[LoginImage1, LoginImage2, LoginImage3, LoginImage4]?.map(
-              (each) => (
-                <div className="p-2 ">
-                  <img src={each} style={{ width: "100%" }} />
-                </div>
-              )
-            )}
-          </Slider>
-        </Col>
+      <Col md={12} xs={24} className="">
+        <Slider {...settings} className="d-flex justify-content-center">
+          {slider_images.map((url, index) => (
+            <div className="p-2" key={index}>
+              <img src={url} alt={`Slide ${index + 1}`} style={{ width: "100%" }} />
+            </div>
+          ))}
+        </Slider>
+      </Col>
+
       </MyDesktop>
     </Row>
   );
