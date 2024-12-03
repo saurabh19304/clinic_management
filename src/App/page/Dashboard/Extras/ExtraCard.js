@@ -9,7 +9,7 @@ const ExtraCard = ({
   return (
     <div
       className="shadow-sm  th-br-20 detail-card h-100"
-      style={{ maxHeight: "270px" }}
+      // style={{ maxHeight: "270px" }}
     >
       <div className="px-3 py-2 " style={{ borderBottom: "1px solid #CCCCCC" }}>
         <div className="d-flex  align-items-center">
@@ -20,7 +20,7 @@ const ExtraCard = ({
       <div
         className={"px-3 pt-3 " + (noChildrenBottomPadding ? "" : "pb-3")}
         style={{
-          maxHeight: "220px",
+          // maxHeight: "220px",
           overflowY: "scroll",
         }}
       >

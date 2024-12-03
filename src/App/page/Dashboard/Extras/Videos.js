@@ -31,6 +31,7 @@ const Videos = ({ data }) => {
               </div>
             </div>
           </a>
+          
         ))}
       </ExtraCard>
     </Col>

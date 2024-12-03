@@ -97,13 +97,15 @@ const Plan = ({ onSelectPlan }) => {
                     Recommended for you
                   </div>
                 )}
-                <div className="">
+                <div className="mr-2">
                   <div className="th-16 th-fw-600">{plan?.plan_name}</div>
-                  <p className="m-0 mt-1">Validity : {plan?.duration}</p>
+                  <p className="m-0 mt-1">Validity : {plan?.duration} Month</p>
                   <p className="m-0 mt-1">{planDetails?.description}</p>
                 </div>
                 <div className="d-flex">
-                  <div className="th-16 th-fw-600 pr-2">₹ {plan?.charge}/-</div>
+                  <div className="th-16 th-fw-600 pr-2">
+                    {`₹${plan?.charge}/-`}
+                  </div>
                   <RightOutlined />
                 </div>
               </div>
