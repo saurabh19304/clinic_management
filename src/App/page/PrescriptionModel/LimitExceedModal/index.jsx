@@ -6,8 +6,8 @@ import "./index.css";
 import { Button } from "antd";
 import StepWiseForm from "./StepWiseForm";
 const subsrciptionPoints = [
-  "Register and get Six-month subscription at ₹2999*, subscribe now and start getting unlimited patients.",
-  "You pay a total of ₹2999 (₹2999 for the first month and ₹0 for the second, third, fourth, fifth and sixth months respectively) for the first six months of subscription.",
+  "Register and get Six-month subscription at ₹4999*, subscribe now and start getting unlimited patients.",
+  "You pay a total of ₹4999 (₹4999 for the first month and ₹0 for the second, third, fourth, fifth and sixth months respectively) for the first six months of subscription.",
   "This offer is limited to practicing on Welldone Health.",
   "This offer is for India-based Doctors who register for the first time with Welldone Health.",
   "Register to practice at Welldone Health for the first time and complete your registration between June 1, 2024 and December 31, 2024.",
