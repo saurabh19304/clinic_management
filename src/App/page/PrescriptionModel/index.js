@@ -499,9 +499,11 @@ function PrescriptionModel() {
   };
 
   const onSymptomSelect = (selectedValue, selectedObj) => {
+    setSymptomFieldValue(selectedValue);
+    setSymptoms([...symptoms, selectedValue]);
     // if (!selectedSymptoms?.some(selectedObj?.data?.id)) {
     if (!selectedSymptoms?.some((each) => each?.id == selectedObj?.data?.id)) {
-      setSelectedSymptoms([...selectedSymptoms, selectedObj]);
+      setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     }
     setSymptomFieldValue("");
     setSymptomOptions([]);
@@ -1175,7 +1177,7 @@ function PrescriptionModel() {
         setNewSymptom("");
         setNewDiagnosis("");
         if (source === "Symptom") {
-          onSymptomSelect(response?.data?.symptomes, response?.data);
+          onSymptomSelect(response?.data?.symptomes, { data: response?.data });
         } else {
           onDiagnosisSelect(response?.data?.symptomes);
         }
@@ -1762,7 +1764,7 @@ function PrescriptionModel() {
                                         symptomFieldValue
                                       );
                                     }}
-                                    className="th-12 th-bg-primary text-white px-3 py-1 th-br-4 th-pointer"
+                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
                                   >
                                     <EnterOutlined />
                                   </div>

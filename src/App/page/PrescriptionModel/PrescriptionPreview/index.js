@@ -460,7 +460,14 @@ function PrescriptionPreview({
               <tr key={index}>
                 <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
                 <td style={{ width: "20%", fontSize: paraFont }}>
-                  {each?.drug_name?.toUpperCase()}
+                  <div>{each?.drug_name?.toUpperCase()}</div>
+                  <div style={{ fontSize: "9px", maxWidth: "150px" }}>
+                    {each?.composition_name
+                      ? each?.composition_name?.length > 40
+                        ? ""
+                        : each?.composition_name?.toUpperCase()
+                      : ""}
+                  </div>
                 </td>
 
                 <td style={{ width: "40%", fontSize: paraFont }}>
