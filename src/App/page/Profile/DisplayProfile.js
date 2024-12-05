@@ -282,7 +282,7 @@ const DisplayProfile = () => {
     </option>
   ));
   const stateOptions = stateList?.map((each) => (
-    <option id={each.id} value={each?.id}>
+    <option id={each.id} value={each?.name}>
       {each?.name}
     </option>
   ));
