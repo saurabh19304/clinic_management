@@ -15,7 +15,7 @@ const initialSetting = {
   pageSize: "A4",
   topMargin: 0,
   bottomMargin: 0,
-  format: "general",
+  format: "specialist",
   communicationLanguage: "en",
   showBackground: false,
   headerImage: null,

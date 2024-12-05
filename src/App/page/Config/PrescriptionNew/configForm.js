@@ -9,10 +9,7 @@ import {
   Select,
   Slider,
   Switch,
-  message,
-  notification,
 } from "antd";
-import Dragger from "antd/es/upload/Dragger";
 import React from "react";
 import UploadImage from "../../../component/UploadImage";
 const languages = [
@@ -27,6 +24,14 @@ const languages = [
   {
     label: "मराठी",
     value: "mr",
+  },
+  {
+    label: "ಕನ್ನಡ",
+    value: "kn",
+  },
+  {
+    label: "বাংলা",
+    value: "bn",
   },
 ];
 const templates = [
