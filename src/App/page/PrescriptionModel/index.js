@@ -499,11 +499,9 @@ function PrescriptionModel() {
   };
 
   const onSymptomSelect = (selectedValue, selectedObj) => {
-    setSymptomFieldValue(selectedValue);
-    setSymptoms([...symptoms, selectedValue]);
     // if (!selectedSymptoms?.some(selectedObj?.data?.id)) {
     if (!selectedSymptoms?.some((each) => each?.id == selectedObj?.data?.id)) {
-      setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
+      setSelectedSymptoms([...selectedSymptoms, selectedObj]);
     }
     setSymptomFieldValue("");
     setSymptomOptions([]);
@@ -1162,13 +1160,13 @@ function PrescriptionModel() {
     return true;
   };
 
-  const handleAddSymptom = (source) => {
+  const handleAddSymptom = (source, symptomText = null) => {
     let formData = new FormData();
     formData.append("status", true);
     formData.append("branch", dataValue?.dataState?.selectedBranch);
     formData.append(
       "symptomes",
-      source === "Symptom" ? newSymptom : newDiagnosis
+      source === "Symptom" ? symptomText ?? newSymptom : newDiagnosis
     );
     axios
       .post(`/apiV1/symptomes-catlog/`, formData)
@@ -1737,7 +1735,41 @@ function PrescriptionModel() {
                               onChange={(newValue) => {
                                 setSymptomFieldValue(newValue);
                               }}
-                              suffixIcon={symptomLoading && <Spin />}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  !symptomLoading &&
+                                  symptomFieldValue &&
+                                  symptomFieldValue?.length > 3 &&
+                                  symptomOptions?.length == 0
+                                ) {
+                                  handleAddSymptom(
+                                    "Symptom",
+                                    symptomFieldValue
+                                  );
+                                }
+                              }}
+                              suffixIcon={
+                                symptomLoading ? (
+                                  <Spin />
+                                ) : symptomFieldValue &&
+                                  symptomFieldValue?.length > 3 &&
+                                  symptomOptions?.length == 0 ? (
+                                  <div
+                                    onClick={() => {
+                                      handleAddSymptom(
+                                        "Symptom",
+                                        symptomFieldValue
+                                      );
+                                    }}
+                                    className="th-12 th-bg-primary text-white px-3 py-1 th-br-4 th-pointer"
+                                  >
+                                    <EnterOutlined />
+                                  </div>
+                                ) : (
+                                  ""
+                                )
+                              }
                               dropdownRender={(menu) => (
                                 <>
                                   {menu}
