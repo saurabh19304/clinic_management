@@ -456,17 +456,16 @@ function PrescriptionPreview({
         </table>
 
         <table style={{ width: "100%", paddingLeft: "5px" }}>
+          {console.log({ prescription })}
           <tbody>
             {prescription?.map((each, index) => (
               <tr key={index}>
                 <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
                 <td style={{ width: "30%", fontSize: paraFont }}>
                   <div>{each?.drug_name?.toUpperCase()}</div>
-                  <div style={{ fontSize: "9px", maxWidth: "200px" }}>
+                  <div style={{ fontSize: "8px", maxWidth: "200px" }}>
                     {each?.composition_name
-                      ? each?.composition_name?.length > 40
-                        ? ""
-                        : each?.composition_name?.toUpperCase()
+                      ? each?.composition_name?.toUpperCase()
                       : ""}
                   </div>
                 </td>

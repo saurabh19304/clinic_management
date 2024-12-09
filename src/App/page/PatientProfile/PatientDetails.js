@@ -302,7 +302,10 @@ function PatientDetails({
                   )}
                   <div>
                     <h5 className="mt-1 text-capitalize">
-                      {vitals?.first_name ?? "" + " " + vitals?.last_name ?? ""}
+                      {[
+                        vitals?.first_name ?? "",
+                        vitals?.last_name ?? "",
+                      ]?.join(" ")}
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
                       <p className="m-0 pb-1 th-12">

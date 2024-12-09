@@ -582,13 +582,13 @@ function PrescriptionModel() {
   };
 
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
-  const onDiagnosisSelect = (selectedValue, wholeObj) => {
+  const onDiagnosisSelect = (selectedValue) => {
     // setDiagnosisField(selectedValue);
     // if (!diagnosis?.some((item) => item == selectedValue)) {
     //   setDiagnosis([...diagnosis, selectedValue]);
     // }
     if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
-      setSelectedDiagnosis([...selectedDiagnosis, wholeObj?.data]);
+      setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
     }
     setDiagnosisField("");
     setDiagnosisOptions([]);
@@ -1176,9 +1176,7 @@ function PrescriptionModel() {
         if (source === "Symptom") {
           onSymptomSelect(response?.data?.symptomes, { data: response?.data });
         } else {
-          onDiagnosisSelect(response?.data?.symptomes, {
-            data: response?.data,
-          });
+          onDiagnosisSelect(response?.data);
         }
       })
       .catch((error) => {
@@ -2025,7 +2023,6 @@ function PrescriptionModel() {
                                   ""
                                 )
                               }
-                              open={true}
                               dropdownRender={(menu) => (
                                 <>
                                   {menu}
