@@ -582,13 +582,13 @@ function PrescriptionModel() {
   };
 
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
-  const onDiagnosisSelect = (selectedValue, selectedDrug) => {
+  const onDiagnosisSelect = (selectedValue, wholeObj) => {
     // setDiagnosisField(selectedValue);
     // if (!diagnosis?.some((item) => item == selectedValue)) {
     //   setDiagnosis([...diagnosis, selectedValue]);
     // }
     if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
-      setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
+      setSelectedDiagnosis([...selectedDiagnosis, wholeObj?.data]);
     }
     setDiagnosisField("");
     setDiagnosisOptions([]);
@@ -1166,10 +1166,7 @@ function PrescriptionModel() {
     let formData = new FormData();
     formData.append("status", true);
     formData.append("branch", dataValue?.dataState?.selectedBranch);
-    formData.append(
-      "symptomes",
-      source === "Symptom" ? symptomText ?? newSymptom : newDiagnosis
-    );
+    formData.append("symptomes", symptomText);
     axios
       .post(`/apiV1/symptomes-catlog/`, formData)
       .then((response) => {
@@ -1179,7 +1176,9 @@ function PrescriptionModel() {
         if (source === "Symptom") {
           onSymptomSelect(response?.data?.symptomes, { data: response?.data });
         } else {
-          onDiagnosisSelect(response?.data?.symptomes);
+          onDiagnosisSelect(response?.data?.symptomes, {
+            data: response?.data,
+          });
         }
       })
       .catch((error) => {
@@ -1994,7 +1993,38 @@ function PrescriptionModel() {
                               onChange={(newValue) => {
                                 setDiagnosisField(newValue);
                               }}
-                              suffixIcon={diagnosisLoading && <Spin />}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  !diagnosisLoading &&
+                                  diagnosisField &&
+                                  diagnosisField?.length > 3 &&
+                                  diagnosisOptions?.length == 0
+                                ) {
+                                  handleAddSymptom("Diagnosis", diagnosisField);
+                                }
+                              }}
+                              suffixIcon={
+                                diagnosisLoading ? (
+                                  <Spin />
+                                ) : diagnosisField &&
+                                  diagnosisField?.length > 3 &&
+                                  diagnosisOptions?.length == 0 ? (
+                                  <div
+                                    onClick={() => {
+                                      handleAddSymptom(
+                                        "Diagnosis",
+                                        diagnosisField
+                                      );
+                                    }}
+                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                  >
+                                    <EnterOutlined />
+                                  </div>
+                                ) : (
+                                  ""
+                                )
+                              }
                               open={true}
                               dropdownRender={(menu) => (
                                 <>
