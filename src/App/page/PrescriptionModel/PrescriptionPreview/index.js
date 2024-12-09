@@ -570,7 +570,7 @@ function PrescriptionPreview({
                         >
                           <QRCode
                             value={`https://welldonehealth.in/doctor-details/${doctor?.slug}/${clinicDetails?.slug}`}
-                            style={{ height: "45px", width: "45px" }}
+                            style={{ height: "50px", width: "50px" }}
                           />
                         </td>
                         <td
@@ -599,8 +599,14 @@ function PrescriptionPreview({
                 </div>
               </td>
               <td style={{ width: "50%" }}>
-                <div style={{ float: "right" }}>
-                  {signature && <img src={signature} height={80} />}
+                <div
+                  style={{
+                    float: "right",
+                    fontSize: `${fontSize}px`,
+                    textAlign: "right",
+                  }}
+                >
+                  {signature && <img src={signature} height={40} />}
                   <div className="th-fw-600">
                     Dr.{" "}
                     {`${doctor?.first_name || ""} ${
