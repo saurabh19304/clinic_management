@@ -435,13 +435,13 @@ function PrescriptionPreview({
                 No.
               </td>
               <td
-                style={{ width: "20%", fontSize: paraFont, fontWeight: "600" }}
+                style={{ width: "30%", fontSize: paraFont, fontWeight: "600" }}
               >
                 Drug name
               </td>
 
               <td
-                style={{ width: "40%", fontSize: paraFont, fontWeight: "600" }}
+                style={{ width: "30%", fontSize: paraFont, fontWeight: "600" }}
               >
                 Instruction
               </td>
@@ -459,9 +459,9 @@ function PrescriptionPreview({
             {prescription?.map((each, index) => (
               <tr key={index}>
                 <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
-                <td style={{ width: "20%", fontSize: paraFont }}>
+                <td style={{ width: "30%", fontSize: paraFont }}>
                   <div>{each?.drug_name?.toUpperCase()}</div>
-                  <div style={{ fontSize: "9px", maxWidth: "150px" }}>
+                  <div style={{ fontSize: "9px", maxWidth: "200px" }}>
                     {each?.composition_name
                       ? each?.composition_name?.length > 40
                         ? ""
@@ -470,7 +470,7 @@ function PrescriptionPreview({
                   </div>
                 </td>
 
-                <td style={{ width: "40%", fontSize: paraFont }}>
+                <td style={{ width: "30%", fontSize: paraFont }}>
                   <div style={{ fontSize: paraFont }}>
                     {each?.route_obj?.title}
                     <b> {each?.number_of_tablets} </b>
@@ -570,7 +570,7 @@ function PrescriptionPreview({
                         >
                           <QRCode
                             value={`https://welldonehealth.in/doctor-details/${doctor?.slug}/${clinicDetails?.slug}`}
-                            style={{ height: "80px", width: "80px" }}
+                            style={{ height: "45px", width: "45px" }}
                           />
                         </td>
                         <td
@@ -584,7 +584,11 @@ function PrescriptionPreview({
                           </div>
                           <a
                             href="https://welldonehealth.in"
-                            style={{ color: "#007bff", textDecoration: "none" }}
+                            style={{
+                              color: "#007bff",
+                              textDecoration: "none",
+                              fontSize: `${fontSize}px`,
+                            }}
                           >
                             welldonehealth.in
                           </a>
