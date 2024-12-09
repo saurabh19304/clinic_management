@@ -88,7 +88,7 @@ font-family: 'Inter', sans-serif;
 
   @media print {
     .bg-color{
-    background: white;
+      background: #f4f4f4;
   }
 
   }

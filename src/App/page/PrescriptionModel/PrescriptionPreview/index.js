@@ -422,9 +422,10 @@ function PrescriptionPreview({
           className="bg-color"
           style={{
             width: "100%",
-            paddingTop: "10px",
-            paddingBottom: "10px",
+            // paddingTop: "10px",
+            // paddingBottom: "10px",
             paddingLeft: "5px",
+            background: "#f4f4f4",
           }}
         >
           <tbody>

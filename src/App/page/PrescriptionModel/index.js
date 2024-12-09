@@ -1200,7 +1200,7 @@ function PrescriptionModel() {
   function getMinimisedPrescription() {
     return {
       vital_sign: vitalSign,
-      diagnosis: diagnosis,
+      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       summary: summaries,
       prescription: prescription,
       instruction: instruction,
@@ -1210,7 +1210,7 @@ function PrescriptionModel() {
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
       advice: advice,
       observation: observations,
-      symptoms: symptoms,
+      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       followup_note: followupNote,
     };
   }
