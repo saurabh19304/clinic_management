@@ -77,10 +77,10 @@ function PrescriptionPreview({
     zIndex: 1,
   };
   const blackLineStyle = {
-    marginTop: margins,
-    marginBottom: margins,
+    marginTop: "7px",
+    marginBottom: "7px",
     backgroundColor: "#ABABAB",
-    height: "2px",
+    height: "1px",
   };
   return (
     <div className="container bg-white" id="prescription">
@@ -162,7 +162,7 @@ function PrescriptionPreview({
         <div
           className=""
           style={{
-            border: "2px solid #4d4d4d",
+            border: "1px solid #4d4d4d",
             borderRadius: "4px",
             padding: "5px 0px",
             // marginTop: customLayout ? "0px" : `${topMargin}cm`,
@@ -337,7 +337,7 @@ function PrescriptionPreview({
         </div>
         {vitals?.length > 0 && (
           <>
-            <div style={{ paddingLeft: "5px" }}>
+            <div style={{ paddingLeft: "5px", marginBottom: "-5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 VITALS :
               </span>{" "}
@@ -359,6 +359,7 @@ function PrescriptionPreview({
             <div
               style={{
                 paddingLeft: "5px",
+                marginTop: vitals?.length > 0 ? "-5px" : 0,
                 marginBottom: "-5px",
               }}
             >
@@ -444,8 +445,6 @@ function PrescriptionPreview({
           className="bg-color"
           style={{
             width: "100%",
-            // paddingTop: "10px",
-            // paddingBottom: "10px",
             paddingLeft: "5px",
             background: "#f4f4f4",
           }}
@@ -478,7 +477,6 @@ function PrescriptionPreview({
         </table>
 
         <table style={{ width: "100%", paddingLeft: "5px" }}>
-          {console.log({ prescription })}
           <tbody>
             {prescription?.map((each, index) => (
               <tr key={index}>
