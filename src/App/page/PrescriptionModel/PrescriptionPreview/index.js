@@ -337,7 +337,6 @@ function PrescriptionPreview({
         </div>
         {vitals?.length > 0 && (
           <>
-            <div style={blackLineStyle}></div>
             <div style={{ paddingLeft: "5px" }}>
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 VITALS :
@@ -356,11 +355,10 @@ function PrescriptionPreview({
         )}
         {symptoms?.length > 0 && (
           <>
-            <div style={blackLineStyle}></div>
+            {vitals?.length > 0 && <div style={blackLineStyle}></div>}
             <div
               style={{
                 paddingLeft: "5px",
-                marginTop: "-5px",
                 marginBottom: "-5px",
               }}
             >
@@ -420,7 +418,13 @@ function PrescriptionPreview({
           <>
             {" "}
             <div style={blackLineStyle}></div>
-            <div style={{ paddingLeft: "5px" }}>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 SUMMARY :
               </span>{" "}
