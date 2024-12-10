@@ -1167,6 +1167,7 @@ function PrescriptionModel() {
     formData.append("status", true);
     formData.append("branch", dataValue?.dataState?.selectedBranch);
     formData.append("symptomes", symptomText);
+    formData.append("is_diagnosis", source !== "Symptom");
     axios
       .post(`/apiV1/symptomes-catlog/`, formData)
       .then((response) => {
