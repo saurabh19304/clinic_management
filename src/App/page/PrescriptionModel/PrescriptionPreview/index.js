@@ -32,9 +32,9 @@ function PrescriptionPreview({
   followupNote,
   isPrint = false,
 }) {
-  let headingFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
-  let paraFont = pageSize == "A5" ? `${fontSize - 2}px ` : `${fontSize}px `;
-  let tableFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
+  let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
+  let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
+  let tableFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let margins =
     pageSize == "A5"
       ? `${fontSize > 14 ? 12 : fontSize - 4}px`
