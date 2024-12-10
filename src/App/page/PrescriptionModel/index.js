@@ -797,11 +797,6 @@ function PrescriptionModel() {
       prescriptionDetails?.advice,
       settings?.language ?? "en"
     );
-    console.log({
-      translatedPrescription,
-      translatedAdvice,
-      translatedInstruction,
-    });
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
       patient: patient,
@@ -1216,12 +1211,27 @@ function PrescriptionModel() {
   function handlePrintAndSave() {
     onSubmit(true);
   }
-  function handlePrint() {
+  async function handlePrint() {
     const prescriptionDetails = getMinimisedPrescription();
+    const {
+      prescription: translatedPrescription,
+      advice: translatedAdvice,
+      instruction: translatedInstruction,
+    } = await getAllTranslated(
+      prescriptionDetails.prescription,
+      prescriptionDetails?.instruction,
+      prescriptionDetails?.advice,
+      settings?.language ?? "en"
+    );
     printPrescription({
       appointment_number: patient?.appointment_number,
       patient: patient,
-      prescriptionDetails: prescriptionDetails,
+      prescriptionDetails: {
+        ...prescriptionDetails,
+        prescription: translatedPrescription,
+        advice: translatedAdvice,
+        instruction: translatedInstruction,
+      },
       date: dayjs().format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
