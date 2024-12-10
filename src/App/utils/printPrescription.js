@@ -155,10 +155,12 @@ function printPrescription({
         summary={prescriptionDetails?.summary}
         prescription={prescriptionDetails?.prescription ?? []}
         clinicDetails={selectedBranchDetails}
-        instruction={prescriptionDetails?.instruction}
+        instruction={prescriptionDetails?.instruction?.filter(
+          (each) => each?.length > 0
+        )}
         tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
         revisit={prescriptionDetails?.next_follow_up}
-        advice={prescriptionDetails?.advice}
+        advice={prescriptionDetails?.advice?.filter((each) => each?.length > 0)}
         observation={prescriptionDetails?.observation}
         symptoms={prescriptionDetails?.symptoms}
         followupNote={prescriptionDetails?.followup_note}

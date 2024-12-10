@@ -107,7 +107,6 @@ function PrescriptionViewStep({
         console.log(err);
       });
   }, []);
-
   return (
     <>
       <div className="d-flex justify-content-between px-2">
@@ -161,12 +160,16 @@ function PrescriptionViewStep({
               summary={summary}
               prescription={translatedData?.prescription}
               clinicDetails={clinicDetails}
-              instruction={translatedData?.instruction}
+              instruction={translatedData?.instruction?.filter(
+                (each) => each?.length > 0
+              )}
               tests={tests}
               observation={observation}
               symptoms={symptoms}
               revisit={revisit}
-              advice={translatedData?.advice}
+              advice={translatedData?.advice?.filter(
+                (each) => each?.length > 0
+              )}
               date={date}
               {...settings}
               followupNote={followupNote}

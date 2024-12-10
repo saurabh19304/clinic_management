@@ -2462,7 +2462,8 @@ function PrescriptionModel() {
                           <Tag
                             color="blue"
                             className="mt-1"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.preventDefault();
                               setAdvice([...advice, each]);
                             }}
                           >

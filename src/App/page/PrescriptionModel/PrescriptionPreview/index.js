@@ -357,7 +357,13 @@ function PrescriptionPreview({
         {symptoms?.length > 0 && (
           <>
             <div style={blackLineStyle}></div>
-            <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px"}}>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 SYMPTOPMS :
               </span>{" "}
@@ -375,7 +381,13 @@ function PrescriptionPreview({
         {observation?.length > 0 && (
           <>
             <div style={blackLineStyle}></div>
-            <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 OBSERVATION :
               </span>{" "}
@@ -388,7 +400,13 @@ function PrescriptionPreview({
         {diagnosis?.length > 0 && (
           <>
             <div style={blackLineStyle}></div>
-            <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 DIAGNOSIS :
               </span>{" "}
@@ -465,7 +483,9 @@ function PrescriptionPreview({
                   <div>{each?.drug_name?.toUpperCase()}</div>
                   <div style={{ fontSize: "8px", maxWidth: "200px" }}>
                     {each?.composition_name
-                      ? each?.composition_name?.toUpperCase()
+                      ? each?.composition_name?.length > 40
+                        ? ""
+                        : each?.composition_name?.toUpperCase()
                       : ""}
                   </div>
                 </td>
@@ -492,7 +512,13 @@ function PrescriptionPreview({
         {format !== "general" && (
           <>
             <div style={blackLineStyle}></div>
-            <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
                 NEXT VISIT :
               </span>{" "}
@@ -508,7 +534,13 @@ function PrescriptionPreview({
             {tests?.length > 0 && (
               <>
                 <div style={blackLineStyle}></div>
-                <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+                <div
+                  style={{
+                    paddingLeft: "5px",
+                    marginTop: "-5px",
+                    marginBottom: "-5px",
+                  }}
+                >
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     TESTS :
                   </span>{" "}
@@ -521,7 +553,13 @@ function PrescriptionPreview({
             {advice?.length > 0 && (
               <>
                 <div style={blackLineStyle}></div>
-                <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+                <div
+                  style={{
+                    paddingLeft: "5px",
+                    marginTop: "-5px",
+                    marginBottom: "-5px",
+                  }}
+                >
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     ADVICE :
                   </span>{" "}
@@ -535,7 +573,13 @@ function PrescriptionPreview({
             {instruction?.length > 0 && (
               <>
                 <div style={blackLineStyle}></div>
-                <div style={{ paddingLeft: "5px", marginTop: "-5px", marginBottom: "-5px" }}>
+                <div
+                  style={{
+                    paddingLeft: "5px",
+                    marginTop: "-5px",
+                    marginBottom: "-5px",
+                  }}
+                >
                   <span style={{ fontWeight: "600", fontSize: headingFont }}>
                     SPECIAL INSTRUCTIONS :
                   </span>{" "}
