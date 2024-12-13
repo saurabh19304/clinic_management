@@ -482,7 +482,9 @@ function PrescriptionPreview({
               <tr key={index}>
                 <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
                 <td style={{ width: "30%", fontSize: paraFont }}>
-                  <div>{each?.drug_name?.toUpperCase()}</div>
+                  <div style={{ fontWeight: 600 }}>
+                    {each?.drug_name?.toUpperCase()}
+                  </div>
                   <div style={{ fontSize: "8px", maxWidth: "200px" }}>
                     {each?.composition_name
                       ? each?.composition_name?.length > 40
@@ -498,7 +500,7 @@ function PrescriptionPreview({
                     <b> {each?.number_of_tablets} </b>
                     {each?.route_obj?.description}
                   </div>
-                  <div style={{ fontSize: paraFont }}>
+                  <div style={{ fontSize: paraFont, fontWeight: 600 }}>
                     ({each?.frequency_obj?.title?.toUpperCase()}){" "}
                     {each?.Intake_obj?.title?.toUpperCase()}
                   </div>

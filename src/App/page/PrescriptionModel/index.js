@@ -583,10 +583,6 @@ function PrescriptionModel() {
 
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
   const onDiagnosisSelect = (selectedValue) => {
-    // setDiagnosisField(selectedValue);
-    // if (!diagnosis?.some((item) => item == selectedValue)) {
-    //   setDiagnosis([...diagnosis, selectedValue]);
-    // }
     if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
       setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
     }
@@ -864,7 +860,11 @@ function PrescriptionModel() {
           })
           .then((res) => {
             if (print) {
-              handlePrint();
+              handlePrint(prescriptionDetails, {
+                translatedPrescription,
+                translatedAdvice,
+                translatedInstruction,
+              });
             }
             if (referredDoctor) {
               referDoctor();
@@ -1211,18 +1211,9 @@ function PrescriptionModel() {
   function handlePrintAndSave() {
     onSubmit(true);
   }
-  async function handlePrint() {
-    const prescriptionDetails = getMinimisedPrescription();
-    const {
-      prescription: translatedPrescription,
-      advice: translatedAdvice,
-      instruction: translatedInstruction,
-    } = await getAllTranslated(
-      prescriptionDetails.prescription,
-      prescriptionDetails?.instruction,
-      prescriptionDetails?.advice,
-      settings?.language ?? "en"
-    );
+  async function handlePrint(prescriptionDetails, translations) {
+    const { translatedPrescription, translatedAdvice, translatedInstruction } =
+      translations;
     printPrescription({
       appointment_number: patient?.appointment_number,
       patient: patient,
