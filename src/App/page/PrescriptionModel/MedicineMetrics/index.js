@@ -29,6 +29,10 @@ function MedicineMetrics({
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
+  const [loading, setLoading] = useState({
+    dosage: false,
+    instruction: false,
+  });
   useEffect(() => {
     fetchMedicineSettings();
   }, []);
@@ -57,6 +61,10 @@ function MedicineMetrics({
     const { selectedDoctor } = dataValue?.dataState;
     const updatedPrescription = [...prescription];
     let value = updatedPrescription[index][property];
+    setLoading({
+      dosage: property_type === "dosage_frequency",
+      instruction: property_type === "instruction",
+    });
     let formData = new FormData();
     formData.append("title", value);
     formData.append("setting_type", property_type);
@@ -88,6 +96,12 @@ function MedicineMetrics({
           res?.response?.data?.message ??
             "Medicine setting not added successfully"
         );
+      })
+      .finally(() => {
+        setLoading({
+          dosage: false,
+          instruction: false,
+        });
       });
   };
   useEffect(() => {
@@ -297,6 +311,7 @@ function MedicineMetrics({
                       "frequency"
                     )
                   }
+                  loading={loading.dosage}
                 >
                   Add item
                 </Button>
@@ -362,6 +377,7 @@ function MedicineMetrics({
                       "Intake"
                     )
                   }
+                  loading={loading.instruction}
                 >
                   Add
                 </Button>
