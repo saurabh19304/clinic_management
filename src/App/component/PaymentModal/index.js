@@ -640,7 +640,12 @@ function PaymentModal({
     <Modal
       title={stepContents[currentStep].title}
       open={open}
-      onCancel={onClose}
+      onCancel={() => {
+        if (currentStep == 2) {
+          successCallBack();
+        }
+        onClose();
+      }}
       footer={stepContents[currentStep].footer}
     >
       <MyDesktop>

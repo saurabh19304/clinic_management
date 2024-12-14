@@ -504,14 +504,14 @@ function OPDRegister() {
       key: "amount",
       render: (data) => (
         <Space>
-          <Button
+          {/* <Button
             loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
             icon={<DownloadOutlined />}
             size="small"
             onClick={() => downloadInvoice(data)}
           >
             Invoice
-          </Button>
+          </Button> */}
           <a href={data?.prescription} target="_blank">
             <Button icon={<DownloadOutlined />} size="small">
               Prescription

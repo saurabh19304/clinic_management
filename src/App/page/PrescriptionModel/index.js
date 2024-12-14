@@ -189,6 +189,7 @@ function PrescriptionModel() {
     []
   );
   const [value, setValue] = useState("");
+  const [medicineSearching, setMedicineSearching] = useState(false);
   const [rowCount, setRowCount] = useState(0);
 
   const [files, setFiles] = useState([]);
@@ -349,6 +350,7 @@ function PrescriptionModel() {
   }, [value]);
 
   const handleSearch = (searchText) => {
+    setMedicineSearching(true);
     const params = {
       doctor_id: dataValue?.dataState?.selectedDoctor,
     };
@@ -369,7 +371,10 @@ function PrescriptionModel() {
           setPreLoadedPresMedicineList(options);
         }
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.log(err))
+      .finally(() => {
+        setMedicineSearching(false);
+      });
   };
 
   function fetchMostUsedSymptom(params = {}) {
@@ -2203,7 +2208,6 @@ function PrescriptionModel() {
                           </Tag>
                         ))}
                       </div>
-
                       {prescription?.length > 0 && (
                         <table
                           className="w-100"
@@ -2250,7 +2254,6 @@ function PrescriptionModel() {
                           </tbody>
                         </table>
                       )}
-
                       <AutoComplete
                         className="w-100 my-2"
                         value={value}
@@ -2261,6 +2264,21 @@ function PrescriptionModel() {
                         onChange={(newValue) => {
                           setValue(newValue);
                         }}
+                        suffix={
+                          medicineSearching ? (
+                            <Spin />
+                          ) : (
+                            <Button
+                              type="primary"
+                              icon={<EnterOutlined />}
+                              className="th-12"
+                              size="small"
+                              hidden={options.length === 0}
+                            >
+                              Save
+                            </Button>
+                          )
+                        }
                       />
                     </div>
                   </div>
