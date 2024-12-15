@@ -1769,6 +1769,7 @@ function PrescriptionModel() {
                                         symptomFieldValue
                                       );
                                     }}
+                                    style={{ pointerEvents: "auto" }}
                                     className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
                                   >
                                     <EnterOutlined />
@@ -1894,6 +1895,7 @@ function PrescriptionModel() {
                                   size="small"
                                   onClick={saveObservation}
                                   hidden={observationField?.length == 0}
+                                  style={{ pointerEvents: "auto" }}
                                 >
                                   Save
                                 </Button>
