@@ -10,7 +10,7 @@ import {
   message,
 } from "antd";
 import axios from "axios";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -23,15 +23,17 @@ function MedicineMetrics({
   handleRemovePrescrip,
 }) {
   const dataValue = useData();
-  const authData = useAuth();
   const [routeText, setRouteText] = useState(false);
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
-  const dosageRef = useRef(false);
-  const instructionRef = useRef(false);
-  const durationRef = useRef(false);
-  const durationTypeRef = useRef(false);
+
+  const [dropdownVisibility, setDropdownVisibility] = useState({
+    dosage: true,
+    instruction: false,
+    duration: false,
+    durationType: false,
+  });
   const [loading, setLoading] = useState({
     dosage: false,
     instruction: false,
@@ -213,7 +215,10 @@ function MedicineMetrics({
               style={{ width: 200 }}
               onSelect={(e, obj) => {
                 handlePropertyChange(index, "route_of_administration", e, obj);
-                dosageRef.current = true;
+                setDropdownVisibility((prev) => ({
+                  ...prev,
+                  dosage: true,
+                }));
               }}
               placeholder="Search Route..."
               onChange={(newValue) => {
@@ -278,16 +283,25 @@ function MedicineMetrics({
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           showSearch
-          open={dosageRef.current}
+          open={dropdownVisibility.dosage}
           optionFilterProp="children"
           filterOption={(input, option) =>
             (option?.children?.toLowerCase() ?? "").includes(input)
           }
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              dosage: open,
+            }));
+          }}
           value={medicine?.frequency}
           onChange={(e, obj) => {
             handlePropertyChange(index, "frequency", e, obj);
-            dosageRef.current = false;
-            instructionRef.current = true;
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              dosage: false,
+              instruction: true,
+            }));
           }}
           style={{ width: 210 }}
           dropdownRender={(menu) => (
@@ -348,11 +362,20 @@ function MedicineMetrics({
             (option?.children?.toLowerCase() ?? "").includes(input)
           }
           value={medicine?.Intake}
-          open={instructionRef.current}
+          open={dropdownVisibility.instruction}
           onChange={(e, obj) => {
             handlePropertyChange(index, "Intake", e, obj);
-            instructionRef.current = false;
-            durationRef.current = true;
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              instruction: false,
+              duration: true,
+            }));
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              instruction: open,
+            }));
           }}
           style={{ width: 120 }}
           dropdownRender={(menu) => (
@@ -412,11 +435,20 @@ function MedicineMetrics({
         <Select
           className=" mr-1 w-50"
           value={medicine?.durationNumber}
-          open={durationRef.current}
+          open={dropdownVisibility.duration}
           onChange={(e) => {
             handlePropertyChange(index, "durationNumber", e);
-            durationRef.current = false;
-            durationTypeRef.current = true;
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              duration: false,
+              durationType: true,
+            }));
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              duration: open,
+            }));
           }}
           showSearch
           optionFilterProp="children"
@@ -435,10 +467,19 @@ function MedicineMetrics({
         <Select
           className="w-50"
           value={medicine?.duration}
-          open={durationTypeRef.current}
+          open={dropdownVisibility.durationType}
           onChange={(e) => {
             handlePropertyChange(index, "duration", e);
-            durationTypeRef.current = false;
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              durationType: false,
+            }));
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              durationType: open,
+            }));
           }}
           style={{ width: 120 }}
         >

@@ -2289,6 +2289,7 @@ function PrescriptionModel() {
                                 setOpenDrawer(true);
                                 form.setFieldValue("product_name", value);
                               }}
+                              style={{ pointerEvents: "auto" }}
                             >
                               Save
                             </Button>
