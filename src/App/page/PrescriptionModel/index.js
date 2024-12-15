@@ -366,6 +366,7 @@ function PrescriptionModel() {
             data: each,
           };
         });
+        console.log({ options });
         setOptions(options);
         if (!searchText?.length) {
           setPreLoadedPresMedicineList(options);
@@ -835,11 +836,11 @@ function PrescriptionModel() {
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
       diagnosis_file: diagnosisFile,
-      prescription: translatedPrescription,
+      prescription: prescriptionDetails.prescription,
       files: files,
-      advice: translatedAdvice,
+      advice: prescriptionDetails.advice,
       advice_file: adviceFile,
-      instruction: translatedInstruction,
+      instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
       vital_sign: vitalSign,
@@ -2264,16 +2265,30 @@ function PrescriptionModel() {
                         onChange={(newValue) => {
                           setValue(newValue);
                         }}
-                        suffix={
+                        onKeyPress={(e) => {
+                          if (
+                            e.key === "Enter" &&
+                            value.length > 0 &&
+                            options.length === 0
+                          ) {
+                            setOpenDrawer(true);
+                            form.setFieldValue("product_name", value);
+                          }
+                        }}
+                        suffixIcon={
                           medicineSearching ? (
                             <Spin />
                           ) : (
                             <Button
                               type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
                               size="small"
-                              hidden={options.length === 0}
+                              hidden={
+                                options.length !== 0 || value.length === 0
+                              }
+                              onClick={() => {
+                                setOpenDrawer(true);
+                                form.setFieldValue("product_name", value);
+                              }}
                             >
                               Save
                             </Button>

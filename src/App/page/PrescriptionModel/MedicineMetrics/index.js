@@ -10,7 +10,7 @@ import {
   message,
 } from "antd";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -24,11 +24,14 @@ function MedicineMetrics({
 }) {
   const dataValue = useData();
   const authData = useAuth();
-  const currUserData = authData?.currUser;
   const [routeText, setRouteText] = useState(false);
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
+  const dosageRef = useRef(false);
+  const instructionRef = useRef(false);
+  const durationRef = useRef(false);
+  const durationTypeRef = useRef(false);
   const [loading, setLoading] = useState({
     dosage: false,
     instruction: false,
@@ -208,9 +211,10 @@ function MedicineMetrics({
               className="w-100 my-2"
               value={routeText}
               style={{ width: 200 }}
-              onSelect={(e, obj) =>
-                handlePropertyChange(index, "route_of_administration", e, obj)
-              }
+              onSelect={(e, obj) => {
+                handlePropertyChange(index, "route_of_administration", e, obj);
+                dosageRef.current = true;
+              }}
               placeholder="Search Route..."
               onChange={(newValue) => {
                 setRouteText(newValue);
@@ -274,14 +278,17 @@ function MedicineMetrics({
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           showSearch
+          open={dosageRef.current}
           optionFilterProp="children"
           filterOption={(input, option) =>
             (option?.children?.toLowerCase() ?? "").includes(input)
           }
           value={medicine?.frequency}
-          onChange={(e, obj) =>
-            handlePropertyChange(index, "frequency", e, obj)
-          }
+          onChange={(e, obj) => {
+            handlePropertyChange(index, "frequency", e, obj);
+            dosageRef.current = false;
+            instructionRef.current = true;
+          }}
           style={{ width: 210 }}
           dropdownRender={(menu) => (
             <>
@@ -341,7 +348,12 @@ function MedicineMetrics({
             (option?.children?.toLowerCase() ?? "").includes(input)
           }
           value={medicine?.Intake}
-          onChange={(e, obj) => handlePropertyChange(index, "Intake", e, obj)}
+          open={instructionRef.current}
+          onChange={(e, obj) => {
+            handlePropertyChange(index, "Intake", e, obj);
+            instructionRef.current = false;
+            durationRef.current = true;
+          }}
           style={{ width: 120 }}
           dropdownRender={(menu) => (
             <>
@@ -400,8 +412,11 @@ function MedicineMetrics({
         <Select
           className=" mr-1 w-50"
           value={medicine?.durationNumber}
+          open={durationRef.current}
           onChange={(e) => {
             handlePropertyChange(index, "durationNumber", e);
+            durationRef.current = false;
+            durationTypeRef.current = true;
           }}
           showSearch
           optionFilterProp="children"
@@ -420,7 +435,11 @@ function MedicineMetrics({
         <Select
           className="w-50"
           value={medicine?.duration}
-          onChange={(e) => handlePropertyChange(index, "duration", e)}
+          open={durationTypeRef.current}
+          onChange={(e) => {
+            handlePropertyChange(index, "duration", e);
+            durationTypeRef.current = false;
+          }}
           style={{ width: 120 }}
         >
           <Option value="Days(s)">Days(s)</Option>
