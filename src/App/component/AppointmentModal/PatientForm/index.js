@@ -200,7 +200,7 @@ export default function PatientForm({
               </Select>
             </Form.Item>
           </Col>
-          <Col md={8}>
+          {/* <Col md={8}>
             <Form.Item label="Blood Group" name="blood_group">
               <Select allowClear placeholder="Blood Group" className="w-100">
                 <Select.Option value="a+">A+</Select.Option>
@@ -213,7 +213,7 @@ export default function PatientForm({
                 <Select.Option value="o-">O-</Select.Option>
               </Select>
             </Form.Item>
-          </Col>
+          </Col> */}
           <Col md={8}>
             <Form.Item
               name={"contact"}
@@ -240,11 +240,11 @@ export default function PatientForm({
               <Input className="w-100" placeholder="Email" />
             </Form.Item>
           </Col>
-          <Col md={8}>
+          {/* <Col md={8}>
             <Form.Item label="Referred By" name="referred_by">
               <Input className="w-100" placeholder="Referred By" />
             </Form.Item>
-          </Col>
+          </Col> */}
           <Col md={8}>
             <Form.Item label="Primary Language">
               <Select>

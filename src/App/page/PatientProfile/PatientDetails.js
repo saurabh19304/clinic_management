@@ -518,10 +518,10 @@ function PatientDetails({
           icon={<PlusCircleOutlined />}
           onClick={(e) => {
             e.preventDefault();
-            if (!details?.is_paid) {
-              setPaymentModal(true);
-              return notification.error({ message: "Please pay to proceed!" });
-            }
+            // if (!details?.is_paid) {
+            //   setPaymentModal(true);
+            //   return notification.error({ message: "Please pay to proceed!" });
+            // }
             handleNewCase();
           }}
         >
