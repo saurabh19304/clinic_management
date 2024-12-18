@@ -532,12 +532,12 @@ function PatientDetails({
             className="th-14 py-1 th-br-5 th-pointer"
             color="geekblue"
             onClick={() => {
-              if (!details?.is_paid) {
-                setPaymentModal(true);
-                return notification.error({
-                  message: "Please pay to proceed!",
-                });
-              }
+              // if (!details?.is_paid) {
+              //   setPaymentModal(true);
+              //   return notification.error({
+              //     message: "Please pay to proceed!",
+              //   });
+              // }
               handleRepeatLastCase();
             }}
             icon={<ReloadOutlined />}
@@ -550,12 +550,12 @@ function PatientDetails({
           color="volcano"
           icon={<FilePdfOutlined />}
           onClick={() => {
-            if (!details?.is_paid) {
-              setPaymentModal(true);
-              return notification.error({
-                message: "Please pay to proceed!",
-              });
-            }
+            // if (!details?.is_paid) {
+            //   setPaymentModal(true);
+            //   return notification.error({
+            //     message: "Please pay to proceed!",
+            //   });
+            // }
             setTemplateDrawer(true);
           }}
         >
