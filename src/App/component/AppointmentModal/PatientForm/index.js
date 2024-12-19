@@ -141,7 +141,7 @@ export default function PatientForm({
               rules={[
                 { required: true, message: "First name is required!" },
                 {
-                  pattern: /^[A-Za-z]+$/,
+                  pattern: /^[A-Za-z\s]+$/,
                   message: "Only alphabets are allowed!",
                 },
               ]}
@@ -155,7 +155,7 @@ export default function PatientForm({
               label={"Middle Name"}
               rules={[
                 {
-                  pattern: /^[A-Za-z]+$/,
+                  pattern: /^[A-Za-z\s]+$/,
                   message: "Only alphabets are allowed!",
                 },
               ]}
@@ -168,9 +168,9 @@ export default function PatientForm({
               name={"last_name"}
               label={"Last Name"}
               rules={[
-                { required: true, message: "Last name is required!" },
+                // { required: false, message: "Last name is required!" },
                 {
-                  pattern: /^[A-Za-z]+$/,
+                  pattern: /^[A-Za-z\s]+$/,
                   message: "Only alphabets are allowed!",
                 },
               ]}
