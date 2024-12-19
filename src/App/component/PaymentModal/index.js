@@ -48,6 +48,8 @@ function PaymentModal({
   appointment,
   showAppointmentType,
   successCallBack,
+  skip = false,
+  skipCallback = null,
 }) {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
@@ -646,7 +648,22 @@ function PaymentModal({
         }
         onClose();
       }}
-      footer={stepContents[currentStep].footer}
+      footer={
+        <Space direction="vertical" className="w-100">
+          {stepContents[currentStep].footer}
+          {currentStep !== 2 && skip && (
+            <Button
+              className="w-100"
+              onClick={() => {
+                skipCallback();
+                onClose();
+              }}
+            >
+              Skip
+            </Button>
+          )}
+        </Space>
+      }
     >
       <MyDesktop>
         <Steps

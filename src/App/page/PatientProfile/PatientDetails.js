@@ -76,6 +76,10 @@ function PatientDetails({
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
   const [paymentModal, setPaymentModal] = useState(false);
+  const [skipOption, setSkipOption] = useState({
+    skip: false,
+    skipCallback: null,
+  });
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
@@ -518,11 +522,16 @@ function PatientDetails({
           icon={<PlusCircleOutlined />}
           onClick={(e) => {
             e.preventDefault();
-            // if (!details?.is_paid) {
-            //   setPaymentModal(true);
-            //   return notification.error({ message: "Please pay to proceed!" });
-            // }
-            handleNewCase();
+            if (!details?.is_paid) {
+              setPaymentModal(true);
+              setSkipOption({
+                skip: true,
+                skipCallback: () => handleNewCase(),
+              });
+              return notification.error({ message: "Please pay to proceed!" });
+            } else {
+              handleNewCase();
+            }
           }}
         >
           New Case Study
@@ -532,12 +541,16 @@ function PatientDetails({
             className="th-14 py-1 th-br-5 th-pointer"
             color="geekblue"
             onClick={() => {
-              // if (!details?.is_paid) {
-              //   setPaymentModal(true);
-              //   return notification.error({
-              //     message: "Please pay to proceed!",
-              //   });
-              // }
+              if (!details?.is_paid) {
+                setPaymentModal(true);
+                setSkipOption({
+                  skip: true,
+                  skipCallback: () => handleRepeatLastCase(),
+                });
+                return notification.error({
+                  message: "Please pay to proceed!",
+                });
+              }
               handleRepeatLastCase();
             }}
             icon={<ReloadOutlined />}
@@ -550,12 +563,18 @@ function PatientDetails({
           color="volcano"
           icon={<FilePdfOutlined />}
           onClick={() => {
-            // if (!details?.is_paid) {
-            //   setPaymentModal(true);
-            //   return notification.error({
-            //     message: "Please pay to proceed!",
-            //   });
-            // }
+            if (!details?.is_paid) {
+              setPaymentModal(true);
+              setSkipOption({
+                skip: true,
+                skipCallback: () => {
+                  setTemplateDrawer(true);
+                },
+              });
+              return notification.error({
+                message: "Please pay to proceed!",
+              });
+            }
             setTemplateDrawer(true);
           }}
         >
@@ -793,9 +812,17 @@ function PatientDetails({
       {paymentModal && (
         <PaymentModal
           open={paymentModal}
-          onClose={() => setPaymentModal(false)}
+          onClose={() => {
+            setPaymentModal(false);
+            setSkipOption({
+              skip: false,
+              skipCallback: null,
+            });
+          }}
           appointment={details}
           successCallBack={fetchQueue}
+          skip={skipOption.skip}
+          skipCallback={skipOption.skipCallback}
           // showAppointmentType={details?.is_clinic_booking}
         />
       )}
