@@ -3,6 +3,7 @@ import {
   Avatar,
   Button,
   Col,
+  DatePicker,
   Form,
   Input,
   InputNumber,
@@ -17,6 +18,7 @@ import React, { useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
+import dayjs from "dayjs";
 
 export default function PatientForm({
   // handleNext,
@@ -51,6 +53,7 @@ export default function PatientForm({
       ...values,
       medical_history: medicalHistory,
       branch: selectedBranch,
+      dob: dayjs(values.dob).format("YYYY-MM-DD"),
     };
     var formData = new FormData();
 
@@ -141,8 +144,9 @@ export default function PatientForm({
               rules={[
                 { required: true, message: "First name is required!" },
                 {
-                  pattern: /^[A-Za-z\s]+$/,
-                  message: "Only alphabets are allowed!",
+                  pattern: /^[A-Za-z\s!@#$%^&*(),.?"':{}|<>]+$/,
+                  message:
+                    "Only alphabets, spaces, and special characters are allowed!",
                 },
               ]}
             >
@@ -180,11 +184,11 @@ export default function PatientForm({
           </Col>
           <Col md={8}>
             <Form.Item
-              name={"age"}
+              name={"dob"}
               label={"Age"}
               rules={[{ required: true, message: "Age is required!" }]}
             >
-              <InputNumber min={1} className="w-100" placeholder="Age" />
+              <DatePicker format={"YYYY-MM-DD"} className="w-100" />
             </Form.Item>
           </Col>
           <Col md={8}>
