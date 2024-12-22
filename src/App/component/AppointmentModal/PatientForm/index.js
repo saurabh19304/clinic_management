@@ -227,7 +227,11 @@ export default function PatientForm({
                 { pattern: /^\d{10}$/, message: "Must be exactly 10 digits!" },
               ]}
             >
-              <Input className="w-100" placeholder="Whatsapp number" />
+              <Input
+                maxLength={10}
+                className="w-100"
+                placeholder="Whatsapp number"
+              />
             </Form.Item>
           </Col>
           <Col md={8}>

@@ -6,6 +6,7 @@ import {
   Modal,
   Radio,
   Result,
+  Select,
   Space,
   Steps,
   Tooltip,
@@ -61,7 +62,7 @@ function PaymentModal({
   } = storedData;
   const [servicesOffered, setServicesOffered] = useState([]);
   const [currentStep, setCurrentStep] = useState(0);
-  const [appointmentType, setAppointmentType] = useState("");
+  const [appointmentType, setAppointmentType] = useState();
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [selectedServices, setSelectedServices] = useState([]);
   const [totalServiceCharges, setTotalServiceCharges] = useState(0);
@@ -82,6 +83,7 @@ function PaymentModal({
     type: null,
   });
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [extraPaymentDetail, setExtraPaymentDetail] = useState(null);
   useEffect(() => {
     fetchPaymentDetails({
       doctor: appointment?.doctor,
@@ -92,6 +94,14 @@ function PaymentModal({
       doctor: appointment?.doctor,
     });
   }, []);
+
+  useEffect(() => {
+    if (Object.keys(consultationOptions).length > 0) {
+      setAppointmentType(
+        appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
+      );
+    }
+  }, [consultationOptions]);
 
   const fetchDoctorCharges = (params = {}) => {
     axios
@@ -348,6 +358,7 @@ function PaymentModal({
       title: "Services Opted",
       body: (
         <>
+          {console.log({ consultationOptions })}
           {
             <Radio.Group
               onChange={(e) => setAppointmentType(e.target.value)}
@@ -508,6 +519,7 @@ function PaymentModal({
                   onClick={() => {
                     if (!disabled) {
                       setPaymentMethod(value);
+                      setExtraPaymentDetail(null);
                     }
                   }}
                   style={{ cursor: disabled ? "not-allowed" : "pointer" }}
@@ -520,6 +532,18 @@ function PaymentModal({
                     {icon}
                   </p>
                 </div>
+                {selected && value === "cash" ? (
+                  <Select
+                    allowClear
+                    placeholder="Select Method *"
+                    className="w-100 mb-3"
+                  >
+                    <Select.Option value="cash">Cash</Select.Option>
+                    <Select.Option value="card">Card</Select.Option>
+                    <Select.Option value="phonepe">PhonePe</Select.Option>
+                    <Select.Option value="gpay">Gpay</Select.Option>
+                  </Select>
+                ) : null}
               </div>
             );
           })}
@@ -530,6 +554,9 @@ function PaymentModal({
           <Button
             onClick={() => {
               if (paymentMethod == "cash") {
+                if (!extraPaymentDetail) {
+                  return message.error("Select method");
+                }
                 handlePayment();
               } else {
                 setCurrentStep(2);

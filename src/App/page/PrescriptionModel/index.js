@@ -1692,7 +1692,7 @@ function PrescriptionModel() {
                         <div className="mb-4 border rounded th-bg-grey-1 p-2 w-100 th-bg-grey-1">
                           <div className="d-flex mb-1 justify-content-between align-items-center">
                             <h5 className="">Complaint/ Symptoms-</h5>
-                            <Upload
+                            {/* <Upload
                               {...props}
                               data={{ key: "symptom" }}
                               onRemove={(file) => {
@@ -1703,7 +1703,7 @@ function PrescriptionModel() {
                               }}
                             >
                               <Button icon={<UploadOutlined />} />
-                            </Upload>
+                            </Upload> */}
                           </div>
                           <div>
                             <div style={{ flexWrap: "wrap" }}>
@@ -1840,7 +1840,7 @@ function PrescriptionModel() {
                         <div className="mb-4 border rounded th-bg-grey-1 p-2">
                           <div className="d-flex mb-1 justify-content-between align-items-center ">
                             <h5 className="">Observation</h5>
-                            <Upload
+                            {/* <Upload
                               {...props}
                               data={{ key: "observation" }}
                               onRemove={(file) => {
@@ -1852,7 +1852,7 @@ function PrescriptionModel() {
                               }}
                             >
                               <Button icon={<UploadOutlined />} />
-                            </Upload>{" "}
+                            </Upload>{" "} */}
                           </div>
                           <div>
                             <div className="mb-2" style={{ flexWrap: "wrap" }}>
@@ -1957,7 +1957,7 @@ function PrescriptionModel() {
                         <div className="mb-4 border rounded th-bg-grey-1 p-2">
                           <div className="d-flex mb-1 justify-content-between align-items-center ">
                             <h5 className="">Diagnosis</h5>
-                            <Upload
+                            {/* <Upload
                               {...props}
                               data={{ key: "diagnosis" }}
                               onRemove={(file) => {
@@ -1968,7 +1968,7 @@ function PrescriptionModel() {
                               }}
                             >
                               <Button icon={<UploadOutlined />} />
-                            </Upload>{" "}
+                            </Upload>{" "} */}
                           </div>
                           <div>
                             <div
@@ -2095,7 +2095,7 @@ function PrescriptionModel() {
                         <div className="mb-4 border rounded th-bg-grey-1 p-2">
                           <div className="d-flex mb-1 justify-content-between align-items-center ">
                             <h5 className="">Summary</h5>
-                            <Upload
+                            {/* <Upload
                               {...props}
                               data={{ key: "summary" }}
                               onRemove={(file) => {
@@ -2106,7 +2106,7 @@ function PrescriptionModel() {
                               }}
                             >
                               <Button icon={<UploadOutlined />} />
-                            </Upload>{" "}
+                            </Upload>{" "} */}
                           </div>
                           <div>
                             <div
@@ -2307,7 +2307,7 @@ function PrescriptionModel() {
                     <h5 className="">Files</h5>
 
                     <div className="d-flex justify-content-around align-items-center">
-                      <Upload
+                      {/* <Upload
                         {...props}
                         data={{ key: "files" }}
                         showUploadList={false}
@@ -2315,7 +2315,7 @@ function PrescriptionModel() {
                         <Button loading={fileLoading} icon={<UploadOutlined />}>
                           Click to Upload
                         </Button>
-                      </Upload>
+                      </Upload> */}
                     </div>
                     <div className="row">
                       {files?.length == 0 ? (
@@ -2436,7 +2436,7 @@ function PrescriptionModel() {
                     <div className="mb-4 border rounded th-bg-grey-1 p-2">
                       <div className="d-flex mb-1 justify-content-between align-items-center ">
                         <h5 className="">Advice</h5>
-                        <Upload
+                        {/* <Upload
                           {...props}
                           data={{ key: "advice" }}
                           onRemove={(file) => {
@@ -2447,7 +2447,7 @@ function PrescriptionModel() {
                           }}
                         >
                           <Button icon={<UploadOutlined />} />
-                        </Upload>{" "}
+                        </Upload>{" "} */}
                       </div>
                       <div>
                         <div
@@ -2515,7 +2515,7 @@ function PrescriptionModel() {
                     <div className="mb-4 border rounded th-bg-grey-1 p-2">
                       <div className="d-flex mb-1 justify-content-between align-items-center ">
                         <h5 className="">Instruction</h5>
-                        <Upload
+                        {/* <Upload
                           {...props}
                           data={{ key: "instruction" }}
                           onRemove={(file) => {
@@ -2526,7 +2526,7 @@ function PrescriptionModel() {
                           }}
                         >
                           <Button icon={<UploadOutlined />} />
-                        </Upload>{" "}
+                        </Upload>{" "} */}
                       </div>
                       <div>
                         <div

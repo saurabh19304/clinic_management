@@ -19,6 +19,7 @@ import { BulbOutlined, PlusOutlined, ToTopOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import axios from "axios";
 import UploadImage from "../../component/UploadImage";
+import { useAuth } from "../../../context/auth-context";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
@@ -35,6 +36,9 @@ const DisplayProfile = () => {
   const [isNewAddress, setIsNewAddress] = useState(false);
   const [professionList, setProfessionList] = useState([]);
   const [profilePicture, setProfilePicture] = useState();
+  const authData = useAuth();
+  const { refetchCurrentUser } = authData;
+
   const [countryList, setCountryList] = useState([
     { id: 1, value: "india", label: "India" },
     { id: 2, value: "other", label: "Other" },
@@ -118,6 +122,7 @@ const DisplayProfile = () => {
         .then((res) => {
           message.success("Successfully Submitted");
           getProfileData();
+          refetchCurrentUser();
         })
         .catch((error) => console.log(error));
     } else {
@@ -125,6 +130,7 @@ const DisplayProfile = () => {
         .post(`/apiV1/registration/`, data)
         .then((res) => {
           message.success("Successfully Submitted");
+          refetchCurrentUser();
           getProfileData();
         })
         .catch((error) => console.log(error));
@@ -194,6 +200,7 @@ const DisplayProfile = () => {
         .then((res) => {
           message.success("Profile picture updated successfully");
           getProfileData();
+          refetchCurrentUser();
         })
         .catch((error) => {
           console.error("Error updating profile picture:", error);
@@ -207,6 +214,7 @@ const DisplayProfile = () => {
         .then((res) => {
           message.success("Profile picture updated successfully");
           getProfileData();
+          refetchCurrentUser();
         })
         .catch((error) => {
           console.error("Error updating profile picture:", error);
@@ -228,6 +236,7 @@ const DisplayProfile = () => {
       .then((res) => {
         message.success("Address added successfully");
         getProfileData();
+        refetchCurrentUser();
       })
       .catch((error) => console.log(error))
       .finally(() => {

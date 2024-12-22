@@ -312,9 +312,16 @@ function PatientDetails({
                       ]?.join(" ")}
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
-                      <p className="m-0 pb-1 th-12">
+                      <p className="m-0  th-12">
                         Age : {vitals?.age} | Sex : {vitals?.gender}
                       </p>
+                    </div>
+                    <div className="">
+                      {details?.patient__contact && (
+                        <p className="m-0 pb-1 th-12">
+                          Contact : {details?.patient__contact}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Space>

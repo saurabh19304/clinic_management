@@ -1,45 +1,94 @@
-import { useForm } from 'antd/es/form/Form';
-import React, { useEffect, useState } from 'react'
-import { Row, Col, Button, Form, Input } from "antd";
-import axios from 'axios';
+import React, { useEffect, useRef, useState } from "react";
+import { Input, Tag } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 
 const Other = ({ sharedData, setSharedData }) => {
-    const [form] = useForm();
-
-    useEffect(() => {
-        handlePrefill(sharedData)
-    }, []);
-
-    const handlePrefill = (data) => {
-        form.setFieldsValue({ others: data?.others ?? '' })
+  const [tags, setTags] = useState([]);
+  const [inputVisible, setInputVisible] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef(null);
+  useEffect(() => {
+    if (inputVisible) {
+      inputRef.current?.focus();
     }
+  }, [inputVisible]);
+  useEffect(() => {
+    handlePrefill(sharedData);
+  }, []);
+  useEffect(() => {
+    setSharedData((prevData) => ({
+      ...prevData,
+      others: tags.join(","),
+    }));
+  }, [tags]);
+  const handleClose = (removedTag) => {
+    const newTags = tags.filter((tag) => tag !== removedTag);
+    console.log(newTags);
+    setTags(newTags);
+  };
+  const showInput = () => {
+    setInputVisible(true);
+  };
+  const handleInputChange = (e) => {
+    setInputValue(e.target.value);
+  };
+  const handleInputConfirm = () => {
+    if (inputValue && tags.indexOf(inputValue) === -1) {
+      setTags([...tags, inputValue]);
+    }
+    setInputVisible(false);
+    setInputValue("");
+  };
 
-    const handleChange = () => {
-        const { others } = form.getFieldsValue()
-        setSharedData(prevData => ({
-            ...prevData,
-            others: others
-        }));
-    };
+  const handlePrefill = (data) => {
+    setTags(data?.others?.split(","));
+  };
 
-    return (
-        <>
-            <Form
-                form={form}
-                id='form'
-                layout="vertical"
-                onValuesChange={handleChange}
-            >
-                <Row>
-                    <Col xs={24} sm={24} md={12} style={{ margin: '10px', marginTop: '20px' }}>
-                        <Form.Item name="others" label="Any other (please specify)" >
-                            <Input.TextArea rows={4} />
-                        </Form.Item>
-                    </Col>
-                </Row>
-            </Form>
-        </>
-    )
-}
+  return (
+    <>
+      {tags?.map((tag) => (
+        <span
+          key={tag}
+          style={{
+            display: "inline-block",
+          }}
+        >
+          <Tag
+            closable
+            onClose={(e) => {
+              e.preventDefault();
+              handleClose(tag);
+            }}
+            style={{ fontSize: "14px" }}
+          >
+            {tag}
+          </Tag>
+        </span>
+      ))}
+      {inputVisible ? (
+        <Input
+          ref={inputRef}
+          type="text"
+          style={{
+            maxWidth: 100,
+          }}
+          value={inputValue}
+          onChange={handleInputChange}
+          onBlur={handleInputConfirm}
+          onPressEnter={handleInputConfirm}
+        />
+      ) : (
+        <Tag onClick={showInput} style={tagPlusStyle}>
+          <PlusOutlined /> New Service
+        </Tag>
+      )}
+    </>
+  );
+};
 
-export default Other
+const tagPlusStyle = {
+  borderStyle: "dashed",
+  fontSize: "14px",
+};
+
+export default Other;

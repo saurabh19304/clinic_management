@@ -197,7 +197,7 @@ export default function AppointmentForm({
         <Row gutter={24}>
           <Col md={24}>
             <Space>
-              <h5>Select Slot</h5>
+              <h5>Select e-Queue</h5>
               <Button
                 size="small"
                 type="primary"

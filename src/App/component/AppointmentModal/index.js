@@ -272,7 +272,6 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                         handleSearchPatient({ search: search });
                       }
                     }}
-                    maxLength={10}
                     placeholder="Search by contact/name"
                     suffix={
                       <Button
