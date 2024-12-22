@@ -83,11 +83,15 @@ function MedicineMetrics({
     formData.append("status", true);
     formData.append("doctor", selectedDoctor);
     axios
-      .post(`/apiV1/medicine-settings/`, formData)
+      .post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
         fetchMedicineSettings();
+        console.log({ index, property, parent, updatedPrescription });
         updatedPrescription[index][property] = "";
         updatedPrescription[index][parent] = res.data?.id;
+        if (["frequency", "Intake"].includes(parent)) {
+          updatedPrescription[index][`${parent}_obj`] = res?.data;
+        }
         if (property_type === "route_of_administration") {
           updatedPrescription[index][description] = "";
           updatedPrescription[index]["route_obj"] = res?.data;

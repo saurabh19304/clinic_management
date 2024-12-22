@@ -210,6 +210,7 @@ function PatientDetails({
       summary: lastPrescription?.summary?.join(","),
       advice: lastPrescription?.advice?.join(","),
       instruction: lastPrescription?.instruction?.join(","),
+      symptom_severity_data: lastPrescription?.symptom_severity_data,
     };
 
     handleSelectTemplate(template);
@@ -634,74 +635,77 @@ function PatientDetails({
               </Tooltip>
             </div>
             <hr className="m-0 " style={{ marginTop: "40px !important" }} />
-            {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
-              <>
-                {[...fileHistory, ...extraFileList]?.map((each) => (
-                  <>
-                    <div className="p-2 d-flex justify-content-between align-items-center ">
-                      <div>
-                        <Typography.Paragraph
-                          style={{ width: 120 }}
-                          ellipsis={{
-                            tooltip: {
-                              title: each?.file?.split("/")?.pop(),
-                            },
-                          }}
-                          className="m-0 th-fw-400 th-12 "
-                        >
-                          {each?.file?.split("/")?.pop()}
-                        </Typography.Paragraph>
-                      </div>
-                      <Space className=" " align="center">
-                        <p className="th-12 m-0 mx-2">{each?.date}</p>
-                        <>
-                          <Tag
-                            onClick={() => {
-                              if (isPdfLink(each?.file)) {
-                                let link = document.createElement("a");
-                                link.href = each?.file;
-                                link.target = "_blank";
-                                link.click();
-                                link.remove();
-                              } else {
-                                setImage(each?.file);
-                                setVisible(true);
-                              }
-                            }}
-                            color="blue"
-                            icon={<EyeOutlined />}
-                            className="th-12 th-pointer m-0"
-                          >
-                            View
-                          </Tag>
-                          <Image
-                            style={{
-                              display: "none",
-                            }}
-                            src={image}
-                            preview={{
-                              visible,
-                              scaleStep,
-                              src: image,
-                              onVisibleChange: (value) => {
-                                setVisible(value);
-                                if (!value) {
-                                  setImage(null);
-                                }
+            <div className="mt-5">
+              {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
+                <>
+                  {/* {console.log({ extraFileList })} */}
+                  {[...fileHistory, ...extraFileList]?.map((each) => (
+                    <>
+                      <div className="p-2 d-flex justify-content-between align-items-center ">
+                        <div>
+                          <Typography.Paragraph
+                            style={{ width: 120 }}
+                            ellipsis={{
+                              tooltip: {
+                                title: each?.file?.split("/")?.pop(),
                               },
                             }}
-                          />
-                        </>
-                        {/* )} */}
-                      </Space>
-                    </div>
-                    <hr className="m-0 " />
-                  </>
-                ))}
-              </>
-            ) : (
-              <Empty className="mt-2" description="No files" />
-            )}
+                            className="m-0 th-fw-400 th-12 "
+                          >
+                            {each?.file?.split("/")?.pop()}
+                          </Typography.Paragraph>
+                        </div>
+                        <Space className=" " align="center">
+                          <p className="th-12 m-0 mx-2">{each?.date}</p>
+                          <>
+                            <Tag
+                              onClick={() => {
+                                if (isPdfLink(each?.file)) {
+                                  let link = document.createElement("a");
+                                  link.href = each?.file;
+                                  link.target = "_blank";
+                                  link.click();
+                                  link.remove();
+                                } else {
+                                  setImage(each?.file);
+                                  setVisible(true);
+                                }
+                              }}
+                              color="blue"
+                              icon={<EyeOutlined />}
+                              className="th-12 th-pointer m-0"
+                            >
+                              View
+                            </Tag>
+                            <Image
+                              style={{
+                                display: "none",
+                              }}
+                              src={image}
+                              preview={{
+                                visible,
+                                scaleStep,
+                                src: image,
+                                onVisibleChange: (value) => {
+                                  setVisible(value);
+                                  if (!value) {
+                                    setImage(null);
+                                  }
+                                },
+                              }}
+                            />
+                          </>
+                          {/* )} */}
+                        </Space>
+                      </div>
+                      <hr className="m-0 " />
+                    </>
+                  ))}
+                </>
+              ) : (
+                <Empty className="mt-2" description="No files" />
+              )}
+            </div>
 
             {/* <hr className="m-0 " /> */}
           </div>
@@ -735,6 +739,7 @@ function PatientDetails({
               pulse: details?.patient__pulse,
               respiratory_rate: details?.patient__respiratory_rate,
               temperature: details?.patient__temperature,
+              contact: details?.patient__contact,
             }}
             templateModal={templateModal}
             setTemplateModal={setTemplateModal}

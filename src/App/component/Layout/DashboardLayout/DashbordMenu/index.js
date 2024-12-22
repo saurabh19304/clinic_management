@@ -167,4 +167,11 @@ export const settingsMenu = [
     roles: [4, 7],
     key: 13,
   },
+  {
+    icon: <i className="fas fa-pills"></i>,
+    label: "Medicine Settings",
+    route: "/config/medicine",
+    roles: [4, 7],
+    key: 14,
+  },
 ];

@@ -123,7 +123,7 @@ function PatientProfile() {
           <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
           <span className="pl-2">
             {[
-              data?.patient__first_name,
+              data?.patient__first_name ?? "",
               data?.patient__middle_name ?? "",
               data?.patient__last_name ?? "",
             ]?.join(" ")}

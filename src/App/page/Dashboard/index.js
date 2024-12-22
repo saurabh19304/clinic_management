@@ -947,7 +947,10 @@ const Dashboard = () => {
             ) : (
               <div className="px-3">
                 <h6 className="m-0 text-capitalize">
-                  {patientVitals?.first_name + " " + patientVitals?.last_name}
+                  {[
+                    patientVitals?.first_name ?? "",
+                    patientVitals?.last_name ?? "",
+                  ]?.join(" ")}
                 </h6>
                 <div className="d-flex flex-column  alilgn-items-center ">
                   <p className="m-0">Age : {patientVitals?.age} </p>

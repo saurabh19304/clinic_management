@@ -268,9 +268,9 @@ function EqueueOnTv() {
                               }}
                             >
                               <h1 className="p-0  m-0">
-                                {each?.patient__first_name}{" "}
-                                {each?.patient__middle_name}{" "}
-                                {each?.patient__last_name}
+                                {each?.patient__first_name ?? ""}{" "}
+                                {each?.patient__middle_name ?? ""}{" "}
+                                {each?.patient__last_name ?? ""}
                               </h1>
                             </div>
                           </div>
@@ -304,9 +304,9 @@ function EqueueOnTv() {
 
                         <div className="px-3  text-center w-100">
                           <h1 className="p-0  m-0">
-                            {each?.patient__first_name}{" "}
-                            {each?.patient__middle_name}{" "}
-                            {each?.patient__last_name}
+                            {each?.patient__first_name ?? ""}{" "}
+                            {each?.patient__middle_name ?? ""}{" "}
+                            {each?.patient__last_name ?? ""}
                           </h1>
                         </div>
                         <div className="mx-2 border rounded-circle p-2 th-bg-grey-1">

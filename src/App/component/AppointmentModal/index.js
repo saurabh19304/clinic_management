@@ -319,8 +319,8 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                           </Avatar>
                           <div className="">
                             <div className="">
-                              {each?.first_name} {each?.middle_name}{" "}
-                              {each?.last_name} (
+                              {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
+                              {each?.last_name ?? ""} (
                               {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
                             </div>
                             <div className="">{each?.contact}</div>

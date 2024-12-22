@@ -67,46 +67,9 @@ import LimitExceedModal from "./LimitExceedModal";
 import PaymentModal from "../../component/PaymentModal";
 import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
 import { getAllTranslated } from "../../utils/getTranslations";
+import SymptomSeverityModal from "./SymptomSeverityModal";
+import { followupOptions } from "../../utils/constants";
 // import Webcam from "react-webcam";
-
-const followupOptions = [
-  {
-    value: 3,
-    label: "3 Days",
-  },
-  {
-    value: 5,
-    label: "5 Days",
-  },
-  {
-    value: 7,
-    label: "1 Week",
-  },
-  {
-    value: 14,
-    label: "2 Weeks",
-  },
-  {
-    value: 30,
-    label: "1 Month",
-  },
-  {
-    value: 45,
-    label: "45 Days",
-  },
-  {
-    value: 90,
-    label: "3 Months",
-  },
-  {
-    value: 180,
-    label: "6 Months",
-  },
-  {
-    value: -1,
-    label: "Select Date",
-  },
-];
 
 function PrescriptionModel() {
   const [form] = Form.useForm();
@@ -222,6 +185,19 @@ function PrescriptionModel() {
   const [limitExceedModal, setLimitExceedModal] = useState(false);
   const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
     useState(false);
+  const [symptomSeverityData, setSymptomSeverityData] = useState({});
+  const [symptomSeverityModalData, setSymptomSeverityModalData] = useState({
+    open: false,
+    symptom: null,
+    symptomData: {
+      label: "",
+    },
+    severityData: {
+      note: "",
+      facing_since: "",
+      severity: "",
+    },
+  });
   useEffect(() => {
     const handleBackNavigation = (event) => {
       // Detect the browser back button press
@@ -267,8 +243,10 @@ function PrescriptionModel() {
     let diagnosisValues = template?.diagnosis_data?.map((each) => {
       return { id: each?.id, symptomes: each?.symptoms };
     });
+    const symptom_severity_data = template?.symptom_severity_data ?? [];
     let observationValues = template?.observation_str?.flat();
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
+    setSymptomSeverityData(symptom_severity_data);
     setObservations([...observations, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
     if (template?.summary?.trim()?.length > 0) {
@@ -414,6 +392,7 @@ function PrescriptionModel() {
   }
 
   const onMedicineSelect = (selectedValue, selectedDrug) => {
+    console.log({ selectedValue, selectedDrug });
     setValue(selectedValue);
     setPrescription([
       ...prescription,
@@ -829,6 +808,7 @@ function PrescriptionModel() {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
+      symptom_severity_data: symptomSeverityData,
       summary: summaries,
       summary_file: summaryFile,
       observation: observations,
@@ -979,7 +959,7 @@ function PrescriptionModel() {
           <Avatar>{data?.first_name?.substring(0, 1)}</Avatar>
           <span className="pl-2">
             {" "}
-            {data?.first_name + " " + data?.last_name}
+            {data?.first_name ?? "" + " " + data?.last_name ?? ""}
           </span>
         </span>
       ),
@@ -1087,13 +1067,18 @@ function PrescriptionModel() {
     //   formData.append("composition", compId);
     // }
     formData.append("branch", selectedBranch);
+    formData.append("doctor", selectedDoctor);
 
     formData.append("status", true);
 
     axios
-      .post("apiV1/medicine-catlog/", formData)
+      .post("apiV1/branch-medicine-catlog/", formData)
       .then((res) => {
         message.success("Drug added successfully!");
+        onMedicineSelect(res?.data?.product_name, {
+          value: res?.data?.product_name,
+          data: res?.data,
+        });
         onDrawerClose(true);
       })
       .catch((error) =>
@@ -1387,7 +1372,9 @@ function PrescriptionModel() {
                     <Avatar size={40} icon={<UserOutlined />} />
                     <div>
                       <h5 className="mt-1 text-capitalize">
-                        {patient?.first_name + " " + patient?.last_name}
+                        {patient?.first_name ??
+                          "" + " " + patient?.last_name ??
+                          ""}
                       </h5>
                       <div className="d-flex flex-column  alilgn-items-center ">
                         <p className="m-0 pb-1 th-12">
@@ -1707,30 +1694,49 @@ function PrescriptionModel() {
                           </div>
                           <div>
                             <div style={{ flexWrap: "wrap" }}>
-                              {selectedSymptoms?.map((each, index) => (
-                                <Tag
-                                  key={index + each?.id}
-                                  color={getRandomColor(index)}
-                                  closable
-                                  onClose={() => {
-                                    handleRemoveSymptoms(each?.id);
-                                    setPrefilledObservations(
-                                      prefilledObservations?.filter(
-                                        (e) =>
-                                          e?.data?.symptomes_fk !== each?.id
-                                      )
-                                    );
-                                    setPrefilledDiagnosis(
-                                      prefilledDiagnosis?.filter(
-                                        (e) =>
-                                          e?.data?.symptomes_fk !== each?.id
-                                      )
-                                    );
-                                  }}
-                                >
-                                  {each?.symptomes}
-                                </Tag>
-                              ))}
+                              {selectedSymptoms?.map((each, index) => {
+                                const severityData =
+                                  symptomSeverityData[each?.id];
+                                return (
+                                  <Tag
+                                    key={index + each?.id}
+                                    color={getRandomColor(index)}
+                                    closable
+                                    onClick={() => {
+                                      setSymptomSeverityModalData({
+                                        open: true,
+                                        symptom: each?.id,
+                                        symptomData: {
+                                          label: each?.symptomes,
+                                        },
+                                      });
+                                    }}
+                                    onClose={() => {
+                                      handleRemoveSymptoms(each?.id);
+                                      setPrefilledObservations(
+                                        prefilledObservations?.filter(
+                                          (e) =>
+                                            e?.data?.symptomes_fk !== each?.id
+                                        )
+                                      );
+                                      setPrefilledDiagnosis(
+                                        prefilledDiagnosis?.filter(
+                                          (e) =>
+                                            e?.data?.symptomes_fk !== each?.id
+                                        )
+                                      );
+                                    }}
+                                  >
+                                    {each?.symptomes}{" "}
+                                    {severityData &&
+                                      `(${
+                                        severityData?.facing_since
+                                          ? `suffering since ${severityData?.facing_since} days`
+                                          : severityData?.note
+                                      })`}
+                                  </Tag>
+                                );
+                              })}
                             </div>
                             <AutoComplete
                               className="w-100 my-2"
@@ -1826,6 +1832,13 @@ function PrescriptionModel() {
                                     )
                                   ) {
                                     onSymptomSelect(each?.value, each);
+                                    setSymptomSeverityModalData({
+                                      open: true,
+                                      symptom: each?.data?.id,
+                                      symptomData: {
+                                        label: each?.value,
+                                      },
+                                    });
                                   }
                                 }}
                               >
@@ -3199,6 +3212,22 @@ function PrescriptionModel() {
       <PostPrescriptionGenerationModal
         open={prescriptionGeneratedModal}
         handleNavigatePostCompletion={handleNavigatePostCompletion}
+      />
+      <SymptomSeverityModal
+        modalData={symptomSeverityModalData}
+        onClose={() => {
+          setSymptomSeverityModalData((prev) => ({
+            open: false,
+            symptom: null,
+            symptomData: null,
+            severityData: {
+              note: "",
+              facing_since: "",
+              severity: "",
+            },
+          }));
+        }}
+        setSymptomSeverityData={setSymptomSeverityData}
       />
     </div>
   );

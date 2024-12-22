@@ -179,10 +179,8 @@ function PatientProfile() {
     axios
       .get(`apiV1/electronics-health-record/`, { params: { ...params } })
       .then((res) => {
-        if (res?.data?.length > 0) {
-          setExtraFileId(res?.data[0]?.id);
-          setExtraFileList(res?.data[0]?.files);
-        }
+        setExtraFileId(res?.data[0]?.id);
+        setExtraFileList((prev) => res?.data[0]?.files);
       })
       .catch((err) => {
         console.error(err);
@@ -426,6 +424,9 @@ function PatientProfile() {
                   });
                   fetchPatientTrends({
                     patient_id: details?.patient,
+                  });
+                  fetchExtraFiles({
+                    patient: details?.patient,
                   });
                 }}
                 collapsed={collapsed}

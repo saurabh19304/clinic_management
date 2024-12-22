@@ -233,7 +233,12 @@ function PaymentModal({
       appointment: appointment?.id,
     };
     if (paymentMethod == "cash") {
-      formData = { ...formData, is_paid: true, payment_method: paymentMethod };
+      formData = {
+        ...formData,
+        is_paid: true,
+        payment_method: paymentMethod,
+        payment_instrument: extraPaymentDetail,
+      };
       handleCashPayment(formData);
     } else {
       formData = {
@@ -537,6 +542,7 @@ function PaymentModal({
                     allowClear
                     placeholder="Select Method *"
                     className="w-100 mb-3"
+                    onChange={(e) => setExtraPaymentDetail(e)}
                   >
                     <Select.Option value="cash">Cash</Select.Option>
                     <Select.Option value="card">Card</Select.Option>

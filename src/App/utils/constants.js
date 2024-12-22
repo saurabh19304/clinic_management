@@ -26,3 +26,42 @@ export const dashboardChartTitle = {
 export const generateUniqueIntId = () => {
   return Date.now() + Math.floor(Math.random() * 10000);
 };
+
+export const followupOptions = [
+  {
+    value: 3,
+    label: "3 Days",
+  },
+  {
+    value: 5,
+    label: "5 Days",
+  },
+  {
+    value: 7,
+    label: "1 Week",
+  },
+  {
+    value: 14,
+    label: "2 Weeks",
+  },
+  {
+    value: 30,
+    label: "1 Month",
+  },
+  {
+    value: 45,
+    label: "45 Days",
+  },
+  {
+    value: 90,
+    label: "3 Months",
+  },
+  {
+    value: 180,
+    label: "6 Months",
+  },
+  {
+    value: -1,
+    label: "Select Date",
+  },
+];

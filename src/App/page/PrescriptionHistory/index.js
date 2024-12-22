@@ -60,7 +60,7 @@ function PrescriptionHistory() {
       width: "250px",
       render: (text) => (
         <span className="">
-          {text?.first_name} {text?.last_name}
+          {text?.first_name ?? ""} {text?.last_name ?? ""}
         </span>
       ),
     },

@@ -230,6 +230,7 @@ function PrescriptionPreview({
                               patient?.middle_name ?? "",
                               patient?.last_name ?? "",
                             ]?.join(" ")}
+                            {patient?.contact && `(${patient?.contact})`}
                           </div>
                         </td>
                       </tr>
