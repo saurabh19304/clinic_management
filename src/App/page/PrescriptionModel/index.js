@@ -2307,7 +2307,7 @@ function PrescriptionModel() {
                     <h5 className="">Files</h5>
 
                     <div className="d-flex justify-content-around align-items-center">
-                      {/* <Upload
+                      <Upload
                         {...props}
                         data={{ key: "files" }}
                         showUploadList={false}
@@ -2315,7 +2315,7 @@ function PrescriptionModel() {
                         <Button loading={fileLoading} icon={<UploadOutlined />}>
                           Click to Upload
                         </Button>
-                      </Upload> */}
+                      </Upload>
                     </div>
                     <div className="row">
                       {files?.length == 0 ? (
