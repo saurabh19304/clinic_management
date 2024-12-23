@@ -23,6 +23,7 @@ import axios from "axios";
 import { generateVitalsPdf } from "../../utils/generateVitalsPdf";
 import generateQR from "../../utils/generateQr";
 import { useData } from "../../../context/data-context";
+import calculateAge from "../../utils/calculateAge";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -63,6 +64,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
           last_name: res.data?.last_name ?? null,
           middle_name: res.data?.middle_name ?? null,
           age: res.data?.age ?? null,
+          dob: res.data?.dob ?? null,
           gender: res.data?.gender ?? null,
         });
         setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
@@ -149,6 +151,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
     first_name = "",
     last_name = "",
     age = "",
+    dob = "",
     gender = "",
     avatar = "",
   } = patientVitals || {};
@@ -212,7 +215,9 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
                     {first_name + " " + last_name}
                   </h6>
                   <div className="d-flex flex-column  alilgn-items-center ">
-                    <p className="m-0">Age : {age} </p>
+                    <p className="m-0">
+                      Age : {dob ? calculateAge(dob) : age}{" "}
+                    </p>
                     <p className="m-0 text-capitalize">Sex : {gender}</p>
                   </div>
                 </div>

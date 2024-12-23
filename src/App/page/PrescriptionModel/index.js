@@ -69,6 +69,7 @@ import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
 import { getAllTranslated } from "../../utils/getTranslations";
 import SymptomSeverityModal from "./SymptomSeverityModal";
 import { followupOptions } from "../../utils/constants";
+import calculateAge from "../../utils/calculateAge";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -1356,7 +1357,10 @@ function PrescriptionModel() {
         <div>
           {/* .......Patient Info....... */}
           <div className="th-br-8 py-2 px-3 details_card  mb-2 th-bg-grey-1 position-relative">
-            <div className="position-absolute details_card__edit">
+            <div
+              className="position-absolute details_card__edit"
+              style={{ zIndex: 2 }}
+            >
               <Button
                 shape="circle"
                 type="primary"
@@ -1378,7 +1382,11 @@ function PrescriptionModel() {
                       </h5>
                       <div className="d-flex flex-column  alilgn-items-center ">
                         <p className="m-0 pb-1 th-12">
-                          Age : {patient?.age} | Sex : {patient?.gender}
+                          Age :{" "}
+                          {patient?.dob
+                            ? calculateAge(patient?.dob)
+                            : patient?.age}{" "}
+                          | Sex : {patient?.gender}
                         </p>
                       </div>
                     </div>
@@ -2896,10 +2904,13 @@ function PrescriptionModel() {
             <div className="d-flex justify-content-between">
               <div className="px-3">
                 <h6 className="m-0 text-capitalize">
-                  {patient?.first_name + " " + patient?.last_name}
+                  {patient?.first_name ?? "" + " " + patient?.last_name ?? ""}
                 </h6>
                 <div className="d-flex flex-column  alilgn-items-center ">
-                  <p className="m-0">Age : {patient?.age} </p>
+                  <p className="m-0">
+                    Age :{" "}
+                    {patient?.dob ? calculateAge(patient?.dob) : patient?.age}{" "}
+                  </p>
                   <p className="m-0 text-capitalize">Sex : {patient?.gender}</p>
                 </div>
               </div>

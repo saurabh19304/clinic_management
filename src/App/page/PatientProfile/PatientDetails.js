@@ -43,6 +43,7 @@ import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import FileUploadModal from "./FileUploadModal";
+import calculateAge from "../../utils/calculateAge";
 function PatientDetails({
   details,
   fetchQueue,
@@ -111,6 +112,7 @@ function PatientDetails({
           middle_name: res.data?.middle_name ?? null,
           age: res.data?.age ?? null,
           gender: res.data?.gender ?? null,
+          dob: res.data?.dob ?? null,
         });
       })
       .catch((error) => {
@@ -313,8 +315,11 @@ function PatientDetails({
                       ]?.join(" ")}
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
+                      {console.log("dob", vitals?.dob, vitals?.age)}
                       <p className="m-0  th-12">
-                        Age : {vitals?.age} | Sex : {vitals?.gender}
+                        Age :{" "}
+                        {vitals?.dob ? calculateAge(vitals?.dob) : vitals?.age}{" "}
+                        | Sex : {vitals?.gender}
                       </p>
                     </div>
                     <div className="">

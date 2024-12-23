@@ -198,6 +198,7 @@ function PatientProfile() {
       middle_name: data?.patient__middle_name,
       gender: data?.patient__gender,
       age: data?.patient__age,
+      dob: data?.patient__dob,
       blood_group: data?.patient__blood_group,
       weight: data?.patient__weight,
       high_bp: data?.patient__high_bp,
