@@ -187,7 +187,7 @@ const OtherMedicineConfigs = () => {
           current: pagination.current,
           pageSize: pagination.pageSize,
           total: pagination.total,
-          showSizeChanger: true,
+          showSizeChanger: false,
         }}
         onChange={handleTableChange}
       />
