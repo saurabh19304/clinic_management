@@ -20,15 +20,20 @@ const SymptomSeverityModal = ({
   const [sufferingDateModal, setSufferingDateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState();
   useEffect(() => {
+    console.log("availableDates", severityData?.facing_since);
     if (severityData?.facing_since) {
       const availableDates = followupOptions?.map((each) => each?.value);
-      if (!availableDates.includes(severityData?.facing_since)) {
+      if (!availableDates.includes(Number(severityData?.facing_since))) {
         setSelectedSufferingSince(-1);
         setSelectedDate(dayjs().subtract(severityData?.facing_since, "days"));
       } else {
         setSelectedSufferingSince(severityData?.facing_since);
       }
     }
+    setCurrentSeverityData({
+      note: severityData?.note,
+      severity: severityData?.severity,
+    });
   }, [severityData]);
 
   function handleSelectFollowUp(value) {
@@ -38,8 +43,8 @@ const SymptomSeverityModal = ({
     }
   }
   const [currentSeverityData, setCurrentSeverityData] = useState({
-    note: severityData?.note,
-    severity: severityData?.severity,
+    note: "",
+    severity: "",
   });
 
   const handleAddSeverity = () => {
@@ -163,6 +168,7 @@ const SymptomSeverityModal = ({
                 severity: value,
               }));
             }}
+            value={currentSeverityData.severity}
             options={["Mild", "Moderate", "Severe"]}
           />
         </Form.Item>

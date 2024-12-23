@@ -20,7 +20,7 @@ const MedicineList = () => {
   const [medicines, setMedicines] = useState([]);
   const [pagination, setPagination] = useState({
     current: 1,
-    pageSize: 50,
+    pageSize: 20,
     total: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -30,7 +30,10 @@ const MedicineList = () => {
   const { dataState } = useAuth();
 
   useEffect(() => {
-    fetchMedicineList({ doctor: dataState?.master_data?.id });
+    fetchMedicineList({
+      doctor: dataState?.master_data?.id,
+      page: pagination.current,
+    });
   }, [pagination.current]);
 
   const fetchMedicineList = (params = {}) => {
@@ -38,12 +41,12 @@ const MedicineList = () => {
     axios
       .get("/apiV1/branch-medicine-catlog/", {
         params: {
-          limit: pagination.pageSize,
-          offset: (pagination.current - 1) * pagination.pageSize,
+          page_size: pagination.pageSize,
           ...params,
         },
       })
       .then((response) => {
+        console.log(response.data.results);
         setMedicines(response.data.results);
         setPagination((prev) => ({
           ...prev,
@@ -131,36 +134,13 @@ const MedicineList = () => {
       dataIndex: "product_name",
       key: "product_name",
     },
-    {
-      title: "Manufacturer",
-      dataIndex: "manufacturer",
-      key: "manufacturer",
-    },
-    {
-      title: "Drug Form",
-      dataIndex: "drug_form",
-      key: "drug_form",
-    },
+
     {
       title: "Composition Name",
       dataIndex: "composition_name",
       key: "composition_name",
     },
-    {
-      title: "Schedule",
-      dataIndex: "shedule",
-      key: "shedule",
-    },
-    {
-      title: "Therapeutic Class",
-      dataIndex: "therapeutic_class",
-      key: "therapeutic_class",
-    },
-    {
-      title: "Prescription",
-      dataIndex: "prescription",
-      key: "prescription",
-    },
+
     {
       title: "Route Of Administration",
       dataIndex: "route_of_administration",

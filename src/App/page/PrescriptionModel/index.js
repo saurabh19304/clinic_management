@@ -1195,7 +1195,22 @@ function PrescriptionModel() {
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
       advice: advice,
       observation: observations,
-      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
+      symptoms: selectedSymptoms?.map((each) => {
+        const severityData = symptomSeverityData[each?.id];
+        return `${each?.symptomes || ""} ${
+          severityData
+            ? `(${
+                severityData?.facing_since
+                  ? `Suffering since ${severityData.facing_since} days`
+                  : ""
+              }${severityData?.note ? ` | Note: ${severityData.note}` : ""}${
+                severityData?.severity
+                  ? ` | Severity: ${severityData.severity}`
+                  : ""
+              })`
+            : ""
+        }`;
+      }),
       followup_note: followupNote,
     };
   }
@@ -1329,7 +1344,24 @@ function PrescriptionModel() {
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
           observation={observations}
-          symptoms={selectedSymptoms?.map((each) => each?.symptomes)}
+          symptoms={selectedSymptoms?.map((each) => {
+            const severityData = symptomSeverityData[each?.id];
+            return `${each?.symptomes || ""} ${
+              severityData
+                ? `(${
+                    severityData?.facing_since
+                      ? `Suffering since ${severityData.facing_since} days`
+                      : ""
+                  }${
+                    severityData?.note ? ` | Note: ${severityData.note}` : ""
+                  }${
+                    severityData?.severity
+                      ? ` | Severity: ${severityData.severity}`
+                      : ""
+                  })`
+                : ""
+            }`;
+          })}
           revisit={
             selectedFollowUp != -1
               ? `After ${selectedFollowUp} days`
@@ -1717,6 +1749,16 @@ function PrescriptionModel() {
                                         symptomData: {
                                           label: each?.symptomes,
                                         },
+                                        severityData: {
+                                          note: symptomSeverityData[each?.id]
+                                            ?.note,
+                                          facing_since:
+                                            symptomSeverityData[each?.id]
+                                              ?.facing_since,
+                                          severity:
+                                            symptomSeverityData[each?.id]
+                                              ?.severity,
+                                        },
                                       });
                                     }}
                                     onClose={() => {
@@ -1738,10 +1780,15 @@ function PrescriptionModel() {
                                     {each?.symptomes}{" "}
                                     {severityData &&
                                       `(${
-                                        severityData?.facing_since
-                                          ? `suffering since ${severityData?.facing_since} days`
-                                          : severityData?.note
-                                      })`}
+                                        severityData?.facing_since &&
+                                        `Suffering since ${severityData?.facing_since} days`
+                                      } ${
+                                        severityData?.note &&
+                                        ` | Note : ${severityData?.note} `
+                                      } ${
+                                        severityData?.severity &&
+                                        ` | Severity : ${severityData?.severity} `
+                                      }  )`}
                                   </Tag>
                                 );
                               })}

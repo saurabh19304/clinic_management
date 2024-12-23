@@ -23,7 +23,7 @@ const OtherMedicineConfigs = () => {
   const [settingTypeFilter, setSettingTypeFilter] = useState();
   const [pagination, setPagination] = useState({
     current: 1,
-    pageSize: 50,
+    pageSize: 20,
     total: 0,
   });
   const [form] = useForm();
@@ -55,6 +55,7 @@ const OtherMedicineConfigs = () => {
       doctor: dataState?.master_data?.id,
       page: 1,
       setting_type: settingTypeFilter,
+      page_size: pagination.pageSize,
     });
   }, [settingTypeFilter]);
 
@@ -62,7 +63,7 @@ const OtherMedicineConfigs = () => {
     fetchData({
       doctor: dataState?.master_data?.id,
       page: pagination.current,
-      limit: pagination.pageSize,
+      page_size: pagination.pageSize,
     });
   };
 

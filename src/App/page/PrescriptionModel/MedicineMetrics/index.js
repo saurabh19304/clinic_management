@@ -12,7 +12,6 @@ import {
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../../context/data-context";
-import { useAuth } from "../../../../context/auth-context";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 const { Option } = Select;
 function MedicineMetrics({

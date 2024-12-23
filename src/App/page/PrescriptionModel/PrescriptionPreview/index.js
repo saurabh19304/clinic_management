@@ -507,7 +507,7 @@ function PrescriptionPreview({
                   </div>
                 </td>
                 <td style={{ width: "15%", fontSize: paraFont }}>
-                  {each?.durationNumber} days
+                  {each?.durationNumber} {each?.duration}
                 </td>
               </tr>
             ))}

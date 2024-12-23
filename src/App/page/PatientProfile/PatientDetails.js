@@ -227,7 +227,7 @@ function PatientDetails({
       };
       return obj;
     });
-    const formData = { files: [...fileList, ...extraFileList] };
+    const formData = { files: [...fileList, ...(extraFileList ?? [])] };
     if (extraFileList?.length > 0) {
       axios
         .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
