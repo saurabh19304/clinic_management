@@ -1203,10 +1203,8 @@ function PrescriptionModel() {
                 severityData?.facing_since
                   ? `Suffering since ${severityData.facing_since} days`
                   : ""
-              }${severityData?.note ? ` | Note: ${severityData.note}` : ""}${
-                severityData?.severity
-                  ? ` | Severity: ${severityData.severity}`
-                  : ""
+              }${severityData?.note ? `, ${severityData.note}` : ""}${
+                severityData?.severity ? `, ${severityData.severity}` : ""
               })`
             : ""
         }`;
@@ -1352,12 +1350,8 @@ function PrescriptionModel() {
                     severityData?.facing_since
                       ? `Suffering since ${severityData.facing_since} days`
                       : ""
-                  }${
-                    severityData?.note ? ` | Note: ${severityData.note}` : ""
-                  }${
-                    severityData?.severity
-                      ? ` | Severity: ${severityData.severity}`
-                      : ""
+                  }${severityData?.note ? `, ${severityData.note}` : ""}${
+                    severityData?.severity ? `, ${severityData.severity}` : ""
                   })`
                 : ""
             }`;

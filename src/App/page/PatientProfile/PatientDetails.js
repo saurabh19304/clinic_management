@@ -733,6 +733,7 @@ function PatientDetails({
               last_name: details?.patient__last_name,
               gender: details?.patient__gender,
               age: details?.patient__age,
+              dob: details?.patient__dob,
               blood_group: details?.patient__blood_group,
               weight: details?.patient__weight,
               glucose_level: details?.patient__glucose_level,

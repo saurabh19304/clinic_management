@@ -2,6 +2,7 @@ import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
+import calculateAge from "../../../utils/calculateAge";
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -251,7 +252,10 @@ function PrescriptionPreview({
                         </td>
                         <td style={{ textAlign: "start" }}>
                           <div style={{ fontSize: tableFont }}>
-                            {patient?.age} YEARS /{" "}
+                            {patient?.dob
+                              ? calculateAge(patient?.dob)
+                              : patient?.age}{" "}
+                            {!patient?.dob && "YEARS"} /{" "}
                             {patient?.gender?.toUpperCase()}
                           </div>
                         </td>
