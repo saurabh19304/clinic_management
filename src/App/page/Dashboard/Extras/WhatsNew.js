@@ -22,16 +22,19 @@ const WhatsNew = ({ data }) => {
             onClick={() => {
               navigate(`${data[0]?.link}`);
             }}
-            className="th-pointer th-bg-primary th-white th-br-10 px-2"
+            className=" th-pointer th-bg-primary th-white th-br-10 px-2"
           >
             Try Now
           </div>
         </div>
         <img
           src={data[0]?.image_url}
-          height={170}
+          // height={170}
           style={{
-            maxWidth: "100%",
+            // maxWidth: "100%",
+            width: "100%",
+    height: "100%",
+    objectFit: "cover",
             borderStartStartRadius: "15px",
             borderStartEndRadius: "15px",
           }}

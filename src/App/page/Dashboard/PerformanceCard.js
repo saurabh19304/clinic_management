@@ -418,7 +418,9 @@ const DailyServicesCard = ({ performanceData }) => {
           <div className="">
             <p className="m-0 th-14">Average Weekly Services</p>
             <div className="th-28 th-fw-600">
-              ₹{Math.round(Number(maxValue))}
+              {/* ₹{Math.round(Number(maxValue))} */}
+              ₹{Math.round(isNaN(Number(maxValue)) ? 0 : Number(maxValue))}
+
             </div>
           </div>
           {/* <div className="d-flex align-items-center" style={{ gap: 5 }}>
