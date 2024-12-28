@@ -1,18 +1,25 @@
-import { ReloadOutlined, RightOutlined } from "@ant-design/icons";
-import { Button, Drawer, Empty, Skeleton, message } from "antd";
+import {
+  ReloadOutlined,
+  RightOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
+import { Button, Drawer, Empty, Input, Skeleton, message } from "antd";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import TemplateCard from "./templateCard";
 import { useData } from "../../../context/data-context";
+import { debounce } from "lodash";
 
 function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState([]);
+  const [search, setSearch] = useState("");
+  const [tempSearch, setTempSearch] = useState("");
   const storedData = useData()?.dataState;
   const { selectedDoctor } = storedData;
   useEffect(() => {
-    fetchTemplates({ doctor: selectedDoctor });
-  }, []);
+    fetchTemplates({ doctor: selectedDoctor, search });
+  }, [search]);
   function fetchTemplates(params = {}) {
     setLoading(true);
     axios
@@ -38,6 +45,12 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
       })
       .finally(() => {});
   }
+  const debouncedSearch = useCallback(
+    debounce((value) => {
+      setSearch(value);
+    }, 800),
+    []
+  );
   return (
     <Drawer
       open={open}
@@ -57,31 +70,44 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
         </div>
       }
     >
-      {loading ? (
-        <div className="details_card p-2 th-br-4 mb-3">
-          <Skeleton.Input size="small" />
-          <Skeleton.Input size="small" className="w-100 mt-2" />
-          <Skeleton.Input size="small" className="w-100 mt-1" />
-          <Skeleton.Input size="small" className="w-100 mt-1" />
-          <Skeleton.Button className="w-100 mt-2" />
-        </div>
-      ) : (
-        <>
-          {templates?.length > 0 ? (
-            templates?.map((template) => (
-              <TemplateCard
-                key={template?.id}
-                {...template}
-                template={template}
-                handleSelectTemplate={handleSelectTemplate}
-                handleDeleteTemplate={handleDeleteTemplate}
-              />
-            ))
-          ) : (
-            <Empty description="No templates added" />
-          )}
-        </>
-      )}
+      <div>
+        <Input
+          placeholder="Search by template name"
+          size="large"
+          className="mb-3"
+          value={tempSearch}
+          onChange={(e) => {
+            setTempSearch(e.target.value);
+            debouncedSearch(e.target.value);
+          }}
+          suffix={<SearchOutlined />}
+        />
+        {loading ? (
+          <div className="details_card p-2 th-br-4 mb-3">
+            <Skeleton.Input size="small" />
+            <Skeleton.Input size="small" className="w-100 mt-2" />
+            <Skeleton.Input size="small" className="w-100 mt-1" />
+            <Skeleton.Input size="small" className="w-100 mt-1" />
+            <Skeleton.Button className="w-100 mt-2" />
+          </div>
+        ) : (
+          <>
+            {templates?.length > 0 ? (
+              templates?.map((template) => (
+                <TemplateCard
+                  key={template?.id}
+                  {...template}
+                  template={template}
+                  handleSelectTemplate={handleSelectTemplate}
+                  handleDeleteTemplate={handleDeleteTemplate}
+                />
+              ))
+            ) : (
+              <Empty description="No templates added" />
+            )}
+          </>
+        )}
+      </div>
     </Drawer>
   );
 }
