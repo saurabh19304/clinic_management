@@ -97,14 +97,14 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           }}
         >
           <div className="d-flex flex-column justify-content-between h-100">
-            <div className="">
+            <div  className="">
               <Space
                 className="demo-logo-vertical p-2 py-3 text-center text-white d-flex justify-content-center"
                 align="end"
                 style={{ letterSpacing: "1px", fontSize: "16px", gap: 2.2 }}
               >
-                <img src={Logo} height={30} />
-                {!collapsed && "ellDone"}
+                <img  style={{ cursor: "pointer" }}  onClick={()=>navigate('/')}   src={Logo} height={30} />
+               <span style={{ cursor: "pointer" }} onClick={()=>navigate('/')}  > {!collapsed && "ellDone"}  </span>
               </Space>
               <Menu
                 theme="dark"
