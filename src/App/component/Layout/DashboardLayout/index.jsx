@@ -114,19 +114,21 @@ const DashboardLayout = ({ children, visible }) => {
         {/* <Footer /> */}
       </Layout>
 
-      <AppointmentModal
-        modalVisible={modalOpen}
-        closeModal={() => {
-          setModalOpen(false);
-          dataValue.dispatch({
-            type: "SET_STATE",
-            payload: {
-              key: "openAppointmentModal",
-              value: false,
-            },
-          });
-        }}
-      />
+      {modalOpen && (
+        <AppointmentModal
+          modalVisible={modalOpen}
+          closeModal={() => {
+            setModalOpen(false);
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "openAppointmentModal",
+                value: false,
+              },
+            });
+          }}
+        />
+      )}
       <EqueueModal />
     </Layout>
   ) : (

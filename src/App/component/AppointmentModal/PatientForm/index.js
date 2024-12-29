@@ -3,6 +3,7 @@ import {
   RightCircleFilled,
   RightOutlined,
   SearchOutlined,
+  UserAddOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import {
@@ -118,7 +119,7 @@ export default function PatientForm({
   };
 
   useEffect(() => {
-    if (searchContact?.length > 0) {
+    if (searchContact?.length === 10) {
       handleSearchPatient({ search: searchContact });
     }
   }, [searchContact]);
@@ -127,6 +128,7 @@ export default function PatientForm({
       handleSearchPatient({ search: searchName });
     }
   }, [searchName]);
+
   return (
     <React.Fragment>
       {newPatientForm ? (
@@ -250,7 +252,7 @@ export default function PatientForm({
               </Col>
               <Col md={8}>
                 <Form.Item name={"age"} label={"Age"}>
-                  <InputNumber min={1} className="w-100" />
+                  <InputNumber className="w-100" />
                 </Form.Item>
               </Col>
               <Col md={8}>
@@ -359,7 +361,7 @@ export default function PatientForm({
       ) : (
         <div>
           <Row gutter={[14, 10]} className="mt-3">
-            <Col span={searchContact?.length > 5 ? 12 : 24}>
+            <Col span={searchContact?.length === 10 ? 12 : 24}>
               <Input
                 className="w-100"
                 size="large"
@@ -371,7 +373,7 @@ export default function PatientForm({
                 }}
               />
             </Col>
-            {searchContact?.length > 5 && (
+            {searchContact?.length === 10 && (
               <Col span={12}>
                 <Input
                   className="w-100"
@@ -385,69 +387,110 @@ export default function PatientForm({
               </Col>
             )}
           </Row>
-          <div
-            className="mt-3 th-hidden-scrollbar"
-            style={{ maxHeight: "400px", overflowY: "scroll" }}
-          >
+
+          <div className="mt-3">
             {patientLoading ? (
               <div className="d-flex justify-content-center my-5 w-100">
                 <Spin size="large" />
               </div>
             ) : patientList?.length > 0 ? (
-              patientList?.map((each) => (
-                <Row
-                  className="mb-2 p-2 border th-br-5 th-pointer w-100"
-                  onClick={() => {
-                    setPatientDetails({
-                      id: each?.id,
-                      last_appointment: each?.last_appointment,
-                    });
+              <>
+                <div
+                  className="th-hidden-scrollbar"
+                  style={{
+                    maxHeight: "400px",
+                    overflowY: "scroll",
+                    position: "relative",
                   }}
-                  justify={"space-between"}
-                  align={"middle"}
                 >
-                  <Space>
-                    <Avatar className="mr-2">
-                      {[
-                        each?.first_name?.substring(0, 1)?.toUpperCase(),
-                        each?.last_name?.substring(0, 1)?.toUpperCase() ?? "",
-                      ]?.join("")}
-                    </Avatar>
-                    <div className="">
-                      <div className="">
-                        {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
-                        {each?.last_name ?? ""} (
-                        {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
-                      </div>
-                      <div className="">{each?.contact}</div>
-                    </div>
-                  </Space>
-                  <RightCircleFilled
-                    className="th-primary"
-                    style={{ fontSize: "20px" }}
-                  />
-                </Row>
-              ))
+                  {patientList?.map((each) => (
+                    <Row
+                      className="mb-2 p-2 border th-br-5 th-pointer w-100"
+                      onClick={() => {
+                        setPatientDetails({
+                          id: each?.id,
+                          last_appointment: each?.last_appointment,
+                        });
+                      }}
+                      justify={"space-between"}
+                      align={"middle"}
+                    >
+                      <Space>
+                        <Avatar className="mr-2">
+                          {[
+                            each?.first_name?.substring(0, 1)?.toUpperCase(),
+                            each?.last_name?.substring(0, 1)?.toUpperCase() ??
+                              "",
+                          ]?.join("")}
+                        </Avatar>
+                        <div className="">
+                          <div className="">
+                            {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
+                            {each?.last_name ?? ""} (
+                            {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
+                          </div>
+                          <div className="">{each?.contact}</div>
+                        </div>
+                      </Space>
+                      <RightCircleFilled
+                        className="th-primary"
+                        style={{ fontSize: "20px" }}
+                      />
+                    </Row>
+                  ))}
+                </div>
+              </>
             ) : (
               <div className="mx-auto mt-4">
                 <Empty description="No Patients" />
-                <div className="text-center">
-                  <Button
-                    className="mt-2 mx-auto"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setNewPatientForm(true);
-                      formRef.setFieldsValue({
-                        contact: searchContact,
-                        first_name: searchName,
-                      });
-                    }}
-                    type="primary"
-                    size="small"
-                  >
-                    Create New
-                  </Button>
-                </div>
+                {searchContact.length === 10 && (
+                  <div className="text-center">
+                    <Button
+                      className="mt-2 mx-auto"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setNewPatientForm(true);
+                        formRef.setFieldsValue({
+                          contact: searchContact,
+                          first_name: searchName,
+                        });
+                      }}
+                      type="primary"
+                      size="small"
+                    >
+                      Create New
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+            {patientList?.length > 0 && searchContact.length === 10 && (
+              <div
+                className=" mt-2 mb-2 p-2 border th-br-5 th-pointer bg-white w-100 d-flex justify-content-between align-items-center  "
+                onClick={(e) => {
+                  e.preventDefault();
+                  setNewPatientForm(true);
+                  formRef.setFieldsValue({
+                    contact: searchContact,
+                    first_name: searchName,
+                  });
+                }}
+                style={{ bottom: 0 }}
+              >
+                <Space>
+                  <Avatar icon={<UserAddOutlined />} />
+                  <div className="">
+                    <div className="">
+                      {searchName?.length > 0 && searchName}
+                    </div>
+                    <div className="">
+                      {searchContact?.length > 0 && searchContact}
+                    </div>
+                  </div>
+                </Space>
+                <Tag className="th-14 py-1" color="blue">
+                  Create New <RightOutlined />
+                </Tag>
               </div>
             )}
           </div>
