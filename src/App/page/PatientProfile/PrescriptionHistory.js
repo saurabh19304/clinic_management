@@ -97,7 +97,12 @@ function PrescriptionHistory({
                         prescriptions[selectedIndex]
                           ?.appointment__appointment_number,
                       patient: patient,
-                      prescriptionDetails: prescriptionDetails,
+                      prescriptionDetails: {
+                        ...prescriptionDetails,
+                        symptoms:
+                          prescriptionDetails?.symptom_with_severity ??
+                          prescriptionDetails?.symptoms,
+                      },
                       date: dayjs(
                         prescriptions[selectedIndex]?.created_at
                       ).format("D MMMM, YYYY"),
@@ -162,7 +167,10 @@ function PrescriptionHistory({
               revisit={prescriptionDetails?.next_follow_up}
               advice={prescriptionDetails?.advice?.filter((e) => e?.length > 0)}
               observation={prescriptionDetails?.observation}
-              symptoms={prescriptionDetails?.symptoms}
+              symptoms={
+                prescriptionDetails?.symptom_with_severity ??
+                prescriptionDetails?.symptoms
+              }
               date={dayjs(prescriptions[selectedIndex]?.created_at).format(
                 "D MMMM, YYYY"
               )}

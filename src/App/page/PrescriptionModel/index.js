@@ -810,6 +810,20 @@ function PrescriptionModel() {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
+      symptom_with_severity: selectedSymptoms?.map((each) => {
+        const severityData = symptomSeverityData[each?.id];
+        return `${each?.symptomes || ""} ${
+          severityData
+            ? `(${
+                severityData?.facing_since
+                  ? `Suffering since ${severityData.facing_since} days`
+                  : ""
+              }${severityData?.note ? `, ${severityData.note}` : ""}${
+                severityData?.severity ? `, ${severityData.severity}` : ""
+              })`
+            : ""
+        }`;
+      }),
       symptom_severity_data: symptomSeverityData,
       summary: summaries,
       summary_file: summaryFile,
@@ -1330,19 +1344,15 @@ function PrescriptionModel() {
 
   return (
     <div className="">
-       <div className=" p-3 pt-0 d-flex justify-content-end ">
-            <a
-                  href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
-                  target="__blank"
-                  className=" "
-                >
-                  <YoutubeFilled
-                    className=""
-                    style={{ color: "#FE0000" }}
-                  />{" "}
-                  Need Help?
-                </a>
-                </div>
+      <div className=" p-3 pt-0 d-flex justify-content-end ">
+        <a
+          href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
+          target="__blank"
+          className=" "
+        >
+          <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need Help?
+        </a>
+      </div>
       {previewModal ? (
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}
