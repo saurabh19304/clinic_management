@@ -1149,7 +1149,7 @@ function PrescriptionModel() {
         message.error("Each field is required against a medicine!");
         return false;
       }
-    } else if (currentStep === 3) {
+    } else if (currentStep === 2) {
       if (!selectedDate && !days) {
         message.error("Schedule next followup!");
         return false;
@@ -1708,7 +1708,7 @@ function PrescriptionModel() {
                 loading={submitLoading}
                 onClick={() => {
                   if (validateStep()) {
-                    if (currentStep == 4) {
+                    if (currentStep == 3) {
                       setPreviewModal(true);
                     } else {
                       setCurrentStep((prev) => prev + 1);
@@ -2392,7 +2392,7 @@ function PrescriptionModel() {
                   </div>
                 )}
 
-                {currentStep == 2 && (
+                {/* {currentStep == 2 && (
                   <div className="mb-4 border rounded th-bg-grey-1 p-2">
                     <h5 className="">Files</h5>
 
@@ -2459,9 +2459,9 @@ function PrescriptionModel() {
                       )}
                     </div>
                   </div>
-                )}
+                )} */}
 
-                {currentStep == 3 && (
+                {currentStep == 2 && (
                   <>
                     {/* ....Next follow up.... */}
 
@@ -2687,7 +2687,7 @@ function PrescriptionModel() {
                   </>
                 )}
 
-                {currentStep == 4 && (
+                {currentStep == 3 && (
                   <>
                     {/* .....Lab Test..... */}
 
