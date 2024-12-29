@@ -45,6 +45,7 @@ const ProfessionFees = () => {
         .then((res) => {
           message.success("Successfully Submitted");
           getProfileData();
+          navigate("/config/doctor-profile");
         })
         .catch((error) => console.log(error))
         .finally(() => setLoading(false));
@@ -55,6 +56,7 @@ const ProfessionFees = () => {
         .then((res) => {
           message.success("Successfully Submitted");
           getProfileData();
+          navigate("/config/doctor-profile");
         })
         .catch((error) => console.log(error))
         .finally(() => setLoading(false));

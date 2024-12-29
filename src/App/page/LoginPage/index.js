@@ -164,12 +164,16 @@ const LoginPage = () => {
   return (
     <Row
       className="bg-white"
-      style={{ maxHeight: "100vh", overflowY: "hidden" }}
+      style={{ minHeight: "100vh", overflowY: "hidden" }}
     >
       <Col md={12} xs={24}>
         <div className="th-flex-center" style={{ height: "100vh" }}>
           {!register ? (
-            <div className="" style={{ minWidth: "25.33rem", padding: "1rem" }}>
+            <div 
+            // style={{ minWidth: "25.33rem", padding: "1rem" }}
+            style={{ maxWidth:"420px" }}
+            className=" w-100  p-3 p-sm-4"
+            >                
               <div className="d-flex justify-content-between">
                 <h3>Sign In</h3>
                 <a
@@ -188,6 +192,7 @@ const LoginPage = () => {
               </p>
               {!loginOTP ? (
                 <Form
+                // className="bg-success"
                   name="loginForm"
                   initialValues={{ remember: true }}
                   onFinish={onFinish}
@@ -317,9 +322,13 @@ const LoginPage = () => {
             </div>
           ) : (
             <div>
-              <div style={{ width: "25.33rem", padding: "1rem" }}>
+              <div
+              //  style={{ width: "25.33rem", padding: "1rem" }}
+                 style={{ maxWidth:"420px" }}
+            className=" w-100  p-3 p-sm-4"
+               >
                 <div className="d-flex justify-content-between">
-                  <h3 className="mb-1">Register</h3>
+                  <h3 className="mb-1 mt-lg-5">Register</h3>
                   <a
                     href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                     target="__blank"

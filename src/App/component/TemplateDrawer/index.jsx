@@ -1,4 +1,4 @@
-import { ReloadOutlined, RightOutlined } from "@ant-design/icons";
+import { ReloadOutlined, RightOutlined, YoutubeFilled } from "@ant-design/icons";
 import { Button, Drawer, Empty, Skeleton, message } from "antd";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
@@ -44,9 +44,11 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
       onClose={onClose}
       title={
         <div className="d-flex justify-content-between align-items-center">
-          <div className="">Select template</div>
+          <div className="mr-3">Select template</div>
+          <div className="d-flex align-items-center ">
+
           <Button
-            icon={<ReloadOutlined spin={loading} />}
+            icon={<ReloadOutlined spin={loading} />} 
             type="primary"
             shape="circle"
             size="small"
@@ -54,6 +56,23 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
               fetchTemplates({ doctor: selectedDoctor });
             }}
           />
+
+<div style={{fontSize:"13px"}} className=" ml-3">
+            <a
+                  href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
+                  target="__blank"
+                  className=" "
+                >
+                  <YoutubeFilled
+                    className=""
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+                </div>
+
+                </div>
+
         </div>
       }
     >

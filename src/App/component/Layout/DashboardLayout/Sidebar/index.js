@@ -178,7 +178,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           contentWrapperStyle={{ width: "256px" }}
           title={
             <Space
-              className="demo-logo-vertical p-2 text-center text-white d-flex justify-content-center"
+              className="demo-logo-vertical p-2 text-center text-white d-flex justify-content-center "
               align="end"
               style={{ letterSpacing: "1px", fontSize: "16px", gap: 1 }}
             >

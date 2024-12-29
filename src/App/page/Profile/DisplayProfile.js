@@ -123,6 +123,7 @@ const DisplayProfile = () => {
           message.success("Successfully Submitted");
           getProfileData();
           refetchCurrentUser();
+          navigate("/config/doctor-profile");
         })
         .catch((error) => console.log(error));
     } else {
@@ -132,6 +133,7 @@ const DisplayProfile = () => {
           message.success("Successfully Submitted");
           refetchCurrentUser();
           getProfileData();
+          navigate("/config/doctor-profile");
         })
         .catch((error) => console.log(error));
     }
@@ -201,6 +203,7 @@ const DisplayProfile = () => {
           message.success("Profile picture updated successfully");
           getProfileData();
           refetchCurrentUser();
+          
         })
         .catch((error) => {
           console.error("Error updating profile picture:", error);

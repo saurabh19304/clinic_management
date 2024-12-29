@@ -15,6 +15,7 @@ import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
+import { YoutubeFilled } from "@ant-design/icons";
 
 const ExplicitEqueueModal = ({
   open,
@@ -148,7 +149,7 @@ const ExplicitEqueueModal = ({
       open={open}
       closeIcon={null}
       title={
-        <Row align={"middle"} justify={"space-between"}>
+        <Row align={"middle"} justify={"space-between"} gutter={[0, 10]} >
           <Button
             size="small"
             onClick={() => {
@@ -159,14 +160,27 @@ const ExplicitEqueueModal = ({
             Close
           </Button>
           <div>Add Equeue</div>
-          <Button
+          {/* <Button
             size="small"
             htmlType="submit"
             form="equeueForm"
             type="primary"
           >
             Submit
-          </Button>
+          </Button> */}
+         <div style={{fontSize:"14px"}} className="ml-2">
+                    <a
+                          href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
+                          target="__blank"
+                          className=" "
+                        >
+                          <YoutubeFilled
+                            className=""
+                            style={{ color: "#FE0000" }}
+                          />{" "}
+                          Need Help?
+                        </a>
+                        </div>
         </Row>
       }
       footer={null}
@@ -259,6 +273,14 @@ const ExplicitEqueueModal = ({
           </Col>
         </Row>
       </Form>
+      <Button
+            size="small"
+            htmlType="submit"
+            form="equeueForm"
+            type="primary"
+          >
+            Submit
+          </Button>
     </Modal>
   );
 };

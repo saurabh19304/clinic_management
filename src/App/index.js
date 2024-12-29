@@ -150,6 +150,12 @@ const routes = [
     Component: lazy(() => import("./page/Config/PrescriptionNew")),
     roles: [1, 4, 7, 8],
   },
+  // {
+  //   path: "/anatomy-drawer",
+  //   exact: true,
+  //   Component: lazy(() => import("./page/Anatomy")),
+  //   roles: [1, 4, 6, 7, 8],
+  // },
   {
     path: "/pay-out",
     exact: true,

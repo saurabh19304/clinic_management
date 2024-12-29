@@ -9,6 +9,7 @@ import {
   ReloadOutlined,
   UploadOutlined,
   UserOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -267,7 +268,20 @@ function PatientDetails({
   const [form] = useForm();
   console.log({ delayed, delayedBy });
   return (
-    <div>
+    <div className="">
+<div  className=" p-3 pt-0 d-flex justify-content-end ">
+            <a
+                  href="https://www.youtube.com/watch?v=MYh30HDc8uc"
+                  target="__blank"
+                  className=""
+                >
+                  <YoutubeFilled
+                    className=""
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+                </div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
         <div className="position-absolute details_card__edit">
           <Button
@@ -610,11 +624,13 @@ function PatientDetails({
           icon={<i className="fas fa-skull-crossbones pr-2"></i>}
           onClick={() => {
             setShowAnatomyDrawer(true);
+            // window.open("https://www.zygotebody.com/", "_blank");
           }}
         >
           Anatomy
         </Tag>
       </Space>
+
       <div className="mt-3 row">
         <div className="col-md-4">
           <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
