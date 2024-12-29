@@ -65,3 +65,19 @@ export const followupOptions = [
     label: "Select Date",
   },
 ];
+
+export const patientPrefixes = [
+  {
+    label: "M/B/O",
+    value: "mbo",
+  },
+  {
+    label: "F/B/O",
+    value: "fbo",
+  },
+];
+
+export const mapPatientPrefix = {
+  mbo: "M/B/O",
+  fbo: "F/B/O",
+};

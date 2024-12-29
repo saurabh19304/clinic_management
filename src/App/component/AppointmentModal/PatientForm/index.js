@@ -19,6 +19,7 @@ import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 import dayjs from "dayjs";
+import { patientPrefixes } from "../../../utils/constants";
 
 export default function PatientForm({
   // handleNext,
@@ -135,6 +136,15 @@ export default function PatientForm({
                   </div>
                 )}
               </div>
+            </Form.Item>
+          </Col>
+          <Col md={4}>
+            <Form.Item name={"prefix"} label={"Prefix"}>
+              <Select placeholder="Prefix">
+                {patientPrefixes?.map(({ label, value }) => (
+                  <Select.Option value={value}>{label}</Select.Option>
+                ))}
+              </Select>
             </Form.Item>
           </Col>
           <Col md={8}>

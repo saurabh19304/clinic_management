@@ -68,7 +68,7 @@ import PaymentModal from "../../component/PaymentModal";
 import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
 import { getAllTranslated } from "../../utils/getTranslations";
 import SymptomSeverityModal from "./SymptomSeverityModal";
-import { followupOptions } from "../../utils/constants";
+import { followupOptions, mapPatientPrefix } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
 // import Webcam from "react-webcam";
 
@@ -1402,9 +1402,13 @@ function PrescriptionModel() {
                     <Avatar size={40} icon={<UserOutlined />} />
                     <div>
                       <h5 className="mt-1 text-capitalize">
-                        {patient?.first_name ??
-                          "" + " " + patient?.last_name ??
-                          ""}
+                        {[
+                          patient?.prefix
+                            ? mapPatientPrefix(patient?.prefix)
+                            : "",
+                          patient?.first_name ?? "",
+                          patient?.last_name ?? "",
+                        ]?.join(" ")}
                       </h5>
                       <div className="d-flex flex-column  alilgn-items-center ">
                         <p className="m-0 pb-1 th-12">
@@ -2945,7 +2949,11 @@ function PrescriptionModel() {
             <div className="d-flex justify-content-between">
               <div className="px-3">
                 <h6 className="m-0 text-capitalize">
-                  {patient?.first_name ?? "" + " " + patient?.last_name ?? ""}
+                  {[
+                    patient?.prefix ? mapPatientPrefix(patient?.prefix) : "",
+                    patient?.first_name ?? "",
+                    patient?.last_name ?? "",
+                  ]?.join(" ")}
                 </h6>
                 <div className="d-flex flex-column  alilgn-items-center ">
                   <p className="m-0">

@@ -3,6 +3,7 @@ import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
 import calculateAge from "../../../utils/calculateAge";
+import { mapPatientPrefix } from "../../../utils/constants";
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -227,6 +228,9 @@ function PrescriptionPreview({
                             }}
                           >
                             {[
+                              patient?.prefix
+                                ? mapPatientPrefix(patient?.prefix)
+                                : "",
                               patient?.first_name ?? "",
                               patient?.middle_name ?? "",
                               patient?.last_name ?? "",
@@ -369,7 +373,7 @@ function PrescriptionPreview({
               }}
             >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
-                SYMPTOPMS :
+                SYMPTOMS :
               </span>{" "}
               <span
                 style={{

@@ -35,6 +35,8 @@ function SelectOffice() {
   const [miniOnboarding, setMiniOnboarding] = useState(false);
   const [createBranchModal, setCreateBranchModal] = useState(false);
   const navigate = useNavigate();
+  const currUserData = authValue?.currUser;
+  const role = currUserData?.roles?.id;
   console.log({ authValue });
   useEffect(() => {
     if (selectedTab == 2) {
@@ -268,6 +270,7 @@ function SelectOffice() {
                     </p>
                   </div>
                 </div>
+                {/* {role !== 6 && ( */}
                 <Button
                   icon={<PlusOutlined />}
                   onClick={() => setCreateBranchModal(true)}
@@ -275,6 +278,7 @@ function SelectOffice() {
                 >
                   New Clinic/ Hospital
                 </Button>
+                {/* )} */}
               </div>
               <Tabs activeKey={selectedTab} onChange={(e) => setSelectedTab(e)}>
                 <TabPane tab="Your Clinics" key={"1"} />

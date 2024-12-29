@@ -305,6 +305,9 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                             id: each?.id,
                             last_appointment: each?.last_appointment,
                           });
+                          if (doctors && doctors.length == 1) {
+                            handleSelectDoctor(doctors[0]);
+                          }
                         }}
                         justify={"space-between"}
                         align={"middle"}
