@@ -45,6 +45,7 @@ import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
+import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 function PatientDetails({
   details,
@@ -79,6 +80,7 @@ function PatientDetails({
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
   const [paymentModal, setPaymentModal] = useState(false);
+  const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({
     skip: false,
     skipCallback: null,
@@ -336,6 +338,12 @@ function PatientDetails({
                         vitals?.first_name ?? "",
                         vitals?.last_name ?? "",
                       ]?.join(" ")}
+                      <EditOutlined
+                        className="pl-2 th-pointer"
+                        onClick={() => {
+                          setEditPatientModal(true);
+                        }}
+                      />
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
                       {console.log("dob", vitals?.dob, vitals?.age)}
@@ -892,6 +900,14 @@ function PatientDetails({
           open={fileUploadModal}
           onClose={() => setFileUploadModal(false)}
           handleSubmit={handleSubmitFiles}
+        />
+      )}
+      {editPatientModal && (
+        <EditPatientModal
+          successCallBack={fetchQueue}
+          patient={details?.patient}
+          onClose={() => setEditPatientModal(false)}
+          open={editPatientModal}
         />
       )}
     </div>

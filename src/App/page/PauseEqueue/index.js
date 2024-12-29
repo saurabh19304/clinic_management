@@ -24,6 +24,7 @@ import {
   notification,
 } from "antd";
 import {
+  EditOutlined,
   FilePdfFilled,
   FilePdfOutlined,
   HeartOutlined,
@@ -36,7 +37,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { toInteger } from "lodash";
+import { set, toInteger } from "lodash";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "antd/es/form/Form";
 import moment from "moment";
@@ -44,6 +45,7 @@ import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
 import VitalModal from "../../component/VitalModal";
 import PaymentModal from "../../component/PaymentModal";
+import EditPatientModal from "../../component/EditPatientModal";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
@@ -73,7 +75,10 @@ function PauseEqueue() {
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
 
-  const [referedBy, setReferedBy] = useState("");
+  const [editPatientModal, setEditPatientModal] = useState({
+    open: false,
+    patient: null,
+  });
 
   //Mediccal History
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
@@ -336,12 +341,22 @@ function PauseEqueue() {
             color={getRandomColor(data?.equeue_no)}
             count={j + 1}
           >
-            <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
+            {data?.patient__avatar ? (
+              <Avatar src={data?.patient__avatar} />
+            ) : (
+              <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
+            )}
           </Badge>{" "}
           <span className="pl-2">
             {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
             {data?.patient__last_name ?? ""}
           </span>
+          <EditOutlined
+            className="ml-2 th-pointer"
+            onClick={() => {
+              setEditPatientModal({ open: true, patient: data?.patient });
+            }}
+          />
         </div>
       ),
     },
@@ -543,6 +558,12 @@ function PauseEqueue() {
               data?.patient__last_name ?? "",
             ]?.join(" ")}
           </div>
+          <EditOutlined
+            className=" th-pointer"
+            onClick={() => {
+              setEditPatientModal({ open: true, patient: data?.patient });
+            }}
+          />
         </div>
       ),
     },
@@ -912,6 +933,22 @@ function PauseEqueue() {
           }}
           appointment={selectedAppointment}
           showAppointmentType={selectedAppointment?.is_clinic_booking}
+          successCallBack={() => {
+            fetchQueue({
+              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              doctor: selectedDoctor,
+            });
+          }}
+        />
+      )}
+      {editPatientModal.open && (
+        <EditPatientModal
+          open={editPatientModal.open}
+          patient={editPatientModal.patient}
+          onClose={() => {
+            setEditPatientModal({ open: false, patient: null });
+          }}
           successCallBack={() => {
             fetchQueue({
               date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
