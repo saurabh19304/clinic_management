@@ -9,6 +9,7 @@ import {
   PlusOutlined,
   PrinterOutlined,
   SaveOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
@@ -200,7 +201,26 @@ function PrescriptionViewStep({
         onCancel={() => {
           setNameModal(false);
         }}
-        title="Save Template"
+        // title="Save Template"
+        title={
+          <div className="pr-5 d-flex justify-content-between  align-items-center  ">
+          <div className="mr-3">Save Template
+          </div>
+          <div  className="">
+          <a
+                href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
+                target="__blank"
+                className=""
+              >
+                <YoutubeFilled
+                  className=""
+                  style={{ color: "#FE0000" }}
+                />{" "}
+                Need Help?
+              </a>
+              </div>
+          </div>
+        }
         okText="Save"
         okButtonProps={{
           htmlType: "submit",
@@ -223,6 +243,7 @@ function PrescriptionViewStep({
             <Input placeholder="Save as" className="w-100" />
           </Form.Item>
         </Form>
+
       </Modal>
     </>
   );

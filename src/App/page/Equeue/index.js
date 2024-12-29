@@ -1,4 +1,4 @@
-import { EditOutlined, UserAddOutlined } from "@ant-design/icons";
+import { EditOutlined, UserAddOutlined, YoutubeFilled } from "@ant-design/icons";
 import {
   Button,
   Calendar,
@@ -218,7 +218,9 @@ function Equeue() {
     <React.Fragment>
       <div className="my-3">
         <div className="d-flex justify-content-between align-items-center">
-          <h5>Manage E-Queue</h5>
+          <h5 className="mr-2">Manage E-Queue</h5>
+          <div className="d-flex align-items-center ">
+
           <Button
             className="my-2"
             onClick={() => {
@@ -241,6 +243,22 @@ function Equeue() {
           >
             Add E-Queue
           </Button>
+
+          <div className="ml-3">
+            <a
+                  href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
+                  target="__blank"
+                  className=" "
+                >
+                  <YoutubeFilled
+                    className=""
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+                </div>
+
+          </div>
         </div>
         <div className="my-2">
           <Select

@@ -14,6 +14,7 @@ import {
   RightOutlined,
   SearchOutlined,
   SendOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
 import {
   Input,
@@ -1329,6 +1330,19 @@ function PrescriptionModel() {
 
   return (
     <div className="">
+       <div className=" p-3 pt-0 d-flex justify-content-end ">
+            <a
+                  href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
+                  target="__blank"
+                  className=" "
+                >
+                  <YoutubeFilled
+                    className=""
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+                </div>
       {previewModal ? (
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}

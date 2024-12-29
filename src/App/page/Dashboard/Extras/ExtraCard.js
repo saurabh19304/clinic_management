@@ -8,7 +8,7 @@ const ExtraCard = ({
 }) => {
   return (
     <div
-      className="shadow-sm  th-br-20 detail-card h-100"
+      className="shadow-sm  th-br-20 detail-card h-auto pb-3"
       // style={{ maxHeight: "270px" }}
     >
       <div className="px-3 py-2 " style={{ borderBottom: "1px solid #CCCCCC" }}>

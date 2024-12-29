@@ -137,6 +137,7 @@ const Biography = () => {
       .then((res) => {
         message.success("Successfully Submitted");
         getBiographyData();
+        navigate("/config/doctor-profile");
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));

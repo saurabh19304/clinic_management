@@ -5,6 +5,7 @@ import {
   PlusOutlined,
   RightCircleFilled,
   SearchOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -163,7 +164,8 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             />
           }
           title={
-            <div>
+            <div className="pr-5 d-flex justify-content-between  align-items-center  ">
+            <div className="mr-3">
               <LeftOutlined
                 className="mr-2"
                 onClick={() => {
@@ -179,6 +181,20 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                 }}
               />
               Add Appointment
+            </div>
+            <div style={{fontSize:"14px"}} className="">
+            <a
+                  href="https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s"
+                  target="__blank"
+                  className=""
+                >
+                  <YoutubeFilled
+                    className=""
+                    style={{ color: "#FE0000" }}
+                  />{" "}
+                  Need Help?
+                </a>
+                </div>
             </div>
           }
           footer={null}

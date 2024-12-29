@@ -1,10 +1,38 @@
 import React, { useEffect } from "react";
 import PauseEqueue from "../../page/PauseEqueue";
-import { Drawer } from "antd";
+import { Button, Drawer } from "antd";
 function AnatomyDrawer({ showAnatomyDrawer, setShowAnatomyDrawer }) {
   return (
     <Drawer
-      title="Anatomy"
+      title={
+        <div className="d-flex align-items-center " >
+         <h6 className="mr-4 d-flex align-items-center">Anatomy</h6>
+         {/* <Button
+                      type="primary"
+                      htmlType="button"
+                      onClick={() => {
+                            // const a = document.createElement("a");
+                            // a.href = '/anatomy-drawer';
+                            // a.target = "__blank";
+                            // a.click();
+                            // a.remove();
+                            window.open('/anatomy-drawer', '_blank');
+                      }}      
+                    >
+                     Open In New Tab
+                    </Button> */}
+
+{/* <a
+          href="/anatomy-drawer"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open Anatomy in New Tab
+        </a> */}
+
+        </div>
+
+      }
       placement={"left"}
       onClose={() => setShowAnatomyDrawer(false)}
       open={showAnatomyDrawer}
