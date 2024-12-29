@@ -180,7 +180,7 @@ function PatientProfile() {
       .get(`apiV1/electronics-health-record/`, { params: { ...params } })
       .then((res) => {
         setExtraFileId(res?.data[0]?.id);
-        setExtraFileList((prev) => res?.data[0]?.files);
+        setExtraFileList((prev) => res?.data[0]?.files ?? []);
       })
       .catch((err) => {
         console.error(err);

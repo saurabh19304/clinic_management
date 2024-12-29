@@ -8,6 +8,7 @@ import {
   Result,
   Select,
   Space,
+  Spin,
   Steps,
   Tooltip,
   message,
@@ -60,6 +61,7 @@ function PaymentModal({
     selectedDoctorDetails,
     selectedBranch,
   } = storedData;
+  const [loading, setLoading] = useState(false);
   const [servicesOffered, setServicesOffered] = useState([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [appointmentType, setAppointmentType] = useState();
@@ -104,6 +106,7 @@ function PaymentModal({
   }, [consultationOptions]);
 
   const fetchDoctorCharges = (params = {}) => {
+    setLoading(true);
     axios
       .get(`apiV1/doctor-charge/`, { params: { ...params } })
       .then((res) => {
@@ -131,6 +134,9 @@ function PaymentModal({
       .catch((err) => {
         console.log({ err });
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setLoading(false);
       });
   };
 
@@ -698,17 +704,19 @@ function PaymentModal({
         </Space>
       }
     >
-      <MyDesktop>
-        <Steps
-          current={currentStep}
-          onChange={null}
-          labelPlacement="vertical"
-          items={items}
-        />
-      </MyDesktop>
-      <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
-        {stepContents[currentStep].body}
-      </div>
+      <Spin spinning={loading}>
+        <MyDesktop>
+          <Steps
+            current={currentStep}
+            onChange={null}
+            labelPlacement="vertical"
+            items={items}
+          />
+        </MyDesktop>
+        <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
+          {stepContents[currentStep].body}
+        </div>
+      </Spin>
     </Modal>
   );
 }

@@ -49,8 +49,8 @@ const SymptomSeverityModal = ({
 
   const handleAddSeverity = () => {
     const data = {
-      note: currentSeverityData?.note,
-      severity: currentSeverityData?.severity,
+      note: currentSeverityData?.note ?? "",
+      severity: currentSeverityData?.severity ?? "",
       facing_since:
         selectedSufferingSince === -1
           ? dayjs().diff(dayjs(selectedDate))

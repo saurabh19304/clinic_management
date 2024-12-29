@@ -5,6 +5,7 @@ import {
   FilePdfOutlined,
   HistoryOutlined,
   InfoCircleOutlined,
+  LoadingOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
   UploadOutlined,
@@ -45,6 +46,8 @@ import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
+import EditPatientModal from "../../component/EditPatientModal";
+import { mapPatientPrefix } from "../../utils/constants";
 function PatientDetails({
   details,
   fetchQueue,
@@ -78,6 +81,7 @@ function PatientDetails({
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
   const [paymentModal, setPaymentModal] = useState(false);
+  const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({
     skip: false,
     skipCallback: null,
@@ -85,6 +89,7 @@ function PatientDetails({
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
+  const [shiftLoading, setShiftLoading] = useState(false);
   useEffect(() => {
     fetchVitals();
   }, [details]);
@@ -264,6 +269,25 @@ function PatientDetails({
         });
     }
   };
+  const handleCloseAppointment = () => {
+    setShiftLoading(true);
+    const formValues = {
+      is_prescription_generated: true,
+      is_accepted: true,
+    };
+    axios
+      .put(`/apiV1/appointment/${details?.id}/`, formValues)
+      .then(() => {
+        message.success("Appointment closed!");
+        fetchQueue();
+      })
+      .catch((err) =>
+        message.error(err?.response?.data?.message || "Something went wrong!")
+      )
+      .finally(() => {
+        setShiftLoading(false);
+      });
+  };
   let scaleStep = 1;
   const [form] = useForm();
   console.log({ delayed, delayedBy });
@@ -324,9 +348,16 @@ function PatientDetails({
                   <div>
                     <h5 className="mt-1 text-capitalize">
                       {[
+                        vitals?.prefix ? mapPatientPrefix(vitals?.prefix) : "",
                         vitals?.first_name ?? "",
                         vitals?.last_name ?? "",
                       ]?.join(" ")}
+                      <EditOutlined
+                        className="pl-2 th-pointer"
+                        onClick={() => {
+                          setEditPatientModal(true);
+                        }}
+                      />
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
                       {console.log("dob", vitals?.dob, vitals?.age)}
@@ -629,6 +660,26 @@ function PatientDetails({
         >
           Anatomy
         </Tag>
+        <Tooltip title="Shift to IPD">
+          <Tag
+            className="th-14 py-1 th-br-5 th-pointer"
+            color="magenta"
+            icon={
+              shiftLoading ? (
+                <LoadingOutlined />
+              ) : (
+                <i className="fas fa-angle-double-right pr-2"></i>
+              )
+            }
+            onClick={() => {
+              if (!shiftLoading) {
+                handleCloseAppointment();
+              }
+            }}
+          >
+            IPD
+          </Tag>
+        </Tooltip>
       </Space>
 
       <div className="mt-3 row">
@@ -865,6 +916,14 @@ function PatientDetails({
           open={fileUploadModal}
           onClose={() => setFileUploadModal(false)}
           handleSubmit={handleSubmitFiles}
+        />
+      )}
+      {editPatientModal && (
+        <EditPatientModal
+          successCallBack={fetchQueue}
+          patient={details?.patient}
+          onClose={() => setEditPatientModal(false)}
+          open={editPatientModal}
         />
       )}
     </div>

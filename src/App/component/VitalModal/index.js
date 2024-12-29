@@ -24,6 +24,7 @@ import { generateVitalsPdf } from "../../utils/generateVitalsPdf";
 import generateQR from "../../utils/generateQr";
 import { useData } from "../../../context/data-context";
 import calculateAge from "../../utils/calculateAge";
+import { mapPatientPrefix } from "../../utils/constants";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -148,6 +149,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   };
 
   const {
+    prefix = "",
     first_name = "",
     last_name = "",
     age = "",
@@ -212,7 +214,11 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
               <div className="d-flex justify-content-between">
                 <div className="px-3">
                   <h6 className="m-0 text-capitalize">
-                    {first_name + " " + last_name}
+                    {[
+                      prefix ? mapPatientPrefix(prefix) : "",
+                      first_name ?? "",
+                      last_name ?? "",
+                    ]?.join(" ")}
                   </h6>
                   <div className="d-flex flex-column  alilgn-items-center ">
                     <p className="m-0">
