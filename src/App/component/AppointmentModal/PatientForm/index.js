@@ -1,32 +1,41 @@
-import { RightOutlined, UserOutlined } from "@ant-design/icons";
+import {
+  PhoneOutlined,
+  RightCircleFilled,
+  RightOutlined,
+  SearchOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import {
   Avatar,
   Button,
   Col,
   DatePicker,
+  Empty,
   Form,
   Input,
   InputNumber,
   Row,
   Select,
   Space,
+  Spin,
   Tag,
   message,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import axios from "axios";
 import dayjs from "dayjs";
 import { patientPrefixes } from "../../../utils/constants";
+import { set } from "lodash";
 
 export default function PatientForm({
   // handleNext,
   setPatientDetails,
   contact,
 }) {
-  const formRef = useRef();
+  const [formRef] = Form.useForm();
   const [avatar, setAvatar] = useState();
   const [selectedImage, setSelectedImage] = useState(null);
   const [medicalHistory, setMedicalHistory] = useState([]);
@@ -36,6 +45,11 @@ export default function PatientForm({
   const storedData = dataValue?.dataState;
   const currUserData = authData?.currUser;
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+  const [patientList, setPatientList] = useState([]);
+  const [patientLoading, setPatientLoading] = useState(false);
+  const [searchContact, setSearchContact] = useState("");
+  const [searchName, setSearchName] = useState("");
+  const [newPatientForm, setNewPatientForm] = useState(false);
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
@@ -54,7 +68,7 @@ export default function PatientForm({
       ...values,
       medical_history: medicalHistory,
       branch: selectedBranch,
-      dob: dayjs(values.dob).format("YYYY-MM-DD"),
+      dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
     };
     var formData = new FormData();
 
@@ -66,12 +80,11 @@ export default function PatientForm({
     if (avatar) {
       formData.append("avatar", avatar, avatar.name);
     }
-    // formData.append("user", currUserData?.id);
     axios
       .post("/apiV1/patient/", formData)
       .then((res) => {
         setPatientDetails(res?.data);
-        formRef.current.resetFields();
+        formRef.resetFields();
         // handleNext();
       })
       .catch((err) => {
@@ -82,236 +95,364 @@ export default function PatientForm({
         setLoading(false);
       });
   };
+
+  const handleSearchPatient = (params = {}) => {
+    if (searchContact?.length > 0) {
+      setPatientLoading(true);
+      axios
+        .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
+        .then((res) => {
+          setPatientList(res?.data?.result);
+        })
+        .catch((err) => {
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setPatientLoading(false);
+        });
+    } else {
+      message.error("Search cannot be empty");
+    }
+  };
+
+  useEffect(() => {
+    if (searchContact?.length > 0) {
+      handleSearchPatient({ search: searchContact });
+    }
+  }, [searchContact]);
+  useEffect(() => {
+    if (searchName?.length > 0) {
+      handleSearchPatient({ search: searchName });
+    }
+  }, [searchName]);
   return (
     <React.Fragment>
-      <Form
-        onFinish={onSubmit}
-        ref={formRef}
-        id="patientForm"
-        layout="vertical"
-        initialValues={{
-          contact: contact,
-        }}
-      >
-        <Row gutter={24}>
-          <Col className="py-2" md={24}>
-            <Form.Item label={"Patient Image"}>
-              <div className="d-flex align-items-end">
-                {selectedImage ? (
-                  <Avatar shape="square" src={selectedImage} size={80} />
-                ) : (
-                  <Avatar shape="square" icon={<UserOutlined />} size={80} />
-                )}
+      {newPatientForm ? (
+        <div>
+          <Form
+            onFinish={(values) => {
+              if (!values.age && !values.dob) {
+                message.error("Either Age or Date of Birth is required!");
+                return;
+              }
+              onSubmit(values);
+            }}
+            form={formRef}
+            id="patientForm"
+            layout="vertical"
+            initialValues={{
+              contact: contact,
+            }}
+          >
+            <Row gutter={24}>
+              <Col className="py-2" md={24}>
+                <Form.Item label={"Patient Image"}>
+                  <div className="d-flex align-items-end">
+                    {selectedImage ? (
+                      <Avatar shape="square" src={selectedImage} size={80} />
+                    ) : (
+                      <Avatar
+                        shape="square"
+                        icon={<UserOutlined />}
+                        size={80}
+                      />
+                    )}
 
-                {!selectedImage ? (
-                  <div className="pl-3">
-                    <div className="pb-1">No file uploaded</div>
-                    <label
-                      style={{ marginBottom: "0px" }}
-                      htmlFor="profile"
-                      role="button"
-                      className="ant-btn ant-btn-primary px-3 py-1 text-white th-br-5"
-                    >
-                      Upload Image
-                    </label>
-                    <input
-                      id="profile"
-                      className="d-none"
-                      type="file"
-                      accept="image/png, image/jpg, image/jpeg"
-                      onChange={handlePhotoChange}
-                    />
+                    {!selectedImage ? (
+                      <div className="pl-3">
+                        <div className="pb-1">No file uploaded</div>
+                        <label
+                          style={{ marginBottom: "0px" }}
+                          htmlFor="profile"
+                          role="button"
+                          className="ant-btn ant-btn-primary px-3 py-1 text-white th-br-5"
+                        >
+                          Upload Image
+                        </label>
+                        <input
+                          id="profile"
+                          className="d-none"
+                          type="file"
+                          accept="image/png, image/jpg, image/jpeg"
+                          onChange={handlePhotoChange}
+                        />
+                      </div>
+                    ) : (
+                      <div className="pl-3">
+                        <Button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setSelectedImage(null);
+                          }}
+                          type="primary"
+                        >
+                          Remove Image
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="pl-3">
-                    <Button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setSelectedImage(null);
-                      }}
-                      type="primary"
-                    >
-                      Remove Image
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </Form.Item>
-          </Col>
-          <Col md={4}>
-            <Form.Item name={"prefix"} label={"Prefix"}>
-              <Select placeholder="Prefix">
-                {patientPrefixes?.map(({ label, value }) => (
-                  <Select.Option value={value}>{label}</Select.Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"first_name"}
-              label={"First Name"}
-              rules={[
-                { required: true, message: "First name is required!" },
-                {
-                  pattern: /^[A-Za-z\s!@#$%^&*(),.?"':{}|<>]+$/,
-                  message:
-                    "Only alphabets, spaces, and special characters are allowed!",
-                },
-              ]}
+                </Form.Item>
+              </Col>
+              <Col md={4}>
+                <Form.Item name={"prefix"} label={"Prefix"}>
+                  <Select placeholder="Prefix">
+                    {patientPrefixes?.map(({ label, value }) => (
+                      <Select.Option value={value}>{label}</Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"first_name"}
+                  label={"First Name"}
+                  rules={[
+                    { required: true, message: "First name is required!" },
+                    {
+                      pattern: /^[A-Za-z\s!@#$%^&*(),.?"':{}|<>]+$/,
+                      message:
+                        "Only alphabets, spaces, and special characters are allowed!",
+                    },
+                  ]}
+                >
+                  <Input className="w-100" placeholder="First Name" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"middle_name"}
+                  label={"Middle Name"}
+                  rules={[
+                    {
+                      pattern: /^[A-Za-z\s]+$/,
+                      message: "Only alphabets are allowed!",
+                    },
+                  ]}
+                >
+                  <Input className="w-100" placeholder="Middle Name" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"last_name"}
+                  label={"Last Name"}
+                  rules={[
+                    {
+                      pattern: /^[A-Za-z\s]+$/,
+                      message: "Only alphabets are allowed!",
+                    },
+                  ]}
+                >
+                  <Input className="w-100" placeholder="Last Name" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item name={"age"} label={"Age"}>
+                  <InputNumber min={1} className="w-100" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item name={"dob"} label={"Date of Birth"}>
+                  <DatePicker format={"YYYY-MM-DD"} className="w-100" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"gender"}
+                  label={"Gender"}
+                  rules={[{ required: true, message: "Gender is required!" }]}
+                >
+                  <Select className="w-100" placeholder={"Gender"}>
+                    <Select.Option value="male">Male</Select.Option>
+                    <Select.Option value="female">Female</Select.Option>
+                    <Select.Option value="others">
+                      Prefer not to say
+                    </Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"contact"}
+                  label={"Whatsapp Number"}
+                  rules={[
+                    { required: true, message: "Whatsapp number is required!" },
+                    {
+                      pattern: /^\d{10}$/,
+                      message: "Must be exactly 10 digits!",
+                    },
+                  ]}
+                >
+                  <Input
+                    maxLength={10}
+                    className="w-100"
+                    placeholder="Whatsapp number"
+                  />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  name={"email"}
+                  label={"Email Address"}
+                  rules={[
+                    {
+                      type: "email",
+                      message: "Please enter a valid email address!",
+                    },
+                  ]}
+                >
+                  <Input className="w-100" placeholder="Email" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item label="Primary Language">
+                  <Select>
+                    <Select.Option value="hindi">Hindi</Select.Option>
+                    <Select.Option value="english">English</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  rules={[
+                    { required: true, message: "City is required!" },
+                    {
+                      pattern: /^[A-Za-z\s]+$/,
+                      message: "Only alphabets are allowed!",
+                    },
+                  ]}
+                  label="City"
+                  name="city"
+                >
+                  <Input className="w-100" placeholder="City" />
+                </Form.Item>
+              </Col>
+              <Col md={8}>
+                <Form.Item
+                  label="Address"
+                  name="address"
+                  rules={[
+                    {
+                      max: 200,
+                      message: "Address cannot exceed 200 characters!",
+                    },
+                  ]}
+                >
+                  <TextArea rows={3} />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+          <div className="d-flex justify-content-end pt-3">
+            <Button
+              form="patientForm"
+              loading={loading}
+              htmlType="submit"
+              type="primary"
             >
-              <Input className="w-100" placeholder="First Name" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"middle_name"}
-              label={"Middle Name"}
-              rules={[
-                {
-                  pattern: /^[A-Za-z\s]+$/,
-                  message: "Only alphabets are allowed!",
-                },
-              ]}
-            >
-              <Input className="w-100" placeholder="Middle Name" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"last_name"}
-              label={"Last Name"}
-              rules={[
-                // { required: false, message: "Last name is required!" },
-                {
-                  pattern: /^[A-Za-z\s]+$/,
-                  message: "Only alphabets are allowed!",
-                },
-              ]}
-            >
-              <Input className="w-100" placeholder="Last Name" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"dob"}
-              label={"Age"}
-              rules={[{ required: true, message: "Age is required!" }]}
-            >
-              <DatePicker format={"YYYY-MM-DD"} className="w-100" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"gender"}
-              label={"Gender"}
-              rules={[{ required: true, message: "Gender is required!" }]}
-            >
-              <Select className="w-100" placeholder={"Gender"}>
-                <Select.Option value="male">Male</Select.Option>
-                <Select.Option value="female">Female</Select.Option>
-                <Select.Option value="others">Prefer not to say</Select.Option>
-              </Select>
-            </Form.Item>
-          </Col>
-          {/* <Col md={8}>
-            <Form.Item label="Blood Group" name="blood_group">
-              <Select allowClear placeholder="Blood Group" className="w-100">
-                <Select.Option value="a+">A+</Select.Option>
-                <Select.Option value="a-">A-</Select.Option>
-                <Select.Option value="b+">B+</Select.Option>
-                <Select.Option value="b-">B-</Select.Option>
-                <Select.Option value="ab+">AB+</Select.Option>
-                <Select.Option value="ab-">AB-</Select.Option>
-                <Select.Option value="o+">O+</Select.Option>
-                <Select.Option value="o-">O-</Select.Option>
-              </Select>
-            </Form.Item>
-          </Col> */}
-          <Col md={8}>
-            <Form.Item
-              name={"contact"}
-              label={"Whatsapp Number"}
-              rules={[
-                { required: true, message: "Whatsapp number is required!" },
-                { pattern: /^\d{10}$/, message: "Must be exactly 10 digits!" },
-              ]}
-            >
+              Next <RightOutlined />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Row gutter={[14, 10]} className="mt-3">
+            <Col span={searchContact?.length > 5 ? 12 : 24}>
               <Input
-                maxLength={10}
                 className="w-100"
-                placeholder="Whatsapp number"
+                size="large"
+                placeholder="Search by mobile"
+                prefix={<PhoneOutlined rotate={90} />}
+                maxLength={10}
+                onChange={(e) => {
+                  setSearchContact(e.target.value);
+                }}
               />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              name={"email"}
-              label={"Email Address"}
-              rules={[
-                {
-                  type: "email",
-                  message: "Please enter a valid email address!",
-                },
-              ]}
-            >
-              <Input className="w-100" placeholder="Email" />
-            </Form.Item>
-          </Col>
-          {/* <Col md={8}>
-            <Form.Item label="Referred By" name="referred_by">
-              <Input className="w-100" placeholder="Referred By" />
-            </Form.Item>
-          </Col> */}
-          <Col md={8}>
-            <Form.Item label="Primary Language">
-              <Select>
-                <Select.Option value="hindi">Hindi</Select.Option>
-                <Select.Option value="english">English</Select.Option>
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              rules={[
-                { required: true, message: "City is required!" },
-                {
-                  pattern: /^[A-Za-z\s]+$/,
-                  message: "Only alphabets are allowed!",
-                },
-              ]}
-              label="City"
-              name="city"
-            >
-              <Input className="w-100" placeholder="City" />
-            </Form.Item>
-          </Col>
-          <Col md={8}>
-            <Form.Item
-              label="Address"
-              name="address"
-              rules={[
-                {
-                  max: 200,
-                  message: "Address cannot exceed 200 characters!",
-                },
-              ]}
-            >
-              <TextArea rows={3} />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Form>
-      <div className="d-flex justify-content-end pt-3">
-        <Button
-          form="patientForm"
-          loading={loading}
-          htmlType="submit"
-          type="primary"
-        >
-          Next <RightOutlined />
-        </Button>
-      </div>
+            </Col>
+            {searchContact?.length > 5 && (
+              <Col span={12}>
+                <Input
+                  className="w-100"
+                  size="large"
+                  placeholder="Patient Name"
+                  prefix={<UserOutlined />}
+                  onChange={(e) => {
+                    setSearchName(e.target.value);
+                  }}
+                />
+              </Col>
+            )}
+          </Row>
+          <div
+            className="mt-3 th-hidden-scrollbar"
+            style={{ maxHeight: "400px", overflowY: "scroll" }}
+          >
+            {patientLoading ? (
+              <div className="d-flex justify-content-center my-5 w-100">
+                <Spin size="large" />
+              </div>
+            ) : patientList?.length > 0 ? (
+              patientList?.map((each) => (
+                <Row
+                  className="mb-2 p-2 border th-br-5 th-pointer w-100"
+                  onClick={() => {
+                    setPatientDetails({
+                      id: each?.id,
+                      last_appointment: each?.last_appointment,
+                    });
+                  }}
+                  justify={"space-between"}
+                  align={"middle"}
+                >
+                  <Space>
+                    <Avatar className="mr-2">
+                      {[
+                        each?.first_name?.substring(0, 1)?.toUpperCase(),
+                        each?.last_name?.substring(0, 1)?.toUpperCase() ?? "",
+                      ]?.join("")}
+                    </Avatar>
+                    <div className="">
+                      <div className="">
+                        {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
+                        {each?.last_name ?? ""} (
+                        {each?.gender?.substring(0, 1)?.toUpperCase()}){" "}
+                      </div>
+                      <div className="">{each?.contact}</div>
+                    </div>
+                  </Space>
+                  <RightCircleFilled
+                    className="th-primary"
+                    style={{ fontSize: "20px" }}
+                  />
+                </Row>
+              ))
+            ) : (
+              <div className="mx-auto mt-4">
+                <Empty description="No Patients" />
+                <div className="text-center">
+                  <Button
+                    className="mt-2 mx-auto"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setNewPatientForm(true);
+                      formRef.setFieldsValue({
+                        contact: searchContact,
+                        first_name: searchName,
+                      });
+                    }}
+                    type="primary"
+                    size="small"
+                  >
+                    Create New
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </React.Fragment>
   );
 }
