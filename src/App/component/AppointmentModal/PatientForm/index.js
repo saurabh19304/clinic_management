@@ -120,12 +120,12 @@ export default function PatientForm({
 
   useEffect(() => {
     if (searchContact?.length === 10) {
-      handleSearchPatient({ search: searchContact });
+      handleSearchPatient({ contact: searchContact });
     }
   }, [searchContact]);
   useEffect(() => {
     if (searchName?.length > 0) {
-      handleSearchPatient({ search: searchName });
+      handleSearchPatient({ search: searchName, contact: searchContact });
     }
   }, [searchName]);
 
@@ -199,7 +199,7 @@ export default function PatientForm({
               </Col>
               <Col md={4}>
                 <Form.Item name={"prefix"} label={"Prefix"}>
-                  <Select placeholder="Prefix" allowClear>
+                  <Select placeholder="Prefix">
                     {patientPrefixes?.map(({ label, value }) => (
                       <Select.Option value={value}>{label}</Select.Option>
                     ))}

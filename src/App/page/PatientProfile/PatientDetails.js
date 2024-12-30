@@ -293,19 +293,15 @@ function PatientDetails({
   console.log({ delayed, delayedBy });
   return (
     <div className="">
-<div  className=" p-3 pt-0 d-flex justify-content-end ">
-            <a
-                  href="https://www.youtube.com/watch?v=MYh30HDc8uc"
-                  target="__blank"
-                  className=""
-                >
-                  <YoutubeFilled
-                    className=""
-                    style={{ color: "#FE0000" }}
-                  />{" "}
-                  Need Help?
-                </a>
-                </div>
+      <div className=" p-3 pt-0 d-flex justify-content-end ">
+        <a
+          href="https://www.youtube.com/watch?v=MYh30HDc8uc"
+          target="__blank"
+          className=""
+        >
+          <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need Help?
+        </a>
+      </div>
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
         <div className="position-absolute details_card__edit">
           <Button
@@ -561,8 +557,8 @@ function PatientDetails({
                 <Tooltip title="Allergy">
                   <Tag
                     color="white"
-                    style={{ color: "#747474" }}
-                    className="mt-1 py-1"
+                    style={{ color: "red" }}
+                    className="mt-1 py-1 blinking-border"
                   >
                     {vitals?.allergy}
                   </Tag>
