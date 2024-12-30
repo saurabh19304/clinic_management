@@ -191,7 +191,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
             </Col>
             <Col md={4}>
               <Form.Item name={"prefix"} label={"Prefix"}>
-                <Select placeholder="Prefix">
+                <Select placeholder="Prefix" allowClear>
                   {patientPrefixes?.map(({ label, value }) => (
                     <Select.Option value={value}>{label}</Select.Option>
                   ))}
