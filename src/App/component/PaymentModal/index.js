@@ -98,12 +98,15 @@ function PaymentModal({
   }, []);
 
   useEffect(() => {
-    if (Object.keys(consultationOptions).length > 0) {
+    if (Object.keys(consultationOptions).length > 0 && !firstFeeDetails.paid) {
       setAppointmentType(
         appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
       );
     }
-  }, [consultationOptions]);
+    else{
+      setAppointmentType()
+    }
+  }, [consultationOptions,firstFeeDetails]);
 
   const fetchDoctorCharges = (params = {}) => {
     setLoading(true);
