@@ -21,6 +21,7 @@ import {
   Spin,
   Tag,
   message,
+  Radio,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useRef, useState } from "react";
@@ -51,6 +52,10 @@ export default function PatientForm({
   const [searchContact, setSearchContact] = useState("");
   const [searchName, setSearchName] = useState("");
   const [newPatientForm, setNewPatientForm] = useState(false);
+  const [cityOptions, setCityOptions] = useState([]);
+  const [loadingCities, setLoadingCities] = useState(false);
+  const [selectedCity, setSelectedCity] = useState("");
+
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
@@ -82,7 +87,7 @@ export default function PatientForm({
       formData.append("avatar", avatar, avatar.name);
     }
     axios
-      .post("/apiV1/patient/", formData)
+      .post("/apiV1/clinic-patient/", formData)
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.resetFields();
@@ -128,6 +133,24 @@ export default function PatientForm({
       handleSearchPatient({ search: searchName, contact: searchContact });
     }
   }, [searchName]);
+
+  useEffect(() => {
+    const fetchCities = async () => {
+      setLoadingCities(true);
+      try {
+        const response = await axios.get("/apiV1/clinic-patient-city/");
+        setCityOptions(response.data?.result || []);
+      } catch (error) {
+        message.error("Failed to fetch cities");
+      } finally {
+        setLoadingCities(false);
+      }
+    };
+
+    fetchCities();
+  }, []);
+
+  console.log(cityOptions, "cityOptions");
 
   return (
     <React.Fragment>
@@ -266,13 +289,11 @@ export default function PatientForm({
                   label={"Gender"}
                   rules={[{ required: true, message: "Gender is required!" }]}
                 >
-                  <Select className="w-100" placeholder={"Gender"}>
-                    <Select.Option value="male">Male</Select.Option>
-                    <Select.Option value="female">Female</Select.Option>
-                    <Select.Option value="others">
-                      Prefer not to say
-                    </Select.Option>
-                  </Select>
+                  <Radio.Group>
+                    <Radio value="male">Male</Radio>
+                    <Radio value="female">Female</Radio>
+                    <Radio value="others">Prefer not to say</Radio>
+                  </Radio.Group>
                 </Form.Item>
               </Col>
               <Col md={8}>
@@ -308,14 +329,14 @@ export default function PatientForm({
                   <Input className="w-100" placeholder="Email" />
                 </Form.Item>
               </Col>
-              <Col md={8}>
+              {/* <Col md={8}>
                 <Form.Item label="Primary Language">
                   <Select>
                     <Select.Option value="hindi">Hindi</Select.Option>
                     <Select.Option value="english">English</Select.Option>
                   </Select>
                 </Form.Item>
-              </Col>
+              </Col> */}
               <Col md={8}>
                 <Form.Item
                   rules={[
@@ -328,9 +349,47 @@ export default function PatientForm({
                   label="City"
                   name="city"
                 >
-                  <Input className="w-100" placeholder="City" />
+                  <Input
+                    className="w-100"
+                    placeholder="City"
+                    value={selectedCity}
+                    onChange={(e) => {
+                      setSelectedCity(e.target.value);
+                      formRef.setFieldsValue({ city: e.target.value }); // Sync input with Form
+                    }}
+                  />
+                  <div style={{ marginTop: "10px" }}>
+                    {loadingCities ? (
+                      <Spin />
+                    ) : (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "10px",
+                        }}
+                      >
+                        {cityOptions.map((city) => (
+                          <Tag
+                            key={city.id}
+                            color={
+                              selectedCity === city.name ? "blue" : "default"
+                            }
+                            style={{ cursor: "pointer" }}
+                            onClick={() => {
+                              setSelectedCity(city.name);
+                              formRef.setFieldsValue({ city: city.name }); // Sync Tag selection with Form
+                            }}
+                          >
+                            {city?.name}
+                          </Tag>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </Form.Item>
               </Col>
+
               <Col md={8}>
                 <Form.Item
                   label="Address"
@@ -416,13 +475,8 @@ export default function PatientForm({
                       align={"middle"}
                     >
                       <Space>
-                        <Avatar className="mr-2">
-                          {[
-                            each?.first_name?.substring(0, 1)?.toUpperCase(),
-                            each?.last_name?.substring(0, 1)?.toUpperCase() ??
-                              "",
-                          ]?.join("")}
-                        </Avatar>
+                        <Avatar src={each?.avatar} />
+
                         <div className="">
                           <div className="">
                             {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
