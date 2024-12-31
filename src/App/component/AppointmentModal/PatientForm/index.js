@@ -21,6 +21,7 @@ import {
   Spin,
   Tag,
   message,
+  Radio
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useRef, useState } from "react";
@@ -30,6 +31,7 @@ import axios from "axios";
 import dayjs from "dayjs";
 import { patientPrefixes } from "../../../utils/constants";
 import { set } from "lodash";
+
 
 export default function PatientForm({
   // handleNext,
@@ -266,15 +268,14 @@ export default function PatientForm({
                   label={"Gender"}
                   rules={[{ required: true, message: "Gender is required!" }]}
                 >
-                  <Select className="w-100" placeholder={"Gender"}>
-                    <Select.Option value="male">Male</Select.Option>
-                    <Select.Option value="female">Female</Select.Option>
-                    <Select.Option value="others">
-                      Prefer not to say
-                    </Select.Option>
-                  </Select>
+                  <Radio.Group>
+                    <Radio value="male">Male</Radio>
+                    <Radio value="female">Female</Radio>
+                    <Radio value="others">Prefer not to say</Radio>
+                  </Radio.Group>
                 </Form.Item>
               </Col>
+
               <Col md={8}>
                 <Form.Item
                   name={"contact"}
@@ -416,13 +417,8 @@ export default function PatientForm({
                       align={"middle"}
                     >
                       <Space>
-                        <Avatar className="mr-2">
-                          {[
-                            each?.first_name?.substring(0, 1)?.toUpperCase(),
-                            each?.last_name?.substring(0, 1)?.toUpperCase() ??
-                              "",
-                          ]?.join("")}
-                        </Avatar>
+                      <Avatar src={each?.avatar} />
+
                         <div className="">
                           <div className="">
                             {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
