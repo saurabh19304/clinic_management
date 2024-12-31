@@ -95,6 +95,7 @@ const MapComponent = () => {
 
       message.success("Map settings saved successfully");
       getMapSettingsData();
+      navigate("/config/basic-details") 
     } catch (error) {
       console.error("Error submitting map settings:", error);
       message.error("Failed to save map settings");

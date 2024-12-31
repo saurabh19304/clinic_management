@@ -11,6 +11,7 @@ import {
   Select,
   Segmented,
   Space,
+  message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
@@ -193,6 +194,8 @@ const ClinicalRegistration = () => {
         .put(`/apiV1/government/${id}/`, obj)
         .then((res) => {
           getRegistrationData();
+          message.success("Successfully Submitted");
+          navigate('/config/office-details', { state: "4" });
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -203,6 +206,8 @@ const ClinicalRegistration = () => {
         .post(`/apiV1/government/`, obj)
         .then((res) => {
           getRegistrationData();
+              message.success("Successfully Submitted"); 
+          navigate('/config/office-details', { state: "4" });
         })
         .catch((error) => console.log(error))
         .finally(() => {

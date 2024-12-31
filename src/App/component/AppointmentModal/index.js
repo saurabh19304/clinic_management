@@ -180,7 +180,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                 />
               )}
               Add Appointment
-              <div style={{ fontSize: "14px" }} className="">
+              <div style={{ fontSize: "14px",marginTop:"5px" }} className="">
                 <a
                   href="https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s"
                   target="__blank"

@@ -47,6 +47,8 @@ const ServiceAreas = () => {
         .put(`/apiV1/type-of-establishment/${id}/`, sharedData)
         .then((res) => {
           getServiceAreaData();
+          message.success("Successfully Submitted");
+          navigate("/config/office-details");
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -57,6 +59,8 @@ const ServiceAreas = () => {
         .post(`/apiV1/type-of-establishment/`, sharedData)
         .then((res) => {
           getServiceAreaData();
+          message.success("Successfully Submitted");
+          navigate("/config/office-details");
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -116,7 +120,7 @@ const ServiceAreas = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/office-details');
+              navigate("/config/office-details");
             }}
           >
             <ArrowLeftOutlined />

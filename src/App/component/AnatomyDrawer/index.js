@@ -7,29 +7,14 @@ function AnatomyDrawer({ showAnatomyDrawer, setShowAnatomyDrawer }) {
       title={
         <div className="d-flex align-items-center " >
          <h6 className="mr-4 d-flex align-items-center">Anatomy</h6>
-         {/* <Button
+         <Button
                       type="primary"
                       htmlType="button"
                       onClick={() => {
-                            // const a = document.createElement("a");
-                            // a.href = '/anatomy-drawer';
-                            // a.target = "__blank";
-                            // a.click();
-                            // a.remove();
-                            window.open('/anatomy-drawer', '_blank');
-                      }}      
+                        window.open('/anatomy', '_blank');                      }}      
                     >
                      Open In New Tab
-                    </Button> */}
-
-{/* <a
-          href="/anatomy-drawer"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open Anatomy in New Tab
-        </a> */}
-
+                    </Button>
         </div>
 
       }

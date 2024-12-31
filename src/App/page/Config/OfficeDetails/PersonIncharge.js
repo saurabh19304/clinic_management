@@ -159,6 +159,7 @@ const PersonIncharge = () => {
       .then(() => {
         message.success("Successfully Submitted");
         fetchData();
+        navigate("/config/office-details", { state: "4" });
       })
       .catch((error) => {
         console.error(error);

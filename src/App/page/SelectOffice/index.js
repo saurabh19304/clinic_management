@@ -209,8 +209,8 @@ function SelectOffice() {
   return (
     <React.Fragment>
       <div className="bg-white" style={{ height: "100vh" }}>
-        <div className="py-2 px-5  d-flex justify-content-between align-items-center">
-          <img src={Logo} alt="welldone" height={55} />
+        <div className="py-2 px-5  d-flex justify-content-between align-items-center ">
+          <img src={Logo} style={{ cursor: "pointer" }} onClick={()=>navigate('/')}  alt="welldone" height={55} />
           <div>
             <Dropdown
               menu={{

@@ -20,6 +20,7 @@ import { flatMap } from "lodash";
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
 import { useAuth } from "../../../context/auth-context";
+import { YoutubeFilled } from "@ant-design/icons";
 
 function MiniOnboardingModal({
   ONBOARDING_NOT_COMPLETE,
@@ -1098,7 +1099,20 @@ function MiniOnboardingModal({
   };
   return (
     <Modal
-      title="Onboarding"
+      // title="Onboarding"
+      title = { <div style={{marginBottom:"20px"}} className=" ">
+                <p>Onboarding</p>
+        <div style={{ fontSize: "14px",marginTop:"-10px" }} className=" ">
+                      <a
+                          href="https://www.youtube.com/watch?t=32&v=PDLNsprFQRg&feature=youtu.be"
+                          target="__blank"
+                         className=""
+                        >
+                          <YoutubeFilled className="" style={{ color: "#FE0000" }} />{" "}
+                          Need Help?
+                        </a>
+                      </div>
+              </div> } 
       // open={isPaymentModalOpen}
       open={ONBOARDING_NOT_COMPLETE}
       // onCancel={handlePaymentCancel}

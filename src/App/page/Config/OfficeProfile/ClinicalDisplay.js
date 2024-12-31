@@ -8,7 +8,7 @@ import {
   MessageOutlined,
   EyeInvisibleTwoTone,
 } from "@ant-design/icons";
-import { Form, Button, Card, Col, Row, Typography, Input } from "antd";
+import { Form, Button, Card, Col, Row, Typography, Input, message } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import MyTinyEditor from "../../../component/UtilComponents/MyTinyMCE";
@@ -46,7 +46,8 @@ const ClinicalDisplay = () => {
         .put(`/apiV1/page-setup/${id}/`, formData)
         .then((res) => {
           getPageSetUpData();
-          message.success("Submitted successfully");
+          // message.success("Submitted successfully");
+          navigate('/config/office-profile', { state: "3" });
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -57,7 +58,8 @@ const ClinicalDisplay = () => {
         .post(`/apiV1/page-setup/`, formData)
         .then((res) => {
           getPageSetUpData();
-          message.success("Submitted successfully");
+          // message.success("Submitted successfully");
+          navigate('/config/office-profile', { state: "3" });
         })
         .catch((error) => console.log(error))
         .finally(() => {

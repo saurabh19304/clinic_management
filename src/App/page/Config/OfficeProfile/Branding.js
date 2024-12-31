@@ -4,7 +4,7 @@ import {
   LinkOutlined,
   ToTopOutlined,
 } from "@ant-design/icons";
-import { Tag, Form, Button, Card, Col, Row, Typography, Input } from "antd";
+import { Tag, Form, Button, Card, Col, Row, Typography, Input, message } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -81,6 +81,8 @@ const Branding = () => {
     request
       .then((res) => {
         getPageSetUpData();
+        message.success("Successfully Submitted");
+        navigate('/config/office-profile', { state: "3" });
       })
       .catch((error) => {
         console.error("Error submitting form:", error);

@@ -220,6 +220,8 @@ const SystemType = () => {
         getSystemTypeData();
         getSystemOfMedicineData();
         getClinicalServicesData();
+            // message.success("Successfully Submitted");
+        navigate('/config/office-details', { state: "4" });
       })
       .catch((error) => console.log(error))
       .finally(() => {
