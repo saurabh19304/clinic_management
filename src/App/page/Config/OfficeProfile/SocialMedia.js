@@ -20,6 +20,7 @@ import {
   Row,
   Typography,
   Input,
+  message,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
@@ -109,6 +110,8 @@ const SocialMedia = () => {
     apiCall
       .then((res) => {
         getPageSetUpData();
+        message.success("Successfully Submitted");
+        navigate('/config/office-profile', { state: "3" });
       })
       .catch((error) => console.log(error))
       .finally(() => {

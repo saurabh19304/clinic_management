@@ -438,6 +438,7 @@ const Timings = () => {
             }
             message.success('Timings saved successfully');
             getTimingsData();
+            navigate('/config/basic-details')
         } catch (error) {
             console.error('Error saving timings:', error);
             message.error('Failed to save timings');

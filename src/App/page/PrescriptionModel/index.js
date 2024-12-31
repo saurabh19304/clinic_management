@@ -1344,7 +1344,7 @@ function PrescriptionModel() {
 
   return (
     <div className="">
-      <div className=" p-3 pt-0 d-flex justify-content-end ">
+      {/* <div className=" p-3 pt-0 d-flex justify-content-end ">
         <a
           href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
           target="__blank"
@@ -1352,7 +1352,7 @@ function PrescriptionModel() {
         >
           <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need Help?
         </a>
-      </div>
+      </div> */}
       {previewModal ? (
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}

@@ -6,6 +6,7 @@ import {
   ReloadOutlined,
   RightOutlined,
   SearchOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
 import { Badge, Button, DatePicker, Segmented, Space, message } from "antd";
 import dayjs from "dayjs";
@@ -462,8 +463,18 @@ function PatientProfile() {
             }}
           />
         ) : (
-          <div className="d-flex flex-column justify-content-between align-items-center">
-            <div className="text-center">
+          <div className="d-flex flex-column justify-content-between align-items-center ">
+ <div  className="w-100 d-flex justify-content-end pr-2 my-1 ">
+                <a
+                  href="https://www.youtube.com/watch?v=MYh30HDc8uc"
+                  target="__blank"
+                  className=""
+                >
+                  <YoutubeFilled className="mx-1" style={{ color: "#FE0000" }} />
+                  Need Help?
+                </a>
+              </div>   
+                       <div className="text-center">
               <h3 className="th-primary th-fw-600 ">
                 Welcome to Welldone, Dr.{" "}
                 {[

@@ -46,6 +46,8 @@ const Owner = () => {
         .put(`/apiV1/owner-details/${id}/`, values)
         .then((res) => {
           getRegistrationData();
+          navigate("/config/office-details", { state: "4" });
+              message.success("Successfully Submitted");
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -56,6 +58,8 @@ const Owner = () => {
         .post(`/apiV1/owner-details/`, values)
         .then((res) => {
           getRegistrationData();
+              message.success("Successfully Submitted");
+          navigate("/config/office-details", { state: "4" });
         })
         .catch((error) => console.log(error))
         .finally(() => {

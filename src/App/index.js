@@ -150,12 +150,12 @@ const routes = [
     Component: lazy(() => import("./page/Config/PrescriptionNew")),
     roles: [1, 4, 7, 8],
   },
-  // {
-  //   path: "/anatomy-drawer",
-  //   exact: true,
-  //   Component: lazy(() => import("./page/Anatomy")),
-  //   roles: [1, 4, 6, 7, 8],
-  // },
+  {
+    path: "/anatomy",
+    exact: true,
+    Component: lazy(() => import("./page/Anatomy")),
+    roles: [1, 4, 6, 7, 8],
+  },
   {
     path: "/pay-out",
     exact: true,
@@ -398,7 +398,7 @@ function App() {
   let dashboardLinks = routes
     ?.filter(
       (each) =>
-        !each?.path.includes(["/tv"]) && !each.path.includes("/select-office")
+        !each?.path.includes(["/tv"]) && !each.path.includes("/select-office") && !each.path.includes("/anatomy")
     )
     ?.map((each) => each?.path);
   return (

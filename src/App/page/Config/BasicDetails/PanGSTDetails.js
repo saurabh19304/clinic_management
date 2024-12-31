@@ -149,6 +149,7 @@ const PanGSTDetails = () => {
       .then(() => {
         message.success("Successfully Submitted");
         fetchData();
+        navigate("/config/basic-details")
       })
       .catch((error) => {
         console.log(error);
