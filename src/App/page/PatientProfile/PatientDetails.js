@@ -175,6 +175,14 @@ function PatientDetails({
         product_name: each?.drug_name,
         composition_name: each?.composition_name,
         drug_form: each?.type,
+        additional: {
+          Intake: each?.Intake,
+          Intake_obj: each?.Intake_obj,
+          frequency: each?.frequency,
+          frequency_obj: each?.frequency_obj,
+          durationNumber: each?.durationNumber,
+          duration: each?.duration ?? "Days(s)",
+        },
       };
     });
 
@@ -803,6 +811,7 @@ function PatientDetails({
               respiratory_rate: details?.patient__respiratory_rate,
               temperature: details?.patient__temperature,
               contact: details?.patient__contact,
+              prefix: details?.patient__prefix,
             }}
             templateModal={templateModal}
             setTemplateModal={setTemplateModal}

@@ -216,6 +216,7 @@ function PrescriptionModel() {
 
   useEffect(() => {
     if (location?.state?.patient) {
+      console.log({ hwegiqwyh: location?.state?.patient });
       setPatient(location?.state?.patient);
       if (location?.state?.patient?.template) {
         let template = location?.state?.patient?.template;
@@ -2985,7 +2986,7 @@ function PrescriptionModel() {
               <div className="px-3">
                 <h6 className="m-0 text-capitalize">
                   {[
-                    patient?.prefix ? mapPatientPrefix(patient?.prefix) : "",
+                    patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
                     patient?.first_name ?? "",
                     patient?.last_name ?? "",
                   ]?.join(" ")}
