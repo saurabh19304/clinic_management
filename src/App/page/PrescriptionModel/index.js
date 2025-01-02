@@ -280,12 +280,12 @@ function PrescriptionModel() {
         type: each?.drug_form,
         composition_name: each?.composition_name,
         number_of_tablets: null,
-        frequency: "",
-        frequency_obj: "",
-        Intake: "",
-        Intake_obj: "",
-        durationNumber: null,
-        duration: "Days(s)",
+        frequency: each?.additional?.frequency,
+        frequency_obj: each?.additional?.frequency_obj,
+        Intake: each?.additional?.Intake,
+        Intake_obj: each?.additional?.Intake_obj,
+        durationNumber: each?.additional?.durationNumber,
+        duration: each?.additional?.duration ?? "Days(s)",
         new_dosage: "",
         new_route: "",
         new_route_type: "",
@@ -396,6 +396,7 @@ function PrescriptionModel() {
   const onMedicineSelect = (selectedValue, selectedDrug) => {
     console.log({ selectedValue, selectedDrug });
     setValue(selectedValue);
+    console.log({ data: selectedDrug?.data?.additional });
     setPrescription([
       ...prescription,
       {
@@ -404,12 +405,12 @@ function PrescriptionModel() {
         type: selectedDrug?.data?.drug_form,
         composition_name: selectedDrug?.data?.composition_name,
         number_of_tablets: null,
-        frequency: "",
-        frequency_obj: "",
-        Intake: "",
-        Intake_obj: "",
-        durationNumber: null,
-        duration: "Days(s)",
+        frequency: selectedDrug?.data?.additional?.frequency,
+        frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
+        Intake: selectedDrug?.data?.additional?.Intake,
+        Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
+        durationNumber: selectedDrug?.data?.additional?.durationNumber,
+        duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
         new_dosage: "",
         new_route: "",
         new_route_type: "",
@@ -1139,14 +1140,11 @@ function PrescriptionModel() {
         message.error("Prescribe atleast one medicine!");
         return false;
       }
-      if (
-        prescription?.filter(
-          (each) =>
-            // !each?.number_of_tablets ||
-            !each?.frequency || !each?.Intake || !each?.durationNumber
-        )?.length > 0
-      ) {
-        message.error("Each field is required against a medicine!");
+      if (prescription?.filter((each) => !each?.durationNumber)?.length > 0) {
+        // !each?.number_of_tablets ||
+        // !each?.frequency || !each?.Intake ||
+        console.log({ prescription });
+        message.error("Duration is required against a medicine!");
         return false;
       }
     } else if (currentStep === 2) {
@@ -1881,7 +1879,7 @@ function PrescriptionModel() {
                                       className="w-100"
                                       icon={<PlusOutlined />}
                                       onClick={(e) =>
-                                        handleAddSymptom("Symptom")
+                                        handleAddSymptom("Symptom", newSymptom)
                                       }
                                     >
                                       Add Symptom

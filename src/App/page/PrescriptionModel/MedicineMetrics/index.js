@@ -28,7 +28,7 @@ function MedicineMetrics({
   const [dosageChoices, setDosageChoices] = useState([]);
 
   const [dropdownVisibility, setDropdownVisibility] = useState({
-    dosage: true,
+    dosage: false,
     instruction: false,
     duration: false,
     durationType: false,
@@ -39,6 +39,10 @@ function MedicineMetrics({
   });
   useEffect(() => {
     fetchMedicineSettings();
+    // Code to disable auto dropdown
+    if (!medicine?.frequency) {
+      setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
+    }
   }, []);
   const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
