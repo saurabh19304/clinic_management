@@ -509,8 +509,10 @@ function PrescriptionPreview({
                     <b> {each?.number_of_tablets} </b>
                     {each?.route_obj?.description}
                   </div>
-                  <div style={{ fontSize: paraFont, fontWeight: 600 }}>
-                    ({each?.frequency_obj?.title?.toUpperCase()}){" "}
+                  <div style={{ fontSize: paraFont }}>
+                    <span style={{ fontWeight: 600 }}>
+                      ({each?.frequency_obj?.title?.toUpperCase()}){" "}
+                    </span>
                     {each?.Intake_obj?.title?.toUpperCase()}
                   </div>
                 </td>
