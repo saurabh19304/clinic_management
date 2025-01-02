@@ -1991,17 +1991,30 @@ function PrescriptionModel() {
                             />
                             <div className="th-12">Press enter to save!</div>
                             <div className="d-flex gap-3 flex-wrap">
-                              {/* {observationTagList?.map((each) => (
+                              {observationTagList?.map((each, ind) => (
                                 <Tag
-                                  color="blue"
                                   className="mt-1 th-pointer"
+                                  color={
+                                    !observations?.some(
+                                      (item) =>
+                                        item == each?.value || item === each
+                                    )
+                                      ? getRandomColor(ind)
+                                      : ""
+                                  }
                                   onClick={() => {
-                                    setObservations([...observations, each]);
+                                    if (
+                                      !observations?.some(
+                                        (item) =>
+                                          item == each?.value || item === each
+                                      )
+                                    )
+                                      setObservations([...observations, each]);
                                   }}
                                 >
                                   {each}
                                 </Tag>
-                              ))} */}
+                              ))}
                               {Object.keys(observationSuggestions)?.map(
                                 (key, index) => (
                                   <div className="mb-3">
