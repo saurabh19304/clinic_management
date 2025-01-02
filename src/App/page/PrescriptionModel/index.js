@@ -1426,7 +1426,7 @@ function PrescriptionModel() {
                       <h5 className="mt-1 text-capitalize">
                         {[
                           patient?.prefix
-                            ? mapPatientPrefix(patient?.prefix)
+                            ? mapPatientPrefix[patient?.prefix]
                             : "",
                           patient?.first_name ?? "",
                           patient?.last_name ?? "",

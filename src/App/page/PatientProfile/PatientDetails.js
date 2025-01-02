@@ -119,6 +119,7 @@ function PatientDetails({
           age: res.data?.age ?? null,
           gender: res.data?.gender ?? null,
           dob: res.data?.dob ?? null,
+          prefix: res.data?.prefix ?? null,
         });
       })
       .catch((error) => {
@@ -293,7 +294,6 @@ function PatientDetails({
   console.log({ delayed, delayedBy });
   return (
     <div className="">
-     
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
         <div className="position-absolute details_card__edit">
           <Button
@@ -336,7 +336,9 @@ function PatientDetails({
                   <div>
                     <h5 className="mt-1 text-capitalize">
                       {[
-                        vitals?.prefix ? mapPatientPrefix(vitals?.prefix) : "",
+                        vitals?.prefix
+                          ? mapPatientPrefix[vitals?.prefix?.toString()]
+                          : "",
                         vitals?.first_name ?? "",
                         vitals?.last_name ?? "",
                       ]?.join(" ")}
@@ -832,20 +834,19 @@ function PatientDetails({
         okText={"Submit"}
         // title="Create Template"
         title={
-          <div className="w-100 d-flex justify-content-between " >
-          <div >  Create Template </div>
-          <div  style={{fontSize:"14px"}} className=" pr-4">
-           
-            <a
-              href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
-              target="_blank"
-              rel="noopener noreferrer"
-              className=""
-            >
-              <YoutubeFilled className="mx-1" style={{ color: "#FE0000" }} />
-              Need Help?
-            </a>
-          </div>
+          <div className="w-100 d-flex justify-content-between ">
+            <div> Create Template </div>
+            <div style={{ fontSize: "14px" }} className=" pr-4">
+              <a
+                href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className=""
+              >
+                <YoutubeFilled className="mx-1" style={{ color: "#FE0000" }} />
+                Need Help?
+              </a>
+            </div>
           </div>
         }
         okButtonProps={{

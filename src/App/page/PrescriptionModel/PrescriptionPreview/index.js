@@ -229,7 +229,7 @@ function PrescriptionPreview({
                           >
                             {[
                               patient?.prefix
-                                ? mapPatientPrefix(patient?.prefix)
+                                ? mapPatientPrefix[patient?.prefix]
                                 : "",
                               patient?.first_name ?? "",
                               patient?.middle_name ?? "",

@@ -215,7 +215,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
                 <div className="px-3">
                   <h6 className="m-0 text-capitalize">
                     {[
-                      prefix ? mapPatientPrefix(prefix) : "",
+                      prefix ? mapPatientPrefix[prefix] : "",
                       first_name ?? "",
                       last_name ?? "",
                     ]?.join(" ")}
