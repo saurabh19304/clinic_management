@@ -13,6 +13,7 @@ import {
   Tooltip,
   message,
   notification,
+  Segmented
 } from "antd";
 import React, { useEffect, useState } from "react";
 import "./index.css";
@@ -547,17 +548,19 @@ function PaymentModal({
                   </p>
                 </div>
                 {selected && value === "cash" ? (
-                  <Select
-                    allowClear
-                    placeholder="Select Method *"
-                    className="w-100 mb-3"
-                    onChange={(e) => setExtraPaymentDetail(e)}
-                  >
-                    <Select.Option value="cash">Cash</Select.Option>
-                    <Select.Option value="card">Card</Select.Option>
-                    <Select.Option value="phonepe">PhonePe</Select.Option>
-                    <Select.Option value="gpay">Gpay</Select.Option>
-                  </Select>
+                  <Radio.Group
+                  options={[
+                    { label: 'Cash', value: 'cash' },
+                    { label: 'Card', value: 'card' },
+                    { label: 'PhonePe', value: 'phonepe' },
+                    { label: 'Gpay', value: 'gpay' },
+                  ]}
+                  onChange={(e) => setExtraPaymentDetail(e.target.value)}
+                  defaultValue="cash"
+                  optionType="button"
+                  buttonStyle="solid"
+                  className="w-100 mb-3"
+                />
                 ) : null}
               </div>
             );

@@ -12,11 +12,55 @@ import { useAuth } from "../../../../../context/auth-context";
 import { useData } from "../../../../../context/data-context";
 import Branch from "./Branch";
 import { Link } from "react-router-dom";
+
 const { Header } = Layout;
+
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatTime = (date) => {
+    const hours = date.getHours() % 12 || 12;
+    const minutes = date.getMinutes().toString().padStart(2, "0");
+    const seconds = date.getSeconds().toString().padStart(2, "0");
+    const ampm = date.getHours() >= 12 ? "PM" : "AM";
+
+    const day = date.getDate();
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    const month = monthNames[date.getMonth()];
+    const year = date.getFullYear();
+
+    const dayWithSuffix =
+      day +
+      (["th", "st", "nd", "rd"][
+        day % 10 > 3 || Math.floor((day % 100) / 10) === 1 ? 0 : day % 10
+      ] || "th");
+    // Date: ${dayWithSuffix} ${month} ${year} - Time:
+    return `${hours}:${minutes}:${seconds} ${ampm}`;
+  };
 
   const menu = [
     {
@@ -42,6 +86,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
       ),
     },
   ];
+
   return (
     <React.Fragment>
       <Header
@@ -61,61 +106,71 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
             height: 64,
           }}
         />
-        <Space>
-          {currUserData?.roles?.id !== 1 && (
-            <>
-              <div className="d-none d-md-block">
-                <Branch width={180} />
-              </div>
-              <div className="d-block d-md-none">
-                <Avatar
-                  onClick={() => {
-                    setFilterOpen(true);
-                  }}
-                  style={{ backgroundColor: "tomato" }}
-                  size={35}
-                  icon={<FilterOutlined />}
-                />
-              </div>
-            </>
-          )}
-          {currUserData?.roles?.id !== 3 && (
-            <>
-              <div className="d-none d-md-block">
-                <Button
-                  onClick={modalOpen}
-                  type="primary"
-                  icon={<CalendarOutlined />}
-                >
-                  Add Appointment
-                </Button>
-              </div>
-              <div className="d-block d-md-none">
-                <Avatar
-                  onClick={modalOpen}
-                  type="primary"
-                  style={{ backgroundColor: "#293648" }}
-                  icon={<CalendarOutlined />}
-                />
-              </div>
-            </>
-          )}
-          <Dropdown
-            menu={{
-              items: menu,
-            }}
-            trigger={["click"]}
-            placement="bottomLeft"
+        <div className="d-flex align-items-center">
+          <div
+            className="th-12"
+            style={{ marginRight: "16px", fontWeight: 500 }}
           >
-            <div style={{ padding: "4px 15px" }} role="button">
-              <Avatar
-                size={35}
-                style={{ backgroundColor: "#87d068" }}
-                icon={<UserOutlined />}
-              />
+            <div>
+              <b>{formatTime(currentTime)}</b>
             </div>
-          </Dropdown>
-        </Space>
+          </div>
+          <Space>
+            {currUserData?.roles?.id !== 1 && (
+              <>
+                <div className="d-none d-md-block">
+                  <Branch width={180} />
+                </div>
+                <div className="d-block d-md-none">
+                  <Avatar
+                    onClick={() => {
+                      setFilterOpen(true);
+                    }}
+                    style={{ backgroundColor: "tomato" }}
+                    size={35}
+                    icon={<FilterOutlined />}
+                  />
+                </div>
+              </>
+            )}
+            {currUserData?.roles?.id !== 3 && (
+              <>
+                <div className="d-none d-md-block">
+                  <Button
+                    onClick={modalOpen}
+                    type="primary"
+                    icon={<CalendarOutlined />}
+                  >
+                    Add Appointment
+                  </Button>
+                </div>
+                <div className="d-block d-md-none">
+                  <Avatar
+                    onClick={modalOpen}
+                    type="primary"
+                    style={{ backgroundColor: "#293648" }}
+                    icon={<CalendarOutlined />}
+                  />
+                </div>
+              </>
+            )}
+            <Dropdown
+              menu={{
+                items: menu,
+              }}
+              trigger={["click"]}
+              placement="bottomLeft"
+            >
+              <div style={{ padding: "4px 15px" }} role="button">
+                <Avatar
+                  size={35}
+                  style={{ backgroundColor: "#87d068" }}
+                  icon={<UserOutlined />}
+                />
+              </div>
+            </Dropdown>
+          </Space>
+        </div>
       </Header>
       <Drawer
         open={filterOpen}
