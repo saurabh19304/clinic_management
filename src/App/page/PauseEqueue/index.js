@@ -46,6 +46,7 @@ import MyMobile from "../../component/UtilComponents/MyMobile";
 import VitalModal from "../../component/VitalModal";
 import PaymentModal from "../../component/PaymentModal";
 import EditPatientModal from "../../component/EditPatientModal";
+import EqueueTvModal from "../../component/EqueueTvModal";
 
 function PauseEqueue() {
   const { RangePicker } = DatePicker;
@@ -83,6 +84,8 @@ function PauseEqueue() {
   //Mediccal History
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [medicalHistory, setMedicalHistory] = useState([]);
+
+  const [equeueTvModal, setEqueueTvModal] = useState(false);
 
   useEffect(() => {
     if (selectedDate)
@@ -730,7 +733,12 @@ function PauseEqueue() {
       <div className="d-flex justify-content-between align-items-center my-2">
         <h5>E-Queue</h5>
         <MyDesktop>
-          <Button type="primary" onClick={() => window.open("/tv", "_blank")}>
+          <Button
+            type="primary"
+            onClick={() => {
+              setEqueueTvModal(true);
+            }}
+          >
             View on <i className="mx-2 fas fa-tv"></i>
           </Button>
         </MyDesktop>
@@ -955,6 +963,14 @@ function PauseEqueue() {
               date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
+          }}
+        />
+      )}
+      {equeueTvModal && (
+        <EqueueTvModal
+          open={equeueTvModal}
+          onClose={() => {
+            setEqueueTvModal(false);
           }}
         />
       )}

@@ -6,12 +6,14 @@ import { Avatar, Badge, Divider, Spin, message } from "antd";
 import QRCode from "qrcode.react";
 
 import Logo from "../../assest/images/welldone.png";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 function EqueueOnTv() {
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedDoctorDetails, selectedBranchDetails } =
-    storedData;
+  const [params] = useSearchParams();
+  const selectedDoctor = params.get("doctorId");
+  const { selectedDoctorDetails, selectedBranchDetails } = storedData;
   const Qrurl = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
 
   const [queue, setQueue] = useState(null);
@@ -23,9 +25,6 @@ function EqueueOnTv() {
       fetchQueue({
         date_gte: dayjs().format("YYYY-MM-DD"),
         date_lte: dayjs().format("YYYY-MM-DD"),
-
-        // date_gte: "22024-02-12",
-        // date_lte: "22024-02-12",
         doctor: selectedDoctor,
       });
       fetchEQueueInfo();

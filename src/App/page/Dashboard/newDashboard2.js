@@ -24,6 +24,7 @@ import SubscriptionCard from "./SubscriptionCard";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
 import _ from "lodash";
+import EqueueTvModal from "../../component/EqueueTvModal";
 
 const NewDashboard2 = () => {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ const NewDashboard2 = () => {
   const [dashboardData, setDashboardData] = useState({});
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
+  const [showEqueueTvModal, setShowEqueueTvModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [dashboardLinks, setDashboardLinks] = useState({});
@@ -49,8 +51,9 @@ const NewDashboard2 = () => {
     {
       title: "eQueue TV",
       icon: ShortcutTv,
-      link: `/tv`,
-      openInNewTab: true,
+      onClick: () => {
+        setShowEqueueTvModal(true);
+      },
     },
     {
       title: "OPD Register",
@@ -225,6 +228,14 @@ const NewDashboard2 = () => {
         }}
         callbackFunc={null}
       />
+      {showEqueueTvModal && (
+        <EqueueTvModal
+          open={showEqueueTvModal}
+          onClose={() => {
+            setShowEqueueTvModal(false);
+          }}
+        />
+      )}
     </div>
   );
 };

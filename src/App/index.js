@@ -398,7 +398,9 @@ function App() {
   let dashboardLinks = routes
     ?.filter(
       (each) =>
-        !each?.path.includes(["/tv"]) && !each.path.includes("/select-office") && !each.path.includes("/anatomy")
+        !each?.path.includes(["/tv"]) &&
+        !each.path.includes("/select-office") &&
+        !each.path.includes("/anatomy")
     )
     ?.map((each) => each?.path);
   return (

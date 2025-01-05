@@ -516,12 +516,19 @@ function PrescriptionPreview({
                     <b> {each?.number_of_tablets} </b>
                     {each?.route_obj?.description}
                   </div>
-                  <div style={{ fontSize: paraFont }}>
-                    <span style={{ fontWeight: 600 }}>
-                      ({each?.frequency_obj?.title?.toUpperCase()}){" "}
-                    </span>
-                    {each?.Intake_obj?.title?.toUpperCase()}
-                  </div>
+                  {each?.frequency_obj?.title || each?.Intake_obj?.title ? (
+                    <div style={{ fontSize: paraFont }}>
+                      {each?.frequency_obj?.title && (
+                        <span style={{ fontWeight: 600 }}>
+                          ({each?.frequency_obj?.title?.toUpperCase()}){" "}
+                        </span>
+                      )}
+                      {each?.Intake_obj?.title &&
+                        each?.Intake_obj?.title?.toUpperCase()}
+                    </div>
+                  ) : (
+                    "--"
+                  )}
                 </td>
                 <td style={{ width: "15%", fontSize: paraFont }}>
                   {each?.durationNumber} {each?.duration}
