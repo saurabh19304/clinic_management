@@ -283,6 +283,13 @@ function EqueueOnTv() {
                           // flex: 1,
                         }}
                       >
+                        <div className="px-3 w-100">
+                          <h1 className="p-0  m-0">
+                            ({index + 1}) {each?.patient__first_name ?? ""}{" "}
+                            {each?.patient__middle_name ?? ""}{" "}
+                            {each?.patient__last_name ?? ""}
+                          </h1>
+                        </div>
                         <div
                           className="p-3 ml-1"
                           style={{
@@ -297,16 +304,8 @@ function EqueueOnTv() {
                               borderRadius: "50%",
                             }}
                           >
-                            <p className="th-24">{index + 1}</p>
+                            <p className="th-24">{each?.equeue_no}</p>
                           </Avatar>
-                        </div>
-
-                        <div className="px-3  text-center w-100">
-                          <h1 className="p-0  m-0">
-                            {each?.patient__first_name ?? ""}{" "}
-                            {each?.patient__middle_name ?? ""}{" "}
-                            {each?.patient__last_name ?? ""}
-                          </h1>
                         </div>
                         <div className="mx-2 border rounded-circle p-2 th-bg-grey-1">
                           <i

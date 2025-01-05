@@ -9,7 +9,7 @@ const subsrciptionPoints = [
   "Register and get Six-month subscription at ₹4999*, subscribe now and start getting unlimited patients.",
   "This offer is limited to practicing on Welldone Health.",
   "This offer is for India-based Doctors who register for the first time with Welldone Health.",
-  "Register to practice at Welldone Health for the first time and complete your registration between June 1, 2024 and December 31, 2024.",
+  "Register to practice at Welldone Health for the first time and complete your registration between January 1, 2025 and May 31, 2025.",
 ];
 const LimitExceedModal = ({ open, onClose }) => {
   const [stepWiseForm, setStepWiseForm] = useState(false);
