@@ -21,6 +21,7 @@ import {
   Image,
   Input,
   Modal,
+  Popconfirm,
   Space,
   Tag,
   Tooltip,
@@ -99,6 +100,7 @@ function PatientDetails({
       .get(`apiV1/patient/${details?.patient}/`)
       .then((res) => {
         setVitals({
+          avatar: res?.data?.avatar,
           weight: res.data?.weight,
           high_bp: res.data?.high_bp,
           low_bp: res.data?.low_bp,
@@ -332,7 +334,7 @@ function PatientDetails({
               ) : (
                 <Space>
                   {vitals?.avatar ? (
-                    <Avatar size={40} src={vitals?.avatar} />
+                    <Avatar size={60} src={vitals?.avatar} />
                   ) : (
                     <Avatar size={40} className="text-capitalize">
                       {[
@@ -658,7 +660,14 @@ function PatientDetails({
         >
           Anatomy
         </Tag>
-        <Tooltip title="Shift to IPD">
+        <Popconfirm
+          title="Are you sure to shift this patient to IPD?"
+          onConfirm={() => {
+            if (!shiftLoading) {
+              handleCloseAppointment();
+            }
+          }}
+        >
           <Tag
             className="th-14 py-1 th-br-5 th-pointer"
             color="magenta"
@@ -669,15 +678,10 @@ function PatientDetails({
                 <i className="fas fa-angle-double-right pr-2"></i>
               )
             }
-            onClick={() => {
-              if (!shiftLoading) {
-                handleCloseAppointment();
-              }
-            }}
           >
             IPD
           </Tag>
-        </Tooltip>
+        </Popconfirm>
       </Space>
 
       <div className="mt-3 row">

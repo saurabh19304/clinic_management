@@ -1,4 +1,8 @@
-import { EditOutlined, UserAddOutlined, YoutubeFilled } from "@ant-design/icons";
+import {
+  EditOutlined,
+  UserAddOutlined,
+  YoutubeFilled,
+} from "@ant-design/icons";
 import {
   Button,
   Calendar,
@@ -136,11 +140,11 @@ function Equeue() {
     setEditId(null);
   };
 
-  function isTodayOrEarlier(date) {
+  function isEarlier(date) {
     const inputDate = dayjs(date);
     const today = dayjs().startOf("day");
 
-    return inputDate.isSame(today, "day") || inputDate.isBefore(today, "day");
+    return inputDate.isBefore(today, "day");
   }
 
   const columns = [
@@ -185,7 +189,7 @@ function Equeue() {
             checked={record?.is_active}
           />
 
-          {!isTodayOrEarlier(record?.date) && (
+          {!isEarlier(record?.date) && (
             <Tag
               onClick={() => {
                 setEditId(record?.id);
@@ -220,44 +224,39 @@ function Equeue() {
         <div className="d-flex justify-content-between align-items-center">
           <h5 className="mr-2">Manage E-Queue</h5>
           <div className="d-flex align-items-center ">
+            <Button
+              className="my-2"
+              onClick={() => {
+                setShowModal(true);
+                formRef.setFieldsValue({
+                  limit: lastEqueueData?.limit,
+                  average_time: lastEqueueData?.average_time,
+                  doctor_visiting_time: dayjs(
+                    lastEqueueData?.doctor_visiting_time ?? "10:00:00",
+                    "HH:mm"
+                  ),
+                  doctor_closing_time: dayjs(
+                    lastEqueueData?.doctor_closing_time ?? "22:00:00",
+                    "HH:mm"
+                  ),
+                });
+              }}
+              icon={<UserAddOutlined />}
+              type="primary"
+            >
+              Add E-Queue
+            </Button>
 
-          <Button
-            className="my-2"
-            onClick={() => {
-              setShowModal(true);
-              formRef.setFieldsValue({
-                limit: lastEqueueData?.limit,
-                average_time: lastEqueueData?.average_time,
-                doctor_visiting_time: dayjs(
-                  lastEqueueData?.doctor_visiting_time ?? "10:00:00",
-                  "HH:mm"
-                ),
-                doctor_closing_time: dayjs(
-                  lastEqueueData?.doctor_closing_time ?? "22:00:00",
-                  "HH:mm"
-                ),
-              });
-            }}
-            icon={<UserAddOutlined />}
-            type="primary"
-          >
-            Add E-Queue
-          </Button>
-
-          <div className="ml-3">
-            <a
-                  href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
-                  target="__blank"
-                  className=" "
-                >
-                  <YoutubeFilled
-                    className=""
-                    style={{ color: "#FE0000" }}
-                  />{" "}
-                  Need Help?
-                </a>
-                </div>
-
+            <div className="ml-3">
+              <a
+                href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
+                target="__blank"
+                className=" "
+              >
+                <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need
+                Help?
+              </a>
+            </div>
           </div>
         </div>
         <div className="my-2">

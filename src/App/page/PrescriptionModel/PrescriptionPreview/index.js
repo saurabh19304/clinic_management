@@ -55,7 +55,7 @@ function PrescriptionPreview({
   });
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     vitals.push(
-      `Blood Pressure : ${vitalSigns?.low_bp}-${vitalSigns?.high_bp} mm/Hg`
+      `Blood Pressure : ${vitalSigns?.low_bp}/${vitalSigns?.high_bp} mm/Hg`
     );
   }
   if (vitalSigns?.height) {
@@ -485,7 +485,14 @@ function PrescriptionPreview({
           </tbody>
         </table>
 
-        <table style={{ width: "100%", paddingLeft: "5px" }}>
+        <table
+          style={{
+            width: "100%",
+            paddingLeft: "5px",
+            borderSpacing: "0 7px",
+            borderCollapse: "separate",
+          }}
+        >
           <tbody>
             {prescription?.map((each, index) => (
               <tr key={index}>

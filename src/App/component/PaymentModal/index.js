@@ -13,7 +13,7 @@ import {
   Tooltip,
   message,
   notification,
-  Segmented
+  Segmented,
 } from "antd";
 import React, { useEffect, useState } from "react";
 import "./index.css";
@@ -86,7 +86,7 @@ function PaymentModal({
     type: null,
   });
   const [checkingStatus, setCheckingStatus] = useState(false);
-  const [extraPaymentDetail, setExtraPaymentDetail] = useState(null);
+  const [extraPaymentDetail, setExtraPaymentDetail] = useState("cash");
   useEffect(() => {
     fetchPaymentDetails({
       doctor: appointment?.doctor,
@@ -103,11 +103,10 @@ function PaymentModal({
       setAppointmentType(
         appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
       );
+    } else {
+      setAppointmentType();
     }
-    else{
-      setAppointmentType()
-    }
-  }, [consultationOptions,firstFeeDetails]);
+  }, [consultationOptions, firstFeeDetails]);
 
   const fetchDoctorCharges = (params = {}) => {
     setLoading(true);
@@ -549,18 +548,18 @@ function PaymentModal({
                 </div>
                 {selected && value === "cash" ? (
                   <Radio.Group
-                  options={[
-                    { label: 'Cash', value: 'cash' },
-                    { label: 'Card', value: 'card' },
-                    { label: 'PhonePe', value: 'phonepe' },
-                    { label: 'Gpay', value: 'gpay' },
-                  ]}
-                  onChange={(e) => setExtraPaymentDetail(e.target.value)}
-                  defaultValue="cash"
-                  optionType="button"
-                  buttonStyle="solid"
-                  className="w-100 mb-3"
-                />
+                    options={[
+                      { label: "Cash", value: "cash" },
+                      { label: "Card", value: "card" },
+                      { label: "PhonePe", value: "phonepe" },
+                      { label: "Gpay", value: "gpay" },
+                    ]}
+                    onChange={(e) => setExtraPaymentDetail(e.target.value)}
+                    defaultValue="cash"
+                    optionType="button"
+                    buttonStyle="solid"
+                    className="w-100 mb-3"
+                  />
                 ) : null}
               </div>
             );

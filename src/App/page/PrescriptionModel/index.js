@@ -1181,7 +1181,7 @@ function PrescriptionModel() {
         if (source === "Symptom") {
           onSymptomSelect(response?.data?.symptomes, { data: response?.data });
         } else {
-          onDiagnosisSelect(response?.data);
+          onDiagnosisSelect(response?.data, { data: response?.data });
         }
       })
       .catch((error) => {
@@ -1344,6 +1344,45 @@ function PrescriptionModel() {
     }
   };
 
+  const isAllStepValid = () => {
+    if (
+      symptomFile?.length === 0 &&
+      selectedSymptoms?.length === 0 &&
+      diagnosisFile?.length === 0 &&
+      selectedDiagnosis?.length === 0 &&
+      summaryFile?.length === 0 &&
+      summaries?.length === 0 &&
+      observationFile?.length === 0 &&
+      observations?.length === 0
+    ) {
+      return false;
+    } else if (summaryField) {
+      return false;
+    } else if (observationField) {
+      return false;
+    } else if (diagnosisField) {
+      return false;
+    } else if (symptomFieldValue) {
+      return false;
+    }
+    if (prescription.length === 0) {
+      return false;
+    }
+    if (prescription?.filter((each) => !each?.durationNumber)?.length > 0) {
+      // !each?.number_of_tablets ||
+      // !each?.frequency || !each?.Intake ||
+      return false;
+    }
+    if (!selectedDate && !days) {
+      return false;
+    } else if (adviceField) {
+      return false;
+    } else if (instructionField) {
+      return false;
+    }
+    return true;
+  };
+
   return (
     <div className="">
       {/* <div className=" p-3 pt-0 d-flex justify-content-end ">
@@ -1425,7 +1464,11 @@ function PrescriptionModel() {
               <div className="">
                 <div style={{ width: "max-content" }}>
                   <Space>
-                    <Avatar size={40} icon={<UserOutlined />} />
+                    {patient?.avatar ? (
+                      <Avatar size={40} src={patient?.avatar} />
+                    ) : (
+                      <Avatar size={40} icon={<UserOutlined />} />
+                    )}
                     <div>
                       <h5 className="mt-1 text-capitalize">
                         {[
@@ -1679,8 +1722,22 @@ function PrescriptionModel() {
               >
                 History
               </Tag>
+              {currentStep === 1 && (
+                <div className="">
+                  <Tag
+                    onClick={() => {
+                      setOpenDrawer(true);
+                    }}
+                    color="red"
+                    className="th-14 py-1 th-br-5 th-pointer"
+                    icon={<PlusOutlined />}
+                  >
+                    Add Drug
+                  </Tag>
+                </div>
+              )}
             </Space>
-            <div className=" d-flex  text-right">
+            <div className=" d-flex  text-right" style={{ gap: "10px" }}>
               {currentStep == 0 && (
                 <Popconfirm
                   title="Are you sure you want to exit this page?"
@@ -1689,7 +1746,7 @@ function PrescriptionModel() {
                     navigate(`/patient-profile`);
                   }}
                 >
-                  <Button className="mr-3" icon={<LogoutOutlined />} danger>
+                  <Button icon={<LogoutOutlined />} danger>
                     Exit
                   </Button>
                 </Popconfirm>
@@ -1700,28 +1757,40 @@ function PrescriptionModel() {
                     setCurrentStep((prev) => prev - 1);
                   }}
                   icon={<LeftOutlined />}
-                  className="mr-3"
                 >
                   Previous
                 </Button>
               )}
-              <Button
-                // className="mx-3"
-                loading={submitLoading}
-                onClick={() => {
-                  if (validateStep()) {
-                    if (currentStep == 3) {
-                      setPreviewModal(true);
-                    } else {
-                      setCurrentStep((prev) => prev + 1);
+              {currentStep <= 2 && (
+                <Button
+                  // className="mx-3"
+                  loading={submitLoading}
+                  onClick={() => {
+                    if (validateStep()) {
+                      if (currentStep == 3) {
+                        setPreviewModal(true);
+                      } else {
+                        setCurrentStep((prev) => prev + 1);
+                      }
                     }
-                  }
-                }}
-                type="primary"
-                icon={currentStep == 3 ? <SendOutlined /> : <RightOutlined />}
-              >
-                {currentStep == 3 ? "Preview & Submit" : "Next"}
-              </Button>
+                  }}
+                  type="primary"
+                  icon={currentStep == 3 ? <SendOutlined /> : <RightOutlined />}
+                >
+                  {currentStep == 3 ? "Preview & Submit" : "Next"}
+                </Button>
+              )}
+              {isAllStepValid() && (
+                <Button
+                  onClick={() => {
+                    setPreviewModal(true);
+                  }}
+                  type="primary"
+                  icon={<SendOutlined />}
+                >
+                  Preview & Submit
+                </Button>
+              )}
             </div>
           </div>
           {/*--- QUICK ACTIONS ----*/}
@@ -1731,37 +1800,55 @@ function PrescriptionModel() {
               <div
                 className="h-100 border th-br-10  p-2 w-100 shadow-sm d-flex flex-column"
                 style={{
-                  gap: "10px",
+                  justifyContent: "space-between",
                 }}
               >
-                <PrescriptionStep
-                  title={"Clinic Notes"}
-                  active={currentStep == 0}
-                  onClick={() => {
-                    setCurrentStep(0);
+                <div
+                  className="d-flex flex-column"
+                  style={{
+                    gap: "10px",
                   }}
-                />
-                <PrescriptionStep
-                  title={"Medicines"}
-                  active={currentStep == 1}
-                  onClick={() => {
-                    if (validateStep()) setCurrentStep(1);
-                  }}
-                />
-                <PrescriptionStep
-                  title={"Follow Up"}
-                  active={currentStep == 2}
-                  onClick={() => {
-                    if (validateStep()) setCurrentStep(2);
-                  }}
-                />
-                <PrescriptionStep
-                  title={"Diagnostic"}
-                  active={currentStep == 3}
-                  onClick={() => {
-                    if (validateStep()) setCurrentStep(3);
-                  }}
-                />
+                >
+                  <PrescriptionStep
+                    title={"Clinic Notes"}
+                    active={currentStep == 0}
+                    onClick={() => {
+                      setCurrentStep(0);
+                    }}
+                  />
+                  <PrescriptionStep
+                    title={"Medicines"}
+                    active={currentStep == 1}
+                    onClick={() => {
+                      if (validateStep()) setCurrentStep(1);
+                    }}
+                  />
+                  <PrescriptionStep
+                    title={"Follow Up"}
+                    active={currentStep == 2}
+                    onClick={() => {
+                      if (validateStep()) setCurrentStep(2);
+                    }}
+                  />
+                  <PrescriptionStep
+                    title={"Diagnostic"}
+                    active={currentStep == 3}
+                    onClick={() => {
+                      if (validateStep()) setCurrentStep(3);
+                    }}
+                  />
+                </div>
+                {isAllStepValid() && (
+                  <Button
+                    onClick={() => {
+                      setPreviewModal(true);
+                    }}
+                    type="primary"
+                    icon={<SendOutlined />}
+                  >
+                    Preview & Submit
+                  </Button>
+                )}
               </div>
             </div>
             <div
@@ -2255,7 +2342,10 @@ function PrescriptionModel() {
                                           className="w-100"
                                           icon={<PlusOutlined />}
                                           onClick={(e) =>
-                                            handleAddSymptom("Diagnosis")
+                                            handleAddSymptom(
+                                              "Diagnosis",
+                                              newDiagnosis
+                                            )
                                           }
                                         >
                                           Add item
@@ -2398,16 +2488,6 @@ function PrescriptionModel() {
                             iconBgColor={"#D43B15"}
                             iconColor={"#fff"}
                           />
-                          {/* <div className="">
-                        <Button
-                          className="mt-2"
-                          onClick={() => {
-                            setOpenDrawer(true);
-                          }}
-                        >
-                          + Add Drug
-                        </Button>
-                      </div> */}
                         </div>
                         <div
                           style={{
@@ -2450,11 +2530,11 @@ function PrescriptionModel() {
                                   </th>
                                   <th style={{ width: "15%" }}>
                                     Dosage frequency
-                                    <span style={{ color: "red" }}>*</span>
+                                    {/* <span style={{ color: "red" }}>*</span> */}
                                   </th>
                                   <th style={{ width: "25%" }}>
                                     Instruction
-                                    <span style={{ color: "red" }}>*</span>
+                                    {/* <span style={{ color: "red" }}>*</span> */}
                                   </th>
                                   <th style={{ width: "15%" }}>
                                     Duration

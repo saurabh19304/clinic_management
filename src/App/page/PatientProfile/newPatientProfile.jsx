@@ -216,6 +216,7 @@ function PatientProfile() {
       medical_history: data?.patient__medical_history,
       referred_by: data?.patient__referred_by,
       prefix: data?.patient__prefix,
+      avatar: data?.patient__avatar,
     };
 
     if (templateDetails) {

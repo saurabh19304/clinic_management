@@ -214,20 +214,20 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
                 <Input className="w-100" placeholder="First Name" />
               </Form.Item>
             </Col>
-            {/* <Col md={8}>
-            <Form.Item
-              name={"middle_name"}
-              label={"Middle Name"}
-              rules={[
-                {
-                  pattern: /^[A-Za-z\s]+$/,
-                  message: "Only alphabets are allowed!",
-                },
-              ]}
-            >
-              <Input className="w-100" placeholder="Middle Name" />
-            </Form.Item>
-          </Col> */}
+            <Col md={8}>
+              <Form.Item
+                name={"middle_name"}
+                label={"Middle Name"}
+                rules={[
+                  {
+                    pattern: /^[A-Za-z\s]+$/,
+                    message: "Only alphabets are allowed!",
+                  },
+                ]}
+              >
+                <Input className="w-100" placeholder="Middle Name" />
+              </Form.Item>
+            </Col>
             <Col md={8}>
               <Form.Item
                 name={"last_name"}

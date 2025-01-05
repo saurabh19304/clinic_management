@@ -149,11 +149,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
       <div className="">
         <Modal
           open={modalVisible}
-          onCancel={() => {
-            closeModal();
-            setActiveTab("1");
-            setSearch("");
-          }}
+          closable={null}
           style={{
             top: "20px",
           }}
@@ -180,7 +176,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
                 />
               )}
               Add Appointment
-              <div style={{ fontSize: "14px",marginTop:"5px" }} className="">
+              <div style={{ fontSize: "14px", marginTop: "5px" }} className="">
                 <a
                   href="https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s"
                   target="__blank"
