@@ -39,6 +39,7 @@ import {
   Card,
   Calendar,
   Popconfirm,
+  Steps,
 } from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -71,6 +72,8 @@ import { getAllTranslated } from "../../utils/getTranslations";
 import SymptomSeverityModal from "./SymptomSeverityModal";
 import { followupOptions, mapPatientPrefix } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
+import SectionHeader from "./components/SectionHeader";
+import PrescriptionStep from "./components/PrescriptionStep";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -1403,7 +1406,7 @@ function PrescriptionModel() {
           setReferredDoctor={setReferredDoctor}
         />
       ) : (
-        <div>
+        <div className="position-relative">
           {/* .......Patient Info....... */}
           <div className="th-br-8 py-2 px-3 details_card  mb-2 th-bg-grey-1 position-relative">
             <div
@@ -1715,32 +1718,79 @@ function PrescriptionModel() {
                   }
                 }}
                 type="primary"
-                icon={currentStep == 5 ? <SendOutlined /> : <RightOutlined />}
+                icon={currentStep == 3 ? <SendOutlined /> : <RightOutlined />}
               >
-                {currentStep == 5 ? "Preview & Submit" : "Next"}
+                {currentStep == 3 ? "Preview & Submit" : "Next"}
               </Button>
             </div>
           </div>
           {/*--- QUICK ACTIONS ----*/}
           {/*--- PRESCRIPTION ----*/}
-          <div
-            className="w-100 th-hidden-scrollbar"
-            style={{
-              height: `calc(100vh - 250px)`,
-              overflowY: "scroll",
-              overflowX: "hidden",
-            }}
-          >
-            <div className="">
-              <div className="w-100">
-                {currentStep == 0 && (
-                  <>
-                    <div>
-                      <div className="">
-                        <div className="mb-4 border rounded th-bg-grey-1 p-2 w-100 th-bg-grey-1">
-                          <div className="d-flex mb-1 justify-content-between align-items-center">
-                            <h5 className="">Complaint/ Symptoms-</h5>
-                            {/* <Upload
+          <div className="d-flex">
+            <div className="pr-2" style={{ width: "250px" }}>
+              <div
+                className="h-100 border th-br-10  p-2 w-100 shadow-sm d-flex flex-column"
+                style={{
+                  gap: "10px",
+                }}
+              >
+                <PrescriptionStep
+                  title={"Clinic Notes"}
+                  active={currentStep == 0}
+                  onClick={() => {
+                    setCurrentStep(0);
+                  }}
+                />
+                <PrescriptionStep
+                  title={"Medicines"}
+                  active={currentStep == 1}
+                  onClick={() => {
+                    if (validateStep()) setCurrentStep(1);
+                  }}
+                />
+                <PrescriptionStep
+                  title={"Follow Up"}
+                  active={currentStep == 2}
+                  onClick={() => {
+                    if (validateStep()) setCurrentStep(2);
+                  }}
+                />
+                <PrescriptionStep
+                  title={"Diagnostic"}
+                  active={currentStep == 3}
+                  onClick={() => {
+                    if (validateStep()) setCurrentStep(3);
+                  }}
+                />
+              </div>
+            </div>
+            <div
+              className="position-relative"
+              style={{ width: `calc(100% - 250px)` }}
+            >
+              <div
+                className="w-100 th-hidden-scrollbar "
+                style={{
+                  height: `calc(100vh - 250px)`,
+                  overflowY: "scroll",
+                  overflowX: "hidden",
+                }}
+              >
+                <div className="" style={{ marginBottom: "70px" }}>
+                  <div className="w-100">
+                    {currentStep == 0 && (
+                      <>
+                        <div>
+                          <div className="">
+                            <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                              <div className="d-flex mb-1 justify-content-between align-items-center">
+                                <SectionHeader
+                                  title={"Complaint / Symptoms"}
+                                  icon={<i className="fas fa-cog"></i>}
+                                  iconBgColor={"#7698D6"}
+                                  iconColor={"#fff"}
+                                />
+                                {/* <Upload
                               {...props}
                               data={{ key: "symptom" }}
                               onRemove={(file) => {
@@ -1752,184 +1802,207 @@ function PrescriptionModel() {
                             >
                               <Button icon={<UploadOutlined />} />
                             </Upload> */}
-                          </div>
-                          <div>
-                            <div style={{ flexWrap: "wrap" }}>
-                              {selectedSymptoms?.map((each, index) => {
-                                const severityData =
-                                  symptomSeverityData[each?.id];
-                                return (
-                                  <Tag
-                                    key={index + each?.id}
-                                    color={getRandomColor(index)}
-                                    closable
-                                    onClick={() => {
-                                      setSymptomSeverityModalData({
-                                        open: true,
-                                        symptom: each?.id,
-                                        symptomData: {
-                                          label: each?.symptomes,
-                                        },
-                                        severityData: {
-                                          note: symptomSeverityData[each?.id]
-                                            ?.note,
-                                          facing_since:
-                                            symptomSeverityData[each?.id]
-                                              ?.facing_since,
-                                          severity:
-                                            symptomSeverityData[each?.id]
-                                              ?.severity,
-                                        },
-                                      });
-                                    }}
-                                    onClose={() => {
-                                      handleRemoveSymptoms(each?.id);
-                                      setPrefilledObservations(
-                                        prefilledObservations?.filter(
-                                          (e) =>
-                                            e?.data?.symptomes_fk !== each?.id
-                                        )
-                                      );
-                                      setPrefilledDiagnosis(
-                                        prefilledDiagnosis?.filter(
-                                          (e) =>
-                                            e?.data?.symptomes_fk !== each?.id
-                                        )
-                                      );
-                                    }}
-                                  >
-                                    {each?.symptomes}{" "}
-                                    {severityData &&
-                                      `(${
-                                        severityData?.facing_since &&
-                                        `Suffering since ${severityData?.facing_since} days`
-                                      } ${
-                                        severityData?.note &&
-                                        ` | Note : ${severityData?.note} `
-                                      } ${
-                                        severityData?.severity &&
-                                        ` | Severity : ${severityData?.severity} `
-                                      }  )`}
-                                  </Tag>
-                                );
-                              })}
-                            </div>
-                            <AutoComplete
-                              className="w-100 my-2"
-                              value={symptomFieldValue}
-                              options={symptomOptions}
-                              style={{ width: 200 }}
-                              onSelect={onSymptomSelect}
-                              placeholder="Search Symptoms..."
-                              onChange={(newValue) => {
-                                setSymptomFieldValue(newValue);
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  !symptomLoading &&
-                                  symptomFieldValue &&
-                                  symptomFieldValue?.length > 3 &&
-                                  symptomOptions?.length == 0
-                                ) {
-                                  handleAddSymptom(
-                                    "Symptom",
-                                    symptomFieldValue
-                                  );
-                                }
-                              }}
-                              suffixIcon={
-                                symptomLoading ? (
-                                  <Spin />
-                                ) : symptomFieldValue &&
-                                  symptomFieldValue?.length > 3 &&
-                                  symptomOptions?.length == 0 ? (
-                                  <div
-                                    onClick={() => {
+                              </div>
+
+                              <div>
+                                <div
+                                  className="mt-2"
+                                  style={{ flexWrap: "wrap" }}
+                                >
+                                  {selectedSymptoms?.map((each, index) => {
+                                    const severityData =
+                                      symptomSeverityData[each?.id];
+                                    return (
+                                      <Tag
+                                        key={index + each?.id}
+                                        color={getRandomColor(index)}
+                                        closable
+                                        onClick={() => {
+                                          setSymptomSeverityModalData({
+                                            open: true,
+                                            symptom: each?.id,
+                                            symptomData: {
+                                              label: each?.symptomes,
+                                            },
+                                            severityData: {
+                                              note: symptomSeverityData[
+                                                each?.id
+                                              ]?.note,
+                                              facing_since:
+                                                symptomSeverityData[each?.id]
+                                                  ?.facing_since,
+                                              severity:
+                                                symptomSeverityData[each?.id]
+                                                  ?.severity,
+                                            },
+                                          });
+                                        }}
+                                        onClose={() => {
+                                          handleRemoveSymptoms(each?.id);
+                                          setPrefilledObservations(
+                                            prefilledObservations?.filter(
+                                              (e) =>
+                                                e?.data?.symptomes_fk !==
+                                                each?.id
+                                            )
+                                          );
+                                          setPrefilledDiagnosis(
+                                            prefilledDiagnosis?.filter(
+                                              (e) =>
+                                                e?.data?.symptomes_fk !==
+                                                each?.id
+                                            )
+                                          );
+                                        }}
+                                      >
+                                        {each?.symptomes}{" "}
+                                        {severityData &&
+                                          `(${
+                                            severityData?.facing_since &&
+                                            `Suffering since ${severityData?.facing_since} days`
+                                          } ${
+                                            severityData?.note &&
+                                            ` | Note : ${severityData?.note} `
+                                          } ${
+                                            severityData?.severity &&
+                                            ` | Severity : ${severityData?.severity} `
+                                          }  )`}
+                                      </Tag>
+                                    );
+                                  })}
+                                </div>
+                                <AutoComplete
+                                  className="w-100 my-2"
+                                  value={symptomFieldValue}
+                                  options={symptomOptions}
+                                  style={{ width: 200 }}
+                                  onSelect={onSymptomSelect}
+                                  placeholder={
+                                    <div>
+                                      <SearchOutlined /> Search Symptoms...
+                                    </div>
+                                  }
+                                  onChange={(newValue) => {
+                                    setSymptomFieldValue(newValue);
+                                  }}
+                                  size="large"
+                                  onKeyPress={(e) => {
+                                    if (
+                                      e.key === "Enter" &&
+                                      !symptomLoading &&
+                                      symptomFieldValue &&
+                                      symptomFieldValue?.length > 3 &&
+                                      symptomOptions?.length == 0
+                                    ) {
                                       handleAddSymptom(
                                         "Symptom",
                                         symptomFieldValue
                                       );
-                                    }}
-                                    style={{ pointerEvents: "auto" }}
-                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                                  >
-                                    <EnterOutlined />
-                                  </div>
-                                ) : (
-                                  ""
-                                )
-                              }
-                              dropdownRender={(menu) => (
-                                <>
-                                  {menu}
-                                  <Divider
-                                    style={{
-                                      margin: "8px 0",
-                                    }}
-                                  />
-                                  <Space className="w-100" direction="vertical">
-                                    <Input
-                                      placeholder="Please enter symptom"
-                                      value={newSymptom}
-                                      onChange={(e) =>
-                                        setNewSymptom(e.target.value)
-                                      }
-                                    />
-                                    <Button
-                                      className="w-100"
-                                      icon={<PlusOutlined />}
-                                      onClick={(e) =>
-                                        handleAddSymptom("Symptom", newSymptom)
-                                      }
-                                    >
-                                      Add Symptom
-                                    </Button>
-                                  </Space>
-                                </>
-                              )}
-                            />
-                          </div>
-                          <div className="d-flex gap-3 flex-wrap">
-                            {mostUsedSymptoms?.map((each, index) => (
-                              <Tag
-                                className="m-1 th-pointer "
-                                color={
-                                  !selectedSymptoms?.some(
-                                    (item) => item?.id == each?.data?.id
-                                  )
-                                    ? getRandomColor(index)
-                                    : ""
-                                }
-                                onClick={() => {
-                                  if (
-                                    !selectedSymptoms?.some(
-                                      (item) => item?.id == each?.data?.id
+                                    }
+                                  }}
+                                  suffixIcon={
+                                    symptomLoading ? (
+                                      <Spin />
+                                    ) : symptomFieldValue &&
+                                      symptomFieldValue?.length > 3 &&
+                                      symptomOptions?.length == 0 ? (
+                                      <div
+                                        onClick={() => {
+                                          handleAddSymptom(
+                                            "Symptom",
+                                            symptomFieldValue
+                                          );
+                                        }}
+                                        style={{ pointerEvents: "auto" }}
+                                        className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                      >
+                                        <EnterOutlined />
+                                      </div>
+                                    ) : (
+                                      ""
                                     )
-                                  ) {
-                                    onSymptomSelect(each?.value, each);
-                                    setSymptomSeverityModalData({
-                                      open: true,
-                                      symptom: each?.data?.id,
-                                      symptomData: {
-                                        label: each?.value,
-                                      },
-                                    });
                                   }
-                                }}
-                              >
-                                {each?.value}
-                              </Tag>
-                            ))}
-                          </div>
-                        </div>
+                                  dropdownRender={(menu) => (
+                                    <>
+                                      {menu}
+                                      <Divider
+                                        style={{
+                                          margin: "8px 0",
+                                        }}
+                                      />
+                                      <Space
+                                        className="w-100"
+                                        direction="vertical"
+                                      >
+                                        <Input
+                                          placeholder="Please enter symptom"
+                                          value={newSymptom}
+                                          onChange={(e) =>
+                                            setNewSymptom(e.target.value)
+                                          }
+                                        />
+                                        <Button
+                                          className="w-100"
+                                          icon={<PlusOutlined />}
+                                          onClick={(e) =>
+                                            handleAddSymptom(
+                                              "Symptom",
+                                              newSymptom
+                                            )
+                                          }
+                                        >
+                                          Add Symptom
+                                        </Button>
+                                      </Space>
+                                    </>
+                                  )}
+                                />
+                              </div>
+                              <div className="d-flex gap-3 flex-wrap">
+                                {mostUsedSymptoms?.map((each, index) => (
+                                  <Tag
+                                    className="m-1 th-pointer "
+                                    color={
+                                      !selectedSymptoms?.some(
+                                        (item) => item?.id == each?.data?.id
+                                      )
+                                        ? getRandomColor(index)
+                                        : ""
+                                    }
+                                    onClick={() => {
+                                      if (
+                                        !selectedSymptoms?.some(
+                                          (item) => item?.id == each?.data?.id
+                                        )
+                                      ) {
+                                        onSymptomSelect(each?.value, each);
+                                        setSymptomSeverityModalData({
+                                          open: true,
+                                          symptom: each?.data?.id,
+                                          symptomData: {
+                                            label: each?.value,
+                                          },
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    {each?.value}
+                                  </Tag>
+                                ))}
+                              </div>
+                            </div>
 
-                        {/* Observation */}
+                            {/* Observation */}
 
-                        <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                          <div className="d-flex mb-1 justify-content-between align-items-center ">
-                            <h5 className="">Observation</h5>
-                            {/* <Upload
+                            <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                              <div className="d-flex mb-1 justify-content-between align-items-center ">
+                                <SectionHeader
+                                  title={"Observation"}
+                                  icon={<i className="fas fa-binoculars"></i>}
+                                  iconBgColor={"#F0B400"}
+                                  iconColor={"#fff"}
+                                />
+                                {/* <Upload
                               {...props}
                               data={{ key: "observation" }}
                               onRemove={(file) => {
@@ -1942,124 +2015,140 @@ function PrescriptionModel() {
                             >
                               <Button icon={<UploadOutlined />} />
                             </Upload>{" "} */}
-                          </div>
-                          <div>
-                            <div className="mb-2" style={{ flexWrap: "wrap" }}>
-                              {observations?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  color={getRandomColor(index)}
-                                  closable
-                                  className="th-pointer"
-                                  onClose={() => {
-                                    let arr = observations;
-                                    arr.splice(index, 1);
-                                    setObservations([...arr]);
-                                  }}
+                              </div>
+                              <div>
+                                <div
+                                  className="my-2"
+                                  style={{ flexWrap: "wrap" }}
                                 >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
+                                  {observations?.map((each, index) => (
+                                    <Tag
+                                      key={index + each}
+                                      color={getRandomColor(index)}
+                                      closable
+                                      className="th-pointer"
+                                      onClose={() => {
+                                        let arr = observations;
+                                        arr.splice(index, 1);
+                                        setObservations([...arr]);
+                                      }}
+                                    >
+                                      {each}
+                                    </Tag>
+                                  ))}
+                                </div>
 
-                            <Input
-                              onChange={(e) => {
-                                setObservationField(e.target.value);
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  observationField?.length > 0
-                                ) {
-                                  saveObservation(e);
-                                }
-                              }}
-                              value={observationField}
-                              placeholder="Write Observation here..."
-                              suffix={
-                                <Button
-                                  type="primary"
-                                  icon={<EnterOutlined />}
-                                  className="th-12"
-                                  size="small"
-                                  onClick={saveObservation}
-                                  hidden={observationField?.length == 0}
-                                  style={{ pointerEvents: "auto" }}
-                                >
-                                  Save
-                                </Button>
-                              }
-                            />
-                            <div className="th-12">Press enter to save!</div>
-                            <div className="d-flex gap-3 flex-wrap">
-                              {observationTagList?.map((each, ind) => (
-                                <Tag
-                                  className="mt-1 th-pointer"
-                                  color={
-                                    !observations?.some(
-                                      (item) =>
-                                        item == each?.value || item === each
-                                    )
-                                      ? getRandomColor(ind)
-                                      : ""
-                                  }
-                                  onClick={() => {
+                                <Input
+                                  size="large"
+                                  onChange={(e) => {
+                                    setObservationField(e.target.value);
+                                  }}
+                                  onKeyPress={(e) => {
                                     if (
-                                      !observations?.some(
-                                        (item) =>
-                                          item == each?.value || item === each
-                                      )
-                                    )
-                                      setObservations([...observations, each]);
+                                      e.key === "Enter" &&
+                                      observationField?.length > 0
+                                    ) {
+                                      saveObservation(e);
+                                    }
                                   }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                              {Object.keys(observationSuggestions)?.map(
-                                (key, index) => (
-                                  <div className="mb-3">
-                                    {observationSuggestions[key]?.map(
-                                      (each) => (
-                                        <Tag
-                                          color={
-                                            !observations?.some(
-                                              (item) => item == each?.value
-                                            )
-                                              ? getRandomColor(index)
-                                              : ""
-                                          }
-                                          className="mt-1 th-pointer"
-                                          onClick={() => {
-                                            if (
-                                              !observations?.some(
-                                                (item) => item == each?.value
-                                              )
-                                            ) {
-                                              setObservations([
-                                                ...observations,
-                                                each?.value,
-                                              ]);
-                                            }
-                                          }}
-                                        >
-                                          {each?.value}
-                                        </Tag>
-                                      )
-                                    )}
-                                  </div>
-                                )
-                              )}
+                                  value={observationField}
+                                  placeholder="Write Observation here..."
+                                  suffix={
+                                    <Button
+                                      type="primary"
+                                      icon={<EnterOutlined />}
+                                      className="th-12"
+                                      size="small"
+                                      onClick={saveObservation}
+                                      hidden={observationField?.length == 0}
+                                      style={{ pointerEvents: "auto" }}
+                                    >
+                                      Save
+                                    </Button>
+                                  }
+                                />
+                                <div className="th-12">
+                                  Press enter to save!
+                                </div>
+                                <div className="d-flex gap-3 flex-wrap">
+                                  {observationTagList?.map((each, ind) => (
+                                    <Tag
+                                      className="mt-1 th-pointer"
+                                      color={
+                                        !observations?.some(
+                                          (item) =>
+                                            item == each?.value || item === each
+                                        )
+                                          ? getRandomColor(ind)
+                                          : ""
+                                      }
+                                      onClick={() => {
+                                        if (
+                                          !observations?.some(
+                                            (item) =>
+                                              item == each?.value ||
+                                              item === each
+                                          )
+                                        )
+                                          setObservations([
+                                            ...observations,
+                                            each,
+                                          ]);
+                                      }}
+                                    >
+                                      {each}
+                                    </Tag>
+                                  ))}
+                                  {Object.keys(observationSuggestions)?.map(
+                                    (key, index) => (
+                                      <div className="mb-3">
+                                        {observationSuggestions[key]?.map(
+                                          (each) => (
+                                            <Tag
+                                              color={
+                                                !observations?.some(
+                                                  (item) => item == each?.value
+                                                )
+                                                  ? getRandomColor(index)
+                                                  : ""
+                                              }
+                                              className="mt-1 th-pointer"
+                                              onClick={() => {
+                                                if (
+                                                  !observations?.some(
+                                                    (item) =>
+                                                      item == each?.value
+                                                  )
+                                                ) {
+                                                  setObservations([
+                                                    ...observations,
+                                                    each?.value,
+                                                  ]);
+                                                }
+                                              }}
+                                            >
+                                              {each?.value}
+                                            </Tag>
+                                          )
+                                        )}
+                                      </div>
+                                    )
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
 
-                        {/* Diagnosis */}
+                            {/* Diagnosis */}
 
-                        <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                          <div className="d-flex mb-1 justify-content-between align-items-center ">
-                            <h5 className="">Diagnosis</h5>
-                            {/* <Upload
+                            <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                              <div className="d-flex mb-1 justify-content-between align-items-center ">
+                                <SectionHeader
+                                  title={"Diagnosis"}
+                                  icon={<i class="fas fa-stethoscope"></i>}
+                                  iconBgColor={"#908BD2"}
+                                  iconColor={"#fff"}
+                                />
+                                {/* <Upload
                               {...props}
                               data={{ key: "diagnosis" }}
                               onRemove={(file) => {
@@ -2071,133 +2160,152 @@ function PrescriptionModel() {
                             >
                               <Button icon={<UploadOutlined />} />
                             </Upload>{" "} */}
-                          </div>
-                          <div>
-                            <div
-                              className={` mb-2 `}
-                              style={{ flexWrap: "wrap" }}
-                            >
-                              {selectedDiagnosis?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  className="th-pointer"
-                                  color={getRandomColor(index)}
-                                  closable
-                                  onClose={() =>
-                                    handleRemoveDiagnosis(each?.id)
-                                  }
+                              </div>
+                              <div>
+                                <div
+                                  className={` mt-2 `}
+                                  style={{ flexWrap: "wrap" }}
                                 >
-                                  {each?.symptomes}
-                                </Tag>
-                              ))}
-                            </div>
-                            <AutoComplete
-                              className="w-100 my-2"
-                              value={diagnosisField}
-                              options={diagnosisOptions}
-                              style={{ width: 200 }}
-                              onSelect={(e, value) => {
-                                onDiagnosisSelect(value?.data);
-                              }}
-                              placeholder="Search Diagnosis..."
-                              onChange={(newValue) => {
-                                setDiagnosisField(newValue);
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  !diagnosisLoading &&
-                                  diagnosisField &&
-                                  diagnosisField?.length > 3 &&
-                                  diagnosisOptions?.length == 0
-                                ) {
-                                  handleAddSymptom("Diagnosis", diagnosisField);
-                                }
-                              }}
-                              suffixIcon={
-                                diagnosisLoading ? (
-                                  <Spin />
-                                ) : diagnosisField &&
-                                  diagnosisField?.length > 3 &&
-                                  diagnosisOptions?.length == 0 ? (
-                                  <div
-                                    onClick={() => {
+                                  {selectedDiagnosis?.map((each, index) => (
+                                    <Tag
+                                      key={index + each}
+                                      className="th-pointer"
+                                      color={getRandomColor(index)}
+                                      closable
+                                      onClose={() =>
+                                        handleRemoveDiagnosis(each?.id)
+                                      }
+                                    >
+                                      {each?.symptomes}
+                                    </Tag>
+                                  ))}
+                                </div>
+                                <AutoComplete
+                                  size="large"
+                                  className="w-100 my-2"
+                                  value={diagnosisField}
+                                  options={diagnosisOptions}
+                                  style={{ width: 200 }}
+                                  onSelect={(e, value) => {
+                                    onDiagnosisSelect(value?.data);
+                                  }}
+                                  placeholder={
+                                    <div>
+                                      <SearchOutlined /> Search Diagnosis...
+                                    </div>
+                                  }
+                                  onChange={(newValue) => {
+                                    setDiagnosisField(newValue);
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (
+                                      e.key === "Enter" &&
+                                      !diagnosisLoading &&
+                                      diagnosisField &&
+                                      diagnosisField?.length > 3 &&
+                                      diagnosisOptions?.length == 0
+                                    ) {
                                       handleAddSymptom(
                                         "Diagnosis",
                                         diagnosisField
                                       );
-                                    }}
-                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                                  >
-                                    <EnterOutlined />
-                                  </div>
-                                ) : (
-                                  ""
-                                )
-                              }
-                              dropdownRender={(menu) => (
-                                <>
-                                  {menu}
-                                  <Divider
-                                    style={{
-                                      margin: "8px 0",
-                                    }}
-                                  />
-                                  <Space className="w-100" direction="vertical">
-                                    <Input
-                                      placeholder="Please enter category"
-                                      value={newDiagnosis}
-                                      onChange={(e) =>
-                                        setNewDiagnosis(e.target.value)
-                                      }
-                                    />
-                                    <Button
-                                      className="w-100"
-                                      icon={<PlusOutlined />}
-                                      onClick={(e) =>
-                                        handleAddSymptom("Diagnosis")
-                                      }
-                                    >
-                                      Add item
-                                    </Button>
-                                  </Space>
-                                </>
-                              )}
-                            />
-                            <div className="d-flex flex-wrap gap-3">
-                              {Object.keys(diagnosisSuggestions)?.map(
-                                (key, index) => (
-                                  <div className="mb-3">
-                                    {diagnosisSuggestions[key]?.map((each) => (
-                                      <Tag
-                                        color={
-                                          !selectedDiagnosis?.some(
-                                            (item) => item?.id == each?.data?.id
-                                          )
-                                            ? getRandomColor(index)
-                                            : ""
-                                        }
-                                        className="mt-1 th-pointer"
+                                    }
+                                  }}
+                                  suffixIcon={
+                                    diagnosisLoading ? (
+                                      <Spin />
+                                    ) : diagnosisField &&
+                                      diagnosisField?.length > 3 &&
+                                      diagnosisOptions?.length == 0 ? (
+                                      <div
                                         onClick={() => {
-                                          onDiagnosisSelect(each?.data);
+                                          handleAddSymptom(
+                                            "Diagnosis",
+                                            diagnosisField
+                                          );
                                         }}
+                                        className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
                                       >
-                                        {each?.value}
-                                      </Tag>
-                                    ))}
-                                  </div>
-                                )
-                              )}
+                                        <EnterOutlined />
+                                      </div>
+                                    ) : (
+                                      ""
+                                    )
+                                  }
+                                  dropdownRender={(menu) => (
+                                    <>
+                                      {menu}
+                                      <Divider
+                                        style={{
+                                          margin: "8px 0",
+                                        }}
+                                      />
+                                      <Space
+                                        className="w-100"
+                                        direction="vertical"
+                                      >
+                                        <Input
+                                          placeholder="Please enter category"
+                                          value={newDiagnosis}
+                                          onChange={(e) =>
+                                            setNewDiagnosis(e.target.value)
+                                          }
+                                        />
+                                        <Button
+                                          className="w-100"
+                                          icon={<PlusOutlined />}
+                                          onClick={(e) =>
+                                            handleAddSymptom("Diagnosis")
+                                          }
+                                        >
+                                          Add item
+                                        </Button>
+                                      </Space>
+                                    </>
+                                  )}
+                                />
+                                <div className="d-flex flex-wrap gap-3">
+                                  {Object.keys(diagnosisSuggestions)?.map(
+                                    (key, index) => (
+                                      <div className="mb-3">
+                                        {diagnosisSuggestions[key]?.map(
+                                          (each) => (
+                                            <Tag
+                                              color={
+                                                !selectedDiagnosis?.some(
+                                                  (item) =>
+                                                    item?.id == each?.data?.id
+                                                )
+                                                  ? getRandomColor(index)
+                                                  : ""
+                                              }
+                                              className="mt-1 th-pointer"
+                                              onClick={() => {
+                                                onDiagnosisSelect(each?.data);
+                                              }}
+                                            >
+                                              {each?.value}
+                                            </Tag>
+                                          )
+                                        )}
+                                      </div>
+                                    )
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
 
-                        {/* Summary */}
+                            {/* Summary */}
 
-                        <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                          <div className="d-flex mb-1 justify-content-between align-items-center ">
-                            <h5 className="">Summary</h5>
-                            {/* <Upload
+                            <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                              <div className="d-flex mb-1 justify-content-between align-items-center ">
+                                <SectionHeader
+                                  title={"Summary"}
+                                  icon={<i class="fas fa-notes-medical"></i>}
+                                  iconBgColor={"#CBB268"}
+                                  iconColor={"#fff"}
+                                />
+                                {/* <Upload
                               {...props}
                               data={{ key: "summary" }}
                               onRemove={(file) => {
@@ -2209,202 +2317,212 @@ function PrescriptionModel() {
                             >
                               <Button icon={<UploadOutlined />} />
                             </Upload>{" "} */}
-                          </div>
-                          <div>
-                            <div
-                              className={`  mb-2 `}
-                              style={{ flexWrap: "wrap" }}
-                            >
-                              {summaries?.map((each, index) => (
-                                <Tag
-                                  key={index}
-                                  color={getRandomColor(index)}
-                                  closable
-                                  onClose={() => {
-                                    let arr = summaries;
-                                    arr.splice(index, 1);
-                                    setSummaries([...arr]);
+                              </div>
+                              <div>
+                                <div
+                                  className={`  my-2 `}
+                                  style={{ flexWrap: "wrap" }}
+                                >
+                                  {summaries?.map((each, index) => (
+                                    <Tag
+                                      key={index}
+                                      color={getRandomColor(index)}
+                                      closable
+                                      onClose={() => {
+                                        let arr = summaries;
+                                        arr.splice(index, 1);
+                                        setSummaries([...arr]);
+                                      }}
+                                    >
+                                      {each}
+                                    </Tag>
+                                  ))}
+                                </div>
+                                <Input
+                                  onChange={(e) => {
+                                    setSummaryField(e.target.value);
                                   }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
-                            <Input
-                              onChange={(e) => {
-                                setSummaryField(e.target.value);
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  summaryField?.length > 0
-                                ) {
-                                  saveSummary(e);
-                                }
-                              }}
-                              value={summaryField}
-                              placeholder="Write Summary here..."
-                              suffix={
-                                <Button
-                                  type="primary"
-                                  icon={<EnterOutlined />}
-                                  className="th-12"
-                                  size="small"
-                                  onClick={saveSummary}
-                                  hidden={summaryField?.length == 0}
-                                >
-                                  Save
-                                </Button>
-                              }
-                            />
-                            <div className="th-12">Press enter to save!</div>
+                                  size="large"
+                                  onKeyPress={(e) => {
+                                    if (
+                                      e.key === "Enter" &&
+                                      summaryField?.length > 0
+                                    ) {
+                                      saveSummary(e);
+                                    }
+                                  }}
+                                  value={summaryField}
+                                  placeholder="Write Summary here..."
+                                  suffix={
+                                    <Button
+                                      type="primary"
+                                      icon={<EnterOutlined />}
+                                      className="th-12"
+                                      size="small"
+                                      onClick={saveSummary}
+                                      hidden={summaryField?.length == 0}
+                                    >
+                                      Save
+                                    </Button>
+                                  }
+                                />
+                                <div className="th-12">
+                                  Press enter to save!
+                                </div>
 
-                            {summaryTagList?.map((each) => (
+                                {summaryTagList?.map((each) => (
+                                  <Tag
+                                    color="blue"
+                                    className="mt-1"
+                                    onClick={() => {
+                                      setSummaries([...summaries, each]);
+                                    }}
+                                  >
+                                    {each}
+                                  </Tag>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                          {/* <Divider /> */}
+                        </div>
+                      </>
+                    )}
+
+                    {currentStep == 1 && (
+                      <div className="border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                        <div className="d-flex justify-content-between ">
+                          <SectionHeader
+                            title={"Medicines"}
+                            icon={<i className="fas fa-pills"></i>}
+                            iconBgColor={"#D43B15"}
+                            iconColor={"#fff"}
+                          />
+                          {/* <div className="">
+                        <Button
+                          className="mt-2"
+                          onClick={() => {
+                            setOpenDrawer(true);
+                          }}
+                        >
+                          + Add Drug
+                        </Button>
+                      </div> */}
+                        </div>
+                        <div
+                          style={{
+                            overflowX: "auto",
+                          }}
+                        >
+                          <div
+                            className={`my-2 rounded`}
+                            style={{ flexWrap: "wrap" }}
+                          >
+                            {preLoadedPresMedicineList?.map((each, index) => (
                               <Tag
-                                color="blue"
-                                className="mt-1"
+                                key={each + index}
+                                className="my-1"
+                                color={getRandomColor(index)}
                                 onClick={() => {
-                                  setSummaries([...summaries, each]);
+                                  onMedicineSelect(each?.value, each);
                                 }}
                               >
-                                {each}
+                                {each?.data?.product_name}
                               </Tag>
                             ))}
                           </div>
-                        </div>
-                      </div>
-                      {/* <Divider /> */}
-                    </div>
-                  </>
-                )}
-
-                {currentStep == 1 && (
-                  <div className="border rounded p-2  th-bg-grey-1">
-                    <div className="d-flex justify-content-between">
-                      <h5 className="my-2 mb-4">Prescription*</h5>
-                      <Button
-                        // className="mx-1"
-                        onClick={() => {
-                          setOpenDrawer(true);
-                        }}
-                      >
-                        + Add Drug
-                      </Button>
-                    </div>
-                    <div
-                      style={{
-                        overflowX: "auto",
-                      }}
-                    >
-                      <div
-                        className={`mb-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {preLoadedPresMedicineList?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            className="my-1"
-                            color={getRandomColor(index)}
-                            onClick={() => {
-                              onMedicineSelect(each?.value, each);
+                          {prescription?.length > 0 && (
+                            <table
+                              className="w-100"
+                              style={{
+                                width: "100%",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              <thead>
+                                <tr>
+                                  <th style={{ width: "5%" }}>Type</th>
+                                  <th style={{ width: "20%" }}>
+                                    Drug & Composition
+                                  </th>
+                                  <th style={{ width: "20%" }}>
+                                    Route of Administration
+                                  </th>
+                                  <th style={{ width: "15%" }}>
+                                    Dosage frequency
+                                    <span style={{ color: "red" }}>*</span>
+                                  </th>
+                                  <th style={{ width: "25%" }}>
+                                    Instruction
+                                    <span style={{ color: "red" }}>*</span>
+                                  </th>
+                                  <th style={{ width: "15%" }}>
+                                    Duration
+                                    <span style={{ color: "red" }}>*</span>
+                                  </th>
+                                  <th></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {prescription?.map((each, index) => (
+                                  <MedicineMetrics
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    key={index}
+                                    medicine={each}
+                                    index={index}
+                                    handleRemovePrescrip={handleRemovePrescrip}
+                                  />
+                                ))}
+                              </tbody>
+                            </table>
+                          )}
+                          <AutoComplete
+                            className="w-100 my-2"
+                            value={value}
+                            options={options}
+                            style={{ width: 200 }}
+                            onSelect={onMedicineSelect}
+                            placeholder="Search Drug..."
+                            onChange={(newValue) => {
+                              setValue(newValue);
                             }}
-                          >
-                            {each?.data?.product_name}
-                          </Tag>
-                        ))}
-                      </div>
-                      {prescription?.length > 0 && (
-                        <table
-                          className="w-100"
-                          style={{
-                            width: "100%",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          <thead>
-                            <tr>
-                              <th style={{ width: "5%" }}>Type</th>
-                              <th style={{ width: "20%" }}>
-                                Drug & Composition
-                              </th>
-                              <th style={{ width: "20%" }}>
-                                Route of Administration
-                              </th>
-                              <th style={{ width: "15%" }}>
-                                Dosage frequency
-                                <span style={{ color: "red" }}>*</span>
-                              </th>
-                              <th style={{ width: "25%" }}>
-                                Instruction
-                                <span style={{ color: "red" }}>*</span>
-                              </th>
-                              <th style={{ width: "15%" }}>
-                                Duration
-                                <span style={{ color: "red" }}>*</span>
-                              </th>
-                              <th></th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {prescription?.map((each, index) => (
-                              <MedicineMetrics
-                                setPrescription={setPrescription}
-                                prescription={prescription}
-                                key={index}
-                                medicine={each}
-                                index={index}
-                                handleRemovePrescrip={handleRemovePrescrip}
-                              />
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-                      <AutoComplete
-                        className="w-100 my-2"
-                        value={value}
-                        options={options}
-                        style={{ width: 200 }}
-                        onSelect={onMedicineSelect}
-                        placeholder="Search Drug..."
-                        onChange={(newValue) => {
-                          setValue(newValue);
-                        }}
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            value.length > 0 &&
-                            options.length === 0
-                          ) {
-                            setOpenDrawer(true);
-                            form.setFieldValue("product_name", value);
-                          }
-                        }}
-                        suffixIcon={
-                          medicineSearching ? (
-                            <Spin />
-                          ) : (
-                            <Button
-                              type="primary"
-                              size="small"
-                              hidden={
-                                options.length !== 0 || value.length === 0
-                              }
-                              onClick={() => {
+                            onKeyPress={(e) => {
+                              if (
+                                e.key === "Enter" &&
+                                value.length > 0 &&
+                                options.length === 0
+                              ) {
                                 setOpenDrawer(true);
                                 form.setFieldValue("product_name", value);
-                              }}
-                              style={{ pointerEvents: "auto" }}
-                            >
-                              Save
-                            </Button>
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-                )}
+                              }
+                            }}
+                            suffixIcon={
+                              medicineSearching ? (
+                                <Spin />
+                              ) : (
+                                <Button
+                                  type="primary"
+                                  size="small"
+                                  hidden={
+                                    options.length !== 0 || value.length === 0
+                                  }
+                                  onClick={() => {
+                                    setOpenDrawer(true);
+                                    form.setFieldValue("product_name", value);
+                                  }}
+                                  style={{ pointerEvents: "auto" }}
+                                >
+                                  Save
+                                </Button>
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
 
-                {/* {currentStep == 2 && (
+                    {/* {currentStep == 2 && (
                   <div className="mb-4 border rounded th-bg-grey-1 p-2">
                     <h5 className="">Files</h5>
 
@@ -2473,72 +2591,83 @@ function PrescriptionModel() {
                   </div>
                 )} */}
 
-                {currentStep == 2 && (
-                  <>
-                    {/* ....Next follow up.... */}
+                    {currentStep == 2 && (
+                      <>
+                        {/* ....Next follow up.... */}
 
-                    <div>
-                      <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                        <h5 className="m-0">Next follow up</h5>
-                        <p className="mb-2 mt-1 th-12">
-                          <InfoCircleOutlined /> Select one from the below
-                          options
-                        </p>
-                        <div
-                          onClick={(e) => {
-                            //USING EVENT DELEGATION
-                            if (e?.target?.attributes["1"]?.value) {
-                              handleSelectFollowUp(
-                                e?.target?.attributes["1"]?.value
-                              );
-                            }
-                          }}
-                          className="date-filters d-flex flex-wrap align-items-between "
-                        >
-                          {followupOptions?.map(({ label, value }) => (
+                        <div>
+                          <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                            <SectionHeader
+                              title={"Next follow up"}
+                              icon={<i className="fas fa-calendar-check"></i>}
+                              iconBgColor={"#2563EB"}
+                              iconColor={"#fff"}
+                            />
+                            <p className="mb-2 mt-2 th-12">
+                              <InfoCircleOutlined /> Select one from the below
+                              options
+                            </p>
                             <div
-                              className={
-                                selectedFollowUp == value
-                                  ? "date-filters__button-selected"
-                                  : "date-filters__button bg-white"
-                              }
-                              key={value}
+                              onClick={(e) => {
+                                //USING EVENT DELEGATION
+                                if (e?.target?.attributes["1"]?.value) {
+                                  handleSelectFollowUp(
+                                    e?.target?.attributes["1"]?.value
+                                  );
+                                }
+                              }}
+                              className="date-filters d-flex flex-wrap align-items-between "
                             >
-                              <div
-                                className="date-filters__button__content d-flex align-items-center"
-                                value={value}
-                              >
-                                {value == -1
-                                  ? selectedDate
-                                    ? `${dayjs(selectedDate).format(
-                                        "DD MMM YY"
-                                      )}`
-                                    : label
-                                  : label}{" "}
-                                {value == -1 && (
-                                  <i className="mx-2 fas fa-calendar-week"></i>
-                                )}
-                              </div>
+                              {followupOptions?.map(({ label, value }) => (
+                                <div
+                                  className={
+                                    selectedFollowUp == value
+                                      ? "date-filters__button-selected"
+                                      : "date-filters__button bg-white"
+                                  }
+                                  key={value}
+                                >
+                                  <div
+                                    className="date-filters__button__content d-flex align-items-center"
+                                    value={value}
+                                  >
+                                    {value == -1
+                                      ? selectedDate
+                                        ? `${dayjs(selectedDate).format(
+                                            "DD MMM YY"
+                                          )}`
+                                        : label
+                                      : label}{" "}
+                                    {value == -1 && (
+                                      <i className="mx-2 fas fa-calendar-week"></i>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                          ))}
+                            <div className="mt-2">
+                              <TextArea
+                                onChange={(e) => {
+                                  setFollowupNote(e.target.value);
+                                }}
+                                placeholder="Follow Up Note"
+                                rows={3}
+                                size="large"
+                              />
+                            </div>
+                          </div>
                         </div>
-                        <div className="mt-2">
-                          <TextArea
-                            onChange={(e) => {
-                              setFollowupNote(e.target.value);
-                            }}
-                            placeholder="Follow Up Note"
-                            rows={3}
-                          />
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* Advice */}
-                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                      <div className="d-flex mb-1 justify-content-between align-items-center ">
-                        <h5 className="">Advice</h5>
-                        {/* <Upload
+                        {/* Advice */}
+                        <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                          <div className="d-flex mb-1 justify-content-between align-items-center ">
+                            <SectionHeader
+                              title={"Advice"}
+                              icon={<i className="fas fa-comment-medical"></i>}
+                              iconBgColor={"#15803D"}
+                              iconColor={"#fff"}
+                            />
+                            {/* <Upload
                           {...props}
                           data={{ key: "advice" }}
                           onRemove={(file) => {
@@ -2550,74 +2679,83 @@ function PrescriptionModel() {
                         >
                           <Button icon={<UploadOutlined />} />
                         </Upload>{" "} */}
-                      </div>
-                      <div>
-                        <div
-                          className={`mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
-                          {advice?.map((each, index) => (
-                            <Tag
-                              key={each + index}
-                              color={getRandomColor(index)}
-                              closable
-                              onClose={() => {
-                                let arr = advice;
-                                arr.splice(index, 1);
-                                setAdvice([...arr]);
+                          </div>
+                          <div>
+                            <div
+                              className={`my-2 rounded`}
+                              style={{ flexWrap: "wrap" }}
+                            >
+                              {advice?.map((each, index) => (
+                                <Tag
+                                  key={each + index}
+                                  color={getRandomColor(index)}
+                                  closable
+                                  onClose={() => {
+                                    let arr = advice;
+                                    arr.splice(index, 1);
+                                    setAdvice([...arr]);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
+                            <Input
+                              onChange={(e) => {
+                                setAdviceField(e.target.value);
                               }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
+                              size="large"
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  adviceField?.length > 0
+                                ) {
+                                  saveAdvice(e);
+                                }
+                              }}
+                              value={adviceField}
+                              placeholder="Write Advice here..."
+                              suffix={
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12"
+                                  size="small"
+                                  onClick={saveAdvice}
+                                  hidden={adviceField?.length == 0}
+                                >
+                                  Save
+                                </Button>
+                              }
+                            />
+                            <div className="th-12">Press enter to save!</div>
+
+                            {adviceTagList?.map((each) => (
+                              <Tag
+                                color="blue"
+                                className="mt-1"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setAdvice([...advice, each]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
                         </div>
-                        <Input
-                          onChange={(e) => {
-                            setAdviceField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (e.key === "Enter" && adviceField?.length > 0) {
-                              saveAdvice(e);
-                            }
-                          }}
-                          value={adviceField}
-                          placeholder="Write Advice here..."
-                          suffix={
-                            <Button
-                              type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
-                              size="small"
-                              onClick={saveAdvice}
-                              hidden={adviceField?.length == 0}
-                            >
-                              Save
-                            </Button>
-                          }
-                        />
-                        <div className="th-12">Press enter to save!</div>
 
-                        {adviceTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            className="mt-1"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setAdvice([...advice, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </div>
+                        {/* .....Special instruction....... */}
 
-                    {/* .....Special instruction....... */}
-
-                    <div className="mb-4 border rounded th-bg-grey-1 p-2">
-                      <div className="d-flex mb-1 justify-content-between align-items-center ">
-                        <h5 className="">Instruction</h5>
-                        {/* <Upload
+                        <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                          <div className="d-flex mb-1 justify-content-between align-items-center ">
+                            <SectionHeader
+                              title={"Instructions"}
+                              icon={<i className="far fa-clipboard"></i>}
+                              iconBgColor={"#8B5CF6"}
+                              iconColor={"#fff"}
+                            />
+                            {/* <Upload
                           {...props}
                           data={{ key: "instruction" }}
                           onRemove={(file) => {
@@ -2629,138 +2767,212 @@ function PrescriptionModel() {
                         >
                           <Button icon={<UploadOutlined />} />
                         </Upload>{" "} */}
-                      </div>
-                      <div>
-                        <div
-                          className={`  mb-2 rounded`}
-                          style={{ flexWrap: "wrap" }}
-                        >
-                          {instruction?.map((each, index) => (
-                            <Tag
-                              key={each + index}
-                              color={getRandomColor(index)}
-                              closable
-                              onClose={() => {
-                                let arr = instruction;
-                                arr.splice(index, 1);
-                                setInstruction([...arr]);
-                              }}
+                          </div>
+                          <div>
+                            <div
+                              className={`  my-2 rounded`}
+                              style={{ flexWrap: "wrap" }}
                             >
-                              {each}
-                            </Tag>
-                          ))}
-                        </div>
-                        <div className="position-relative">
-                          <TextArea
-                            rows={4}
-                            onChange={(e) => {
-                              setInstructionField(e.target.value);
-                            }}
-                            onKeyPress={(e) => {
-                              if (
-                                e.key === "Enter" &&
-                                instructionField?.length > 0
-                              ) {
-                                saveInstruction(e);
-                              }
-                            }}
-                            value={instructionField}
-                            placeholder="Write Instruction here..."
-                          />
-                          <Button
-                            type="primary"
-                            icon={<EnterOutlined />}
-                            className="th-12 position-absolute"
-                            size="small"
-                            onClick={saveInstruction}
-                            style={{
-                              top: "10px",
-                              right: "11px",
-                            }}
-                            hidden={instructionField?.length == 0}
-                          >
-                            Save
-                          </Button>
-                        </div>
-                        <div className="th-12">Press enter to save!</div>
-
-                        {instructionTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            onClick={() => {
-                              setInstruction([...instruction, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {currentStep == 3 && (
-                  <>
-                    {/* .....Lab Test..... */}
-
-                    <div className="mb-4 border rounded th-bg-grey-1 p-2 mt-3">
-                      <div className="d-flex flex-column mb-1 ">
-                        <h5 className="">Diagnostic</h5>
-                        <div className="d-flex gap-3 flex-wrap">
-                          {labTest?.map((each, index) => (
-                            <Tooltip title={each?.synonyms}>
-                              <Tag
-                                color={getRandomColor(index)}
-                                key={each?.id}
-                                closable
-                                onClose={() => {
-                                  handleRemoveLabTest(each?.id);
+                              {instruction?.map((each, index) => (
+                                <Tag
+                                  key={each + index}
+                                  color={getRandomColor(index)}
+                                  closable
+                                  onClose={() => {
+                                    let arr = instruction;
+                                    arr.splice(index, 1);
+                                    setInstruction([...arr]);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
+                            <div className="position-relative">
+                              <TextArea
+                                size="large"
+                                rows={4}
+                                onChange={(e) => {
+                                  setInstructionField(e.target.value);
                                 }}
+                                onKeyPress={(e) => {
+                                  if (
+                                    e.key === "Enter" &&
+                                    instructionField?.length > 0
+                                  ) {
+                                    saveInstruction(e);
+                                  }
+                                }}
+                                value={instructionField}
+                                placeholder="Write Instruction here..."
+                              />
+                              <Button
+                                type="primary"
+                                icon={<EnterOutlined />}
+                                className="th-12 position-absolute"
+                                size="small"
+                                onClick={saveInstruction}
+                                style={{
+                                  top: "10px",
+                                  right: "11px",
+                                }}
+                                hidden={instructionField?.length == 0}
                               >
-                                {each?.name}
-                              </Tag>
-                            </Tooltip>
-                          ))}
-                        </div>
-                        <AutoComplete
-                          className="w-100 my-2"
-                          value={labTestFieldValue}
-                          options={labTestOptions}
-                          style={{ width: 200 }}
-                          onSelect={(e, val) => {
-                            onLabTestSelect(val?.data);
-                          }}
-                          placeholder="Search Labtest Name..."
-                          onChange={(newValue) => {
-                            setLabTestFieldValue(newValue);
-                          }}
-                        />
-                      </div>
-                      <div>
-                        {mostUsedLabTests?.map((each) => {
-                          let selected =
-                            labTest?.filter((e) => e.id === each?.data?.id)
-                              ?.length > 0;
-                          return (
-                            <Tooltip title={each?.data?.synonyms}>
+                                Save
+                              </Button>
+                            </div>
+                            <div className="th-12">Press enter to save!</div>
+
+                            {instructionTagList?.map((each) => (
                               <Tag
-                                className="m-1 "
-                                color={selected ? "" : "blue"}
-                                value={each?.data?.name}
+                                color="blue"
                                 onClick={() => {
-                                  if (!selected) onLabTestSelect(each?.data);
+                                  setInstruction([...instruction, each]);
                                 }}
                               >
-                                {each?.data?.name}
+                                {each}
                               </Tag>
-                            </Tooltip>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {currentStep == 3 && (
+                      <>
+                        {/* .....Lab Test..... */}
+
+                        <div className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                          <div className="d-flex flex-column mb-1 ">
+                            <SectionHeader
+                              title={"Diagnostics"}
+                              icon={<i className="fas fa-vial"></i>}
+                              iconBgColor={"#0369A1"}
+                              iconColor={"#fff"}
+                            />
+                            <div className="mt-2 d-flex gap-3 flex-wrap">
+                              {labTest?.map((each, index) => (
+                                <Tooltip title={each?.synonyms}>
+                                  <Tag
+                                    color={getRandomColor(index)}
+                                    key={each?.id}
+                                    closable
+                                    onClose={() => {
+                                      handleRemoveLabTest(each?.id);
+                                    }}
+                                  >
+                                    {each?.name}
+                                  </Tag>
+                                </Tooltip>
+                              ))}
+                            </div>
+                            <AutoComplete
+                              className="w-100 my-2"
+                              value={labTestFieldValue}
+                              options={labTestOptions}
+                              style={{ width: 200 }}
+                              size="large"
+                              onSelect={(e, val) => {
+                                onLabTestSelect(val?.data);
+                              }}
+                              placeholder="Search Labtest Name..."
+                              onChange={(newValue) => {
+                                setLabTestFieldValue(newValue);
+                              }}
+                            />
+                          </div>
+                          <div>
+                            {mostUsedLabTests?.map((each) => {
+                              let selected =
+                                labTest?.filter((e) => e.id === each?.data?.id)
+                                  ?.length > 0;
+                              return (
+                                <Tooltip title={each?.data?.synonyms}>
+                                  <Tag
+                                    className="m-1 "
+                                    color={selected ? "" : "blue"}
+                                    value={each?.data?.name}
+                                    onClick={() => {
+                                      if (!selected)
+                                        onLabTestSelect(each?.data);
+                                    }}
+                                  >
+                                    {each?.data?.name}
+                                  </Tag>
+                                </Tooltip>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
+              {/* <div
+                style={{
+                  bottom: 0,
+                }}
+                className="position-absolute w-100 p-2 th-bg-white border th-br-5 d-flex justify-content-between align-items-center flex-wrap mb-2"
+              >
+                {!templateSelected && (
+                  <Tag
+                    className="th-14 py-1 th-br-5 th-pointer"
+                    color="volcano"
+                    icon={<FilePdfOutlined />}
+                    onClick={() => {
+                      setTemplateDrawer(true);
+                    }}
+                  >
+                    Use Template
+                  </Tag>
+                )}
+                <div className=" d-flex  text-right ">
+                  {currentStep == 0 && (
+                    <Popconfirm
+                      title="Are you sure you want to exit this page?"
+                      okText="Yes"
+                      onConfirm={() => {
+                        navigate(`/patient-profile`);
+                      }}
+                    >
+                      <Button className="mr-3" icon={<LogoutOutlined />} danger>
+                        Exit
+                      </Button>
+                    </Popconfirm>
+                  )}
+                  {currentStep !== 0 && (
+                    <Button
+                      onClick={() => {
+                        setCurrentStep((prev) => prev - 1);
+                      }}
+                      icon={<LeftOutlined />}
+                      className="mr-3"
+                    >
+                      Previous
+                    </Button>
+                  )}
+                  <Button
+                    // className="mx-3"
+                    loading={submitLoading}
+                    onClick={() => {
+                      if (validateStep()) {
+                        if (currentStep == 3) {
+                          setPreviewModal(true);
+                        } else {
+                          setCurrentStep((prev) => prev + 1);
+                        }
+                      }
+                    }}
+                    type="primary"
+                    icon={
+                      currentStep == 5 ? <SendOutlined /> : <RightOutlined />
+                    }
+                  >
+                    {currentStep == 5 ? "Preview & Submit" : "Next"}
+                  </Button>
+                </div>
+              </div> */}
             </div>
           </div>
           {/*--- PRESCRIPTION ----*/}
