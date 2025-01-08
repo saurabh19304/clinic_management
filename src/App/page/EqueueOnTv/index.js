@@ -13,8 +13,9 @@ function EqueueOnTv() {
   const storedData = dataValue?.dataState;
   const [params] = useSearchParams();
   const selectedDoctor = params.get("doctorId");
-  const { selectedDoctorDetails, selectedBranchDetails } = storedData;
-  const Qrurl = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
+  const selectedDoctorUserId = params.get("userId");
+  const [selectedDoctorDetails, setSelectedDoctorDetails] = useState(null);
+  const { selectedBranchDetails } = storedData;
 
   const [queue, setQueue] = useState(null);
   const [firstEqeueLoad, setFirstEqeueLoad] = useState(true);
@@ -42,6 +43,16 @@ function EqueueOnTv() {
 
     return () => clearInterval(equeTimeOut);
   }, []);
+
+  useEffect(() => {
+    fetchDoctorDetails({ user: selectedDoctorUserId });
+  }, [selectedDoctorUserId]);
+
+  const fetchDoctorDetails = (params = {}) => {
+    axios.get(`/apiV1/team/`, { params: { ...params } }).then((res) => {
+      setSelectedDoctorDetails(res?.data[0]);
+    });
+  };
 
   const fetchEQueueInfo = () => {
     axios
@@ -84,6 +95,8 @@ function EqueueOnTv() {
 
   const PLACEHOLDER_DOC_IMAGE =
     "https://img.freepik.com/free-photo/3d-illustration-young-man-white-shirt-tie-with-glasses_1142-43199.jpg?t=st=1707668674~exp=1707672274~hmac=dd2c882c27c8b7c05d196a9c0cf6c202ec80e23c6aee32114eb5bf455f4b3051&w=740";
+
+  const Qrurl = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.registration?.doctor_slug}/${selectedDoctorDetails?.registration?.branch_slug}`;
 
   function speakText(text) {
     // const speech = new SpeechSynthesisUtterance();
@@ -338,21 +351,18 @@ function EqueueOnTv() {
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     backgroundImage: `url(${
-                      selectedDoctorDetails?.profile_picture
-                        ? `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/${selectedDoctorDetails?.profile_picture}`
-                        : PLACEHOLDER_DOC_IMAGE
+                      selectedDoctorDetails?.user?.avatar ??
+                      PLACEHOLDER_DOC_IMAGE
                     })`,
                   }}
                   className="shadow-lg"
                 />
                 <h2
-                  className="text-center"
+                  className="text-center mt-2"
                   style={{
                     color: "#1D5F99",
                   }}
-                >{`Dr. ${selectedDoctorDetails?.first_name ?? ""} ${
-                  selectedDoctorDetails?.middle_name ?? ""
-                } ${selectedDoctorDetails?.last_name ?? ""}`}</h2>
+                >{`Dr. ${selectedDoctorDetails?.registration?.name ?? ""}`}</h2>
                 <p
                   className="text-center pt-3"
                   style={{

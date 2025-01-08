@@ -38,7 +38,7 @@ const EqueueTvModal = ({ open, onClose }) => {
                 align={"middle"}
                 onClick={() => {
                   window.open(
-                    `/tv?doctorId=${each?.registration?.doctor}`,
+                    `/tv?doctorId=${each?.registration?.doctor}&userId=${each?.user?.id}`,
                     "__blank"
                   );
                 }}
