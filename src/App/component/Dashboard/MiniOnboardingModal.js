@@ -20,7 +20,7 @@ import { flatMap } from "lodash";
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
 import { useAuth } from "../../../context/auth-context";
-import { YoutubeFilled } from "@ant-design/icons";
+import { CloseCircleOutlined, YoutubeFilled } from "@ant-design/icons";
 
 function MiniOnboardingModal({
   ONBOARDING_NOT_COMPLETE,
@@ -1100,35 +1100,59 @@ function MiniOnboardingModal({
   return (
     <Modal
       // title="Onboarding"
-      title = { <div style={{marginBottom:"20px"}} className=" ">
-                <p>Onboarding</p>
-        <div style={{ fontSize: "14px",marginTop:"-10px" }} className=" ">
-                      <a
-                          href="https://www.youtube.com/watch?t=32&v=PDLNsprFQRg&feature=youtu.be"
-                          target="__blank"
-                         className=""
-                        >
-                          <YoutubeFilled className="" style={{ color: "#FE0000" }} />{" "}
-                          Need Help?
-                        </a>
-                      </div>
-              </div> } 
+      title={
+        <div className="d-flex justify-content-between ">
+          <div
+            style={{ marginBottom: "20px", gap: 10 }}
+            className="d-flex flex-column "
+          >
+            <p className="m-0">Onboarding</p>
+            <div style={{ fontSize: "14px", marginTop: "-10px" }} className=" ">
+              <a
+                href="https://www.youtube.com/watch?t=32&v=PDLNsprFQRg&feature=youtu.be"
+                target="__blank"
+                className=""
+              >
+                <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need
+                Help?
+              </a>
+            </div>
+          </div>
+          <CloseCircleOutlined
+            className="th-22"
+            onClick={() => {
+              onClose();
+              form.resetFields();
+              setBranchValues({
+                establishment_name: "",
+                branch: "",
+                address: "",
+                state: "",
+                district: "",
+                city: "",
+                pincode: "",
+              });
+            }}
+          />
+        </div>
+      }
       // open={isPaymentModalOpen}
       open={ONBOARDING_NOT_COMPLETE}
       // onCancel={handlePaymentCancel}
-      closable={closable}
+      closeIcon={null}
+      closable={false}
       onCancel={() => {
-        onClose();
-        form.resetFields();
-        setBranchValues({
-          establishment_name: "",
-          branch: "",
-          address: "",
-          state: "",
-          district: "",
-          city: "",
-          pincode: "",
-        });
+        // onClose();
+        // form.resetFields();
+        // setBranchValues({
+        //   establishment_name: "",
+        //   branch: "",
+        //   address: "",
+        //   state: "",
+        //   district: "",
+        //   city: "",
+        //   pincode: "",
+        // });
       }}
       footer={null}
     >
