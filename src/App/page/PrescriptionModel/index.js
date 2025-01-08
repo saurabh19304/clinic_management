@@ -1144,13 +1144,13 @@ function PrescriptionModel() {
         message.error("Prescribe atleast one medicine!");
         return false;
       }
-      if (prescription?.filter((each) => !each?.durationNumber)?.length > 0) {
-        // !each?.number_of_tablets ||
-        // !each?.frequency || !each?.Intake ||
-        console.log({ prescription });
-        message.error("Duration is required against a medicine!");
-        return false;
-      }
+      // if (prescription?.filter((each) => !each?.durationNumber)?.length > 0) {
+      //   // !each?.number_of_tablets ||
+      //   // !each?.frequency || !each?.Intake ||
+      //   console.log({ prescription });
+      //   message.error("Duration is required against a medicine!");
+      //   return false;
+      // }
     } else if (currentStep === 2) {
       if (!selectedDate && !days) {
         message.error("Schedule next followup!");
@@ -1366,11 +1366,6 @@ function PrescriptionModel() {
       return false;
     }
     if (prescription.length === 0) {
-      return false;
-    }
-    if (prescription?.filter((each) => !each?.durationNumber)?.length > 0) {
-      // !each?.number_of_tablets ||
-      // !each?.frequency || !each?.Intake ||
       return false;
     }
     if (!selectedDate && !days) {
