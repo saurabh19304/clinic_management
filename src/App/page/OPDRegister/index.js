@@ -512,11 +512,11 @@ function OPDRegister() {
           >
             Invoice
           </Button>
-          <a href={data?.prescription} target="_blank">
+          {/* <a href={data?.prescription} target="_blank">
             <Button icon={<DownloadOutlined />} size="small">
               Prescription
             </Button>
-          </a>
+          </a> */}
         </Space>
       ),
     });

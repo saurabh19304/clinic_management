@@ -22,6 +22,7 @@ const FileUploadModal = ({ open, onClose, handleSubmit }) => {
       const key = data?.key;
       if (file.size > 2 * 1024 * 1024) {
         message.error("Enter file with size less than 2MB");
+        setFileLoading(false);
         return;
       }
       const formData = new FormData();

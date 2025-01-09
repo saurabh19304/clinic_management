@@ -107,6 +107,13 @@ export const menu = [
     ],
   },
   {
+    icon: <i className="fas fa-rupee-sign"></i>,
+    label: "Patient List ",
+    roles: [7, 8],
+    key: 9,
+    route: "/patient-list",
+  },
+  {
     icon: <SettingOutlined />,
     label: "Settings",
     route: "/config/doctor-profile",
