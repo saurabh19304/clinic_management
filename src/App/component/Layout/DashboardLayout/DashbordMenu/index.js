@@ -107,7 +107,7 @@ export const menu = [
     ],
   },
   {
-    icon: <i className="fas fa-rupee-sign"></i>,
+    icon: <i className="fas fa-user-injured"></i>,
     label: "Patient List ",
     roles: [7, 8],
     key: 9,
