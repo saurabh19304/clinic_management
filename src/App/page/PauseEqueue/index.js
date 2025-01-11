@@ -85,6 +85,11 @@ function PauseEqueue() {
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [medicalHistory, setMedicalHistory] = useState([]);
 
+  const [skipData, setSkipData] = useState({
+    skip: false,
+    skipFunction: null,
+  });
+
   const [equeueTvModal, setEqueueTvModal] = useState(false);
 
   useEffect(() => {
@@ -460,6 +465,16 @@ function PauseEqueue() {
                     if (!data?.is_paid) {
                       setIsPaymentModalOpen(true);
                       setSelectedAppointment(data);
+                      setSkipData({
+                        skip: true,
+                        skipFunction: () => {
+                          movePatient(data?.id, {
+                            date: data?.appointment_date,
+                            is_accepted: true,
+                            is_delayed: false,
+                          });
+                        },
+                      });
                       return notification.error({
                         message: "Please pay to proceed!",
                       });
@@ -948,6 +963,8 @@ function PauseEqueue() {
               doctor: selectedDoctor,
             });
           }}
+          skip={skipData.skip}
+          skipCallback={skipData.skipFunction}
         />
       )}
       {editPatientModal.open && (

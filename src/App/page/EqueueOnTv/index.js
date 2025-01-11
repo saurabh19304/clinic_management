@@ -364,12 +364,12 @@ function EqueueOnTv() {
                   }}
                 >{`Dr. ${selectedDoctorDetails?.registration?.name ?? ""}`}</h2>
                 <p
-                  className="text-center pt-3"
+                  className="text-center"
                   style={{
                     color: "#1D5F99",
                   }}
                 >
-                  {selectedDoctorDetails?.registration?.practice_speciality}
+                  {selectedDoctorDetails?.registration?.practice_specialty}
                 </p>
                 <img
                   // src={docSetting?.logo}

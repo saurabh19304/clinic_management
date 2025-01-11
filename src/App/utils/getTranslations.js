@@ -119,7 +119,7 @@ export const getAllTranslated = async (
         },
       })),
       instruction: instruction?.join("*"),
-      advice: advice?.join("*"),
+      advice: "",
     };
     const translationRes = await translateHandler(values, "en", targetLanguage);
     const translationData = translationRes?.data?.result;
@@ -146,7 +146,7 @@ export const getAllTranslated = async (
     });
     return {
       prescription: prevMedicineData,
-      advice: translationData?.advice?.split("*"),
+      advice: advice,
       instruction: translationData?.instruction?.split("*"),
     };
   } catch (err) {

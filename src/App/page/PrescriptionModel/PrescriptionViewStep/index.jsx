@@ -96,17 +96,17 @@ function PrescriptionViewStep({
         console.log(err);
       });
 
-    getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
-      .then((data) => {
-        console.log({ data });
-        setTranslatedData((prev) => ({
-          ...prev,
-          advice: data,
-        }));
-      })
-      .catch((err) => {
-        console.log(err);
-      });
+    // getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
+    //   .then((data) => {
+    //     console.log({ data });
+    //     setTranslatedData((prev) => ({
+    //       ...prev,
+    //       advice: data,
+    //     }));
+    //   })
+    //   .catch((err) => {
+    //     console.log(err);
+    //   });
   }, []);
   return (
     <>
@@ -204,21 +204,17 @@ function PrescriptionViewStep({
         // title="Save Template"
         title={
           <div className="pr-5 d-flex justify-content-between  align-items-center  ">
-          <div className="mr-3">Save Template
-          </div>
-          <div  className="">
-          <a
+            <div className="mr-3">Save Template</div>
+            <div className="">
+              <a
                 href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
                 target="__blank"
                 className=""
               >
-                <YoutubeFilled
-                  className=""
-                  style={{ color: "#FE0000" }}
-                />{" "}
-                Need Help?
+                <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need
+                Help?
               </a>
-              </div>
+            </div>
           </div>
         }
         okText="Save"
@@ -243,7 +239,6 @@ function PrescriptionViewStep({
             <Input placeholder="Save as" className="w-100" />
           </Form.Item>
         </Form>
-
       </Modal>
     </>
   );
