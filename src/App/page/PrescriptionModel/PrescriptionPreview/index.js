@@ -490,14 +490,30 @@ function PrescriptionPreview({
             width: "100%",
             paddingLeft: "5px",
             borderSpacing: "0 7px",
-            borderCollapse: "separate",
+            // borderCollapse: "separate",
+            borderCollapse: "collapse",
           }}
+          border={1}
         >
           <tbody>
             {prescription?.map((each, index) => (
               <tr key={index}>
-                <td style={{ width: "5%", fontSize: paraFont }}>{index + 1}</td>
-                <td style={{ width: "30%", fontSize: paraFont }}>
+                <td
+                  style={{
+                    width: "5%",
+                    fontSize: paraFont,
+                    paddingLeft: "5px",
+                  }}
+                >
+                  {index + 1}
+                </td>
+                <td
+                  style={{
+                    width: "30%",
+                    fontSize: paraFont,
+                    paddingLeft: "5px",
+                  }}
+                >
                   <div style={{ fontWeight: 600 }}>
                     {each?.drug_name?.toUpperCase()}
                   </div>
@@ -510,7 +526,13 @@ function PrescriptionPreview({
                   </div>
                 </td>
 
-                <td style={{ width: "30%", fontSize: paraFont }}>
+                <td
+                  style={{
+                    width: "30%",
+                    fontSize: paraFont,
+                    paddingLeft: "5px",
+                  }}
+                >
                   <div style={{ fontSize: paraFont }}>
                     {each?.route_obj?.title}
                     <b> {each?.number_of_tablets} </b>
@@ -530,7 +552,13 @@ function PrescriptionPreview({
                     "--"
                   )}
                 </td>
-                <td style={{ width: "15%", fontSize: paraFont }}>
+                <td
+                  style={{
+                    width: "15%",
+                    fontSize: paraFont,
+                    paddingLeft: "5px",
+                  }}
+                >
                   {each?.durationNumber} {each?.duration}
                 </td>
               </tr>
