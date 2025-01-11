@@ -1973,8 +1973,7 @@ function PrescriptionModel() {
                                       e.key === "Enter" &&
                                       !symptomLoading &&
                                       symptomFieldValue &&
-                                      symptomFieldValue?.length > 3 &&
-                                      symptomOptions?.length == 0
+                                      symptomFieldValue?.length > 3
                                     ) {
                                       handleAddSymptom(
                                         "Symptom",
@@ -1986,8 +1985,7 @@ function PrescriptionModel() {
                                     symptomLoading ? (
                                       <Spin />
                                     ) : symptomFieldValue &&
-                                      symptomFieldValue?.length > 3 &&
-                                      symptomOptions?.length == 0 ? (
+                                      symptomFieldValue?.length > 3 ? (
                                       <div
                                         onClick={() => {
                                           handleAddSymptom(
@@ -2004,40 +2002,40 @@ function PrescriptionModel() {
                                       ""
                                     )
                                   }
-                                  dropdownRender={(menu) => (
-                                    <>
-                                      {menu}
-                                      <Divider
-                                        style={{
-                                          margin: "8px 0",
-                                        }}
-                                      />
-                                      <Space
-                                        className="w-100"
-                                        direction="vertical"
-                                      >
-                                        <Input
-                                          placeholder="Please enter symptom"
-                                          value={newSymptom}
-                                          onChange={(e) =>
-                                            setNewSymptom(e.target.value)
-                                          }
-                                        />
-                                        <Button
-                                          className="w-100"
-                                          icon={<PlusOutlined />}
-                                          onClick={(e) =>
-                                            handleAddSymptom(
-                                              "Symptom",
-                                              newSymptom
-                                            )
-                                          }
-                                        >
-                                          Add Symptom
-                                        </Button>
-                                      </Space>
-                                    </>
-                                  )}
+                                  // dropdownRender={(menu) => (
+                                  //   <>
+                                  //     {menu}
+                                  //     <Divider
+                                  //       style={{
+                                  //         margin: "8px 0",
+                                  //       }}
+                                  //     />
+                                  //     <Space
+                                  //       className="w-100"
+                                  //       direction="vertical"
+                                  //     >
+                                  //       <Input
+                                  //         placeholder="Please enter symptom"
+                                  //         value={newSymptom}
+                                  //         onChange={(e) =>
+                                  //           setNewSymptom(e.target.value)
+                                  //         }
+                                  //       />
+                                  //       <Button
+                                  //         className="w-100"
+                                  //         icon={<PlusOutlined />}
+                                  //         onClick={(e) =>
+                                  //           handleAddSymptom(
+                                  //             "Symptom",
+                                  //             newSymptom
+                                  //           )
+                                  //         }
+                                  //       >
+                                  //         Add Symptom
+                                  //       </Button>
+                                  //     </Space>
+                                  //   </>
+                                  // )}
                                 />
                               </div>
                               <div className="d-flex gap-3 flex-wrap">
@@ -2533,7 +2531,7 @@ function PrescriptionModel() {
                                   </th>
                                   <th style={{ width: "15%" }}>
                                     Duration
-                                    <span style={{ color: "red" }}>*</span>
+                                    {/* <span style={{ color: "red" }}>*</span> */}
                                   </th>
                                   <th></th>
                                 </tr>

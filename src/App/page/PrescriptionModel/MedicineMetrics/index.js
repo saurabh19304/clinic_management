@@ -290,6 +290,9 @@ function MedicineMetrics({
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           showSearch
+          onSearch={(value) => {
+            handlePropertyChange(index, "new_dosage", value);
+          }}
           open={dropdownVisibility.dosage}
           optionFilterProp="children"
           filterOption={(input, option) =>
@@ -364,6 +367,9 @@ function MedicineMetrics({
         <Select
           className="w-100"
           showSearch
+          onSearch={(value) => {
+            handlePropertyChange(index, "new_instruction", value);
+          }}
           optionFilterProp="children"
           filterOption={(input, option) =>
             (option?.children?.toLowerCase() ?? "").includes(input)

@@ -71,6 +71,8 @@ function OPDRegister() {
   const [isBilled, setIsBilled] = useState(true);
   const [dateOption, setDateOption] = useState("today");
   const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState();
   const [contactSearch, setContactSearch] = useState(null);
   const [loading, setLoading] = useState([]);
   const [downloading, setDowloading] = useState(false);
@@ -94,8 +96,21 @@ function OPDRegister() {
     id: null,
   });
   const [cancelForm] = useForm();
-  const { selectedDoctor, selectedDoctorDetails, selectedBranch } =
-    dataValue?.dataState;
+  const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
+
+  useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
+  }, []);
   useEffect(() => {
     fetchRegisterData({
       page: page,
@@ -106,8 +121,15 @@ function OPDRegister() {
       appointment_type: selectedAppointmentType,
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
+      doctor: selectedDoctor,
     });
-  }, [page, dateRange, selectedAppointmentType, isClinicBooking]);
+  }, [
+    page,
+    dateRange,
+    selectedAppointmentType,
+    isClinicBooking,
+    selectedDoctor,
+  ]);
 
   function fetchRegisterData(params = {}) {
     setLoading(true);
@@ -669,6 +691,26 @@ function OPDRegister() {
 
       <div className="my-3">
         <Space size={"large"} wrap>
+          <Select
+            placeholder="Select Doctor"
+            options={doctors?.map((each) => {
+              return {
+                label: each?.registration?.name,
+                value: each?.registration?.doctor,
+                key: each?.registration?.doctor,
+              };
+            })}
+            onChange={(e) => setSelectedDoctor(e)}
+            showSearch
+            filterOption={(input, option) =>
+              (option?.label?.toLowerCase() ?? "").includes(input)
+            }
+            style={{ minWidth: "200px" }}
+            allowClear
+            onClear={() => {
+              setSelectedDoctor();
+            }}
+          />
           <Segmented
             value={selectedAppointmentType}
             onChange={handleAppointmentTypeChange}
