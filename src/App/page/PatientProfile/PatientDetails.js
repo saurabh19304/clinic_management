@@ -8,6 +8,7 @@ import {
   LoadingOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
+  RightOutlined,
   UploadOutlined,
   UserOutlined,
   YoutubeFilled,
@@ -374,6 +375,28 @@ function PatientDetails({
                         </p>
                       )}
                     </div>
+                    {details?.paid_amount && (
+                      <div
+                        className="d-flex "
+                        onClick={() => {
+                          setPaymentModal(true);
+                        }}
+                      >
+                        <div
+                          className="bg-white border th-br-5 px-2 th-pointer d-flex align-items-center"
+                          style={{ gap: "5px" }}
+                        >
+                          <div className="th-12">
+                            ₹ {details?.paid_amount} Paid
+                          </div>
+                          <div className="">|</div>
+                          <div className="th-primary th-12">
+                            {" "}
+                            View Details <RightOutlined />
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Space>
               )}

@@ -1114,31 +1114,31 @@ function PrescriptionModel() {
 
   const validateStep = () => {
     if (currentStep === 0) {
-      if (
-        symptomFile?.length === 0 &&
-        selectedSymptoms?.length === 0 &&
-        diagnosisFile?.length === 0 &&
-        selectedDiagnosis?.length === 0 &&
-        summaryFile?.length === 0 &&
-        summaries?.length === 0 &&
-        observationFile?.length === 0 &&
-        observations?.length === 0
-      ) {
-        message.error("Either enter summary or symptom or diagnosis!");
-        return false;
-      } else if (summaryField) {
-        message.error("You have unsaved summary!");
-        return false;
-      } else if (observationField) {
-        message.error("You have unsaved observation!");
-        return false;
-      } else if (diagnosisField) {
-        message.error("You have unsaved diagnosis!");
-        return false;
-      } else if (symptomFieldValue) {
-        message.error("You have unsaved symptom!");
-        return false;
-      }
+      // if (
+      //   symptomFile?.length === 0 &&
+      //   selectedSymptoms?.length === 0 &&
+      //   diagnosisFile?.length === 0 &&
+      //   selectedDiagnosis?.length === 0 &&
+      //   summaryFile?.length === 0 &&
+      //   summaries?.length === 0 &&
+      //   observationFile?.length === 0 &&
+      //   observations?.length === 0
+      // ) {
+      //   message.error("Either enter summary or symptom or diagnosis!");
+      //   return false;
+      // } else if (summaryField) {
+      //   message.error("You have unsaved summary!");
+      //   return false;
+      // } else if (observationField) {
+      //   message.error("You have unsaved observation!");
+      //   return false;
+      // } else if (diagnosisField) {
+      //   message.error("You have unsaved diagnosis!");
+      //   return false;
+      // } else if (symptomFieldValue) {
+      //   message.error("You have unsaved symptom!");
+      //   return false;
+      // }
     } else if (currentStep === 1) {
       if (prescription.length === 0) {
         message.error("Prescribe atleast one medicine!");

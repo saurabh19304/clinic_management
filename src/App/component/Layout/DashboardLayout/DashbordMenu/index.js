@@ -110,7 +110,7 @@ export const menu = [
     icon: <i className="fas fa-user-injured"></i>,
     label: "Patient List ",
     roles: [7, 8],
-    key: 9,
+    key: 10,
     route: "/patient-list",
   },
   {
@@ -119,7 +119,7 @@ export const menu = [
     route: "/config/doctor-profile",
     roles: [4, 7, 8],
     className: "d-block d-md-none",
-    key: 10,
+    key: 11,
   },
 ];
 

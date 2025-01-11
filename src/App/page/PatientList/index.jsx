@@ -122,6 +122,8 @@ const PatientList = () => {
     {
       title: "Actions",
       key: "action",
+      fixed: "left",
+      width: "200px",
       render: (data) => (
         <Tag
           color="purple"
@@ -161,6 +163,7 @@ const PatientList = () => {
         dataSource={patients}
         rowKey={(record) => record.id}
         loading={loading}
+        scroll={{ x: "max-content" }}
         pagination={{
           current: pageData.page,
           pageSize: pageData.page_size,

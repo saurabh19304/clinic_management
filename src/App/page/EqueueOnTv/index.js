@@ -351,7 +351,7 @@ function EqueueOnTv() {
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                     backgroundImage: `url(${
-                      selectedDoctorDetails?.user?.avatar ??
+                      selectedDoctorDetails?.registration?.profile_picture ??
                       PLACEHOLDER_DOC_IMAGE
                     })`,
                   }}
@@ -369,7 +369,7 @@ function EqueueOnTv() {
                     color: "#1D5F99",
                   }}
                 >
-                  {selectedDoctorDetails?.specialty_treatment}
+                  {selectedDoctorDetails?.registration?.practice_speciality}
                 </p>
                 <img
                   // src={docSetting?.logo}
