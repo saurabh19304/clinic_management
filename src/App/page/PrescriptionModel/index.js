@@ -76,6 +76,7 @@ import { followupOptions, mapPatientPrefix } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import PrescriptionStep from "./components/PrescriptionStep";
+import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -109,6 +110,9 @@ function PrescriptionModel() {
     note: "",
     show: false,
   });
+  const [showMedicineGroup, setShowMedicineGroup] = useState(false);
+  const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
+
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -125,6 +129,7 @@ function PrescriptionModel() {
     medical_history: "",
     allergy: "",
   });
+  const [medicineTemplates, setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [newSymptom, setNewSymptom] = useState();
@@ -190,6 +195,7 @@ function PrescriptionModel() {
 
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [nameModal, setNameModal] = useState(false);
+  const [medicineNameModal, setMedicineNameModal] = useState(false);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateAdded, setTemplateAdded] = useState(false);
 
@@ -240,6 +246,7 @@ function PrescriptionModel() {
         frequent: true,
         doctor_id: dataValue?.dataState?.selectedDoctor,
       });
+
       setPatientModal(false);
     } else {
       setPatientModal(true);
@@ -305,6 +312,38 @@ function PrescriptionModel() {
         route_obj: "",
       };
     });
+    setPrescription([...prescription, ...medicineValues]);
+    message.success("Template parsed successfully!");
+  }
+
+  function handleSelectMedicineTemplate(template) {
+    let medicineValues = template?.medicine_data?.map((each) => {
+      return {
+        id: each?.id,
+        drug_name: each?.product_name,
+        type: each?.drug_form,
+        composition_name: each?.composition_name,
+        number_of_tablets: null,
+        frequency: each?.additional?.frequency,
+        frequency_obj: each?.additional?.frequency_obj,
+        Intake: each?.additional?.Intake,
+        Intake_obj: each?.additional?.Intake_obj,
+        durationNumber: each?.additional?.durationNumber,
+        duration: each?.additional?.duration ?? "Days(s)",
+        new_dosage: "",
+        new_route: "",
+        new_route_type: "",
+        new_route_sub_type: "",
+        new_instruction: "",
+        route_of_administration: "",
+        route_obj: "",
+      };
+    });
+    setPrescriptionIds((prev) => [
+      ...prev,
+      ...template?.medicine_data?.map((each) => each?.id),
+    ]);
+    setSelectedMedicineGroup((prev) => [...prev, template?.id]);
     setPrescription([...prescription, ...medicineValues]);
     message.success("Template parsed successfully!");
   }
@@ -439,7 +478,7 @@ function PrescriptionModel() {
     const updatedRowStates = [...prescription];
     updatedRowStates.splice(index, 1);
     setPrescription(updatedRowStates);
-
+    setSelectedMedicineGroup([]);
     const updatedPresId = [...prescriptionIds];
     updatedPresId.splice(index, 1);
     setPrescriptionIds(updatedPresId);
@@ -932,6 +971,30 @@ function PrescriptionModel() {
       })
       .finally(() => {
         setTemplateLoading(false);
+      });
+  };
+
+  const [medicineTemplateLoading, setMedicineTemplateLoading] = useState(false);
+
+  const saveAsMedicineTemplate = (title) => {
+    setMedicineTemplateLoading(true);
+    const formData = {
+      template_name: title,
+      doctor: selectedDoctor,
+      medicine: prescriptionIds,
+      is_medicine_template: true,
+    };
+    axios
+      .post(`/apiV1/prescription-template/`, formData)
+      .then(() => {
+        message.success("Template saved successfully!");
+        setMedicineNameModal(false);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setMedicineTemplateLoading(false);
       });
   };
 
@@ -2513,6 +2576,34 @@ function PrescriptionModel() {
                               </Tag>
                             ))}
                           </div>
+                          <div
+                            className="d-flex justify-content-end"
+                            style={{ gap: 2 }}
+                          >
+                            {prescription.length > 0 && (
+                              <div className="">
+                                <Tag
+                                  onClick={() => {
+                                    setMedicineNameModal(true);
+                                  }}
+                                  color="red"
+                                  className="th-14 py-1 th-br-5 th-pointer"
+                                  icon={<PlusOutlined />}
+                                >
+                                  Group Selected Medicines
+                                </Tag>
+                              </div>
+                            )}
+                            <Tag
+                              onClick={() => {
+                                setShowMedicineGroup(true);
+                              }}
+                              className="py-1 th-14 th-pointer"
+                              icon={<i className="fas fa-tablets pr-2"></i>}
+                            >
+                              Select Medicine Group
+                            </Tag>
+                          </div>
                           {prescription?.length > 0 && (
                             <table
                               className="w-100"
@@ -3657,6 +3748,50 @@ function PrescriptionModel() {
         }}
         setSymptomSeverityData={setSymptomSeverityData}
       />
+      <Modal
+        open={medicineNameModal}
+        onCancel={() => {
+          setMedicineNameModal(false);
+        }}
+        // title="Save Template"
+        title={
+          <div className="pr-5 d-flex justify-content-between  align-items-center  ">
+            <div className="mr-3">Save Meidicine Template</div>
+          </div>
+        }
+        okText="Save"
+        okButtonProps={{
+          htmlType: "submit",
+          form: "templateForm",
+          type: "primary",
+          loading: medicineTemplateLoading,
+        }}
+      >
+        <Form
+          layout="vertical"
+          form={form}
+          id="templateForm"
+          onFinish={({ title }) => {
+            saveAsMedicineTemplate(title);
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Save As"
+            rules={[{ required: true, message: "Title is required" }]}
+          >
+            <Input placeholder="Save as" className="w-100" />
+          </Form.Item>
+        </Form>
+      </Modal>
+      {showMedicineGroup && (
+        <MedicineTemplateDrawer
+          open={showMedicineGroup}
+          onClose={() => setShowMedicineGroup(false)}
+          handleSelectTemplate={handleSelectMedicineTemplate}
+          selectedMedicineGroups={selectedMedicineGroup}
+        />
+      )}
     </div>
   );
 }

@@ -41,6 +41,7 @@ const roles = {
   All: null,
   Doctor: 4,
   Staff: 6,
+  Admin: 8,
 };
 const access = {
   4: "Patient Profile, OPD Register",
@@ -241,7 +242,7 @@ function ManageOffice() {
       formData = {
         branch: storedData?.selectedBranch,
         ...values,
-        role: inviteRole == "Doctor" ? 4 : 6,
+        role: inviteRole == "Doctor" ? 4 : inviteRole == "Admin" ? 8 : 6,
         is_invitation: true,
       };
     }
@@ -249,7 +250,13 @@ function ManageOffice() {
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => {
         message.success(
-          `${formData.role == 4 ? "Doctor" : "Staff"} invited successfully!`
+          `${
+            formData.role == 4
+              ? "Doctor"
+              : formData.role == 8
+              ? "Admin"
+              : "Staff"
+          } invited successfully!`
         );
         setOpenReferModal(false);
         setDoctorList(null);
@@ -392,7 +399,7 @@ function ManageOffice() {
                     roles: roles[value],
                   });
                 }}
-                options={["All", "Doctor", "Staff"]}
+                options={["All", "Doctor", "Staff", "Admin"]}
               />
               <Space>
                 <Button
@@ -641,6 +648,7 @@ function ManageOffice() {
                       >
                         <Select.Option value="Doctor">Doctor</Select.Option>
                         <Select.Option value="Staff">Staff</Select.Option>
+                        <Select.Option value="Admin">Admin</Select.Option>
                       </Select>
                     </Form.Item>
                   </div>
