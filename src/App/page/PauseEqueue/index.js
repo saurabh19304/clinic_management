@@ -633,9 +633,9 @@ function PauseEqueue() {
                   }}
                 ></Button>
               )}
-              {selectedTab === "1" && (
-                <>
-                  {/* <Button
+              {/* {selectedTab === "1" && ( */}
+              <>
+                {/* <Button
                     size="small"
                     shape="circle"
                     icon={<LeftOutlined />}
@@ -648,25 +648,25 @@ function PauseEqueue() {
                       });
                     }}
                   ></Button> */}
-                  <Tag
-                    role="button"
-                    className="th-14"
-                    type="primary"
-                    color={data?.is_paid ? "green" : "red"}
-                  >
-                    <Tooltip title={data?.services_opted}>
-                      <span
-                        onClick={() => {
-                          setIsPaymentModalOpen(true);
-                          setSelectedAppointment(data);
-                        }}
-                      >
-                        {data?.paid_amount ? `₹${data?.paid_amount}` : "Unpaid"}
-                      </span>
-                    </Tooltip>
-                  </Tag>
-                </>
-              )}
+                <Tag
+                  role="button"
+                  className="th-14"
+                  type="primary"
+                  color={data?.is_paid ? "green" : "red"}
+                >
+                  <Tooltip title={data?.services_opted}>
+                    <span
+                      onClick={() => {
+                        setIsPaymentModalOpen(true);
+                        setSelectedAppointment(data);
+                      }}
+                    >
+                      {data?.paid_amount ? `₹${data?.paid_amount}` : "Unpaid"}
+                    </span>
+                  </Tooltip>
+                </Tag>
+              </>
+              {/* )} */}
 
               {selectedTab === "1" && (
                 <Button
