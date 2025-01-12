@@ -661,9 +661,7 @@ function PauseEqueue() {
                           setSelectedAppointment(data);
                         }}
                       >
-                        {data?.paid_amount
-                          ? `₹${data?.paid_amount} Paid | View Details`
-                          : "Unpaid"}
+                        {data?.paid_amount ? `₹${data?.paid_amount}` : "Unpaid"}
                       </span>
                     </Tooltip>
                   </Tag>
