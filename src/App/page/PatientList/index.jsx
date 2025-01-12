@@ -22,6 +22,7 @@ const PatientList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState(""); // Search text state
+  const [searchName, setSearchName] = useState("");
   const navigate = useNavigate();
   const [pageData, setPageData] = useState({
     page: 1,
@@ -55,17 +56,20 @@ const PatientList = () => {
       page: pageData.page,
       page_size: pageData.page_size,
       contact: searchText?.length === 10 ? searchText : null,
+      search: searchName,
     });
   }, [pageData.page, pageData.page_size]);
 
   useEffect(() => {
-    if (searchText?.length === 10)
+    if (searchText?.length === 10 || searchName.length > 0)
       fetchPatientList({
-        page: pageData.page,
+        page: 1,
         page_size: pageData.page_size,
         contact: searchText,
+        search: searchName,
       });
-  }, [searchText]);
+    setPageData((prev) => ({ ...prev, page: 1 }));
+  }, [searchText, searchName]);
 
   const handleTableChange = (pagination) => {
     setPageData((prev) => ({
@@ -149,12 +153,21 @@ const PatientList = () => {
     <div style={{ padding: "20px" }}>
       <Typography.Title level={3}>Patient List</Typography.Title>
       <Row gutter={[16, 16]} style={{ marginBottom: "16px" }}>
-        <Col span={12}>
+        <Col xs={24} md={6}>
           <Input
             placeholder="Search by Contact"
             prefix={<SearchOutlined />}
             value={searchText}
             onChange={(e) => handleSearch(e.target.value)}
+          />
+        </Col>
+        <Col xs={24} md={6}>
+          <Input
+            placeholder="Search by Name"
+            prefix={<SearchOutlined />}
+            value={searchName}
+            maxLength={10}
+            onChange={(e) => setSearchName(e.target.value)}
           />
         </Col>
       </Row>

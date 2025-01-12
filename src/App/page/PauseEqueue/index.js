@@ -445,7 +445,7 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color={data?.is_paid ? "green" : "red"}
+                color={data?.paid_amount ? "green" : "red"}
               >
                 <span
                   onClick={() => {
@@ -453,7 +453,9 @@ function PauseEqueue() {
                     setSelectedAppointment(data);
                   }}
                 >
-                  {data?.is_paid ? "Paid" : "Unpaid"}
+                  {data?.paid_amount
+                    ? `₹${data?.paid_amount} Paid | View Details`
+                    : "Unpaid"}
                 </span>
               </Tag>
               {selectedTab === "1" && (
@@ -659,7 +661,9 @@ function PauseEqueue() {
                           setSelectedAppointment(data);
                         }}
                       >
-                        {data?.is_paid ? "Paid" : "Unpaid"}
+                        {data?.paid_amount
+                          ? `₹${data?.paid_amount} Paid | View Details`
+                          : "Unpaid"}
                       </span>
                     </Tooltip>
                   </Tag>

@@ -49,6 +49,7 @@ function PrescriptionViewStep({
   submitLoading,
   referredDoctor,
   setReferredDoctor,
+  medicinalNote,
 }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -160,6 +161,7 @@ function PrescriptionViewStep({
               diagnosis={diagnosis}
               summary={summary}
               prescription={translatedData?.prescription}
+              medicinalNote={medicinalNote}
               clinicDetails={clinicDetails}
               instruction={translatedData?.instruction?.filter(
                 (each) => each?.length > 0

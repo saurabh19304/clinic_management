@@ -102,6 +102,7 @@ function PrescriptionHistory({
                         symptoms:
                           prescriptionDetails?.symptom_with_severity ??
                           prescriptionDetails?.symptoms,
+                        medicinalNote: prescriptionDetails?.medicinalNote,
                       },
                       date: dayjs(
                         prescriptions[selectedIndex]?.created_at
@@ -175,6 +176,7 @@ function PrescriptionHistory({
                 "D MMMM, YYYY"
               )}
               followupNote={prescriptionDetails?.followup_note}
+              medicinalNote={prescriptionDetails?.medicinalNote}
               {...settings}
             />
           ) : (

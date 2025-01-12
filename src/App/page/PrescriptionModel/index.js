@@ -1,6 +1,8 @@
 import {
   CalendarOutlined,
   CaretRightOutlined,
+  CloseCircleFilled,
+  CloseOutlined,
   DeleteOutlined,
   DollarCircleOutlined,
   EditOutlined,
@@ -103,6 +105,10 @@ function PrescriptionModel() {
   const [history, setHistory] = useState([]);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState();
+  const [medicinalNote, setMedicinalNote] = useState({
+    note: "",
+    show: false,
+  });
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     high_bp: "",
@@ -846,6 +852,7 @@ function PrescriptionModel() {
       lab_test: labTest,
       vital_sign: vitalSign,
       followup_note: followupNote,
+      medicinalNote: prescriptionDetails.medicinalNote,
     };
 
     if (selectedFollowUp !== -1) {
@@ -1227,6 +1234,7 @@ function PrescriptionModel() {
         }`;
       }),
       followup_note: followupNote,
+      medicinalNote: medicinalNote.note,
     };
   }
 
@@ -1345,26 +1353,26 @@ function PrescriptionModel() {
   };
 
   const isAllStepValid = () => {
-    if (
-      symptomFile?.length === 0 &&
-      selectedSymptoms?.length === 0 &&
-      diagnosisFile?.length === 0 &&
-      selectedDiagnosis?.length === 0 &&
-      summaryFile?.length === 0 &&
-      summaries?.length === 0 &&
-      observationFile?.length === 0 &&
-      observations?.length === 0
-    ) {
-      return false;
-    } else if (summaryField) {
-      return false;
-    } else if (observationField) {
-      return false;
-    } else if (diagnosisField) {
-      return false;
-    } else if (symptomFieldValue) {
-      return false;
-    }
+    // if (
+    //   symptomFile?.length === 0 &&
+    //   selectedSymptoms?.length === 0 &&
+    //   diagnosisFile?.length === 0 &&
+    //   selectedDiagnosis?.length === 0 &&
+    //   summaryFile?.length === 0 &&
+    //   summaries?.length === 0 &&
+    //   observationFile?.length === 0 &&
+    //   observations?.length === 0
+    // ) {
+    //   return false;
+    // } else if (summaryField) {
+    //   return false;
+    // } else if (observationField) {
+    //   return false;
+    // } else if (diagnosisField) {
+    //   return false;
+    // } else if (symptomFieldValue) {
+    //   return false;
+    // }
     if (prescription.length === 0) {
       return false;
     }
@@ -1402,6 +1410,7 @@ function PrescriptionModel() {
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
           observation={observations}
+          medicinalNote={medicinalNote.show ? medicinalNote.note : null}
           symptoms={selectedSymptoms?.map((each) => {
             const severityData = symptomSeverityData[each?.id];
             return `${each?.symptomes || ""} ${
@@ -2591,6 +2600,44 @@ function PrescriptionModel() {
                               )
                             }
                           />
+
+                          {medicinalNote.show ? (
+                            <TextArea
+                              allowClear={{
+                                clearIcon: (
+                                  <CloseCircleFilled
+                                    onClick={() => {
+                                      setMedicinalNote({
+                                        show: false,
+                                        note: "",
+                                      });
+                                    }}
+                                  />
+                                ),
+                              }}
+                              onChange={(e) =>
+                                setMedicinalNote((prev) => ({
+                                  ...prev,
+                                  note: e.target.value,
+                                }))
+                              }
+                              placeholder="Medicinal Note"
+                            />
+                          ) : (
+                            <Tag
+                              onClick={() => {
+                                setMedicinalNote({
+                                  show: true,
+                                  note: "",
+                                });
+                              }}
+                              color="purple"
+                              className="th-14 py-1 th-br-5 th-pointer"
+                              icon={<i className="far fa-file pr-2"></i>}
+                            >
+                              Add Notes
+                            </Tag>
+                          )}
                         </div>
                       </div>
                     )}

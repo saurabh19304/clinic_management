@@ -11,6 +11,7 @@ import {
   Button,
   message,
   Spin,
+  Grid,
 } from "antd";
 import axios from "axios";
 import { FileOutlined } from "@ant-design/icons";
@@ -18,9 +19,11 @@ import FileUploadModal from "../PatientProfile/FileUploadModal";
 import dayjs from "dayjs";
 
 const { Title, Text } = Typography;
+const { useBreakpoint } = Grid;
 
 const PatientElectronicHealthRecord = () => {
   const location = useLocation();
+  const screens = useBreakpoint(); // Ant Design breakpoint hook
   const patientData = location.state?.patient;
 
   const [ehrData, setEhrData] = useState([]);
@@ -29,17 +32,18 @@ const PatientElectronicHealthRecord = () => {
   const [showFileUploadModal, setShowFileUploadModal] = useState(false);
   const [error, setError] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [selectedIndex, setSelectedIndex] = useState(null); // Track selected file index
+  const [selectedIndex, setSelectedIndex] = useState(null);
 
   const handleFileClick = (file, index) => {
-    const fileExtension = file.split(".").pop().toLowerCase(); // Extract file extension
+    const fileExtension = file.split(".").pop().toLowerCase();
     if (fileExtension === "pdf") {
-      window.open(file, "_blank"); // Open PDF in a new tab
+      window.open(file, "_blank");
     } else {
-      setSelectedFile(file); // Set the file as selected if not a PDF
-      setSelectedIndex(index); // Set the selected file index
+      setSelectedFile(file);
+      setSelectedIndex(index);
     }
   };
+
   useEffect(() => {
     if (!patientData?.id) return;
     fetchEHRData();
@@ -57,7 +61,7 @@ const PatientElectronicHealthRecord = () => {
         setRecordId(response.data[0]?.id);
         if (files.length > 0) {
           setSelectedFile(files[0].file);
-          setSelectedIndex(0); // Set default index to 0 (first file)
+          setSelectedIndex(0);
         }
       })
       .catch((err) => {
@@ -70,25 +74,21 @@ const PatientElectronicHealthRecord = () => {
       });
   };
 
-  // Function to extract the filename from the URL
   const extractFileName = (url) => {
-    return url.split("/").pop(); // Extracts the file name from the URL
+    return url.split("/").pop();
   };
 
   const handleSubmitFiles = (files) => {
-    // setFileUploadLoading(true);
-    const fileList = files?.map((each) => {
-      let obj = {
-        file: each,
-        date: dayjs().format("YYYY-MM-DD"),
-      };
-      return obj;
-    });
+    const fileList = files?.map((each) => ({
+      file: each,
+      date: dayjs().format("YYYY-MM-DD"),
+    }));
     const formData = { files: [...fileList, ...(ehrData ?? [])] };
+
     if (ehrData?.length > 0) {
       axios
         .put(`/apiV1/electronics-health-record/${recordId}/`, formData)
-        .then((res) => {
+        .then(() => {
           message.success("Files added successfully!");
           setShowFileUploadModal(false);
           fetchEHRData();
@@ -97,15 +97,12 @@ const PatientElectronicHealthRecord = () => {
           message.error(
             err?.response?.data?.message ?? "Something went wrong!"
           );
-        })
-        .finally(() => {
-          //   setFileUploadLoading(false);
         });
     } else {
       formData.patient = patientData?.id;
       axios
         .post(`/apiV1/electronics-health-record/`, formData)
-        .then((res) => {
+        .then(() => {
           message.success("Files added successfully!");
           setShowFileUploadModal(false);
           fetchEHRData();
@@ -114,9 +111,6 @@ const PatientElectronicHealthRecord = () => {
           message.error(
             err?.response?.data?.message ?? "Something went wrong!"
           );
-        })
-        .finally(() => {
-          //   setFileUploadLoading(false);
         });
     }
   };
@@ -158,7 +152,7 @@ const PatientElectronicHealthRecord = () => {
         <Spin spinning={loading}>
           <Row gutter={[16, 16]}>
             {/* Left Column - List of Files */}
-            <Col span={6} style={{ height: "400px" }}>
+            <Col xs={24} md={6} style={{ height: "400px" }}>
               <Card
                 bodyStyle={{ padding: 0 }}
                 title="File List"
@@ -176,19 +170,16 @@ const PatientElectronicHealthRecord = () => {
                       style={{
                         cursor: "pointer",
                         backgroundColor:
-                          selectedIndex === index ? "#e6f7ff" : "transparent", // Highlight selected item
+                          selectedIndex === index ? "#e6f7ff" : "transparent",
                         borderLeft:
                           selectedIndex === index
                             ? "4px solid #1890ff"
-                            : "none", // Border for selected item
-                        position: "relative",
+                            : "none",
                       }}
                     >
-                      <Text>{extractFileName(item.file)}</Text>{" "}
-                      {/* Show filename */}
+                      <Text>{extractFileName(item.file)}</Text>
                       <br />
-                      <Text type="secondary">{item.date}</Text>{" "}
-                      {/* Display date */}
+                      <Text type="secondary">{item.date}</Text>
                     </List.Item>
                   )}
                 />
@@ -196,22 +187,30 @@ const PatientElectronicHealthRecord = () => {
             </Col>
 
             {/* Right Column - File Display */}
-            <Col span={18}>
-              {selectedFile ? (
-                <Card
-                  title="Selected File"
-                  style={{
-                    height: "100%",
+            <Col xs={0} md={18}>
+              {screens.xs && selectedFile ? (
+                <Image
+                  src={selectedFile}
+                  alt="Selected File"
+                  preview={{
+                    visible: true, // Enable the preview
+                    onVisibleChange: (visible) => {
+                      if (!visible) {
+                        setSelectedFile(null); // Clear selected file when the preview is closed
+                      }
+                    },
                   }}
-                >
+                />
+              ) : selectedFile ? (
+                <Card title="Selected File">
                   <Image
                     src={selectedFile}
                     alt="Selected File"
                     style={{
-                      maxWidth: "80%", // Restrict the max width of the image
-                      maxHeight: "80vh", // Restrict the max height to 80% of viewport height
-                      objectFit: "contain", // Maintain aspect ratio
-                      margin: "0 auto", // Center the image
+                      maxWidth: "80%",
+                      maxHeight: "80vh",
+                      objectFit: "contain",
+                      margin: "0 auto",
                       display: "block",
                     }}
                   />

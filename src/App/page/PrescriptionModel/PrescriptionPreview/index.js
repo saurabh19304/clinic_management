@@ -33,6 +33,7 @@ function PrescriptionPreview({
   signature = null,
   followupNote,
   isPrint = false,
+  medicinalNote,
 }) {
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
@@ -565,7 +566,25 @@ function PrescriptionPreview({
             ))}
           </tbody>
         </table>
-
+        {medicinalNote && (
+          <>
+            <div style={blackLineStyle}></div>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
+              <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                MEDICINAL NOTE :
+              </span>{" "}
+              <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                {medicinalNote}
+              </span>
+            </div>
+          </>
+        )}
         {format !== "general" && (
           <>
             <div style={blackLineStyle}></div>
@@ -680,7 +699,13 @@ function PrescriptionPreview({
                             maxWidth: "150px",
                           }}
                         >
-                          <div style={{ fontSize: `${fontSize}px` }}>
+                          <div
+                            style={{
+                              fontSize: `${
+                                pageSize === "A5" ? paraFont : fontSize + "px"
+                              }`,
+                            }}
+                          >
                             Scan the QR every time you visit your doctor.
                           </div>
                           <a
@@ -688,7 +713,9 @@ function PrescriptionPreview({
                             style={{
                               color: "#007bff",
                               textDecoration: "none",
-                              fontSize: `${fontSize}px`,
+                              fontSize: `${
+                                pageSize === "A5" ? paraFont : fontSize + "px"
+                              }`,
                             }}
                           >
                             welldonehealth.in
@@ -703,7 +730,9 @@ function PrescriptionPreview({
                 <div
                   style={{
                     float: "right",
-                    fontSize: `${fontSize}px`,
+                    fontSize: `${
+                      pageSize === "A5" ? paraFont : fontSize + "px"
+                    }`,
                     textAlign: "right",
                   }}
                 >

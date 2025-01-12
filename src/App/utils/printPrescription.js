@@ -164,6 +164,7 @@ function printPrescription({
         observation={prescriptionDetails?.observation}
         symptoms={prescriptionDetails?.symptoms}
         followupNote={prescriptionDetails?.followup_note}
+        medicinalNote={prescriptionDetails?.medicinalNote}
         date={date}
         isPrint={true}
         {...settings}
