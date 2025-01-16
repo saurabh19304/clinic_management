@@ -24,6 +24,8 @@ const initialData = {
   settings: JSON.parse(localStorage.getItem("settings")),
   appointmentCounter:
     JSON.parse(localStorage.getItem("appointmentCounter")) ?? 0,
+  equeueLastFetched:
+    JSON.parse(localStorage.getItem("equeueLastFetched")) ?? null,
 };
 
 const dataReducer = (state, action) => {

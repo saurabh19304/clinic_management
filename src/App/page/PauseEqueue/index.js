@@ -618,21 +618,7 @@ function PauseEqueue() {
                 }}
                 icon={<HeartOutlined />}
               />
-              {selectedTab === "0" && (
-                <Button
-                  size="small"
-                  shape="circle"
-                  icon={<RightOutlined />}
-                  type="primary"
-                  onClick={() => {
-                    movePatient(data?.id, {
-                      date: data?.appointment_date,
-                      is_accepted: false,
-                      is_delayed: false,
-                    });
-                  }}
-                ></Button>
-              )}
+
               {/* {selectedTab === "1" && ( */}
               <>
                 {/* <Button
@@ -665,6 +651,21 @@ function PauseEqueue() {
                     </span>
                   </Tooltip>
                 </Tag>
+                {selectedTab === "0" && (
+                  <Button
+                    size="small"
+                    shape="circle"
+                    icon={<RightOutlined />}
+                    type="primary"
+                    onClick={() => {
+                      movePatient(data?.id, {
+                        date: data?.appointment_date,
+                        is_accepted: false,
+                        is_delayed: false,
+                      });
+                    }}
+                  ></Button>
+                )}
               </>
               {/* )} */}
 
@@ -677,6 +678,16 @@ function PauseEqueue() {
                     if (!data?.is_paid) {
                       setIsPaymentModalOpen(true);
                       setSelectedAppointment(data);
+                      setSkipData({
+                        skip: true,
+                        skipFunction: () => {
+                          movePatient(data?.id, {
+                            date: data?.appointment_date,
+                            is_accepted: true,
+                            is_delayed: false,
+                          });
+                        },
+                      });
                       return notification.error({
                         message: "Please pay to proceed!",
                       });

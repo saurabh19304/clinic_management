@@ -32,14 +32,17 @@ export default function AppointmentForm({
 }) {
   const formRef = useRef();
   const dataValue = useData();
-  const authData = useAuth();
   const storedData = dataValue?.dataState;
   const [loading, setLoading] = useState(false);
   const [equeueData, setEqueueData] = useState([]);
   const [equeueLoading, setEqueueLoading] = useState(false);
   const [selectedEqueue, setSelectedEqueue] = useState();
-  const { selectedBranch, selectedDoctorDetails, appointmentCounter } =
-    storedData;
+  const {
+    selectedBranch,
+    selectedDoctorDetails,
+    appointmentCounter,
+    equeueLastFetched,
+  } = storedData;
   const [showAll, setShowAll] = useState(false);
   const [returningExpired, setReturningExpired] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
@@ -66,6 +69,13 @@ export default function AppointmentForm({
       .then((res) => {
         setEqueueData(res?.data);
         setSelectedEqueue(res?.data[0]?.id);
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "equeueLastFetched",
+            value: dayjs().format("DD/MM/YYYY, h:mm A"),
+          },
+        });
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -197,7 +207,11 @@ export default function AppointmentForm({
         <Row gutter={24}>
           <Col md={24}>
             <Space>
-              <h5>Select e-Queue</h5>
+              <div>
+                <h5>Select e-Queue</h5>
+                <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
+              </div>
+
               <Button
                 size="small"
                 type="primary"
@@ -246,7 +260,7 @@ export default function AppointmentForm({
                             <hr className="m-0" />
                             <div className="mt-2 d-flex align-items-center gap-2">
                               <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                                {item?.current_equeue + 1}
+                                {item?.waiting_no}
                               </div>
                               <div className="ml-2">
                                 <div className="th-fw-400">Waiting Number</div>
