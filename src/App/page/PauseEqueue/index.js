@@ -558,19 +558,21 @@ function PauseEqueue() {
           style={{ gap: "10px" }}
           align="center"
         >
-          <Button
-            size="small"
-            shape="circle"
-            icon={<LeftOutlined />}
-            type="primary"
-            onClick={() => {
-              movePatient(data?.id, {
-                date: data?.appointment_date,
-                is_accepted: false,
-                is_delayed: selectedTab === "1",
-              });
-            }}
-          ></Button>
+          {selectedTab == 1 && (
+            <Button
+              size="small"
+              shape="circle"
+              icon={<LeftOutlined />}
+              type="primary"
+              onClick={() => {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: false,
+                  is_delayed: selectedTab === "1",
+                });
+              }}
+            ></Button>
+          )}
           <div className="">
             {j + 1}.{" "}
             {[
