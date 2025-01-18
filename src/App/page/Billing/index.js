@@ -15,6 +15,7 @@ import {
   Tooltip,
   Space,
   Badge,
+  Form,
 } from "antd";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -43,8 +44,9 @@ function Billing() {
   const [totalOnlinePaymentAmount, setTotalOnlinePaymentAmount] =
     useState(null);
   const [totalCashPaymentAmount, setTotalCashPaymentAmount] = useState(null);
-
-  const { selectedDoctor, selectedBranch } = dataValue?.dataState;
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState();
+  const { selectedBranch } = dataValue?.dataState;
 
   const debouncedSearch = useCallback(
     debounce((value) => {
@@ -53,32 +55,16 @@ function Billing() {
     []
   );
 
-  useEffect(() => {
-    const params = {
-      branch: selectedBranch,
-      doctor: selectedDoctor,
-      page: 1,
-      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
-      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
-      payment_method: paymentMethod,
-      is_clinic: isClinic,
-      is_refund: paymentType,
-      payment_status: paymentStatus,
-    };
-
-    if (debouncedAppointmentNo) {
-      params.search = debouncedAppointmentNo;
-    }
-
-    fetchBilling(params);
-  }, [
-    dateRange,
-    paymentMethod,
-    debouncedAppointmentNo,
-    isClinic,
-    paymentType,
-    paymentStatus,
-  ]);
+  const fetchDoctors = (params = {}) => {
+    axios
+      .get(`apiV1/team/`, { params: { ...params } })
+      .then((res) => {
+        setDoctors(res?.data);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      });
+  };
 
   const fetchBilling = (params = {}) => {
     setLoading(true);
@@ -221,8 +207,8 @@ function Billing() {
 
     {
       title: "Payment Method",
-      key: "payment_type",
-      dataIndex: "payment_type",
+      key: "payment_instrument",
+      dataIndex: "payment_instrument",
       render: (text) => (
         <span style={{ textTransform: "capitalize" }}>{text}</span>
       ),
@@ -269,32 +255,42 @@ function Billing() {
       .finally(() => setDownloadLoading(false));
   };
 
+  useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
+  }, []);
+
+  useEffect(() => {
+    const params = {
+      branch: selectedBranch,
+      doctor: selectedDoctor,
+      page: 1,
+      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+      payment_instrument: paymentMethod === "all" ? null : paymentMethod,
+      is_clinic: isClinic,
+      is_refund: paymentType,
+      payment_status: paymentStatus,
+    };
+
+    if (debouncedAppointmentNo) {
+      params.search = debouncedAppointmentNo;
+    }
+
+    fetchBilling(params);
+  }, [
+    dateRange,
+    paymentMethod,
+    debouncedAppointmentNo,
+    isClinic,
+    paymentType,
+    paymentStatus,
+    selectedDoctor,
+  ]);
+
   return (
     <div style={{ padding: "24px" }}>
-      <Row
-        gutter={[16, 16]}
-        className="d-flex justify-content-between align-items-center"
-      >
-        <Col xs={24} sm={12} md={6}>
-          <DatePicker.RangePicker
-            onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
-            value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
-            style={{ width: "100%" }}
-          />
-        </Col>
-        {/* <Col xs={24} sm={12} md={6}>
-          <Select
-            onChange={(e) => setPaymentMethod(e)}
-            value={paymentMethod}
-            style={{ width: "100%" }}
-            placeholder="Select Payment Method"
-            allowClear
-          >
-            <Select.Option value={null}>All</Select.Option>
-            <Select.Option value="cash">Cash</Select.Option>
-            <Select.Option value="online">Online</Select.Option>
-          </Select>
-        </Col> */}
+      <div className="d-flex justify-content-between flex-wrap align-items-center mb-4">
+        <p className="th-16 th-fw-600 m-0">Transactions</p>
         <Col xs={24} sm={12} md={6}>
           <Input
             placeholder="Search by Appointment No."
@@ -304,7 +300,101 @@ function Billing() {
             allowClear
           />
         </Col>
-        {/* <Col xs={24} sm={12} md={6}>
+      </div>
+      <Form layout="vertical">
+        <Row gutter={[16]} className="d-flex align-items-center">
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Date Range"}>
+              <DatePicker.RangePicker
+                onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
+                value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Select Doctor"}>
+              <Select
+                placeholder="Select Doctor"
+                options={doctors?.map((each) => {
+                  return {
+                    label: each?.registration?.name,
+                    value: each?.registration?.doctor,
+                    key: each?.registration?.doctor,
+                  };
+                })}
+                onChange={(e) => setSelectedDoctor(e)}
+                showSearch
+                filterOption={(input, option) =>
+                  (option?.label?.toLowerCase() ?? "").includes(input)
+                }
+                style={{ minWidth: "200px" }}
+                allowClear
+                onClear={() => {
+                  setSelectedDoctor();
+                }}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Payment Method"}>
+              <Segmented
+                options={["All", "Cash", "Card", "PhonePe", "Gpay"]}
+                onChange={(e) => setPaymentMethod(e.toLowerCase())}
+              />
+              {/* <Select
+                onChange={(e) => setPaymentMethod(e)}
+                value={paymentMethod}
+                style={{ width: "100%" }}
+                placeholder="Select Payment Method"
+                allowClear
+              >
+                <Select.Option value={null}>All</Select.Option>
+                <Select.Option value="cash">Cash</Select.Option>
+                <Select.Option value="online">Online</Select.Option>
+              </Select> */}
+            </Form.Item>
+          </Col>
+
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Transaction Type"}>
+              <Segmented
+                options={["All", "Payments", "Refunds"]}
+                onChange={handlePaymentTypeChange}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Appointment Status"}>
+              <Segmented
+                options={["All", "Completed", "Pending", "Failed"]}
+                onChange={handlePaymentStatusChange}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12} md={6}>
+            <Form.Item label={"Appointment Type"}>
+              <Segmented
+                options={[
+                  "All",
+                  "Patient-to-clinic",
+                  "Patient-to-Welldone-to-clinic",
+                ]}
+                onChange={handleSegmentedChange}
+              />
+            </Form.Item>
+          </Col>
+          {/* <div className="my-3">
+        <Space size={"large"} wrap>
+          
+         
+          <Tooltip title={selectedOrigin}>
+            
+          </Tooltip>
+        </Space>
+      </div> */}
+
+          {/* <Col xs={24} sm={12} md={6}>
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
@@ -328,29 +418,8 @@ function Billing() {
             Download Report
           </Button>
         </Col> */}
-      </Row>
-      <div className="my-3">
-        <Space size={"large"} wrap>
-          <Segmented
-            options={["All", "Payments", "Refunds"]}
-            onChange={handlePaymentTypeChange}
-          />
-          <Segmented
-            options={["All", "Completed", "Pending", "Failed"]}
-            onChange={handlePaymentStatusChange}
-          />
-          <Tooltip title={selectedOrigin}>
-            <Segmented
-              options={[
-                "All",
-                "Patient-to-clinic",
-                "Patient-to-Welldone-to-clinic",
-              ]}
-              onChange={handleSegmentedChange}
-            />
-          </Tooltip>
-        </Space>
-      </div>
+        </Row>
+      </Form>
 
       <Row gutter={[16, 16]} style={{ marginTop: "24px" }}>
         <Col xs={24} sm={12} md={6}>

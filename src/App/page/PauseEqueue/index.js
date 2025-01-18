@@ -93,13 +93,16 @@ function PauseEqueue() {
   const [equeueTvModal, setEqueueTvModal] = useState(false);
 
   useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
+  }, []);
+
+  useEffect(() => {
     if (selectedDate)
       fetchQueue({
         date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
         date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    fetchDoctors({ roles: "4,7" });
   }, [selectedDate, selectedDoctor, selectedBranch, appointmentCounter]);
 
   const fetchDoctors = (params = {}) => {

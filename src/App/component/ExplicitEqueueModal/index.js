@@ -15,7 +15,11 @@ import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
-import { YoutubeFilled } from "@ant-design/icons";
+import {
+  YoutubeFilled,
+  PlusOutlined,
+  MinusCircleOutlined,
+} from "@ant-design/icons";
 
 const ExplicitEqueueModal = ({
   open,
@@ -30,13 +34,13 @@ const ExplicitEqueueModal = ({
   const [doctors, setDoctors] = useState([]);
   const [formRef] = useForm();
   const doctorInputValue = Form.useWatch("doctor", formRef);
+
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
     fecthLastEqueue({ is_last: true });
   }, []);
 
   useEffect(() => {
-    console.log({ doctorInputValue });
     if (doctorInputValue) {
       formRef.resetFields(["date"]);
       fetchEQueueInfo();
@@ -91,14 +95,15 @@ const ExplicitEqueueModal = ({
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
+
   const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day"); // Get today's date
-    // Disable dates from the array and past dates
+    const today = dayjs().startOf("day");
     return (
       equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
       currentDate.isBefore(today, "day")
     );
   };
+
   const addEqueue = (values) => {
     const formValues = {
       average_time: values?.average_time,
@@ -109,15 +114,17 @@ const ExplicitEqueueModal = ({
       doctor: values?.doctor,
       branch: selectedBranch,
       limit: values?.limit,
+      break_times: values.breaks?.map((slot) => ({
+        start: slot.start_time.format("HH:mm:00"),
+        end: slot.end_time.format("HH:mm:00"),
+      })),
     };
 
     let formData = [];
 
-    // Convert the dates to Date objects
     let startDate = dayjs(values.date[0]);
     let endDate = dayjs(values.date[1]);
 
-    // Loop through each date between startDate and endDate
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate);
@@ -129,6 +136,7 @@ const ExplicitEqueueModal = ({
       };
       formData.push(eachDayObj);
     }
+
     axios
       .post("apiV1/create-equeue/", formData)
       .then((res) => {
@@ -141,15 +149,15 @@ const ExplicitEqueueModal = ({
       })
       .catch((err) => {
         message.error(err?.response?.data ?? "Something went wrong!");
-      })
-      .finally(() => {});
+      });
   };
+
   return (
     <Modal
       open={open}
       closeIcon={null}
       title={
-        <Row align={"middle"} justify={"space-between"} gutter={[0, 10]} >
+        <Row align={"middle"} justify={"space-between"} gutter={[0, 10]}>
           <Button
             size="small"
             onClick={() => {
@@ -160,30 +168,21 @@ const ExplicitEqueueModal = ({
             Close
           </Button>
           <div>Add Equeue</div>
-          {/* <Button
-            size="small"
-            htmlType="submit"
-            form="equeueForm"
-            type="primary"
-          >
-            Submit
-          </Button> */}
-         <div style={{fontSize:"14px"}} className="ml-2">
-                    <a
-                          href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
-                          target="__blank"
-                          className=" "
-                        >
-                          <YoutubeFilled
-                            className=""
-                            style={{ color: "#FE0000" }}
-                          />{" "}
-                          Need Help?
-                        </a>
-                        </div>
+          <div style={{ fontSize: "14px" }} className="ml-2">
+            <a
+              href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
+              target="__blank"
+            >
+              <YoutubeFilled style={{ color: "#FE0000" }} /> Need Help?
+            </a>
+          </div>
         </Row>
       }
-      footer={null}
+      footer={
+        <Button size="small" htmlType="submit" form="equeueForm" type="primary">
+          Submit
+        </Button>
+      }
     >
       <Form
         form={formRef}
@@ -193,6 +192,7 @@ const ExplicitEqueueModal = ({
         className="mt-3"
       >
         <Row gutter={24}>
+          {/* Doctor */}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor"}
@@ -202,20 +202,17 @@ const ExplicitEqueueModal = ({
               <Select
                 className="w-100"
                 placeholder="Select Doctor"
-                options={doctors?.map((each) => {
-                  return {
-                    label: each?.registration?.name,
-                    value: each?.registration?.doctor,
-                    key: each?.registration?.doctor,
-                  };
-                })}
+                options={doctors?.map((each) => ({
+                  label: each?.registration?.name,
+                  value: each?.registration?.doctor,
+                  key: each?.registration?.doctor,
+                }))}
                 showSearch
-                filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? "").includes(input)
-                }
               />
             </Form.Item>
           </Col>
+
+          {/* Appointment Limit */}
           <Col md={12} sm={24}>
             <Form.Item
               name={"limit"}
@@ -225,6 +222,8 @@ const ExplicitEqueueModal = ({
               <InputNumber className="w-100" min={1} />
             </Form.Item>
           </Col>
+
+          {/* Date Range */}
           <Col md={24}>
             <Form.Item
               name={"date"}
@@ -238,6 +237,8 @@ const ExplicitEqueueModal = ({
               />
             </Form.Item>
           </Col>
+
+          {/* Average Time */}
           <Col md={12} sm={24}>
             <Form.Item
               name={"average_time"}
@@ -249,6 +250,8 @@ const ExplicitEqueueModal = ({
               <InputNumber className="w-100" min={1} />
             </Form.Item>
           </Col>
+
+          {/* Visiting Time */}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor_visiting_time"}
@@ -260,6 +263,8 @@ const ExplicitEqueueModal = ({
               <TimePicker use12Hours format="h:mm a" className="w-100" />
             </Form.Item>
           </Col>
+
+          {/* Closing Time */}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor_closing_time"}
@@ -271,16 +276,71 @@ const ExplicitEqueueModal = ({
               <TimePicker use12Hours format="h:mm a" className="w-100" />
             </Form.Item>
           </Col>
+
+          {/* Breaks Section */}
+          <Col md={24}>
+            <Form.Item label="Breaks">
+              <Form.List name="breaks">
+                {(fields, { add, remove }) => (
+                  <>
+                    {fields.map(({ key, name, ...restField }) => (
+                      <Row key={key} gutter={16} align="top">
+                        <Col md={10}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, "start_time"]}
+                            rules={[
+                              { required: true, message: "Enter start time!" },
+                            ]}
+                          >
+                            <TimePicker
+                              use12Hours
+                              format="h:mm a"
+                              className="w-100"
+                              placeholder="Start Time"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col md={10}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, "end_time"]}
+                            rules={[
+                              { required: true, message: "Enter end time!" },
+                            ]}
+                          >
+                            <TimePicker
+                              use12Hours
+                              format="h:mm a"
+                              className="w-100"
+                              placeholder="End Time"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col md={4}>
+                          <Button
+                            type="danger"
+                            icon={<MinusCircleOutlined />}
+                            onClick={() => remove(name)}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                    <Button
+                      type="dashed"
+                      onClick={() => add()}
+                      block
+                      icon={<PlusOutlined />}
+                    >
+                      Add Break
+                    </Button>
+                  </>
+                )}
+              </Form.List>
+            </Form.Item>
+          </Col>
         </Row>
       </Form>
-      <Button
-            size="small"
-            htmlType="submit"
-            form="equeueForm"
-            type="primary"
-          >
-            Submit
-          </Button>
     </Modal>
   );
 };

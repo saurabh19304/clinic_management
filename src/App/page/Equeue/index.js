@@ -1,5 +1,7 @@
 import {
   EditOutlined,
+  MinusCircleOutlined,
+  PlusOutlined,
   UserAddOutlined,
   YoutubeFilled,
 } from "@ant-design/icons";
@@ -94,6 +96,10 @@ function Equeue() {
       is_active: true,
       branch: selectedBranch,
       limit: values?.limit,
+      break_times: values?.breaks?.map((slot) => ({
+        start: slot.start.format("HH:mm:00"),
+        end: slot.end.format("HH:mm:00"),
+      })),
     };
     axios
       .put(`apiV1/e-queue/${editId}/`, formValues)
@@ -205,6 +211,10 @@ function Equeue() {
                     record?.doctor_closing_time,
                     "HH:mm"
                   ),
+                  breaks: record?.break_times?.map((slot) => ({
+                    start: dayjs(slot?.start, "HH:mm"),
+                    end: dayjs(slot?.end, "HH:mm"),
+                  })),
                 });
               }}
               color="geekblue"
@@ -350,6 +360,71 @@ function Equeue() {
                 ]}
               >
                 <TimePicker use12Hours format="h:mm a" className="w-100" />
+              </Form.Item>
+            </Col>
+            {/* Breaks Section */}
+            <Col md={24}>
+              <Form.Item label="Breaks">
+                <Form.List name="breaks">
+                  {(fields, { add, remove }) => (
+                    <>
+                      {fields.map(({ key, name, ...restField }) => (
+                        <Row key={key} gutter={16} align="top">
+                          <Col md={10}>
+                            <Form.Item
+                              {...restField}
+                              name={[name, "start"]}
+                              rules={[
+                                {
+                                  required: true,
+                                  message: "Enter start time!",
+                                },
+                              ]}
+                            >
+                              <TimePicker
+                                use12Hours
+                                format="h:mm a"
+                                className="w-100"
+                                placeholder="Start Time"
+                              />
+                            </Form.Item>
+                          </Col>
+                          <Col md={10}>
+                            <Form.Item
+                              {...restField}
+                              name={[name, "end"]}
+                              rules={[
+                                { required: true, message: "Enter end time!" },
+                              ]}
+                            >
+                              <TimePicker
+                                use12Hours
+                                format="h:mm a"
+                                className="w-100"
+                                placeholder="End Time"
+                              />
+                            </Form.Item>
+                          </Col>
+                          <Col md={4}>
+                            <Button
+                              type="danger"
+                              icon={<MinusCircleOutlined />}
+                              onClick={() => remove(name)}
+                            />
+                          </Col>
+                        </Row>
+                      ))}
+                      <Button
+                        type="dashed"
+                        onClick={() => add()}
+                        block
+                        icon={<PlusOutlined />}
+                      >
+                        Add Break
+                      </Button>
+                    </>
+                  )}
+                </Form.List>
               </Form.Item>
             </Col>
           </Row>

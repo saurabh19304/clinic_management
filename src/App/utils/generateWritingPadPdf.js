@@ -36,7 +36,7 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   doc.setFontSize(10);
 
   // Box Content
-  const referredBy = patientData?.referred_by || "N/A";
+  const referredBy = patientData?.referred_by || "---";
   doc.text(`Reg No.: 554`, 12, 50);
   doc.text(`Date: ${new Date().toLocaleDateString()}`, 120, 50);
   doc.text(`Name: ${patientData?.name}`, 12, 56);
