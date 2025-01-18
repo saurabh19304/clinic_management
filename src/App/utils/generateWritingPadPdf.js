@@ -4,31 +4,31 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   const doc = new jsPDF();
 
   // Title
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("Vital Sign Chart", 190, 20, { align: "right" });
+  // doc.setFont("helvetica", "bold");
+  // doc.setFontSize(18);
+  // doc.text("Vital Sign Chart", 190, 20, { align: "right" });
 
-  // Doctor Header Details
+  // // Doctor Header Details
   const doctor = patientData?.doctor;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  doc.text(
-    `Dr. ${doctor?.first_name ?? ""} ${doctor?.middle_name ?? ""} ${
-      doctor?.last_name ?? ""
-    }`,
-    10,
-    20
-  );
-  doc.text(
-    `${doctor?.practice_specialty__specialty || "General Practitioner"}`,
-    10,
-    26
-  );
-  doc.text(`Reg no: ${doctor?.registration_no || "N/A"}`, 10, 32);
-  doc.text(`${doctor?.qualification || "N/A"}`, 10, 38);
+  // doc.setFont("helvetica", "normal");
+  // doc.setFontSize(12);
+  // doc.text(
+  //   `Dr. ${doctor?.first_name ?? ""} ${doctor?.middle_name ?? ""} ${
+  //     doctor?.last_name ?? ""
+  //   }`,
+  //   10,
+  //   20
+  // );
+  // doc.text(
+  //   `${doctor?.practice_specialty__specialty || "General Practitioner"}`,
+  //   10,
+  //   26
+  // );
+  // doc.text(`Reg no: ${doctor?.registration_no || "N/A"}`, 10, 32);
+  // doc.text(`${doctor?.qualification || "N/A"}`, 10, 38);
 
-  // Line After Header
-  doc.line(10, 42, 200, 42);
+  // // Line After Header
+  // doc.line(10, 42, 200, 42);
 
   // Border Box
   doc.roundedRect(10, 45, 190, 20, 2, 2);
@@ -140,26 +140,28 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   // Record Info
   doc.text("Record by", 190, footerStartY + 6, { align: "right" });
   doc.text(
-    `${doctor?.first_name} ${doctor?.last_name}`,
+    `Dr. ${doctor?.first_name ?? ""} ${doctor?.middle_name ?? ""} ${
+      doctor?.last_name ?? ""
+    }`,
     190,
     footerStartY + 12,
     {
       align: "right",
     }
   );
-  doc.text("(Receptionist)", 190, footerStartY + 18, { align: "right" });
+  // doc.text("(Receptionist)", 190, footerStartY + 18, { align: "right" });
 
   // Horizontal Line Above Footer
   doc.line(10, footerStartY + 22, 200, footerStartY + 22);
 
   // Clinic Info
-  doc.text(clinic?.establishment_name, 10, footerStartY + 28);
-  doc.text(
-    `${clinic?.branch || ""}, ${clinic?.state_name || ""}`,
-    10,
-    footerStartY + 34
-  );
-  doc.text(`${clinic?.owner_details_address?.address}`, 10, footerStartY + 40);
+  // doc.text(clinic?.establishment_name, 10, footerStartY + 28);
+  // doc.text(
+  //   `${clinic?.branch || ""}, ${clinic?.state_name || ""}`,
+  //   10,
+  //   footerStartY + 34
+  // );
+  // doc.text(`${clinic?.owner_details_address?.address}`, 10, footerStartY + 40);
 
   return doc.output("blob");
 };

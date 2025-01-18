@@ -179,7 +179,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
       // Create a temporary anchor element
       const downloadLink = document.createElement("a");
       downloadLink.href = blobUrl;
-      downloadLink.download = `vitals_slip.pdf`;
+      downloadLink.download = `writing_pad.pdf`;
 
       // Append the anchor to the body, click it, and remove it
       document.body.appendChild(downloadLink);
@@ -207,6 +207,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
     gender = "",
     avatar = "",
   } = patientVitals || {};
+
   return (
     <Modal
       open={open}
@@ -220,7 +221,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
         <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />}>
           Print
         </Button>,
-        <Button onClick={onClose}>Close</Button>,
+        // <Button onClick={onClose}>Close</Button>,
         <Button
           danger
           onClick={() => {
