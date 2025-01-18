@@ -132,13 +132,13 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   doc.setFontSize(10);
 
   // QR Code Image
-  doc.addImage(doctorQr, "PNG", 8, footerStartY - 20, 40, 40);
+  doc.addImage(doctorQr, "PNG", 8, footerStartY - 10, 30, 30);
   doc.text(
     "Scan the QR every time you visit your doctor.",
-    50,
+    40,
     footerStartY + 6
   );
-  doc.text("welldonehealth.in", 50, footerStartY + 12);
+  doc.text("welldonehealth.in", 40, footerStartY + 12);
 
   // Record Info
   doc.text("Record by", 190, footerStartY + 6, { align: "right" });
