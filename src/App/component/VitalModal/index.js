@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   DeleteOutlined,
   DownloadOutlined,
+  EditOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import {
@@ -25,6 +26,7 @@ import generateQR from "../../utils/generateQr";
 import { useData } from "../../../context/data-context";
 import calculateAge from "../../utils/calculateAge";
 import { mapPatientPrefix } from "../../utils/constants";
+import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -117,11 +119,59 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
         clinicDetails: selectedBranchDetails,
       }; // Optional: Check the form data in the console
       // Prepare the QR link
-      const qrLink = `https://welldonehealth.in/book-appointment?doctor=${selectedDoctorDetails?.slug}&branch=${selectedBranchDetails?.slug}`;
+      const qrLink = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
       const qrCodeDataUrl = await generateQR(qrLink);
 
       // Include the form data and QR code in the PDF generation
       const pdfBlob = generateVitalsPdf(patientData, qrCodeDataUrl);
+
+      // Create a URL for the blob
+      const blobUrl = URL.createObjectURL(pdfBlob);
+
+      // Create a temporary anchor element
+      const downloadLink = document.createElement("a");
+      downloadLink.href = blobUrl;
+      downloadLink.download = `vitals_slip.pdf`;
+
+      // Append the anchor to the body, click it, and remove it
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+
+      // Release the blob URL
+      URL.revokeObjectURL(blobUrl);
+
+      updateVitals(formData);
+
+      message.success("Vitals slip downloaded successfully!");
+    } catch (error) {
+      message.error("Failed to generate vitals slip!");
+      console.error(error);
+    }
+  };
+
+  const generateWritingPad = async () => {
+    try {
+      // Get the current form data
+      const formData = form.getFieldsValue();
+      const patientData = {
+        ...formData,
+        name: [
+          patientVitals?.first_name ?? "",
+          patientVitals?.last_name ?? "",
+        ]?.join(" "),
+        age: patientVitals?.age,
+        sex: patientVitals?.sex,
+        reg_id: patientVitals?.reg_id,
+        doctor: selectedDoctorDetails,
+        clinicDetails: selectedBranchDetails,
+      }; // Optional: Check the form data in the console
+      // Prepare the QR link
+      const qrLink = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
+      const qrCodeDataUrl = await generateQR(qrLink);
+
+      // Include the form data and QR code in the PDF generation
+      const pdfBlob = generateWritingPadPdf(patientData, qrCodeDataUrl);
 
       // Create a URL for the blob
       const blobUrl = URL.createObjectURL(pdfBlob);
@@ -164,6 +214,9 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
       closeIcon={null}
       onCancel={onClose}
       footer={[
+        <Button onClick={generateWritingPad} icon={<EditOutlined />}>
+          Writing Pad
+        </Button>,
         <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />}>
           Print
         </Button>,
