@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import calculateAge from "./calculateAge";
 
 export const generateVitalsPdf = (patientData, doctorQr) => {
   const doc = new jsPDF();
@@ -41,13 +42,15 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
   doc.text(`Name: ${patientData?.name}`, 12, 56);
   doc.text(`Referred By: ${referredBy}`, 120, 56);
   doc.text(
-    `Age / Gender: ${patientData?.age || "--"} Years / ${
-      patientData?.gender || "--"
-    }`,
+    `Age / Gender: ${
+      patientData?.dob
+        ? calculateAge(patientData?.dob)
+        : patientData?.age + " Years" || "--"
+    } / ${patientData?.gender || "--"}`,
     12,
     62
   );
-  doc.text(`Wt (kg): ${patientData?.weight ?? "--"}}`, 120, 62);
+  doc.text(`Wt (kg): ${patientData?.weight ?? "--"}`, 120, 62);
 
   // Primary Sign Section
   doc.setFont("helvetica", "bold");

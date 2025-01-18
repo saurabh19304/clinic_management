@@ -113,7 +113,8 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
           patientVitals?.last_name ?? "",
         ]?.join(" "),
         age: patientVitals?.age,
-        sex: patientVitals?.sex,
+        dob: patientVitals?.dob,
+        gender: patientVitals?.gender,
         reg_id: patientVitals?.reg_id,
         doctor: selectedDoctorDetails,
         clinicDetails: selectedBranchDetails,
@@ -161,37 +162,36 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
           patientVitals?.last_name ?? "",
         ]?.join(" "),
         age: patientVitals?.age,
-        sex: patientVitals?.sex,
+        dob: patientVitals?.dob,
+        gender: patientVitals?.gender,
         reg_id: patientVitals?.reg_id,
         doctor: selectedDoctorDetails,
         clinicDetails: selectedBranchDetails,
-      }; // Optional: Check the form data in the console
+      };
+
       // Prepare the QR link
       const qrLink = `https://welldonehealth.in/doctor-details/${selectedDoctorDetails?.slug}/${selectedBranchDetails?.slug}`;
       const qrCodeDataUrl = await generateQR(qrLink);
 
-      // Include the form data and QR code in the PDF generation
+      // Generate the PDF blob
       const pdfBlob = generateWritingPadPdf(patientData, qrCodeDataUrl);
 
       // Create a URL for the blob
       const blobUrl = URL.createObjectURL(pdfBlob);
 
-      // Create a temporary anchor element
-      const downloadLink = document.createElement("a");
-      downloadLink.href = blobUrl;
-      downloadLink.download = `writing_pad.pdf`;
+      // Open the PDF in a new window
+      const pdfWindow = window.open(blobUrl, "_blank");
 
-      // Append the anchor to the body, click it, and remove it
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      document.body.removeChild(downloadLink);
-
-      // Release the blob URL
-      URL.revokeObjectURL(blobUrl);
+      // Ensure the window loads before calling print
+      if (pdfWindow) {
+        pdfWindow.addEventListener("load", () => {
+          pdfWindow.print();
+        });
+      }
 
       updateVitals(formData);
 
-      message.success("Vitals slip downloaded successfully!");
+      message.success("Vitals slip printed successfully!");
     } catch (error) {
       message.error("Failed to generate vitals slip!");
       console.error(error);
