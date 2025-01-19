@@ -25,7 +25,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
   const [formRef] = Form.useForm();
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const onSubmit = (values) => {
     setLoading(true);
@@ -45,20 +45,41 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
     }
 
     // Perform the update operation here using axios.post/put
-    axios
-      .put(`/apiV1/clinic-patient/${patient}/`, formData)
-      .then((res) => {
-        message.success("Patient details updated successfully!");
-        successCallBack(); // Call success callback to refresh data
-        onClose(); // Close the modal
-      })
-      .catch((err) => {
-        console.log({ err });
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    if (patient) {
+      axios
+        .put(`/apiV1/clinic-patient/${patient}/`, formData)
+        .then((res) => {
+          message.success("Patient details updated successfully!");
+          successCallBack(); // Call success callback to refresh data
+          onClose(); // Close the modal
+        })
+        .catch((err) => {
+          console.log({ err });
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    } else {
+      axios
+        .post(`/apiV1/clinic-patient/`, formData)
+        .then((res) => {
+          message.success("Patient details updated successfully!");
+          successCallBack(); // Call success callback to refresh data
+          onClose(); // Close the modal
+        })
+        .catch((err) => {
+          console.log({ err });
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
   };
 
   const handlePhotoChange = (event) => {
@@ -280,7 +301,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
                 ]}
               >
                 <Input
-                  disabled
+                  disabled={!!patient}
                   maxLength={10}
                   className="w-100"
                   placeholder="Whatsapp number"

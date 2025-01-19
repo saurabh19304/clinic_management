@@ -10,10 +10,16 @@ import {
   Input,
   Row,
   Col,
+  Button,
 } from "antd";
 import axios from "axios";
-import { UploadOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  UploadOutlined,
+  SearchOutlined,
+  EditOutlined,
+} from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import EditPatientModal from "../../component/EditPatientModal";
 
 const { Text } = Typography;
 
@@ -28,6 +34,10 @@ const PatientList = () => {
     page: 1,
     page_size: 10,
     total: 0,
+  });
+  const [patientModal, setPatientModal] = useState({
+    show: false,
+    patient: null,
   });
 
   const fetchPatientList = async (params = {}) => {
@@ -96,6 +106,15 @@ const PatientList = () => {
             {record.first_name} {record.middle_name || ""}{" "}
             {record.last_name || ""}
           </Text>
+          <EditOutlined
+            className="th-pointer"
+            onClick={() => {
+              setPatientModal({
+                show: true,
+                patient: record?.id,
+              });
+            }}
+          />
         </Space>
       ),
     },
@@ -151,7 +170,20 @@ const PatientList = () => {
 
   return (
     <div style={{ padding: "20px" }}>
-      <Typography.Title level={3}>Patient List</Typography.Title>
+      <div className="d-flex justify-content-between align-items-center">
+        <Typography.Title level={3}>Patient List</Typography.Title>
+        <Button
+          type="primary"
+          onClick={() => {
+            setPatientModal({
+              show: true,
+              patient: null,
+            });
+          }}
+        >
+          Add Patient
+        </Button>
+      </div>
       <Row gutter={[16, 16]} style={{ marginBottom: "16px" }}>
         <Col xs={24} md={6}>
           <Input
@@ -167,6 +199,7 @@ const PatientList = () => {
             prefix={<SearchOutlined />}
             value={searchName}
             maxLength={10}
+            allowClear
             onChange={(e) => setSearchName(e.target.value)}
           />
         </Col>
@@ -183,6 +216,19 @@ const PatientList = () => {
           total: pageData.total,
         }}
         onChange={handleTableChange}
+      />
+      <EditPatientModal
+        open={patientModal.show}
+        onClose={() => {
+          setPatientModal({
+            show: false,
+            patient: null,
+          });
+        }}
+        successCallBack={() => {
+          setPageData((prev) => ({ ...prev, page: 1 }));
+        }}
+        patient={patientModal.patient}
       />
     </div>
   );
