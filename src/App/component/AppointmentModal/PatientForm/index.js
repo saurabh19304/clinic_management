@@ -158,10 +158,10 @@ export default function PatientForm({
         <div>
           <Form
             onFinish={(values) => {
-              if (!values.age && !values.dob) {
-                message.error("Either Age or Date of Birth is required!");
-                return;
-              }
+              // if (!values.age && !values.dob) {
+              //   message.error("Either Age or Date of Birth is required!");
+              //   return;
+              // }
               onSubmit(values);
             }}
             form={formRef}
@@ -287,7 +287,7 @@ export default function PatientForm({
                 <Form.Item
                   name={"gender"}
                   label={"Gender"}
-                  rules={[{ required: true, message: "Gender is required!" }]}
+                  // rules={[{ required: true, message: "Gender is required!" }]}
                 >
                   <Radio.Group>
                     <Radio value="male">Male</Radio>
@@ -339,13 +339,13 @@ export default function PatientForm({
               </Col> */}
               <Col md={8}>
                 <Form.Item
-                  rules={[
-                    { required: true, message: "City is required!" },
-                    {
-                      pattern: /^[A-Za-z\s]+$/,
-                      message: "Only alphabets are allowed!",
-                    },
-                  ]}
+                  // rules={[
+                  //   { required: true, message: "City is required!" },
+                  //   {
+                  //     pattern: /^[A-Za-z\s]+$/,
+                  //     message: "Only alphabets are allowed!",
+                  //   },
+                  // ]}
                   label="City"
                   name="city"
                 >

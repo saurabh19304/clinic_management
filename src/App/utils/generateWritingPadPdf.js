@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import calculateAge from "./calculateAge";
+import dayjs from "dayjs";
 
 export const generateWritingPadPdf = (patientData, doctorQr) => {
   const doc = new jsPDF();
@@ -38,7 +39,7 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   // Box Content
   const referredBy = patientData?.referred_by || "---";
   doc.text(`Reg No.: 554`, 12, 50);
-  doc.text(`Date: ${new Date().toLocaleDateString()}`, 120, 50);
+  doc.text(`Date: ${dayjs().format("DD/MM/YYYY")}`, 120, 50);
   doc.text(`Name: ${patientData?.name}`, 12, 56);
   doc.text(`Referred By: ${referredBy}`, 120, 56);
   doc.text(
@@ -122,7 +123,7 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   // Join the vitals for displaying in PDF
   doc.text(vitals.join(", "), 25, 74, { maxWidth: 170 });
 
-  doc.line(10, 82, 200, 82);
+  doc.line(10, 86, 200, 86);
 
   // Footer Section
   const clinic = patientData?.clinicDetails;
@@ -141,18 +142,35 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   doc.text("welldonehealth.in", 40, footerStartY + 12);
 
   // Record Info
-  doc.text("Record by", 190, footerStartY + 6, { align: "right" });
   doc.text(
     `Dr. ${doctor?.first_name ?? ""} ${doctor?.middle_name ?? ""} ${
       doctor?.last_name ?? ""
     }`,
+    190,
+    footerStartY,
+    {
+      align: "right",
+    }
+  );
+
+  doc.text(
+    `${doctor?.qualification ? doctor?.qualification + ", " : ""}${
+      doctor?.practice_specialty__specialty || "General Practitioner"
+    }`,
+    190,
+    footerStartY + 6,
+    { align: "right" }
+  );
+  doc.text(
+    `Reg no: ${doctor?.registration_no || "N/A"}`,
     190,
     footerStartY + 12,
     {
       align: "right",
     }
   );
-  // doc.text("(Receptionist)", 190, footerStartY + 18, { align: "right" });
+  //   doc.text(`Reg no: ${doctor?.registration_no || "N/A"}`, 10, 32);
+  //   doc.text(`${doctor?.qualification || "N/A"}`, 10, 38);
 
   // Horizontal Line Above Footer
   doc.line(10, footerStartY + 22, 200, footerStartY + 22);

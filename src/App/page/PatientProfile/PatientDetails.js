@@ -94,28 +94,17 @@ function PatientDetails({
   const [shiftLoading, setShiftLoading] = useState(false);
   useEffect(() => {
     fetchVitals();
+    return () => {
+      setVitals();
+    };
   }, [details]);
   function fetchVitals() {
     setVitalLoading(true);
     axios
       .get(`apiV1/patient/${details?.patient}/`)
       .then((res) => {
-        setVitals({
+        let patientVitals = {
           avatar: res?.data?.avatar,
-          weight: res.data?.weight,
-          high_bp: res.data?.high_bp,
-          low_bp: res.data?.low_bp,
-          temperature: res.data?.temperature,
-          pulse: res.data?.pulse,
-          respiratory_rate: res.data?.respiratory_rate,
-          height: res.data?.height,
-          height_unit: res.data?.height_unit,
-          menstrual: res.data?.menstrual,
-          glucose_level: res.data?.glucose_level,
-          blood_group: res.data?.blood_group,
-          referred_by: res.data?.referred_by ?? null,
-          medical_history: res.data?.medical_history ?? null,
-          allergy: res.data?.allergy ?? null,
           first_name: res.data?.first_name ?? null,
           last_name: res.data?.last_name ?? null,
           middle_name: res.data?.middle_name ?? null,
@@ -123,7 +112,30 @@ function PatientDetails({
           gender: res.data?.gender ?? null,
           dob: res.data?.dob ?? null,
           prefix: res.data?.prefix ?? null,
-        });
+        };
+        if (
+          res.data?.updated_at &&
+          dayjs(res.data?.updated_at).isSame(dayjs(), "day")
+        ) {
+          patientVitals = {
+            ...patientVitals,
+            weight: res.data?.weight,
+            high_bp: res.data?.high_bp,
+            low_bp: res.data?.low_bp,
+            temperature: res.data?.temperature,
+            pulse: res.data?.pulse,
+            respiratory_rate: res.data?.respiratory_rate,
+            height: res.data?.height,
+            height_unit: res.data?.height_unit,
+            menstrual: res.data?.menstrual,
+            glucose_level: res.data?.glucose_level,
+            blood_group: res.data?.blood_group,
+            referred_by: res.data?.referred_by ?? null,
+            medical_history: res.data?.medical_history ?? null,
+            allergy: res.data?.allergy ?? null,
+          };
+        }
+        setVitals(patientVitals);
       })
       .catch((error) => {
         message.error(error.response?.data?.message ?? "Something went wrong!");

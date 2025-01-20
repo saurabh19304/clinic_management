@@ -27,6 +27,7 @@ import { useData } from "../../../context/data-context";
 import calculateAge from "../../utils/calculateAge";
 import { mapPatientPrefix } from "../../utils/constants";
 import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
+import dayjs from "dayjs";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -41,6 +42,9 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
     if (open) {
       fetchVitals();
     }
+    return () => {
+      form.resetFields();
+    };
   }, [open]);
   const fetchVitals = () => {
     setVitalModalLoading(true);
@@ -48,29 +52,34 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
       .get(`apiV1/patient/${patient}/`)
       .then((res) => {
         setPatientVitals(res.data);
-        form.setFieldsValue({
-          weight: res.data?.weight,
-          high_bp: res.data?.high_bp,
-          low_bp: res.data?.low_bp,
-          temperature: res.data?.temperature,
-          pulse: res.data?.pulse,
-          respiratory_rate: res.data?.respiratory_rate,
-          height: res.data?.height,
-          height_unit: res.data?.height_unit,
-          menstrual: res.data?.menstrual,
-          glucose_level: res.data?.glucose_level,
-          blood_group: res.data?.blood_group,
-          referred_by: res.data?.referred_by ?? null,
-          medical_history: res.data?.medical_history ?? null,
-          allergy: res.data?.allergy ?? null,
-          first_name: res.data?.first_name ?? null,
-          last_name: res.data?.last_name ?? null,
-          middle_name: res.data?.middle_name ?? null,
-          age: res.data?.age ?? null,
-          dob: res.data?.dob ?? null,
-          gender: res.data?.gender ?? null,
-        });
-        setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+        if (
+          res.data?.updated_at &&
+          dayjs(res.data?.updated_at).isSame(dayjs(), "day")
+        ) {
+          form.setFieldsValue({
+            weight: res.data?.weight,
+            high_bp: res.data?.high_bp,
+            low_bp: res.data?.low_bp,
+            temperature: res.data?.temperature,
+            pulse: res.data?.pulse,
+            respiratory_rate: res.data?.respiratory_rate,
+            height: res.data?.height,
+            height_unit: res.data?.height_unit,
+            menstrual: res.data?.menstrual,
+            glucose_level: res.data?.glucose_level,
+            blood_group: res.data?.blood_group,
+            referred_by: res.data?.referred_by ?? null,
+            medical_history: res.data?.medical_history ?? null,
+            allergy: res.data?.allergy ?? null,
+            first_name: res.data?.first_name ?? null,
+            last_name: res.data?.last_name ?? null,
+            middle_name: res.data?.middle_name ?? null,
+            age: res.data?.age ?? null,
+            dob: res.data?.dob ?? null,
+            gender: res.data?.gender ?? null,
+          });
+          setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+        }
       })
       .catch((error) => {
         message.error(error.response?.data?.message ?? "Something went wrong!");

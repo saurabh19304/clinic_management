@@ -8,12 +8,12 @@ const VitalsTrendTable = ({ vitalTrends }) => {
       title: "Vital",
       dataIndex: "vital",
       fixed: "left",
-      width: 150,
+      // width: 150,
     },
     ...Object.keys(vitalTrends).map((date) => ({
       title: dayjs(date).format("DD MMM"),
       dataIndex: date,
-      width: 100,
+      width: 70,
       align: "center",
     })),
   ];
@@ -120,13 +120,15 @@ const VitalsTrendTable = ({ vitalTrends }) => {
   ];
 
   return Object.keys(vitalTrends)?.length > 0 ? (
-    <Table
-      size="small"
-      columns={columns}
-      dataSource={data}
-      pagination={false}
-      scroll={{ x: "max-content", y: 150 }}
-    />
+    <div className="" style={{ maxWidth: "", overflowX: "scroll" }}>
+      <Table
+        size="small"
+        columns={columns}
+        dataSource={data}
+        pagination={false}
+        scroll={{ x: "max-content", y: 150 }}
+      />
+    </div>
   ) : (
     <Empty className="mt-1" description="No Vitals Recorded" />
   );

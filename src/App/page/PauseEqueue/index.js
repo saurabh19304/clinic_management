@@ -209,6 +209,17 @@ function PauseEqueue() {
     }
   };
 
+  const allPatientDetailsAdded = (details) => {
+    if (
+      (details?.patient__age || details?.patient__dob) &&
+      details?.patient__city &&
+      details?.patient__gender
+    ) {
+      return true;
+    }
+    return false;
+  };
+
   const paymentMode = [
     {
       name: "Scan QR Code",
@@ -362,12 +373,23 @@ function PauseEqueue() {
             {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
             {data?.patient__last_name ?? ""}
           </span>
-          <EditOutlined
-            className="ml-2 th-pointer"
-            onClick={() => {
-              setEditPatientModal({ open: true, patient: data?.patient });
-            }}
-          />
+          <Tooltip
+            title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+          >
+            <Tag
+              className={
+                "ml-2 th-pointer th-14 " +
+                (allPatientDetailsAdded(data) ? "" : "blinking-border")
+              }
+            >
+              <EditOutlined
+                className=""
+                onClick={() => {
+                  setEditPatientModal({ open: true, patient: data?.patient });
+                }}
+              />
+            </Tag>
+          </Tooltip>
         </div>
       ),
     },
@@ -403,7 +425,12 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color="purple"
+                color={
+                  data?.patient__updated_at__date &&
+                  dayjs(data?.patient__updated_at__date).isSame(dayjs(), "day")
+                    ? "green"
+                    : "purple"
+                }
                 onClick={() => {
                   openVitalModal(data?.patient);
                 }}
@@ -612,17 +639,35 @@ function PauseEqueue() {
               }
               direction="horizontal"
             >
-              <Button
-                role="button"
-                className="th-14"
-                danger
-                shape="circle"
-                size="small"
+              <div
+                className="th-14 rounded-circle d-flex align-items-center justify-content-center"
+                style={{
+                  height: 24,
+                  width: 24,
+                  border: `2px solid ${
+                    data?.patient__updated_at__date &&
+                    dayjs(data?.patient__updated_at__date).isSame(
+                      dayjs(),
+                      "day"
+                    )
+                      ? "green"
+                      : "#cf1322"
+                  }`,
+                  color:
+                    data?.patient__updated_at__date &&
+                    dayjs(data?.patient__updated_at__date).isSame(
+                      dayjs(),
+                      "day"
+                    )
+                      ? "green"
+                      : "#cf1322",
+                }}
                 onClick={() => {
                   openVitalModal(data?.patient);
                 }}
-                icon={<HeartOutlined />}
-              />
+              >
+                <HeartOutlined />
+              </div>
 
               {/* {selectedTab === "1" && ( */}
               <>
