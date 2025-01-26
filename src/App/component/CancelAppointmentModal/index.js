@@ -59,18 +59,21 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       .then((res) => {
         let allServices = res?.data;
         let firstFee = allServices?.filter((each) =>
-          ["First Consult", "Follow Up"].includes(each?.service)
+          ["First Consult", "Follow Up", "Custom Visit"].includes(each?.service)
         );
         let services = allServices
           ?.filter(
-            (each) => !["First Consult", "Follow Up"].includes(each?.service)
+            (each) =>
+              !["First Consult", "Follow Up", "Custom Visit"].includes(
+                each?.service
+              )
           )
           ?.map((each) => ({
             ...each,
             id: each?.id ?? -1,
             prevCharge: each?.charge,
           }));
-
+        console.log({});
         if (firstFee?.length > 0) {
           let fee = {
             ...firstFee[0],

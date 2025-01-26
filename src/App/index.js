@@ -354,6 +354,12 @@ const routes = [
     Component: lazy(() => import("./page/Config/MedicineSetting")),
     roles: [4, 7],
   },
+  {
+    path: "/canvas",
+    exact: true,
+    Component: lazy(() => import("./page/ImageCanvas")),
+    roles: [4, 7],
+  },
 ];
 
 function App() {

@@ -75,4 +75,13 @@ code {
   height: 300px;
 }
 
+/* Custom cursor styles */
+.pencil-cursor {
+  cursor: url('./App/assest/images/draw_pencil.png'), auto;
+}
+
+.eraser-cursor {
+  cursor: url('./App/assest/images/draw_eraser.png'), auto;
+}
+
 

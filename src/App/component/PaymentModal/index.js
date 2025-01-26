@@ -99,12 +99,14 @@ function PaymentModal({
   }, []);
 
   useEffect(() => {
-    if (Object.keys(consultationOptions).length > 0 && !firstFeeDetails.paid) {
+    if (
+      Object.keys(consultationOptions).length > 0 &&
+      !firstFeeDetails.paid &&
+      !appointmentType
+    ) {
       setAppointmentType(
         appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
       );
-    } else {
-      setAppointmentType();
     }
   }, [consultationOptions, firstFeeDetails]);
 
@@ -121,6 +123,10 @@ function PaymentModal({
           returning_charge: {
             label: "Follow Up",
             amount: res?.data?.returning_charge,
+          },
+          custom_visit: {
+            label: "Custom Visit",
+            amount: 0,
           },
         };
         setConsultationOptions(options);
@@ -150,7 +156,7 @@ function PaymentModal({
       : [];
     setPaidServices(paidServices);
     let firstFee = paidServices?.filter((each) =>
-      ["First Consult", "Follow Up"].includes(each?.service)
+      ["First Consult", "Follow Up", "Custom Visit"].includes(each?.service)
     );
     servicesPaid = [...paidServices?.map((e) => e?.id)];
     if (
@@ -163,6 +169,7 @@ function PaymentModal({
       setFirstFeeDetails({
         paid: true,
         type: firstFee[0]?.service,
+        charge: firstFee[0]?.charge,
       });
     }
     setPaidServicesId(servicesPaid);
@@ -372,41 +379,31 @@ function PaymentModal({
       title: "Services Opted",
       body: (
         <>
-          {console.log({ consultationOptions })}
           {
             <Radio.Group
               onChange={(e) => setAppointmentType(e.target.value)}
-              className="row mb-2"
+              className="row mb-2 gx-5"
               value={appointmentType}
               disabled={firstFeeDetails?.paid}
+              onKeyDown={(e) => {
+                console.log(e);
+              }}
             >
-              {Object.keys(consultationOptions)?.map((value) => {
+              {Object.keys(consultationOptions)?.map((value, index) => {
                 const label = consultationOptions[value].label;
                 const amount = consultationOptions[value].amount;
                 const selected = appointmentType == value;
-                // let showPaid = false;
-                // if (!showAppointmentType) {
-                //   if (
-                //     appointment?.is_first_visit &&
-                //     value == "first_time_charge"
-                //   ) {
-                //     showPaid = true;
-                //   } else if (
-                //     !appointment?.is_first_visit &&
-                //     value == "returning_charge"
-                //   ) {
-                //     showPaid = true;
-                //   }
-                // }
+                const isCustomAmount = label.includes("Custom");
+                const isPaid =
+                  firstFeeDetails?.paid && firstFeeDetails?.type == label;
                 return (
-                  <div className="col-6" key={value}>
+                  <div
+                    className={isCustomAmount ? "col-12 mt-3" : "col-6"}
+                    key={value + index}
+                  >
                     <Badge.Ribbon
                       style={{
-                        display:
-                          firstFeeDetails?.paid &&
-                          firstFeeDetails?.type == label
-                            ? "block"
-                            : "none",
+                        display: isPaid ? "block" : "none",
                       }}
                       text="Paid"
                       color="green"
@@ -428,7 +425,29 @@ function PaymentModal({
                         <Radio value={value} />
                         <div className="">
                           <p className="th-16 th-fw-500 m-0">{label}</p>
-                          <p className="th-14 m-0">₹{amount}</p>
+                          {isCustomAmount && !isPaid ? (
+                            <InputNumber
+                              size="small"
+                              prefix="₹"
+                              disabled={!selected}
+                              className="mt-1"
+                              value={amount}
+                              onChange={(e) => {
+                                const newValues = {
+                                  label: consultationOptions[value].label,
+                                  amount: e,
+                                };
+                                setConsultationOptions((prev) => ({
+                                  ...prev,
+                                  [value]: newValues,
+                                }));
+                              }}
+                            />
+                          ) : (
+                            <p className="th-14 m-0">
+                              ₹{firstFeeDetails?.charge ?? amount}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </Badge.Ribbon>
