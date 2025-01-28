@@ -12,6 +12,7 @@ import {
 } from "antd";
 import React from "react";
 import UploadImage from "../../../component/UploadImage";
+
 const languages = [
   {
     label: "English",
@@ -34,6 +35,7 @@ const languages = [
     value: "bn",
   },
 ];
+
 const templates = [
   {
     label: "General Practitioner",
@@ -44,12 +46,19 @@ const templates = [
     value: "specialist",
   },
 ];
+
+const prescriptionTypeOptions = [
+  { label: "Digital Prescription", value: "digital" },
+  { label: "Analog Prescription", value: "analog" },
+];
+
 function ConfigForm({ settings, handleChangeSettings }) {
   const languageOptions = languages.map(({ value, label }) => (
     <Select.Option value={value} key={value}>
       {label}
     </Select.Option>
   ));
+
   const fontOptions = Array.from({ length: 10 }, (_, index) => index + 1)?.map(
     (each) => (
       <Select.Option value={each + 10} key={each + 10}>
@@ -57,11 +66,21 @@ function ConfigForm({ settings, handleChangeSettings }) {
       </Select.Option>
     )
   );
+
   const templateOptions = templates?.map(({ label, value }) => (
     <Select.Option value={value} key={value}>
       {label}
     </Select.Option>
   ));
+
+  const prescriptionTypeSelectOptions = prescriptionTypeOptions.map(
+    ({ label, value }) => (
+      <Select.Option value={value} key={value}>
+        {label}
+      </Select.Option>
+    )
+  );
+
   const {
     pageSize,
     customLayout,
@@ -74,7 +93,21 @@ function ConfigForm({ settings, handleChangeSettings }) {
     footerImage = null,
     backgroundGraphics = null,
     signature = null,
+    prescription_type,
+    analogImage,
   } = settings;
+
+  const handleImageLoad = (file) => {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    img.onload = () => {
+      handleChangeSettings("analogDetails", {
+        height: img.height,
+        width: img.width,
+      });
+    };
+  };
+  console.log({ settings });
   return (
     <Form layout="vertical">
       <div className="row">
@@ -114,6 +147,41 @@ function ConfigForm({ settings, handleChangeSettings }) {
             </Select>
           </Form.Item>
         </div>
+        <div className="col-md-12">
+          <Form.Item label="Prescription Type">
+            <Select
+              value={prescription_type}
+              onChange={(e) => handleChangeSettings("prescription_type", e)}
+              placeholder="Select Prescription Type"
+            >
+              {prescriptionTypeSelectOptions}
+            </Select>
+          </Form.Item>
+        </div>
+        {prescription_type === "analog" && (
+          <>
+            <div className="col-md-12">
+              <UploadImage
+                value={analogImage}
+                handleDeleteImage={() => {
+                  handleChangeSettings("analogImage", null);
+                  handleChangeSettings("analog_details", {
+                    height: "",
+                    width: "",
+                  });
+                }}
+                maxSizeInMB={2}
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    handleImageLoad(file);
+                    handleChangeSettings("analogImage", file);
+                  }
+                }}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       <hr className="m-0" />
@@ -269,7 +337,6 @@ function ConfigForm({ settings, handleChangeSettings }) {
             }}
             maxSizeInMB={2}
             onChange={(e) => {
-              console.log(e);
               handleChangeSettings("signature", e.target.files[0]);
             }}
           />

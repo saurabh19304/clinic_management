@@ -53,8 +53,8 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
       .then((res) => {
         setPatientVitals(res.data);
         if (
-          res.data?.updated_at &&
-          dayjs(res.data?.updated_at).isSame(dayjs(), "day")
+          res.data?.vital_updated_date &&
+          dayjs(res.data?.vital_updated_date).isSame(dayjs(), "day")
         ) {
           form.setFieldsValue({
             weight: res.data?.weight,
@@ -93,6 +93,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
     setVitalSubmitLoading(true);
     vitals.medical_history =
       medicalHistory?.length > 0 ? medicalHistory?.toString() : "";
+    vitals.vital_updated_date = dayjs().format("YYYY-MM-DD");
     axios
       .put(`apiV1/patient/${patient}/`, vitals)
       .then((response) => {

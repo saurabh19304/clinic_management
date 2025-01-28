@@ -9,6 +9,7 @@ import { dummyData } from "./dummyPrescriptionData";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
 import { translateHandler } from "../../../utils/getTranslations";
+
 const initialSetting = {
   fontSize: 14,
   customLayout: false,
@@ -22,7 +23,11 @@ const initialSetting = {
   footerImage: null,
   backgroundGraphics: null,
   signature: null,
+  prescription_type: "digital", // New field
+  analogImage: null, // New field
+  analogDetails: { height: "", width: "" }, // New field
 };
+
 function Prescription() {
   const dataValue = useData();
   const [dummyPrescriptionData, setDummyPrescriptionData] = useState(dummyData);
@@ -34,6 +39,7 @@ function Prescription() {
   const [settings, setSettings] = useState(initialSetting);
   const [originalSetting, setOriginalSetting] = useState(initialSetting);
   const [hasChanges, setHasChanges] = useState(false);
+
   useEffect(() => {
     fetchMasterSetting({ doctor: selectedDoctor });
   }, []);
@@ -67,7 +73,11 @@ function Prescription() {
       footerImage,
       backgroundGraphics,
       signature,
+      prescription_type,
+      analogImage,
+      analogDetails,
     } = settings;
+
     formData.append("doctor", selectedDoctor);
     formData.append("font_size", fontSize);
     formData.append("custom_layout", customLayout);
@@ -77,17 +87,27 @@ function Prescription() {
     formData.append("prescription_formate", format);
     formData.append("communication_language", communicationLanguage);
     formData.append("show_background", showBackground);
-    if (headerImage && typeof headerImage == "object") {
+    formData.append("prescription_type", prescription_type);
+
+    if (analogImage && typeof analogImage === "object") {
+      formData.append("analog_image", analogImage, analogImage?.name);
+      formData.append("analog_details", JSON.stringify(analogDetails));
+      console.log(analogDetails, JSON.stringify(analogDetails));
+    }
+
+    if (headerImage && typeof headerImage === "object") {
       formData.append("header_image", headerImage, headerImage?.name);
     } else if (headerImage == null) {
       formData.append("header_image", "");
     }
-    if (footerImage && typeof footerImage == "object") {
+
+    if (footerImage && typeof footerImage === "object") {
       formData.append("footer_image", footerImage, footerImage?.name);
     } else if (footerImage == null) {
       formData.append("footer_image", "");
     }
-    if (backgroundGraphics && typeof backgroundGraphics == "object") {
+
+    if (backgroundGraphics && typeof backgroundGraphics === "object") {
       formData.append(
         "background_graphics",
         backgroundGraphics,
@@ -96,11 +116,13 @@ function Prescription() {
     } else if (backgroundGraphics == null) {
       formData.append("background_graphics", "");
     }
-    if (signature && typeof signature == "object") {
+
+    if (signature && typeof signature === "object") {
       formData.append("signature", signature, signature?.name);
     } else if (signature == null) {
       formData.append("signature", "");
     }
+
     if (settings?.id) {
       axios
         .put(`/apiV1/master-settings/${settings?.id}/`, formData)
@@ -158,6 +180,11 @@ function Prescription() {
             backgroundGraphics: data?.background_graphics,
             signature: data?.signature,
             communicationLanguage: data?.communication_language,
+            prescription_type: data?.prescription_type,
+            analogImage: data?.analog_image,
+            analogDetails: data?.analog_details
+              ? JSON.parse(data?.analog_details)
+              : { height: 2000, width: 1414 },
           };
           if (data?.communication_language !== "en") {
             translate(data?.communication_language, "en");
@@ -184,13 +211,13 @@ function Prescription() {
   };
 
   const handleChangeSettings = (name, value) => {
-    if (name == "communicationLanguage") {
+    if (name === "communicationLanguage") {
       translate(value, settings?.communicationLanguage);
     } else {
-      setSettings({
-        ...settings,
+      setSettings((prev) => ({
+        ...prev,
         [name]: value,
-      });
+      }));
     }
   };
 
@@ -205,24 +232,29 @@ function Prescription() {
       settings: {
         ...settings,
         signature: settings?.signature
-          ? typeof settings?.signature == "object"
+          ? typeof settings?.signature === "object"
             ? URL.createObjectURL(settings?.signature)
             : settings?.signature
           : null,
         backgroundGraphics: settings?.backgroundGraphics
-          ? typeof settings?.backgroundGraphics == "object"
+          ? typeof settings?.backgroundGraphics === "object"
             ? URL.createObjectURL(settings?.backgroundGraphics)
             : settings?.backgroundGraphics
           : null,
         headerImage: settings?.headerImage
-          ? typeof settings?.headerImage == "object"
+          ? typeof settings?.headerImage === "object"
             ? URL.createObjectURL(settings?.headerImage)
             : settings?.headerImage
           : null,
         footerImage: settings?.footerImage
-          ? typeof settings?.footerImage == "object"
+          ? typeof settings?.footerImage === "object"
             ? URL.createObjectURL(settings?.footerImage)
             : settings?.footerImage
+          : null,
+        analog_image: settings?.analog_image
+          ? typeof settings?.analog_image === "object"
+            ? URL.createObjectURL(settings?.analog_image)
+            : settings?.analog_image
           : null,
       },
       callbackFunction: handleSave,
@@ -232,7 +264,7 @@ function Prescription() {
   const translate = async (changedLanguage, prevLanguage) => {
     const targetLanguage = changedLanguage;
     const sourceLanguage = prevLanguage;
-    if (changedLanguage == "en") {
+    if (changedLanguage === "en") {
       setDummyPrescriptionData(dummyData);
       setSettings((prev) => ({
         ...prev,
@@ -406,30 +438,37 @@ function Prescription() {
                     showBackground={settings?.showBackground}
                     signature={
                       settings?.signature
-                        ? typeof settings?.signature == "object"
+                        ? typeof settings?.signature === "object"
                           ? URL.createObjectURL(settings?.signature)
                           : settings?.signature
                         : null
                     }
                     backgroundGraphics={
                       settings?.backgroundGraphics
-                        ? typeof settings?.backgroundGraphics == "object"
+                        ? typeof settings?.backgroundGraphics === "object"
                           ? URL.createObjectURL(settings?.backgroundGraphics)
                           : settings?.backgroundGraphics
                         : null
                     }
                     headerImage={
                       settings?.headerImage
-                        ? typeof settings?.headerImage == "object"
+                        ? typeof settings?.headerImage === "object"
                           ? URL.createObjectURL(settings?.headerImage)
                           : settings?.headerImage
                         : null
                     }
                     footerImage={
                       settings?.footerImage
-                        ? typeof settings?.footerImage == "object"
+                        ? typeof settings?.footerImage === "object"
                           ? URL.createObjectURL(settings?.footerImage)
                           : settings?.footerImage
+                        : null
+                    }
+                    analog_image={
+                      settings?.analog_image
+                        ? typeof settings?.analog_image === "object"
+                          ? URL.createObjectURL(settings?.analog_image)
+                          : settings?.analog_image
                         : null
                     }
                   />

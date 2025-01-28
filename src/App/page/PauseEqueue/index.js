@@ -426,8 +426,8 @@ function PauseEqueue() {
                 className="th-14"
                 type="primary"
                 color={
-                  data?.patient__updated_at__date &&
-                  dayjs(data?.patient__updated_at__date).isSame(dayjs(), "day")
+                  data?.vital_updated_at &&
+                  dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
                     ? "green"
                     : "purple"
                 }
@@ -610,12 +610,19 @@ function PauseEqueue() {
               data?.patient__last_name ?? "",
             ]?.join(" ")}
           </div>
-          <EditOutlined
-            className=" th-pointer"
-            onClick={() => {
-              setEditPatientModal({ open: true, patient: data?.patient });
-            }}
-          />
+          <Tag
+            className={
+              "ml-2 th-pointer th-14 " +
+              (allPatientDetailsAdded(data) ? "" : "blinking-border")
+            }
+          >
+            <EditOutlined
+              className=""
+              onClick={() => {
+                setEditPatientModal({ open: true, patient: data?.patient });
+              }}
+            />
+          </Tag>
         </div>
       ),
     },
@@ -645,20 +652,14 @@ function PauseEqueue() {
                   height: 24,
                   width: 24,
                   border: `2px solid ${
-                    data?.patient__updated_at__date &&
-                    dayjs(data?.patient__updated_at__date).isSame(
-                      dayjs(),
-                      "day"
-                    )
+                    data?.vital_updated_at &&
+                    dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
                       ? "green"
                       : "#cf1322"
                   }`,
                   color:
-                    data?.patient__updated_at__date &&
-                    dayjs(data?.patient__updated_at__date).isSame(
-                      dayjs(),
-                      "day"
-                    )
+                    data?.vital_updated_at &&
+                    dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
                       ? "green"
                       : "#cf1322",
                 }}

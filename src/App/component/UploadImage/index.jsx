@@ -12,7 +12,6 @@ const UploadImage = ({
 }) => {
   const inputRef = useRef();
 
-  console.log({ inputRef });
   return (
     <div
       className="w-100 upload-image grid-center th-pointer position-relative"
@@ -38,8 +37,9 @@ const UploadImage = ({
           <div
             className="w-100 h-100 th-bg-img"
             style={{
-              backgroundImage: `url(${typeof value == "object" ? URL.createObjectURL(value) : value
-                })`,
+              backgroundImage: `url(${
+                typeof value == "object" ? URL.createObjectURL(value) : value
+              })`,
             }}
           ></div>
         </>

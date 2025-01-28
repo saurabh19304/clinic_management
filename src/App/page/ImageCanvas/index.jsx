@@ -1,59 +1,105 @@
 import React, { useRef, useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import html2canvas from "html2canvas";
-import { Upload, Button, Slider, Popover, ColorPicker, Tooltip } from "antd";
 import {
-  UploadOutlined,
+  Button,
+  Slider,
+  Popover,
+  ColorPicker,
+  Tooltip,
+  Empty,
+  notification,
+  Upload,
+} from "antd";
+import {
   PrinterOutlined,
   DeleteOutlined,
   UndoOutlined,
+  ZoomInOutlined,
+  ZoomOutOutlined,
+  UploadOutlined,
 } from "@ant-design/icons";
 
 const { Dragger } = Upload;
 
 const ImageCanvas = () => {
+  const location = useLocation();
+  const {
+    appointment_id,
+    id,
+    appointment_number,
+    analogImage,
+    analogDetails = { height: 0, width: 0 },
+  } = location.state || {};
+
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [imageUrl, setImageUrl] = useState(null);
-  const [strokeColor, setStrokeColor] = useState("#000000"); // Default stroke color
-  const [strokeWidth, setStrokeWidth] = useState(5); // Default stroke width
-  const [isErasing, setIsErasing] = useState(false); // Eraser mode
-  const [history, setHistory] = useState([]); // Store canvas history for undo
-  const [originalImageData, setOriginalImageData] = useState(null); // Store original image data
-
-  // Update cursor based on the selected tool
-  // useEffect(() => {
-  //   const canvas = canvasRef.current;
-  //   if (canvas) {
-  //     if (isErasing) {
-  //       canvas.classList.remove("pencil-cursor");
-  //       canvas.classList.add("eraser-cursor");
-  //     } else {
-  //       canvas.classList.remove("eraser-cursor");
-  //       canvas.classList.add("pencil-cursor");
-  //     }
-  //   }
-  // }, [isErasing]);
+  const [imageUrl, setImageUrl] = useState(analogImage || null);
+  const [strokeColor, setStrokeColor] = useState("#000000");
+  const [strokeWidth, setStrokeWidth] = useState(1);
+  const [isErasing, setIsErasing] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [originalImageData, setOriginalImageData] = useState(null);
+  const [imageDimensions, setImageDimensions] = useState({
+    width: analogDetails.width || 0,
+    height: analogDetails.height || 0,
+  });
+  const [zoomLevel, setZoomLevel] = useState(1);
 
   // Handle image upload
   const handleImageUpload = (file) => {
     const reader = new FileReader();
     reader.onload = (event) => {
       setImageUrl(event.target.result);
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        setImageDimensions({ width: img.width, height: img.height });
+      };
     };
     reader.readAsDataURL(file);
     return false; // Prevent default upload behavior
   };
 
-  // Delete/remove the current image
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas && imageDimensions.width > 0 && imageDimensions.height > 0) {
+      canvas.width = imageDimensions.width * zoomLevel;
+      canvas.height = imageDimensions.height * zoomLevel;
+
+      const ctx = canvas.getContext("2d");
+      const img = new Image(); // Add this line
+      img.crossOrigin = "use-credentials";
+      img.src =
+        `http://localhost:3000/static/media/favIcon.212454f12da9c0677c76.png` +
+        `?date=${Date.now()}`;
+
+      img.onload = () => {
+        try {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          setOriginalImageData(imageData);
+          saveHistory();
+        } catch (error) {
+          console.error(
+            "Error: The image cannot be edited due to CORS restrictions."
+          );
+          // Optionally, show a user-friendly message
+        }
+      };
+    }
+  }, [zoomLevel]);
+
   const deleteImage = () => {
     setImageUrl(null);
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
-    setHistory([]); // Clear history
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setHistory([]);
+    setImageDimensions({ width: 0, height: 0 });
+    setZoomLevel(1);
   };
 
-  // Clear the drawing (keep the image)
   const clearDrawing = () => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
@@ -63,51 +109,46 @@ const ImageCanvas = () => {
       img.src = imageUrl;
       img.onload = () => {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        // Save the original image data
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         setOriginalImageData(imageData);
-        saveHistory(); // Save the initial state
+        saveHistory();
       };
     }
   };
 
-  // Save canvas state to history
   const saveHistory = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    setHistory((prev) => [...prev, imageData]);
+    try {
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext("2d");
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      setHistory((prev) => [...prev, imageData]);
+    } catch (err) {}
   };
 
-  // Undo the last action
   const undo = () => {
     if (history.length > 1) {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext("2d");
-      const prevState = history[history.length - 2]; // Get the previous state
+      const prevState = history[history.length - 2];
       ctx.putImageData(prevState, 0, 0);
-      setHistory((prev) => prev.slice(0, -1)); // Remove the last state
+      setHistory((prev) => prev.slice(0, -1));
     }
   };
 
-  // Toggle eraser mode
   const toggleEraser = () => {
-    setIsErasing(true); // Enable eraser mode
+    setIsErasing(true);
   };
 
-  // Toggle pencil mode
   const togglePencil = () => {
-    setIsErasing(false); // Disable eraser mode (enable pencil mode)
+    setIsErasing(false);
   };
 
-  // Restore original image pixels when erasing
   const erase = (x, y) => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
     const radius = strokeWidth / 2;
 
     if (originalImageData) {
-      // Restore the original image data for the erased area
       ctx.putImageData(
         originalImageData,
         0,
@@ -120,14 +161,17 @@ const ImageCanvas = () => {
     }
   };
 
-  // Drawing logic
   const startDrawing = (e) => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
     const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
 
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    const ctx = canvas.getContext("2d");
     ctx.beginPath();
     ctx.moveTo(x, y);
     setIsDrawing(true);
@@ -137,13 +181,18 @@ const ImageCanvas = () => {
     if (!isDrawing) return;
 
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
     const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    const ctx = canvas.getContext("2d");
 
     if (isErasing) {
-      erase(x, y); // Use the erase function
+      erase(x, y);
     } else {
       ctx.lineTo(x, y);
       ctx.strokeStyle = strokeColor;
@@ -156,17 +205,15 @@ const ImageCanvas = () => {
 
   const stopDrawing = () => {
     setIsDrawing(false);
-    saveHistory(); // Save the canvas state after drawing
+    saveHistory();
   };
 
-  // Print canvas
   const printCanvas = () => {
     const canvas = canvasRef.current;
 
     html2canvas(canvas).then((canvas) => {
       const imgData = canvas.toDataURL("image/png");
 
-      // Open a new window with the canvas image and trigger print
       const printWindow = window.open("", "_blank");
       printWindow.document.write(`
         <html>
@@ -182,7 +229,6 @@ const ImageCanvas = () => {
     });
   };
 
-  // Stroke width menu
   const strokeWidthMenu = (
     <div style={{ padding: "8px", minWidth: "200px" }}>
       <p className="th-16 m-0">Weight </p>
@@ -195,8 +241,24 @@ const ImageCanvas = () => {
     </div>
   );
 
+  const zoomIn = () => {
+    setZoomLevel((prevZoom) => Math.min(prevZoom + 0.1, 3));
+  };
+
+  const zoomOut = () => {
+    setZoomLevel((prevZoom) => Math.max(prevZoom - 0.1, 0.5));
+  };
+
   return (
-    <div style={{ padding: "24px", display: "flex", height: "100vh" }}>
+    <div
+      style={{
+        padding: "10px",
+        display: "flex",
+        height: "calc(100vh - 100px)",
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
       {/* Left Toolbar */}
       <div
         style={{
@@ -210,12 +272,15 @@ const ImageCanvas = () => {
           alignItems: "center",
           gap: "20px",
           border: "1px solid #e0dede",
+          position: "absolute",
+          left: "10px",
+          top: "10px",
+          zIndex: 1,
         }}
       >
-        {/* Pencil Button with Tooltip */}
         <Tooltip title="Pencil" placement="right">
           <Button
-            type={isErasing ? "default" : "primary"} // Highlight if pencil is selected
+            type={isErasing ? "default" : "primary"}
             size="large"
             onClick={togglePencil}
           >
@@ -223,40 +288,39 @@ const ImageCanvas = () => {
           </Button>
         </Tooltip>
 
-        {/* Color Input with Tooltip */}
         <Tooltip title="Select Color" placement="right">
           <ColorPicker
             value={strokeColor}
             onChange={(e) => setStrokeColor(e.toHexString())}
             className="w-100"
             size="large"
+            disabled={!imageUrl}
           />
         </Tooltip>
 
-        {/* Eraser Button with Tooltip */}
         <Tooltip title="Eraser" placement="right">
           <Button
             size="large"
-            type={isErasing ? "primary" : "default"} // Highlight if eraser is selected
+            type={isErasing ? "primary" : "default"}
             onClick={toggleEraser}
+            disabled={!imageUrl}
           >
             <i className="fas fa-eraser"></i>
           </Button>
         </Tooltip>
 
-        {/* Stroke Width Icon with Popover and Tooltip */}
         <Tooltip title="Stroke Width" placement="right">
           <Popover content={strokeWidthMenu} trigger="click" placement="right">
             <Button
               size="large"
               className="w-100"
               type="default"
-              icon={<i className="fas fa-sliders-h"></i>} // FontAwesome stroke icon
+              icon={<i className="fas fa-sliders-h"></i>}
+              disabled={!imageUrl}
             />
           </Popover>
         </Tooltip>
 
-        {/* Undo Button with Tooltip */}
         <Tooltip title="Undo" placement="right">
           <Button
             size="large"
@@ -264,11 +328,10 @@ const ImageCanvas = () => {
             type="default"
             icon={<UndoOutlined />}
             onClick={undo}
-            disabled={history.length <= 1}
+            disabled={!imageUrl || history.length <= 1}
           />
         </Tooltip>
 
-        {/* Clear Button with Tooltip */}
         <Tooltip title="Clear" placement="right">
           <Button
             type="default"
@@ -276,19 +339,62 @@ const ImageCanvas = () => {
             className="w-100"
             icon={<DeleteOutlined />}
             onClick={clearDrawing}
+            disabled={!imageUrl}
+          />
+        </Tooltip>
+
+        <Tooltip title="Zoom In" placement="right">
+          <Button
+            type="default"
+            size="large"
+            className="w-100"
+            icon={<ZoomInOutlined />}
+            onClick={zoomIn}
+            disabled={!imageUrl}
+          />
+        </Tooltip>
+
+        <Tooltip title="Zoom Out" placement="right">
+          <Button
+            type="default"
+            size="large"
+            className="w-100"
+            icon={<ZoomOutOutlined />}
+            onClick={zoomOut}
+            disabled={!imageUrl}
+          />
+        </Tooltip>
+        <Tooltip title="Print" placement="right">
+          <Button
+            type="default"
+            size="large"
+            className="w-100"
+            icon={<PrinterOutlined />}
+            onClick={printCanvas}
+            disabled={!imageUrl}
           />
         </Tooltip>
       </div>
 
       {/* Right Section */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        {/* Upload or Print Section */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          maxHeight: "calc(100vh - 150px)",
+          overflowY: "scroll",
+          marginLeft: "112px",
+        }}
+      >
+        {/* Empty State or Image Upload */}
         {!imageUrl ? (
           <Dragger
             accept="image/*"
             beforeUpload={handleImageUpload}
             showUploadList={false}
-            style={{ marginBottom: "16px" }}
+            style={{ margin: "auto", marginTop: "20%" }}
           >
             <p className="ant-upload-drag-icon">
               <UploadOutlined />
@@ -296,60 +402,36 @@ const ImageCanvas = () => {
             <p className="ant-upload-text">Click or drag an image to upload</p>
           </Dragger>
         ) : (
-          <div style={{ textAlign: "right", marginBottom: "16px" }}>
-            <Button
-              type="primary"
-              icon={<PrinterOutlined />}
-              onClick={printCanvas}
-            >
-              Print Canvas
-            </Button>
-          </div>
-        )}
+          <>
+            <div style={{ marginBottom: "16px" }}>
+              <Button
+                type="primary"
+                icon={<PrinterOutlined />}
+                onClick={printCanvas}
+              >
+                Print Canvas
+              </Button>
+            </div>
 
-        {/* Canvas */}
-        {imageUrl && (
-          <canvas
-            ref={canvasRef}
-            width={800}
-            height={600}
-            onMouseDown={startDrawing}
-            onMouseMove={draw}
-            onMouseUp={stopDrawing}
-            onMouseOut={stopDrawing}
-            style={{
-              border: "1px solid #d9d9d9",
-              margin: "0 auto",
-            }}
-            className={isErasing ? "eraser-cursor" : "pencil-cursor"}
-          />
-        )}
-
-        {/* Hidden Image for Canvas */}
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt="Uploaded"
-            style={{ display: "none" }}
-            onLoad={() => {
-              const canvas = canvasRef.current;
-              const ctx = canvas.getContext("2d");
-              const img = new Image();
-              img.src = imageUrl;
-              img.onload = () => {
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                // Save the original image data
-                const imageData = ctx.getImageData(
-                  0,
-                  0,
-                  canvas.width,
-                  canvas.height
-                );
-                setOriginalImageData(imageData);
-                saveHistory(); // Save the initial state
-              };
-            }}
-          />
+            {/* Canvas */}
+            <canvas
+              ref={canvasRef}
+              width={imageDimensions.width * zoomLevel}
+              height={imageDimensions.height * zoomLevel}
+              onMouseDown={startDrawing}
+              onMouseMove={draw}
+              onMouseUp={stopDrawing}
+              onMouseOut={stopDrawing}
+              style={{
+                border: "1px solid #d9d9d9",
+                margin: "0 auto",
+                maxWidth: "100%",
+                transform: `scale(${zoomLevel})`,
+                transformOrigin: "0 0",
+              }}
+              className={isErasing ? "eraser-cursor" : "pencil-cursor"}
+            />
+          </>
         )}
       </div>
     </div>
