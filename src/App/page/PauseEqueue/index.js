@@ -426,8 +426,11 @@ function PauseEqueue() {
                 className="th-14"
                 type="primary"
                 color={
-                  data?.vital_updated_date &&
-                  dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
+                  data?.patient__vital_updated_date &&
+                  dayjs(data?.patient__vital_updated_date).isSame(
+                    dayjs(),
+                    "day"
+                  )
                     ? "green"
                     : "purple"
                 }
@@ -652,14 +655,20 @@ function PauseEqueue() {
                   height: 24,
                   width: 24,
                   border: `2px solid ${
-                    data?.vital_updated_date &&
-                    dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
+                    data?.patient__vital_updated_date &&
+                    dayjs(data?.patient__vital_updated_date).isSame(
+                      dayjs(),
+                      "day"
+                    )
                       ? "green"
                       : "#cf1322"
                   }`,
                   color:
-                    data?.vital_updated_date &&
-                    dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
+                    data?.patient__vital_updated_date &&
+                    dayjs(data?.patient__vital_updated_date).isSame(
+                      dayjs(),
+                      "day"
+                    )
                       ? "green"
                       : "#cf1322",
                 }}
