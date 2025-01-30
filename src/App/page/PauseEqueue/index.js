@@ -59,7 +59,7 @@ function PauseEqueue() {
   const { token } = theme.useToken();
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
-  const [selectedDate, setSelectedDate] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(dayjs());
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState();
   // VITAL STATE
@@ -99,8 +99,8 @@ function PauseEqueue() {
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
-        date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-        date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
   }, [selectedDate, selectedDoctor, selectedBranch, appointmentCounter]);
@@ -142,8 +142,8 @@ function PauseEqueue() {
         message.success("E-queue updated successfully!");
         fetchQueue({
           // date: moment().format("YYYY-MM-DD"),
-          date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-          date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+          date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
 
           doctor: selectedDoctor,
         });
@@ -426,8 +426,8 @@ function PauseEqueue() {
                 className="th-14"
                 type="primary"
                 color={
-                  data?.vital_updated_at &&
-                  dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
+                  data?.vital_updated_date &&
+                  dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
                     ? "green"
                     : "purple"
                 }
@@ -652,14 +652,14 @@ function PauseEqueue() {
                   height: 24,
                   width: 24,
                   border: `2px solid ${
-                    data?.vital_updated_at &&
-                    dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
+                    data?.vital_updated_date &&
+                    dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
                       ? "green"
                       : "#cf1322"
                   }`,
                   color:
-                    data?.vital_updated_at &&
-                    dayjs(data?.vital_updated_at).isSame(dayjs(), "day")
+                    data?.vital_updated_date &&
+                    dayjs(data?.vital_updated_date).isSame(dayjs(), "day")
                       ? "green"
                       : "#cf1322",
                 }}
@@ -844,11 +844,11 @@ function PauseEqueue() {
               setSelectedDoctor();
             }}
           />
-          <RangePicker
+          <DatePicker
             onChange={(e) => {
               setSelectedDate(e);
             }}
-            defaultValue={[dayjs(), dayjs()]}
+            defaultValue={dayjs()}
           />
           <MyDesktop>
             <div>
@@ -905,8 +905,8 @@ function PauseEqueue() {
               <Button
                 onClick={() =>
                   fetchQueue({
-                    date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-                    date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+                    date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                    date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
 
                     doctor: selectedDoctor,
                   })
@@ -1005,8 +1005,8 @@ function PauseEqueue() {
         afterSubmitCallback={() => {
           if (selectedDate) {
             fetchQueue({
-              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
           }
@@ -1022,8 +1022,8 @@ function PauseEqueue() {
           showAppointmentType={selectedAppointment?.is_clinic_booking}
           successCallBack={() => {
             fetchQueue({
-              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
           }}
@@ -1040,8 +1040,8 @@ function PauseEqueue() {
           }}
           successCallBack={() => {
             fetchQueue({
-              date_gte: dayjs(selectedDate[0]).format("YYYY-MM-DD"),
-              date_lte: dayjs(selectedDate[1]).format("YYYY-MM-DD"),
+              date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+              date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
           }}

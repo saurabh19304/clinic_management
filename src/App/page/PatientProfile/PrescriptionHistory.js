@@ -4,7 +4,7 @@ import {
   PrinterOutlined,
   RightOutlined,
 } from "@ant-design/icons";
-import { Button, Empty, Space, Spin, Tag } from "antd";
+import { Button, Empty, Space, Spin, Tag, Image } from "antd";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
@@ -30,9 +30,12 @@ function PrescriptionHistory({
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { selectedDoctorDetails, selectedBranchDetails, settings } = storedData;
+
   useEffect(() => {
     let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
-    getPrescriptionDetails(prescriptionInitial);
+    if (!prescriptions[selectedIndex]?.analog_prescription) {
+      getPrescriptionDetails(prescriptionInitial);
+    }
   }, [selectedIndex, prescriptions]);
 
   const getPrescriptionDetails = async (prescriptionInitial) => {
@@ -59,6 +62,30 @@ function PrescriptionHistory({
     } finally {
       setTranslating(false);
     }
+  };
+
+  const printImage = (imageUrl) => {
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Print Image</title>
+          <style>
+            img {
+              max-width: 100%;
+              height: auto;
+            }
+          </style>
+        </head>
+        <body>
+          <img src="${imageUrl}" onload="window.print();" />
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    setTimeout(() => {
+      printWindow.close();
+    }, 200);
   };
 
   return (
@@ -92,25 +119,33 @@ function PrescriptionHistory({
                   type="primary"
                   className="mx-3"
                   onClick={() => {
-                    printPrescription({
-                      appointment_number:
-                        prescriptions[selectedIndex]
-                          ?.appointment__appointment_number,
-                      patient: patient,
-                      prescriptionDetails: {
-                        ...prescriptionDetails,
-                        symptoms:
-                          prescriptionDetails?.symptom_with_severity ??
-                          prescriptionDetails?.symptoms,
-                        medicinalNote: prescriptionDetails?.medicinalNote,
-                      },
-                      date: dayjs(
-                        prescriptions[selectedIndex]?.created_at
-                      ).format("D MMMM, YYYY"),
-                      selectedDoctorDetails: selectedDoctorDetails,
-                      selectedBranchDetails: selectedBranchDetails,
-                      settings: settings,
-                    });
+                    if (prescriptions[selectedIndex]?.analog_prescription) {
+                      // Print the analog prescription image
+                      printImage(
+                        prescriptions[selectedIndex]?.analog_prescription
+                      );
+                    } else {
+                      // Print the regular prescription
+                      printPrescription({
+                        appointment_number:
+                          prescriptions[selectedIndex]
+                            ?.appointment__appointment_number,
+                        patient: patient,
+                        prescriptionDetails: {
+                          ...prescriptionDetails,
+                          symptoms:
+                            prescriptionDetails?.symptom_with_severity ??
+                            prescriptionDetails?.symptoms,
+                          medicinalNote: prescriptionDetails?.medicinalNote,
+                        },
+                        date: dayjs(
+                          prescriptions[selectedIndex]?.created_at
+                        ).format("D MMMM, YYYY"),
+                        selectedDoctorDetails: selectedDoctorDetails,
+                        selectedBranchDetails: selectedBranchDetails,
+                        settings: settings,
+                      });
+                    }
                   }}
                 />
                 <Space align="center">
@@ -150,35 +185,50 @@ function PrescriptionHistory({
           style={{ height: "calc(100vh - 300px)", overflowY: "scroll" }}
         >
           {history?.length > 0 ? (
-            <PrescriptionPreview
-              appointment_number={
-                prescriptions[selectedIndex]?.appointment__appointment_number
-              }
-              patient={patient}
-              doctor={selectedDoctorDetails}
-              vitalSigns={prescriptionDetails?.vital_sign ?? {}}
-              diagnosis={prescriptionDetails?.diagnosis}
-              summary={prescriptionDetails?.summary}
-              prescription={prescriptionDetails?.prescription ?? []}
-              clinicDetails={selectedBranchDetails}
-              instruction={prescriptionDetails?.instruction?.filter(
-                (e) => e?.length > 0
-              )}
-              tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
-              revisit={prescriptionDetails?.next_follow_up}
-              advice={prescriptionDetails?.advice?.filter((e) => e?.length > 0)}
-              observation={prescriptionDetails?.observation}
-              symptoms={
-                prescriptionDetails?.symptom_with_severity ??
-                prescriptionDetails?.symptoms
-              }
-              date={dayjs(prescriptions[selectedIndex]?.created_at).format(
-                "D MMMM, YYYY"
-              )}
-              followupNote={prescriptionDetails?.followup_note}
-              medicinalNote={prescriptionDetails?.medicinalNote}
-              {...settings}
-            />
+            // Check if analog_prescription exists and is non-null
+            prescriptions[selectedIndex]?.analog_prescription ? (
+              // Display the analog prescription image
+              <div className="d-flex justify-content-center align-items-center h-100">
+                <Image
+                  src={prescriptions[selectedIndex]?.analog_prescription}
+                  alt="Analog Prescription"
+                  style={{ maxWidth: "100%", maxHeight: "100%" }}
+                />
+              </div>
+            ) : (
+              // Otherwise, render the PrescriptionPreview component
+              <PrescriptionPreview
+                appointment_number={
+                  prescriptions[selectedIndex]?.appointment__appointment_number
+                }
+                patient={patient}
+                doctor={selectedDoctorDetails}
+                vitalSigns={prescriptionDetails?.vital_sign ?? {}}
+                diagnosis={prescriptionDetails?.diagnosis}
+                summary={prescriptionDetails?.summary}
+                prescription={prescriptionDetails?.prescription ?? []}
+                clinicDetails={selectedBranchDetails}
+                instruction={prescriptionDetails?.instruction?.filter(
+                  (e) => e?.length > 0
+                )}
+                tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+                revisit={prescriptionDetails?.next_follow_up}
+                advice={prescriptionDetails?.advice?.filter(
+                  (e) => e?.length > 0
+                )}
+                observation={prescriptionDetails?.observation}
+                symptoms={
+                  prescriptionDetails?.symptom_with_severity ??
+                  prescriptionDetails?.symptoms
+                }
+                date={dayjs(prescriptions[selectedIndex]?.created_at).format(
+                  "D MMMM, YYYY"
+                )}
+                followupNote={prescriptionDetails?.followup_note}
+                medicinalNote={prescriptionDetails?.medicinalNote}
+                {...settings}
+              />
+            )
           ) : (
             <div className="h-100 d-flex align-items-center justify-content-center">
               <Empty description={"No Prescriptions"} />

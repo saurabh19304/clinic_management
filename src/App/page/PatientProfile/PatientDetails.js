@@ -50,6 +50,7 @@ import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
 import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
+import { useData } from "../../../context/data-context";
 function PatientDetails({
   details,
   fetchQueue,
@@ -61,6 +62,7 @@ function PatientDetails({
   extraFileList,
   extraFileId,
   fetchExtraFiles,
+  handleCanvas,
 }) {
   let delayed = false;
   let delayedBy = 0;
@@ -92,6 +94,11 @@ function PatientDetails({
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { settings } = storedData;
+
+  console.log({ settings });
   useEffect(() => {
     fetchVitals();
     return () => {
@@ -114,8 +121,8 @@ function PatientDetails({
           prefix: res.data?.prefix ?? null,
         };
         if (
-          res.data?.updated_at &&
-          dayjs(res.data?.updated_at).isSame(dayjs(), "day")
+          res.data?.vital_updated_date &&
+          dayjs(res.data?.vital_updated_date).isSame(dayjs(), "day")
         ) {
           patientVitals = {
             ...patientVitals,
@@ -619,11 +626,23 @@ function PatientDetails({
               setPaymentModal(true);
               setSkipOption({
                 skip: true,
-                skipCallback: () => handleNewCase(),
+                skipCallback: () => {
+                  if (settings?.prescription_type === "analog") {
+                    handleCanvas({
+                      analogImage: settings?.analogImage,
+                      analogDetails: settings?.analogDetails,
+                    });
+                  } else handleNewCase();
+                },
               });
               return notification.error({ message: "Please pay to proceed!" });
             } else {
-              handleNewCase();
+              if (settings?.prescription_type === "analog") {
+                handleCanvas({
+                  analogImage: settings?.analogImage,
+                  analogDetails: settings?.analogDetails,
+                });
+              } else handleNewCase();
             }
           }}
         >

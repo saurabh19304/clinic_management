@@ -187,6 +187,19 @@ function PatientProfile() {
         console.error(err);
       });
   }
+
+  function handleCanvas(details) {
+    navigate("/canvas", {
+      state: {
+        ...details,
+        appointment_id: selectedPatient?.id,
+        patient_id: selectedPatient?.patient,
+        appointment_number: selectedPatient?.appointment_number,
+        filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
+      },
+    });
+  }
+
   function handleNewCase(templateDetails) {
     let data = selectedPatient;
     let obj = {
@@ -457,6 +470,7 @@ function PatientProfile() {
             extraFileList={extraFileList}
             extraFileId={extraFileId}
             handleNewCase={handleNewCase}
+            handleCanvas={handleCanvas}
             handleSelectTemplate={handleSelectTemplate}
             fetchExtraFiles={() => {
               fetchExtraFiles({

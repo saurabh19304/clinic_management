@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   Empty,
   notification,
   Upload,
+  message,
 } from "antd";
 import {
   PrinterOutlined,
@@ -19,18 +20,24 @@ import {
   ZoomOutOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
+import { useData } from "../../../context/data-context";
+import axios from "axios";
+import PostPrescriptionGenerationModal from "../PrescriptionModel/PostPrescriptionGenerationModal";
 
 const { Dragger } = Upload;
 
 const ImageCanvas = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const {
     appointment_id,
-    id,
+    patient_id,
     appointment_number,
     analogImage,
     analogDetails = { height: 0, width: 0 },
   } = location.state || {};
+
+  console.log({ appointment_id, patient_id, appointment_number });
 
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -45,6 +52,11 @@ const ImageCanvas = () => {
     height: analogDetails.height || 0,
   });
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
+    useState(false);
+
+  const dataValue = useData();
+  const { selectedDoctor } = dataValue?.dataState;
 
   // Handle image upload
   const handleImageUpload = (file) => {
@@ -70,9 +82,7 @@ const ImageCanvas = () => {
       const ctx = canvas.getContext("2d");
       const img = new Image(); // Add this line
       img.crossOrigin = "use-credentials";
-      img.src =
-        `http://localhost:3000/static/media/favIcon.212454f12da9c0677c76.png` +
-        `?date=${Date.now()}`;
+      img.src = imageUrl + `?date=${Date.now()}`;
 
       img.onload = () => {
         try {
@@ -208,25 +218,112 @@ const ImageCanvas = () => {
     saveHistory();
   };
 
-  const printCanvas = () => {
+  const onSubmit = () => {
     const canvas = canvasRef.current;
 
-    html2canvas(canvas).then((canvas) => {
-      const imgData = canvas.toDataURL("image/png");
+    // Convert canvas to a data URL (PNG format)
+    const dataUrl = canvas.toDataURL("image/png");
 
-      const printWindow = window.open("", "_blank");
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Print Canvas</title>
-          </head>
-          <body>
-            <img src="${imgData}" style="width:100%;" onload="window.print();" />
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-    });
+    // Convert data URL to a Blob
+    const blob = dataURLtoBlob(dataUrl);
+
+    // Convert Blob to a File object
+    const file = new File(
+      [blob],
+      `analog_prescription_${appointment_number}.png`,
+      {
+        type: "image/png",
+      }
+    );
+
+    // Create FormData and append the file and other form values
+    const formData = new FormData();
+    formData.append("analog_prescription", file);
+    formData.append("doctor", selectedDoctor);
+    formData.append("patient", patient_id);
+    formData.append("appointment", appointment_id);
+    formData.append("appointment_number", appointment_number);
+
+    // Send the FormData using axios
+    return axios
+      .post(`/apiV1/prescription/`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      })
+      .then((res) => {
+        message.success("Prescription Created Successfully!");
+        return axios.put(`/apiV1/appointment/${appointment_id}/`, {
+          is_prescription_generated: true,
+          is_accepted: true,
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        throw err; // Re-throw to handle in printCanvas if needed
+      });
+  };
+
+  // Helper function to convert data URL to Blob
+  const dataURLtoBlob = (dataUrl) => {
+    const arr = dataUrl.split(",");
+    const mime = arr[0].match(/:(.*?);/)[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+      u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], { type: mime });
+  };
+  const printCanvas = () => {
+    onSubmit()
+      .then(() => {
+        const canvas = canvasRef.current;
+        return html2canvas(canvas);
+      })
+      .then((canvas) => {
+        const imgData = canvas.toDataURL("image/png");
+        const printWindow = window.open("", "_blank");
+
+        // Write the print content to the new window
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Print Canvas</title>
+            </head>
+            <body>
+              <img src="${imgData}" style="width:100%;" onload="window.print();" />
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+
+        setTimeout(() => {
+          printWindow.close();
+          setPrescriptionGeneratedModal(true);
+        }, 200);
+      })
+      .catch((error) => {
+        console.error("Error during print process:", error);
+      });
+  };
+
+  const handleNavigatePostCompletion = (next = true) => {
+    if (next) {
+      navigate(`/patient-profile`, {
+        state: {
+          filter_date: location?.state?.filter_date,
+        },
+      });
+    } else {
+      navigate(`/patient-profile`, {
+        state: {
+          filter_date: location?.state?.filter_date,
+          selectedTab: "Recent",
+        },
+      });
+    }
   };
 
   const strokeWidthMenu = (
@@ -434,6 +531,10 @@ const ImageCanvas = () => {
           </>
         )}
       </div>
+      <PostPrescriptionGenerationModal
+        open={prescriptionGeneratedModal}
+        handleNavigatePostCompletion={handleNavigatePostCompletion}
+      />
     </div>
   );
 };
