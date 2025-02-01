@@ -1,7 +1,8 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import "./index.css";
 import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, message } from "antd";
+import { Button, message, Image } from "antd";
+
 const UploadImage = ({
   value,
   onChange,
@@ -9,31 +10,41 @@ const UploadImage = ({
   style,
   showDescription = true,
   maxSizeInMB = 0,
+  viewOnly = false, // New prop to determine if the image is in view-only mode
 }) => {
   const inputRef = useRef();
+  const [visible, setVisible] = useState(false); // State to control the visibility of the Image component
+
+  const handleImageClick = () => {
+    if (viewOnly && value) {
+      setVisible(true); // Open the image in an Ant Design Image component
+    } else {
+      inputRef.current.click(); // Otherwise, trigger the file input
+    }
+  };
 
   return (
     <div
       className="w-100 upload-image grid-center th-pointer position-relative"
-      onClick={() => {
-        inputRef.current.click();
-      }}
+      onClick={handleImageClick}
       style={{ ...style }}
     >
       {value ? (
         <>
-          <Button
-            size="medium"
-            shape="circle"
-            icon={<DeleteOutlined />}
-            onClick={(e) => {
-              handleDeleteImage();
-              e.stopPropagation();
-            }}
-            style={{ top: 8, right: 10 }}
-            danger
-            className="position-absolute"
-          />
+          {!viewOnly && (
+            <Button
+              size="medium"
+              shape="circle"
+              icon={<DeleteOutlined />}
+              onClick={(e) => {
+                handleDeleteImage();
+                e.stopPropagation();
+              }}
+              style={{ top: 8, right: 10 }}
+              danger
+              className="position-absolute"
+            />
+          )}
           <div
             className="w-100 h-100 th-bg-img"
             style={{
@@ -80,6 +91,17 @@ const UploadImage = ({
         type="file"
         className="d-none"
       />
+      {viewOnly && value && (
+        <Image
+          width={200}
+          style={{ display: "none" }}
+          src={typeof value === "object" ? URL.createObjectURL(value) : value}
+          preview={{
+            visible,
+            onVisibleChange: (vis) => setVisible(vis),
+          }}
+        />
+      )}
     </div>
   );
 };

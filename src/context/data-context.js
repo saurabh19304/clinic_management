@@ -21,7 +21,9 @@ const initialData = {
   selectedBranchDetails: JSON.parse(
     localStorage.getItem("selectedBranchDetails")
   ),
-  settings: JSON.parse(localStorage.getItem("settings")),
+  settings: localStorage.getItem("settings")
+    ? JSON.parse(localStorage.getItem("settings"))
+    : null,
   appointmentCounter:
     JSON.parse(localStorage.getItem("appointmentCounter")) ?? 0,
   equeueLastFetched:

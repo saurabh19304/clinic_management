@@ -92,7 +92,6 @@ function Prescription() {
     if (analogImage && typeof analogImage === "object") {
       formData.append("analog_image", analogImage, analogImage?.name);
       formData.append("analog_details", JSON.stringify(analogDetails));
-      console.log(analogDetails, JSON.stringify(analogDetails));
     }
 
     if (headerImage && typeof headerImage === "object") {
@@ -182,9 +181,10 @@ function Prescription() {
             communicationLanguage: data?.communication_language,
             prescription_type: data?.prescription_type,
             analogImage: data?.analog_image,
-            analogDetails: data?.analog_details
-              ? JSON.parse(data?.analog_details)
-              : { height: 2000, width: 1414 },
+            analogDetails: data?.analog_details ?? {
+              height: 2000,
+              width: 1414,
+            },
           };
           if (data?.communication_language !== "en") {
             translate(data?.communication_language, "en");

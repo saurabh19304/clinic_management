@@ -1,4 +1,3 @@
-import { InboxOutlined } from "@ant-design/icons";
 import {
   Col,
   Divider,
@@ -153,6 +152,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
               value={prescription_type}
               onChange={(e) => handleChangeSettings("prescription_type", e)}
               placeholder="Select Prescription Type"
+              disabled
             >
               {prescriptionTypeSelectOptions}
             </Select>
@@ -178,6 +178,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                     handleChangeSettings("analogImage", file);
                   }
                 }}
+                viewOnly
               />
             </div>
           </>
