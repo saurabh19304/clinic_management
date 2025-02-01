@@ -178,8 +178,17 @@ const ImageCanvas = () => {
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
 
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+    let x, y;
+
+    if (e.touches) {
+      // Handle touch event
+      x = (e.touches[0].clientX - rect.left) * scaleX;
+      y = (e.touches[0].clientY - rect.top) * scaleY;
+    } else {
+      // Handle mouse event
+      x = (e.clientX - rect.left) * scaleX;
+      y = (e.clientY - rect.top) * scaleY;
+    }
 
     const ctx = canvas.getContext("2d");
     ctx.beginPath();
@@ -196,8 +205,17 @@ const ImageCanvas = () => {
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
 
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+    let x, y;
+
+    if (e.touches) {
+      // Handle touch event
+      x = (e.touches[0].clientX - rect.left) * scaleX;
+      y = (e.touches[0].clientY - rect.top) * scaleY;
+    } else {
+      // Handle mouse event
+      x = (e.clientX - rect.left) * scaleX;
+      y = (e.clientY - rect.top) * scaleY;
+    }
 
     const ctx = canvas.getContext("2d");
 
@@ -519,12 +537,16 @@ const ImageCanvas = () => {
               onMouseMove={draw}
               onMouseUp={stopDrawing}
               onMouseOut={stopDrawing}
+              onTouchStart={startDrawing}
+              onTouchMove={draw}
+              onTouchEnd={stopDrawing}
               style={{
                 border: "1px solid #d9d9d9",
                 margin: "0 auto",
                 maxWidth: "100%",
                 transform: `scale(${zoomLevel})`,
                 transformOrigin: "0 0",
+                touchAction: "none",
               }}
               className={isErasing ? "eraser-cursor" : "pencil-cursor"}
             />
