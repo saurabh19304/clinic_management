@@ -932,6 +932,7 @@ function PauseEqueue() {
                   columns={columns}
                   loading={loadingQueue}
                   dataSource={queue?.delayed}
+                  pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
@@ -943,6 +944,7 @@ function PauseEqueue() {
                   showHeader={false}
                   columns={mobileColumns}
                   loading={loadingQueue}
+                  pagination={false}
                   dataSource={queue?.delayed}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
@@ -984,6 +986,7 @@ function PauseEqueue() {
                   columns={columns}
                   loading={loadingQueue}
                   dataSource={queue?.accepted}
+                  pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
@@ -996,6 +999,7 @@ function PauseEqueue() {
                   columns={mobileColumns}
                   loading={loadingQueue}
                   dataSource={queue?.accepted}
+                  pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
