@@ -957,6 +957,7 @@ function PauseEqueue() {
                   columns={columns}
                   loading={loadingQueue}
                   dataSource={queue?.equeue}
+                  pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
@@ -969,6 +970,7 @@ function PauseEqueue() {
                   columns={mobileColumns}
                   loading={loadingQueue}
                   dataSource={queue?.equeue}
+                  pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
