@@ -399,11 +399,10 @@ function App() {
             footerImage: data?.footer_image,
             backgroundGraphics: data?.background_graphics,
             signature: data?.signature,
+            communicationLanguage: data?.communication_language,
             prescription_type: data?.prescription_type,
             analogImage: data?.analog_image,
-            analogDetails: !!data?.analog_details
-              ? JSON.parse(data?.analog_details)
-              : { height: 2000, width: 1414 },
+            analogDetails: data?.analog_details,
           };
           dataValue.dispatch({
             type: "SET_STATE",

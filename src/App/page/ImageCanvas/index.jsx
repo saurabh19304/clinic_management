@@ -39,11 +39,22 @@ const ImageCanvas = () => {
 
   console.log({ appointment_id, patient_id, appointment_number });
 
+  const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
+  const localEraserStrokeWidth = localStorage.getItem("eraserStrokeWidth");
+
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [imageUrl, setImageUrl] = useState(analogImage || null);
   const [strokeColor, setStrokeColor] = useState("#000000");
-  const [strokeWidth, setStrokeWidth] = useState(1);
+  const [strokeWidth, setStrokeWidth] = useState(
+    localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
+  );
+  const [pencilStrokeWidth, setPencilStrokeWidth] = useState(
+    localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
+  ); // Separate state for pencil stroke width
+  const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
+    localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
+  ); // Separate state for eraser stroke width
   const [isErasing, setIsErasing] = useState(false);
   const [history, setHistory] = useState([]);
   const [originalImageData, setOriginalImageData] = useState(null);
@@ -80,7 +91,7 @@ const ImageCanvas = () => {
       canvas.height = imageDimensions.height * zoomLevel;
 
       const ctx = canvas.getContext("2d");
-      const img = new Image(); // Add this line
+      const img = new Image();
       img.crossOrigin = "use-credentials";
       img.src = imageUrl + `?date=${Date.now()}`;
 
@@ -147,16 +158,18 @@ const ImageCanvas = () => {
 
   const toggleEraser = () => {
     setIsErasing(true);
+    setStrokeWidth(eraserStrokeWidth); // Set stroke width to eraser width
   };
 
   const togglePencil = () => {
     setIsErasing(false);
+    setStrokeWidth(pencilStrokeWidth); // Restore stroke width to pencil width
   };
 
   const erase = (x, y) => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    const radius = strokeWidth / 2;
+    const radius = eraserStrokeWidth / 2;
 
     if (originalImageData) {
       ctx.putImageData(
@@ -165,8 +178,8 @@ const ImageCanvas = () => {
         0,
         x - radius,
         y - radius,
-        strokeWidth,
-        strokeWidth
+        eraserStrokeWidth,
+        eraserStrokeWidth
       );
     }
   };
@@ -294,6 +307,7 @@ const ImageCanvas = () => {
     }
     return new Blob([u8arr], { type: mime });
   };
+
   const printCanvas = () => {
     onSubmit()
       .then(() => {
@@ -350,8 +364,18 @@ const ImageCanvas = () => {
       <Slider
         min={1}
         max={20}
-        value={strokeWidth}
-        onChange={(value) => setStrokeWidth(value)}
+        value={isErasing ? eraserStrokeWidth : pencilStrokeWidth}
+        onChange={(value) => {
+          if (isErasing) {
+            setEraserStrokeWidth(value);
+            setStrokeWidth(value); // Update current stroke width if eraser is active
+            localStorage.setItem("eraserStrokeWidth", value);
+          } else {
+            setPencilStrokeWidth(value);
+            setStrokeWidth(value); // Update current stroke width if pencil is active
+            localStorage.setItem("pencilStrokeWidth", value);
+          }
+        }}
       />
     </div>
   );
@@ -524,7 +548,7 @@ const ImageCanvas = () => {
                 icon={<PrinterOutlined />}
                 onClick={printCanvas}
               >
-                Print Canvas
+                Print Rx
               </Button>
             </div>
 

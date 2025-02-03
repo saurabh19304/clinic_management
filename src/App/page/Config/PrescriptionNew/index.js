@@ -181,10 +181,9 @@ function Prescription() {
             communicationLanguage: data?.communication_language,
             prescription_type: data?.prescription_type,
             analogImage: data?.analog_image,
-            analogDetails: data?.analog_details ?? {
-              height: 2000,
-              width: 1414,
-            },
+            analogDetails: !!data?.analog_details
+              ? JSON.parse(data?.analog_details)
+              : { height: 2000, width: 1414 },
           };
           if (data?.communication_language !== "en") {
             translate(data?.communication_language, "en");
