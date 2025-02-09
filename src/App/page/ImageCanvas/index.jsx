@@ -20,7 +20,6 @@ import { useData } from "../../../context/data-context";
 import axios from "axios";
 import PostPrescriptionGenerationModal from "../PrescriptionModel/PostPrescriptionGenerationModal";
 import "./index.css";
-import MyDesktop from "../../component/UtilComponents/MyDesktop";
 
 const { Dragger } = Upload;
 
@@ -34,8 +33,6 @@ const ImageCanvas = () => {
     analogImage,
     analogDetails = { height: 0, width: 0 },
   } = location.state || {};
-
-  console.log({ appointment_id, patient_id, appointment_number });
 
   const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
   const localEraserStrokeWidth = localStorage.getItem("eraserStrokeWidth");
@@ -54,9 +51,7 @@ const ImageCanvas = () => {
   const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
-  // New state to track the selected tool: "pointer", "pencil", or "eraser"
   const [selectedTool, setSelectedTool] = useState("pointer");
-  // We'll keep the isErasing flag to control erase mode when needed.
   const [isErasing, setIsErasing] = useState(false);
   const [history, setHistory] = useState([]);
   const [originalImageData, setOriginalImageData] = useState(null);
@@ -64,12 +59,9 @@ const ImageCanvas = () => {
     width: analogDetails.width || 0,
     height: analogDetails.height || 0,
   });
-  // Removed zoomLevel – we now use fitScale to auto-scale the canvas.
   const [fitScale, setFitScale] = useState(1);
   const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
     useState(false);
-
-  // New state for custom cursor position and visibility
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const [showCursor, setShowCursor] = useState(false);
 
@@ -95,15 +87,13 @@ const ImageCanvas = () => {
   useEffect(() => {
     const handleResize = () => {
       if (imageDimensions.width && imageDimensions.height) {
-        // Calculate available width and height.
-        // Adjust leftToolbarWidth (≈106px) and extra margins as needed.
         const leftToolbarWidth = 106;
-        const availableWidth = window.innerWidth - leftToolbarWidth - 20; // extra margin
-        const availableHeight = window.innerHeight - 150; // based on container height
+        const availableWidth = window.innerWidth - leftToolbarWidth - 20;
+        const availableHeight = window.innerHeight - 150;
         const scale = Math.min(
           availableWidth / imageDimensions.width,
           availableHeight / imageDimensions.height,
-          1 // Do not upscale if the image is smaller than the available area
+          1
         );
         setFitScale(scale);
       }
@@ -123,7 +113,6 @@ const ImageCanvas = () => {
       imageDimensions.height > 0 &&
       imageUrl
     ) {
-      // Set canvas dimensions according to the fit scale.
       canvas.width = imageDimensions.width * fitScale;
       canvas.height = imageDimensions.height * fitScale;
       const ctx = canvas.getContext("2d");
@@ -142,7 +131,6 @@ const ImageCanvas = () => {
           console.error(
             "Error: The image cannot be edited due to CORS restrictions."
           );
-          // Optionally, show a user-friendly message here.
         }
       };
     }
@@ -185,7 +173,10 @@ const ImageCanvas = () => {
       if (canvas) {
         const ctx = canvas.getContext("2d");
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        setHistory((prev) => [...prev, imageData]);
+        setHistory((prev) => {
+          const newHistory = [...prev, imageData];
+          return newHistory;
+        });
       }
     } catch (err) {
       console.error(err);
@@ -193,18 +184,19 @@ const ImageCanvas = () => {
   };
 
   const undo = () => {
-    if (history.length > 1) {
+    setHistory((prevHistory) => {
+      if (prevHistory.length < 1) return prevHistory;
+      const newHistory = prevHistory.slice(0, -1);
+      const previousState = newHistory[newHistory.length - 1];
       const canvas = canvasRef.current;
-      if (canvas) {
+      if (canvas && previousState) {
         const ctx = canvas.getContext("2d");
-        const prevState = history[history.length - 2];
-        ctx.putImageData(prevState, 0, 0);
-        setHistory((prev) => prev.slice(0, -1));
+        ctx.putImageData(previousState, 0, 0);
       }
-    }
+      return newHistory;
+    });
   };
 
-  // Tool toggling functions
   const togglePointer = () => {
     setSelectedTool("pointer");
     setIsErasing(false);
@@ -239,9 +231,9 @@ const ImageCanvas = () => {
     }
   };
 
-  // Only allow drawing if the selected tool is pencil or eraser.
   const startDrawing = (e) => {
     if (selectedTool === "pointer") return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -289,12 +281,13 @@ const ImageCanvas = () => {
     }
   };
 
-  const stopDrawing = () => {
+  const stopDrawing = (e) => {
+    if (!isDrawing) return;
+    e.preventDefault();
     setIsDrawing(false);
     saveHistory();
   };
 
-  // Helper function to convert a data URL to a Blob
   const dataURLtoBlob = (dataUrl) => {
     const arr = dataUrl.split(",");
     const mime = arr[0].match(/:(.*?);/)[1];
@@ -390,7 +383,6 @@ const ImageCanvas = () => {
     }
   };
 
-  // Stroke width menu remains unchanged
   const strokeWidthMenu = (
     <div style={{ padding: "8px", minWidth: "200px" }}>
       <p className="th-16 m-0">
@@ -415,6 +407,63 @@ const ImageCanvas = () => {
       />
     </div>
   );
+
+  // Prevent pull-to-refresh behavior
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const preventDefault = (e) => {
+        if (isDrawing) {
+          e.preventDefault();
+        }
+      };
+      canvas.addEventListener("touchstart", preventDefault, { passive: false });
+      canvas.addEventListener("touchmove", preventDefault, { passive: false });
+      return () => {
+        canvas.removeEventListener("touchstart", preventDefault);
+        canvas.removeEventListener("touchmove", preventDefault);
+      };
+    }
+  }, [isDrawing]);
+
+  useEffect(() => {
+    const preventPullToRefresh = (e) => {
+      if (e.touches.length === 1 && selectedTool !== "pointer") {
+        // Only block vertical scrolling (Y-axis movement)
+        if (
+          Math.abs(e.touches[0].clientY - (e.touches[0].startY || 0)) >
+          Math.abs(e.touches[0].clientX - (e.touches[0].startX || 0))
+        ) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    const storeTouchStart = (e) => {
+      if (e.touches.length === 1) {
+        e.touches[0].startX = e.touches[0].clientX;
+        e.touches[0].startY = e.touches[0].clientY;
+      }
+    };
+
+    const canvas = document.getElementById("myCanvas"); // Replace with your canvas ID
+
+    if (canvas) {
+      canvas.addEventListener("touchstart", storeTouchStart, {
+        passive: false,
+      });
+      canvas.addEventListener("touchmove", preventPullToRefresh, {
+        passive: false,
+      });
+    }
+
+    return () => {
+      if (canvas) {
+        canvas.removeEventListener("touchstart", storeTouchStart);
+        canvas.removeEventListener("touchmove", preventPullToRefresh);
+      }
+    };
+  }, [selectedTool]);
 
   return (
     <div
@@ -446,119 +495,108 @@ const ImageCanvas = () => {
         className="left-toolbar"
       >
         {/* Pointer Tool */}
-        <Tooltip title="Pointer" placement="right">
-          <Button
-            type={selectedTool === "pointer" ? "primary" : "default"}
-            size="large"
-            onClick={togglePointer}
-            disabled={!imageUrl}
-          >
-            <i className="fas fa-mouse-pointer"></i>
-          </Button>
-        </Tooltip>
+        <Button
+          type={selectedTool === "pointer" ? "primary" : "default"}
+          size="large"
+          onClick={togglePointer}
+          disabled={!imageUrl}
+        >
+          <i className="fas fa-mouse-pointer"></i>
+        </Button>
+
         {/* Pencil Tool */}
-        <Tooltip title="Pencil" placement="right">
-          <Button
-            type={selectedTool === "pencil" ? "primary" : "default"}
-            size="large"
-            onClick={togglePencil}
-            disabled={!imageUrl}
-          >
-            <i className="fas fa-pencil-alt"></i>
-          </Button>
-        </Tooltip>
+        <Button
+          type={selectedTool === "pencil" ? "primary" : "default"}
+          size="large"
+          onClick={togglePencil}
+          disabled={!imageUrl}
+        >
+          <i className="fas fa-pencil-alt"></i>
+        </Button>
+
         {/* Eraser Tool */}
-        <Tooltip title="Eraser" placement="right">
-          <Button
-            type={selectedTool === "eraser" ? "primary" : "default"}
-            size="large"
-            onClick={toggleEraser}
-            disabled={!imageUrl}
-          >
-            <i className="fas fa-eraser"></i>
-          </Button>
-        </Tooltip>
-        <Tooltip title="Blue" placement="right">
-          <Button
-            shape="circle"
-            style={{
-              backgroundColor: "#0571d3",
-              width: "32px",
-              height: "32px",
-              border: "none",
-            }}
-            onClick={() => {
-              setStrokeColor("#0571d3");
-              setSelectedTool("pencil");
-            }}
-          />
-        </Tooltip>
-        <Tooltip title="Red" placement="right">
-          <Button
-            shape="circle"
-            style={{
-              backgroundColor: "#e7191f",
-              width: "32px",
-              height: "32px",
-              border: "none",
-            }}
-            onClick={() => {
-              setStrokeColor("#e7191f");
-              setSelectedTool("pencil");
-            }}
-          />
-        </Tooltip>
-        <Tooltip title="Custom Color" placement="right">
-          <ColorPicker
-            value={strokeColor}
-            onChange={(color) => {
-              setStrokeColor(color.toHexString());
-              setSelectedTool("pencil");
-            }}
-          />
-        </Tooltip>
+        <Button
+          type={selectedTool === "eraser" ? "primary" : "default"}
+          size="large"
+          onClick={toggleEraser}
+          disabled={!imageUrl}
+        >
+          <i className="fas fa-eraser"></i>
+        </Button>
+
+        <Button
+          shape="circle"
+          style={{
+            backgroundColor: "#0571d3",
+            width: "32px",
+            height: "32px",
+            border: "none",
+          }}
+          onClick={() => {
+            setStrokeColor("#0571d3");
+            setSelectedTool("pencil");
+          }}
+        />
+
+        <Button
+          shape="circle"
+          style={{
+            backgroundColor: "#e7191f",
+            width: "32px",
+            height: "32px",
+            border: "none",
+          }}
+          onClick={() => {
+            setStrokeColor("#e7191f");
+            setSelectedTool("pencil");
+          }}
+        />
+
+        <ColorPicker
+          value={strokeColor}
+          onChange={(color) => {
+            setStrokeColor(color.toHexString());
+            setSelectedTool("pencil");
+          }}
+        />
+
         {/* Stroke Width */}
-        <Tooltip title="Stroke Width" placement="right">
-          <Popover content={strokeWidthMenu} trigger="click" placement="right">
-            <Button
-              size="large"
-              className="w-100"
-              type="default"
-              icon={<i className="fas fa-sliders-h"></i>}
-              disabled={!imageUrl}
-            />
-          </Popover>
-        </Tooltip>
-        <Tooltip title="Undo" placement="right">
+        <Popover content={strokeWidthMenu} trigger="click" placement="right">
           <Button
             size="large"
             className="w-100"
             type="default"
-            icon={<UndoOutlined />}
-            onClick={undo}
-            disabled={!imageUrl || history.length <= 1}
-          />
-        </Tooltip>
-        <Tooltip title="Clear" placement="right">
-          <Button
-            type="default"
-            size="large"
-            className="w-100"
-            icon={<DeleteOutlined />}
-            onClick={clearDrawing}
+            icon={<i className="fas fa-sliders-h"></i>}
             disabled={!imageUrl}
           />
-        </Tooltip>
-        <Tooltip title="Print" placement="right">
-          <Button
-            type="default"
-            size="large"
-            className="w-100"
-            icon={<PrinterOutlined />}
-            onClick={printCanvas}
-            disabled={!imageUrl}
-          />
-        </Tooltip>
+        </Popover>
+
+        <Button
+          size="large"
+          className="w-100"
+          type="default"
+          icon={<UndoOutlined />}
+          onClick={undo}
+          disabled={!imageUrl || history.length < 1}
+        />
+
+        <Button
+          type="default"
+          size="large"
+          className="w-100"
+          icon={<DeleteOutlined />}
+          onClick={clearDrawing}
+          disabled={!imageUrl}
+        />
+
+        <Button
+          type="default"
+          size="large"
+          className="w-100"
+          icon={<PrinterOutlined />}
+          onClick={printCanvas}
+          disabled={!imageUrl}
+        />
       </div>
 
       {/* Right Section */}
@@ -598,6 +636,7 @@ const ImageCanvas = () => {
               {/* Optionally, add other controls here */}
             </div>
             <canvas
+              id="myCanvas"
               ref={canvasRef}
               width={imageDimensions.width * fitScale}
               height={imageDimensions.height * fitScale}
@@ -611,7 +650,6 @@ const ImageCanvas = () => {
               style={{
                 border: "1px solid #d9d9d9",
                 margin: "0 auto",
-                touchAction: "manipulation",
               }}
               className={
                 selectedTool === "eraser"
