@@ -60,6 +60,7 @@ const ImageCanvas = () => {
     height: analogDetails.height || 0,
   });
   const [fitScale, setFitScale] = useState(1);
+  const [zoomScale, setZoomScale] = useState(1);
   const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
     useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
@@ -104,7 +105,7 @@ const ImageCanvas = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, [imageDimensions]);
 
-  // Draw the image on the canvas using the computed fitScale.
+  // Draw the image on the canvas at the base resolution (using fitScale only).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (
@@ -113,17 +114,21 @@ const ImageCanvas = () => {
       imageDimensions.height > 0 &&
       imageUrl
     ) {
-      canvas.width = imageDimensions.width * fitScale;
-      canvas.height = imageDimensions.height * fitScale;
+      const scaledWidth = imageDimensions.width * fitScale;
+      const scaledHeight = imageDimensions.height * fitScale;
+      canvas.width = scaledWidth;
+      canvas.height = scaledHeight;
       const ctx = canvas.getContext("2d");
       ctx.willReadFrequently = true;
       const img = new Image();
       img.crossOrigin = "use-credentials";
+      // Add a query param to bust caching
       img.src = imageUrl + `?date=${Date.now()}`;
 
       img.onload = () => {
         try {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           setOriginalImageData(imageData);
           saveHistory();
@@ -146,6 +151,7 @@ const ImageCanvas = () => {
     setHistory([]);
     setImageDimensions({ width: 0, height: 0 });
     setFitScale(1);
+    setZoomScale(1);
   };
 
   const clearDrawing = () => {
@@ -158,7 +164,9 @@ const ImageCanvas = () => {
         const img = new Image();
         img.src = imageUrl;
         img.onload = () => {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const scaledWidth = imageDimensions.width * fitScale;
+          const scaledHeight = imageDimensions.height * fitScale;
+          ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           setOriginalImageData(imageData);
           saveHistory();
@@ -173,10 +181,7 @@ const ImageCanvas = () => {
       if (canvas) {
         const ctx = canvas.getContext("2d");
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        setHistory((prev) => {
-          const newHistory = [...prev, imageData];
-          return newHistory;
-        });
+        setHistory((prev) => [...prev, imageData]);
       }
     } catch (err) {
       console.error(err);
@@ -231,9 +236,11 @@ const ImageCanvas = () => {
     }
   };
 
+  // In the drawing events, note that the canvas is displayed scaled,
+  // so getBoundingClientRect returns scaled dimensions.
+  // Our coordinate calculations (using canvas.width/height) already account for that.
   const startDrawing = (e) => {
     if (selectedTool === "pointer") return;
-
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -408,7 +415,7 @@ const ImageCanvas = () => {
     </div>
   );
 
-  // Prevent pull-to-refresh behavior
+  // Prevent pull-to-refresh behavior on touch devices
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas) {
@@ -429,7 +436,6 @@ const ImageCanvas = () => {
   useEffect(() => {
     const preventPullToRefresh = (e) => {
       if (e.touches.length === 1 && selectedTool !== "pointer") {
-        // Only block vertical scrolling (Y-axis movement)
         if (
           Math.abs(e.touches[0].clientY - (e.touches[0].startY || 0)) >
           Math.abs(e.touches[0].clientX - (e.touches[0].startX || 0))
@@ -446,7 +452,7 @@ const ImageCanvas = () => {
       }
     };
 
-    const canvas = document.getElementById("myCanvas"); // Replace with your canvas ID
+    const canvas = document.getElementById("myCanvas");
 
     if (canvas) {
       canvas.addEventListener("touchstart", storeTouchStart, {
@@ -464,6 +470,10 @@ const ImageCanvas = () => {
       }
     };
   }, [selectedTool]);
+
+  // Calculate the canvas base (unscaled) dimensions
+  const scaledCanvasWidth = imageDimensions.width * fitScale;
+  const scaledCanvasHeight = imageDimensions.height * fitScale;
 
   return (
     <div
@@ -574,7 +584,6 @@ const ImageCanvas = () => {
         <Button
           size="large"
           className="w-100"
-          type="default"
           icon={<UndoOutlined />}
           onClick={undo}
           disabled={!imageUrl || history.length < 1}
@@ -607,8 +616,8 @@ const ImageCanvas = () => {
           display: "flex",
           flexDirection: "column",
           width: "100%",
-          maxHeight: "calc(100vh - 150px)",
-          overflow: "hidden",
+          // maxHeight: "calc(100vh - 150px)",
+          overflow: "auto",
           marginLeft: "112px",
         }}
         onMouseMove={(e) => {
@@ -635,30 +644,81 @@ const ImageCanvas = () => {
             <div style={{ marginBottom: "16px" }}>
               {/* Optionally, add other controls here */}
             </div>
-            <canvas
-              id="myCanvas"
-              ref={canvasRef}
-              width={imageDimensions.width * fitScale}
-              height={imageDimensions.height * fitScale}
-              onMouseDown={startDrawing}
-              onMouseMove={draw}
-              onMouseUp={stopDrawing}
-              onMouseOut={stopDrawing}
-              onTouchStart={startDrawing}
-              onTouchMove={draw}
-              onTouchEnd={stopDrawing}
+            {/* Zoom Controls */}
+            <div
               style={{
-                border: "1px solid #d9d9d9",
-                margin: "0 auto",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                position: "fixed",
+                zIndex: 3,
+                background: "white",
               }}
-              className={
-                selectedTool === "eraser"
-                  ? "eraser-cursor"
-                  : selectedTool === "pencil"
-                  ? "pencil-cursor"
-                  : ""
-              }
-            />
+              className="px-2 py-2 th-br-10 shadow-lg zoom-feature"
+            >
+              <Tooltip title="Zoom Out">
+                <Button
+                  onClick={() =>
+                    setZoomScale((prev) => Math.max(prev - 0.1, 0.5))
+                  }
+                >
+                  ➖
+                </Button>
+              </Tooltip>
+              <Slider
+                min={0.5}
+                max={3}
+                step={0.1}
+                value={zoomScale}
+                onChange={(value) => setZoomScale(value)}
+                style={{ width: 200 }}
+              />
+              <Tooltip title="Zoom In">
+                <Button
+                  onClick={() =>
+                    setZoomScale((prev) => Math.min(prev + 0.1, 3))
+                  }
+                >
+                  ➕
+                </Button>
+              </Tooltip>
+            </div>
+            {/* Wrap the canvas in a div that applies the CSS scale */}
+            <div
+              style={{
+                transform: `scale(${zoomScale})`,
+                transformOrigin: "top left",
+                width: scaledCanvasWidth,
+                height: scaledCanvasHeight,
+              }}
+            >
+              <canvas
+                id="myCanvas"
+                ref={canvasRef}
+                width={scaledCanvasWidth}
+                height={scaledCanvasHeight}
+                onMouseDown={startDrawing}
+                onMouseMove={draw}
+                onMouseUp={stopDrawing}
+                onMouseOut={stopDrawing}
+                onTouchStart={startDrawing}
+                onTouchMove={draw}
+                onTouchEnd={stopDrawing}
+                style={{
+                  border: "1px solid #d9d9d9",
+                  display: "block",
+                  margin: "0 auto",
+                  overflow: "scroll",
+                }}
+                className={
+                  selectedTool === "eraser"
+                    ? "eraser-cursor"
+                    : selectedTool === "pencil"
+                    ? "pencil-cursor"
+                    : ""
+                }
+              />
+            </div>
             {selectedTool !== "pointer" && (
               <div
                 style={{

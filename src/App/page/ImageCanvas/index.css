@@ -19,4 +19,26 @@
     .canvas-tools-container{
         flex-direction: column;
     }
+
+    .zoom-feature{
+        bottom:20px !important ;
+        left: 30% !important;
+        /* right: 50% !important; */
+        width: fit-content;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
   }
+
+  @media (min-width:900px) {
+    .zoom-feature{
+        right: 50px !important;
+    top: 20px !important;
+    }
+  }
+
+  .zoom-feature{
+    
+   
+}
