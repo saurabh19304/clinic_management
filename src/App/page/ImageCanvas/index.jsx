@@ -659,14 +659,15 @@ const ImageCanvas = () => {
               <Tooltip title="Zoom Out">
                 <Button
                   onClick={() =>
-                    setZoomScale((prev) => Math.max(prev - 0.1, 0.5))
+                    setZoomScale((prev) => Math.max(prev - 0.1, 0.3))
                   }
+                  disabled={zoomScale <= 1}
                 >
                   ➖
                 </Button>
               </Tooltip>
               <Slider
-                min={0.5}
+                min={1}
                 max={3}
                 step={0.1}
                 value={zoomScale}
@@ -678,6 +679,7 @@ const ImageCanvas = () => {
                   onClick={() =>
                     setZoomScale((prev) => Math.min(prev + 0.1, 3))
                   }
+                  disabled={zoomScale >= 3}
                 >
                   ➕
                 </Button>
@@ -714,8 +716,8 @@ const ImageCanvas = () => {
                   selectedTool === "eraser"
                     ? "eraser-cursor"
                     : selectedTool === "pencil"
-                    ? "pencil-cursor"
-                    : ""
+                      ? "pencil-cursor"
+                      : ""
                 }
               />
             </div>
