@@ -394,6 +394,11 @@ function PauseEqueue() {
       ),
     },
     {
+      title: "Queue No",
+      key: "equeue_no",
+      dataIndex: "equeue_no",
+    },
+    {
       title: "Date",
       key: "appointment_date",
       dataIndex: "appointment_date",
