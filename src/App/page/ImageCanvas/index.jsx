@@ -9,17 +9,26 @@ import {
   Tooltip,
   Upload,
   message,
+  Drawer,
+  List,
+  FloatButton,
+  Avatar,
+  Card,
 } from "antd";
 import {
   PrinterOutlined,
   DeleteOutlined,
   UndoOutlined,
   UploadOutlined,
+  UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
 import PostPrescriptionGenerationModal from "../PrescriptionModel/PostPrescriptionGenerationModal";
 import "./index.css";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import MyMobile from "../../component/UtilComponents/MyMobile";
+import Meta from "antd/es/card/Meta";
 
 const { Dragger } = Upload;
 
@@ -32,12 +41,13 @@ const ImageCanvas = () => {
     appointment_number,
     analogImage,
     analogDetails = { height: 0, width: 0 },
+    patientName, // coming from location state
+    patientList, // coming from location state (array of patients)
   } = location.state || {};
 
   const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
   const localEraserStrokeWidth = localStorage.getItem("eraserStrokeWidth");
 
-  // References and state for drawing
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [imageUrl, setImageUrl] = useState(analogImage || null);
@@ -65,6 +75,7 @@ const ImageCanvas = () => {
     useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const [showCursor, setShowCursor] = useState(false);
+  const [isDrawerVisible, setIsDrawerVisible] = useState(false);
 
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
@@ -84,7 +95,7 @@ const ImageCanvas = () => {
     return false; // Prevent default upload behavior
   };
 
-  // Compute a scaling factor (fitScale) so that the image fits within the viewport without scrolling.
+  // Compute a scaling factor (fitScale) so that the image fits within the viewport
   useEffect(() => {
     const handleResize = () => {
       if (imageDimensions.width && imageDimensions.height) {
@@ -105,7 +116,7 @@ const ImageCanvas = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, [imageDimensions]);
 
-  // Draw the image on the canvas at the base resolution (using fitScale only).
+  // Draw the image on the canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (
@@ -122,7 +133,7 @@ const ImageCanvas = () => {
       ctx.willReadFrequently = true;
       const img = new Image();
       img.crossOrigin = "use-credentials";
-      // Add a query param to bust caching
+      // Cache buster
       img.src = imageUrl + `?date=${Date.now()}`;
 
       img.onload = () => {
@@ -236,9 +247,6 @@ const ImageCanvas = () => {
     }
   };
 
-  // In the drawing events, note that the canvas is displayed scaled,
-  // so getBoundingClientRect returns scaled dimensions.
-  // Our coordinate calculations (using canvas.width/height) already account for that.
   const startDrawing = (e) => {
     if (selectedTool === "pointer") return;
     const canvas = canvasRef.current;
@@ -415,7 +423,7 @@ const ImageCanvas = () => {
     </div>
   );
 
-  // Prevent pull-to-refresh behavior on touch devices
+  // Prevent pull-to-refresh on touch devices
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas) {
@@ -471,7 +479,6 @@ const ImageCanvas = () => {
     };
   }, [selectedTool]);
 
-  // Calculate the canvas base (unscaled) dimensions
   const scaledCanvasWidth = imageDimensions.width * fitScale;
   const scaledCanvasHeight = imageDimensions.height * fitScale;
 
@@ -504,7 +511,6 @@ const ImageCanvas = () => {
         }}
         className="left-toolbar"
       >
-        {/* Pointer Tool */}
         <Button
           type={selectedTool === "pointer" ? "primary" : "default"}
           size="large"
@@ -514,7 +520,6 @@ const ImageCanvas = () => {
           <i className="fas fa-mouse-pointer"></i>
         </Button>
 
-        {/* Pencil Tool */}
         <Button
           type={selectedTool === "pencil" ? "primary" : "default"}
           size="large"
@@ -524,7 +529,6 @@ const ImageCanvas = () => {
           <i className="fas fa-pencil-alt"></i>
         </Button>
 
-        {/* Eraser Tool */}
         <Button
           type={selectedTool === "eraser" ? "primary" : "default"}
           size="large"
@@ -570,7 +574,6 @@ const ImageCanvas = () => {
           }}
         />
 
-        {/* Stroke Width */}
         <Popover content={strokeWidthMenu} trigger="click" placement="right">
           <Button
             size="large"
@@ -606,7 +609,21 @@ const ImageCanvas = () => {
           onClick={printCanvas}
           disabled={!imageUrl}
         />
+        <MyDesktop>
+          <Button
+            type="primary"
+            icon={<UnorderedListOutlined />}
+            onClick={() => setIsDrawerVisible(true)}
+          />
+        </MyDesktop>
       </div>
+      <MyMobile>
+        <FloatButton
+          type="primary"
+          icon={<UnorderedListOutlined />}
+          onClick={() => setIsDrawerVisible(true)}
+        />
+      </MyMobile>
 
       {/* Right Section */}
       <div
@@ -616,7 +633,6 @@ const ImageCanvas = () => {
           display: "flex",
           flexDirection: "column",
           width: "100%",
-          // maxHeight: "calc(100vh - 150px)",
           overflow: "auto",
           marginLeft: "112px",
         }}
@@ -627,22 +643,20 @@ const ImageCanvas = () => {
         onMouseEnter={() => setShowCursor(true)}
         onMouseLeave={() => setShowCursor(false)}
       >
-        {!imageUrl ? (
-          <Dragger
-            accept="image/*"
-            beforeUpload={handleImageUpload}
-            showUploadList={false}
-            style={{ margin: "auto", marginTop: "20%" }}
-          >
-            <p className="ant-upload-drag-icon">
-              <UploadOutlined />
-            </p>
-            <p className="ant-upload-text">Click or drag an image to upload</p>
-          </Dragger>
-        ) : (
+        {imageUrl ? (
           <>
-            <div style={{ marginBottom: "16px" }}>
-              {/* Optionally, add other controls here */}
+            {/* Header with Patient Name and List Button */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+              className="mt-5"
+            >
+              <p className="th-fw-500 th-20">
+                Prescription for : {patientName}
+              </p>
             </div>
             {/* Zoom Controls */}
             <div
@@ -685,7 +699,6 @@ const ImageCanvas = () => {
                 </Button>
               </Tooltip>
             </div>
-            {/* Wrap the canvas in a div that applies the CSS scale */}
             <div
               style={{
                 transform: `scale(${zoomScale})`,
@@ -716,8 +729,8 @@ const ImageCanvas = () => {
                   selectedTool === "eraser"
                     ? "eraser-cursor"
                     : selectedTool === "pencil"
-                      ? "pencil-cursor"
-                      : ""
+                    ? "pencil-cursor"
+                    : ""
                 }
               />
             </div>
@@ -739,12 +752,66 @@ const ImageCanvas = () => {
               />
             )}
           </>
+        ) : (
+          <Dragger
+            accept="image/*"
+            beforeUpload={handleImageUpload}
+            showUploadList={false}
+            style={{ margin: "auto", marginTop: "20%" }}
+          >
+            <p className="ant-upload-drag-icon">
+              <UploadOutlined />
+            </p>
+            <p className="ant-upload-text">Click or drag an image to upload</p>
+          </Dragger>
         )}
       </div>
+
       <PostPrescriptionGenerationModal
         open={prescriptionGeneratedModal}
         handleNavigatePostCompletion={handleNavigatePostCompletion}
       />
+
+      {/* Drawer for Patient List */}
+      <Drawer
+        title="Patient List"
+        placement="right"
+        onClose={() => setIsDrawerVisible(false)}
+        open={isDrawerVisible}
+      >
+        {patientList && patientList.length > 0 ? (
+          <List
+            grid={{ gutter: 16, column: 1 }}
+            dataSource={patientList}
+            renderItem={(item) => {
+              const fullName = [
+                item?.patient__first_name,
+                item?.patient__last_name,
+              ].join(" ");
+              return (
+                <List.Item>
+                  <Card hoverable bodyStyle={{ padding: "15px 10px" }}>
+                    <Meta
+                      style={{ alignItems: "center" }}
+                      avatar={
+                        <Avatar
+                          size={40}
+                          style={{ backgroundColor: "#87d068" }}
+                        >
+                          {fullName.charAt(0)}
+                        </Avatar>
+                      }
+                      title={fullName}
+                    />
+                  </Card>
+                </List.Item>
+              );
+            }}
+          />
+        ) : (
+          <p>No patient data available.</p>
+        )}
+      </Drawer>
     </div>
   );
 };

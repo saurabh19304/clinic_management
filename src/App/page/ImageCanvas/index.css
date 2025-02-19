@@ -13,6 +13,7 @@
   
     .canvas-container {
       margin-left: 0 !important;
+      margin-top: 100px;
       /* margin-top: 80px; Adjust this value based on the height of the toolbar */
     }
 
@@ -21,7 +22,7 @@
     }
 
     .zoom-feature{
-        bottom:20px !important ;
+        top:100px !important ;
         left: 30% !important;
         /* right: 50% !important; */
         width: fit-content;

@@ -196,6 +196,11 @@ function PatientProfile() {
         patient_id: selectedPatient?.patient,
         appointment_number: selectedPatient?.appointment_number,
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
+        patientName: [
+          selectedPatient?.patient__first_name,
+          selectedPatient?.patient__last_name,
+        ]?.join(" "),
+        patientList: inQueue,
       },
     });
   }

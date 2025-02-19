@@ -648,50 +648,53 @@ function PatientDetails({
         >
           New Case Study
         </Tag>
-        {prescriptionHistory?.length > 0 && (
+        {prescriptionHistory?.length > 0 &&
+          settings?.prescription_type !== "analog" && (
+            <Tag
+              className="th-14 py-1 th-br-5 th-pointer"
+              color="geekblue"
+              onClick={() => {
+                if (!details?.is_paid) {
+                  setPaymentModal(true);
+                  setSkipOption({
+                    skip: true,
+                    skipCallback: () => handleRepeatLastCase(),
+                  });
+                  return notification.error({
+                    message: "Please pay to proceed!",
+                  });
+                }
+                handleRepeatLastCase();
+              }}
+              icon={<ReloadOutlined />}
+            >
+              Last Case Follow-up/Repeat
+            </Tag>
+          )}
+        {settings?.prescription_type !== "analog" && (
           <Tag
             className="th-14 py-1 th-br-5 th-pointer"
-            color="geekblue"
+            color="volcano"
+            icon={<FilePdfOutlined />}
             onClick={() => {
               if (!details?.is_paid) {
                 setPaymentModal(true);
                 setSkipOption({
                   skip: true,
-                  skipCallback: () => handleRepeatLastCase(),
+                  skipCallback: () => {
+                    setTemplateDrawer(true);
+                  },
                 });
                 return notification.error({
                   message: "Please pay to proceed!",
                 });
               }
-              handleRepeatLastCase();
+              setTemplateDrawer(true);
             }}
-            icon={<ReloadOutlined />}
           >
-            Last Case Follow-up/Repeat
+            Use Template
           </Tag>
         )}
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          color="volcano"
-          icon={<FilePdfOutlined />}
-          onClick={() => {
-            if (!details?.is_paid) {
-              setPaymentModal(true);
-              setSkipOption({
-                skip: true,
-                skipCallback: () => {
-                  setTemplateDrawer(true);
-                },
-              });
-              return notification.error({
-                message: "Please pay to proceed!",
-              });
-            }
-            setTemplateDrawer(true);
-          }}
-        >
-          Use Template
-        </Tag>
         <Tag
           className="th-14 py-1 th-br-5 th-pointer"
           // color={details?.is_paid ? "success" : "error"}
