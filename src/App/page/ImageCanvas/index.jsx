@@ -14,6 +14,7 @@ import {
   FloatButton,
   Avatar,
   Card,
+  Badge,
 } from "antd";
 import {
   PrinterOutlined,
@@ -492,7 +493,7 @@ const ImageCanvas = () => {
         position: "relative",
         alignItems: "center",
       }}
-      className="canvas-tools-container"
+      className="canvas-tools-container py-2"
     >
       {/* Left Toolbar */}
       <div
@@ -624,147 +625,149 @@ const ImageCanvas = () => {
           onClick={() => setIsDrawerVisible(true)}
         />
       </MyMobile>
+      {/* Header with Patient Name and List Button */}
+
+      {/* Zoom Controls */}
 
       {/* Right Section */}
-      <div
-        className="canvas-container"
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          width: "100%",
-          overflow: "auto",
-          marginLeft: "112px",
-        }}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          setCursorPos({ x: e.clientX, y: e.clientY });
-        }}
-        onMouseEnter={() => setShowCursor(true)}
-        onMouseLeave={() => setShowCursor(false)}
-      >
-        {imageUrl ? (
-          <>
-            {/* Header with Patient Name and List Button */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-              className="mt-5"
-            >
-              <p className="th-fw-500 th-20">
-                Prescription for : {patientName}
-              </p>
-            </div>
-            {/* Zoom Controls */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                position: "fixed",
-                zIndex: 3,
-                background: "white",
-              }}
-              className="px-2 py-2 th-br-10 shadow-lg zoom-feature"
-            >
-              <Tooltip title="Zoom Out">
-                <Button
-                  onClick={() =>
-                    setZoomScale((prev) => Math.max(prev - 0.1, 0.3))
-                  }
-                  disabled={zoomScale <= 1}
-                >
-                  ➖
-                </Button>
-              </Tooltip>
-              <Slider
-                min={1}
-                max={3}
-                step={0.1}
-                value={zoomScale}
-                onChange={(value) => setZoomScale(value)}
-                style={{ width: 200 }}
-              />
-              <Tooltip title="Zoom In">
-                <Button
-                  onClick={() =>
-                    setZoomScale((prev) => Math.min(prev + 0.1, 3))
-                  }
-                  disabled={zoomScale >= 3}
-                >
-                  ➕
-                </Button>
-              </Tooltip>
-            </div>
-            <div
-              style={{
-                transform: `scale(${zoomScale})`,
-                transformOrigin: "top left",
-                width: scaledCanvasWidth,
-                height: scaledCanvasHeight,
-              }}
-            >
-              <canvas
-                id="myCanvas"
-                ref={canvasRef}
-                width={scaledCanvasWidth}
-                height={scaledCanvasHeight}
-                onMouseDown={startDrawing}
-                onMouseMove={draw}
-                onMouseUp={stopDrawing}
-                onMouseOut={stopDrawing}
-                onTouchStart={startDrawing}
-                onTouchMove={draw}
-                onTouchEnd={stopDrawing}
-                style={{
-                  border: "1px solid #d9d9d9",
-                  display: "block",
-                  margin: "0 auto",
-                  overflow: "scroll",
+      <div className="w-100">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            alignItems: "center",
+          }}
+          className="mt-3 mb-3"
+        >
+          <p className="th-fw-500 th-20 m-0">
+            Prescription for : {patientName}
+          </p>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              // position: "fixed",
+              zIndex: 3,
+              gap: 20,
+              background: "white",
+            }}
+            className="px-2 py-2 th-br-10 shadow-md border"
+          >
+            <Tooltip title="Zoom Out">
+              <Button
+                onClick={() => {
+                  setSelectedTool("pointer");
+                  setZoomScale((prev) => Math.max(prev - 0.1, 0.3));
                 }}
-                className={
-                  selectedTool === "eraser"
-                    ? "eraser-cursor"
-                    : selectedTool === "pencil"
-                    ? "pencil-cursor"
-                    : ""
-                }
-              />
-            </div>
-            {selectedTool !== "pointer" && (
+                disabled={zoomScale <= 1}
+              >
+                ➖
+              </Button>
+            </Tooltip>
+            {zoomScale.toFixed(1)}
+            <Tooltip title="Zoom In">
+              <Button
+                onClick={() => {
+                  setSelectedTool("pointer");
+                  setZoomScale((prev) => Math.min(prev + 0.1, 3));
+                }}
+                disabled={zoomScale >= 3}
+              >
+                ➕
+              </Button>
+            </Tooltip>
+          </div>
+        </div>
+        <div
+          className="canvas-container"
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            overflow: "auto",
+            marginLeft: "112px",
+          }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setCursorPos({ x: e.clientX, y: e.clientY });
+          }}
+          onMouseEnter={() => setShowCursor(true)}
+          onMouseLeave={() => setShowCursor(false)}
+        >
+          {imageUrl ? (
+            <>
               <div
                 style={{
-                  position: "absolute",
-                  left: cursorPos.x - strokeWidth / 2,
-                  top: cursorPos.y - strokeWidth / 2,
-                  width: strokeWidth,
-                  height: strokeWidth,
-                  borderRadius: "50%",
-                  border: `1px solid ${strokeColor}`,
-                  pointerEvents: "none",
-                  background: "#000",
-                  opacity: "0.1",
+                  transform: `scale(${zoomScale})`,
+                  transformOrigin: "top left",
+                  width: scaledCanvasWidth,
+                  height: scaledCanvasHeight,
                 }}
-                className="shadow-lg"
-              />
-            )}
-          </>
-        ) : (
-          <Dragger
-            accept="image/*"
-            beforeUpload={handleImageUpload}
-            showUploadList={false}
-            style={{ margin: "auto", marginTop: "20%" }}
-          >
-            <p className="ant-upload-drag-icon">
-              <UploadOutlined />
-            </p>
-            <p className="ant-upload-text">Click or drag an image to upload</p>
-          </Dragger>
-        )}
+              >
+                <canvas
+                  id="myCanvas"
+                  ref={canvasRef}
+                  width={scaledCanvasWidth}
+                  height={scaledCanvasHeight}
+                  onMouseDown={startDrawing}
+                  onMouseMove={draw}
+                  onMouseUp={stopDrawing}
+                  onMouseOut={stopDrawing}
+                  onTouchStart={startDrawing}
+                  onTouchMove={draw}
+                  onTouchEnd={stopDrawing}
+                  style={{
+                    border: "1px solid #d9d9d9",
+                    display: "block",
+                    margin: "0 auto",
+                    overflow: "scroll",
+                  }}
+                  className={
+                    (selectedTool === "eraser"
+                      ? "eraser-cursor"
+                      : selectedTool === "pencil"
+                      ? "pencil-cursor"
+                      : "") + " border"
+                  }
+                />
+              </div>
+              {/* {selectedTool !== "pointer" && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: cursorPos.x - strokeWidth / 2,
+                    top: cursorPos.y - strokeWidth / 2,
+                    width: strokeWidth,
+                    height: strokeWidth,
+                    borderRadius: "50%",
+                    border: `1px solid ${strokeColor}`,
+                    pointerEvents: "none",
+                    background: "#000",
+                    opacity: "0.1",
+                  }}
+                  className="shadow-lg"
+                />
+              )} */}
+            </>
+          ) : (
+            <Dragger
+              accept="image/*"
+              beforeUpload={handleImageUpload}
+              showUploadList={false}
+              style={{ margin: "auto", marginTop: "20%" }}
+            >
+              <p className="ant-upload-drag-icon">
+                <UploadOutlined />
+              </p>
+              <p className="ant-upload-text">
+                Click or drag an image to upload
+              </p>
+            </Dragger>
+          )}
+        </div>
       </div>
 
       <PostPrescriptionGenerationModal
@@ -774,7 +777,12 @@ const ImageCanvas = () => {
 
       {/* Drawer for Patient List */}
       <Drawer
-        title="Patient List"
+        title={
+          <div className="d-flex align-items-center" style={{ gap: 10 }}>
+            <div>Patient List</div>
+            <Badge count={patientList.length} />
+          </div>
+        }
         placement="right"
         onClose={() => setIsDrawerVisible(false)}
         open={isDrawerVisible}
