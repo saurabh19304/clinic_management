@@ -360,6 +360,12 @@ const routes = [
     Component: lazy(() => import("./page/ImageCanvas")),
     roles: [4, 7],
   },
+  {
+    path: "/campaign",
+    exact: true,
+    Component: lazy(() => import("./page/CampaignManagement")),
+    roles: [4, 7],
+  },
 ];
 
 function App() {
