@@ -1,101 +1,90 @@
-import React, { useState } from "react";
-import { Card, Tag, Button, Typography, Space, Input, Select } from "antd";
+import React, { useState, useEffect } from "react";
+import {
+  Card,
+  Tag,
+  Button,
+  Typography,
+  Space,
+  Input,
+  Select,
+  Spin,
+  Pagination,
+} from "antd";
 import { RightOutlined, SearchOutlined } from "@ant-design/icons";
+import axios from "axios";
 import MessageComponentDrawer from "./MessageComponentDrawer";
 
 const { Text, Title } = Typography;
 const { Option } = Select;
 
-// Extended campaigns array with your original items + new items from the screenshot
-const campaigns = [
-  {
-    title: "Medical Camp",
-    status: "Closed",
-    description:
-      "Medical camp is scheduled for health checkups and screenings, benefiting patients with free or discounted care and doctors with increased outreach and engagement.",
-    tags: ["Diversity", "Hot campaign (expired)", "Marketing"],
-    lastPostedBy: "Dr. Rakesh Nandre - 27 Feb 2025",
-    isActive: false,
-  },
-  {
-    title: "Timing Change",
-    status: "Closed",
-    description:
-      "Clinic timing changed due to schedule updates or special events, ensuring better patient convenience and optimized doctor availability for efficient consultations.",
-    tags: ["Hot campaign (expired)", "Marketing"],
-    lastPostedBy: "Dr. Rakesh Nandre - 27 Feb 2025",
-    isActive: false,
-  },
-  {
-    title: "Clinic/Hospital Closed",
-    status: "Open",
-    description:
-      "Clinic/Hospital is closed due to holidays, emergencies, or maintenance; patients can reschedule easily and get timely updates for hassle-free care.",
-    tags: ["Hot campaign", "Marketing"],
-    lastPostedBy: "Dr. Rakesh Nandre - 27 Feb 2025",
-    isActive: true,
-  },
-  {
-    title: "Holiday Announcement",
-    status: "Open",
-    description:
-      "Holiday announcement sent to inform patients in advance, allowing easy rescheduling, while doctors manage their schedules efficiently without last-minute disruptions.",
-    tags: ["Hot campaign", "Marketing"],
-    lastPostedBy: "Dr. Rakesh Nandre - 27 Feb 2025",
-    isActive: true,
-  },
-  // New items from your screenshot:
-  {
-    title: "Appointment Confirmation",
-    status: "Open",
-    description:
-      "Message is sent to the patient after the appointment is successfully added.",
-    tags: ["Automation", "Mandatory", "Utility"],
-    lastPostedBy: "System - 01 Mar 2025",
-    isActive: true,
-  },
-  {
-    title: "Delay Reminder",
-    status: "Open",
-    description:
-      "The patient did not arrive on time - The patient has arrived later than the scheduled appointment time and number of appointments.",
-    tags: ["Automation", "Utility"],
-    lastPostedBy: "System - 01 Mar 2025",
-    isActive: true,
-  },
-  {
-    title: "Appointment Cancellation",
-    status: "Closed",
-    description:
-      "Message is sent to the Patient when the appointment is cancelled - Appointment is canceled due to patient request, no-show, doctor unavailability, or scheduling conflicts.",
-    tags: ["Automation", "Mandatory", "Utility"],
-    lastPostedBy: "System - 28 Feb 2025",
-    isActive: false,
-  },
-  {
-    title: "Prescription Send",
-    status: "Open",
-    description:
-      "Prescription sent digitally for easy patient access, medication adherence, and reduced paperwork, while doctors save time and ensure accurate record-keeping.",
-    tags: ["Utility", "Marketing"],
-    lastPostedBy: "System - 01 Mar 2025",
-    isActive: true,
-  },
-];
-
 const ComposeMessage = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [selectedCampaign, setSelectedCampaign] = useState(null);
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  // Show the drawer and set the clicked campaign as "selected"
-  const openDrawer = (campaign) => {
-    setSelectedCampaign(campaign);
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pageSize, setPageSize] = useState(50);
+
+  // Fetch message templates on component mount and when currentPage changes
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      setLoading(true);
+      try {
+        const response = await axios.get(
+          `/apiV1/message-template/?page=${currentPage}`
+        );
+        // Assuming the API returns an object with pagination info and a "results" array.
+        setTemplates(response.data.results);
+        setTotal(response.data.count);
+        setPageSize(response.data.limit);
+      } catch (error) {
+        console.error("Error fetching templates:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTemplates();
+  }, [currentPage]);
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  // Open the drawer with the selected template details
+  const openDrawer = (template) => {
+    setSelectedTemplate(template);
     setDrawerVisible(true);
   };
 
   const closeDrawer = () => {
     setDrawerVisible(false);
-    setSelectedCampaign(null);
+    setSelectedTemplate(null);
+  };
+
+  // Function to handle "Reopen" action.
+  // It calls the update API endpoint with the template id and sets branch_campaign_active to true.
+  const handleReopenCampaign = async (templateId) => {
+    try {
+      await axios.put(`/apiV1/branch-message-campaign/${templateId}/`, {
+        branch_campaign_active: true,
+      });
+      console.log("Campaign reopened successfully");
+      // Update the local state to mark the campaign as active.
+      setTemplates((prevTemplates) =>
+        prevTemplates.map((template) =>
+          template.id === templateId
+            ? { ...template, branch_campaign_active: true }
+            : template
+        )
+      );
+    } catch (error) {
+      console.error("Error reopening campaign:", error);
+    }
   };
 
   return (
@@ -122,7 +111,6 @@ const ComposeMessage = () => {
         <Title level={4} style={{ margin: 0 }}>
           Manage campaigns and communications
         </Title>
-
         {/* Search and Filters */}
         <Space wrap>
           <Input
@@ -147,83 +135,125 @@ const ComposeMessage = () => {
         </Space>
       </div>
 
-      {/* Scrollable Campaigns List */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
-        {campaigns.map((campaign, index) => (
-          <Card
-            key={index}
-            bodyStyle={{ padding: 0 }}
-            style={{
-              marginBottom: "16px",
-              borderColor: "rgba(218, 218, 218, 1)",
-              overflow: "hidden",
-              cursor: "pointer",
-            }}
-            onClick={() => openDrawer(campaign)}
-          >
-            <div
-              className="d-flex justify-content-between align-items-center"
-              style={{ padding: "12px", paddingBottom: 0 }}
-            >
-              <div>
-                <Space style={{ display: "flex" }}>
-                  <Title level={5} style={{ margin: 0 }}>
-                    {campaign.title}
-                  </Title>
-                  <Tag color={campaign.status === "Open" ? "green" : "red"}>
-                    {campaign.status}
-                  </Tag>
-                </Space>
-                <Text>{campaign.description}</Text>
-
-                <Space wrap size="large">
-                  <div style={{ marginTop: "8px", marginBottom: "8px" }}>
-                    {campaign.tags.map((tag, idx) => (
-                      <Tag color="gold" key={idx}>
-                        {tag}
-                      </Tag>
-                    ))}
-                  </div>
-                  <Text type="secondary">{campaign.lastPostedBy}</Text>
-                </Space>
-              </div>
-              <RightOutlined
-                className="th-24"
-                style={{ color: "rgba(145, 145, 150, 1)" }}
-              />
-            </div>
-
-            {/* Reopen Prompt for inactive campaigns */}
-            {!campaign.isActive && (
-              <div
+      {/* Scrollable List of Templates */}
+      <Spin spinning={loading}>
+        <div style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
+          {templates.map((template) => {
+            const isActive = template.branch_campaign_id
+              ? template.branch_campaign_active
+              : template.status;
+            const statusText = isActive ? "Open" : "Closed";
+            const statusColor = isActive ? "green" : "red";
+            // Format the updated_at date for display
+            const updatedDate = new Date(
+              template.updated_at
+            ).toLocaleDateString();
+            return (
+              <Card
+                key={template.id}
+                bodyStyle={{ padding: 0 }}
                 style={{
-                  marginTop: "12px",
-                  padding: "10px",
-                  background: "#fffbe6",
-                  borderRadius: "6px",
-                  display: "flex",
-                  justifyContent: "space-between",
+                  marginBottom: "16px",
+                  borderColor: "rgba(218, 218, 218, 1)",
+                  overflow: "hidden",
+                  cursor: "pointer",
                 }}
+                onClick={() => openDrawer(template)}
               >
-                <Text>
-                  This campaign is no longer active on the site. Would you like
-                  to re-open it?
-                </Text>
-                <Space style={{ marginLeft: "8px" }}>
-                  <Button type="primary">Yes</Button>
-                  <Button>No</Button>
-                </Space>
-              </div>
-            )}
-          </Card>
-        ))}
+                <div
+                  style={{
+                    padding: "12px",
+                    paddingBottom: !isActive ? 0 : "12px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <div>
+                    <Space style={{ display: "flex" }}>
+                      <Title level={5} style={{ margin: 0 }}>
+                        {template.template_name}
+                      </Title>
+                      <Tag color={statusColor}>{statusText}</Tag>
+                    </Space>
+                    <Text>
+                      {template.template.substring(0, 100)}
+                      {template.template.length > 100 ? "..." : ""}
+                    </Text>
+                    <Space wrap size="large">
+                      <div style={{ marginTop: "8px", marginBottom: "8px" }}>
+                        {template.tags &&
+                          template.tags.map((tag, idx) => (
+                            <Tag color="gold" key={idx}>
+                              {tag}
+                            </Tag>
+                          ))}
+                      </div>
+                      <Text type="secondary">{`Last updated: ${updatedDate}`}</Text>
+                    </Space>
+                  </div>
+                  <RightOutlined
+                    style={{
+                      color: "rgba(145, 145, 150, 1)",
+                      fontSize: "24px",
+                    }}
+                  />
+                </div>
+
+                {/* Inactive banner: shown only if inactive and branch_campaign_id is neither null nor false */}
+                {!isActive &&
+                  template.branch_campaign_id !== null &&
+                  template.branch_campaign_id !== false && (
+                    <div
+                      style={{
+                        marginTop: "12px",
+                        padding: "10px",
+                        background: "#fffbe6",
+                        borderRadius: "6px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Text>
+                        This campaign is no longer active on the site. Would you
+                        like to re-open it?
+                      </Text>
+                      <Space style={{ marginLeft: "8px" }}>
+                        <Button
+                          type="primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleReopenCampaign(template.id);
+                          }}
+                        >
+                          Yes
+                        </Button>
+                        <Button onClick={(e) => e.stopPropagation()}>No</Button>
+                      </Space>
+                    </div>
+                  )}
+              </Card>
+            );
+          })}
+        </div>
+      </Spin>
+
+      {/* Pagination */}
+      <div style={{ padding: "10px", textAlign: "center" }}>
+        <Pagination
+          current={currentPage}
+          total={total}
+          pageSize={pageSize}
+          onChange={handlePageChange}
+          showSizeChanger={false}
+        />
       </div>
 
-      {/* Separate Drawer Component */}
+      {/* Drawer Component */}
       <MessageComponentDrawer
         visible={drawerVisible}
         onClose={closeDrawer}
-        selectedCampaign={selectedCampaign}
+        selectedCampaign={selectedTemplate}
       />
     </Card>
   );
