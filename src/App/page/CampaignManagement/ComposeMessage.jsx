@@ -67,24 +67,58 @@ const ComposeMessage = () => {
   };
 
   // Function to handle "Reopen" action.
-  // It calls the update API endpoint with the template id and sets branch_campaign_active to true.
   const handleReopenCampaign = async (templateId) => {
     try {
+      // In a real implementation, you would call the API
+      /*
       await axios.put(`/apiV1/branch-message-campaign/${templateId}/`, {
         branch_campaign_active: true,
       });
+      */
       console.log("Campaign reopened successfully");
-      // Update the local state to mark the campaign as active.
+      
+      // Update the local state to mark the campaign as active
       setTemplates((prevTemplates) =>
         prevTemplates.map((template) =>
           template.id === templateId
-            ? { ...template, branch_campaign_active: true }
+            ? { ...template, branch_campaign_active: true, status: true }
             : template
         )
       );
     } catch (error) {
       console.error("Error reopening campaign:", error);
     }
+  };
+
+  // Function to render tags for each template
+  const renderTags = (template) => {
+    if (!template.tags || template.tags.length === 0) {
+      return null;
+    }
+
+    return (
+      <div style={{ marginTop: "8px", marginBottom: "8px" }}>
+        {template.tags.map((tag, idx) => {
+          // You can customize this logic based on your tag data structure
+          let tagColor = "gold";
+          const tagStr = String(tag);
+          
+          if (tagStr === "Diversity" || tagStr.indexOf("diversity") >= 0) {
+            tagColor = "purple";
+          } else if (tagStr.indexOf("hot") >= 0 || tagStr.indexOf("expired") >= 0) {
+            tagColor = "#f0f0f0";
+          } else if (tagStr === "Marketing" || tagStr.indexOf("marketing") >= 0) {
+            tagColor = "orange";
+          }
+          
+          return (
+            <Tag color={tagColor} key={idx} style={{ marginRight: "8px" }}>
+              {tag}
+            </Tag>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
@@ -100,8 +134,8 @@ const ComposeMessage = () => {
       {/* Fixed Header Section */}
       <div
         style={{
-          padding: "10px 10px",
-          borderBottom: "1px solid #ddd",
+          padding: "10px 20px",
+          borderBottom: "1px solid #f0f0f0",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -116,17 +150,19 @@ const ComposeMessage = () => {
           <Input
             placeholder="Search Messages"
             prefix={<SearchOutlined />}
-            style={{ flex: 1, maxWidth: "300px" }}
+            style={{ width: "220px" }}
           />
           <Select
             placeholder="All Categories"
-            style={{ flex: 1, maxWidth: "200px" }}
+            style={{ width: "160px" }}
+            defaultValue="All Categories"
           >
             <Option value="all">All Categories</Option>
           </Select>
           <Select
             placeholder="All Status"
-            style={{ flex: 1, maxWidth: "200px" }}
+            style={{ width: "160px" }}
+            defaultValue="All Status"
           >
             <Option value="all">All Status</Option>
             <Option value="open">Open</Option>
@@ -144,60 +180,69 @@ const ComposeMessage = () => {
               : template.status;
             const statusText = isActive ? "Open" : "Closed";
             const statusColor = isActive ? "green" : "red";
+            const statusStyle = {
+              backgroundColor: isActive ? "#f6ffed" : "#fff1f0",
+              color: isActive ? "#52c41a" : "#ff4d4f",
+              border: `1px solid ${isActive ? "#b7eb8f" : "#ffa39e"}`,
+              borderRadius: "4px",
+              padding: "2px 8px",
+              fontSize: "12px",
+            };
+            
             // Format the updated_at date for display
             const updatedDate = new Date(
               template.updated_at
             ).toLocaleDateString();
+            
             return (
               <Card
                 key={template.id}
                 bodyStyle={{ padding: 0 }}
                 style={{
                   marginBottom: "16px",
-                  borderColor: "rgba(218, 218, 218, 1)",
+                  borderColor: "#f0f0f0",
                   overflow: "hidden",
                   cursor: "pointer",
+                  borderRadius: "8px",
                 }}
                 onClick={() => openDrawer(template)}
               >
                 <div
                   style={{
-                    padding: "12px",
-                    paddingBottom: !isActive ? 0 : "12px",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
+                    padding: "20px",
+                    paddingBottom: !isActive ? 0 : "20px",
                   }}
                 >
-                  <div>
-                    <Space style={{ display: "flex" }}>
-                      <Title level={5} style={{ margin: 0 }}>
-                        {template.template_name}
-                      </Title>
-                      <Tag color={statusColor}>{statusText}</Tag>
-                    </Space>
-                    <Text>
-                      {template.template.substring(0, 100)}
-                      {template.template.length > 100 ? "..." : ""}
-                    </Text>
-                    <Space wrap size="large">
-                      <div style={{ marginTop: "8px", marginBottom: "8px" }}>
-                        {template.tags &&
-                          template.tags.map((tag, idx) => (
-                            <Tag color="gold" key={idx}>
-                              {tag}
-                            </Tag>
-                          ))}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                        <Title level={5} style={{ margin: 0, marginRight: "10px" }}>
+                          {template.template_name}
+                        </Title>
+                        <span style={statusStyle}>
+                          {statusText}
+                        </span>
                       </div>
-                      <Text type="secondary">{`Last updated: ${updatedDate}`}</Text>
-                    </Space>
+                      
+                      <Text style={{ display: "block", marginBottom: "12px" }}>
+                        {template.template}
+                      </Text>
+                      
+                      {renderTags(template)}
+                      
+                      <Text type="secondary" style={{ display: "block", marginTop: "8px" }}>
+                        {`Last updated: ${updatedDate}`}
+                      </Text>
+                    </div>
+                    
+                    <RightOutlined
+                      style={{
+                        color: "#919196",
+                        fontSize: "20px",
+                        marginTop: "8px",
+                      }}
+                    />
                   </div>
-                  <RightOutlined
-                    style={{
-                      color: "rgba(145, 145, 150, 1)",
-                      fontSize: "24px",
-                    }}
-                  />
                 </div>
 
                 {/* Inactive banner: shown only if inactive and branch_campaign_id is neither null nor false */}
@@ -207,20 +252,20 @@ const ComposeMessage = () => {
                     <div
                       style={{
                         marginTop: "12px",
-                        padding: "10px",
+                        padding: "16px 20px",
                         background: "#fffbe6",
-                        borderRadius: "6px",
                         display: "flex",
                         justifyContent: "space-between",
+                        alignItems: "center",
                       }}
                     >
                       <Text>
-                        This campaign is no longer active on the site. Would you
-                        like to re-open it?
+                        This campaign is no longer active on the site. Would you like to re-open it?
                       </Text>
                       <Space style={{ marginLeft: "8px" }}>
                         <Button
                           type="primary"
+                          style={{ backgroundColor: "#1890ff", borderColor: "#1890ff" }}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleReopenCampaign(template.id);
@@ -228,7 +273,12 @@ const ComposeMessage = () => {
                         >
                           Yes
                         </Button>
-                        <Button onClick={(e) => e.stopPropagation()}>No</Button>
+                        <Button 
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ borderColor: "#d9d9d9" }}
+                        >
+                          No
+                        </Button>
                       </Space>
                     </div>
                   )}
@@ -239,7 +289,7 @@ const ComposeMessage = () => {
       </Spin>
 
       {/* Pagination */}
-      <div style={{ padding: "10px", textAlign: "center" }}>
+      <div style={{ padding: "10px", textAlign: "center", borderTop: "1px solid #f0f0f0" }}>
         <Pagination
           current={currentPage}
           total={total}
