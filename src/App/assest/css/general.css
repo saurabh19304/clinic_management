@@ -346,6 +346,9 @@ button:focus {
 .th-bg-grey-1 {
   background: #f4f4f4;
 }
+.th-bg-yellow-1 {
+  background: #f4f7ff;
+}
 .th-bg-yellow {
   background: #ffc81a;
 }

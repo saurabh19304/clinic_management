@@ -13,6 +13,7 @@ import {
   TimePicker,
   Select,
   message,
+  Divider,
 } from "antd";
 import axios from "axios";
 import {
@@ -181,19 +182,53 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
     >
       <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
         <Space direction="vertical" style={{ width: "100%" }}>
-          <Space style={{ display: "flex" }}>
+          <div
+            style={{
+              background: "#F5F5F5",
+              padding: "10px",
+              borderRadius: "4px",
+            }}
+          >
+            <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text>
+          </div>
+          <Space style={{ display: "flex", marginTop: "8px" }}>
             <BellOutlined className="text-success" />
             <Text>Important for automation utilities</Text>
           </Space>
-
           {/* Dynamic Form */}
-          <div className="th-bg-grey-1 px-2 py-2 th-br-10">
-            <Form
-              layout="vertical"
-              form={form}
-              onFinish={handleFormSubmit}
-              onValuesChange={(_, values) => updateTemplate(values)}
-            >
+          <Form
+            layout="vertical"
+            form={form}
+            onFinish={handleFormSubmit}
+            onValuesChange={(_, values) => updateTemplate(values)}
+          >
+            <div className="th-bg-grey-1 px-2 py-2 th-br-10">
+              {selectedCampaign?.input_fields.map((field) => (
+                <Form.Item
+                  label={formatFieldKey(field.key)}
+                  name={field.key}
+                  key={field.key}
+                  style={{ marginBottom: "8px" }}
+                  rules={[
+                    {
+                      required: true,
+                      message: `${formatFieldKey(field.key)} is required`,
+                    },
+                  ]}
+                >
+                  {field.type === "char" ? (
+                    <Input placeholder={formatFieldKey(field.key)} />
+                  ) : field.type === "date" ? (
+                    <DatePicker style={{ width: "100%" }} />
+                  ) : field.type === "date_range" ? (
+                    <DatePicker.RangePicker style={{ width: "100%" }} />
+                  ) : (
+                    <Input placeholder={field.key} />
+                  )}
+                </Form.Item>
+              ))}
+            </div>
+            <div className="th-bg-yellow-1 px-2 py-2 th-br-10 mt-3 border">
               <Form.Item
                 style={{ marginBottom: "8px" }}
                 label="Last Visit"
@@ -225,7 +260,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   <Radio value="scheduled">Schedule for later</Radio>
                 </Radio.Group>
               </Form.Item>
-              {console.log({ scheduleType })}
               {scheduleType === "scheduled" && (
                 <Form.Item
                   style={{ marginBottom: "8px" }}
@@ -238,32 +272,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   <DatePicker className="w-100" />
                 </Form.Item>
               )}
-              {selectedCampaign?.input_fields.map((field) => (
-                <Form.Item
-                  label={formatFieldKey(field.key)}
-                  name={field.key}
-                  key={field.key}
-                  style={{ marginBottom: "8px" }}
-                  rules={[
-                    {
-                      required: true,
-                      message: `${formatFieldKey(field.key)} is required`,
-                    },
-                  ]}
-                >
-                  {field.type === "char" ? (
-                    <Input placeholder={formatFieldKey(field.key)} />
-                  ) : field.type === "date" ? (
-                    <DatePicker style={{ width: "100%" }} />
-                  ) : field.type === "date_range" ? (
-                    <DatePicker.RangePicker style={{ width: "100%" }} />
-                  ) : (
-                    <Input placeholder={field.key} />
-                  )}
-                </Form.Item>
-              ))}
-            </Form>
-          </div>
+            </div>
+          </Form>
 
           <div style={{ marginTop: "8px" }}>
             <Text strong>Send As</Text>
@@ -291,17 +301,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               </Radio>
             </Card>
           </Radio.Group>
-
-          <div
-            style={{
-              background: "#F5F5F5",
-              padding: "10px",
-              borderRadius: "4px",
-              marginTop: "8px",
-            }}
-          >
-            <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text>
-          </div>
         </Space>
       </div>
     </Drawer>
