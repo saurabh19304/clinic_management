@@ -116,8 +116,6 @@ const Billing = ({
             </div>
             <div className="mt-3 ">
               {paymentButton ? (
-                // <div dangerouslySetInnerHTML={{ __html: paymentButton }} />
-                // <>{paymentButton}</>
                 <PaymentButton
                   onClick={() => {
                     setStatusLoading(true);

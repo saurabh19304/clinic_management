@@ -76,7 +76,7 @@ const ComposeMessage = () => {
       });
       */
       console.log("Campaign reopened successfully");
-      
+
       // Update the local state to mark the campaign as active
       setTemplates((prevTemplates) =>
         prevTemplates.map((template) =>
@@ -102,15 +102,21 @@ const ComposeMessage = () => {
           // You can customize this logic based on your tag data structure
           let tagColor = "gold";
           const tagStr = String(tag);
-          
+
           if (tagStr === "Diversity" || tagStr.indexOf("diversity") >= 0) {
             tagColor = "purple";
-          } else if (tagStr.indexOf("hot") >= 0 || tagStr.indexOf("expired") >= 0) {
+          } else if (
+            tagStr.indexOf("hot") >= 0 ||
+            tagStr.indexOf("expired") >= 0
+          ) {
             tagColor = "#f0f0f0";
-          } else if (tagStr === "Marketing" || tagStr.indexOf("marketing") >= 0) {
+          } else if (
+            tagStr === "Marketing" ||
+            tagStr.indexOf("marketing") >= 0
+          ) {
             tagColor = "orange";
           }
-          
+
           return (
             <Tag color={tagColor} key={idx} style={{ marginRight: "8px" }}>
               {tag}
@@ -152,7 +158,7 @@ const ComposeMessage = () => {
             prefix={<SearchOutlined />}
             style={{ width: "220px" }}
           />
-          <Select
+          {/* <Select
             placeholder="All Categories"
             style={{ width: "160px" }}
             defaultValue="All Categories"
@@ -167,7 +173,7 @@ const ComposeMessage = () => {
             <Option value="all">All Status</Option>
             <Option value="open">Open</Option>
             <Option value="closed">Closed</Option>
-          </Select>
+          </Select> */}
         </Space>
       </div>
 
@@ -178,22 +184,12 @@ const ComposeMessage = () => {
             const isActive = template.branch_campaign_id
               ? template.branch_campaign_active
               : template.status;
-            const statusText = isActive ? "Open" : "Closed";
-            const statusColor = isActive ? "green" : "red";
-            const statusStyle = {
-              backgroundColor: isActive ? "#f6ffed" : "#fff1f0",
-              color: isActive ? "#52c41a" : "#ff4d4f",
-              border: `1px solid ${isActive ? "#b7eb8f" : "#ffa39e"}`,
-              borderRadius: "4px",
-              padding: "2px 8px",
-              fontSize: "12px",
-            };
-            
+
             // Format the updated_at date for display
             const updatedDate = new Date(
               template.updated_at
             ).toLocaleDateString();
-            
+
             return (
               <Card
                 key={template.id}
@@ -213,28 +209,43 @@ const ComposeMessage = () => {
                     paddingBottom: !isActive ? 0 : "20px",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                    }}
+                  >
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
-                        <Title level={5} style={{ margin: 0, marginRight: "10px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <Title
+                          level={5}
+                          style={{ margin: 0, marginRight: "10px" }}
+                        >
                           {template.template_name}
                         </Title>
-                        <span style={statusStyle}>
-                          {statusText}
-                        </span>
                       </div>
-                      
+
                       <Text style={{ display: "block", marginBottom: "12px" }}>
-                        {template.template}
+                        {template.description}
                       </Text>
-                      
+
                       {renderTags(template)}
-                      
-                      <Text type="secondary" style={{ display: "block", marginTop: "8px" }}>
+
+                      <Text
+                        type="secondary"
+                        style={{ display: "block", marginTop: "8px" }}
+                      >
                         {`Last updated: ${updatedDate}`}
                       </Text>
                     </div>
-                    
+
                     <RightOutlined
                       style={{
                         color: "#919196",
@@ -260,12 +271,16 @@ const ComposeMessage = () => {
                       }}
                     >
                       <Text>
-                        This campaign is no longer active on the site. Would you like to re-open it?
+                        This campaign is no longer active on the site. Would you
+                        like to re-open it?
                       </Text>
                       <Space style={{ marginLeft: "8px" }}>
                         <Button
                           type="primary"
-                          style={{ backgroundColor: "#1890ff", borderColor: "#1890ff" }}
+                          style={{
+                            backgroundColor: "#1890ff",
+                            borderColor: "#1890ff",
+                          }}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleReopenCampaign(template.id);
@@ -273,7 +288,7 @@ const ComposeMessage = () => {
                         >
                           Yes
                         </Button>
-                        <Button 
+                        <Button
                           onClick={(e) => e.stopPropagation()}
                           style={{ borderColor: "#d9d9d9" }}
                         >
@@ -289,7 +304,13 @@ const ComposeMessage = () => {
       </Spin>
 
       {/* Pagination */}
-      <div style={{ padding: "10px", textAlign: "center", borderTop: "1px solid #f0f0f0" }}>
+      <div
+        style={{
+          padding: "10px",
+          textAlign: "center",
+          borderTop: "1px solid #f0f0f0",
+        }}
+      >
         <Pagination
           current={currentPage}
           total={total}

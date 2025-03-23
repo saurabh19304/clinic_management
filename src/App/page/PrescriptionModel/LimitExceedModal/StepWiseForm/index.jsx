@@ -67,7 +67,6 @@ const StepWiseForm = ({ onClose }) => {
       service_json: JSON.stringify(serviceJson),
       billing_address_json: JSON.stringify(billing_data),
     };
-    console.log(formData);
     axios
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
