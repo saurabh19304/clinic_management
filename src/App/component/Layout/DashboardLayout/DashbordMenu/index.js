@@ -10,6 +10,7 @@ import {
   BankOutlined,
   FileOutlined,
   LeftOutlined,
+  WalletFilled,
 } from "@ant-design/icons";
 export const menu = [
   {
@@ -114,12 +115,26 @@ export const menu = [
     route: "/patient-list",
   },
   {
+    icon: <WalletFilled />,
+    label: "Wallet ",
+    roles: [7, 8],
+    key: 11,
+    route: "/wallet",
+  },
+  {
+    icon: <i className="fas fa-bullhorn"></i>,
+    label: "Campaign Management",
+    roles: [7, 8],
+    key: 12,
+    route: "/campaign",
+  },
+  {
     icon: <SettingOutlined />,
     label: "Settings",
     route: "/config/doctor-profile",
     roles: [4, 7, 8],
     className: "d-block d-md-none",
-    key: 11,
+    key: 13,
   },
 ];
 
