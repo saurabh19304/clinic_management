@@ -102,7 +102,7 @@ const PatientList = () => {
       render: (text, record) => (
         <Space>
           <Avatar size={40} src={record?.avatar} alt="Avatar" />
-          <Text>
+          <Text className="text-capitalize">
             {record.first_name} {record.middle_name || ""}{" "}
             {record.last_name || ""}
           </Text>

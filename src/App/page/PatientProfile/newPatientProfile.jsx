@@ -56,6 +56,35 @@ function PatientProfile() {
   const [extraFileList, setExtraFileList] = useState([]);
   const [extraFileId, setExtraFileId] = useState();
   const navigate = useNavigate();
+  // URL helper: update query parameters while keeping others intact
+  const updateURLParams = (params) => {
+    const searchParams = new URLSearchParams(location.search);
+    Object.keys(params).forEach((key) => {
+      if (params[key] !== undefined && params[key] !== null) {
+        searchParams.set(key, params[key]);
+      } else {
+        searchParams.delete(key);
+      }
+    });
+    navigate(`${location.pathname}?${searchParams.toString()}`, {
+      replace: true,
+    });
+  };
+
+  // Read initial values from URL if available
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const urlTab = searchParams.get("selectedTab");
+    if (urlTab) {
+      setSelectedTab(urlTab);
+      fetchQueue({
+        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        doctor: selectedDoctor,
+      });
+    }
+  }, [location.search]);
+
   useEffect(() => {
     if (selectedDate)
       fetchQueue({
@@ -79,47 +108,66 @@ function PatientProfile() {
           ...res.data?.equeue,
         ];
         setInQueue([...in_queue]);
-        if (
-          in_queue?.length > 0 &&
-          !in_queue[0]?.is_cancelled &&
-          selectedTab === "Queue"
-        ) {
-          let detail = in_queue[0];
-          setSelectedPatient(detail);
-          setCollapsed(true);
-          fetchPrescriptionHistory({
-            patient: detail?.patient,
-            doctor: selectedDoctor,
-          });
-          fetchExtraFiles({
-            patient: detail?.patient,
-          });
-          fetchPatientTrends({
-            patient_id: detail?.patient,
-          });
+        const searchParams = new URLSearchParams(location.search);
+        const urlPatientId = searchParams.get("patientId");
+        if (selectedTab === "Queue") {
+          let selectedDetail;
+
+          if (urlPatientId) {
+            selectedDetail = in_queue.find(
+              (patient) => String(patient.patient) === urlPatientId
+            );
+          }
+          // If no valid patient found in URL or no patientId provided, select the first one if available and not cancelled
+          if (
+            !selectedDetail &&
+            in_queue?.length > 0 &&
+            !in_queue[0]?.is_cancelled
+          ) {
+            selectedDetail = in_queue[0];
+          }
+          if (selectedDetail) {
+            setCollapsed(true);
+            handleSelectPatient(selectedDetail);
+          }
         }
         const recentList = res?.data?.accepted?.filter(
           (e) => e.is_prescription_generated
         );
-        if (
-          recentList?.length > 0 &&
-          recentList[0]?.is_cancelled &&
-          selectedTab == "Recent"
-        ) {
-          const detail = recentList[0];
-          setSelectedPatient(detail);
-          setSelectedPatient(detail);
-          setCollapsed(true);
-          fetchPrescriptionHistory({
-            patient: detail?.patient,
-            doctor: selectedDoctor,
-          });
-          fetchExtraFiles({
-            patient: detail?.patient,
-          });
-          fetchPatientTrends({
-            patient_id: detail?.patient,
-          });
+        if (selectedTab == "Recent") {
+          let selectedDetail;
+
+          if (urlPatientId) {
+            selectedDetail = recentList?.find(
+              (patient) => String(patient.patient) === urlPatientId
+            );
+          }
+          // If no valid patient found in URL or no patientId provided, select the first one if available and not cancelled
+          if (
+            !selectedDetail &&
+            in_queue?.length > 0 &&
+            !recentList[0]?.is_cancelled
+          ) {
+            selectedDetail = recentList[0];
+          }
+          if (selectedDetail) {
+            setCollapsed(true);
+            handleSelectPatient(selectedDetail);
+          }
+          // const detail = recentList[0];
+          // setSelectedPatient(detail);
+          // setSelectedPatient(detail);
+          // setCollapsed(true);
+          // fetchPrescriptionHistory({
+          //   patient: detail?.patient,
+          //   doctor: selectedDoctor,
+          // });
+          // fetchExtraFiles({
+          //   patient: detail?.patient,
+          // });
+          // fetchPatientTrends({
+          //   patient_id: detail?.patient,
+          // });
         }
         setRecent(recentList);
         setDelay([...res?.data?.delayed]);
@@ -252,6 +300,25 @@ function PatientProfile() {
   function handleSelectTemplate(template) {
     handleNewCase(template);
   }
+
+  const handleSelectPatient = (details) => {
+    navigate(`${location.pathname}?patientId=${details.patient}`, {
+      replace: true,
+    });
+    updateURLParams({ patientId: details.patient });
+    setSelectedPatient(details);
+    fetchPrescriptionHistory({
+      patient: details?.patient,
+      doctor: selectedDoctor,
+    });
+    fetchPatientTrends({
+      patient_id: details?.patient,
+    });
+    fetchExtraFiles({
+      patient: details?.patient,
+    });
+  };
+
   if (currUserData?.roles?.id == 8) {
     return <DoctorOnly />;
   }
@@ -398,6 +465,13 @@ function PatientProfile() {
               onChange={(value) => {
                 setSelectedTab(value);
                 setSelectedPatient(null);
+                const searchParams = new URLSearchParams(location.search);
+                searchParams.delete("patientId");
+                searchParams.set("selectedTab", value);
+                navigate(`${location.pathname}?${searchParams.toString()}`, {
+                  replace: true,
+                });
+                // updateURLParams({ selectedTab: value });
               }}
               value={selectedTab}
               size="large"
@@ -438,19 +512,7 @@ function PatientProfile() {
                 }
                 selectedTab={selectedTab}
                 selectedPatient={selectedPatient}
-                setSelectedPatient={(details) => {
-                  setSelectedPatient(details);
-                  fetchPrescriptionHistory({
-                    patient: details?.patient,
-                    doctor: selectedDoctor,
-                  });
-                  fetchPatientTrends({
-                    patient_id: details?.patient,
-                  });
-                  fetchExtraFiles({
-                    patient: details?.patient,
-                  });
-                }}
+                setSelectedPatient={handleSelectPatient}
                 collapsed={collapsed}
                 setCollapsed={setCollapsed}
               />

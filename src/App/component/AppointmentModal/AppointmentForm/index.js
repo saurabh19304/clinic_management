@@ -9,6 +9,7 @@ import {
   Col,
   Empty,
   Form,
+  Input,
   Radio,
   Row,
   Select,
@@ -90,8 +91,8 @@ export default function AppointmentForm({
     let payload = {
       doctor: selectedDoctor?.registration?.doctor,
       slot: null,
-      is_first_visit: values?.is_first_visit,
       reason: values?.reason,
+      other_reason: values?.other_reason,
       is_equeue: true,
       amount: returningExpired
         ? selectedDoctor?.first_time_charge
@@ -180,26 +181,27 @@ export default function AppointmentForm({
           <Col md={12}>
             <Form.Item
               label="What’s The Reason for Your Visit?"
-              name="reason"
+              name="other_reason"
               rules={[{ message: "Reason is required!" }]}
             >
-              <Select placeholder="Reason for visit" className="w-100">
+              {/* <Select placeholder="Reason for visit" className="w-100">
                 <Select.Option value="general_consultation">
                   General Consultation
                 </Select.Option>
                 <Select.Option value="follow_up">Follow Up</Select.Option>
-              </Select>
+              </Select> */}
+              <Input placeholder="Enter reason" className="w-100" />
             </Form.Item>
           </Col>
           <Col md={12}>
             <Form.Item
               label="Have the patient seen these Doctors?"
-              name={"is_first_visit"}
+              name={"reason"}
               required
             >
               <Radio.Group defaultValue={true}>
-                <Radio value={true}>First Time</Radio>
-                <Radio value={false}>Returning</Radio>
+                <Radio value={"general_consultation"}>First Time</Radio>
+                <Radio value={"follow_up"}>Returning</Radio>
               </Radio.Group>
             </Form.Item>
           </Col>

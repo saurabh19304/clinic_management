@@ -30,6 +30,7 @@ import generateInvoice from "../../utils/generateInvoice";
 import generateQR from "../../utils/generateQr";
 import generateInvoiceNo from "../../utils/generateInvoiceNo";
 import { useForm } from "antd/es/form/Form";
+import calculateAge from "../../utils/calculateAge";
 const dateOptions = [
   {
     value: "today",
@@ -367,7 +368,13 @@ function OPDRegister() {
       dataIndex: "patient_gender",
       render: (text, record) => (
         <span className="text-capitalize">
-          {`${text} / ${record.patient_age}`}
+          {`${text}  ${
+            record.dob
+              ? "/ " + calculateAge(record.dob)
+              : record.patient_age
+              ? "/ " + record.patient_age
+              : ""
+          }`}
         </span>
       ),
     },

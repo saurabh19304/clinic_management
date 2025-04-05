@@ -202,32 +202,44 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
             onFinish={handleFormSubmit}
             onValuesChange={(_, values) => updateTemplate(values)}
           >
-            <div className="th-bg-grey-1 px-2 py-2 th-br-10">
-              {selectedCampaign?.input_fields.map((field) => (
-                <Form.Item
-                  label={formatFieldKey(field.key)}
-                  name={field.key}
-                  key={field.key}
-                  style={{ marginBottom: "8px" }}
-                  rules={[
-                    {
-                      required: true,
-                      message: `${formatFieldKey(field.key)} is required`,
-                    },
-                  ]}
-                >
-                  {field.type === "char" ? (
-                    <Input placeholder={formatFieldKey(field.key)} />
-                  ) : field.type === "date" ? (
-                    <DatePicker style={{ width: "100%" }} />
-                  ) : field.type === "date_range" ? (
-                    <DatePicker.RangePicker style={{ width: "100%" }} />
-                  ) : (
-                    <Input placeholder={field.key} />
-                  )}
-                </Form.Item>
-              ))}
-            </div>
+            {selectedCampaign?.input_fields && (
+              <div className="th-bg-grey-1 px-2 py-2 th-br-10">
+                {selectedCampaign?.input_fields?.map((field) => (
+                  <Form.Item
+                    label={formatFieldKey(field.key)}
+                    name={field.key}
+                    key={field.key}
+                    style={{ marginBottom: "8px" }}
+                    rules={[
+                      {
+                        required: true,
+                        message: `${formatFieldKey(field.key)} is required`,
+                      },
+                    ]}
+                  >
+                    {field.type === "char" ? (
+                      <Input placeholder={formatFieldKey(field.key)} />
+                    ) : field.type === "date" ? (
+                      <DatePicker
+                        style={{ width: "100%" }}
+                        disabledDate={(current) =>
+                          current && current < dayjs().startOf("day")
+                        }
+                      />
+                    ) : field.type === "date_range" ? (
+                      <DatePicker.RangePicker
+                        style={{ width: "100%" }}
+                        disabledDate={(current) =>
+                          current && current < dayjs().startOf("day")
+                        }
+                      />
+                    ) : (
+                      <Input placeholder={field.key} />
+                    )}
+                  </Form.Item>
+                ))}
+              </div>
+            )}
             <div className="th-bg-yellow-1 px-2 py-2 th-br-10 mt-3 border">
               <Form.Item
                 style={{ marginBottom: "8px" }}
@@ -269,7 +281,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                     { required: true, message: "This field is required!" },
                   ]}
                 >
-                  <DatePicker className="w-100" />
+                  <DatePicker
+                    className="w-100"
+                    disabledDate={(current) =>
+                      current && current < dayjs().startOf("day")
+                    }
+                  />
                 </Form.Item>
               )}
             </div>

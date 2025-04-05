@@ -77,6 +77,8 @@ import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import PrescriptionStep from "./components/PrescriptionStep";
 import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -1449,6 +1451,15 @@ function PrescriptionModel() {
     return true;
   };
 
+  // Function to handle reordering
+  const handleOnDragEnd = (result) => {
+    if (!result.destination) return;
+    const items = Array.from(prescription);
+    const [movedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, movedItem);
+    setPrescription(items);
+  };
+
   return (
     <div className="">
       {/* <div className=" p-3 pt-0 d-flex justify-content-end ">
@@ -2603,50 +2614,69 @@ function PrescriptionModel() {
                             </Tag>
                           </div>
                           {prescription?.length > 0 && (
-                            <table
-                              className="w-100"
-                              style={{
-                                width: "100%",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              <thead>
-                                <tr>
-                                  <th style={{ width: "5%" }}>Type</th>
-                                  <th style={{ width: "20%" }}>
-                                    Drug & Composition
-                                  </th>
-                                  <th style={{ width: "20%" }}>
-                                    Route of Administration
-                                  </th>
-                                  <th style={{ width: "15%" }}>
-                                    Dosage frequency
-                                    {/* <span style={{ color: "red" }}>*</span> */}
-                                  </th>
-                                  <th style={{ width: "25%" }}>
-                                    Instruction
-                                    {/* <span style={{ color: "red" }}>*</span> */}
-                                  </th>
-                                  <th style={{ width: "15%" }}>
-                                    Duration
-                                    {/* <span style={{ color: "red" }}>*</span> */}
-                                  </th>
-                                  <th></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {prescription?.map((each, index) => (
-                                  <MedicineMetrics
-                                    setPrescription={setPrescription}
-                                    prescription={prescription}
-                                    key={index}
-                                    medicine={each}
-                                    index={index}
-                                    handleRemovePrescrip={handleRemovePrescrip}
-                                  />
-                                ))}
-                              </tbody>
-                            </table>
+                            <DragDropContext onDragEnd={handleOnDragEnd}>
+                              <Droppable droppableId="prescriptionTable">
+                                {(provided) => (
+                                  <table
+                                    className="w-100"
+                                    style={{
+                                      width: "100%",
+                                      whiteSpace: "nowrap",
+                                    }}
+                                    {...provided.droppableProps}
+                                    ref={provided.innerRef}
+                                  >
+                                    <thead>
+                                      <tr>
+                                        <th style={{ width: "5%" }}>Type</th>
+                                        <th style={{ width: "20%" }}>
+                                          Drug & Composition
+                                        </th>
+                                        <th style={{ width: "20%" }}>
+                                          Route of Administration
+                                        </th>
+                                        <th style={{ width: "15%" }}>
+                                          Dosage frequency
+                                          {/* <span style={{ color: "red" }}>*</span> */}
+                                        </th>
+                                        <th style={{ width: "25%" }}>
+                                          Instruction
+                                          {/* <span style={{ color: "red" }}>*</span> */}
+                                        </th>
+                                        <th style={{ width: "15%" }}>
+                                          Duration
+                                          {/* <span style={{ color: "red" }}>*</span> */}
+                                        </th>
+                                        <th></th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {prescription?.map((each, index) => (
+                                        <Draggable
+                                          key={index}
+                                          draggableId={`${index}`}
+                                          index={index}
+                                        >
+                                          {(provided) => (
+                                            <MedicineMetrics
+                                              setPrescription={setPrescription}
+                                              prescription={prescription}
+                                              key={index}
+                                              medicine={each}
+                                              index={index}
+                                              handleRemovePrescrip={
+                                                handleRemovePrescrip
+                                              }
+                                              providedProps={provided}
+                                            />
+                                          )}
+                                        </Draggable>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                )}
+                              </Droppable>
+                            </DragDropContext>
                           )}
                           <AutoComplete
                             className="w-100 my-2"

@@ -12,7 +12,12 @@ import {
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../../context/data-context";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  DeleteOutlined,
+  PlusOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
+import { Draggable } from "react-beautiful-dnd";
 const { Option } = Select;
 function MedicineMetrics({
   medicine,
@@ -20,6 +25,7 @@ function MedicineMetrics({
   setPrescription,
   index,
   handleRemovePrescrip,
+  providedProps,
 }) {
   const dataValue = useData();
   const [routeText, setRouteText] = useState(false);
@@ -166,9 +172,14 @@ function MedicineMetrics({
   };
 
   return (
-    <tr className="">
+    <tr
+      className=""
+      ref={providedProps.innerRef}
+      {...providedProps.draggableProps}
+      {...providedProps.dragHandleProps}
+    >
       <td className="th-12 " style={{ width: "5%" }}>
-        {medicine?.type}
+        <UnorderedListOutlined className="pr-2" /> {medicine?.type}
       </td>
       <td className="th-12 " style={{ width: "20%" }}>
         <div className="">{medicine?.drug_name}</div>
