@@ -70,11 +70,11 @@ const MedicineTableHeader = ({
 
       const instructionOptions = filtered
         .filter((item) => item.setting_type === "instruction")
-        .map((opt) => ({ label: opt.title, value: opt.id }));
+        .map((opt) => ({ label: opt.title, value: opt.id, object: opt }));
 
       const dosageOptions = filtered
         .filter((item) => item.setting_type === "dosage_frequency")
-        .map((opt) => ({ label: opt.title, value: opt.id }));
+        .map((opt) => ({ label: opt.title, value: opt.id, object: opt }));
 
       setOptionsMap((prev) => ({
         ...prev,
@@ -187,8 +187,8 @@ const MedicineTableHeader = ({
           showSearch
           style={{ width: "100%" }}
           placeholder={`Select ${activeSelect}`}
-          options={options}
           onChange={(e, obj) => {
+            console.log({ obj });
             handlePropertyChange(objectMap1[activeSelect], e, obj);
           }}
           autoFocus
@@ -230,7 +230,17 @@ const MedicineTableHeader = ({
               )}
             </>
           )}
-        />
+        >
+          {options?.map((option) => (
+            <Select.Option
+              obj={option.object}
+              value={option?.value}
+              key={option?.value}
+            >
+              {option?.label}
+            </Select.Option>
+          ))}
+        </Select>
       </div>
     );
   };
