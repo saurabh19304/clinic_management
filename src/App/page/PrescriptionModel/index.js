@@ -78,6 +78,7 @@ import SectionHeader from "./components/SectionHeader";
 import PrescriptionStep from "./components/PrescriptionStep";
 import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import MedicineTableHeader from "./components/MedicineTableHeader";
 
 // import Webcam from "react-webcam";
 
@@ -87,6 +88,7 @@ function PrescriptionModel() {
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
+  const [refreshMedicineCounter, setRefreshMedicineCounter] = useState(1);
   const {
     selectedBranchDetails,
     selectedDoctorDetails,
@@ -2626,30 +2628,13 @@ function PrescriptionModel() {
                                     {...provided.droppableProps}
                                     ref={provided.innerRef}
                                   >
-                                    <thead>
-                                      <tr>
-                                        <th style={{ width: "5%" }}>Type</th>
-                                        <th style={{ width: "20%" }}>
-                                          Drug & Composition
-                                        </th>
-                                        <th style={{ width: "20%" }}>
-                                          Route of Administration
-                                        </th>
-                                        <th style={{ width: "15%" }}>
-                                          Dosage frequency
-                                          {/* <span style={{ color: "red" }}>*</span> */}
-                                        </th>
-                                        <th style={{ width: "25%" }}>
-                                          Instruction
-                                          {/* <span style={{ color: "red" }}>*</span> */}
-                                        </th>
-                                        <th style={{ width: "15%" }}>
-                                          Duration
-                                          {/* <span style={{ color: "red" }}>*</span> */}
-                                        </th>
-                                        <th></th>
-                                      </tr>
-                                    </thead>
+                                    <MedicineTableHeader
+                                      setPrescription={setPrescription}
+                                      prescription={prescription}
+                                      setRefreshMedicineCounter={
+                                        setRefreshMedicineCounter
+                                      }
+                                    />
                                     <tbody>
                                       {prescription?.map((each, index) => (
                                         <Draggable
@@ -2666,6 +2651,9 @@ function PrescriptionModel() {
                                               index={index}
                                               handleRemovePrescrip={
                                                 handleRemovePrescrip
+                                              }
+                                              refreshMedicineCounter={
+                                                refreshMedicineCounter
                                               }
                                               providedProps={provided}
                                             />

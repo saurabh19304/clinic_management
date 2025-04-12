@@ -1,0 +1,300 @@
+import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import { useData } from "../../../../context/data-context";
+import { Select, Button, Input, message } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+
+const objectMap1 = {
+  dosage: "frequency",
+  instruction: "Intake",
+  duration: "durationNumber",
+  durationType: "duration",
+};
+
+const objectMap2 = {
+  dosage: "dosage_frequency",
+  instruction: "instruction",
+};
+
+const MedicineTableHeader = ({
+  setPrescription,
+  prescription,
+  setRefreshMedicineCounter,
+}) => {
+  const dataValue = useData();
+  const selectedDoctor = dataValue?.dataState?.selectedDoctor;
+
+  const headers = {
+    dosage: useRef(null),
+    instruction: useRef(null),
+    duration: useRef(null),
+    durationType: useRef(null),
+  };
+
+  const [activeSelect, setActiveSelect] = useState(null);
+  const [selectPosition, setSelectPosition] = useState({ top: 0, left: 0 });
+
+  const [optionsMap, setOptionsMap] = useState({
+    dosage: [],
+    instruction: [],
+    duration: [],
+    durationType: [],
+  });
+
+  useEffect(() => {
+    if (selectedDoctor) {
+      fetchAllOptions();
+
+      setOptionsMap((prev) => ({
+        ...prev,
+        duration: Array.from({ length: 30 }, (_, index) => ({
+          label: index + 1,
+          value: index + 1,
+        })),
+        durationType: [
+          { label: "Day(s)", value: "Day(s)" },
+          { label: "Week(s)", value: "Week(s)" },
+          { label: "Month(s)", value: "Month(s)" },
+        ],
+      }));
+    }
+  }, [selectedDoctor]);
+
+  const fetchAllOptions = async () => {
+    try {
+      const res = await axios.get("/apiV1/medicine-settings/");
+
+      const filtered = res.data?.filter(
+        (item) => item?.doctor === selectedDoctor || !item?.doctor
+      );
+
+      const instructionOptions = filtered
+        .filter((item) => item.setting_type === "instruction")
+        .map((opt) => ({ label: opt.title, value: opt.id }));
+
+      const dosageOptions = filtered
+        .filter((item) => item.setting_type === "dosage_frequency")
+        .map((opt) => ({ label: opt.title, value: opt.id }));
+
+      setOptionsMap((prev) => ({
+        ...prev,
+        instruction: instructionOptions,
+        dosage: dosageOptions,
+      }));
+    } catch (error) {
+      console.error("Failed to fetch medicine settings:", error);
+    }
+  };
+
+  const handlePropertyChange = (property, value, object) => {
+    const updatedPrescription = [...prescription];
+    updatedPrescription?.forEach((eachPres) => {
+      eachPres[property] = value;
+      if (object) {
+        if (property === "frequency") {
+          eachPres["frequency_obj"] = object?.obj;
+        } else if (property === "Intake") {
+          eachPres["Intake_obj"] = object?.obj;
+        }
+      }
+    });
+
+    setPrescription(updatedPrescription);
+    setActiveSelect(null);
+  };
+
+  useEffect(() => {
+    if (activeSelect && headers[activeSelect]?.current) {
+      const rect = headers[activeSelect].current.getBoundingClientRect();
+      setSelectPosition({
+        top: rect.top - 35,
+        left: rect.left,
+      });
+    }
+  }, [activeSelect]);
+
+  const [newOptionTitle, setNewOptionTitle] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+
+  const handleAddNew = async () => {
+    if (!newOptionTitle.trim()) return;
+    setIsAdding(true);
+
+    try {
+      const setting_type = objectMap2[activeSelect];
+
+      const res = await axios.post("/apiV1/doctor-medicine-setting/", {
+        title: newOptionTitle.trim(),
+        setting_type,
+        doctor: selectedDoctor,
+        status: true,
+      });
+
+      if (res) {
+        fetchAllOptions();
+        handlePropertyChange(objectMap1[activeSelect], res.data?.id, res.data);
+        setRefreshMedicineCounter((prev) => prev + 1);
+        setActiveSelect(null);
+      }
+
+      setNewOptionTitle("");
+      setActiveSelect(null);
+    } catch (error) {
+      console.error("Failed to add new option:", error);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!activeSelect) return;
+
+      const dropdown = document.getElementById("custom-select-dropdown");
+      const headerCell = headers[activeSelect]?.current;
+
+      // if (
+      //   dropdown &&
+      //   !dropdown.contains(e.target) &&
+      //   headerCell &&
+      //   !headerCell.contains(e.target)
+      // ) {
+      //   setActiveSelect(null);
+      // }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [activeSelect]);
+
+  const renderSelect = () => {
+    if (!activeSelect) return null;
+
+    const options = optionsMap[activeSelect] || [];
+
+    return (
+      <div
+        id="custom-select-dropdown"
+        style={{
+          position: "fixed",
+          top: `${selectPosition.top}px`,
+          left: `${selectPosition.left}px`,
+          zIndex: 1000,
+          width: 250,
+        }}
+      >
+        <Select
+          showSearch
+          style={{ width: "100%" }}
+          placeholder={`Select ${activeSelect}`}
+          options={options}
+          onChange={(e, obj) => {
+            handlePropertyChange(objectMap1[activeSelect], e, obj);
+          }}
+          autoFocus
+          dropdownRender={(menu) => (
+            <>
+              {menu}
+              {(activeSelect === "dosage" ||
+                activeSelect === "instruction") && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    padding: 8,
+                    borderTop: "1px solid #eee",
+                    gap: 8,
+                  }}
+                >
+                  <Input
+                    placeholder={`Add new ${activeSelect}`}
+                    value={newOptionTitle}
+                    onChange={(e) => setNewOptionTitle(e.target.value)}
+                    style={{
+                      padding: 6,
+                      border: "1px solid #d9d9d9",
+                      borderRadius: 4,
+                    }}
+                  />
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    loading={isAdding}
+                    onClick={handleAddNew}
+                    onMouseDown={(e) => e.preventDefault()}
+                    disabled={!newOptionTitle.trim()}
+                  >
+                    Add {activeSelect}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {renderSelect()}
+
+      <thead>
+        <tr>
+          <th style={{ width: "5%" }}>Type</th>
+          <th style={{ width: "20%" }}>Drug & Composition</th>
+
+          <th
+            ref={headers.dosage}
+            onClick={() =>
+              setActiveSelect((prev) => (prev === "dosage" ? null : "dosage"))
+            }
+            style={{ width: "15%", cursor: "pointer" }}
+          >
+            Dosage Frequency
+          </th>
+
+          <th
+            ref={headers.instruction}
+            onClick={() =>
+              setActiveSelect((prev) =>
+                prev === "instruction" ? null : "instruction"
+              )
+            }
+            style={{ width: "25%", cursor: "pointer" }}
+          >
+            Instruction
+          </th>
+
+          <th
+            ref={headers.duration}
+            onClick={() =>
+              setActiveSelect((prev) =>
+                prev === "duration" ? null : "duration"
+              )
+            }
+            style={{ width: "15%", cursor: "pointer" }}
+          >
+            Duration
+          </th>
+
+          <th
+            ref={headers.durationType}
+            onClick={() =>
+              setActiveSelect((prev) =>
+                prev === "durationType" ? null : "durationType"
+              )
+            }
+            style={{ width: "15%", cursor: "pointer" }}
+          >
+            Duration Type
+          </th>
+
+          <th></th>
+        </tr>
+      </thead>
+    </>
+  );
+};
+
+export default MedicineTableHeader;

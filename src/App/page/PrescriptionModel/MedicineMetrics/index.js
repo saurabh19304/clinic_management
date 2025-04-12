@@ -26,6 +26,7 @@ function MedicineMetrics({
   index,
   handleRemovePrescrip,
   providedProps,
+  refreshMedicineCounter,
 }) {
   const dataValue = useData();
   const [routeText, setRouteText] = useState(false);
@@ -49,7 +50,7 @@ function MedicineMetrics({
     if (!medicine?.frequency) {
       setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
     }
-  }, []);
+  }, [refreshMedicineCounter]);
   const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
@@ -195,7 +196,7 @@ function MedicineMetrics({
           </Tooltip>
         </div>
       </td>
-      <td className="th-12" style={{ width: "20%" }}>
+      {/* <td className="th-12" style={{ width: "20%" }}>
         {medicine?.route_of_administration ? (
           <div
             // className="d-flex flex-wrap"
@@ -297,7 +298,7 @@ function MedicineMetrics({
             </AutoComplete>
           </div>
         )}
-      </td>
+      </td> */}
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           showSearch
@@ -455,9 +456,9 @@ function MedicineMetrics({
           ))}
         </Select>
       </td>
-      <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
         <Select
-          className=" mr-1 w-50"
+          className=" w-100"
           value={medicine?.durationNumber}
           open={dropdownVisibility.duration}
           onChange={(e) => {
@@ -487,9 +488,10 @@ function MedicineMetrics({
             </Select.Option>
           ))}
         </Select>
-
+      </td>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
         <Select
-          className="w-50"
+          className="w-100"
           value={medicine?.duration}
           open={dropdownVisibility.durationType}
           onChange={(e) => {
