@@ -40,6 +40,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const [patientData, setPatientData] = useState({
     patient_count: 0,
     available_credit: 0,
+    credit_using: 0,
   });
 
   // Helper to format field keys for labels
@@ -135,12 +136,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       input_value: inputValues,
       final_template: filledTemplate,
       message_template: selectedCampaign?.id,
-      schedule_type: values?.scheduled_type,
+      schedule_type: values?.schedule_type,
       last_visit: dayjs(values?.last_visit).format("YYYY-MM-DD"),
       gender: values?.gender,
     };
 
-    if (values?.scheduled_type === "scheduled") {
+    console.log({ formValues });
+
+    if (values?.schedule_type === "scheduled") {
       formValues.scheduled_date = dayjs(values?.scheduled_date).format(
         "YYYY-MM-DD"
       );
@@ -177,6 +180,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
         setPatientData({
           patient_count: response?.data?.patient_count,
           available_credit: response?.data?.available_credit,
+          credit_using: response?.data?.credit_using,
         });
       }
       // You can store it in state if needed
@@ -340,13 +344,23 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 </Form.Item>
               )}
               {patientData.patient_count > 0 && (
-                <div>
-                  <span className="th-fw-500">Sending to: </span>{" "}
-                  <span>
-                    {patientData.patient_count}{" "}
-                    {`patient${patientData.patient_count > 1 ? "s" : ""}.`}
-                  </span>
-                </div>
+                <>
+                  <div className="mt-2">
+                    <span className="th-fw-500">Sending to: </span>{" "}
+                    <span>
+                      {patientData.patient_count}{" "}
+                      {`patient${patientData.patient_count > 1 ? "s" : ""}.`}
+                    </span>
+                  </div>
+                  <div className="my-2">
+                    <span className="th-fw-500">Available Credit: </span>{" "}
+                    <span>{patientData.available_credit}</span>
+                  </div>
+                  <div>
+                    <span className="th-fw-500">Credit Using: </span>{" "}
+                    <span>{patientData.credit_using} </span>
+                  </div>
+                </>
               )}
             </div>
           </Form>
