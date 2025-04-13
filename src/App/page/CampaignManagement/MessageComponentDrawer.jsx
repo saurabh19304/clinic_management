@@ -14,6 +14,8 @@ import {
   Select,
   message,
   Divider,
+  InputNumber,
+  notification,
 } from "antd";
 import axios from "axios";
 import {
@@ -30,8 +32,15 @@ const { Text } = Typography;
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const [form] = Form.useForm();
   const scheduleType = Form.useWatch("schedule_type", form);
+  const lastVisit = Form.useWatch("last_visit", form);
+  const gender = Form.useWatch("gender", form);
+  const age = Form.useWatch("age", form);
   const [filledTemplate, setFilledTemplate] = useState("");
   const [_, setSearchParams] = useSearchParams();
+  const [patientData, setPatientData] = useState({
+    patient_count: 0,
+    available_credit: 0,
+  });
 
   // Helper to format field keys for labels
   const formatFieldKey = (key) => {
@@ -47,7 +56,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
     let updatedTemplate = selectedCampaign.template;
 
-    selectedCampaign.input_fields.forEach((field) => {
+    selectedCampaign?.input_fields?.forEach((field) => {
       let value = values[field.key];
 
       if (value) {
@@ -103,8 +112,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const handleFormSubmit = (values) => {
     // Build the input values array
     let inputValues = [];
-    if (selectedCampaign && selectedCampaign.input_fields) {
-      selectedCampaign.input_fields.forEach((field) => {
+    if (selectedCampaign && selectedCampaign?.input_fields) {
+      selectedCampaign?.input_fields?.forEach((field) => {
         let value = values[field.key];
         if (value === undefined || value === null) {
           inputValues.push(null);
@@ -152,11 +161,44 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       });
   };
 
+  const fetchPatientCount = async ({ gender, age, lastVisit }) => {
+    if (!gender && !age && !lastVisit) return;
+    try {
+      const formattedDate = dayjs(lastVisit).format("YYYY-MM-DD");
+
+      const response = await axios.get(`/apiV1/patient-count/`, {
+        params: {
+          patient_gender: gender,
+          age: age,
+          last_visit: lastVisit ? formattedDate : null,
+        },
+      });
+      if (response?.data) {
+        setPatientData({
+          patient_count: response?.data?.patient_count,
+          available_credit: response?.data?.available_credit,
+        });
+      }
+      // You can store it in state if needed
+    } catch (error) {
+      notification.error({
+        message:
+          error.response?.data?.message ??
+          "Something went wrong! Please try again later!",
+      });
+      console.error("Error fetching patient count:", error);
+    }
+  };
+
   useEffect(() => {
     if (selectedCampaign) {
       setFilledTemplate(selectedCampaign.template);
     }
   }, [selectedCampaign]);
+
+  useEffect(() => {
+    fetchPatientCount({ lastVisit, gender, age });
+  }, [lastVisit, gender, age]);
 
   return (
     <Drawer
@@ -263,6 +305,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               </Form.Item>
               <Form.Item
                 style={{ marginBottom: "8px" }}
+                label="Age"
+                name={"age"}
+                rules={[{ required: true, message: "This field is required!" }]}
+              >
+                <InputNumber className="w-100" placeholder="Select Age" />
+              </Form.Item>
+              <Form.Item
+                style={{ marginBottom: "8px" }}
                 label="Schedule Campaign"
                 name={"schedule_type"}
                 rules={[{ required: true, message: "This field is required!" }]}
@@ -289,6 +339,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   />
                 </Form.Item>
               )}
+              {patientData.patient_count > 0 && (
+                <div>
+                  <span className="th-fw-500">Sending to: </span>{" "}
+                  <span>
+                    {patientData.patient_count}{" "}
+                    {`patient${patientData.patient_count > 1 ? "s" : ""}.`}
+                  </span>
+                </div>
+              )}
             </div>
           </Form>
 
@@ -309,7 +368,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
             </Card>
 
             <Card size="small">
-              <Radio value="sms">
+              <Radio value="sms" disabled>
                 <Space>
                   <MessageOutlined />
                   <Text>SMS</Text>
