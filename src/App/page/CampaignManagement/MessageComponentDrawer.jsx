@@ -138,7 +138,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       message_template: selectedCampaign?.id,
       schedule_type: values?.schedule_type,
       last_visit: dayjs(values?.last_visit).format("YYYY-MM-DD"),
-      gender: values?.gender,
+      patient_gender: values?.gender,
+      age: values?.age,
     };
 
     console.log({ formValues });

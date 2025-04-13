@@ -52,7 +52,7 @@ export const menu = [
   {
     icon: <UserOutlined />,
     label: "OPD",
-    roles: [4, 7, 8],
+    roles: [4, 6, 7, 8],
     key: 4,
     children: [
       {
@@ -66,7 +66,7 @@ export const menu = [
         icon: <HistoryOutlined />,
         label: "OPD Register",
         route: "/opd-register",
-        roles: [4, 7, 8],
+        roles: [4, 6, 7, 8],
         key: 4.2,
       },
     ],

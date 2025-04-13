@@ -93,7 +93,7 @@ const routes = [
     path: "/opd-register",
     exact: true,
     Component: lazy(() => import("./page/OPDRegister")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/billing",
