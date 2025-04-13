@@ -394,6 +394,7 @@ const ImageCanvas = () => {
         state: {
           filter_date: location?.state?.filter_date,
           selectedTab: "Recent",
+          patientId: patient_id,
         },
       });
     }

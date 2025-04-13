@@ -323,6 +323,15 @@ function PatientDetails({
   const [form] = useForm();
   console.log({ detailsbsjbsj: details });
   const isToday = dayjs(details?.appointment_date).isSame(dayjs(), "day");
+
+  const lastVisited = dayjs(prescriptionHistory[0]?.created_at);
+  var lastVisitedText = "";
+  if (lastVisited.isSame(dayjs(), "day")) {
+    lastVisitedText = "Today";
+  } else {
+    const difference = Math.abs(dayjs().diff(lastVisited));
+    lastVisitedText = `${difference} day${difference > 1 && "s"}`;
+  }
   return (
     <div className="">
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -429,6 +438,7 @@ function PatientDetails({
                   icon={<InfoCircleOutlined />}
                 >{`Follow up date missed by ${delayedBy} days.`}</Tag>
               )}
+              <div>Last Visited : {lastVisitedText}</div>
             </div>
           </div>
 

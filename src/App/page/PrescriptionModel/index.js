@@ -1414,6 +1414,7 @@ function PrescriptionModel() {
         state: {
           filter_date: location?.state?.filter_date,
           selectedTab: "Recent",
+          patientId: patient?.id,
         },
       });
     }

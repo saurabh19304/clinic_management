@@ -33,6 +33,7 @@ const MedicineTableHeader = ({
 
   const [activeSelect, setActiveSelect] = useState(null);
   const [selectPosition, setSelectPosition] = useState({ top: 0, left: 0 });
+  const [selectOpen, setSelectOpen] = useState(false);
 
   const [optionsMap, setOptionsMap] = useState({
     dosage: [],
@@ -110,6 +111,9 @@ const MedicineTableHeader = ({
         top: rect.top - 35,
         left: rect.left,
       });
+      setSelectOpen(true);
+    } else {
+      setSelectOpen(false);
     }
   }, [activeSelect]);
 
@@ -187,6 +191,7 @@ const MedicineTableHeader = ({
           showSearch
           style={{ width: "100%" }}
           placeholder={`Select ${activeSelect}`}
+          open={selectOpen}
           onChange={(e, obj) => {
             console.log({ obj });
             handlePropertyChange(objectMap1[activeSelect], e, obj);

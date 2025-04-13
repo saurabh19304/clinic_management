@@ -86,6 +86,13 @@ function PatientProfile() {
   }, [location.search]);
 
   useEffect(() => {
+    const { selectedTab, patientId } = location?.state ?? {};
+    if (!!selectedTab && !!patientId) {
+      updateURLParams({ selectedTab, patientId });
+    }
+  }, [location.state]);
+
+  useEffect(() => {
     if (selectedDate)
       fetchQueue({
         date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
