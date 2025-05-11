@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import html2canvas from "html2canvas";
+import { ReactSketchCanvas } from "react-sketch-canvas";
 import {
   Button,
   Slider,
@@ -22,6 +22,7 @@ import {
   UndoOutlined,
   UploadOutlined,
   UnorderedListOutlined,
+  DragOutlined
 } from "@ant-design/icons";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
@@ -41,480 +42,120 @@ const ImageCanvas = () => {
     patient_id,
     appointment_number,
     analogImage,
-    analogDetails = { height: 0, width: 0 },
-    patientName, // coming from location state
-    patientList, // coming from location state (array of patients)
+    patientName,
+    patientList,
   } = location.state || {};
 
-  const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
-  const localEraserStrokeWidth = localStorage.getItem("eraserStrokeWidth");
-
-  const canvasRef = useRef(null);
+  // Refs
+  const sketchCanvasRef = useRef(null);
   const canvasContainerRef = useRef(null);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [imageUrl, setImageUrl] = useState(analogImage || null);
-  const [strokeColor, setStrokeColor] = useState("#000000");
-  const [strokeWidth, setStrokeWidth] = useState(
-    localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
-  );
-  const [pencilStrokeWidth, setPencilStrokeWidth] = useState(
-    localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
-  );
-  const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
-    localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
-  );
-  const [selectedTool, setSelectedTool] = useState("pointer");
-  const [isErasing, setIsErasing] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [originalImageData, setOriginalImageData] = useState(null);
-  const [imageDimensions, setImageDimensions] = useState({
-    width: analogDetails.width || 0,
-    height: analogDetails.height || 0,
-  });
-  const [fitScale, setFitScale] = useState(1);
-  const [zoomScale, setZoomScale] = useState(1);
-  const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
-    useState(false);
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
-  const [showCursor, setShowCursor] = useState(false);
-  const [isDrawerVisible, setIsDrawerVisible] = useState(false);
-  const [dpr, setDpr] = useState(window.devicePixelRatio || 1);
+  const canvasWrapperRef = useRef(null);
   
-  // Pinch zoom state
-  const [isPinching, setIsPinching] = useState(false);
-  const [initialPinchDistance, setInitialPinchDistance] = useState(null);
-  const [initialZoomScale, setInitialZoomScale] = useState(1);
-  const [pinchCenter, setPinchCenter] = useState({ x: 0, y: 0 });
-  const [canvasOffset, setCanvasOffset] = useState({ x: 0, y: 0 });
-  const lastTouchRef = useRef({ count: 0, points: [] });
+  // Tool and drawing state
+  const [selectedTool, setSelectedTool] = useState("pencil");
+  const [strokeColor, setStrokeColor] = useState("#000000");
+  const [pencilWidth, setPencilWidth] = useState(
+    Number(localStorage.getItem("pencilStrokeWidth")) || 3
+  );
+  const [eraserWidth, setEraserWidth] = useState(
+    Number(localStorage.getItem("eraserStrokeWidth")) || 15
+  );
+  
+  // Image and view state
+  const [zoomScale, setZoomScale] = useState(1);
+  const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
+  const [backgroundImage, setBackgroundImage] = useState(analogImage || null);
+  const [isPanning, setIsPanning] = useState(false);
+  const [startPanPos, setStartPanPos] = useState({ x: 0, y: 0 });
+  
+  // UI state
+  const [isDrawerVisible, setIsDrawerVisible] = useState(false);
+  const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] = useState(false);
 
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
+
+  // Get current stroke width based on tool
+  const getCurrentStrokeWidth = () => {
+    return selectedTool === "eraser" ? eraserWidth : pencilWidth;
+  };
 
   // Handle image upload
   const handleImageUpload = (file) => {
     const reader = new FileReader();
     reader.onload = (event) => {
-      setImageUrl(event.target.result);
-      const img = new Image();
-      img.src = event.target.result;
-      img.onload = () => {
-        setImageDimensions({ width: img.width, height: img.height });
-      };
+      setBackgroundImage(event.target.result);
     };
     reader.readAsDataURL(file);
     return false; // Prevent default upload behavior
   };
 
-  // Compute a scaling factor (fitScale) so that the image fits within the viewport
-  useEffect(() => {
-    const handleResize = () => {
-      if (imageDimensions.width && imageDimensions.height) {
-        const leftToolbarWidth = 106;
-        const availableWidth = window.innerWidth - leftToolbarWidth - 20;
-        const availableHeight = window.innerHeight - 150;
-        const scale = Math.min(
-          availableWidth / imageDimensions.width,
-          availableHeight / imageDimensions.height,
-          1
-        );
-        setFitScale(scale);
-        setDpr(window.devicePixelRatio || 1);
-      }
-    };
-
-    window.addEventListener("resize", handleResize);
-    handleResize(); // Initial calculation
-    return () => window.removeEventListener("resize", handleResize);
-  }, [imageDimensions]);
-
-  // Draw the image on the canvas
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (
-      canvas &&
-      imageDimensions.width > 0 &&
-      imageDimensions.height > 0 &&
-      imageUrl
-    ) {
-      const scaledWidth = imageDimensions.width * fitScale;
-      const scaledHeight = imageDimensions.height * fitScale;
-      
-      // Set the canvas dimensions for rendering
-      canvas.width = scaledWidth * dpr;
-      canvas.height = scaledHeight * dpr;
-      
-      // Set the display size (CSS)
-      canvas.style.width = `${scaledWidth}px`;
-      canvas.style.height = `${scaledHeight}px`;
-      
-      const ctx = canvas.getContext("2d");
-      
-      // Scale all drawing operations by the device pixel ratio
-      ctx.scale(dpr, dpr);
-      
-      ctx.willReadFrequently = true;
-      const img = new Image();
-      img.crossOrigin = "use-credentials";
-      // Cache buster
-      img.src = imageUrl + `?date=${Date.now()}`;
-
-      img.onload = () => {
-        try {
-          ctx.clearRect(0, 0, scaledWidth, scaledHeight);
-          ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          setOriginalImageData(imageData);
-          saveHistory();
-        } catch (error) {
-          console.error(
-            "Error: The image cannot be edited due to CORS restrictions."
-          );
-        }
-      };
-    }
-  }, [fitScale, imageDimensions, imageUrl, dpr]);
-
-  const deleteImage = () => {
-    setImageUrl(null);
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    setHistory([]);
-    setImageDimensions({ width: 0, height: 0 });
-    setFitScale(1);
-    setZoomScale(1);
-    setCanvasOffset({ x: 0, y: 0 });
-  };
-
-  const clearDrawing = () => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext("2d");
-      ctx.willReadFrequently = true;
-      
-      // Clear the canvas with device pixel ratio in mind
-      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-      
-      if (imageUrl) {
-        const img = new Image();
-        img.src = imageUrl;
-        img.onload = () => {
-          const scaledWidth = imageDimensions.width * fitScale;
-          const scaledHeight = imageDimensions.height * fitScale;
-          ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          setOriginalImageData(imageData);
-          saveHistory();
-        };
-      }
+  // Tool selection handlers
+  const selectPointer = () => {
+    setSelectedTool("pointer");
+    if (sketchCanvasRef.current) {
+      sketchCanvasRef.current.eraseMode(false);
     }
   };
 
-  const saveHistory = () => {
-    try {
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext("2d");
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        setHistory((prev) => [...prev, imageData]);
-      }
-    } catch (err) {
-      console.error(err);
+  const selectPencil = () => {
+    setSelectedTool("pencil");
+    if (sketchCanvasRef.current) {
+      sketchCanvasRef.current.eraseMode(false);
     }
   };
 
-  const undo = () => {
-    setHistory((prevHistory) => {
-      if (prevHistory.length < 1) return prevHistory;
-      const newHistory = prevHistory.slice(0, -1);
-      const previousState = newHistory[newHistory.length - 1];
-      const canvas = canvasRef.current;
-      if (canvas && previousState) {
-        const ctx = canvas.getContext("2d");
-        ctx.putImageData(previousState, 0, 0);
-      }
-      return newHistory;
+  const selectEraser = () => {
+    setSelectedTool("eraser");
+    if (sketchCanvasRef.current) {
+      sketchCanvasRef.current.eraseMode(true);
+    }
+  };
+
+  // Canvas operations
+  const clearCanvas = () => {
+    if (sketchCanvasRef.current) {
+      sketchCanvasRef.current.clearCanvas();
+    }
+  };
+
+  const undoCanvas = () => {
+    if (sketchCanvasRef.current) {
+      sketchCanvasRef.current.undo();
+    }
+  };
+
+  // Pan handling
+  const handlePanStart = (e) => {
+    if (selectedTool !== "pointer" || !backgroundImage) return;
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    setIsPanning(true);
+    setStartPanPos({
+      x: clientX - panPosition.x,
+      y: clientY - panPosition.y
     });
   };
 
-  const togglePointer = () => {
-    setSelectedTool("pointer");
-    setIsErasing(false);
+  const handlePanMove = (e) => {
+    if (!isPanning) return;
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    setPanPosition({
+      x: clientX - startPanPos.x,
+      y: clientY - startPanPos.y
+    });
   };
 
-  const togglePencil = () => {
-    setSelectedTool("pencil");
-    setIsErasing(false);
-    setStrokeWidth(pencilStrokeWidth);
+  const handlePanEnd = () => {
+    setIsPanning(false);
   };
 
-  const toggleEraser = () => {
-    setSelectedTool("eraser");
-    setIsErasing(true);
-    setStrokeWidth(eraserStrokeWidth);
-  };
-
-  const erase = (x, y) => {
-    const canvas = canvasRef.current;
-    if (canvas && originalImageData) {
-      const ctx = canvas.getContext("2d");
-      const radius = eraserStrokeWidth / 2;
-      
-      // Account for dpr in eraser coordinates
-      ctx.putImageData(
-        originalImageData,
-        0,
-        0,
-        (x - radius) * dpr,
-        (y - radius) * dpr,
-        eraserStrokeWidth * dpr,
-        eraserStrokeWidth * dpr
-      );
-    }
-  };
-
-  // Calculate distance between two touch points
-  const getTouchDistance = (touch1, touch2) => {
-    const dx = touch1.clientX - touch2.clientX;
-    const dy = touch1.clientY - touch2.clientY;
-    return Math.sqrt(dx * dx + dy * dy);
-  };
-
-  // Calculate midpoint between two touch points
-  const getTouchCenter = (touch1, touch2) => {
-    return {
-      x: (touch1.clientX + touch2.clientX) / 2,
-      y: (touch1.clientY + touch2.clientY) / 2,
-    };
-  };
-
-  // Handle touch start events for drawing or pinch zoom
-  const handleTouchStart = (e) => {
-    e.preventDefault();
-    
-    if (e.touches.length === 2) {
-      // Start pinch zoom
-      setIsPinching(true);
-      const touch1 = e.touches[0];
-      const touch2 = e.touches[1];
-      const distance = getTouchDistance(touch1, touch2);
-      const center = getTouchCenter(touch1, touch2);
-      
-      setInitialPinchDistance(distance);
-      setInitialZoomScale(zoomScale);
-      setPinchCenter(center);
-      
-      // Store touch info
-      lastTouchRef.current = {
-        count: 2,
-        points: [
-          { x: touch1.clientX, y: touch1.clientY },
-          { x: touch2.clientX, y: touch2.clientY }
-        ]
-      };
-      
-      // End drawing if it was in progress
-      if (isDrawing) {
-        setIsDrawing(false);
-        saveHistory();
-      }
-    } else if (e.touches.length === 1) {
-      // Single touch - for drawing
-      lastTouchRef.current = {
-        count: 1,
-        points: [{ x: e.touches[0].clientX, y: e.touches[0].clientY }]
-      };
-      
-      if (selectedTool !== "pointer") {
-        startDrawing(e);
-      }
-    }
-  };
-
-  // Handle touch move events
-  const handleTouchMove = (e) => {
-    e.preventDefault();
-    
-    if (e.touches.length === 2 && lastTouchRef.current.count === 2) {
-      // Handle pinch zoom
-      const touch1 = e.touches[0];
-      const touch2 = e.touches[1];
-      const currentDistance = getTouchDistance(touch1, touch2);
-      const center = getTouchCenter(touch1, touch2);
-      
-      if (initialPinchDistance && initialPinchDistance > 0) {
-        // Calculate new zoom scale
-        const scaleFactor = currentDistance / initialPinchDistance;
-        const newZoomScale = Math.max(0.3, Math.min(3, initialZoomScale * scaleFactor));
-        
-        // Calculate canvas container position
-        const canvasContainer = canvasContainerRef.current;
-        const containerRect = canvasContainer.getBoundingClientRect();
-        
-        // Calculate offset adjustment based on pinch center
-        const offsetX = canvasOffset.x + (pinchCenter.x - center.x) / zoomScale;
-        const offsetY = canvasOffset.y + (pinchCenter.y - center.y) / zoomScale;
-        
-        setZoomScale(newZoomScale);
-        setPinchCenter(center);
-        setCanvasOffset({ x: offsetX, y: offsetY });
-      }
-      
-      // End any drawing in progress
-      if (isDrawing) {
-        setIsDrawing(false);
-        saveHistory();
-      }
-    } else if (e.touches.length === 1 && !isPinching) {
-      // Single touch - for drawing
-      if (isDrawing && selectedTool !== "pointer") {
-        draw(e);
-      }
-    }
-  };
-
-  // Handle touch end events
-  const handleTouchEnd = (e) => {
-    e.preventDefault();
-    
-    // If we were pinching and now have fewer than 2 touches
-    if (isPinching && e.touches.length < 2) {
-      setIsPinching(false);
-      setInitialPinchDistance(null);
-      setInitialZoomScale(zoomScale);
-    }
-    
-    // Update lastTouchRef based on remaining touches
-    lastTouchRef.current = {
-      count: e.touches.length,
-      points: Array.from(e.touches).map(touch => ({ 
-        x: touch.clientX, 
-        y: touch.clientY 
-      }))
-    };
-    
-    // End drawing if needed
-    if (isDrawing) {
-      stopDrawing(e);
-    }
-  };
-
-  // Get correct canvas coordinates from mouse or touch events
-  const getCanvasCoordinates = (e) => {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    let clientX, clientY, pressure = 0.5; // Default pressure
-    
-    if (e.touches) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-      // Use pressure API if available (for stylus)
-      if (e.touches[0].force !== undefined) {
-        pressure = Math.max(0.1, e.touches[0].force);
-      }
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-      // Use pressure API if available (for stylus)
-      if (e.pressure !== undefined) {
-        pressure = Math.max(0.1, e.pressure);
-      }
-    }
-    
-    // Calculate coordinates with zoom scale and offset
-    const x = ((clientX - rect.left) / zoomScale - canvasOffset.x) * (canvas.width / (rect.width * dpr));
-    const y = ((clientY - rect.top) / zoomScale - canvasOffset.y) * (canvas.height / (rect.height * dpr));
-    
-    return { x, y, pressure };
-  };
-
-  const startDrawing = (e) => {
-    if (selectedTool === "pointer" || isPinching) return;
-    
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const { x, y, pressure } = getCanvasCoordinates(e);
-    
-    const ctx = canvas.getContext("2d");
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    setIsDrawing(true);
-    
-    // Set canvas quality settings for smooth lines
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = strokeColor;
-    
-    // Adjust stroke width based on pressure
-    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
-    ctx.lineWidth = pressureAdjustedWidth;
-    
-    // Update cursor position for visual feedback
-    updateCursorPosition(e);
-  };
-
-  const draw = (e) => {
-    if (!isDrawing || isPinching) return;
-  
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-  
-    const { x, y, pressure } = getCanvasCoordinates(e);
-  
-    // Align coordinates to whole pixels for sharper lines
-    const alignedX = Math.round(x) + 0.5;
-    const alignedY = Math.round(y) + 0.5;
-  
-    const ctx = canvas.getContext("2d");
-  
-    // Adjust stroke width dynamically based on pressure
-    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
-    ctx.lineWidth = pressureAdjustedWidth;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = strokeColor;
-  
-    if (selectedTool === "eraser") {
-      erase(alignedX, alignedY);
-    } else {
-      ctx.lineTo(alignedX, alignedY);
-      ctx.stroke();
-    }
-  
-    // Update cursor position for visual feedback
-    updateCursorPosition(e);
-  };
-  
-
-  const updateCursorPosition = (e) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const rect = canvas.getBoundingClientRect();
-    let clientX, clientY;
-    
-    if (e.touches) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-    }
-    
-    setCursorPos({ x: clientX, y: clientY });
-  };
-
-  const stopDrawing = (e) => {
-    if (!isDrawing) return;
-    e.preventDefault();
-    setIsDrawing(false);
-    saveHistory();
-  };
-
+  // Convert data URL to Blob
   const dataURLtoBlob = (dataUrl) => {
     const arr = dataUrl.split(",");
     const mime = arr[0].match(/:(.*?);/)[1];
@@ -527,74 +168,88 @@ const ImageCanvas = () => {
     return new Blob([u8arr], { type: mime });
   };
 
-  const onSubmit = () => {
-    const canvas = canvasRef.current;
-    const dataUrl = canvas.toDataURL("image/png");
-    const blob = dataURLtoBlob(dataUrl);
-    const file = new File(
-      [blob],
-      `analog_prescription_${appointment_number}.png`,
-      {
-        type: "image/png",
-      }
-    );
+  // Handle prescription submission
+  const onSubmit = async () => {
+    if (!sketchCanvasRef.current || !backgroundImage) {
+      message.error("No image to save");
+      return;
+    }
 
-    const formData = new FormData();
-    formData.append("analog_prescription", file);
-    formData.append("doctor", selectedDoctor);
-    formData.append("patient", patient_id);
-    formData.append("appointment", appointment_id);
-    formData.append("appointment_number", appointment_number);
+    try {
+      // Export the canvas as a PNG
+      const dataUrl = await sketchCanvasRef.current.exportImage("png");
+      
+      // Convert data URL to a File object
+      const blob = dataURLtoBlob(dataUrl);
+      const file = new File(
+        [blob],
+        `prescription_${appointment_number}.png`,
+        { type: "image/png" }
+      );
 
-    return axios
-      .post(`/apiV1/prescription/`, formData, {
+      // Prepare form data
+      const formData = new FormData();
+      formData.append("analog_prescription", file);
+      formData.append("doctor", selectedDoctor);
+      formData.append("patient", patient_id);
+      formData.append("appointment", appointment_id);
+      formData.append("appointment_number", appointment_number);
+
+      // Submit to API
+      await axios.post(`/apiV1/prescription/`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
-      })
-      .then((res) => {
-        message.success("Prescription Created Successfully!");
-        return axios.put(`/apiV1/appointment/${appointment_id}/`, {
-          is_prescription_generated: true,
-          is_accepted: true,
-        });
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-        throw err;
       });
+      
+      message.success("Prescription Created Successfully!");
+      
+      // Update appointment status
+      await axios.put(`/apiV1/appointment/${appointment_id}/`, {
+        is_prescription_generated: true,
+        is_accepted: true,
+      });
+      
+      return dataUrl;
+    } catch (err) {
+      message.error(err?.response?.data?.message ?? "Something went wrong!");
+      throw err;
+    }
   };
 
-  const printCanvas = () => {
-    onSubmit()
-      .then(() => {
-        const canvas = canvasRef.current;
-        return html2canvas(canvas);
-      })
-      .then((canvas) => {
-        const imgData = canvas.toDataURL("image/png");
-        const printWindow = window.open("", "_blank");
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Print Canvas</title>
-            </head>
-            <body>
-              <img src="${imgData}" style="width:100%;" onload="window.print();" />
-            </body>
-          </html>
-        `);
-        printWindow.document.close();
-        setTimeout(() => {
-          printWindow.close();
-          setPrescriptionGeneratedModal(true);
-        }, 200);
-      })
-      .catch((error) => {
-        console.error("Error during print process:", error);
-      });
+  // Print the prescription
+  const printCanvas = async () => {
+    try {
+      const dataUrl = await onSubmit();
+      
+      // Open print window
+      const printWindow = window.open("", "_blank");
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Print Prescription</title>
+            <style>
+              body { margin: 0; padding: 0; }
+              img { max-width: 100%; }
+            </style>
+          </head>
+          <body>
+            <img src="${dataUrl}" onload="window.print(); setTimeout(() => window.close(), 500);" />
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      
+      // Show completion modal
+      setTimeout(() => {
+        setPrescriptionGeneratedModal(true);
+      }, 1000);
+    } catch (error) {
+      console.error("Error during print process:", error);
+    }
   };
 
+  // Navigation after prescription completion
   const handleNavigatePostCompletion = (next = true) => {
     if (next) {
       navigate(`/patient-profile`, {
@@ -611,106 +266,94 @@ const ImageCanvas = () => {
     }
   };
 
+  // Stroke width settings menu
   const strokeWidthMenu = (
-    <div style={{ padding: "8px", minWidth: "200px" }}>
-      <p className="th-16 m-0">
-        Weight: {isErasing ? eraserStrokeWidth : pencilStrokeWidth}{" "}
+    <div style={{ padding: "12px", minWidth: "240px" }}>
+      <p style={{ margin: "0 0 8px 0", fontSize: "16px" }}>
+        {selectedTool === "eraser" ? "Eraser Width" : "Pencil Width"}: {selectedTool === "eraser" ? eraserWidth : pencilWidth}
       </p>
       <Slider
         min={1}
         max={40}
-        tooltipVisible={false}
-        value={isErasing ? eraserStrokeWidth : pencilStrokeWidth}
+        value={selectedTool === "eraser" ? eraserWidth : pencilWidth}
         onChange={(value) => {
           if (selectedTool === "eraser") {
-            setEraserStrokeWidth(value);
-            setStrokeWidth(value);
+            setEraserWidth(value);
             localStorage.setItem("eraserStrokeWidth", value);
+            if (sketchCanvasRef.current) {
+              sketchCanvasRef.current.eraseMode(true);
+            }
           } else {
-            setPencilStrokeWidth(value);
-            setStrokeWidth(value);
+            setPencilWidth(value);
             localStorage.setItem("pencilStrokeWidth", value);
           }
         }}
       />
     </div>
   );
-
-  // Prevent pull-to-refresh on touch devices
+  
+  // Mouse events for canvas container
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      document.body.style.overflow = 'hidden';
-      document.documentElement.style.overflow = 'hidden';
+    const container = canvasContainerRef.current;
+    if (!container) return;
+    
+    const handleMouseDown = (e) => handlePanStart(e);
+    const handleMouseMove = (e) => handlePanMove(e);
+    const handleMouseUp = () => handlePanEnd();
+    
+    if (selectedTool === "pointer") {
+      container.addEventListener("mousedown", handleMouseDown);
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
       
-      const preventDefault = (e) => {
-        e.preventDefault();
-      };
-      
-      canvas.addEventListener("touchstart", preventDefault, { passive: false });
-      canvas.addEventListener("touchmove", preventDefault, { passive: false });
-      
-      return () => {
-        document.body.style.overflow = '';
-        document.documentElement.style.overflow = '';
-        canvas.removeEventListener("touchstart", preventDefault);
-        canvas.removeEventListener("touchmove", preventDefault);
-      };
+      // Touch events
+      container.addEventListener("touchstart", handleMouseDown, { passive: false });
+      document.addEventListener("touchmove", handleMouseMove, { passive: false });
+      document.addEventListener("touchend", handleMouseUp);
     }
+    
+    return () => {
+      container.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      
+      container.removeEventListener("touchstart", handleMouseDown);
+      document.removeEventListener("touchmove", handleMouseMove);
+      document.removeEventListener("touchend", handleMouseUp);
+    };
+  }, [selectedTool, isPanning, startPanPos]);
+
+  // Prevent default behaviors
+  useEffect(() => {
+    const container = canvasContainerRef.current;
+    if (!container) return;
+    
+    const preventDefault = (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    
+    container.addEventListener("touchstart", preventDefault, { passive: false });
+    
+    return () => {
+      container.removeEventListener("touchstart", preventDefault);
+    };
   }, []);
 
-  const scaledCanvasWidth = imageDimensions.width * fitScale;
-  const scaledCanvasHeight = imageDimensions.height * fitScale;
-
-  // Custom cursor component that correctly follows the mouse position
-  const CustomCursor = () => {
-    if (!showCursor || selectedTool === "pointer" || !imageUrl) return null;
-
-    const cursorSize = selectedTool === "eraser" ? eraserStrokeWidth : pencilStrokeWidth;
+  // Add this new function to your component
+  const createTransformedPathData = useCallback((x, y) => {
+    // Only apply transformations when not in pointer mode
+    if (selectedTool === "pointer" || !canvasContainerRef.current) return { x, y };
     
-    return (
-      <div
-        style={{
-          position: "fixed",
-          left: cursorPos.x - cursorSize / 2,
-          top: cursorPos.y - cursorSize / 2,
-          width: cursorSize,
-          height: cursorSize,
-          borderRadius: "50%",
-          border: `1px solid ${selectedTool === "eraser" ? "#000" : strokeColor}`,
-          backgroundColor: selectedTool === "eraser" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.1)",
-          pointerEvents: "none",
-          zIndex: 1000,
-        }}
-      />
-    );
-  };
-
-  // Helper message for zoom instructions
-  const ZoomInstructions = () => {
-    if (!imageUrl) return null;
-    
-    return (
-      <div 
-        style={{
-          position: "absolute",
-          bottom: 10,
-          left: "50%",
-          transform: "translateX(-50%)",
-          backgroundColor: "rgba(0,0,0,0.6)",
-          color: "white",
-          padding: "5px 10px",
-          borderRadius: "4px",
-          fontSize: "12px",
-          zIndex: 100,
-          pointerEvents: "none",
-          opacity: 0.8,
-        }}
-      >
-        Use two fingers to pinch zoom while drawing
-      </div>
-    );
-  };
+    // When ReactSketchCanvas passes coordinates to pathDataTransformer,
+    // they are already relative to the canvas element.
+    // We just need to account for the zoom scale and pan position.
+    return {
+      x: x / zoomScale,
+      y: y / zoomScale
+    };
+  }, [selectedTool, zoomScale]);
 
   return (
     <div
@@ -720,7 +363,6 @@ const ImageCanvas = () => {
         height: "calc(100vh - 100px)",
         overflow: "hidden",
         position: "relative",
-        alignItems: "center",
       }}
       className="canvas-tools-container py-2"
     >
@@ -737,36 +379,36 @@ const ImageCanvas = () => {
           alignItems: "center",
           gap: "20px",
           border: "1px solid #e0dede",
-          zIndex: 1,
+          zIndex: 10,
         }}
         className="left-toolbar"
       >
         <Button
           type={selectedTool === "pointer" ? "primary" : "default"}
           size="large"
-          onClick={togglePointer}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-mouse-pointer"></i>
-        </Button>
+          icon={<DragOutlined />}
+          onClick={selectPointer}
+          disabled={!backgroundImage}
+          title="Pan Tool"
+        />
 
         <Button
           type={selectedTool === "pencil" ? "primary" : "default"}
           size="large"
-          onClick={togglePencil}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-pencil-alt"></i>
-        </Button>
+          icon={<i className="fas fa-pencil-alt"></i>}
+          onClick={selectPencil}
+          disabled={!backgroundImage}
+          title="Pencil Tool"
+        />
 
         <Button
           type={selectedTool === "eraser" ? "primary" : "default"}
           size="large"
-          onClick={toggleEraser}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-eraser"></i>
-        </Button>
+          icon={<i className="fas fa-eraser"></i>}
+          onClick={selectEraser}
+          disabled={!backgroundImage}
+          title="Eraser Tool"
+        />
 
         <Button
           shape="circle"
@@ -778,8 +420,9 @@ const ImageCanvas = () => {
           }}
           onClick={() => {
             setStrokeColor("#0571d3");
-            setSelectedTool("pencil");
+            selectPencil();
           }}
+          disabled={!backgroundImage}
         />
 
         <Button
@@ -792,25 +435,33 @@ const ImageCanvas = () => {
           }}
           onClick={() => {
             setStrokeColor("#e7191f");
-            setSelectedTool("pencil");
+            selectPencil();
           }}
+          disabled={!backgroundImage}
         />
 
         <ColorPicker
           value={strokeColor}
           onChange={(color) => {
             setStrokeColor(color.toHexString());
-            setSelectedTool("pencil");
+            selectPencil();
           }}
+          disabled={!backgroundImage}
         />
 
-        <Popover content={strokeWidthMenu} trigger="click" placement="right">
+        <Popover 
+          content={strokeWidthMenu} 
+          trigger="click" 
+          placement="right"
+          disabled={!backgroundImage}
+        >
           <Button
             size="large"
             className="w-100"
             type="default"
             icon={<i className="fas fa-sliders-h"></i>}
-            disabled={!imageUrl}
+            disabled={!backgroundImage}
+            title="Stroke Width"
           />
         </Popover>
 
@@ -818,8 +469,9 @@ const ImageCanvas = () => {
           size="large"
           className="w-100"
           icon={<UndoOutlined />}
-          onClick={undo}
-          disabled={!imageUrl || history.length < 1}
+          onClick={undoCanvas}
+          disabled={!backgroundImage}
+          title="Undo"
         />
 
         <Button
@@ -827,8 +479,9 @@ const ImageCanvas = () => {
           size="large"
           className="w-100"
           icon={<DeleteOutlined />}
-          onClick={clearDrawing}
-          disabled={!imageUrl}
+          onClick={clearCanvas}
+          disabled={!backgroundImage}
+          title="Clear Canvas"
         />
 
         <Button
@@ -837,16 +490,21 @@ const ImageCanvas = () => {
           className="w-100"
           icon={<PrinterOutlined />}
           onClick={printCanvas}
-          disabled={!imageUrl}
+          disabled={!backgroundImage}
+          title="Print & Save"
         />
+        
         <MyDesktop>
           <Button
             type="primary"
             icon={<UnorderedListOutlined />}
             onClick={() => setIsDrawerVisible(true)}
+            title="Patient List"
           />
         </MyDesktop>
       </div>
+
+      {/* Mobile Patient List Button */}
       <MyMobile>
         <FloatButton
           type="primary"
@@ -855,151 +513,177 @@ const ImageCanvas = () => {
         />
       </MyMobile>
 
-      {/* Right Section */}
+      {/* Main Canvas Section */}
       <div className="w-100">
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            marginBottom: "16px",
           }}
           className="mt-3 mb-3"
         >
           <p className="th-fw-500 th-20 m-0">
-            Prescription for : {patientName}
+            Prescription for: {patientName || "Patient"}
           </p>
+          
           <div
             style={{
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              zIndex: 3,
-              gap: 20,
+              gap: "20px",
               background: "white",
+              padding: "8px 16px",
+              borderRadius: "10px",
+              boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+              border: "1px solid #eee",
             }}
-            className="px-2 py-2 th-br-10 shadow-md border"
           >
             <Tooltip title="Zoom Out">
               <Button
-                onClick={() => {
-                  setSelectedTool("pointer");
-                  setZoomScale((prev) => Math.max(prev - 0.1, 0.3));
-                }}
-                disabled={zoomScale <= 1}
+                onClick={() => setZoomScale((prev) => Math.max(prev - 0.1, 0.3))}
+                disabled={zoomScale <= 0.3 || !backgroundImage}
               >
                 ➖
               </Button>
             </Tooltip>
-            {zoomScale.toFixed(1)}
+            
+            <span style={{
+              fontSize: "16px",
+              fontWeight: "500",
+              minWidth: "40px",
+              textAlign: "center"
+            }}>
+              {zoomScale.toFixed(1)}x
+            </span>
+            
             <Tooltip title="Zoom In">
               <Button
-                onClick={() => {
-                  setSelectedTool("pointer");
-                  setZoomScale((prev) => Math.min(prev + 0.1, 3));
-                }}
-                disabled={zoomScale >= 3}
+                onClick={() => setZoomScale((prev) => Math.min(prev + 0.1, 3))}
+                disabled={zoomScale >= 3 || !backgroundImage}
               >
                 ➕
               </Button>
             </Tooltip>
           </div>
         </div>
+
+        {/* Canvas Container */}
         <div
           ref={canvasContainerRef}
-          className="canvas-container"
           style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
             width: "100%",
-            overflow: "auto",
-            marginLeft: "112px",
+            maxWidth: "430px",
+            height: "calc(100% - 100px)",
             position: "relative",
+            overflow: "hidden",
+            border: "1px solid #ddd",
+            borderRadius: "8px",
+            cursor: selectedTool === "pointer" ? "grab" : "default",
           }}
-          onMouseMove={(e) => {
-            updateCursorPosition(e);
-            setShowCursor(true);
-          }}
-          onMouseEnter={() => setShowCursor(true)}
-          onMouseLeave={() => setShowCursor(false)}
         >
-          {imageUrl ? (
-            <>
-              <div
+          {backgroundImage ? (
+            <div 
+              style={{
+                position: "relative",
+                width: "100%", 
+                height: "100%",
+                overflow: "hidden",
+              }}
+            >
+              <div 
+                ref={canvasWrapperRef}
                 style={{
-                  transform: `scale(${zoomScale})`,
-                  transformOrigin: "top left",
-                  width: scaledCanvasWidth,
-                  height: scaledCanvasHeight,
+                  position: "absolute",
+                  transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
+                  transformOrigin: "0 0",
+                  width: "100%",
+                  height: "100%",
+                  touchAction: selectedTool === "pointer" ? "none" : "auto"
                 }}
+                className="canvas-inner-conxtainer"
               >
-                <canvas
-                  id="myCanvas"
-                  ref={canvasRef}
-                  onMouseDown={startDrawing}
-                  onMouseMove={draw}
-                  onMouseUp={stopDrawing}
-                  onMouseOut={stopDrawing}
-                  onTouchStart={startDrawing}
-                  onTouchMove={draw}
-                  onTouchEnd={stopDrawing}
+                <ReactSketchCanvas
+                  ref={sketchCanvasRef}
+                  width="100%"
+                  height="100%"
+                  strokeWidth={getCurrentStrokeWidth()}
+                  strokeColor={strokeColor}
+                  eraserWidth={eraserWidth}
+                  canvasColor="transparent"
+                  backgroundImage={backgroundImage}
+                  exportWithBackgroundImage={true}
+                  preserveBackgroundImageAspectRatio="xMidYMid meet"
+                  allowOnlyPointerType="all"
                   style={{
-                    border: "1px solid #d9d9d9",
-                    display: "block",
-                    margin: "0 auto",
-                    cursor: selectedTool === "pointer" ? "default" : "none", // Hide the cursor when drawing
+                    border: "none",
+                    pointerEvents: selectedTool === "pointer" ? "none" : "auto",
                   }}
+                  pathDataTransformer={createTransformedPathData}
                 />
               </div>
-              <CustomCursor />
-            </>
+              
+              {selectedTool === "pointer" && (
+                <div /* existing tooltip styles */ >
+                  Drag to pan the canvas
+                </div>
+              )}
+            </div>
           ) : (
             <Dragger
-              accept="image/*"
+              name="file"
+              multiple={false}
               beforeUpload={handleImageUpload}
               showUploadList={false}
-              style={{ margin: "auto", marginTop: "20%" }}
+              style={{
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                border: "none",
+                background: "#f0f0f0",
+                borderRadius: "8px",
+              }}
             >
               <p className="ant-upload-drag-icon">
                 <UploadOutlined />
               </p>
-              <p className="ant-upload-text">
-                Click or drag an image to upload
-              </p>
+              <p className="ant-upload-text">Click or drag file to this area to upload</p>
             </Dragger>
           )}
         </div>
       </div>
 
-      <PostPrescriptionGenerationModal
-        open={prescriptionGeneratedModal}
-        handleNavigatePostCompletion={handleNavigatePostCompletion}
-      />
-
-      {/* Drawer for Patient List */}
+      {/* Patient List Drawer */}
       <Drawer
-        title={
-          <div className="d-flex align-items-center" style={{ gap: 10 }}>
-            <div>Patient List</div>
-            <Badge count={patientList.length} />
-          </div>
-        }
+        title="Patient List"
         placement="right"
         onClose={() => setIsDrawerVisible(false)}
-        open={isDrawerVisible}
+        visible={isDrawerVisible}
+        width={320}
       >
         {patientList && patientList.length > 0 ? (
           <List
-            grid={{ gutter: 16, column: 1 }}
+            itemLayout="horizontal"
             dataSource={patientList}
-            renderItem={(item) => {
-              const fullName = [
-                item?.patient__first_name,
-                item?.patient__last_name,
-              ].join(" ");
+            renderItem={(patient) => {
+              const fullName = `${patient.first_name} ${patient.last_name}`;
               return (
-                <List.Item>
-                  <Card hoverable bodyStyle={{ padding: "15px 10px" }}>
+                <List.Item
+                  key={patient.id}
+                  onClick={() => {
+                    navigate(`/patient-profile/${patient.id}`);
+                    setIsDrawerVisible(false);
+                  }}
+                  style={{ cursor: "pointer" }}
+                >
+                  <Card
+                    style={{ width: "100%" }}
+                    bodyStyle={{ display: "flex", alignItems: "center" }}
+                  >
                     <Meta
                       style={{ alignItems: "center" }}
                       avatar={
@@ -1021,6 +705,12 @@ const ImageCanvas = () => {
           <p>No patient data available.</p>
         )}
       </Drawer>
+
+      {/* Completion Modal */}
+      <PostPrescriptionGenerationModal
+        open={prescriptionGeneratedModal}
+        handleNavigatePostCompletion={handleNavigatePostCompletion}
+      />
     </div>
   );
 };
