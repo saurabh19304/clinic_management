@@ -79,6 +79,14 @@ const ImageCanvas = () => {
   const [showCursor, setShowCursor] = useState(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [dpr, setDpr] = useState(window.devicePixelRatio || 1);
+  
+  // Pinch zoom state
+  const [isPinching, setIsPinching] = useState(false);
+  const [initialPinchDistance, setInitialPinchDistance] = useState(null);
+  const [initialZoomScale, setInitialZoomScale] = useState(1);
+  const [pinchCenter, setPinchCenter] = useState({ x: 0, y: 0 });
+  const [canvasOffset, setCanvasOffset] = useState({ x: 0, y: 0 });
+  const lastTouchRef = useRef({ count: 0, points: [] });
 
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
@@ -178,6 +186,7 @@ const ImageCanvas = () => {
     setImageDimensions({ width: 0, height: 0 });
     setFitScale(1);
     setZoomScale(1);
+    setCanvasOffset({ x: 0, y: 0 });
   };
 
   const clearDrawing = () => {
@@ -267,34 +276,168 @@ const ImageCanvas = () => {
     }
   };
 
+  // Calculate distance between two touch points
+  const getTouchDistance = (touch1, touch2) => {
+    const dx = touch1.clientX - touch2.clientX;
+    const dy = touch1.clientY - touch2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  // Calculate midpoint between two touch points
+  const getTouchCenter = (touch1, touch2) => {
+    return {
+      x: (touch1.clientX + touch2.clientX) / 2,
+      y: (touch1.clientY + touch2.clientY) / 2,
+    };
+  };
+
+  // Handle touch start events for drawing or pinch zoom
+  const handleTouchStart = (e) => {
+    e.preventDefault();
+    
+    if (e.touches.length === 2) {
+      // Start pinch zoom
+      setIsPinching(true);
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = getTouchDistance(touch1, touch2);
+      const center = getTouchCenter(touch1, touch2);
+      
+      setInitialPinchDistance(distance);
+      setInitialZoomScale(zoomScale);
+      setPinchCenter(center);
+      
+      // Store touch info
+      lastTouchRef.current = {
+        count: 2,
+        points: [
+          { x: touch1.clientX, y: touch1.clientY },
+          { x: touch2.clientX, y: touch2.clientY }
+        ]
+      };
+      
+      // End drawing if it was in progress
+      if (isDrawing) {
+        setIsDrawing(false);
+        saveHistory();
+      }
+    } else if (e.touches.length === 1) {
+      // Single touch - for drawing
+      lastTouchRef.current = {
+        count: 1,
+        points: [{ x: e.touches[0].clientX, y: e.touches[0].clientY }]
+      };
+      
+      if (selectedTool !== "pointer") {
+        startDrawing(e);
+      }
+    }
+  };
+
+  // Handle touch move events
+  const handleTouchMove = (e) => {
+    e.preventDefault();
+    
+    if (e.touches.length === 2 && lastTouchRef.current.count === 2) {
+      // Handle pinch zoom
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const currentDistance = getTouchDistance(touch1, touch2);
+      const center = getTouchCenter(touch1, touch2);
+      
+      if (initialPinchDistance && initialPinchDistance > 0) {
+        // Calculate new zoom scale
+        const scaleFactor = currentDistance / initialPinchDistance;
+        const newZoomScale = Math.max(0.3, Math.min(3, initialZoomScale * scaleFactor));
+        
+        // Calculate canvas container position
+        const canvasContainer = canvasContainerRef.current;
+        const containerRect = canvasContainer.getBoundingClientRect();
+        
+        // Calculate offset adjustment based on pinch center
+        const offsetX = canvasOffset.x + (pinchCenter.x - center.x) / zoomScale;
+        const offsetY = canvasOffset.y + (pinchCenter.y - center.y) / zoomScale;
+        
+        setZoomScale(newZoomScale);
+        setPinchCenter(center);
+        setCanvasOffset({ x: offsetX, y: offsetY });
+      }
+      
+      // End any drawing in progress
+      if (isDrawing) {
+        setIsDrawing(false);
+        saveHistory();
+      }
+    } else if (e.touches.length === 1 && !isPinching) {
+      // Single touch - for drawing
+      if (isDrawing && selectedTool !== "pointer") {
+        draw(e);
+      }
+    }
+  };
+
+  // Handle touch end events
+  const handleTouchEnd = (e) => {
+    e.preventDefault();
+    
+    // If we were pinching and now have fewer than 2 touches
+    if (isPinching && e.touches.length < 2) {
+      setIsPinching(false);
+      setInitialPinchDistance(null);
+      setInitialZoomScale(zoomScale);
+    }
+    
+    // Update lastTouchRef based on remaining touches
+    lastTouchRef.current = {
+      count: e.touches.length,
+      points: Array.from(e.touches).map(touch => ({ 
+        x: touch.clientX, 
+        y: touch.clientY 
+      }))
+    };
+    
+    // End drawing if needed
+    if (isDrawing) {
+      stopDrawing(e);
+    }
+  };
+
   // Get correct canvas coordinates from mouse or touch events
   const getCanvasCoordinates = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
-    let clientX, clientY;
+    let clientX, clientY, pressure = 0.5; // Default pressure
     
     if (e.touches) {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
+      // Use pressure API if available (for stylus)
+      if (e.touches[0].force !== undefined) {
+        pressure = Math.max(0.1, e.touches[0].force);
+      }
     } else {
       clientX = e.clientX;
       clientY = e.clientY;
+      // Use pressure API if available (for stylus)
+      if (e.pressure !== undefined) {
+        pressure = Math.max(0.1, e.pressure);
+      }
     }
     
-    // Calculate coordinates relative to the canvas and its actual size
-    const x = (clientX - rect.left) * (canvas.width / (rect.width * dpr));
-    const y = (clientY - rect.top) * (canvas.height / (rect.height * dpr));
+    // Calculate coordinates with zoom scale and offset
+    const x = ((clientX - rect.left) / zoomScale - canvasOffset.x) * (canvas.width / (rect.width * dpr));
+    const y = ((clientY - rect.top) / zoomScale - canvasOffset.y) * (canvas.height / (rect.height * dpr));
     
-    return { x, y };
+    return { x, y, pressure };
   };
 
   const startDrawing = (e) => {
-    if (selectedTool === "pointer") return;
+    if (selectedTool === "pointer" || isPinching) return;
     
     const canvas = canvasRef.current;
     if (!canvas) return;
     
-    const { x, y } = getCanvasCoordinates(e);
+    const { x, y, pressure } = getCanvasCoordinates(e);
     
     const ctx = canvas.getContext("2d");
     ctx.beginPath();
@@ -305,19 +448,22 @@ const ImageCanvas = () => {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = strokeWidth;
+    
+    // Adjust stroke width based on pressure
+    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
+    ctx.lineWidth = pressureAdjustedWidth;
     
     // Update cursor position for visual feedback
     updateCursorPosition(e);
   };
 
   const draw = (e) => {
-    if (!isDrawing) return;
+    if (!isDrawing || isPinching) return;
   
     const canvas = canvasRef.current;
     if (!canvas) return;
   
-    const { x, y, pressure = 0.5 } = getCanvasCoordinates(e);
+    const { x, y, pressure } = getCanvasCoordinates(e);
   
     // Align coordinates to whole pixels for sharper lines
     const alignedX = Math.round(x) + 0.5;
@@ -325,9 +471,9 @@ const ImageCanvas = () => {
   
     const ctx = canvas.getContext("2d");
   
-    // Optional: adjust stroke width dynamically based on pressure
-    const dynamicStrokeWidth = strokeWidth * (0.6 + pressure * 0.7);
-    ctx.lineWidth = dynamicStrokeWidth;
+    // Adjust stroke width dynamically based on pressure
+    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
+    ctx.lineWidth = pressureAdjustedWidth;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = strokeColor;
@@ -494,57 +640,24 @@ const ImageCanvas = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas) {
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      
       const preventDefault = (e) => {
-        if (isDrawing) {
-          e.preventDefault();
-        }
+        e.preventDefault();
       };
+      
       canvas.addEventListener("touchstart", preventDefault, { passive: false });
       canvas.addEventListener("touchmove", preventDefault, { passive: false });
+      
       return () => {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
         canvas.removeEventListener("touchstart", preventDefault);
         canvas.removeEventListener("touchmove", preventDefault);
       };
     }
-  }, [isDrawing]);
-
-  useEffect(() => {
-    const preventPullToRefresh = (e) => {
-      if (e.touches.length === 1 && selectedTool !== "pointer") {
-        if (
-          Math.abs(e.touches[0].clientY - (e.touches[0].startY || 0)) >
-          Math.abs(e.touches[0].clientX - (e.touches[0].startX || 0))
-        ) {
-          e.preventDefault();
-        }
-      }
-    };
-
-    const storeTouchStart = (e) => {
-      if (e.touches.length === 1) {
-        e.touches[0].startX = e.touches[0].clientX;
-        e.touches[0].startY = e.touches[0].clientY;
-      }
-    };
-
-    const canvas = document.getElementById("myCanvas");
-
-    if (canvas) {
-      canvas.addEventListener("touchstart", storeTouchStart, {
-        passive: false,
-      });
-      canvas.addEventListener("touchmove", preventPullToRefresh, {
-        passive: false,
-      });
-    }
-
-    return () => {
-      if (canvas) {
-        canvas.removeEventListener("touchstart", storeTouchStart);
-        canvas.removeEventListener("touchmove", preventPullToRefresh);
-      }
-    };
-  }, [selectedTool]);
+  }, []);
 
   const scaledCanvasWidth = imageDimensions.width * fitScale;
   const scaledCanvasHeight = imageDimensions.height * fitScale;
@@ -570,6 +683,32 @@ const ImageCanvas = () => {
           zIndex: 1000,
         }}
       />
+    );
+  };
+
+  // Helper message for zoom instructions
+  const ZoomInstructions = () => {
+    if (!imageUrl) return null;
+    
+    return (
+      <div 
+        style={{
+          position: "absolute",
+          bottom: 10,
+          left: "50%",
+          transform: "translateX(-50%)",
+          backgroundColor: "rgba(0,0,0,0.6)",
+          color: "white",
+          padding: "5px 10px",
+          borderRadius: "4px",
+          fontSize: "12px",
+          zIndex: 100,
+          pointerEvents: "none",
+          opacity: 0.8,
+        }}
+      >
+        Use two fingers to pinch zoom while drawing
+      </div>
     );
   };
 
