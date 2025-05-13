@@ -12,7 +12,7 @@ const dataReducer = (state, action) => {
       localStorage.setItem(payload.key, JSON.stringify(payload.value));
       return { ...state, [payload.key]: payload.value };
     default:
-      return {};
+      return state; // <-- Fix: return current state, not {}
   }
 };
 
@@ -127,14 +127,15 @@ const AuthProvider = ({ children }) => {
 
         if (expiryTime < currentTime) {
           // Token already expired, log out immediately and redirect to login
-          clearTokenAndRedirect();
+          logoutHandler();
         } else {
           // Set a timeout to log out when the token expires
           const timeUntilExpiry = expiryTime - currentTime;
           const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
           console.log("Token will expire in:", timeInMinutes, "minutes");
           setTimeout(() => {
-            clearTokenAndRedirect();
+            // Token expired, log out and redirect to login
+            logoutHandler();
           }, timeUntilExpiry);
         }
       } catch (error) {
@@ -279,8 +280,7 @@ const AuthProvider = ({ children }) => {
       });
     }
     
-    // Redirect to login page
-    window.location.replace("/login");
+    
   };
 
   const logoutHandler = () => {
@@ -327,6 +327,25 @@ const AuthProvider = ({ children }) => {
       }
     }
   }, []);
+
+  // Check token expiry on mount and on token change
+  useEffect(() => {
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        if (decodedToken.exp * 1000 < Date.now()) {
+          clearTokenAndRedirect();
+        } else {
+          // Set timeout for future expiry
+          const timeUntilExpiry = decodedToken.exp * 1000 - Date.now();
+          const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
+          return () => clearTimeout(timeoutId);
+        }
+      } catch (error) {
+        clearTokenAndRedirect();
+      }
+    }
+  }, [token]);
 
   const [dataState, dispatch] = useReducer(dataReducer, currUser);
 
