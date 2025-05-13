@@ -81,7 +81,7 @@ const PanGSTDetails = () => {
     formData.append("pan_number", panNumber);
 
     axios
-      .post("https://apidemo.welldonehealth.in/apiV1/pan/", formData)
+      .post("https://api.welldonehealth.in/apiV1/pan/", formData)
       .then((response) => {
         const { valid, message: apiMessage, status, pan } = response.data;
 
