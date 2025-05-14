@@ -263,15 +263,16 @@ const ImageCanvas = () => {
       const ctx = canvas.getContext("2d");
       const radius = eraserStrokeWidth / 2;
       
-      // Account for dpr in eraser coordinates
+      // With our corrected coordinates, we don't need to multiply by dpr again
+      // since getCanvasCoordinates already accounts for it
       ctx.putImageData(
         originalImageData,
         0,
         0,
-        (x - radius) * dpr,
-        (y - radius) * dpr,
-        eraserStrokeWidth * dpr,
-        eraserStrokeWidth * dpr
+        x - radius,
+        y - radius,
+        eraserStrokeWidth,
+        eraserStrokeWidth
       );
     }
   };
@@ -424,9 +425,14 @@ const ImageCanvas = () => {
       }
     }
     
-    // Calculate coordinates with zoom scale and offset
-    const x = ((clientX - rect.left) / zoomScale - canvasOffset.x) * (canvas.width / (rect.width * dpr));
-    const y = ((clientY - rect.top) / zoomScale - canvasOffset.y) * (canvas.height / (rect.height * dpr));
+    // Calculate coordinates with correct zoom scale and offset adjustments
+    // First calculate the position within the scaled display area
+    const scaleDisplayX = (clientX - rect.left) / zoomScale;
+    const scaleDisplayY = (clientY - rect.top) / zoomScale;
+    
+    // Then adjust for any canvas offset and convert to actual canvas coordinates
+    const x = (scaleDisplayX - canvasOffset.x) * (canvas.width / (rect.width / zoomScale)) / dpr;
+    const y = (scaleDisplayY - canvasOffset.y) * (canvas.height / (rect.height / zoomScale)) / dpr;
     
     return { x, y, pressure };
   };
@@ -441,6 +447,7 @@ const ImageCanvas = () => {
     
     const ctx = canvas.getContext("2d");
     ctx.beginPath();
+    // Using exact coordinates without the +0.5 offset
     ctx.moveTo(x, y);
     setIsDrawing(true);
     
@@ -465,9 +472,10 @@ const ImageCanvas = () => {
   
     const { x, y, pressure } = getCanvasCoordinates(e);
   
-    // Align coordinates to whole pixels for sharper lines
-    const alignedX = Math.round(x) + 0.5;
-    const alignedY = Math.round(y) + 0.5;
+    // Don't add the 0.5 offset when using high DPR displays, as it can cause misalignment
+    // With the corrected coordinates, we don't need to artificially offset
+    const alignedX = x;
+    const alignedY = y;
   
     const ctx = canvas.getContext("2d");
   
@@ -494,7 +502,6 @@ const ImageCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     
-    const rect = canvas.getBoundingClientRect();
     let clientX, clientY;
     
     if (e.touches) {
@@ -505,6 +512,8 @@ const ImageCanvas = () => {
       clientY = e.clientY;
     }
     
+    // Just use the raw client coordinates for the cursor
+    // This ensures the cursor is always directly under the mouse/touch point
     setCursorPos({ x: clientX, y: clientY });
   };
 
