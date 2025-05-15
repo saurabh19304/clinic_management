@@ -130,16 +130,50 @@ function PrescriptionModel() {
   const medicinesRef = useRef(null);
   const followUpRef = useRef(null);
   const diagnosticRef = useRef(null);
+  
+  // Subsection refs for Clinic Notes
+  const complaintsRef = useRef(null);
+  const summaryRef = useRef(null);
+  const diagnosisRef = useRef(null);
+  const observationRef = useRef(null);
+  
+  // Subsection refs for Medicines
+  const medicineListRef = useRef(null);
+  const medicineNotesRef = useRef(null);
+  
+  // Subsection refs for Follow Up
+  const followUpDateRef = useRef(null);
+  const adviceRef = useRef(null);
+  const instructionsRef = useRef(null);
+  
+  // Subsection refs for Diagnostic
+  const diagnosticTestsRef = useRef(null);
 
   // Function to scroll to section
-  const scrollToSection = (sectionId) => {
-    setActiveSection(sectionId);
+  const scrollToSection = (sectionId, subsectionId = null) => {
+    setActiveSection(subsectionId || sectionId);
+    
+    // Map section IDs to their corresponding refs
     const sectionRef = {
       'clinic-notes': clinicNotesRef,
       'medicines': medicinesRef,
       'follow-up': followUpRef,
-      'diagnostic': diagnosticRef
-    }[sectionId];
+      'diagnostic': diagnosticRef,
+      // Subsections under Clinic Notes
+      'complaints': complaintsRef,
+      'summary': summaryRef,
+      'diagnosis': diagnosisRef,
+      'observation': observationRef,
+      // Subsections under Medicines
+      'medicine-list': medicineListRef,
+      'medicine-notes': medicineNotesRef,
+      // Subsections under Follow Up
+      'followup-date': followUpDateRef,
+      'advice': adviceRef,
+      'instructions': instructionsRef,
+      // Subsections under Diagnostic
+      'diagnostic-tests': diagnosticTestsRef
+    }[subsectionId || sectionId];
     
     if (sectionRef && sectionRef.current) {
       sectionRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -169,7 +203,21 @@ function PrescriptionModel() {
       clinicNotesRef.current,
       medicinesRef.current, 
       followUpRef.current,
-      diagnosticRef.current
+      diagnosticRef.current,
+      // Subsections under Clinic Notes
+      complaintsRef.current,
+      summaryRef.current,
+      diagnosisRef.current,
+      observationRef.current,
+      // Subsections under Medicines
+      medicineListRef.current,
+      medicineNotesRef.current,
+      // Subsections under Follow Up
+      followUpDateRef.current,
+      adviceRef.current,
+      instructionsRef.current,
+      // Subsections under Diagnostic
+      diagnosticTestsRef.current
     ];
     
     sections.forEach((section) => {
@@ -1815,32 +1863,121 @@ function PrescriptionModel() {
             <div className="pr-2" style={{ width: "250px" }}>
               <div className="sidebar-nav">
                 <div 
-                  className={`sidebar-nav-item ${activeSection === 'clinic-notes' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('clinic-notes')}
                 >
-                  <i className="fas fa-notes-medical icon"></i>
-                  Clinic Notes
+                  <p><i className="fas fa-notes-medical sidebar-nav-icon"></i></p>
+                  <p>Clinic Notes</p>
                 </div>
+                
+                {/* Clinic Notes Subsections */}
+                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'expanded' : ''}`}>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('clinic-notes', 'complaints')}
+                  >
+                    <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
+                    <p>Complaint / Symptoms</p>
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('clinic-notes', 'summary')}
+                  >
+                    <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
+                    Summary
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('clinic-notes', 'diagnosis')}
+                  >
+                    <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
+                    Diagnosis
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'observation' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('clinic-notes', 'observation')}
+                  >
+                    <i className="fas fa-eye sidebar-nav-child-icon"></i>
+                    Observation
+                  </div>
+                </div>
+                
                 <div 
-                  className={`sidebar-nav-item ${activeSection === 'medicines' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('medicines')}
                 >
-                  <i className="fas fa-pills icon"></i>
+                  <i className="fas fa-pills sidebar-nav-icon"></i>
                   Medicines
                 </div>
+                
+                {/* Medicines Subsections */}
+                <div className={`sidebar-nav-child-container ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'expanded' : ''}`}>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'medicine-list' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('medicines', 'medicine-list')}
+                  >
+                    <i className="fas fa-list-ul sidebar-nav-child-icon"></i>
+                    Medicine List
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'medicine-notes' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('medicines', 'medicine-notes')}
+                  >
+                    <i className="far fa-sticky-note sidebar-nav-child-icon"></i>
+                    Notes
+                  </div>
+                </div>
+                
                 <div 
-                  className={`sidebar-nav-item ${activeSection === 'follow-up' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('follow-up')}
                 >
-                  <i className="fas fa-calendar-check icon"></i>
+                  <i className="fas fa-calendar-check sidebar-nav-icon"></i>
                   Follow Up
                 </div>
+                
+                {/* Follow Up Subsections */}
+                <div className={`sidebar-nav-child-container ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'expanded' : ''}`}>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'followup-date' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('follow-up', 'followup-date')}
+                  >
+                    <i className="fas fa-calendar-day sidebar-nav-child-icon"></i>
+                    Next Visit Date
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'advice' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('follow-up', 'advice')}
+                  >
+                    <i className="fas fa-comment-medical sidebar-nav-child-icon"></i>
+                    Advice
+                  </div>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'instructions' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('follow-up', 'instructions')}
+                  >
+                    <i className="fas fa-clipboard-list sidebar-nav-child-icon"></i>
+                    Instructions
+                  </div>
+                </div>
+                
                 <div 
-                  className={`sidebar-nav-item ${activeSection === 'diagnostic' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('diagnostic')}
                 >
-                  <i className="fas fa-vial icon"></i>
+                  <i className="fas fa-vial sidebar-nav-icon"></i>
                   Diagnostic
+                </div>
+                
+                {/* Diagnostic Subsections */}
+                <div className={`sidebar-nav-child-container ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'expanded' : ''}`}>
+                  <div 
+                    className={`sidebar-nav-child-item ${activeSection === 'diagnostic-tests' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('diagnostic', 'diagnostic-tests')}
+                  >
+                    <i className="fas fa-microscope sidebar-nav-child-icon"></i>
+                    Medical Tests
+                  </div>
                 </div>
                 <div className="mt-4">
                   <Button
@@ -1866,7 +2003,7 @@ function PrescriptionModel() {
                   <h4 className="section-title">Clinic Notes</h4>
                   
                   {/* Complaint / Symptoms */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="complaints" ref={complaintsRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Complaint / Symptoms"}
@@ -2029,7 +2166,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Summary */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="summary" ref={summaryRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Summary"}
@@ -2104,7 +2241,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Diagnosis */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="diagnosis" ref={diagnosisRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Diagnosis"}
@@ -2181,7 +2318,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Observations */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="observation" ref={observationRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Observation"}
@@ -2257,7 +2394,7 @@ function PrescriptionModel() {
                 {/* Medicines Section */}
                 <div id="medicines" ref={medicinesRef} className="section-container">
                   <h4 className="section-title">Medicines</h4>
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="medicine-list" ref={medicineListRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex justify-content-between">
                       <SectionHeader
                         title={"Medicines"}
@@ -2400,6 +2537,8 @@ function PrescriptionModel() {
                           </Tag>
                         )}
                       </div>
+                      
+                      <div id="medicine-notes" ref={medicineNotesRef}></div>
                       {prescription?.length > 0 && (
                         <DragDropContext onDragEnd={handleOnDragEnd}>
                           <Droppable droppableId="prescriptionTable">
@@ -2455,7 +2594,7 @@ function PrescriptionModel() {
                 {/* Follow Up Section */}
                 <div id="follow-up" ref={followUpRef} className="section-container">
                   <h4 className="section-title">Follow Up</h4>
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="followup-date" ref={followUpDateRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <SectionHeader
                       title={"Follow Up Date"}
                       icon={<i className="fas fa-calendar-check"></i>}
@@ -2517,7 +2656,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Advice */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="advice" ref={adviceRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Advice"}
@@ -2590,7 +2729,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Instructions */}
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="instructions" ref={instructionsRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex mb-1 justify-content-between align-items-center">
                       <SectionHeader
                         title={"Instructions"}
@@ -2664,7 +2803,7 @@ function PrescriptionModel() {
                 {/* Diagnostic Section */}
                 <div id="diagnostic" ref={diagnosticRef} className="section-container">
                   <h4 className="section-title">Diagnostic</h4>
-                  <div className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div id="diagnostic-tests" ref={diagnosticTestsRef} className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
                     <div className="d-flex flex-column mb-1">
                       <SectionHeader
                         title={"Diagnostics"}
