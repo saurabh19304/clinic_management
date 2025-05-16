@@ -345,8 +345,14 @@ function PatientDetails({
 
 
   return (
-    <div className="">
-      <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
+    <div className=""
+      style={{
+        width: "100%",
+      }}
+    >
+      <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative"
+        style={{width: "100%"}}
+      >
         <div className="position-absolute details_card__edit">
           <Button
             shape="circle"
@@ -770,7 +776,11 @@ function PatientDetails({
         </Popconfirm>
       </Space>
 
-      <div className="mt-3 row">
+      <div className="mt-3 row"
+        style={{
+          width: "100%",
+        }}
+      >
         <div className="col-md-4">
           <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
             <div
@@ -877,7 +887,12 @@ function PatientDetails({
             <VitalTrendsTable vitalTrends={vitalTrends} />
           </div>
         </div>
-        <div className="col-md-8">
+        <div className="col-md-8"
+          style={{
+            width: "100%",
+            padding: "0px 0px",
+          }}
+        >
           <PrescriptionHistory
             history={prescriptionHistory}
             patient={{

@@ -89,8 +89,8 @@ function PrescriptionHistory({
   };
 
   return (
-    <div className="details_card th-br-8">
-      <Spin spinning={translating}>
+    <div className="details_card">
+      <Spin spinning={translating} style={{width: "100%"}}>
         <div className="p-2 d-flex justify-content-between align-items-center">
           {history?.length > 0 ? (
             <>
@@ -181,7 +181,7 @@ function PrescriptionHistory({
         </div>
         <hr className="m-0" />
         <div
-          className="pb-1 "
+          className=""
           style={{ height: "calc(100vh - 300px)", overflowY: "scroll" }}
         >
           {history?.length > 0 ? (
