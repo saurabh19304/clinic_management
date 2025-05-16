@@ -348,6 +348,12 @@ export default function PatientForm({
                   // ]}
                   label="City"
                   name="city"
+                  rules={[
+                    {
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message: "Only alphabets are allowed!",
+                    },
+                  ]}
                 >
                   <Input
                     className="w-100"
