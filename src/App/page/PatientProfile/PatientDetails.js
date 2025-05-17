@@ -67,6 +67,7 @@ function PatientDetails({
   let delayed = false;
   let delayedBy = 0;
   if (prescriptionHistory?.length > 0) {
+    console.log("precriptionHistory", prescriptionHistory);
     let followUpDate = prescriptionHistory[0]?.prescription?.next_follow_up;
     const diffBetweenAppointments = dayjs(followUpDate).diff(dayjs(), "days");
     if (diffBetweenAppointments < 0) {
@@ -323,15 +324,26 @@ function PatientDetails({
   const [form] = useForm();
   console.log({ detailsbsjbsj: details });
   const isToday = dayjs(details?.appointment_date).isSame(dayjs(), "day");
-
+  console.log('Today', isToday, details?.appointment_date);
   const lastVisited = dayjs(prescriptionHistory[0]?.created_at);
+  console.log('lastVisited', prescriptionHistory[0]?.created_at);
   var lastVisitedText = "";
   if (lastVisited.isSame(dayjs(), "day")) {
     lastVisitedText = "Today";
   } else {
-    const difference = Math.abs(dayjs().diff(lastVisited));
-    lastVisitedText = `${difference} day${difference > 1 && "s"}`;
+    // const difference = Math.abs(dayjs().diff(lastVisited));
+    const lastVisit = new Date(prescriptionHistory[0]?.created_at);
+    const today = new Date(details?.appointment_date);
+
+    const msInDay = 1000 * 60 * 60 * 24;
+    const diffDays = Math.floor((today - lastVisit) / msInDay) + 1;
+
+    console.log("days difference", diffDays);
+    lastVisitedText = `${diffDays} day${diffDays > 1 && "s"}`;
   }
+
+
+
   return (
     <div className="">
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative">
@@ -1001,7 +1013,7 @@ function PatientDetails({
           successCallBack={fetchQueue}
           skip={skipOption.skip}
           skipCallback={skipOption.skipCallback}
-          // showAppointmentType={details?.is_clinic_booking}
+        // showAppointmentType={details?.is_clinic_booking}
         />
       )}
       {fileUploadModal && (

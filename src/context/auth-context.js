@@ -2,7 +2,7 @@ import { message, notification } from "antd";
 import axios from "axios";
 import jwtDecode from "jwt-decode";
 import { createContext, useContext, useReducer, useState } from "react";
-
+import { useEffect } from "react";
 const AuthContext = createContext();
 
 const dataReducer = (state, action) => {
@@ -17,6 +17,10 @@ const dataReducer = (state, action) => {
 };
 
 const AuthProvider = ({ children }) => {
+
+
+
+
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
@@ -51,6 +55,8 @@ const AuthProvider = ({ children }) => {
       return;
     }
   };
+
+
 
   const loginHandler = async (values) => {
     const formData = new FormData();
@@ -116,6 +122,32 @@ const AuthProvider = ({ children }) => {
       setLoginLoading(false);
     }
   };
+
+  // Function to handle token expiry
+  const handleTokenExpiry = () => {
+    if (token) {
+      const decodedToken = jwtDecode(token);
+      const expiryTime = decodedToken.exp * 1000; // Convert expiry to milliseconds
+      const currentTime = Date.now();
+
+      if (expiryTime < currentTime) {
+        logoutHandler(); // Token already expired, log out immediately
+      } else {
+        // Set a timeout to log out when the token expires
+        const timeUntilExpiry = expiryTime - currentTime;
+        const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
+        console.log("Token will expire in:", timeInMinutes, "ms");
+        setTimeout(() => {
+          logoutHandler();
+        }, timeUntilExpiry);
+      }
+    }
+  };
+
+  // Use useEffect to monitor token changes and handle expiry
+  useEffect(() => {
+    handleTokenExpiry();
+  }, [token]); // Re-run when the token changes
 
   const refetchCurrentUser = async () => {
     try {
