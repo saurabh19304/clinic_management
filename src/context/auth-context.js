@@ -17,10 +17,6 @@ const dataReducer = (state, action) => {
 };
 
 const AuthProvider = ({ children }) => {
-
-
-
-
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
@@ -55,8 +51,6 @@ const AuthProvider = ({ children }) => {
       return;
     }
   };
-
-
 
   const loginHandler = async (values) => {
     const formData = new FormData();
@@ -126,20 +120,27 @@ const AuthProvider = ({ children }) => {
   // Function to handle token expiry
   const handleTokenExpiry = () => {
     if (token) {
-      const decodedToken = jwtDecode(token);
-      const expiryTime = decodedToken.exp * 1000; // Convert expiry to milliseconds
-      const currentTime = Date.now();
+      try {
+        const decodedToken = jwtDecode(token);
+        const expiryTime = decodedToken.exp * 1000; // Convert expiry to milliseconds
+        const currentTime = Date.now();
 
-      if (expiryTime < currentTime) {
-        logoutHandler(); // Token already expired, log out immediately
-      } else {
-        // Set a timeout to log out when the token expires
-        const timeUntilExpiry = expiryTime - currentTime;
-        const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
-        console.log("Token will expire in:", timeInMinutes, "ms");
-        setTimeout(() => {
-          logoutHandler();
-        }, timeUntilExpiry);
+        if (expiryTime < currentTime) {
+          // Token already expired, log out immediately and redirect to login
+          clearTokenAndRedirect();
+        } else {
+          // Set a timeout to log out when the token expires
+          const timeUntilExpiry = expiryTime - currentTime;
+          const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
+          console.log("Token will expire in:", timeInMinutes, "minutes");
+          setTimeout(() => {
+            clearTokenAndRedirect();
+          }, timeUntilExpiry);
+        }
+      } catch (error) {
+        // If token is invalid and can't be decoded, clear and redirect
+        console.error("Invalid token:", error);
+        clearTokenAndRedirect();
       }
     }
   };
@@ -258,6 +259,30 @@ const AuthProvider = ({ children }) => {
     }
   };
 
+  // Clear token and redirect to login page
+  const clearTokenAndRedirect = () => {
+    setToken("");
+    setCurrUser(null);
+
+    // Clear all localStorage
+    localStorage.clear();
+
+    // Clear cookie
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+
+    // Clear browser cache for current page (doesn't clear all cache)
+    if (window.caches) {
+      caches.keys().then(function (names) {
+        for (let name of names) {
+          caches.delete(name);
+        }
+      });
+    }
+
+    // Redirect to login page
+    window.location.replace("/login");
+  };
+
   const logoutHandler = () => {
     const defaultBranch = currUser?.default_branch?.id;
     if (defaultBranch) {
@@ -267,36 +292,41 @@ const AuthProvider = ({ children }) => {
           current_branch: defaultBranch,
         })
         .then(() => {
-          clearToken();
+          clearTokenAndRedirect();
         })
         .catch((err) => {
           console.log("Something went wrong!", err);
+          // Still redirect to login in case of error
+          clearTokenAndRedirect();
         })
         .finally(() => {
           setLoginLoading(false);
         });
     } else {
-      clearToken();
+      clearTokenAndRedirect();
     }
-  };
-
-  const clearToken = () => {
-    setToken("");
-    setCurrUser(null);
-    localStorage.clear();
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
   };
 
   const changePasswordHandler = () => {
     setChangePassword(!changePassword);
   };
 
-  if (token) {
-    const decodedToken = jwtDecode(token);
-    if (decodedToken.exp * 1000 < Date.now()) {
-      logoutHandler();
+  // Check for expired token on component mount and during render
+  useEffect(() => {
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        if (decodedToken.exp * 1000 < Date.now()) {
+          // Token is expired, clear and redirect
+          clearTokenAndRedirect();
+        }
+      } catch (error) {
+        // If token is invalid, clear and redirect
+        console.error("Invalid token:", error);
+        clearTokenAndRedirect();
+      }
     }
-  }
+  }, []);
 
   const [dataState, dispatch] = useReducer(dataReducer, currUser);
 
