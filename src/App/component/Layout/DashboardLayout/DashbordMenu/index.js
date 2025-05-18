@@ -11,6 +11,7 @@ import {
   FileOutlined,
   LeftOutlined,
   WalletFilled,
+  FormOutlined,
 } from "@ant-design/icons";
 export const menu = [
   {
@@ -104,6 +105,13 @@ export const menu = [
         route: "/billing",
         roles: [7, 8],
         key: 9.1,
+      },
+      {
+        icon: <FormOutlined />,
+        label: "Settlements",
+        route: "/settlements",
+        roles: [7, 8],
+        key: 9.2,
       },
     ],
   },
