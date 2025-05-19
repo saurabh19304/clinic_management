@@ -176,7 +176,9 @@ function Billing() {
       title: "Patient Name",
       key: "name",
       render: (data) =>
-        `${data?.patient_first_name ?? ""} ${data?.patient_last_name ?? "N/A"}`,
+        data.patient_first_name || data.patient_last_name
+          ? `${data.patient_first_name || ""} ${data.patient_last_name || ""}`.trim()
+          : "N/A",
     },
     {
       title: "Patient Number",
@@ -210,9 +212,9 @@ function Billing() {
         try {
           const services = JSON.parse(text);
           const serviceNames = services.map((service) => service.service);
-          return <span>{serviceNames.join(", ")}</span>;
+          return <span>{serviceNames ? serviceNames.join(", ") : "N/A"}</span>;
         } catch (error) {
-          return <span>{text}</span>;
+          return <span>{text ? text : "N/A"}</span>;
         }
       },
     },
@@ -221,9 +223,30 @@ function Billing() {
       title: "Payment Method",
       key: "payment_instrument",
       dataIndex: "payment_instrument",
-      render: (text) => (
-        <span style={{ textTransform: "capitalize" }}>{text}</span>
-      ),
+      render: (text) => {
+
+        if (!text) {
+          // If text is null, undefined, or empty, return "N/A"
+          return <span>N/A</span>;
+        }
+
+
+        try {
+          // Try to parse the text as JSON
+          const parsed = JSON.parse(text.replace(/'/g, '"')); // Replace single quotes with double quotes for valid JSON
+
+          // Check if it's an object with exactly one key-value pair
+          if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+            const value = Object.values(parsed)[0]; // Get the value of the only key
+            return <span style={{ textTransform: "capitalize" }}>{value}</span>;
+          }
+        } catch (error) {
+          // If parsing fails, it's a plain string
+        }
+
+        // Return the text as is if it's not a valid JSON object
+        return <span style={{ textTransform: "capitalize" }}>{text}</span>;
+      },
     },
     {
       title: "Status",
@@ -432,15 +455,13 @@ function Billing() {
     doc.text("Powered by Welldone Health", leftMargin, 270);
 
     // Save PDF with dynamic name
-    doc.save(`Hospital_Report_${dayjs().format("DD-MM-YYYY")}.pdf`);
+    doc.save(`Billing_${dayjs().format("DD-MM-YYYY")}.pdf`);
   };
 
   return (
     <div style={{ padding: "24px" }}>
       <div className="d-flex justify-content-between flex-wrap align-items-center mb-4">
         <p className="th-16 th-fw-600 m-0">Transactions</p>
-
-
 
         <Col xs={24} sm={12} md={6}>
           <Input
