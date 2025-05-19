@@ -99,7 +99,7 @@ const routes = [
     path: "/billing",
     exact: true,
     Component: lazy(() => import("./page/Billing")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/payment-status",
