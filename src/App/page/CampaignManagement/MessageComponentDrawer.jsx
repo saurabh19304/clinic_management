@@ -51,12 +51,40 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       .join(" ");
   };
 
+  useEffect(() => {
+    if (selectedCampaign) {
+      let updatedTemplate = selectedCampaign.template;
+
+      // Wrap all variables in <strong> tags
+      selectedCampaign?.input_fields?.forEach((field) => {
+        updatedTemplate = updatedTemplate.replace(
+          new RegExp(`{${field.key}}`, "g"),
+          `<strong>{${field.key}}</strong>`
+        );
+      });
+
+      // Handle start_date and end_date explicitly
+      updatedTemplate = updatedTemplate.replace(
+        /{start_date}/g,
+        `<strong>{start_date}</strong>`
+      );
+      updatedTemplate = updatedTemplate.replace(
+        /{end_date}/g,
+        `<strong>{end_date}</strong>`
+      );
+
+      console.log("Updated Tempalte", updatedTemplate)
+      setFilledTemplate(updatedTemplate);
+    }
+  }, [selectedCampaign]);
+
   // Update the live preview of the template based on form values.
   const updateTemplate = (values) => {
     if (!selectedCampaign?.template) return;
 
     let updatedTemplate = selectedCampaign.template;
 
+    // Wrap all variables in <strong> tags
     selectedCampaign?.input_fields?.forEach((field) => {
       let value = values[field.key];
 
@@ -68,14 +96,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
           const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
           const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
 
-          // Replace {start_date} and {end_date} explicitly
           updatedTemplate = updatedTemplate.replace(
             /{start_date}/g,
-            formattedStartDate
+            `<strong>${formattedStartDate}</strong>`
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_date}/g,
-            formattedEndDate
+            `<strong>${formattedEndDate}</strong>`
           );
 
           value = `${formattedStartDate} to ${formattedEndDate}`;
@@ -86,25 +113,35 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
           const formattedStartTime = dayjs(startTime).format("HH:mm");
           const formattedEndTime = dayjs(endTime).format("HH:mm");
 
-          // Replace {start_time} and {end_time} explicitly
           updatedTemplate = updatedTemplate.replace(
             /{start_time}/g,
-            formattedStartTime
+            `<strong>${formattedStartTime}</strong>`
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_time}/g,
-            formattedEndTime
+            `<strong>${formattedEndTime}</strong>`
           );
 
           value = `${formattedStartTime} to ${formattedEndTime}`;
         }
       }
 
+      // Wrap the variable in <strong> tags, even if it has no value
       updatedTemplate = updatedTemplate.replace(
         new RegExp(`{${field.key}}`, "g"),
-        value || `{${field.key}}`
+        `<strong>${value || `{${field.key}}`}</strong>`
       );
     });
+
+    // Ensure start_date and end_date remain bold if not replaced
+    updatedTemplate = updatedTemplate.replace(
+      /{start_date}/g,
+      `<strong>{start_date}</strong>`
+    );
+    updatedTemplate = updatedTemplate.replace(
+      /{end_date}/g,
+      `<strong>{end_date}</strong>`
+    );
 
     setFilledTemplate(updatedTemplate);
   };
@@ -195,11 +232,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
     }
   };
 
-  useEffect(() => {
-    if (selectedCampaign) {
-      setFilledTemplate(selectedCampaign.template);
-    }
-  }, [selectedCampaign]);
+  // useEffect(() => {
+  //   if (selectedCampaign) {
+  //     console.log('Selected campaign', selectedCampaign)
+  //     setFilledTemplate(selectedCampaign.template);
+  //   }
+  // }, [selectedCampaign]);
 
   useEffect(() => {
     fetchPatientCount({ lastVisit, gender, age });
@@ -235,8 +273,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               padding: "10px",
               borderRadius: "4px",
             }}
+            dangerouslySetInnerHTML={{ __html: filledTemplate }}
           >
-            <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text>
+            {/* <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text> */}
           </div>
           <Space style={{ display: "flex", marginTop: "8px" }}>
             <BellOutlined className="text-success" />
