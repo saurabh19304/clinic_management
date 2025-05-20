@@ -295,7 +295,7 @@ function Billing() {
   const fetchBranches = async () => {
     try {
       const response = await axios.get(
-        `http://localhost:8000/apiV1/user-branch/`,
+        `/apiV1/user-branch/`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
