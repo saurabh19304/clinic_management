@@ -236,7 +236,7 @@ export default function PatientForm({
                   rules={[
                     { required: true, message: "First name is required!" },
                     {
-                      pattern: /^[A-Za-z\s!@#$%^&*(),.?"':{}|<>]+$/,
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                       message:
                         "Only alphabets, spaces, and special characters are allowed!",
                     },
@@ -251,7 +251,7 @@ export default function PatientForm({
                   label={"Middle Name"}
                   rules={[
                     {
-                      pattern: /^[A-Za-z\s]+$/,
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                       message: "Only alphabets are allowed!",
                     },
                   ]}
@@ -265,7 +265,7 @@ export default function PatientForm({
                   label={"Last Name"}
                   rules={[
                     {
-                      pattern: /^[A-Za-z\s]+$/,
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                       message: "Only alphabets are allowed!",
                     },
                   ]}
@@ -348,6 +348,12 @@ export default function PatientForm({
                   // ]}
                   label="City"
                   name="city"
+                  rules={[
+                    {
+                      pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+                      message: "Only alphabets are allowed!",
+                    },
+                  ]}
                 >
                   <Input
                     className="w-100"
@@ -442,6 +448,8 @@ export default function PatientForm({
                   onChange={(e) => {
                     setSearchName(e.target.value);
                   }}
+                  lang="auto"
+                  dir="auto"
                 />
               </Col>
             )}

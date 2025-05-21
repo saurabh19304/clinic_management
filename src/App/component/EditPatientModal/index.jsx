@@ -226,7 +226,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
                 rules={[
                   { required: true, message: "First name is required!" },
                   {
-                    pattern: /^[A-Za-z\s!@#$%^&*(),.?"':{}|<>]+$/,
+                    pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                     message:
                       "Only alphabets, spaces, and special characters are allowed!",
                   },
@@ -241,7 +241,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
                 label={"Middle Name"}
                 rules={[
                   {
-                    pattern: /^[A-Za-z\s]+$/,
+                    pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                     message: "Only alphabets are allowed!",
                   },
                 ]}
@@ -255,7 +255,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
                 label={"Last Name"}
                 rules={[
                   {
-                    pattern: /^[A-Za-z\s]+$/,
+                    pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                     message: "Only alphabets are allowed!",
                   },
                 ]}

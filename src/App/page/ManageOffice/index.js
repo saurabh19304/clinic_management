@@ -21,6 +21,8 @@ import {
   Typography,
   message,
 } from "antd";
+
+
 import axios from "axios";
 import React, { useState, useEffect } from "react";
 import { useData } from "../../../context/data-context";
@@ -250,10 +252,9 @@ function ManageOffice() {
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => {
         message.success(
-          `${
-            formData.role == 4
-              ? "Doctor"
-              : formData.role == 8
+          `${formData.role == 4
+            ? "Doctor"
+            : formData.role == 8
               ? "Admin"
               : "Staff"
           } invited successfully!`
@@ -343,7 +344,7 @@ function ManageOffice() {
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
-      .finally(() => {});
+      .finally(() => { });
   }
 
   const columnsOfInvitation = [
@@ -493,11 +494,9 @@ function ManageOffice() {
                         key: "1",
                         label: (
                           <Popconfirm
-                            title={`Are you sure to mark ${
-                              selectedDocDetails?.user?.name
-                            } ${
-                              selectedDocDetails?.is_active ? "Ina" : "A"
-                            }ctive?`}
+                            title={`Are you sure to mark ${selectedDocDetails?.user?.name
+                              } ${selectedDocDetails?.is_active ? "Ina" : "A"
+                              }ctive?`}
                             okText={"Yes"}
                             onConfirm={() => {
                               alterMemberStatus(
@@ -638,12 +637,15 @@ function ManageOffice() {
                     <Form.Item
                       label={`Role`}
                       name="role_name"
+
                       rules={[{ required: true, message: "Required!" }]}
                     >
                       <Select
+
                         onChange={(e) => {
                           setInviteRole(e);
                         }}
+
                         placeholder="Select role"
                       >
                         <Select.Option value="Doctor">Doctor</Select.Option>
@@ -659,6 +661,8 @@ function ManageOffice() {
                           initialValue={contact}
                           label={`${inviteRole}'s Contact`}
                           name="contact"
+
+
                           rules={[
                             { required: true },
                             {
@@ -678,7 +682,7 @@ function ManageOffice() {
                             },
                           ]}
                         >
-                          <Input maxLength={10} placeholder="Enter Contact" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" maxLength={10} placeholder="Enter Contact" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -687,7 +691,7 @@ function ManageOffice() {
                           name="first_name"
                           rules={[{ required: true, message: "Required!" }]}
                         >
-                          <Input placeholder="Enter Name" />
+                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -695,7 +699,7 @@ function ManageOffice() {
                           label={`${inviteRole}'s Middle Name`}
                           name="middle_name"
                         >
-                          <Input placeholder="Enter Name" />
+                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -704,7 +708,7 @@ function ManageOffice() {
                           name="last_name"
                           rules={[{ required: true, message: "Required!" }]}
                         >
-                          <Input placeholder="Enter Name" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" placeholder="Enter Name" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -718,7 +722,7 @@ function ManageOffice() {
                             },
                           ]}
                         >
-                          <Input placeholder="Enter your Email ID" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" placeholder="Enter your Email ID" />
                         </Form.Item>
                       </div>
                       {inviteRole == "Doctor" && (
@@ -734,7 +738,7 @@ function ManageOffice() {
                               },
                             ]}
                           >
-                            <Input placeholder="Enter your Registration Number" />
+                            <Input style={{ padding: "5px 7px" }} placeholder="Enter your Registration Number" />
                           </Form.Item>
                         </div>
                       )}
