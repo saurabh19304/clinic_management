@@ -30,6 +30,8 @@ import _, { each } from "lodash";
 import axios from "axios";
 import { generateUniqueIntId } from "../../utils/constants";
 import MyDesktop from "../UtilComponents/MyDesktop";
+import { SiPhonepe } from "react-icons/si";
+import { FaGoogle } from "react-icons/fa";
 
 const paymentMethodList = [
   {
@@ -568,10 +570,53 @@ function PaymentModal({
                 {selected && value === "cash" ? (
                   <Radio.Group
                     options={[
-                      { label: "Cash", value: "cash" },
-                      { label: "Card", value: "card" },
-                      { label: "PhonePe", value: "phonepe" },
-                      { label: "Gpay", value: "gpay" },
+                      { 
+                        label: (
+                          <>
+                            <i className="fas fa-rupee-sign"></i>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Cash
+                            </span>
+                          </>
+                        ), 
+                        value: "cash" 
+                      },
+                      { 
+                        label: (
+                          <> 
+                            <i className="fas fa-credit-card"></i>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Card
+                            </span>
+                          </>
+                        ), 
+                        value: "card" 
+                      },
+                      { 
+                        label: (
+                          <>
+                          <span className="th-14 th-fw-400">
+                            <SiPhonepe />
+                          </span>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Phone Pe
+                            </span>
+                          </>
+                        ), 
+                        value: "phonepe" 
+                      },
+                      { label: (
+                        <>
+                          <span className="relative th-14 th-fw-400">
+                            <FaGoogle />{" "} Pay
+                          </span>
+                        </>
+                        ), 
+                        value: "gpay" 
+                      },
                     ]}
                     onChange={(e) => setExtraPaymentDetail(e.target.value)}
                     defaultValue="cash"
