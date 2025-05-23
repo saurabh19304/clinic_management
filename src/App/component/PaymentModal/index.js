@@ -14,6 +14,10 @@ import {
   message,
   notification,
   Segmented,
+  Tabs,
+  List,
+  Skeleton,
+  Typography,
 } from "antd";
 import React, { useEffect, useState } from "react";
 import "./index.css";
@@ -80,7 +84,7 @@ function PaymentModal({
   const [paymentNumber, setPaymentNumber] = useState(
     appointment?.patient__contact ?? null
   );
-  const [patientName, setPatientName] = useState(appointment?.patient__first_name  + " " + appointment?.patient__last_name);
+  const [patientName, setPatientName] = useState((appointment?.patient__first_name ? appointment?.patient__first_name: "")  + " " + (appointment?.patient__last_name? appointment?.patient__last_name : ""));
   const [cancelling, setCancelling] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
@@ -90,6 +94,14 @@ function PaymentModal({
   });
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [extraPaymentDetail, setExtraPaymentDetail] = useState("cash");
+
+  // States for transactions
+  const [initLoading, setInitLoading] = useState(false);
+  const [list , setList] = useState([]);
+  const [transactionData, setTransactionData] = useState([]);
+  const [page, setPage] = useState(1);
+
+
   useEffect(() => {
     fetchPaymentDetails({
       doctor: appointment?.doctor,
@@ -110,6 +122,11 @@ function PaymentModal({
       setAppointmentType(
         appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
       );
+    }
+
+    if (appointment?.services_opted) {
+      let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+      setTransactionData(servicesOptedJSON);
     }
   }, [consultationOptions, firstFeeDetails]);
 
@@ -746,6 +763,58 @@ function PaymentModal({
   //     />
   //   );
   // }
+  
+  const tabItems = [
+    {
+      key: "1",
+      label: `Payment`,
+      children: 
+        <>
+          <Spin spinning={loading}>
+            <MyDesktop>
+              <Steps
+                current={currentStep}
+                onChange={null}
+                labelPlacement="vertical"
+                items={items}
+              />
+            </MyDesktop>
+            <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
+              {stepContents[currentStep].body}
+            </div>
+          </Spin>
+        </>
+    },
+    {
+      key: "2",
+      label: `Transactions`,
+      children: 
+        <>
+          <List
+            className="demo-loadmore-list"
+            loading={initLoading}
+            itemLayout="horizontal"
+            dataSource={transactionData}
+            renderItem={item => (
+              <List.Item className="px-2 my-2" style={{backgroundColor: "#f5f5f5", borderRadius: "10px"}} key={item?.id}>
+                <Skeleton avatar title={false} loading={item.loading} active>
+                  <List.Item.Meta
+                    title={item.service}
+                    // hide edit and more actions
+                  />
+                  <div>
+                    <i className="fas fa-rupee-sign" style={{color: "green"}}></i>{" "}
+                    <Typography.Text className="" style={{ fontWeight: 'bold', fontSize: '16px', color: 'green' }}>
+                      {item.charge} {" "} Paid
+                    </Typography.Text>
+                  </div>
+                </Skeleton>
+              </List.Item>
+            )}
+          />
+        </>
+    }
+  ];
 
   return (
     <Modal
@@ -774,20 +843,12 @@ function PaymentModal({
         </Space>
       }
     >
-      <h6 className="mb-2">Patient Name: {patientName}</h6>
-      <Spin spinning={loading}>
-        <MyDesktop>
-          <Steps
-            current={currentStep}
-            onChange={null}
-            labelPlacement="vertical"
-            items={items}
-          />
-        </MyDesktop>
-        <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
-          {stepContents[currentStep].body}
-        </div>
-      </Spin>
+    <h6 className="mb-2 text-right">Patient Name: {" "}{patientName}</h6>
+    <Tabs 
+      defaultActiveKey="1"
+      items={tabItems}
+      className="th-tabs"
+    />
     </Modal>
   );
 }
