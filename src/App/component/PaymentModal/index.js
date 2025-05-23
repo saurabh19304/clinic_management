@@ -80,6 +80,7 @@ function PaymentModal({
   const [paymentNumber, setPaymentNumber] = useState(
     appointment?.patient__contact ?? null
   );
+  const [patientName, setPatientName] = useState(appointment?.patient__first_name  + " " + appointment?.patient__last_name);
   const [cancelling, setCancelling] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
@@ -773,6 +774,7 @@ function PaymentModal({
         </Space>
       }
     >
+      <h6 className="mb-2">Patient Name: {patientName}</h6>
       <Spin spinning={loading}>
         <MyDesktop>
           <Steps
