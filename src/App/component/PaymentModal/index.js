@@ -19,7 +19,7 @@ import {
   Skeleton,
   Typography,
 } from "antd";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "./index.css";
 import { useData } from "../../../context/data-context";
 import {
@@ -30,7 +30,7 @@ import {
   ReloadOutlined,
   SendOutlined,
 } from "@ant-design/icons";
-import _, { each } from "lodash";
+import _ from "lodash";
 import axios from "axios";
 import { generateUniqueIntId } from "../../utils/constants";
 import MyDesktop from "../UtilComponents/MyDesktop";
@@ -100,6 +100,7 @@ function PaymentModal({
   const [list , setList] = useState([]);
   const [transactionData, setTransactionData] = useState([]);
   const [page, setPage] = useState(1);
+  const [activeKey, setActiveKey] = useState("1");
 
 
   useEffect(() => {
@@ -530,7 +531,7 @@ function PaymentModal({
           </div>
         </>
       ),
-      footer: (
+      footer: ( activeKey === "1" &&
         <div className="w-100">
           <Button onClick={handleFirstStep} type="primary" className="w-100">
             Proceed with ₹{" "}
@@ -648,7 +649,7 @@ function PaymentModal({
           })}
         </Radio.Group>
       ),
-      footer: (
+      footer: ( activeKey === "1" &&
         <div className="w-100">
           <Button
             onClick={() => {
@@ -787,7 +788,7 @@ function PaymentModal({
     },
     {
       key: "2",
-      label: `Transactions`,
+      label: `Transactions (₹${transactionData?.reduce((acc, item) => acc + (item?.charge ?? 0), 0)})`,
       children: 
         <>
           <List
@@ -826,7 +827,7 @@ function PaymentModal({
         }
         onClose();
       }}
-      footer={
+      footer={ activeKey === "1" &&
         <Space direction="vertical" className="w-100">
           {stepContents[currentStep].footer}
           {currentStep !== 2 && skip && (
@@ -847,6 +848,7 @@ function PaymentModal({
     <Tabs 
       defaultActiveKey="1"
       items={tabItems}
+      onChange={(key) => {setActiveKey(key)}}
       className="th-tabs"
     />
     </Modal>
