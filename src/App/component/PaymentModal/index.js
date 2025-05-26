@@ -14,8 +14,12 @@ import {
   message,
   notification,
   Segmented,
+  Tabs,
+  List,
+  Skeleton,
+  Typography,
 } from "antd";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "./index.css";
 import { useData } from "../../../context/data-context";
 import {
@@ -26,10 +30,12 @@ import {
   ReloadOutlined,
   SendOutlined,
 } from "@ant-design/icons";
-import _, { each } from "lodash";
+import _ from "lodash";
 import axios from "axios";
 import { generateUniqueIntId } from "../../utils/constants";
 import MyDesktop from "../UtilComponents/MyDesktop";
+import { SiPhonepe } from "react-icons/si";
+import { FaGoogle } from "react-icons/fa";
 
 const paymentMethodList = [
   {
@@ -78,6 +84,7 @@ function PaymentModal({
   const [paymentNumber, setPaymentNumber] = useState(
     appointment?.patient__contact ?? null
   );
+  const [patientName, setPatientName] = useState((appointment?.patient__first_name ? appointment?.patient__first_name: "")  + " " + (appointment?.patient__last_name? appointment?.patient__last_name : ""));
   const [cancelling, setCancelling] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
@@ -87,6 +94,15 @@ function PaymentModal({
   });
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [extraPaymentDetail, setExtraPaymentDetail] = useState("cash");
+
+  // States for transactions
+  const [initLoading, setInitLoading] = useState(false);
+  const [list , setList] = useState([]);
+  const [transactionData, setTransactionData] = useState([]);
+  const [page, setPage] = useState(1);
+  const [activeKey, setActiveKey] = useState("1");
+
+
   useEffect(() => {
     fetchPaymentDetails({
       doctor: appointment?.doctor,
@@ -107,6 +123,11 @@ function PaymentModal({
       setAppointmentType(
         appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
       );
+    }
+
+    if (appointment?.services_opted) {
+      let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+      setTransactionData(servicesOptedJSON);
     }
   }, [consultationOptions, firstFeeDetails]);
 
@@ -510,7 +531,7 @@ function PaymentModal({
           </div>
         </>
       ),
-      footer: (
+      footer: ( activeKey === "1" &&
         <div className="w-100">
           <Button onClick={handleFirstStep} type="primary" className="w-100">
             Proceed with ₹{" "}
@@ -568,10 +589,53 @@ function PaymentModal({
                 {selected && value === "cash" ? (
                   <Radio.Group
                     options={[
-                      { label: "Cash", value: "cash" },
-                      { label: "Card", value: "card" },
-                      { label: "PhonePe", value: "phonepe" },
-                      { label: "Gpay", value: "gpay" },
+                      { 
+                        label: (
+                          <>
+                            <i className="fas fa-rupee-sign"></i>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Cash
+                            </span>
+                          </>
+                        ), 
+                        value: "cash" 
+                      },
+                      { 
+                        label: (
+                          <> 
+                            <i className="fas fa-credit-card"></i>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Card
+                            </span>
+                          </>
+                        ), 
+                        value: "card" 
+                      },
+                      { 
+                        label: (
+                          <>
+                          <span className="th-14 th-fw-400">
+                            <SiPhonepe />
+                          </span>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Phone Pe
+                            </span>
+                          </>
+                        ), 
+                        value: "phonepe" 
+                      },
+                      { label: (
+                        <>
+                          <span className="relative th-14 th-fw-400">
+                            <FaGoogle />{" "} Pay
+                          </span>
+                        </>
+                        ), 
+                        value: "gpay" 
+                      },
                     ]}
                     onChange={(e) => setExtraPaymentDetail(e.target.value)}
                     defaultValue="cash"
@@ -585,7 +649,7 @@ function PaymentModal({
           })}
         </Radio.Group>
       ),
-      footer: (
+      footer: ( activeKey === "1" &&
         <div className="w-100">
           <Button
             onClick={() => {
@@ -700,6 +764,58 @@ function PaymentModal({
   //     />
   //   );
   // }
+  
+  const tabItems = [
+    {
+      key: "1",
+      label: `Payment`,
+      children: 
+        <>
+          <Spin spinning={loading}>
+            <MyDesktop>
+              <Steps
+                current={currentStep}
+                onChange={null}
+                labelPlacement="vertical"
+                items={items}
+              />
+            </MyDesktop>
+            <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
+              {stepContents[currentStep].body}
+            </div>
+          </Spin>
+        </>
+    },
+    {
+      key: "2",
+      label: `Transactions (₹${transactionData?.reduce((acc, item) => acc + (item?.charge ?? 0), 0)})`,
+      children: 
+        <>
+          <List
+            className="demo-loadmore-list"
+            loading={initLoading}
+            itemLayout="horizontal"
+            dataSource={transactionData}
+            renderItem={item => (
+              <List.Item className="px-2 my-2" style={{backgroundColor: "#f5f5f5", borderRadius: "10px"}} key={item?.id}>
+                <Skeleton avatar title={false} loading={item.loading} active>
+                  <List.Item.Meta
+                    title={item.service}
+                    // hide edit and more actions
+                  />
+                  <div>
+                    <i className="fas fa-rupee-sign" style={{color: "green"}}></i>{" "}
+                    <Typography.Text className="" style={{ fontWeight: 'bold', fontSize: '16px', color: 'green' }}>
+                      {item.charge} {" "} Paid
+                    </Typography.Text>
+                  </div>
+                </Skeleton>
+              </List.Item>
+            )}
+          />
+        </>
+    }
+  ];
 
   return (
     <Modal
@@ -711,7 +827,7 @@ function PaymentModal({
         }
         onClose();
       }}
-      footer={
+      footer={ activeKey === "1" &&
         <Space direction="vertical" className="w-100">
           {stepContents[currentStep].footer}
           {currentStep !== 2 && skip && (
@@ -728,19 +844,13 @@ function PaymentModal({
         </Space>
       }
     >
-      <Spin spinning={loading}>
-        <MyDesktop>
-          <Steps
-            current={currentStep}
-            onChange={null}
-            labelPlacement="vertical"
-            items={items}
-          />
-        </MyDesktop>
-        <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
-          {stepContents[currentStep].body}
-        </div>
-      </Spin>
+    <h6 className="mb-2 text-right">Patient Name: {" "}{patientName}</h6>
+    <Tabs 
+      defaultActiveKey="1"
+      items={tabItems}
+      onChange={(key) => {setActiveKey(key)}}
+      className="th-tabs"
+    />
     </Modal>
   );
 }

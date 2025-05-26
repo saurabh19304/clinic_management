@@ -175,7 +175,6 @@ function PauseEqueue() {
     axios
       .post(`apiV1/payment/`, formData)
       .then((res) => {
-        console.log("res of hanlde payment", res?.data);
         if (res?.data?.success == true) {
           // navigate(res?.data?.data?.instrumentResponse?.redirectInfo?.url);
           window.location.href =
@@ -397,11 +396,6 @@ function PauseEqueue() {
       title: "Queue No",
       key: "equeue_no",
       dataIndex: "equeue_no",
-    },
-    {
-      title: "Date",
-      key: "appointment_date",
-      dataIndex: "appointment_date",
     },
     {
       title: "Patient Age",

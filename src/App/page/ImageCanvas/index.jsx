@@ -54,6 +54,11 @@ const ImageCanvas = () => {
   const [isDrawing, setIsDrawing] = useState(false);
   const [imageUrl, setImageUrl] = useState(analogImage || null);
   const [strokeColor, setStrokeColor] = useState("#000000");
+  // Base stroke width that will be adjusted by zoom
+  const [baseStrokeWidth, setBaseStrokeWidth] = useState(
+    localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
+  );
+  // Actual stroke width after zoom adjustment
   const [strokeWidth, setStrokeWidth] = useState(
     localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
   );
@@ -61,6 +66,10 @@ const ImageCanvas = () => {
     localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
   );
   const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
+    localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
+  );
+  // Base eraser width that will be adjusted by zoom
+  const [baseEraserStrokeWidth, setBaseEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
   const [selectedTool, setSelectedTool] = useState("pointer");
@@ -240,6 +249,12 @@ const ImageCanvas = () => {
     });
   };
 
+  // Function to adjust stroke widths based on zoom scale
+  const adjustStrokeWidthForZoom = (baseWidth) => {
+    // Inverse relationship: as zoom increases, stroke width decreases proportionally
+    return baseWidth / zoomScale;
+  };
+
   const togglePointer = () => {
     setSelectedTool("pointer");
     setIsErasing(false);
@@ -248,13 +263,15 @@ const ImageCanvas = () => {
   const togglePencil = () => {
     setSelectedTool("pencil");
     setIsErasing(false);
-    setStrokeWidth(pencilStrokeWidth);
+    setBaseStrokeWidth(pencilStrokeWidth);
+    setStrokeWidth(adjustStrokeWidthForZoom(pencilStrokeWidth));
   };
 
   const toggleEraser = () => {
     setSelectedTool("eraser");
     setIsErasing(true);
-    setStrokeWidth(eraserStrokeWidth);
+    setBaseStrokeWidth(eraserStrokeWidth);
+    setStrokeWidth(adjustStrokeWidthForZoom(eraserStrokeWidth));
   };
 
   const erase = (x, y) => {
@@ -263,15 +280,16 @@ const ImageCanvas = () => {
       const ctx = canvas.getContext("2d");
       const radius = eraserStrokeWidth / 2;
       
-      // Account for dpr in eraser coordinates
+      // With our corrected coordinates, we don't need to multiply by dpr again
+      // since getCanvasCoordinates already accounts for it
       ctx.putImageData(
         originalImageData,
         0,
         0,
-        (x - radius) * dpr,
-        (y - radius) * dpr,
-        eraserStrokeWidth * dpr,
-        eraserStrokeWidth * dpr
+        x - radius,
+        y - radius,
+        eraserStrokeWidth,
+        eraserStrokeWidth
       );
     }
   };
@@ -322,7 +340,7 @@ const ImageCanvas = () => {
         saveHistory();
       }
     } else if (e.touches.length === 1) {
-      // Single touch - for drawing
+      // Single touch - for drawing or scrolling (if pointer tool)
       lastTouchRef.current = {
         count: 1,
         points: [{ x: e.touches[0].clientX, y: e.touches[0].clientY }]
@@ -331,6 +349,7 @@ const ImageCanvas = () => {
       if (selectedTool !== "pointer") {
         startDrawing(e);
       }
+      // Pointer tool doesn't start drawing, allowing default touch behavior for scrolling
     }
   };
 
@@ -361,6 +380,11 @@ const ImageCanvas = () => {
         setZoomScale(newZoomScale);
         setPinchCenter(center);
         setCanvasOffset({ x: offsetX, y: offsetY });
+        
+        // Adjust stroke width based on new zoom scale
+        if (baseStrokeWidth) {
+          setStrokeWidth(adjustStrokeWidthForZoom(baseStrokeWidth));
+        }
       }
       
       // End any drawing in progress
@@ -369,10 +393,11 @@ const ImageCanvas = () => {
         saveHistory();
       }
     } else if (e.touches.length === 1 && !isPinching) {
-      // Single touch - for drawing
+      // Single touch - for drawing or scrolling (if pointer)
       if (isDrawing && selectedTool !== "pointer") {
         draw(e);
       }
+      // With pointer tool selected, default touch behavior allows scrolling
     }
   };
 
@@ -424,14 +449,20 @@ const ImageCanvas = () => {
       }
     }
     
-    // Calculate coordinates with zoom scale and offset
-    const x = ((clientX - rect.left) / zoomScale - canvasOffset.x) * (canvas.width / (rect.width * dpr));
-    const y = ((clientY - rect.top) / zoomScale - canvasOffset.y) * (canvas.height / (rect.height * dpr));
+    // Calculate coordinates with correct zoom scale and offset adjustments
+    // First calculate the position within the scaled display area
+    const scaleDisplayX = (clientX - rect.left) / zoomScale;
+    const scaleDisplayY = (clientY - rect.top) / zoomScale;
+    
+    // Then adjust for any canvas offset and convert to actual canvas coordinates
+    const x = (scaleDisplayX - canvasOffset.x) * (canvas.width / (rect.width / zoomScale)) / dpr;
+    const y = (scaleDisplayY - canvasOffset.y) * (canvas.height / (rect.height / zoomScale)) / dpr;
     
     return { x, y, pressure };
   };
 
   const startDrawing = (e) => {
+    // If tool is pointer, we don't start drawing
     if (selectedTool === "pointer" || isPinching) return;
     
     const canvas = canvasRef.current;
@@ -441,6 +472,7 @@ const ImageCanvas = () => {
     
     const ctx = canvas.getContext("2d");
     ctx.beginPath();
+    // Using exact coordinates without the +0.5 offset
     ctx.moveTo(x, y);
     setIsDrawing(true);
     
@@ -449,8 +481,9 @@ const ImageCanvas = () => {
     ctx.lineJoin = "round";
     ctx.strokeStyle = strokeColor;
     
-    // Adjust stroke width based on pressure
-    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
+    // Adjust stroke width based on pressure and zoom scale
+    const zoomAdjustedWidth = strokeWidth; // already adjusted by zoom
+    const pressureAdjustedWidth = zoomAdjustedWidth * (0.5 + pressure * 1.5);
     ctx.lineWidth = pressureAdjustedWidth;
     
     // Update cursor position for visual feedback
@@ -459,20 +492,25 @@ const ImageCanvas = () => {
 
   const draw = (e) => {
     if (!isDrawing || isPinching) return;
+    
+    // If tool is pointer, we don't draw
+    if (selectedTool === "pointer") return;
   
     const canvas = canvasRef.current;
     if (!canvas) return;
   
     const { x, y, pressure } = getCanvasCoordinates(e);
   
-    // Align coordinates to whole pixels for sharper lines
-    const alignedX = Math.round(x) + 0.5;
-    const alignedY = Math.round(y) + 0.5;
+    // Don't add the 0.5 offset when using high DPR displays, as it can cause misalignment
+    // With the corrected coordinates, we don't need to artificially offset
+    const alignedX = x;
+    const alignedY = y;
   
     const ctx = canvas.getContext("2d");
   
-    // Adjust stroke width dynamically based on pressure
-    const pressureAdjustedWidth = strokeWidth * (0.5 + pressure * 1.5);
+    // Adjust stroke width dynamically based on pressure and zoom
+    const zoomAdjustedWidth = strokeWidth; // already adjusted by zoom
+    const pressureAdjustedWidth = zoomAdjustedWidth * (0.5 + pressure * 1.5);
     ctx.lineWidth = pressureAdjustedWidth;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -494,7 +532,6 @@ const ImageCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     
-    const rect = canvas.getBoundingClientRect();
     let clientX, clientY;
     
     if (e.touches) {
@@ -505,6 +542,8 @@ const ImageCanvas = () => {
       clientY = e.clientY;
     }
     
+    // Just use the raw client coordinates for the cursor
+    // This ensures the cursor is always directly under the mouse/touch point
     setCursorPos({ x: clientX, y: clientY });
   };
 
@@ -624,11 +663,17 @@ const ImageCanvas = () => {
         onChange={(value) => {
           if (selectedTool === "eraser") {
             setEraserStrokeWidth(value);
-            setStrokeWidth(value);
+            setBaseEraserStrokeWidth(value);
+            // Apply zoom adjustment
+            const adjustedWidth = adjustStrokeWidthForZoom(value);
+            setStrokeWidth(adjustedWidth);
             localStorage.setItem("eraserStrokeWidth", value);
           } else {
             setPencilStrokeWidth(value);
-            setStrokeWidth(value);
+            setBaseStrokeWidth(value);
+            // Apply zoom adjustment
+            const adjustedWidth = adjustStrokeWidthForZoom(value);
+            setStrokeWidth(adjustedWidth);
             localStorage.setItem("pencilStrokeWidth", value);
           }
         }}
@@ -636,15 +681,18 @@ const ImageCanvas = () => {
     </div>
   );
 
-  // Prevent pull-to-refresh on touch devices
+  // Prevent pull-to-refresh on touch devices, except when using pointer tool
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas) {
-      document.body.style.overflow = 'hidden';
-      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = selectedTool === "pointer" ? 'auto' : 'hidden';
+      document.documentElement.style.overflow = selectedTool === "pointer" ? 'auto' : 'hidden';
       
       const preventDefault = (e) => {
-        e.preventDefault();
+        // Only prevent default if not using pointer tool
+        if (selectedTool !== "pointer") {
+          e.preventDefault();
+        }
       };
       
       canvas.addEventListener("touchstart", preventDefault, { passive: false });
@@ -657,7 +705,7 @@ const ImageCanvas = () => {
         canvas.removeEventListener("touchmove", preventDefault);
       };
     }
-  }, []);
+  }, [selectedTool]);
 
   const scaledCanvasWidth = imageDimensions.width * fitScale;
   const scaledCanvasHeight = imageDimensions.height * fitScale;
@@ -882,10 +930,14 @@ const ImageCanvas = () => {
             <Tooltip title="Zoom Out">
               <Button
                 onClick={() => {
-                  setSelectedTool("pointer");
-                  setZoomScale((prev) => Math.max(prev - 0.1, 0.3));
+                  const newZoomScale = Math.max(zoomScale - 0.1, 0.3);
+                  setZoomScale(newZoomScale);
+                  // Adjust stroke width based on new zoom scale
+                  if (baseStrokeWidth) {
+                    setStrokeWidth(baseStrokeWidth / newZoomScale);
+                  }
                 }}
-                disabled={zoomScale <= 1}
+                disabled={zoomScale <= 0.3}
               >
                 ➖
               </Button>
@@ -894,8 +946,12 @@ const ImageCanvas = () => {
             <Tooltip title="Zoom In">
               <Button
                 onClick={() => {
-                  setSelectedTool("pointer");
-                  setZoomScale((prev) => Math.min(prev + 0.1, 3));
+                  const newZoomScale = Math.min(zoomScale + 0.1, 3);
+                  setZoomScale(newZoomScale);
+                  // Adjust stroke width based on new zoom scale
+                  if (baseStrokeWidth) {
+                    setStrokeWidth(baseStrokeWidth / newZoomScale);
+                  }
                 }}
                 disabled={zoomScale >= 3}
               >
@@ -912,7 +968,7 @@ const ImageCanvas = () => {
             display: "flex",
             flexDirection: "column",
             width: "100%",
-            overflow: "auto",
+            overflow: selectedTool === "pointer" ? "auto" : "hidden",
             marginLeft: "112px",
             position: "relative",
           }}
@@ -940,14 +996,15 @@ const ImageCanvas = () => {
                   onMouseMove={draw}
                   onMouseUp={stopDrawing}
                   onMouseOut={stopDrawing}
-                  onTouchStart={startDrawing}
-                  onTouchMove={draw}
-                  onTouchEnd={stopDrawing}
+                  onTouchStart={handleTouchStart}  
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
                   style={{
                     border: "1px solid #d9d9d9",
                     display: "block",
                     margin: "0 auto",
-                    cursor: selectedTool === "pointer" ? "default" : "none", // Hide the cursor when drawing
+                    cursor: selectedTool === "pointer" ? "grab" : "none", // Use grab cursor for pointer tool
+                    touchAction: selectedTool === "pointer" ? "auto" : "none", // Allow default touch behavior only with pointer tool
                   }}
                 />
               </div>

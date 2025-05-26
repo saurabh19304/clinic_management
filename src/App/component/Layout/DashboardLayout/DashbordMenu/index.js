@@ -95,14 +95,14 @@ export const menu = [
   {
     icon: <i className="fas fa-rupee-sign"></i>,
     label: "Payments ",
-    roles: [7, 8],
+    roles: [6, 7, 8],
     key: 9,
     children: [
       {
         icon: <i className="fas fa-rupee-sign"></i>,
         label: "Transactions",
         route: "/billing",
-        roles: [7, 8],
+        roles: [6, 7, 8],
         key: 9.1,
       },
     ],
