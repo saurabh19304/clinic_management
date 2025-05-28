@@ -197,7 +197,7 @@ const DoctorReferral = ({
 
                               {each?.total_experience && (
                                 <Tag color={getRandomColor(10)}>
-                                  <i class="fas fa-briefcase "></i>{" "}
+                                  <i className="fas fa-briefcase "></i>{" "}
                                   {each?.total_experience} Years Overall
                                   Experience
                                 </Tag>
@@ -207,7 +207,7 @@ const DoctorReferral = ({
                         </Space>
                         {each?.clinic_name && (
                           <div className="pt-1 th-12">
-                            <i class="fas fa-hospital th-secondary pr-1"></i>
+                            <i className="fas fa-hospital th-secondary pr-1"></i>
                             {each?.clinic_name}
                           </div>
                         )}
