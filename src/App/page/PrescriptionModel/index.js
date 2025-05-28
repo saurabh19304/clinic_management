@@ -20,7 +20,8 @@ import {
   PhoneOutlined,
   MailOutlined,
   ArrowRightOutlined,
-  RightCircleFilled
+  RightCircleFilled,
+  DownOutlined
 } from "@ant-design/icons";
 import {
   Input,
@@ -104,6 +105,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes'); // Track active section for nav highlighting
+  const [activeSubSection, setActiveSubSection] = useState(null);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -370,6 +372,10 @@ function PrescriptionModel() {
       setPatientModal(true);
     }
   }, []);
+
+  const toggleSubSection = (sectionName) => {
+    setActiveSubSection(prev => prev === sectionName ? null : sectionName);
+  };
 
   function handleSelectTemplate(template) {
     setTemplateSelected(true);
@@ -1518,7 +1524,75 @@ function PrescriptionModel() {
     const idsToExclude = new Set(mostUsedSymptoms.map(item => item.data.id));
 
     // Filter and map the first array
-    const result = selectedSymptoms
+    const result = mostUsedSymptoms?.map((each, index) => {
+      const severityData = symptomSeverityData[each?.data.id];
+      return (<>
+      <Tag
+        key={index + each?.data?.id}
+        className="m-1 th-pointer "
+        color={
+          !selectedSymptoms?.some(
+            (item) => item?.id == each?.data?.id
+          )
+            ? getRandomColor(index)
+            : ""
+        }
+        onClick={() => {
+          if (
+            !selectedSymptoms?.some(
+              (item) => item?.id == each?.data?.id
+            )
+          ) {
+            onSymptomSelect(each?.value, each);
+            setSymptomSeverityModalData({
+              open: true,
+              symptom: each?.data?.id,
+              symptomData: {
+                label: each?.value,
+              },
+            });
+          }
+          else {
+            setSymptomSeverityModalData({
+                open: true,
+                symptom: each?.data.id,
+                symptomData: {
+                  label: each?.data.symptomes,
+                },
+                severityData: {
+                  note: symptomSeverityData[
+                    each?.data.id
+                  ]?.note,
+                  facing_since:
+                    symptomSeverityData[each?.data.id]
+                      ?.facing_since,
+                  severity:
+                    symptomSeverityData[each?.data.id]
+                      ?.severity,
+                },
+              });
+          }
+        }}
+      >
+        {each?.value}
+        {severityData &&
+        `(${
+          severityData?.facing_since &&
+          `Suffering since ${severityData?.facing_since} days`
+        } ${
+          severityData?.note &&
+          ` | Note : ${severityData?.note} `
+        } ${
+          severityData?.severity &&
+          ` | Severity : ${severityData?.severity} `
+        }  )`}
+      </Tag>
+      </>
+      );
+    });
+
+    result.concat(
+      selectedSymptoms
         .filter(item => !idsToExclude.has(item.id))  // Exclude if data.id is in secondArray
         .map((each, index) => {
             const severityData = symptomSeverityData[each?.id];
@@ -1580,7 +1654,8 @@ function PrescriptionModel() {
                   }  )`}
               </Tag>
             );
-        });
+        })
+    );
     return result;
 
   }, [ mostUsedSymptoms , selectedSymptoms, symptomSeverityData ]);
@@ -2150,7 +2225,7 @@ function PrescriptionModel() {
           </div>
 
           {/* Main content with sidebar navigation and scrollable sections */}
-          <div className="d-flex">
+          <div className="d-flex" style={{ height: "calc(100vh - 244px)" }}>
             {/* Sidebar navigation */}
             <div className="pr-2" style={{ width: "250px" }}>
               <div className="sidebar-nav">
@@ -2279,7 +2354,7 @@ function PrescriptionModel() {
             </div>
             
             {/* Scrollable content */}
-            <div style={{ width: `calc(100% - 250px)` }}>
+            <div style={{ width: `calc(100% - 250px)`, height:"100%" }}>
               <div 
                 ref={scrollContainerRef} 
                 className="scroll-spy-container"
@@ -2289,195 +2364,194 @@ function PrescriptionModel() {
                   <h4 className="section-title">Clinic Notes</h4>
                   
                   {/* Complaint / Symptoms */}
-                  <div ref={complaintsRef} id="complaints" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center">
+                  <div 
+                    ref={complaintsRef} 
+                    id="complaints" 
+                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
+                  >
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center"
+                      onClick={() => toggleSubSection('complaints')}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <SectionHeader
                         title={"Complaint / Symptoms"}
                         icon={<i className="fas fa-cog"></i>}
                         iconBgColor={"#7698D6"}
                         iconColor={"#fff"}
                       />
-                    </div>
-
-                    <div>
-                      <AutoComplete
-                        className="w-100 my-2"
-                        value={symptomFieldValue}
-                        options={symptomOptions}
-                        style={{ width: 200 }}
-                        onSelect={onSymptomSelect}
-                        placeholder={
-                          <div>
-                            <SearchOutlined /> Search Symptoms...
-                          </div>
-                        }
-                        onChange={(newValue) => {
-                          setSymptomFieldValue(newValue);
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
                         }}
-                        size="large"
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            !symptomLoading &&
-                            symptomFieldValue &&
-                            symptomFieldValue?.length > 3
-                          ) {
-                            handleAddSymptom(
-                              "Symptom",
-                              symptomFieldValue
-                            );
-                          }
-                        }}
-                        suffixIcon={
-                          symptomLoading ? (
-                            <Spin />
-                          ) : symptomFieldValue &&
-                            symptomFieldValue?.length > 3 ? (
-                            <div
-                              onClick={() => {
-                                handleAddSymptom(
-                                  "Symptom",
-                                  symptomFieldValue
-                                );
-                              }}
-                              style={{ pointerEvents: "auto" }}
-                              className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                            >
-                              <EnterOutlined />
-                            </div>
-                          ) : (
-                            ""
-                          )
-                        }
                       />
                     </div>
-                    <div className="d-flex gap-3 flex-wrap">
-                      {mostUsedSymptoms?.map((each, index) => {
-                        const severityData = symptomSeverityData[each?.data.id];
-                        return (<>
-                        <Tag
-                          className="m-1 th-pointer "
-                          color={
-                            !selectedSymptoms?.some(
-                              (item) => item?.id == each?.data?.id
-                            )
-                              ? getRandomColor(index)
-                              : ""
-                          }
-                          onClick={() => {
-                            if (
-                              !selectedSymptoms?.some(
-                                (item) => item?.id == each?.data?.id
-                              )
-                            ) {
-                              onSymptomSelect(each?.value, each);
-                              setSymptomSeverityModalData({
-                                open: true,
-                                symptom: each?.data?.id,
-                                symptomData: {
-                                  label: each?.value,
-                                },
-                              });
-                            }
-                            else {
-                              setSymptomSeverityModalData({
+                    {activeSubSection !== 'complaints' ? 
+                    <>
+                      {/* Closed View */}
+                      <div className="d-flex gap-3 flex-wrap">
+                        {selectedSymptoms.map((each, index) => {
+                          const severityData = symptomSeverityData[each?.id];
+                          return (
+                            <Tag
+                              key={index + each?.id}
+                              color={""}
+                              closable
+                              style={{ cursor: "pointer" }}
+                              onClick={() => {
+                                setSymptomSeverityModalData({
                                   open: true,
-                                  symptom: each?.data.id,
+                                  symptom: each?.id,
                                   symptomData: {
-                                    label: each?.data.symptomes,
+                                    label: each?.symptomes,
                                   },
                                   severityData: {
-                                    note: symptomSeverityData[
-                                      each?.data.id
-                                    ]?.note,
+                                    note: severityData?.note,
                                     facing_since:
-                                      symptomSeverityData[each?.data.id]
-                                        ?.facing_since,
-                                    severity:
-                                      symptomSeverityData[each?.data.id]
-                                        ?.severity,
+                                      severityData?.facing_since,
+                                    severity: severityData?.severity,
                                   },
                                 });
+                              }}
+                              onClose={() => {
+                                handleRemoveSymptoms(each?.id);
+                                setPrefilledObservations(
+                                  prefilledObservations?.filter(
+                                    (e) =>
+                                      e?.data?.symptomes_fk !==
+                                      each?.id
+                                  )
+                                );
+                                setPrefilledDiagnosis(
+                                  prefilledDiagnosis?.filter(
+                                    (e) =>
+                                      e?.data?.symptomes_fk !==
+                                      each?.id
+                                  )
+                                );
+                              }}
+                            >
+                              {each?.symptomes}{" "}
+                              {severityData &&
+                                `(${
+                                  severityData?.facing_since &&
+                                  `Suffering since ${severityData.facing_since} days`
+                                } ${
+                                  severityData?.note &&
+                                  ` | Note : ${severityData.note} `
+                                } ${
+                                  severityData?.severity &&
+                                  ` | Severity : ${severityData.severity} `
+                                }  )`}
+                            </Tag>
+                          );
+                        }
+                        )}
+                      </div>
+                    </>
+                    :
+                    <>
+                      <div>
+                        <AutoComplete
+                          className="w-100 my-2"
+                          value={symptomFieldValue}
+                          options={symptomOptions}
+                          style={{ width: 200 }}
+                          onSelect={onSymptomSelect}
+                          placeholder={
+                            <div>
+                              <SearchOutlined /> Search Symptoms...
+                            </div>
+                          }
+                          onChange={(newValue) => {
+                            setSymptomFieldValue(newValue);
+                          }}
+                          size="large"
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              !symptomLoading &&
+                              symptomFieldValue &&
+                              symptomFieldValue?.length > 3
+                            ) {
+                              handleAddSymptom(
+                                "Symptom",
+                                symptomFieldValue
+                              );
                             }
                           }}
-                        >
-                          {each?.value}
-                          {severityData &&
-                          `(${
-                            severityData?.facing_since &&
-                            `Suffering since ${severityData?.facing_since} days`
-                          } ${
-                            severityData?.note &&
-                            ` | Note : ${severityData?.note} `
-                          } ${
-                            severityData?.severity &&
-                            ` | Severity : ${severityData?.severity} `
-                          }  )`}
-                        </Tag>
-                        </>
-                        );
-                      })}
-                      {renderSymptomTags()}
-                    </div>
+                          suffixIcon={
+                            symptomLoading ? (
+                              <Spin />
+                            ) : symptomFieldValue &&
+                              symptomFieldValue?.length > 3 ? (
+                              <div
+                                onClick={() => {
+                                  handleAddSymptom(
+                                    "Symptom",
+                                    symptomFieldValue
+                                  );
+                                }}
+                                style={{ pointerEvents: "auto" }}
+                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                              >
+                                <EnterOutlined />
+                              </div>
+                            ) : (
+                              ""
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="d-flex gap-3 flex-wrap">
+                        {renderSymptomTags()}
+                      </div>
+                    </>
+                    }
                   </div>
                   {/* Observation */}
                   <div ref={observationRef} id="observation" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('observation')}
+                    >
                       <SectionHeader
                         title={"Observation"}
                         icon={<i className="fas fa-binoculars"></i>}
                         iconBgColor={"#F0B400"}
                         iconColor={"#fff"}
                       />
-                    </div>
-                    <div>
-                      <Input
-                        size="large"
-                        onChange={(e) => {
-                          setObservationField(e.target.value);
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
                         }}
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            observationField?.length > 0
-                          ) {
-                            saveObservation(e);
-                          }
-                        }}
-                        value={observationField}
-                        placeholder="Write Observation here..."
-                        suffix={
-                          <Button
-                            type="primary"
-                            icon={<EnterOutlined />}
-                            className="th-12"
-                            size="small"
-                            onClick={saveObservation}
-                            hidden={observationField?.length == 0}
-                            style={{ pointerEvents: "auto" }}
-                          >
-                            Save
-                          </Button>
-                        }
                       />
-                      <div className="th-12">
-                        Press enter to save!
-                      </div>
+                    </div>
+                    {activeSubSection !== 'observation' ?
+                    <>
+                      {/* Closed View */}
                       <div className="d-flex gap-3 flex-wrap">
-                        {renderObservationTags()}
-                        {observationTagList?.map((each, index) => (
+                        {observations?.map((each, index) => (
                           <Tag
                             key={index + each}
-                            className="mt-1 th-pointer"
+                            className="th-pointer"
                             closable={observations?.some(
-                              (item) => item == each || item === each?.value
+                              (item) => item == each || item?.value === each
                             )}
                             onClose={(e) => {
                               e.preventDefault(); // prevents click bubbling to `onClick`
                               const valueToRemove = each?.value || each;
-                              setObservations(observations.filter(
-                                (item) => item !== valueToRemove && item?.value !== valueToRemove
-                              ));
+                              setObservations(
+                                observations.filter(
+                                  (item) =>
+                                    item !== valueToRemove && item?.value !== valueToRemove
+                                )
+                              );
                             }}
                             color={
                               !observations?.some(
@@ -2495,132 +2569,255 @@ function PrescriptionModel() {
                                     item === each
                                 )
                               )
-                                setObservations([
-                                  ...observations,
-                                  each,
-                                ]);
+                                setObservations([...observations, each]);
                             }}
                           >
                             {each}
                           </Tag>
                         ))}
-                        {renderObservationSuggestionTags()}
                       </div>
-                    </div>
+                    </>
+                    :
+                    <>
+                      {/* Open View */}
+                      <div>
+                        <Input
+                          size="large"
+                          onChange={(e) => {
+                            setObservationField(e.target.value);
+                          }}
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              observationField?.length > 0
+                            ) {
+                              saveObservation(e);
+                            }
+                          }}
+                          value={observationField}
+                          placeholder="Write Observation here..."
+                          suffix={
+                            <Button
+                              type="primary"
+                              icon={<EnterOutlined />}
+                              className="th-12"
+                              size="small"
+                              onClick={saveObservation}
+                              hidden={observationField?.length == 0}
+                              style={{ pointerEvents: "auto" }}
+                            >
+                              Save
+                            </Button>
+                          }
+                        />
+                        <div className="th-12">
+                          Press enter to save!
+                        </div>
+                        <div className="d-flex gap-3 flex-wrap">
+                          {renderObservationTags()}
+                          {observationTagList?.map((each, index) => (
+                            <Tag
+                              key={index + each}
+                              className="mt-1 th-pointer"
+                              closable={observations?.some(
+                                (item) => item == each || item === each?.value
+                              )}
+                              onClose={(e) => {
+                                e.preventDefault(); // prevents click bubbling to `onClick`
+                                const valueToRemove = each?.value || each;
+                                setObservations(observations.filter(
+                                  (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                ));
+                              }}
+                              color={
+                                !observations?.some(
+                                  (item) =>
+                                    item == each?.value || item === each
+                                )
+                                  ? getRandomColor(index)
+                                  : ""
+                              }
+                              onClick={() => {
+                                if (
+                                  !observations?.some(
+                                    (item) =>
+                                      item == each?.value ||
+                                      item === each
+                                  )
+                                )
+                                  setObservations([
+                                    ...observations,
+                                    each,
+                                  ]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
+                          ))}
+                          {renderObservationSuggestionTags()}
+                        </div>
+                      </div>
+                    </>
+                    }
                   </div>
                   {/* Diagnosis */}
                   <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('diagnosis')}
+                    >
                       <SectionHeader
                         title={"Diagnosis"}
                         icon={<i className="fas fa-stethoscope"></i>}
                         iconBgColor={"#908BD2"}
                         iconColor={"#fff"}
                       />
-                    </div>
-                    <div>
-                      <AutoComplete
-                        size="large"
-                        className="w-100 my-2"
-                        value={diagnosisField}
-                        options={diagnosisOptions}
-                        style={{ width: 200 }}
-                        onSelect={(e, value) => {
-                          onDiagnosisSelect(value?.data);
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
                         }}
-                        placeholder={
-                          <div>
-                            <SearchOutlined /> Search Diagnosis...
-                          </div>
-                        }
-                        onChange={(newValue) => {
-                          setDiagnosisField(newValue);
-                        }}
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            !diagnosisLoading &&
-                            diagnosisField &&
-                            diagnosisField?.length > 3
-                          ) {
-                            handleAddSymptom(
-                              "Diagnosis",
-                              diagnosisField
-                            );
-                          }
-                        }}
-                        suffixIcon={
-                          diagnosisLoading ? (
-                            <Spin />
-                          ) : diagnosisField &&
-                            diagnosisField?.length > 3 ? (
-                            <div
-                              onClick={() => {
-                                handleAddSymptom(
-                                  "Diagnosis",
-                                  diagnosisField
-                                );
-                              }}
-                              className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                            >
-                              <EnterOutlined />
-                            </div>
-                          ) : (
-                            ""
-                          )
-                        }
                       />
-                      <div className="d-flex flex-wrap gap-3">
-                        {renderDiagnosisTags()}
-                        {renderDiagnosisSuggestionTags()}
-                      </div>
                     </div>
+                    {activeSubSection !== 'diagnosis' ?
+                    <>
+                      {/* Closed View */}
+                      <div className="d-flex gap-3 flex-wrap">
+                        {selectedDiagnosis?.map((each, index) => (
+                          <Tag
+                            key={index + each}
+                            className="th-pointer"
+                            closable={selectedDiagnosis?.some(
+                              (item) => item == each || item?.value === each
+                            )}
+                            onClose={(e) => {
+                              e.preventDefault();
+                              const valueToRemove = each?.value;
+                              setSelectedDiagnosis(
+                                selectedDiagnosis.filter(
+                                  (item) =>
+                                    item?.symptomes !== valueToRemove &&
+                                    item?.value !== valueToRemove
+                                )
+                              );
+                            }}
+                            color={
+                              !selectedDiagnosis?.some(
+                                (item) =>
+                                  item == each?.value || item === each
+                              )
+                                ? getRandomColor(index)
+                                : ""
+                            }
+                            onClick={() => {
+                              if (
+                                !selectedDiagnosis?.some(
+                                  (item) =>
+                                    item == each?.value ||
+                                    item === each
+                                )
+                              )
+                                setSelectedDiagnosis([...selectedDiagnosis, each]);
+                            }}
+                          >
+                            {each.value}
+                          </Tag>
+                        ))}
+                          
+                      </div>
+                    </>
+                    :
+                    <>
+                      <div>
+                        <AutoComplete
+                          size="large"
+                          className="w-100 my-2"
+                          value={diagnosisField}
+                          options={diagnosisOptions}
+                          style={{ width: 200 }}
+                          onSelect={(e, value) => {
+                            onDiagnosisSelect(value?.data);
+                          }}
+                          placeholder={
+                            <div>
+                              <SearchOutlined /> Search Diagnosis...
+                            </div>
+                          }
+                          onChange={(newValue) => {
+                            setDiagnosisField(newValue);
+                          }}
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              !diagnosisLoading &&
+                              diagnosisField &&
+                              diagnosisField?.length > 3
+                            ) {
+                              handleAddSymptom(
+                                "Diagnosis",
+                                diagnosisField
+                              );
+                            }
+                          }}
+                          suffixIcon={
+                            diagnosisLoading ? (
+                              <Spin />
+                            ) : diagnosisField &&
+                              diagnosisField?.length > 3 ? (
+                              <div
+                                onClick={() => {
+                                  handleAddSymptom(
+                                    "Diagnosis",
+                                    diagnosisField
+                                  );
+                                }}
+                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                              >
+                                <EnterOutlined />
+                              </div>
+                            ) : (
+                              ""
+                            )
+                          }
+                        />
+                        <div className="d-flex flex-wrap gap-3">
+                          {renderDiagnosisTags()}
+                          {renderDiagnosisSuggestionTags()}
+                        </div>
+                      </div>
+                    </>
+                    }
                   </div>
                   {/* Summary */}
                   <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('summary')}
+                    >
                       <SectionHeader
                         title={"Summary"}
                         icon={<i className="fas fa-notes-medical"></i>}
                         iconBgColor={"#CBB268"}
                         iconColor={"#fff"}
                       />
-                    </div>
-                    <div>
-                      <Input
-                        onChange={(e) => {
-                          setSummaryField(e.target.value);
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "summary" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
                         }}
-                        size="large"
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            summaryField?.length > 0
-                          ) {
-                            saveSummary(e);
-                          }
-                        }}
-                        value={summaryField}
-                        placeholder="Write Summary here..."
-                        suffix={
-                          <Button
-                            type="primary"
-                            icon={<EnterOutlined />}
-                            className="th-12"
-                            size="small"
-                            onClick={saveSummary}
-                            hidden={summaryField?.length == 0}
-                          >
-                            Save
-                          </Button>
-                        }
                       />
-                      <div className="th-12">
-                        Press enter to save!
-                      </div>
-                      {summaries?.map((each, index) => (
+                    </div>
+                    {activeSubSection !== 'summary' ?
+                    <>
+                      {/* Closed View */}
+                      <div className="d-flex gap-3 flex-wrap">
+                        {summaries?.map((each, index) => (
                           <Tag
-                            key={index}
+                            key={index + each}
                             color={getRandomColor(index)}
                             closable
                             onClose={() => {
@@ -2632,18 +2829,70 @@ function PrescriptionModel() {
                             {each}
                           </Tag>
                         ))}
-                      {summaryTagList?.map((each) => (
-                        <Tag
-                          color="blue"
-                          className="mt-1"
-                          onClick={() => {
-                            setSummaries([...summaries, each]);
+                      </div>
+                    </>
+                    :
+                    <>
+                      <div>
+                        <Input
+                          onChange={(e) => {
+                            setSummaryField(e.target.value);
                           }}
-                        >
-                          {each}
-                        </Tag>
-                      ))}
-                    </div>
+                          size="large"
+                          onKeyPress={(e) => {
+                            if (
+                              e.key === "Enter" &&
+                              summaryField?.length > 0
+                            ) {
+                              saveSummary(e);
+                            }
+                          }}
+                          value={summaryField}
+                          placeholder="Write Summary here..."
+                          suffix={
+                            <Button
+                              type="primary"
+                              icon={<EnterOutlined />}
+                              className="th-12"
+                              size="small"
+                              onClick={saveSummary}
+                              hidden={summaryField?.length == 0}
+                            >
+                              Save
+                            </Button>
+                          }
+                        />
+                        <div className="th-12">
+                          Press enter to save!
+                        </div>
+                        {summaries?.map((each, index) => (
+                            <Tag
+                              key={index}
+                              color={getRandomColor(index)}
+                              closable
+                              onClose={() => {
+                                let arr = summaries;
+                                arr.splice(index, 1);
+                                setSummaries([...arr]);
+                              }}
+                            >
+                              {each}
+                            </Tag>
+                          ))}
+                        {summaryTagList?.map((each) => (
+                          <Tag
+                            color="blue"
+                            className="mt-1"
+                            onClick={() => {
+                              setSummaries([...summaries, each]);
+                            }}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    </>
+                    }
                   </div>
                 </div>
 
@@ -2651,12 +2900,23 @@ function PrescriptionModel() {
                 <div id="medicines" ref={medicinesRef} className="section-container">
                   <h4 className="section-title">Medicines</h4>
                   <div ref={medicineListRef} id="medicine-list" className="border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex justify-content-between ">
+                    <div 
+                      className="d-flex justify-content-between "
+                      onClick={() => toggleSubSection('medicine-list')}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <SectionHeader
                         title={"Medicines"}
                         icon={<i className="fas fa-pills"></i>}
                         iconBgColor={"#D43B15"}
                         iconColor={"#fff"}
+                      />
+                      <DownOutlined 
+                        className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
                       />
                     </div>
                     <div
@@ -2664,6 +2924,8 @@ function PrescriptionModel() {
                         overflowX: "auto",
                       }}
                     >
+                      {activeSubSection === 'medicine-list' ? (
+                      <>
                       <div
                         className={`my-2 rounded`}
                         style={{ flexWrap: "wrap" }}
@@ -2681,40 +2943,43 @@ function PrescriptionModel() {
                           </Tag>
                         ))}
                       </div>
-                      <div
-                        className="d-flex justify-content-end"
-                        style={{ gap: 2 }}
-                      >
-                        {prescription.length > 0 && (
-                          <div className="">
-                            <Tag
-                              onClick={() => {
-                                setMedicineNameModal(true);
-                              }}
-                              color="red"
-                              className="th-14 py-1 th-br-5 th-pointer"
-                              icon={<PlusOutlined />}
-                            >
-                              Group Selected Medicines
-                            </Tag>
-                          </div>
-                        )}
-                        <Tag
-                          onClick={() => {
-                            setShowMedicineGroup(true);
-                          }}
-                          className="py-1 th-14 th-pointer"
-                          icon={<i className="fas fa-tablets pr-2"></i>}
+                      
+                        <div
+                          className="d-flex justify-content-end"
+                          style={{ gap: 2 }}
                         >
-                          Select Medicine Group
-                        </Tag>
-                      </div>
+                          {prescription.length > 0 && (
+                            <div className="">
+                              <Tag
+                                onClick={() => {
+                                  setMedicineNameModal(true);
+                                }}
+                                color="red"
+                                className="th-14 py-1 th-br-5 th-pointer"
+                                icon={<PlusOutlined />}
+                              >
+                                Group Selected Medicines
+                              </Tag>
+                            </div>
+                          )}
+                          <Tag
+                            onClick={() => {
+                              setShowMedicineGroup(true);
+                            }}
+                            className="py-1 th-14 th-pointer"
+                            icon={<i className="fas fa-tablets pr-2"></i>}
+                          >
+                            Select Medicine Group
+                          </Tag>
+                        </div>
+                        </>
+                      ) : null}
                       {prescription?.length > 0 && (
                         <DragDropContext onDragEnd={handleOnDragEnd}>
                           <Droppable droppableId="prescriptionTable">
                             {(provided) => (
                               <table
-                                className="w-100"
+                                className="w-100 mt-2"
                                 style={{
                                   width: "100%",
                                   whiteSpace: "nowrap",
@@ -2760,85 +3025,101 @@ function PrescriptionModel() {
                           </Droppable>
                         </DragDropContext>
                       )}
-                      <AutoComplete
-                        className="w-100 my-2"
-                        value={value}
-                        options={options}
-                        style={{ width: 200 }}
-                        onSelect={onMedicineSelect}
-                        placeholder="Search Drug..."
-                        onChange={(newValue) => {
-                          setValue(newValue);
-                        }}
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            value.length > 0 &&
-                            options.length === 0
-                          ) {
-                            setOpenDrawer(true);
-                            form.setFieldValue("product_name", value);
-                          }
-                        }}
-                        suffixIcon={
-                          medicineSearching ? (
-                            <Spin />
-                          ) : (
-                            <Button
-                              type="primary"
-                              size="small"
-                              hidden={
-                                options.length !== 0 || value.length === 0
-                              }
-                              onClick={() => {
+                      {activeSubSection === 'medicine-list' ? 
+                        <>
+                          <AutoComplete
+                            className="w-100 my-2"
+                            value={value}
+                            options={options}
+                            style={{ width: 200 }}
+                            onSelect={onMedicineSelect}
+                            placeholder="Search Drug..."
+                            onChange={(newValue) => {
+                              setValue(newValue);
+                            }}
+                            onKeyPress={(e) => {
+                              if (
+                                e.key === "Enter" &&
+                                value.length > 0 &&
+                                options.length === 0
+                              ) {
                                 setOpenDrawer(true);
                                 form.setFieldValue("product_name", value);
-                              }}
-                              style={{ pointerEvents: "auto" }}
-                            >
-                              Save
-                            </Button>
-                          )
-                        }
-                      />
+                              }
+                            }}
+                            suffixIcon={
+                              medicineSearching ? (
+                                <Spin />
+                              ) : (
+                                <Button
+                                  type="primary"
+                                  size="small"
+                                  hidden={
+                                    options.length !== 0 || value.length === 0
+                                  }
+                                  onClick={() => {
+                                    setOpenDrawer(true);
+                                    form.setFieldValue("product_name", value);
+                                  }}
+                                  style={{ pointerEvents: "auto" }}
+                                >
+                                  Save
+                                </Button>
+                              )
+                            }
+                          />
 
-                      {medicinalNote.show ? (
-                        <TextArea
-                          allowClear={{
-                            clearIcon: (
-                              <CloseCircleFilled
-                                onClick={() => {
-                                  setMedicinalNote({
-                                    show: false,
-                                    note: "",
-                                  });
-                                }}
-                              />
-                            ),
-                          }}
-                          onChange={(e) =>
-                            setMedicinalNote((prev) => ({
-                              ...prev,
-                              note: e.target.value,
-                            }))
-                          }
-                          placeholder="Medicinal Note"
-                        />
-                      ) : (
-                        <Tag
-                          onClick={() => {
-                            setMedicinalNote({
-                              show: true,
-                              note: "",
-                            });
-                          }}
-                          color="purple"
-                          className="th-14 py-1 th-br-5 th-pointer"
-                          icon={<i className="far fa-file pr-2"></i>}
+                          {medicinalNote.show ? (
+                            <TextArea
+                              allowClear={{
+                                clearIcon: (
+                                  <CloseCircleFilled
+                                    onClick={() => {
+                                      setMedicinalNote({
+                                        show: false,
+                                        note: "",
+                                      });
+                                    }}
+                                  />
+                                ),
+                              }}
+                              value={medicinalNote.note}
+                              onChange={(e) =>
+                                setMedicinalNote((prev) => ({
+                                  ...prev,
+                                  note: e.target.value,
+                                }))
+                              }
+                              placeholder="Medicinal Note"
+                            />
+                          ) : (
+                            <Tag
+                              onClick={() => {
+                                setMedicinalNote({
+                                  show: true,
+                                  note: medicinalNote.note || "",
+                                });
+                              }}
+                              color="purple"
+                              className="th-14 py-1 th-br-5 th-pointer"
+                              icon={<i className="far fa-file pr-2"></i>}
+                            >
+                              Add Notes
+                            </Tag>
+                          )}
+                      </> 
+                      :
+                      <>
+                        <p>Medical Note: {medicinalNote.note === "" ? "NA": medicinalNote.note}</p>
+                        <div 
+                          className="d-flex justify-content-center align-items-center py-5"
+                          onClick={() => toggleSubSection('medicine-list')}
+                          style={{ cursor: 'pointer' }}
                         >
-                          Add Notes
-                        </Tag>
-                      )}
+                          <h5 className="text-muted">Click to add medicines</h5>
+                        </div>
+                      </>
+                      }
                     </div>
                   </div>
                 </div>
@@ -2847,87 +3128,109 @@ function PrescriptionModel() {
                 <div id="follow-up" ref={followUpRef} className="section-container">
                   <h4 className="section-title">Follow Up</h4>
                   <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <SectionHeader
-                      title={"Next follow up"}
-                      icon={<i className="fas fa-calendar-check"></i>}
-                      iconBgColor={"#2563EB"}
-                      iconColor={"#fff"}
-                    />
-                    <p className="mb-2 mt-2 th-12"> .
-                      <InfoCircleOutlined /> Select one from the below
-                      options
-                    </p>
-                    <div
-                      onClick={(e) => {
-                        //USING EVENT DELEGATION
-                        if (e?.target?.attributes["1"]?.value) {
-                          handleSelectFollowUp(
-                            e?.target?.attributes["1"]?.value
-                          );
-                        }
-                      }}
-                      className="date-filters d-flex flex-wrap align-items-between "
+                    <div 
+                      className="d-flex justify-content-between "
+                      onClick={() => toggleSubSection('follow-up-date')}
+                      style={{ cursor: 'pointer' }}
                     >
-                      {followupOptions?.map(({ label, value }) => (
-                        <div
-                          className={
-                            selectedFollowUp == value
-                              ? "date-filters__button-selected"
-                              : "date-filters__button bg-white"
-                          }
-                          key={value}
-                        >
-                          <div
-                            className="date-filters__button__content d-flex align-items-center"
-                            value={value}
-                          >
-                            {value == -1
-                              ? selectedDate
-                                ? `${dayjs(selectedDate).format(
-                                    "DD MMM YY"
-                                  )}`
-                                : label
-                              : label}{" "}
-                            {value == -1 && (
-                              <i className="mx-2 fas fa-calendar-week"></i>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-2">
-                      <TextArea
-                        onChange={(e) => {
-                          setFollowupNote(e.target.value);
+                      <SectionHeader
+                        title={"Next follow up"}
+                        icon={<i className="fas fa-calendar-check"></i>}
+                        iconBgColor={"#2563EB"}
+                        iconColor={"#fff"}
+                      />
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
                         }}
-                        placeholder="Follow Up Note"
-                        rows={3}
-                        size="large"
                       />
                     </div>
+                    {activeSubSection !== 'follow-up-date' ? 
+                    <>
+                      <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
+                      <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
+                    </>
+                    :
+                    <>
+                      <p className="mb-2 mt-2 th-12"> .
+                        <InfoCircleOutlined /> Select one from the below
+                        options
+                      </p>
+                      <div
+                        onClick={(e) => {
+                          //USING EVENT DELEGATION
+                          if (e?.target?.attributes["1"]?.value) {
+                            handleSelectFollowUp(
+                              e?.target?.attributes["1"]?.value
+                            );
+                          }
+                        }}
+                        className="date-filters d-flex flex-wrap align-items-between "
+                      >
+                        {followupOptions?.map(({ label, value }) => (
+                          <div
+                            className={
+                              selectedFollowUp == value
+                                ? "date-filters__button-selected"
+                                : "date-filters__button bg-white"
+                            }
+                            key={value}
+                          >
+                            <div
+                              className="date-filters__button__content d-flex align-items-center"
+                              value={value}
+                            >
+                              {value == -1
+                                ? selectedDate
+                                  ? `${dayjs(selectedDate).format(
+                                      "DD MMM YY"
+                                    )}`
+                                  : label
+                                : label}{" "}
+                              {value == -1 && (
+                                <i className="mx-2 fas fa-calendar-week"></i>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-2">
+                        <TextArea
+                          onChange={(e) => {
+                            setFollowupNote(e.target.value);
+                          }}
+                          value={followupNote}
+                          placeholder="Follow Up Note"
+                          rows={3}
+                          size="large"
+                        />
+                      </div>
+                    </>
+                    }
                   </div>
 
                   {/* Advice */}
                   <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('advice')}
+                    >
                       <SectionHeader
                         title={"Advice"}
                         icon={<i className="fas fa-comment-medical"></i>}
                         iconBgColor={"#15803D"}
                         iconColor={"#fff"}
                       />
-                      {/* <Upload
-                    {...props}
-                    data={{ key: "advice" }}
-                    onRemove={(file) => {
-                      const newAdviceList = adviceFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setAdviceFile(newAdviceList);
-                    }}
-                  >
-                    <Button icon={<UploadOutlined />} />
-                  </Upload>{" "} */}
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
+                      />
                     </div>
                     <div>
                       <div
@@ -2949,6 +3252,8 @@ function PrescriptionModel() {
                           </Tag>
                         ))}
                       </div>
+                      {activeSubSection === 'advice' && 
+                      <>
                       <Input
                         onChange={(e) => {
                           setAdviceField(e.target.value);
@@ -2991,30 +3296,31 @@ function PrescriptionModel() {
                           {each}
                         </Tag>
                       ))}
+                      </>
+                      }
                     </div>
                   </div>
 
                   {/* Instructions */}
                   <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex mb-1 justify-content-between align-items-center ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('instructions')}
+                    >
                       <SectionHeader
                         title={"Instructions"}
                         icon={<i className="far fa-clipboard"></i>}
                         iconBgColor={"#8B5CF6"}
                         iconColor={"#fff"}
                       />
-                      {/* <Upload
-                    {...props}
-                    data={{ key: "instruction" }}
-                    onRemove={(file) => {
-                      const newInstructionList = instructionFile?.filter(
-                        (each) => !each.includes(file?.name)
-                      );
-                      setInstructionFile(newInstructionList);
-                    }}
-                  >
-                    <Button icon={<UploadOutlined />} />
-                  </Upload>{" "} */}
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
+                      />
                     </div>
                     <div>
                       <div
@@ -3036,6 +3342,8 @@ function PrescriptionModel() {
                           </Tag>
                         ))}
                       </div>
+                      {activeSubSection === 'instructions' &&
+                      <>
                       <div className="position-relative">
                         <TextArea
                           size="large"
@@ -3081,6 +3389,8 @@ function PrescriptionModel() {
                           {each}
                         </Tag>
                       ))}
+                      </>
+                      }
                     </div>
                   </div>
                 </div>
@@ -3089,29 +3399,43 @@ function PrescriptionModel() {
                 <div id="diagnostic" ref={diagnosticRef} className="section-container">
                   <h4 className="section-title">Diagnostic</h4>
                   <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div className="d-flex flex-column mb-1 ">
+                    <div 
+                      className="d-flex mb-1 justify-content-between align-items-center"
+                      onClick={() => toggleSubSection('diagnostic-tests')}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <SectionHeader
                         title={"Diagnostics"}
                         icon={<i className="fas fa-vial"></i>}
                         iconBgColor={"#0369A1"}
                         iconColor={"#fff"}
                       />
-                      <div className="mt-2 d-flex gap-3 flex-wrap">
-                        {labTest?.map((each, index) => (
-                          <Tooltip title={each?.synonyms}>
-                            <Tag
-                              color={getRandomColor(index)}
-                              key={each?.id}
-                              closable
-                              onClose={() => {
-                                handleRemoveLabTest(each?.id);
-                              }}
-                            >
-                              {each?.name}
-                            </Tag>
-                          </Tooltip>
-                        ))}
-                      </div>
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 d-flex gap-3 flex-wrap">
+                      {labTest?.map((each, index) => (
+                        <Tooltip title={each?.synonyms}>
+                          <Tag
+                            color={getRandomColor(index)}
+                            key={each?.id}
+                            closable
+                            onClose={() => {
+                              handleRemoveLabTest(each?.id);
+                            }}
+                          >
+                            {each?.name}
+                          </Tag>
+                        </Tooltip>
+                      ))}
+                    </div>
+                    {activeSubSection === 'diagnostic-tests' && 
+                      <>
                       <AutoComplete
                         className="w-100 my-2"
                         value={labTestFieldValue}
@@ -3126,42 +3450,31 @@ function PrescriptionModel() {
                           setLabTestFieldValue(newValue);
                         }}
                       />
-                    </div>
-                    <div>
-                      {mostUsedLabTests?.map((each) => {
-                        let selected =
-                          labTest?.filter((e) => e.id === each?.data?.id)
-                            ?.length > 0;
-                        return (
-                          <Tooltip title={each?.data?.synonyms}>
-                            <Tag
-                              className="m-1 "
-                              color={selected ? "" : "blue"}
-                              value={each?.data?.name}
-                              onClick={() => {
-                                if (!selected)
-                                  onLabTestSelect(each?.data);
-                              }}
-                            >
-                              {each?.data?.name}
-                            </Tag>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
+                      <div>
+                        {mostUsedLabTests?.map((each) => {
+                          let selected =
+                            labTest?.filter((e) => e.id === each?.data?.id)
+                              ?.length > 0;
+                          return (
+                            <Tooltip title={each?.data?.synonyms}>
+                              <Tag
+                                className="m-1 "
+                                color={selected ? "" : "blue"}
+                                value={each?.data?.name}
+                                onClick={() => {
+                                  if (!selected)
+                                    onLabTestSelect(each?.data);
+                                }}
+                              >
+                                {each?.data?.name}
+                              </Tag>
+                            </Tooltip>
+                          );
+                        })}
+                      </div>
+                      </>
+                    }
                   </div>
-                </div>
-
-                {/* Sticky submit button */}
-                <div className="btn-submit-sticky">
-                  <Button
-                    onClick={() => setPreviewModal(true)}
-                    type="primary"
-                    icon={<SendOutlined />}
-                    size="large"
-                  >
-                    Preview & Submit
-                  </Button>
                 </div>
               </div>
             </div>
