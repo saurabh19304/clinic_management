@@ -14,13 +14,13 @@ const SymptomSeverityModal = ({
   modalData,
   onClose,
   setSymptomSeverityData,
+  onDeleteSymptom = () => {},
 }) => {
   const { symptom, symptomData, open, severityData } = modalData;
   const [selectedSufferingSince, setSelectedSufferingSince] = useState();
   const [sufferingDateModal, setSufferingDateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState();
   useEffect(() => {
-    console.log("availableDates", severityData?.facing_since);
     if (severityData?.facing_since) {
       const availableDates = followupOptions?.map((each) => each?.value);
       if (!availableDates.includes(Number(severityData?.facing_since))) {
@@ -71,6 +71,7 @@ const SymptomSeverityModal = ({
       }
       return data;
     });
+    onDeleteSymptom();
     onClose();
   };
 
