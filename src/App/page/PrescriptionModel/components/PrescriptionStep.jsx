@@ -13,7 +13,7 @@ const PrescriptionStep = ({ title, active = false, onClick }) => {
     >
       <div className="">{title}</div>
       <Space>
-        {active ? <i class="far fa-dot-circle"></i> : <RightOutlined />}
+        {active ? <i className="far fa-dot-circle"></i> : <RightOutlined />}
       </Space>
     </div>
   );

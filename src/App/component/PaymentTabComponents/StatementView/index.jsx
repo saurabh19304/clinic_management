@@ -98,7 +98,7 @@ export const StatementView = () => {
                                     title="Total Transaction Amount"
                                     value={totalCount > 0 ? billingList[0]?.total_amount : 0}
                                     valueStyle={{ color: "#3f8600" }}
-                                    prefix={<i class="fas fa-rupee-sign"></i>}
+                                    prefix={<i className="fas fa-rupee-sign"></i>}
                                 />
                             )}
                         </Card>
@@ -115,7 +115,7 @@ export const StatementView = () => {
                                     title="Total Transaction Amount"
                                     value={totalCount > 0 ? billingList[0]?.total_amount : 0}
                                     valueStyle={{ color: "#3f8600" }}
-                                    prefix={<i class="fas fa-rupee-sign"></i>}
+                                    prefix={<i className="fas fa-rupee-sign"></i>}
                                 />
                             )}
                         </Card>
