@@ -127,7 +127,15 @@ function PaymentModal({
 
     if (appointment?.services_opted) {
       let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+      // add key value pair of payment_type to each service
+      servicesOptedJSON = servicesOptedJSON?.map((each) => {
+        return {
+          ...each,
+          payment_type: appointment?.payment_type ?? "cash",
+        };
+      });
       setTransactionData(servicesOptedJSON);
+      
     }
   }, [consultationOptions, firstFeeDetails]);
 
@@ -806,7 +814,7 @@ function PaymentModal({
                   <div>
                     <i className="fas fa-rupee-sign" style={{color: "green"}}></i>{" "}
                     <Typography.Text className="" style={{ fontWeight: 'bold', fontSize: '16px', color: 'green' }}>
-                      {item.charge} {" "} Paid
+                      {item.charge} {" "} {item?.payment_type}
                     </Typography.Text>
                   </div>
                 </Skeleton>
