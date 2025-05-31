@@ -127,11 +127,12 @@ function PaymentModal({
 
     if (appointment?.services_opted) {
       let servicesOptedJSON = JSON.parse(appointment?.services_opted) ?? [];
+
       // add key value pair of payment_type to each service
       servicesOptedJSON = servicesOptedJSON?.map((each) => {
         return {
           ...each,
-          payment_type: appointment?.payment_type ?? "cash",
+          payment_instrument: appointment?.payment_instrument.toLowerCase() ?? "cash",
         };
       });
       setTransactionData(servicesOptedJSON);
@@ -814,7 +815,29 @@ function PaymentModal({
                   <div>
                     <i className="fas fa-rupee-sign" style={{color: "green"}}></i>{" "}
                     <Typography.Text className="" style={{ fontWeight: 'bold', fontSize: '16px', color: 'green' }}>
-                      {item.charge} {" "} {item?.payment_type}
+                      {item.charge} {" "} {
+                        item?.payment_instrument === "gpay" ? (
+                          <>
+                            <span className="th-14 th-fw-400">
+                              <SiPhonepe />
+                            </span>
+                            <span className="th-12 th-fw-400">
+                              {" "}
+                              Phone Pe
+                            </span>
+                          </>
+                        ) : item?.payment_instrument === "gpay" ? (
+                          <>
+                            <span className="relative th-14 th-fw-400">
+                              <FaGoogle />{" "} Pay
+                            </span>
+                          </>
+                        ) : item?.payment_instrument === "card" ? (
+                          <i className="fas fa-credit-card ml-1"></i>
+                        ) : item?.payment_instrument === "cash" ? (
+                          <>Cash</>
+                        ) : null
+                      }
                     </Typography.Text>
                   </div>
                 </Skeleton>
