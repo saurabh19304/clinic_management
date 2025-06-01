@@ -19,24 +19,24 @@ const dataReducer = (state, action) => {
 // Utility function to check if the device is a tablet
 const isTablet = () => {
   const userAgent = navigator.userAgent.toLowerCase();
-  
+
   // Simple tablet detection
   const isTabletDevice = /(tablet|ipad|playbook|silk)|(android(?!.*mobile))/i.test(userAgent);
-  
+
   // Additional check for iPads with newer iOS that identify as Macintosh
-  const isIpadOS = navigator.maxTouchPoints && 
-                  navigator.maxTouchPoints > 2 && 
-                  /MacIntel/.test(navigator.platform);
-                  
+  const isIpadOS = navigator.maxTouchPoints &&
+    navigator.maxTouchPoints > 2 &&
+    /MacIntel/.test(navigator.platform);
+
   return isTabletDevice || isIpadOS;
 };
 
 // Utility function to safely set cookies that works across devices
 const setCrossPlatformCookie = (name, value, days = 7) => {
-  const expires = days ? `; max-age=${days*24*60*60}` : '';
+  const expires = days ? `; max-age=${days * 24 * 60 * 60}` : '';
   const secureFlag = window.location.protocol === 'https:' ? '; secure' : '';
   const sameSite = isTablet() ? '; SameSite=None' : '; SameSite=Lax';
-  
+
   document.cookie = `${name}=${value || ''}; path=/${expires}${sameSite}${secureFlag}`;
 };
 
@@ -47,7 +47,7 @@ const AuthProvider = ({ children }) => {
     "$1"
   );
   const localStorageToken = localStorage.getItem('authToken');
-  
+
   // Use cookie by default, but fall back to localStorage on tablets where cookies might be restricted
   const localAuthToken = cookieToken || localStorageToken;
   const localCurrentUser = JSON.parse(localStorage.getItem("user"));
@@ -100,7 +100,7 @@ const AuthProvider = ({ children }) => {
       setCurrUser(currUserResponse?.data);
       if (loginResponse?.data?.access && currUserResponse) {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
-        
+
         // Fallback to localStorage as well to ensure authentication works on tablets
         localStorage.setItem('authToken', loginResponse?.data?.access);
       }
@@ -304,26 +304,26 @@ const AuthProvider = ({ children }) => {
   const clearTokenAndRedirect = () => {
     setToken("");
     setCurrUser(null);
-    
+
     // Clear all localStorage
     localStorage.clear();
-    
+
     // Clear cookie with all attributes that might be set
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
-    
+
     // Also remove the localStorage backup
     localStorage.removeItem('authToken');
-    
+
     // Clear browser cache for current page (doesn't clear all cache)
     if (window.caches) {
-      caches.keys().then(function(names) {
+      caches.keys().then(function (names) {
         for (let name of names) {
           caches.delete(name);
         }
       });
     }
-    
+
     // Redirect to login page (current implementation was missing this)
     window.location.href = '/login';
   };
