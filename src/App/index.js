@@ -20,6 +20,13 @@ import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
 import GlobalLoading from "./utils/GlobalLoading";
 import NotFound from "./page/404";
+import Home from "./page/ABHA/Home";
+import Aadhar from "./page/ABHA/Aadhar";
+import Profile from "./page/ABHA/Profile";
+import Login from "./page/ABHA/Login";
+
+import { LoginProvider } from "../context/LoginContext";
+import { ProgressProvider } from "../context/ProgressContext";
 
 axios.defaults.baseURL = BASE_URL;
 const token = document.cookie.replace(
@@ -47,6 +54,7 @@ const routes = [
     Component: lazy(() => import("./page/MyAccount")),
     roles: [1, 4, 6, 7, 8],
   },
+
   {
     path: "/dashboard",
     exact: true,
@@ -65,6 +73,31 @@ const routes = [
     Component: lazy(() => import("./page/ManageOffice")),
     roles: [1, 4, 7, 8],
   },
+  {
+    path: "/abha",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/Home")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/abha/profile",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/Profile")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/abha/register",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/Aadhar")),
+    roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/abha/login",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/Login")),
+    roles: [1, 4, 6, 7, 8],
+  },
+
   {
     path: "/equeue",
     exact: true,
@@ -100,6 +133,12 @@ const routes = [
     exact: true,
     Component: lazy(() => import("./page/Billing")),
     roles: [1, 4, 6, 7, 8],
+  },
+  {
+    path: "/settlements",
+    exact: true,
+    Component: lazy(() => import("./page/Settlements")),
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/payment-status",
@@ -429,22 +468,26 @@ function App() {
   };
 
   useEffect(() => {
-    if (location !== displayLocation) setTransistionStage("fadeOut");
+    if (location !== displayLocation) setTransistionStage("fadseOut");
   }, [location, displayLocation]);
+
   let dashboardLinks = routes
     ?.filter(
       (each) =>
         !each?.path.includes(["/tv"]) &&
         !each.path.includes("/select-office") &&
-        !each.path.includes("/anatomy")
+        !each.path.includes("/anatomy") &&
+        !each.path.includes(["/abha"])
     )
     ?.map((each) => each?.path);
+
   return (
     <React.Fragment>
       <div>
         <Routes>
           <Route element={<PublicRoutes />}>
             <Route exact path="login" element={<LoginPage />} />
+
             {/* <Route exact path="register" element={<RegisterPage />} /> */}
           </Route>
           <Route element={<PrivateRoutes />}>
@@ -474,16 +517,15 @@ function App() {
                 );
               })}
             </Route>
+            {/* <Route path="abha/login" element={<Login />} />
+            <Route path="abha" element={<Home />} />
+            <Route path="abha/register" element={<Aadhar />} />
+            <Route path="abha/profile" element={<Profile />} /> */}
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
 
-      {/* ...........Cange Password Modal................ */}
-      {/* <ChangePasswordModal
-        openchangePasswordModal={authData?.changePassword}
-        setOpenChangePasswordModal={authData?.changePasswordHandler}
-      /> */}
       <GlobalLoading loading={globalLoading} />
     </React.Fragment>
   );
