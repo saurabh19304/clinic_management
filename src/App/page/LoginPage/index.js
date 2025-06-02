@@ -17,12 +17,13 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import { YoutubeFilled } from "@ant-design/icons";
-
+import Logo from "../../assest/images/welldone.png"
+import { useNavigate } from "react-router-dom";
 const LoginPage = () => {
   const authValue = useAuth();
   const { loginHandler, loginLoading, otpHandler } = authValue;
   const [loading, setLoading] = useState(false);
-
+  const navigate = useNavigate();
   // Login OTP states
   const [loginOTP, setLoginOTP] = useState(false);
   const [loginOTPReceived, setLoginOTPReceived] = useState(false);
@@ -293,6 +294,14 @@ const LoginPage = () => {
       style={{ minHeight: "100vh", overflowY: "hidden" }}
     >
       <Col md={12} xs={24}>
+        <a href="https://practice.welldonehealth.in/" target="_blank" rel="noopener noreferrer">
+          <img
+            src={Logo}
+            style={{ cursor: "pointer", margin: "10px 0 0 10px" }}
+            alt="welldone"
+            height={50}
+          />
+        </a>
         <div className="th-flex-center" style={{ height: "100vh" }}>
           {!register ? (
             // Login Form
