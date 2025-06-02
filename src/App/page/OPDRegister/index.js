@@ -110,7 +110,7 @@ function OPDRegister() {
   };
 
   useEffect(() => {
-    fetchDoctors({ roles: "4,7" });
+    fetchDoctors({ roles: "4,6,7" });
   }, []);
   useEffect(() => {
     fetchRegisterData({

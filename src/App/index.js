@@ -93,7 +93,7 @@ const routes = [
     path: "/opd-register",
     exact: true,
     Component: lazy(() => import("./page/OPDRegister")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/billing",
@@ -142,7 +142,7 @@ const routes = [
     path: "/config/doctor-profile",
     exact: true,
     Component: lazy(() => import("./page/Profile")),
-    roles: [1, 4, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/config/prescription",
@@ -266,7 +266,7 @@ const routes = [
     path: "/config/basic-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails")),
-    roles: [1, 7, 8],
+    roles: [1, 6, 7, 8],
   },
   {
     path: "/config/office-details/system-type",
@@ -328,7 +328,7 @@ const routes = [
     path: "/pricing",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Pricing")),
-    roles: [1, 7, 8],
+    roles: [1, 6, 7, 8],
   },
   {
     path: "/pan-gst-details",

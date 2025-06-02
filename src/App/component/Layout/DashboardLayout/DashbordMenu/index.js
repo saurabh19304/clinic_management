@@ -52,7 +52,7 @@ export const menu = [
   {
     icon: <UserOutlined />,
     label: "OPD",
-    roles: [4, 7, 8],
+    roles: [4,6, 7, 8],
     key: 4,
     children: [
       {
@@ -66,7 +66,7 @@ export const menu = [
         icon: <HistoryOutlined />,
         label: "OPD Register",
         route: "/opd-register",
-        roles: [4, 7, 8],
+        roles: [4,6, 7, 8],
         key: 4.2,
       },
     ],
@@ -143,13 +143,13 @@ export const settingsMenu = [
     icon: <LeftOutlined />,
     label: "Go to Dashboard",
     route: "/",
-    roles: [4, 7, 8],
+    roles: [4, 6, 7, 8],
     key: 1,
   },
   {
     icon: <BankOutlined />,
     label: "Office",
-    roles: [7, 8],
+    roles: [6, 7, 8],
     key: 11,
     children: [
       {
@@ -170,7 +170,7 @@ export const settingsMenu = [
         icon: <BankOutlined />,
         label: "Basic Details",
         route: "/config/basic-details",
-        roles: [7, 8],
+        roles: [6, 7, 8],
         key: 11.3,
       },
     ],
@@ -179,7 +179,7 @@ export const settingsMenu = [
     icon: <UserOutlined />,
     label: "Doctor Profile",
     route: "/config/doctor-profile",
-    roles: [4, 7],
+    roles: [4, 6, 7],
     key: 12,
   },
   {
