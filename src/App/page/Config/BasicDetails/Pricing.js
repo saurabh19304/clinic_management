@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Input, Button, List, Typography, message, Row, Col, Tag, Spin } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
@@ -12,6 +12,10 @@ const Pricing = () => {
     const [newCharge, setNewCharge] = useState('');
     const [newGST, setNewGST] = useState('1');
     const [loading, setLoading] = useState(false);
+    const [editingItem, setEditingItem] = useState(null);
+    const [editServiceName, setEditServiceName] = useState('');
+    const [editChargeValue, setEditChargeValue] = useState('');
+    // const [editGSTValue, setEditGSTValue] = useState('');
     const [selectedBranch] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails"))
     );
@@ -81,6 +85,54 @@ const Pricing = () => {
         }
     };
 
+    const editService = async (id, updatedService) => {
+        setLoading(true);
+        try {
+            const response = await axios.put(`/apiV1/service-charge/${id}/`, updatedService);
+            setServices(services.map(service => service.id === id ? response.data : service));
+            message.success('Service updated successfully');
+        } catch (error) {
+            console.error('Failed to update service:', error);
+            message.error('Failed to update service');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const startEdit = (item) => {
+        if (editingItem) {
+            message.warning('Please finish editing the current item first');
+            return;
+        }
+        setEditingItem(item.id);
+        setEditServiceName(item.service);
+        setEditChargeValue(item.charge.toString());
+        // setEditGSTValue(item.gst ? item.gst.toString().slice(0, -1) : '');
+    };
+
+    const cancelEdit = () => {
+        setEditingItem(null);
+        setEditServiceName('');
+        setEditChargeValue('');
+        // setEditGSTValue('');
+    };
+
+    const saveEdit = async () => {
+        if (!editServiceName || !editChargeValue) {
+            message.warning('Please enter both service name and charge');
+            return;
+        }
+
+        const updatedService = {
+            service: editServiceName,
+            charge: parseInt(editChargeValue),
+            // gst: editGSTValue ? parseFloat(editGSTValue) : 1,
+        };
+
+        await editService(editingItem, updatedService);
+        cancelEdit();
+    };
+
     return (
         <>
             <Row style={{ display: "flex", justifyContent: "space-between", padding: "10px" }}>
@@ -107,25 +159,74 @@ const Pricing = () => {
                             renderItem={(item) => (
                                 <List.Item
                                     style={{ backgroundColor: 'white', padding: '8px 16px', borderRadius: '4px', width: '100%', marginBottom: '8px' }}
-                                    actions={[
-                                        <DeleteOutlined onClick={() => removeService(item.id)} style={{ color: 'red' }} />
+                                    actions={editingItem === item.id ? [
+                                        <SaveOutlined 
+                                            onClick={saveEdit} 
+                                            style={{ color: 'green', cursor: 'pointer' }} 
+                                            title="Save changes"
+                                        />,
+                                        <CloseOutlined 
+                                            onClick={cancelEdit} 
+                                            style={{ color: 'gray', cursor: 'pointer' }} 
+                                            title="Cancel edit"
+                                        />
+                                    ] : [
+                                        <EditOutlined 
+                                            onClick={() => startEdit(item)} 
+                                            style={{ 
+                                                color: editingItem ? 'lightgray' : 'blue', 
+                                                cursor: editingItem ? 'not-allowed' : 'pointer' 
+                                            }} 
+                                            title={editingItem ? "Finish editing current item first" : "Edit service"}
+                                            disabled={editingItem && editingItem !== item.id}
+                                        />,
+                                        <DeleteOutlined 
+                                            onClick={() => removeService(item.id)} 
+                                            style={{ color: 'red', cursor: 'pointer' }} 
+                                            title="Delete service"
+                                        />
                                     ]}
                                 >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                                        <Text style={{ fontSize: '14px' }}>
-                                            <strong>{item.service}</strong>
-                                        </Text>
-                                        <div>
-                                            <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center', marginRight: '8px' }} color='green'>
-                                                ₹ {item.charge}
-                                            </Tag>
-                                            {item.gst && (
-                                                <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center' }} color='blue'>
-                                                    GST: {item.gst}
-                                                </Tag>
-                                            )}
+                                    {editingItem === item.id ? (
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: '8px' }}>
+                                            <Input
+                                                value={editServiceName}
+                                                onChange={(e) => setEditServiceName(e.target.value)}
+                                                placeholder="Service name"
+                                                style={{ flex: 1 }}
+                                            />
+                                            <Input
+                                                value={editChargeValue}
+                                                onChange={(e) => setEditChargeValue(e.target.value)}
+                                                placeholder="Charge"
+                                                prefix="₹"
+                                                style={{ width: '120px' }}
+                                            />
+                                            {/* <Input
+                                                value={editGSTValue}
+                                                onChange={(e) => setEditGSTValue(e.target.value)}
+                                                placeholder="GST %"
+                                                suffix="%"
+                                                style={{ width: '100px' }}
+                                            /> */}
                                         </div>
-                                    </div>
+                                    ) : (
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                                            <Text style={{ fontSize: '14px' }}>
+                                                <strong>{item.service}</strong>
+                                            </Text>
+                                            <div>
+                                                <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center', marginRight: '8px' }} color='green'>
+                                                    ₹ {item.charge}
+                                                </Tag>
+                                                {item.gst && (
+                                                    <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center' }} color='blue'>
+                                                        GST: {item.gst}
+                                                    </Tag>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </List.Item>
                             )}
                         />
@@ -160,7 +261,14 @@ const Pricing = () => {
                                 />
                             </Col>
                             <Col xs={24} sm={24} md={4}>
-                                <Button type="primary" icon={<PlusOutlined />} onClick={addService} style={{ width: '100%' }}>
+                                <Button 
+                                    type="primary" 
+                                    icon={<PlusOutlined />} 
+                                    onClick={addService} 
+                                    style={{ width: '100%' }}
+                                    disabled={editingItem}
+                                    title={editingItem ? "Finish editing current item first" : "Add new service"}
+                                >
                                     Add
                                 </Button>
                             </Col>
