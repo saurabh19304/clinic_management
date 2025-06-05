@@ -2433,6 +2433,7 @@ function PrescriptionModel() {
                             <Tag
                               key={index + each?.id}
                               color={""}
+                              className="th-pointer my-1"
                               closable
                               style={{ cursor: "pointer", fontSize: "16px" }}
                               onClick={() => {
@@ -2574,7 +2575,7 @@ function PrescriptionModel() {
                         {observations?.map((each, index) => (
                           <Tag
                             key={index + each}
-                            className="th-pointer"
+                            className="th-pointer my-1"
                             style={{cursor:"pointer", fontSize: "16px" }}
                             closable={observations?.some(
                               (item) => item == each || item?.value === each
@@ -2725,7 +2726,7 @@ function PrescriptionModel() {
                         {selectedDiagnosis?.map((each, index) => (
                           <Tag
                             key={index + each}
-                            className="th-pointer"
+                            className="th-pointer my-1"
                             style={{cursor:"pointer", fontSize: "16px" }}
                             closable={selectedDiagnosis?.some(
                               (item) => item == each || item?.value === each
@@ -2856,7 +2857,8 @@ function PrescriptionModel() {
                         {summaries?.map((each, index) => (
                           <Tag
                             key={index + each}
-                            color={getRandomColor(index)}
+                            color={""}
+                            className="my-1"
                             style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
@@ -3222,6 +3224,7 @@ function PrescriptionModel() {
                           >
                             <div
                               className="date-filters__button__content d-flex align-items-center"
+                              style={{ cursor: 'pointer', fontSize: '16px' }} 
                               value={value}
                             >
                               {value == -1
@@ -3282,7 +3285,7 @@ function PrescriptionModel() {
                         {advice?.map((each, index) => (
                           <Tag
                             key={each + index}
-                            color={getRandomColor(index)}
+                            color={""}
                             style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
@@ -3374,7 +3377,7 @@ function PrescriptionModel() {
                         {instruction?.map((each, index) => (
                           <Tag
                             key={each + index}
-                            color={getRandomColor(index)}
+                            color={""}
                             style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
@@ -3471,7 +3474,7 @@ function PrescriptionModel() {
                       {labTest?.map((each, index) => (
                         <Tooltip title={each?.synonyms}>
                           <Tag
-                            color={getRandomColor(index)}
+                            color={""}
                             style={{ cursor: 'pointer', fontSize: '16px' }}
                             key={each?.id}
                             closable
@@ -3536,6 +3539,10 @@ function PrescriptionModel() {
                     </>
                     }  
                   </div>
+                </div>
+
+                {/* Empty box */}
+                <div style={{ height: "60vh" }}>
                 </div>
               </div>
             </div>
