@@ -1530,6 +1530,7 @@ function PrescriptionModel() {
       <Tag
         key={index + each?.data?.id}
         className="m-1 th-pointer "
+        style={{ cursor: "pointer", fontSize: "16px" }}
         color={
           !selectedSymptoms?.some(
             (item) => item?.id == each?.data?.id
@@ -1601,7 +1602,7 @@ function PrescriptionModel() {
                 key={index + each?.id}
                 color={""}
                 closable
-                style={{cursor: "pointer"}}
+                style={{cursor: "pointer", fontSize: "16px"}}
                 onClick={() => {
                   setSymptomSeverityModalData({
                     open: true,
@@ -1685,6 +1686,7 @@ function PrescriptionModel() {
           key={index + each}
           color={""}
           className="th-pointer"
+          style={{ cursor: "pointer", fontSize: "16px" }}
           closable={observations?.some(
             (item) => item == each || item === each?.value
           )}
@@ -1719,6 +1721,7 @@ function PrescriptionModel() {
             {filteredSuggestions.map((each) => (
               <Tag
                 key={each?.value}
+                style={{ cursor: "pointer", fontSize: "16px" }}
                 closable={observations?.some((item) => item === each?.value)}
                 onClose={(e) => {
                   e.preventDefault();
@@ -1793,6 +1796,7 @@ function PrescriptionModel() {
       <Tag
         key={index + each}
         className="th-pointer"
+        style={{ cursor: "pointer", fontSize: "16px" }}
         color={""}
         closable={
           selectedDiagnosis?.some(
@@ -1825,6 +1829,7 @@ function PrescriptionModel() {
             {filteredSuggestions.map((each) => (
               <Tag
                 key={each?.value}
+                style={{ cursor: "pointer", fontSize: "16px" }}
                 closable={selectedDiagnosis?.some(
                   (item) => item?.symptomes === each?.value
                 )}
@@ -1887,6 +1892,36 @@ function PrescriptionModel() {
     return result;
   }, [selectedDiagnosis, diagnosisSuggestions, diagnosisTagList]);
 
+  const renderLabTestTags = useCallback(() => {
+    // Filter out labTest that are already selected in mostUsedLabTests
+    const idsToExclude = new Set(
+      mostUsedLabTests.map(item => item.data.id)
+    );
+    const filteredLabTests = labTest?.filter(
+      (each) => !idsToExclude.has(each?.id)
+    );
+
+    return filteredLabTests?.map((each, index) => (
+      <Tag
+        key={index + each?.id}
+        style={{ cursor: "pointer", fontSize: "16px" }}
+        className="m-1 "
+        color={""}
+        value={each?.name}
+        closable
+        onClose={() => {
+          handleRemoveLabTest(each?.id);
+        }}
+        onClick={() => {
+          onLabTestSelect(each)
+        }}  
+      
+      >
+        {each?.name}
+      </Tag>
+    ));
+  }, [labTest, mostUsedLabTests]);
+      
   const isAllStepValid = () => {
     // Use our section-based validation for all sections
     return (
@@ -2354,7 +2389,7 @@ function PrescriptionModel() {
             </div>
             
             {/* Scrollable content */}
-            <div style={{ width: `calc(100% - 250px)`, height:"100%" }}>
+            <div style={{ width: `calc(100% - 250px)`, height:"100%", fontSize: "24px" }}>
               <div 
                 ref={scrollContainerRef} 
                 className="scroll-spy-container"
@@ -2399,7 +2434,7 @@ function PrescriptionModel() {
                               key={index + each?.id}
                               color={""}
                               closable
-                              style={{ cursor: "pointer" }}
+                              style={{ cursor: "pointer", fontSize: "16px" }}
                               onClick={() => {
                                 setSymptomSeverityModalData({
                                   open: true,
@@ -2540,6 +2575,7 @@ function PrescriptionModel() {
                           <Tag
                             key={index + each}
                             className="th-pointer"
+                            style={{cursor:"pointer", fontSize: "16px" }}
                             closable={observations?.some(
                               (item) => item == each || item?.value === each
                             )}
@@ -2619,6 +2655,7 @@ function PrescriptionModel() {
                             <Tag
                               key={index + each}
                               className="mt-1 th-pointer"
+                              style={{ cursor: "pointer", fontSize: "16px" }}
                               closable={observations?.some(
                                 (item) => item == each || item === each?.value
                               )}
@@ -2689,6 +2726,7 @@ function PrescriptionModel() {
                           <Tag
                             key={index + each}
                             className="th-pointer"
+                            style={{cursor:"pointer", fontSize: "16px" }}
                             closable={selectedDiagnosis?.some(
                               (item) => item == each || item?.value === each
                             )}
@@ -2819,6 +2857,7 @@ function PrescriptionModel() {
                           <Tag
                             key={index + each}
                             color={getRandomColor(index)}
+                            style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
                               let arr = summaries;
@@ -2869,6 +2908,7 @@ function PrescriptionModel() {
                             <Tag
                               key={index}
                               color={getRandomColor(index)}
+                              style={{ cursor: "pointer", fontSize: "16px" }}
                               closable
                               onClose={() => {
                                 let arr = summaries;
@@ -2882,6 +2922,7 @@ function PrescriptionModel() {
                         {summaryTagList?.map((each) => (
                           <Tag
                             color="blue"
+                            style={{ cursor: "pointer", fontSize: "16px" }}
                             className="mt-1"
                             onClick={() => {
                               setSummaries([...summaries, each]);
@@ -2934,6 +2975,7 @@ function PrescriptionModel() {
                           <Tag
                             key={each + index}
                             className="my-1"
+                            style={{ cursor: "pointer", fontSize: "16px" }}
                             color={getRandomColor(index)}
                             onClick={() => {
                               onMedicineSelect(each?.value, each);
@@ -3241,6 +3283,7 @@ function PrescriptionModel() {
                           <Tag
                             key={each + index}
                             color={getRandomColor(index)}
+                            style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
                               let arr = advice;
@@ -3287,6 +3330,7 @@ function PrescriptionModel() {
                       {adviceTagList?.map((each) => (
                         <Tag
                           color="blue"
+                          style={{ cursor: "pointer", fontSize: "16px" }}
                           className="mt-1"
                           onClick={(e) => {
                             e.preventDefault();
@@ -3331,6 +3375,7 @@ function PrescriptionModel() {
                           <Tag
                             key={each + index}
                             color={getRandomColor(index)}
+                            style={{ cursor: "pointer", fontSize: "16px" }}
                             closable
                             onClose={() => {
                               let arr = instruction;
@@ -3382,6 +3427,7 @@ function PrescriptionModel() {
                       {instructionTagList?.map((each) => (
                         <Tag
                           color="blue"
+                          style={{ cursor: "pointer", fontSize: "16px" }}
                           onClick={() => {
                             setInstruction([...instruction, each]);
                           }}
@@ -3418,11 +3464,15 @@ function PrescriptionModel() {
                         }}
                       />
                     </div>
+
+                    {activeSubSection !== 'diagnostic-tests' ?
+                    <>
                     <div className="mt-2 d-flex gap-3 flex-wrap">
                       {labTest?.map((each, index) => (
                         <Tooltip title={each?.synonyms}>
                           <Tag
                             color={getRandomColor(index)}
+                            style={{ cursor: 'pointer', fontSize: '16px' }}
                             key={each?.id}
                             closable
                             onClose={() => {
@@ -3434,6 +3484,9 @@ function PrescriptionModel() {
                         </Tooltip>
                       ))}
                     </div>
+                    </>
+                    :
+                    <>
                     {activeSubSection === 'diagnostic-tests' && 
                       <>
                       <AutoComplete
@@ -3459,8 +3512,13 @@ function PrescriptionModel() {
                             <Tooltip title={each?.data?.synonyms}>
                               <Tag
                                 className="m-1 "
+                                style={{ cursor: "pointer", fontSize: "16px" }}
                                 color={selected ? "" : "blue"}
                                 value={each?.data?.name}
+                                closable
+                                onClose={() => {
+                                  handleRemoveLabTest(each?.data?.id);
+                                }}
                                 onClick={() => {
                                   if (!selected)
                                     onLabTestSelect(each?.data);
@@ -3471,9 +3529,12 @@ function PrescriptionModel() {
                             </Tooltip>
                           );
                         })}
+                        {renderLabTestTags()}
                       </div>
                       </>
                     }
+                    </>
+                    }  
                   </div>
                 </div>
               </div>
