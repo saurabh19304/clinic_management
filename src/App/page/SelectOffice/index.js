@@ -315,7 +315,7 @@ function SelectOffice() {
                         : accessList?.pop();
                     return (
                       <>
-                        <div className="card py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
+                        <div className="py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
                           <div className="d-flex justify-content-between align-items-start">
                             <div className="d-flex align-items-start">
                               <Avatar
