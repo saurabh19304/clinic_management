@@ -12,6 +12,7 @@ import {
 import { Layout, Button, Avatar, Dropdown, Space, Drawer } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import { useData } from "../../../../../context/data-context";
+import ABHALogo from "../../../../assest/abhalogos/ABHA_Logo.jpg"
 import Branch from "./Branch";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 const { Header } = Layout;
@@ -156,13 +157,17 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
               </>
             )}
 
-            <Button
+
+
+            <img
+              style={{ width: "42px", height: "42px", cursor: "pointer" }}
+              alt="ABHA Logo"
+              target="_blank"
+              src={ABHALogo}
               onClick={() => navigate('/abha')} // Correctly use the navigate function
               type="primary"
               icon={<IdcardOutlined />}
-            >
-              Create ABHA
-            </Button>
+            />
 
             <Dropdown
               menu={{
