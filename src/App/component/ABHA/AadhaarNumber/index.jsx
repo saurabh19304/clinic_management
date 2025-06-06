@@ -19,19 +19,25 @@ export default function AadhaarForm() {
   const { setToken } = useProgress();
 
   const handleAadhaarChange = (index, value) => {
-    if (value.length <= 4 && /^\d*$/.test(value)) {
-      const newParts = [...aadhaar];
-      newParts[index] = value;
-      setAadhaar(newParts);
+    if (value.length > 4 || !/^\d*$/.test(value)) return; // Allow only digits and limit to 4 characters
 
-      const fullAadhaar = newParts.join('');
-      if (fullAadhaar.length === 12) {
-        setIsAadhaarValid(/^\d{12}$/.test(fullAadhaar)); // Validate Aadhaar number format
-        setAadhaarError(''); // Clear error message
-      } else {
-        setIsAadhaarValid(false);
-        setAadhaarError('Invalid Aadhaar number');
-      }
+    const newParts = [...aadhaar];
+    newParts[index] = value;
+    setAadhaar(newParts);
+
+    const fullAadhaar = newParts.join('');
+    if (fullAadhaar.length === 12) {
+      setIsAadhaarValid(/^\d{12}$/.test(fullAadhaar)); // Validate Aadhaar number format
+      setAadhaarError(''); // Clear error message
+    } else {
+      setIsAadhaarValid(false);
+      setAadhaarError('Invalid Aadhaar number');
+    }
+
+    // Automatically move to the next input if the current input is filled
+    if (value.length === 4 && index < 2) {
+      const nextInput = document.getElementById(`aadhaar-input-${index + 1}`);
+      if (nextInput) nextInput.focus();
     }
   };
 
@@ -130,6 +136,7 @@ export default function AadhaarForm() {
               {aadhaar.map((part, index) => (
                 <React.Fragment key={index}>
                   <input
+                    id={`aadhaar-input-${index}`} // Add unique ID for each input
                     type={showAadhaar ? 'text' : 'password'}
                     value={part}
                     onChange={(e) => handleAadhaarChange(index, e.target.value)}

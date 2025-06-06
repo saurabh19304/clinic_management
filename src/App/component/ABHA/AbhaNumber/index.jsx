@@ -22,6 +22,12 @@ export default function AbhaNumber() {
             const newParts = [...abhaParts];
             newParts[index] = value;
             setAbhaParts(newParts);
+
+            // Automatically move to the next input if the current input is filled
+            if (value.length === maxLength && index < abhaParts.length - 1) {
+                const nextInput = document.getElementById(`abha-input-${index + 1}`);
+                if (nextInput) nextInput.focus();
+            }
         }
     };
 
@@ -103,6 +109,7 @@ export default function AbhaNumber() {
                             {abhaParts.map((part, index) => (
                                 <React.Fragment key={index}>
                                     <input
+                                        id={`abha-input-${index}`} // Add unique ID for each input
                                         type="text"
                                         value={part}
                                         onChange={(e) => handleAbhaChange(index, e.target.value)}

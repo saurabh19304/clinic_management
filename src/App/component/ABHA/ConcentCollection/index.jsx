@@ -14,6 +14,8 @@ export default function ConcentCollection() {
     const { setAadhaar } = useProgress();
 
     const handleAadhaarChange = (index, value) => {
+        if (value.length > 4) return; // Prevent entering more than 4 digits
+
         const newAadhaar = [...aadhaarNumber];
         newAadhaar[index] = value;
         setAadhaarNumber(newAadhaar);
@@ -23,6 +25,12 @@ export default function ConcentCollection() {
             setIsAadhaarValid(true); // Mark Aadhaar as valid
         } else {
             setIsAadhaarValid(false); // Mark Aadhaar as invalid
+        }
+
+        // Automatically move to the next input
+        if (value.length === 4 && index < 2) {
+            const nextInput = document.getElementById(`aadhaar-input-${index + 1}`);
+            if (nextInput) nextInput.focus();
         }
     };
 
@@ -61,6 +69,7 @@ export default function ConcentCollection() {
                         </label>
                         <div className="aadhaar-input-group">
                             <input
+                                id="aadhaar-input-0"
                                 type={isAadhaarVisible ? 'text' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[0]}
@@ -70,6 +79,7 @@ export default function ConcentCollection() {
                             />
                             <span className="aadhaar-separator">-</span>
                             <input
+                                id="aadhaar-input-1"
                                 type={isAadhaarVisible ? 'text' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[1]}
@@ -79,6 +89,7 @@ export default function ConcentCollection() {
                             />
                             <span className="aadhaar-separator">-</span>
                             <input
+                                id="aadhaar-input-2"
                                 type={isAadhaarVisible ? 'text' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[2]}
