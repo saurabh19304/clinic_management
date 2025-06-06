@@ -6,13 +6,14 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
+  IdcardOutlined
+
 } from "@ant-design/icons";
 import { Layout, Button, Avatar, Dropdown, Space, Drawer } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import { useData } from "../../../../../context/data-context";
 import Branch from "./Branch";
-import { Link } from "react-router-dom";
-
+import { Link, Navigate, useNavigate } from "react-router-dom";
 const { Header } = Layout;
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
@@ -20,7 +21,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-
+  const navigate = useNavigate();
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
@@ -154,6 +155,15 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
                 </div>
               </>
             )}
+
+            <Button
+              onClick={() => navigate('/abha')} // Correctly use the navigate function
+              type="primary"
+              icon={<IdcardOutlined />}
+            >
+              Create ABHA
+            </Button>
+
             <Dropdown
               menu={{
                 items: menu,

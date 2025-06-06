@@ -1,0 +1,65 @@
+/* LoginTabs.css */
+
+.login-tabs-container {
+    width: 100%;
+    max-width: 28rem;
+    /* 448px - equivalent to max-w-md */
+    margin: 0 auto;
+
+}
+
+.login-title {
+    font-size: 1.5rem;
+    /* 24px - equivalent to text-2xl */
+    font-weight: 600;
+    /* semibold */
+    color: #1f2937;
+    /* gray-800 */
+    margin-bottom: 1.5rem;
+    /* 24px - equivalent to mb-6 */
+    text-align: center;
+}
+
+.tabs-wrapper {
+    display: flex;
+    border-bottom: 1px solid #e5e7eb;
+    /* gray-200 */
+}
+
+.tab-button {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    /* py-3 px-4 */
+    font-size: 0.875rem;
+    /* 14px - text-sm */
+    font-weight: 500;
+    /* medium */
+    text-align: center;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    background: none;
+}
+
+.tab-active {
+    border-bottom-color: #3b82f6;
+    /* blue-500 */
+    color: #2563eb;
+    /* blue-600 */
+    background-color: #eff6ff;
+    /* blue-50 */
+}
+
+.tab-inactive {
+    border-bottom-color: transparent;
+    color: #6b7280;
+    /* gray-500 */
+}
+
+.tab-inactive:hover {
+    color: #374151;
+    /* gray-700 */
+    background-color: #f9fafb;
+    /* gray-50 */
+}

@@ -1,0 +1,163 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Volume2, RotateCcw } from 'lucide-react';
+import axios from 'axios';
+import { useLogin } from '../../../../context/LoginContext';
+import { useNavigate } from 'react-router-dom';
+import { useProgress } from '../../../../context/ProgressContext';
+import './AbhaNumber.css';
+
+export default function AbhaNumber() {
+    const [abhaParts, setAbhaParts] = useState(['', '', '', '']);
+    const [otp, setOtp] = useState(Array(6).fill(''));
+    const [timer, setTimer] = useState(30); // 1:30 = 90 seconds
+    const inputsRef = useRef([]);
+    const navigate = useNavigate()
+    const { setTxnId, setMessage, txnId, message, aadhaar, setAadhaar } = useLogin();
+    const { setToken } = useProgress()
+
+    const handleAbhaChange = (index, value) => {
+        // First field can have 2 digits, others have 4 digits
+        const maxLength = index === 0 ? 2 : 4;
+        if (value.length <= maxLength && /^\d*$/.test(value)) {
+            const newParts = [...abhaParts];
+            newParts[index] = value;
+            setAbhaParts(newParts);
+        }
+    };
+
+    const handleNext = async () => {
+        const fullAbha = abhaParts.join('-');
+        console.log(fullAbha)
+        setOtp(Array(6).fill(''))
+        try {
+            const response = await axios.post('apiV1/abdm/verification/abha-otp-generation/', { loginId: fullAbha })
+            console.log(response)
+            setTxnId(response.data.txnId)
+            setMessage(response.data.message)
+        } catch (error) {
+            alert(error.response.data.loginId)
+            console.error(error)
+        }
+    };
+
+    const verifyOTP = async () => {
+        try {
+            const otpValue = otp.join('');
+            const response = await axios.post('apiV1/abdm/verification/abha-otp-verify/', {
+                txnId: txnId,
+                otp: otpValue
+            })
+
+            localStorage.setItem('token', response.data.token)
+            if (response.data.authResult === "success") {
+                navigate('/abha/profile')
+                //   setToken(response.data.token)
+            }
+            else {
+                alert(response.data.message)
+            }
+            console.log(response, "verify otp")
+        } catch (error) {
+            console.log(error)
+        }
+    }
+
+    const formatTime = (seconds) => {
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        return `${m}:${s}`;
+    };
+
+    useEffect(() => {
+        const countdown = setInterval(() => {
+            setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(countdown);
+    }, []);
+
+    const handleChange = (e, idx) => {
+        const value = e.target.value.replace(/\D/, '');
+        const newOtp = [...otp];
+        newOtp[idx] = value;
+        setOtp(newOtp);
+        if (value && idx < 5) inputsRef.current[idx + 1]?.focus();
+    };
+
+    const handleKeyDown = (e, idx) => {
+        if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
+            inputsRef.current[idx - 1]?.focus();
+        }
+    };
+
+    return (
+        <div>
+            {!txnId ?
+                <div className="abha-container">
+                    {/* ABHA Number Section */}
+                    <div className="abha-section">
+                        <label className="abha-label">
+                            Enter ABHA number <span className="required">*</span>
+                        </label>
+
+                        <div className="abha-input-group">
+                            {abhaParts.map((part, index) => (
+                                <React.Fragment key={index}>
+                                    <input
+                                        type="text"
+                                        value={part}
+                                        onChange={(e) => handleAbhaChange(index, e.target.value)}
+                                        placeholder={index === 0 ? "00" : "0000"}
+                                        maxLength={index === 0 ? 2 : 4}
+                                        className={`abha-input ${index === 0 ? 'abha-input-small' : 'abha-input-large'}`}
+                                    />
+                                    {index < 3 && <span className="separator">-</span>}
+                                </React.Fragment>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Next Button */}
+                    <div className="button-container">
+                        <button
+                            onClick={handleNext}
+                            className="next-button"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div> :
+                <div className="otp-container">
+                    <h2 className="otp-title">Confirm OTP</h2>
+                    <p className="otp-message">{message}</p>
+
+                    <div className="otp-input-group">
+                        {otp.map((digit, idx) => (
+                            <input
+                                key={idx}
+                                type="text"
+                                value={digit}
+                                maxLength={1}
+                                onChange={(e) => handleChange(e, idx)}
+                                onKeyDown={(e) => handleKeyDown(e, idx)}
+                                ref={(el) => (inputsRef.current[idx] = el)}
+                                className="otp-input"
+                            />
+                        ))}
+                    </div>
+
+                    <div className="otp-footer">
+                        <span>Didn't receive OTP?</span>
+                        <span onClick={handleNext} className="resend-link">Resend OTP</span>
+                        <span>{formatTime(timer)} remaining</span>
+                    </div>
+
+                    <div className="button-container">
+                        <button onClick={verifyOTP} className="verify-button">
+                            Next
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    );
+}
