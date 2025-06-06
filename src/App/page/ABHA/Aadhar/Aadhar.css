@@ -1,9 +1,44 @@
 /* Aadhar Component Styles */
 
 /* Main Container */
+
+.aadhar-page {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
 .aadhar-container {
-    padding-left: 7.5rem;
-    padding-right: 7.5rem;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+    margin: 4px;
+
+}
+
+.aadhar-container h1 {
+    padding-top: 1rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1rem;
+}
+
+.back-button {
+
+
+    background-color: #f97316;
+    border: 1px solid #f97316;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: white;
+    display: flex;
+    /* Align icon and text */
+    align-items: center;
+    gap: 0.5rem;
+    /* Space between icon and text */
 }
 
 /* Title Styles */
