@@ -10,7 +10,7 @@ import {
   message,
 } from "antd";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import {
   DeleteOutlined,
@@ -33,6 +33,13 @@ function MedicineMetrics({
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
+  const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
+  const [instructionSearchInput, setInstructionSearchInput] = useState("");
+
+  const dosageRef = useRef(null);
+  const instructionRef = useRef(null);
+  const durationRef = useRef(null);
+  const durationTypeRef = useRef(null);
 
   const [dropdownVisibility, setDropdownVisibility] = useState({
     dosage: false,
@@ -96,7 +103,6 @@ function MedicineMetrics({
       .post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
         fetchMedicineSettings();
-        console.log({ index, property, parent, updatedPrescription });
         updatedPrescription[index][property] = "";
         updatedPrescription[index][parent] = res.data?.id;
         if (["frequency", "Intake"].includes(parent)) {
@@ -170,6 +176,18 @@ function MedicineMetrics({
         )
       );
     });
+  };
+
+  const focusNextSelectInRow = (rowIndex, nextSelectType) => {
+    setTimeout(() => {
+      // Target specific row and select type
+      const nextInput = document.querySelector(
+        `[data-row="${rowIndex}"][data-select="${nextSelectType}"] .ant-select-selector .ant-select-selection-search input`
+      );
+      if (nextInput) {
+        nextInput.focus();
+      }
+    }, 150);
   };
 
   return (
@@ -301,8 +319,13 @@ function MedicineMetrics({
       </td> */}
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
+          id={`dosage-select-row-${index}`}
+          data-row={index}
+          data-select="dosage"
+          ref={dosageRef}
           showSearch
           onSearch={(value) => {
+            setDosageFreqSearchInput(value); // capture input
             handlePropertyChange(index, "new_dosage", value);
           }}
           open={dropdownVisibility.dosage}
@@ -324,16 +347,46 @@ function MedicineMetrics({
               dosage: false,
               instruction: true,
             }));
+            // Delay to ensure dropdown opens before focus
+            focusNextSelectInRow(index, "instruction");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && dosageFreqSearchInput) {
+              // check if already exists
+              const exists = dosageChoices.some(
+                (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
+              );
+              if (!exists) {
+                const newId = Date.now(); // or generate unique id
+                const newOption = { id: newId, title: dosageFreqSearchInput };
+                const newOptionForSelect = {
+                  key: newId,
+                  value: newId,
+                  children: dosageFreqSearchInput,
+                };
+
+                // Add to dosageChoices
+                setDosageChoices((prev) => [...prev, newOption]);
+
+                // Set value
+                handlePropertyChange(index, "frequency", newId, newOptionForSelect);
+                handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
+                setDosageFreqSearchInput(""); // clear search text
+                setDropdownVisibility((prev) => ({
+                  ...prev,
+                  dosage: false,
+                  instruction: true,
+                }));
+                // Focus on the next select
+                focusNextSelectInRow(index, "instruction");
+              }
+            }
           }}
           style={{ width: 210 }}
           dropdownRender={(menu) => (
             <>
               {menu}
-              <Divider
-                style={{
-                  margin: "8px 0",
-                }}
-              />
+              <Divider style={{ margin: "8px 0" }} />
               <Space className="w-100" direction="vertical">
                 <Input
                   placeholder="Please enter dosage"
@@ -343,7 +396,6 @@ function MedicineMetrics({
                   }
                 />
                 <Button
-                  // type="primary"
                   className="w-100"
                   icon={<PlusOutlined />}
                   onClick={(e) =>
@@ -377,9 +429,14 @@ function MedicineMetrics({
         }}
       >
         <Select
+          id={`instruction-select-row-${index}`}
+          data-row={index}
+          data-select="instruction"
+          ref={instructionRef}
           className="w-100"
           showSearch
           onSearch={(value) => {
+            setInstructionSearchInput(value); // track search input
             handlePropertyChange(index, "new_instruction", value);
           }}
           optionFilterProp="children"
@@ -395,12 +452,45 @@ function MedicineMetrics({
               instruction: false,
               duration: true,
             }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "duration");
           }}
           onDropdownVisibleChange={(open) => {
             setDropdownVisibility((prev) => ({
               ...prev,
               instruction: open,
             }));
+
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && instructionSearchInput) {
+              const exists = instructionChoices.some(
+                (item) =>
+                  item.title.toLowerCase() === instructionSearchInput.toLowerCase()
+              );
+              if (!exists) {
+                const newId = Date.now(); // or any unique ID logic
+                const newOption = { id: newId, title: instructionSearchInput };
+                const newOptionForSelect = {
+                  key: newId,
+                  value: instructionSearchInput,
+                  children: instructionSearchInput,
+                };
+
+                setInstructionChoices((prev) => [...prev, newOption]);
+
+                handlePropertyChange(index, "Intake", newId, newOptionForSelect);
+                handleAddNewSetting(index, "instruction", "new_instruction", "Intake")
+                setInstructionSearchInput(""); // clear input
+                setDropdownVisibility((prev) => ({
+                  ...prev,
+                  instruction: false,
+                  duration: true,
+                }));
+                // Focus on the next select
+                focusNextSelectInRow(index, "duration");
+              }
+            }
           }}
           style={{ width: 120 }}
           dropdownRender={(menu) => (
@@ -418,18 +508,13 @@ function MedicineMetrics({
                   placeholder="Add Instruction"
                   value={medicine?.new_instruction}
                   onChange={(e) =>
-                    handlePropertyChange(
-                      index,
-                      "new_instruction",
-                      e.target.value
-                    )
+                    handlePropertyChange(index, "new_instruction", e.target.value)
                   }
                 />
                 <Button
-                  // type="primary"
                   className="w-100"
                   icon={<PlusOutlined />}
-                  onClick={(e) =>
+                  onClick={() =>
                     handleAddNewSetting(
                       index,
                       "instruction",
@@ -446,18 +531,19 @@ function MedicineMetrics({
           )}
         >
           {instructionChoices?.map((instruction) => (
-            <Option
-              obj={instruction}
-              value={instruction?.id}
-              key={instruction?.id}
-            >
+            <Option obj={instruction} value={instruction?.id} key={instruction?.id}>
               {instruction?.title}
             </Option>
           ))}
         </Select>
+
       </td>
       <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
         <Select
+          id={`duration-select-row-${index}`}
+          data-row={index}
+          data-select="duration"
+          ref={durationRef}
           className=" w-100"
           value={medicine?.durationNumber}
           open={dropdownVisibility.duration}
@@ -468,6 +554,8 @@ function MedicineMetrics({
               duration: false,
               durationType: true,
             }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "durationType");
           }}
           onDropdownVisibleChange={(open) => {
             setDropdownVisibility((prev) => ({
@@ -478,7 +566,6 @@ function MedicineMetrics({
           showSearch
           optionFilterProp="children"
           filterOption={(input, option) => {
-            console.log({ input, option });
             return option?.value?.toString()?.includes(input?.toString());
           }}
         >
@@ -491,6 +578,10 @@ function MedicineMetrics({
       </td>
       <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
         <Select
+          id={`duration-type-select-row-${index}`}
+          data-row={index}
+          data-select="durationType"
+          ref={durationTypeRef}
           className="w-100"
           value={medicine?.duration}
           open={dropdownVisibility.durationType}
