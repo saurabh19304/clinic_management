@@ -157,18 +157,32 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
               </>
             )}
 
-
-
-            <img
-              style={{ width: "42px", height: "42px", cursor: "pointer" }}
-              alt="ABHA Logo"
+            <a
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                textDecoration: "none",
+                color: "#003366",
+                fontWeight: "bold",
+                fontSize: "14px",
+              }}
               target="_blank"
-              src={ABHALogo}
-              onClick={() => navigate('/abha')} // Correctly use the navigate function
-              type="primary"
-              icon={<IdcardOutlined />}
-            />
-
+              href="/abha"
+            >
+              <img
+                style={{
+                  width: "42px",
+                  height: "42px",
+                  cursor: "pointer",
+                  borderRadius: "50%",
+                  border: "2px solid #003366",
+                }}
+                alt="ABHA Logo"
+                src={ABHALogo}
+              />
+              <span style={{ fontSize: "16px", color: "#003366" }}>Create ABHA</span>
+            </a>
             <Dropdown
               menu={{
                 items: menu,
