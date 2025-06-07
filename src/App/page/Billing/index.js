@@ -21,6 +21,7 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
+import html2pdf from "html2pdf.js";
 import axios from "axios";
 import dayjs from "dayjs";
 import { saveAs } from "file-saver";
@@ -355,108 +356,123 @@ function Billing() {
 
   console.log('dateRaange', dateRange)
 
-
-
   const downloadPDF = () => {
-    // Initialize jsPDF
-    const doc = new jsPDF();
+    // Create a container for the PDF content
+    const pdfContent = document.createElement("div");
+    pdfContent.style.padding = "20px";
+    pdfContent.style.fontFamily = "Arial, sans-serif";
+    pdfContent.style.fontSize = "11px";
+    pdfContent.style.lineHeight = "1.5";
+    pdfContent.style.backgroundColor = "#fff";
 
-    // Get formatted dates
-    const beginDate = dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A";
-    const endDate = dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A";
-    const todayDate = dayjs().format("DD-MM-YYYY");
-    const currentTime = dayjs().format("hh:mm A");
+    // Add clinic details
+    const clinicDetails = `
+    <h1 style="text-align: center; color: #003366;">${clinicName}</h1>
+    <p style="text-align: center; font-size:'12px'">Address: ${address || "N/A"}</p>
+    <p style="text-align: center; font-size:'12px'">Branch: ${branchName || "N/A"}</p>
+    <hr style="border: 1px solid #003366;" />
+  `;
+    pdfContent.innerHTML += clinicDetails;
 
-    // Set consistent margins
-    const leftMargin = 15;
-    const rightColumnX = 110;
+    // Create a flexbox container for Report Details and Financial Summary
+    const sideBySideContainer = document.createElement("div");
+    sideBySideContainer.style.display = "flex";
+    sideBySideContainer.style.justifyContent = "space-between";
+    sideBySideContainer.style.marginTop = "20px";
 
-    // Add Header
-    doc.setFontSize(16);
-    doc.setTextColor(0, 51, 102);
-    doc.setFont("helvetica", "bold");
-    doc.text(clinicName, 105, 15, { align: "center" }); // Centered title
+    // Add Report Details
+    const reportDetails = document.createElement("div");
+    reportDetails.style.flex = "1";
+    reportDetails.style.marginRight = "10px";
+    reportDetails.style.fontSize = "13px";
+    reportDetails.innerHTML = `
+    <h3 style="color: #003366;">Report Details</h3>
+    <p>Date: ${dayjs().format("DD-MM-YYYY")}</p>
+    <p>Time: ${dayjs().format("hh:mm A")}</p>
+    <p>Begin Date: ${dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A"}</p>
+    <p>End Date: ${dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A"}</p>
+    <hr />
+  `;
 
-    // Add hospital details
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(0);
-    doc.text(`Address: ${address || "N/A"}`, 105, 25, { align: "center" });
-    doc.text(`Branch: ${branchName || "N/A"}`, 105, 32, { align: "center" });
+    // Add Financial Summary
+    const financialSummary = document.createElement("div");
+    financialSummary.style.flex = "1";
+    financialSummary.style.marginLeft = "10px";
+    financialSummary.style.fontSize = "13px";
+    financialSummary.innerHTML = `
+    <h3 style="color: #003366;">Financial Summary</h3>
+    <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
+    <p>Cash Amount: Rs. ${totalCashPaymentAmount || 0}</p>
+    <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
+    <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
+    <hr />
+  `;
 
-    // Add divider line (moved closer to the branch info)
-    doc.setDrawColor(0, 51, 102);
-    doc.setLineWidth(0.5);
-    doc.line(leftMargin, 38, 195, 38);
+    // Append Report Details and Financial Summary to the flexbox container
+    sideBySideContainer.appendChild(reportDetails);
+    sideBySideContainer.appendChild(financialSummary);
 
-    // Add Report Information (moved up to reduce space)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("REPORT DETAILS", leftMargin, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Date: ${todayDate}`, leftMargin, 55);
-    doc.text(`Time: ${currentTime}`, leftMargin, 62);
-    doc.text(`Begin Date: ${beginDate}`, leftMargin, 69);
-    doc.text(`End Date: ${endDate}`, leftMargin, 76);
+    // Append the flexbox container to the PDF content
+    pdfContent.appendChild(sideBySideContainer);
 
-    // Add Financial Summary - Use 'Rs.' instead of rupee symbol (moved up to align with report details)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("FINANCIAL SUMMARY", rightColumnX, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Net Total Amount: Rs. ${totalAmount || 0}`, rightColumnX, 55);
-    doc.text(`Cash Amount: Rs. ${totalCashPaymentAmount || 0}`, rightColumnX, 62);
-    doc.text(`Online Amount: Rs. ${totalOnlinePaymentAmount || 0}`, rightColumnX, 69);
-    doc.text(`Refund Amount: Rs. ${totalRefundAmount || 0}`, rightColumnX, 76);
+    // Add table data
+    const tableHeader = `
+    <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+      <thead>
+        <tr style="background-color: #003366; color: #fff;">
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment No.</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment Date</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Transaction Type</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment Mode</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Doctor Name</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Patient Name</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Patient Number</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Amount</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Payment Method</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+    const tableRows = billingList
+      .map((item) => `
+      <tr style="page-break-inside: avoid;" >
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${dayjs(item.appointment_date).format("DD-MM-YYYY") || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? "Refund" : "Patient Payment"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.gateway_transaction_id ? "Online" : "Counter"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.doctor_name || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_first_name || item.patient_last_name
+          ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
+          : "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_contact || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_instrument || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_status || "N/A"}</td>
+      </tr>
+    `)
+      .join("");
+    const tableFooter = `
+      </tbody>
+    </table>
+  `;
+    pdfContent.innerHTML += tableHeader + tableRows + tableFooter;
 
-    // Add Table - Use 'Rs.' instead of rupee symbol in table data
-    const tableData = billingList.map((item) => [
-      item.appointment_no || "Not Available",
-      dayjs(item.appointment_date).format("DD-MM-YYYY") || "Not Available",
-      item.is_refund ? "Refund" : "Patient Payment",
-      item.gateway_transaction_id ? "Online" : "Counter",
-      item.doctor_name || "Not Available",
-      item.patient_first_name || item.patient_last_name
-        ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
-        : "Not Available",
+    // pdfContent.querySelectorAll("tr").forEach((row) => {
+    //   row.style.pageBreakInside = "avoid";
+    // });
 
-      item.patient_contact || "Not Available",
-      item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`,
-      item.payment_instrument || "Not Available",
-      item.payment_status || "Not Available",
-    ]);
+    // Generate PDF using html2pdf.js
+    const options = {
+      margin: 1,
+      filename: `Billing_${dayjs().format("DD-MM-YYYY")}.pdf`,
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", encoding: "UTF-8" },
+    };
 
-
-    doc.autoTable({
-      head: [
-        [
-          "Appointment No.",
-          "Appointment Date",
-          "Transaction Type",
-          "Appointment Mode",
-          "Doctor Name",
-          "Patient Name",
-          "Patient Number",
-          "Amount",
-          "Payment Method",
-          "Status",
-        ],
-      ],
-      body: tableData,
-      startY: 83, // Reduced to move up the table
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [0, 51, 102], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [240, 240, 240] }
-    });
-
-    // Add footer
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "italic");
-    doc.text("Powered by Welldone Health", leftMargin, 270);
-
-    // Save PDF with dynamic name
-    doc.save(`Billing_${dayjs().format("DD-MM-YYYY")}.pdf`);
+    html2pdf().set(options).from(pdfContent).save();
   };
+
 
   return (
     <div style={{ padding: "24px" }}>
