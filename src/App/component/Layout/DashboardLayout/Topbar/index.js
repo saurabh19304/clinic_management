@@ -114,7 +114,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
             style={{ marginRight: "16px", fontWeight: 500 }}
           >
             <div>
-              <b>{formatTime(currentTime)}</b>
+              <b style={{ display: window.innerWidth < 400 ? "none" : "inline", }} >{formatTime(currentTime)}</b>
             </div>
           </div>
           <Space>
@@ -181,7 +181,11 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
                 alt="ABHA Logo"
                 src={ABHALogo}
               />
-              <span style={{ fontSize: "16px", color: "#003366" }}>Create ABHA</span>
+              <span style={{
+                fontSize: "16px",
+                color: "#003366",
+                display: window.innerWidth < 840 ? "none" : "inline",
+              }}>Create ABHA</span>
             </a>
             <Dropdown
               menu={{

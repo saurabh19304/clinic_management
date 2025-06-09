@@ -28,15 +28,16 @@ function Profile() {
           token: token,
         });
         setProfile(response.data)
-        console.log('Profile fetched:', response.data);
+        // console.log('Profile fetched:', response.data);
 
-        localStorage.setItem('finalProfile', JSON.stringify(finalProfile));
-        console.log('Stored Profile:', response.data);
+        // localStorage.setItem('finalProfile', JSON.stringify(finalProfile));
+        // console.log('Stored Profile:', response.data);
       } catch (error) {
-        if (finalProfile) {
-          setProfile(finalProfile);
-          console.log('Using stored profile:', finalProfile);
-        }
+        // if (finalProfile) {
+        //   setProfile(finalProfile);
+        //   console.log('Using stored profile:', finalProfile);
+        //   return;
+        // }
         console.error('Error fetching profile:', error);
       }
 

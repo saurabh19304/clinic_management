@@ -6,23 +6,17 @@ import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter as Router } from "react-router-dom";
 import { AuthProvider } from "./context/auth-context";
 import { DataProvider } from "./context/data-context";
-// import { ErrorBoundary } from "react-error-boundary";
-import { LoginProvider } from "./context/LoginContext";
 import { ProgressProvider } from "./context/ProgressContext";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <ProgressProvider>
-    <LoginProvider>
-      <AuthProvider>
-        <DataProvider>
-
-          <Router>
-            <App />
-          </Router>
-
-        </DataProvider>
-      </AuthProvider>
-    </LoginProvider>
+    <AuthProvider>
+      <DataProvider>
+        <Router>
+          <App />
+        </Router>
+      </DataProvider>
+    </AuthProvider>
   </ProgressProvider>
 );
 {

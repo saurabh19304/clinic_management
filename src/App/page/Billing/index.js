@@ -26,7 +26,8 @@ import axios from "axios";
 import dayjs from "dayjs";
 import { saveAs } from "file-saver";
 import { debounce } from "lodash";
-
+import { doc } from "prettier";
+import clinicLogo from "../../assest/images/Clinic_avatar.png";
 function Billing() {
   const dataValue = useData();
   const [billingList, setBillingList] = useState([]);
@@ -52,10 +53,13 @@ function Billing() {
   const { selectedBranch } = dataValue?.dataState;
   const [clinicName, setClinicName] = useState('')
   const [branchName, setBranchName] = useState('')
+  const [totalPages, setTotalPages] = useState(0);
+  const [selectedDoctorName, setSelectedDoctorName] = useState('');
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
+
   const [address, setAddress] = useState('');
   const [token] = useState(localAuthToken);
   const debouncedSearch = useCallback(
@@ -87,6 +91,7 @@ function Billing() {
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
+        setTotalPages(res?.data?.total_pages);
         setTotalRefundAmount(res?.data?.refunded_amount);
         setTotalOnlinePaymentAmount(res?.data?.online_amount);
         setTotalCashPaymentAmount(res?.data?.cash_amount);
@@ -304,7 +309,7 @@ function Billing() {
         }
       );
       const data = response.data;
-      console.log('branches', data);
+      //   console.log('branches', data);
 
       // Find the branch name for the selected branch ID
       const branch = data.find((item) => item.id === selectedBranch);
@@ -356,23 +361,121 @@ function Billing() {
 
   console.log('dateRaange', dateRange)
 
-  const downloadPDF = () => {
+  const findCompleteBillingList = async () => {
+    const completeBillingList = [];
+    const promises = [];
+
+
+    for (let i = 0; i < totalPages; i++) {
+      const params = {
+        branch: selectedBranch,
+        doctor: selectedDoctor,
+        date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+        date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+        payment_instrument: paymentMethod === "all" ? null : paymentMethod,
+        is_clinic: isClinic,
+        is_refund: paymentType,
+        payment_status: paymentStatus,
+        page: i + 1, // Adjusting for 0-based index
+      };
+
+      // Push the axios call into the promises array
+      promises.push(
+        axios
+          .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+          .then((res) => {
+            const billingData = res?.data?.results || [];
+            completeBillingList.push(...billingData);
+          })
+          .catch((error) => console.log(error))
+      );
+    }
+
+    // Wait for all promises to resolve
+    await Promise.all(promises);
+
+    return completeBillingList;
+  };
+
+  const downloadPDF = async () => {
+    let completeBillingList = [];
+    completeBillingList = await findCompleteBillingList(); // Wait for the complete billing list to be populated
+    console.log("Complete Billing List:", completeBillingList);
+
+    // make a map below in which the key will be the doctors name andm value will the sum of amount from the above completeBillingList
+    const doctorAmountMap = {};
+    completeBillingList.forEach((item) => {
+      if (item.doctor_name) {
+        if (!doctorAmountMap[item.doctor_name]) {
+          doctorAmountMap[item.doctor_name] = 0;
+        }
+        doctorAmountMap[item.doctor_name] += item.amount;
+      }
+    });
+
+    for (let i = 0; i < doctors?.length; i++) {
+      console.log("Doctor Registration", doctors[i]?.registration?.doctor)
+      if (doctors[i]?.registration?.doctor === selectedDoctor) {
+        setSelectedDoctorName(doctors[i]?.registration?.name);
+        console.log("Selected Doctor Name:", selectedDoctorName);
+        break;
+      }
+    }
+
+    let cash = 0;
+    let gpay = 0;
+    let card = 0;
+    let phonepe = 0;
+    completeBillingList.forEach((item) => {
+      if (item.payment_instrument === "cash") {
+        cash += item.amount;
+      } else if (item.payment_instrument === "gpay") {
+        gpay += item.amount;
+      } else if (item.payment_instrument === "card") {
+        card += item.amount;
+      } else if (item.payment_instrument === "phonepe") {
+        phonepe += item.amount;
+      }
+    });
+
     // Create a container for the PDF content
     const pdfContent = document.createElement("div");
     pdfContent.style.padding = "20px";
     pdfContent.style.fontFamily = "Arial, sans-serif";
     pdfContent.style.fontSize = "11px";
-    pdfContent.style.lineHeight = "1.5";
+    pdfContent.style.lineHeight = "1.2";
     pdfContent.style.backgroundColor = "#fff";
 
-    // Add clinic details
-    const clinicDetails = `
-    <h1 style="text-align: center; color: #003366;">${clinicName}</h1>
-    <p style="text-align: center; font-size:'12px'">Address: ${address || "N/A"}</p>
-    <p style="text-align: center; font-size:'12px'">Branch: ${branchName || "N/A"}</p>
-    <hr style="border: 1px solid #003366;" />
+    const clinicDetailsContainer = document.createElement("div");
+    clinicDetailsContainer.style.display = "flex";
+
+    clinicDetailsContainer.style.alignItems = "center";
+    clinicDetailsContainer.style.marginBottom = "20px";
+
+    const logoElement = document.createElement("img");
+    logoElement.src = clinicLogo;
+    logoElement.alt = "Clinic Logo";
+    logoElement.style.width = "130px";
+    logoElement.style.height = "auto";
+    logoElement.style.marginRight = "20px";
+
+    const contentElement = document.createElement("div");
+    contentElement.style.marginLeft = "95px";
+    contentElement.innerHTML = `
+    <h1 style="color: #003366;">${clinicName}</h1>
+    <p style="font-size: 13px;">Address: ${address || "N/A"}</p>
+    <p style="font-size: 13px;">Branch: ${branchName || "N/A"}</p>
   `;
-    pdfContent.innerHTML += clinicDetails;
+
+    clinicDetailsContainer.appendChild(logoElement);
+    clinicDetailsContainer.appendChild(contentElement);
+
+    pdfContent.appendChild(clinicDetailsContainer);
+
+    // Add a horizontal line
+    const horizontalLine = document.createElement("hr");
+    horizontalLine.style.border = "1px solid #003366";
+    pdfContent.appendChild(horizontalLine);
 
     // Create a flexbox container for Report Details and Financial Summary
     const sideBySideContainer = document.createElement("div");
@@ -381,17 +484,31 @@ function Billing() {
     sideBySideContainer.style.marginTop = "20px";
 
     // Add Report Details
+
     const reportDetails = document.createElement("div");
     reportDetails.style.flex = "1";
     reportDetails.style.marginRight = "10px";
     reportDetails.style.fontSize = "13px";
     reportDetails.innerHTML = `
-    <h3 style="color: #003366;">Report Details</h3>
+    <h4 style="color: #003366;">Report Details</h4>
     <p>Date: ${dayjs().format("DD-MM-YYYY")}</p>
     <p>Time: ${dayjs().format("hh:mm A")}</p>
+    ${Object.entries(doctorAmountMap).length > 0
+        ? `<p>Doctor Amounts:</p>
+        <ul style="padding-left: 20px;">
+          ${Object.entries(doctorAmountMap)
+          .map(
+            ([doctorName, amount]) =>
+              `<li>${doctorName}: Rs. ${amount.toFixed(2)}</li>`
+          )
+          .join("")}
+        </ul>`
+        : "<p>No Doctor Amounts Available</p>"
+      }
+    <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
     <p>Begin Date: ${dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A"}</p>
     <p>End Date: ${dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A"}</p>
-    <hr />
+   
   `;
 
     // Add Financial Summary
@@ -400,12 +517,14 @@ function Billing() {
     financialSummary.style.marginLeft = "10px";
     financialSummary.style.fontSize = "13px";
     financialSummary.innerHTML = `
-    <h3 style="color: #003366;">Financial Summary</h3>
-    <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
-    <p>Cash Amount: Rs. ${totalCashPaymentAmount || 0}</p>
+    <h4 style="color: #003366;">Financial Summary</h4>
+    <p>Cash Counter Amount: Rs. ${cash || 0}</p>
+    <p>Card Amount: Rs. ${card || 0}</p>
+    <p>PhonePe Amount: Rs. ${phonepe || 0}</p>
+    <p>GPay Amount: Rs. ${gpay || 0}</p>
     <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
     <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
-    <hr />
+ 
   `;
 
     // Append Report Details and Financial Summary to the flexbox container
@@ -434,7 +553,7 @@ function Billing() {
       </thead>
       <tbody>
   `;
-    const tableRows = billingList
+    const tableRows = completeBillingList
       .map((item) => `
       <tr style="page-break-inside: avoid;" >
         <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
@@ -458,11 +577,6 @@ function Billing() {
   `;
     pdfContent.innerHTML += tableHeader + tableRows + tableFooter;
 
-    // pdfContent.querySelectorAll("tr").forEach((row) => {
-    //   row.style.pageBreakInside = "avoid";
-    // });
-
-    // Generate PDF using html2pdf.js
     const options = {
       margin: 1,
       filename: `Billing_${dayjs().format("DD-MM-YYYY")}.pdf`,

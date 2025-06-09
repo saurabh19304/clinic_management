@@ -1,30 +1,31 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLogin } from '../../../../context/LoginContext';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { useProgress } from '../../../../context/ProgressContext';
 import './MobileNumber.css';
 
 const MobileNumber = () => {
-    const {
-        setTxnId, setMesssage, txnId, message,
-        mobileNumber, setMobileNumber,
-        profiles, setProfiles,
-        finalProfile, setFinalProfile
-    } = useLogin();
+
+    const [txnId, setTxnId] = useState(null);
+    const [message, setMessage] = useState('');
+    const [mobileNumber, setMobileNumber] = useState('');
     const [otp, setOtp] = useState(Array(6).fill(''));
     const [timer, setTimer] = useState(90);
+    const [resendEnabled, setResendEnabled] = useState(false); // Track resend button state
     const inputsRef = useRef([]);
-    const [authResult, setAuthResult] = useState('failed');
     const navigate = useNavigate();
-    const { setToken } = useProgress();
-    const [selectedProfile, setSelectedProfile] = useState(null);
 
     const isValidMobileNumber = (number) => /^[0-9]{10}$/.test(number);
 
     useEffect(() => {
         const countdown = setInterval(() => {
-            setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+            setTimer((prev) => {
+                if (prev > 0) {
+                    return prev - 1;
+                } else {
+                    setResendEnabled(true); // Enable resend button when timer reaches zero
+                    return 0;
+                }
+            });
         }, 1000);
         return () => clearInterval(countdown);
     }, []);
@@ -56,9 +57,14 @@ const MobileNumber = () => {
                 loginId: mobileNumber,
             });
             setTxnId(res.data.txnId);
-            setMesssage(res.data.message);
+            setMessage(res.data.message);
+            setResendEnabled(false); // Disable resend button after sending OTP
+            setTimer(90); // Reset timer
         } catch (err) {
-            console.error('In mobilenumber', err);
+            if (err?.response?.data?.error?.message) {
+                alert(err.response.data.error.message);
+            }
+            console.error('Error in mobile number OTP generation:', err);
         }
     };
 
@@ -68,81 +74,34 @@ const MobileNumber = () => {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
-            localStorage.setItem('token', res.data.token);
             if (res.data.authResult === 'success') {
-                setProfiles(res.data.accounts);
-                setToken(res.data.token);
-                if (res.data.accounts.length > 1) {
-                    setAuthResult('success');
-                } else {
-                    localStorage.setItem('selectedProfile', JSON.stringify(res.data.accounts[0]));
-                    setFinalProfile(res.data.accounts);
+                try {
+                    const newResponse = await axios.post('http://127.0.0.1:8000/apiV1/abdm/verification/user-verification/', {
+                        txnId: res.data.txnId,
+                        abhaNumber: res.data.accounts[0].ABHANumber,
+                        Ttoken: res.data.token
+                    });
+
+                    console.log('User verification response:', newResponse.data);
+
+                    localStorage.setItem('token', newResponse.data.token);
+
                     navigate('/abha/profile');
+                } catch (error) {
+                    console.error('Error in user verification:', error);
+                    alert('Error in user verification. Please try again later.');
                 }
             } else {
                 alert(res.data.message);
             }
         } catch (err) {
-            console.log(err);
+            console.error('Error in OTP verification:', err);
         }
     };
-
-    const handleProfileSelect = (profile) => {
-        localStorage.setItem('selectedProfile', JSON.stringify(profile));
-        setSelectedProfile(profile);
-    };
-
-    const handleViewProfile = () => {
-        if (selectedProfile) {
-            setFinalProfile(selectedProfile);
-            navigate('/abha/profile');
-        }
-    };
-
-    const ProfileCard = ({ profile, isSelected, onSelect }) => (
-        <div className={`profile-card ${isSelected ? 'selected' : ''}`} onClick={() => onSelect(profile)}>
-            <div className="profile-content">
-                <div className="profile-photo">
-                    {profile.profilePhoto ? (
-                        <img src={`data:image/jpeg;base64,${profile.profilePhoto}`} alt={profile.name} />
-                    ) : (
-                        <div className="placeholder">{profile.name?.charAt(0) || 'N'}</div>
-                    )}
-                </div>
-                <div className="profile-info">
-                    <div className="profile-header">
-                        <h3>{profile.name || 'Unknown Name'}</h3>
-                        <input type="radio" checked={isSelected} onChange={() => onSelect(profile)} />
-                    </div>
-                    <div className="profile-status">Verified</div>
-                    <div className="profile-details">
-                        <div><label>ABHA Number</label><p>{profile.ABHANumber}</p></div>
-                        <div><label>ABHA Address</label><p>{profile.preferredAbhaAddress}</p></div>
-                    </div>
-                </div>
-            </div>
-            <button onClick={(e) => { e.stopPropagation(); onSelect(profile); }}>
-                {isSelected ? 'Selected' : 'Select Profile'}
-            </button>
-        </div>
-    );
 
     return (
         <div className="mobile-number-container">
-            {authResult === 'success' ? (
-                <div className="profile-selection">
-                    <h2>Select ABHA Profile</h2>
-                    <p>Select the ABHA profile linked to the provided mobile number.</p>
-                    <div className="profile-list">
-                        {profiles.map((profile, i) => (
-                            <ProfileCard key={i} profile={profile} isSelected={selectedProfile === profile} onSelect={handleProfileSelect} />
-                        ))}
-                    </div>
-                    <button disabled={!selectedProfile} onClick={handleViewProfile} className="view-profile-btn">
-                        View Profile →
-                    </button>
-                </div>
-            ) : !txnId ? (
+            {!txnId ? (
                 <div className="mobile-input-form">
                     <label>Mobile number*</label>
                     <div className="mobile-input">
@@ -176,7 +135,13 @@ const MobileNumber = () => {
                     </div>
                     <div className="otp-footer">
                         <span>Didn't receive OTP?</span>
-                        <span className="resend" onClick={handleNext}>Resend OTP</span>
+                        <span
+                            className={`resend ${resendEnabled ? '' : 'disabled'}`}
+                            onClick={resendEnabled ? handleNext : null}
+                            style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+                        >
+                            Resend OTP
+                        </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
                     <button onClick={verifyOTP} className="verify-btn">Next</button>

@@ -1,9 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Volume2, RotateCcw } from 'lucide-react';
 import axios from 'axios';
-import { useLogin } from '../../../../context/LoginContext';
 import { useNavigate } from 'react-router-dom';
-import { useProgress } from '../../../../context/ProgressContext';
 import './AbhaNumber.css';
 
 export default function AbhaNumber() {
@@ -12,9 +9,9 @@ export default function AbhaNumber() {
     const [timer, setTimer] = useState(30); // 1:30 = 90 seconds
     const inputsRef = useRef([]);
     const navigate = useNavigate()
-    const { setTxnId, setMessage, txnId, message, aadhaar, setAadhaar } = useLogin();
-    const { setToken } = useProgress()
-
+    const [txnId, setTxnId] = useState(null);
+    const [message, setMessage] = useState('');
+    const [resendEnabled, setResendEnabled] = useState(false);
     const handleAbhaChange = (index, value) => {
         // First field can have 2 digits, others have 4 digits
         const maxLength = index === 0 ? 2 : 4;
@@ -33,6 +30,12 @@ export default function AbhaNumber() {
 
     const handleNext = async () => {
         const fullAbha = abhaParts.join('-');
+        console.log(fullAbha.length)
+        if (fullAbha.length < 17) {
+            alert('Please enter a valid ABHA number');
+            return;
+        }
+
         console.log(fullAbha)
         setOtp(Array(6).fill(''))
         try {
@@ -41,7 +44,7 @@ export default function AbhaNumber() {
             setTxnId(response.data.txnId)
             setMessage(response.data.message)
         } catch (error) {
-            alert(error.response.data.loginId)
+            // alert(error.response.data.error.message)
             console.error(error)
         }
     };
@@ -76,7 +79,14 @@ export default function AbhaNumber() {
 
     useEffect(() => {
         const countdown = setInterval(() => {
-            setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+            setTimer((prev) => {
+                if (prev > 0) {
+                    return prev - 1;
+                } else {
+                    setResendEnabled(true); // Enable resend button when timer reaches zero
+                    return 0;
+                }
+            });
         }, 1000);
         return () => clearInterval(countdown);
     }, []);
@@ -154,15 +164,16 @@ export default function AbhaNumber() {
 
                     <div className="otp-footer">
                         <span>Didn't receive OTP?</span>
-                        <span onClick={handleNext} className="resend-link">Resend OTP</span>
+                        <span
+                            className={`resend ${resendEnabled ? '' : 'disabled'}`}
+                            onClick={resendEnabled ? handleNext : null}
+                            style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+                        >
+                            Resend OTP
+                        </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-
-                    <div className="button-container">
-                        <button onClick={verifyOTP} className="verify-button">
-                            Next
-                        </button>
-                    </div>
+                    <button onClick={verifyOTP} className="verify-btn">Next</button>
                 </div>
             }
         </div>
