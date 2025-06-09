@@ -5,9 +5,8 @@ import axios from 'axios';
 import './ConcentCollection.css'; // Assuming you have a CSS file for styling
 export default function ConcentCollection() {
     const { setCurrentStep, setMessage, setTxnId } = useProgress();
-
     const [aadhaarNumber, setAadhaarNumber] = useState(['', '', '']);
-    const [agreeToTerms, setAgreeToTerms] = useState(false);
+    const [agreeToTerms, setAgreeToTerms] = useState(true);
     const [isAadhaarVisible, setIsAadhaarVisible] = useState(true);
     const [isAadhaarValid, setIsAadhaarValid] = useState(false); // State to track Aadhaar validity
     const [showConsentError, setShowConsentError] = useState(false); // State to track consent error
@@ -55,6 +54,11 @@ export default function ConcentCollection() {
             setCurrentStep(2); // Proceed to the next step
         } catch (error) {
             console.log('Error in verifying Aadhaar', error);
+            if (error?.response?.data?.loginId) {
+                alert(error.response.data.loginId);
+            } else {
+                alert('An error occurred while processing your request. Please try again later.');
+            }
         }
     };
 
@@ -123,7 +127,7 @@ export default function ConcentCollection() {
                                 <input
                                     type="checkbox"
                                     id="agree"
-                                    checked={agreeToTerms}
+                                    checked={true}
                                     onChange={() => {
                                         setAgreeToTerms(!agreeToTerms);
                                         setShowConsentError(false);

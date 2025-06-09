@@ -4,11 +4,19 @@
     margin: 0 auto;
     padding: 1.5rem;
     background-color: white;
+    box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
 }
+
+/* .aadhaar-form {
+    background-color: white;
+    width: 1000px;
+
+} */
 
 /* Aadhaar Number Section */
 .aadhaar-section {
     margin-bottom: 1.5rem;
+
 }
 
 .form-label {
@@ -166,8 +174,10 @@
 /* OTP Section */
 .otp-container {
     padding: 1.5rem;
-    max-width: 576px;
+    width: 1000px;
     margin: 0 auto;
+    background-color: white;
+    box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
 }
 
 .otp-title {

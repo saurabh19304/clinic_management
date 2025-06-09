@@ -3,8 +3,7 @@
 .login-tabs-container {
     width: 100%;
     max-width: 28rem;
-    /* 448px - equivalent to max-w-md */
-    margin: 0 auto;
+    margin: 15px auto;
 
 }
 
@@ -22,8 +21,11 @@
 
 .tabs-wrapper {
     display: flex;
-    border-bottom: 1px solid #e5e7eb;
+    background-color: white;
+    border-bottom: 1px solid #d1d5db;
     /* gray-200 */
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    /* Adds a subtle shadow */
 }
 
 .tab-button {

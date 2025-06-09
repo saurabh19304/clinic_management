@@ -157,7 +157,7 @@
 .mobile-country-code {
     display: inline-flex;
     align-items: center;
-    padding: 8px 12px;
+    padding: 6px 8px;
     border-top-left-radius: 6px;
     border-bottom-left-radius: 6px;
     border: 1px solid #d1d5db;
@@ -168,6 +168,7 @@
 }
 
 .mobile-input {
+
     flex: 1;
     padding: 8px 12px;
     border: 1px solid #d1d5db;

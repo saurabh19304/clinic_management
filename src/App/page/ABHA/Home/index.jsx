@@ -23,7 +23,7 @@ function Home() {
             />
             <div className='header-section'>
                 <p className='main-title'>Create ABHA Number</p>
-                <p className='subtitle'>Please choose one of the below option to start with the creation of your ABHA</p>
+
             </div>
             {/* Cards starts here */}
             <div className="cards-container">

@@ -1,10 +1,9 @@
 import React from 'react';
 import { useLogin } from '../../../../context/LoginContext';
-import './LoginTabs.css'; // Import the external CSS file
+import './LoginTabs.css';
 
-// Header Tab Component
 const LoginTabs = () => {
-    const { activeTab, setActiveTab } = useLogin(); // Get activeTab and setActiveTab from context
+    const { activeTab, setActiveTab } = useLogin();
 
     const tabs = [
         { id: 'mobile', label: 'Mobile Number' },
@@ -14,6 +13,7 @@ const LoginTabs = () => {
 
     return (
         <div className="login-tabs-container">
+
             <h1 className="login-title">
                 Login To Your ABHA
             </h1>
@@ -21,7 +21,7 @@ const LoginTabs = () => {
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
-                        onClick={() => setActiveTab(tab.id)} // Update activeTab on click
+                        onClick={() => setActiveTab(tab.id)}
                         className={`tab-button ${activeTab === tab.id ? 'tab-active' : 'tab-inactive'}`}
                     >
                         {tab.label}

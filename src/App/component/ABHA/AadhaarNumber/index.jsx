@@ -1,23 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { useLogin } from '../../../../context/LoginContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { useProgress } from '../../../../context/ProgressContext';
 import './AadhaarNumber.css';
 
 export default function AadhaarForm() {
   const [showAadhaar, setShowAadhaar] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(true);
   const [otp, setOtp] = useState(Array(6).fill(''));
   const [timer, setTimer] = useState(90); // 1:30 = 90 seconds
   const [isAadhaarValid, setIsAadhaarValid] = useState(true); // State to track Aadhaar validity
   const [aadhaarError, setAadhaarError] = useState(''); // State to store Aadhaar error message
   const inputsRef = useRef([]);
   const navigate = useNavigate();
-  const { setTxnId, setMessage, txnId, message, aadhaar, setAadhaar } = useLogin();
-  const { setToken } = useProgress();
-
+  const [txnId, setTxnId] = useState(null);
+  const [message, setMessage] = useState('');
+  const [aadhaar, setAadhaar] = useState(['', '', '']); // Split Aadhaar into 3 parts
+  const [resendEnabled, setResendEnabled] = useState(false);
   const handleAadhaarChange = (index, value) => {
     if (value.length > 4 || !/^\d*$/.test(value)) return; // Allow only digits and limit to 4 characters
 
@@ -99,7 +98,14 @@ export default function AadhaarForm() {
 
   useEffect(() => {
     const countdown = setInterval(() => {
-      setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimer((prev) => {
+        if (prev > 0) {
+          return prev - 1;
+        } else {
+          setResendEnabled(true); // Enable resend button when timer reaches zero
+          return 0;
+        }
+      });
     }, 1000);
     return () => clearInterval(countdown);
   }, []);
@@ -123,7 +129,7 @@ export default function AadhaarForm() {
   };
 
   return (
-    <div>
+    <div className="aadhaar-form">
       {!txnId ? (
         <div className="aadhaar-form-container">
           {/* Aadhaar Number Section */}
@@ -175,7 +181,7 @@ export default function AadhaarForm() {
               <input
                 type="checkbox"
                 id="agree"
-                checked={agreed}
+                checked={true}
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="checkbox"
               />
@@ -218,20 +224,16 @@ export default function AadhaarForm() {
 
           <div className="otp-footer">
             <span>Didn't receive OTP?</span>
-            <span onClick={handleNext} className="resend-link">
+            <span
+              className={`resend ${resendEnabled ? '' : 'disabled'}`}
+              onClick={resendEnabled ? handleNext : null}
+              style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+            >
               Resend OTP
             </span>
             <span>{formatTime(timer)} remaining</span>
           </div>
-
-          <div className="otp-button-container">
-            <button
-              onClick={verifyOTP}
-              className="verify-button"
-            >
-              Next
-            </button>
-          </div>
+          <button onClick={verifyOTP} className="verify-btn">Next</button>
         </div>
       )}
     </div>
