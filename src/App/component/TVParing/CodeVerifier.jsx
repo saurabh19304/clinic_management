@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Input, Typography, message } from "antd";
-import Cookies from "js-cookie";  // 🔥 Add this
+import { Button, Card, Typography, message } from "antd";
+import Cookies from "js-cookie";
 import { WSManager } from "../../services/wsManager";
 import { getDeviceInfo } from "../../utils/deviceInfo";
 import { WEB_SOCKET_URL } from "../../utils/apiConfig";
+import OTPInput from "../UtilComponents/OTPInput";
 
 const { Title, Paragraph } = Typography;
 
@@ -17,8 +18,9 @@ const CodeVerifier = () => {
 
   const deviceInfo = getDeviceInfo();
 
-  useEffect(() => {
-    const token = Cookies.get("token"); // 🍪 Get token from cookies
+  // Function to reconnect WebSocket when needed
+  const connectWebSocket = () => {
+    const token = Cookies.get("token");
     if (!token) {
       message.error("Token not found in cookies");
       return;
@@ -32,7 +34,13 @@ const CodeVerifier = () => {
         if (data.message?.includes("verified")) {
           message.success("Code verified successfully");
           setVerified(true);
+          setIsVerifying(false);
           ws.close();
+        }
+        else if(data.error?.includes("Invalid")) {
+          message.error("Verification failed: " + data.error);
+          setIsVerifying(false);
+          // Don't close WebSocket here, keep it open for retry
         }
       },
       () => {
@@ -43,9 +51,14 @@ const CodeVerifier = () => {
       },
       (err) => {
         message.error("WebSocket error");
+        setIsVerifying(false);
         console.error(err);
       }
     );
+  };
+
+  useEffect(() => {
+    connectWebSocket();
 
     return () => {
       wsRef.current?.close();
@@ -58,39 +71,74 @@ const CodeVerifier = () => {
       return;
     }
 
+    // If WebSocket is closed, reconnect
+    if (!wsRef.current?.ws || wsRef.current.ws.readyState !== WebSocket.OPEN) {
+      connectWebSocket();
+      // Wait a bit for connection to establish
+      setTimeout(() => {
+        wsRef.current?.sendMessage({
+          type: "VERIFY_CODE",
+          device_info: deviceInfo,
+          code,
+        });
+      }, 500);
+    } else {
+      wsRef.current.sendMessage({
+        type: "VERIFY_CODE",
+        device_info: deviceInfo,
+        code,
+      });
+    }
+
     setIsVerifying(true);
-    wsRef.current?.sendMessage({
-      type: "VERIFY_CODE",
-      device_info: deviceInfo,
-      code,
-    });
+  };
+
+  const handleOTPComplete = (otpValue) => {
+    // Auto-verify when OTP is complete
+    if (otpValue.length === 6) {
+      setCode(otpValue);
+      // Small delay to ensure state is updated
+      setTimeout(() => {
+        handleVerify();
+      }, 100);
+    }
   };
 
   return (
     <Card className="max-w-md mx-auto mt-10 shadow-lg rounded-2xl">
-      <Title level={4}>Enter Code to Pair with TV</Title>
+      <Title level={4} className="text-center">Enter Code to Pair with TV</Title>
 
       {!verified ? (
         <>
-          <Input
-            placeholder="Enter 6-digit code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="mb-3"
-          />
+          <div className="mb-6">
+            <OTPInput
+              length={6}
+              value={code}
+              onChange={setCode}
+              onComplete={handleOTPComplete}
+              size="large"
+              autoFocus={true}
+              className="justify-center"
+            />
+          </div>
+          
           <Button
             type="primary"
             onClick={handleVerify}
             loading={isVerifying}
-            disabled={!code || code.length !== 6}
+            disabled={code.length !== 6}
+            block
+            size="large"
           >
             Verify Code
           </Button>
-          <p>Current Device: {deviceInfo}</p>
+          
+          <p className="text-center mt-4 text-gray-600 text-sm">
+            Current Device: {deviceInfo}
+          </p>
         </>
       ) : (
-        <Paragraph className="text-green-600 mt-4">
+        <Paragraph className="text-green-600 mt-4 text-center">
           ✅ Code verified and TV paired successfully!
         </Paragraph>
       )}
