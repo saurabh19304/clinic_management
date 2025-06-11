@@ -1,4 +1,4 @@
 import TVPairing from "./TVParing";
-import CodeVerifier from "./CodeVerifier";
+import CodeVerifierModal from "./CodeVerifierModal";
 
-export { TVPairing, CodeVerifier };
+export { TVPairing, CodeVerifierModal };

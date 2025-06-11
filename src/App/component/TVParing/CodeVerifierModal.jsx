@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Typography, message } from "antd";
+import { Button, Modal, Typography, message } from "antd";
 import Cookies from "js-cookie";
 import { WSManager } from "../../services/wsManager";
 import { getDeviceInfo } from "../../utils/deviceInfo";
@@ -10,7 +10,17 @@ const { Title, Paragraph } = Typography;
 
 const WS_BASE = `${WEB_SOCKET_URL}/login-code/`;
 
-const CodeVerifier = () => {
+const CodeVerifierModal = ({ 
+  open, 
+  onClose, 
+  onSuccess,
+  onError,
+  title = "Enter Code to Pair with TV",
+  width = 480,
+  closable = true,
+  maskClosable = false,
+  destroyOnClose = true
+}) => {
   const wsRef = useRef(null);
   const [code, setCode] = useState("");
   const [verified, setVerified] = useState(false);
@@ -23,6 +33,7 @@ const CodeVerifier = () => {
     const token = Cookies.get("token");
     if (!token) {
       message.error("Token not found in cookies");
+      onError?.("Token not found in cookies");
       return;
     }
 
@@ -36,10 +47,19 @@ const CodeVerifier = () => {
           setVerified(true);
           setIsVerifying(false);
           ws.close();
+          
+          // Call success callback
+          onSuccess?.(code, data);
+          
+          // Auto-close modal after success (optional)
+          setTimeout(() => {
+            handleClose();
+          }, 1500);
         }
         else if(data.error?.includes("Invalid")) {
           message.error("Verification failed: " + data.error);
           setIsVerifying(false);
+          onError?.(data.error);
           // Don't close WebSocket here, keep it open for retry
         }
       },
@@ -52,18 +72,31 @@ const CodeVerifier = () => {
       (err) => {
         message.error("WebSocket error");
         setIsVerifying(false);
+        onError?.(err);
         console.error(err);
       }
     );
   };
 
+  // Connect WebSocket when modal opens
   useEffect(() => {
-    connectWebSocket();
+    if (open) {
+      connectWebSocket();
+    }
 
     return () => {
       wsRef.current?.close();
     };
-  }, []);
+  }, [open]);
+
+  // Reset state when modal opens/closes
+  useEffect(() => {
+    if (open) {
+      setCode("");
+      setVerified(false);
+      setIsVerifying(false);
+    }
+  }, [open]);
 
   const handleVerify = () => {
     if (!code || code.length !== 6) {
@@ -104,12 +137,40 @@ const CodeVerifier = () => {
     }
   };
 
-  return (
-    <Card className="max-w-md mx-auto mt-10 shadow-lg rounded-2xl">
-      <Title level={4} className="text-center">Enter Code to Pair with TV</Title>
+  const handleClose = () => {
+    // Close WebSocket connection
+    wsRef.current?.close();
+    
+    // Reset state
+    setCode("");
+    setVerified(false);
+    setIsVerifying(false);
+    
+    // Call parent close handler
+    onClose?.();
+  };
 
+  const handleCancel = () => {
+    if (!isVerifying) {
+      handleClose();
+    }
+  };
+
+  return (
+    <Modal
+      title={title}
+      open={open}
+      onCancel={handleCancel}
+      width={width}
+      closable={closable && !isVerifying}
+      maskClosable={maskClosable && !isVerifying}
+      destroyOnClose={destroyOnClose}
+      footer={null}
+      centered
+      className="code-verifier-modal"
+    >
       {!verified ? (
-        <>
+        <div className="text-center">
           <div className="mb-6">
             <OTPInput
               length={6}
@@ -119,6 +180,7 @@ const CodeVerifier = () => {
               size="large"
               autoFocus={true}
               className="justify-center"
+              disabled={isVerifying}
             />
           </div>
           
@@ -129,21 +191,31 @@ const CodeVerifier = () => {
             disabled={code.length !== 6}
             block
             size="large"
+            className="mb-4"
           >
-            Verify Code
+            {isVerifying ? "Verifying..." : "Verify Code"}
           </Button>
           
-          <p className="text-center mt-4 text-gray-600 text-sm">
+          <p className="text-gray-600 text-sm">
             Current Device: {deviceInfo}
           </p>
-        </>
+        </div>
       ) : (
-        <Paragraph className="text-green-600 mt-4 text-center">
-          ✅ Code verified and TV paired successfully!
-        </Paragraph>
+        <div className="text-center py-4">
+          <Paragraph className="text-green-600 text-lg mb-4">
+            ✅ Code verified and TV paired successfully!
+          </Paragraph>
+          <Button 
+            type="primary" 
+            onClick={handleClose}
+            size="large"
+          >
+            Done
+          </Button>
+        </div>
       )}
-    </Card>
+    </Modal>
   );
 };
 
-export default CodeVerifier;
+export default CodeVerifierModal;

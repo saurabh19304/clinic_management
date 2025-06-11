@@ -1,0 +1,5 @@
+@media (max-width: 767px) {
+    .hide-on-phone {
+      display: none;
+    }
+  }
