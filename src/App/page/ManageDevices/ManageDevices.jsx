@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Row, Col } from 'antd'
+import { List, Avatar } from 'antd';
+import { MobileOutlined, DesktopOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs'; // Optional: for formatting time
 import { CodeVerifierModal, TVPairing } from '../../component/TVParing'
 import DevicesSVG from '../../assest/images/dashboard/devices.svg'
 import PhonePropSVG from '../../assest/images/code/phone_prop.svg'
 import './ManageDevices.css';
+import axios from 'axios';
 
 const ManageDevices = () => {
   const [isCodeVerifyModalOpen, setIsCodeVerifyModalOpen] = useState(false);
+  const [deviceList, setDeviceList] = useState([]);
   
+
   const handleCodeVerifyClose = () => {
     setIsCodeVerifyModalOpen(false);
   }
@@ -19,6 +25,36 @@ const ManageDevices = () => {
     console.error("Code verification error:", error);
     setIsCodeVerifyModalOpen(false);
   }
+
+  /**
+   * Fetch the device login list.
+   * @param {Object} params - Optional query params (e.g. page, limit, filters)
+   * @returns {Promise<Object|null>} The response data or null on error.
+   */
+  const getDeviceList = async (params = {}) => {
+    try {
+      const response = await axios.get('apiV1/via-code/login-list/', { params });
+      return response.data; // Contains results, count, next, etc.
+    } catch (error) {
+      console.error("Error fetching device list:", error);
+      // Optional: throw error to let caller handle
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    const fetchDevices = async () => {
+      const data = await getDeviceList();
+
+      if (data && Array.isArray(data.results)) {
+        setDeviceList(data.results);
+      } else {
+        console.warn("No device data available.");
+      }
+    };
+
+    fetchDevices();
+  }, []);
 
   return (
     <>
@@ -138,11 +174,36 @@ const ManageDevices = () => {
                   padding: '10px',
                   boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
                   borderRadius: '10px',
+                  flexDirection: 'column',
                 }}
               >
-                {/* List of Devices */}
-                
+                <h3 style={{ marginBottom: 16, marginTop: 5, fontWeight: 'bold' }}>Linked Devices</h3>
+                <List
+                  itemLayout="horizontal"
+                  dataSource={deviceList}
+                  className='device-list'
+                  style={{ 
+                    width: '100%',
+                  }}
+                  locale={{ emptyText: 'No devices found' }}
+                  renderItem={item => (
+                    <List.Item>
+                      <List.Item.Meta
+                        avatar={
+                          <Avatar style={{ backgroundColor: '#1890ff' }} icon={
+                            item.login_device.includes('Mobile')
+                              ? <MobileOutlined />
+                              : <DesktopOutlined />
+                          } />
+                        }
+                        title={item.login_device || 'Unknown Device'}
+                        description={`Logged in at: ${dayjs(item.login_time).format('DD MMM YYYY, hh:mm A')}`}
+                      />
+                    </List.Item>
+                  )}
+                />
               </Col>
+
 
             </Row>
           </div>

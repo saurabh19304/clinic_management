@@ -2,4 +2,15 @@
     .hide-on-phone {
       display: none;
     }
-  }
+}
+
+.device-list {
+    max-height: 270px;
+    overflow-y: auto;
+}
+
+@media (max-width: 1200px) {
+    .device-list {
+        max-height: 600px;
+   }
+}
