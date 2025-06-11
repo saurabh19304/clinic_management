@@ -1,16 +1,30 @@
+/* Base: Desktop (default) */
+.device-list-container,
+.scanner-container {
+  height: 100%;
+}
+
+/* Tablet: 768px–1199px */
+@media (max-width: 1199px) {
+  .device-list-container{
+    height: 60%;
+  }
+  .scanner-container {
+    height: 40%;
+  }
+  .hide-on-tablet {
+    display: none !important;
+  }
+}
+
+/* Phone: <768px */
 @media (max-width: 767px) {
-    .hide-on-phone {
-      display: none;
-    }
+  .scanner-container {
+    height: 40%;
+  }
+
+  .device-list-container {
+    height: 60%;
+  }
 }
 
-.device-list {
-    max-height: 270px;
-    overflow-y: auto;
-}
-
-@media (max-width: 1200px) {
-    .device-list {
-        max-height: 600px;
-   }
-}

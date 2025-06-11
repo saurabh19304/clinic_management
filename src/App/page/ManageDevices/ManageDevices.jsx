@@ -70,14 +70,14 @@ const ManageDevices = () => {
         <div 
           className=''
           style={{
-            height: '50%', 
+            height: '100%', 
             width: '100%', 
             padding: '5px', 
             boxSizing: 'border-box'
           }}
         >
           {/* Flex container for the inner content */}
-          <div style={{ width: '100%', padding: '5px', boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', height:'100%', padding: '5px', boxSizing: 'border-box' }}>
             <Row
               gutter={[16, 16]}
               justify="space-between"
@@ -85,14 +85,17 @@ const ManageDevices = () => {
               style={{
                 padding: '10px',
                 width: '100%',
+                height: '100%',
                 margin: '0 auto',
               }}
             >
               <Col
                 xs={24}
                 xl={11}
+                className='scanner-container'
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -101,41 +104,18 @@ const ManageDevices = () => {
                   borderRadius: '10px',
                 }}
               >
-                {/* Left: Phone Image */}
-                <Col
-                  sm={0}
-                  md={12}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    height: '100%',
-                    padding: '10px',
-                  }}
-                >
-                  <img
-                    src={PhonePropSVG}
-                    alt="Phone"
-                    className='hide-on-phone'
-                    style={{
-                      width: '100%',
-                      maxWidth: '300px',
-                      height: 'auto',
-                      objectFit: 'contain',
-                    }}
-                  />
-                </Col>
+                
 
-                {/* Right: Device info and button */}
+                {/* Device info and button */}
                 <Col
                   xs={24}
-                  md={12}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: '10px',
+                    height: '40%'
                   }}
                 >
                   <div style={{ marginBottom: '20px', textAlign: 'center' }}>
@@ -163,13 +143,87 @@ const ManageDevices = () => {
                     Link New Device
                   </Button>
                 </Col>
+
+                {/* Phone Image */}
+                <Col
+                  sm={0}
+                  md={24}
+                  className='hide-on-tablet'
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    height: '50%',
+                    padding: '10px',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '50%',
+                      maxWidth: '300px',
+                      height: 'auto',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <img
+                      src={PhonePropSVG}
+                      alt="Phone"
+                      className='hide-on-tablet'
+                      style={{
+                        width: '100%',
+                        maxWidth: '300px',
+                        height: 'auto',
+                        objectFit: 'contain',
+                      }}
+                    />
+                  </div>
+                  <div
+                    style={{
+                      width: '50%',
+                      maxWidth: '300px',
+                      height: 'auto',
+                      padding: '10px',
+                    }}
+                  >
+                    <h5>Step-1</h5>
+                    <p>Create a eQueueTV account at 
+                      <br />
+                      <span 
+                        style={{
+                          fontWeight: 'bold',
+                          fontSize: '1.2em',
+                          color: '#000'
+                        }}
+                      className='th-text-link'
+                      >
+                        welldonehealth.in/code
+                      </span>
+                    </p>
+                    <hr />
+                    <h5>Step-2</h5>
+                    <p>When prompted, enter this activation code to register your device
+                      <br />
+                      <span
+                        style={{
+                          fontWeight: 'bold',
+                          fontSize: '1.5em',
+                          color: '#000',
+                        }}
+                      >
+                        DZPT86
+                      </span>
+                    </p>
+                  </div>
+                </Col>
               </Col>
               <Col
                 xs={24}
                 xl={12}
+                className='device-list-container'
                 style={{
                   display: 'flex',
-                  justifyContent: 'center',
                   alignItems: 'center',
                   padding: '10px',
                   boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
@@ -181,9 +235,10 @@ const ManageDevices = () => {
                 <List
                   itemLayout="horizontal"
                   dataSource={deviceList}
-                  className='device-list'
                   style={{ 
                     width: '100%',
+                    overflowY: 'auto',
+                    maxHeight: 'calc(100% - 40px)',
                   }}
                   locale={{ emptyText: 'No devices found' }}
                   renderItem={item => (
