@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Row, Col } from 'antd'
+import { Button, Row, Col, message } from 'antd'
 import { List, Avatar } from 'antd';
-import { MobileOutlined, DesktopOutlined } from '@ant-design/icons';
+import { MobileOutlined, DesktopOutlined, LogoutOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs'; // Optional: for formatting time
 import { CodeVerifierModal, TVPairing } from '../../component/TVParing'
 import DevicesSVG from '../../assest/images/dashboard/devices.svg'
@@ -55,6 +55,26 @@ const ManageDevices = () => {
 
     fetchDevices();
   }, [isCodeVerifyModalOpen]);
+
+  const handleLogout = async (uuid) => {
+    try {
+      const response = await axios.get('apiV1/via-code/logout/', {
+        params: { 
+          uuid 
+        }
+      });
+      if (response.status === 200) {
+        // Successfully logged out
+        setDeviceList(prevList => prevList.filter(device => device.uuid !== uuid));
+      } else {
+        message.error("Failed to log out device:", response);
+      }
+    } catch (error) {
+      console.error("Error logging out device:", error);
+    }
+  }
+  // Render the Manage Devices page
+  // This component displays a list of linked devices and allows linking new devices
 
   return (
     <>
@@ -242,7 +262,19 @@ const ManageDevices = () => {
                   }}
                   locale={{ emptyText: 'No devices found' }}
                   renderItem={item => (
-                    <List.Item>
+                    <List.Item
+                      actions={[
+                        <Button
+                          key="logout"
+                          type="default"
+                          danger
+                          icon={<LogoutOutlined />}
+                          onClick={() => handleLogout(item.uuid)}
+                        >
+                          Logout
+                        </Button>,
+                      ]}  
+                    >
                       <List.Item.Meta
                         avatar={
                           <Avatar style={{ backgroundColor: '#1890ff' }} icon={
