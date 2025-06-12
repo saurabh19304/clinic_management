@@ -7,6 +7,7 @@ import ClinicCardArrow from "../../assest/images/dashboard/clinic_card_arrow.svg
 import ClinicCardClinicIcon from "../../assest/images/dashboard/clinic_card_clinic_icon.svg";
 import ShortcutCreateEqueue from "../../assest/images/dashboard/shortcuts-create-equeue.svg";
 import ShortcutTv from "../../assest/images/dashboard/shortcuts-tv.svg";
+import ShortcutDevices from '../../assest/images/dashboard/devices.svg';
 import ShortcutsOpdRegister from "../../assest/images/dashboard/shortcuts-opd-register.svg";
 import ShortcutAnatomy from "../../assest/images/dashboard/shortcuts-anatomy.svg";
 import ShortcutManageEqueue from "../../assest/images/dashboard/shortcuts-manage-equeue.svg";
@@ -54,6 +55,12 @@ const NewDashboard2 = () => {
       onClick: () => {
         setShowEqueueTvModal(true);
       },
+    },
+    {
+      title: "Manage Devices",
+      icon: ShortcutDevices,
+      link: `/manage-devices`,
+      openInNewTab: false,
     },
     {
       title: "OPD Register",

@@ -411,6 +411,12 @@ const routes = [
     Component: lazy(() => import("./page/Wallet")),
     roles: [4, 7],
   },
+  {
+    path: "/manage-devices",
+    exact: true,
+    Component: lazy(() => import("./page/ManageDevices/ManageDevices")),
+    roles: [1, 4, 6, 7, 8],
+  }
 ];
 
 function App() {
