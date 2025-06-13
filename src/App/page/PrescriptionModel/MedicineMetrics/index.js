@@ -193,15 +193,16 @@ function MedicineMetrics({
   return (
     <tr
       className=""
+      style={{fontSize: "2rem"}}
       ref={providedProps.innerRef}
       {...providedProps.draggableProps}
       {...providedProps.dragHandleProps}
     >
-      <td className="th-12 " style={{ width: "5%" }}>
-        <UnorderedListOutlined className="pr-2" /> {medicine?.type}
+      <td className="th-12 " style={{ width: "7%" }}>
+        <UnorderedListOutlined className="pr-2" /> <span style={{fontSize: "1.2em"}}>{medicine?.type}</span>
       </td>
-      <td className="th-12 " style={{ width: "20%" }}>
-        <div className="">{medicine?.drug_name}</div>
+      <td className="th-12" style={{ width: "20%" }}>
+        <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
         <div
           className="th-10 truncate-lines"
           style={{
@@ -210,113 +211,10 @@ function MedicineMetrics({
           }}
         >
           <Tooltip title={medicine?.composition_name}>
-            {medicine?.composition_name}
+            <span style={{fontSize: '1.2em'}}>{medicine?.composition_name}</span>
           </Tooltip>
         </div>
       </td>
-      {/* <td className="th-12" style={{ width: "20%" }}>
-        {medicine?.route_of_administration ? (
-          <div
-            // className="d-flex flex-wrap"
-            style={{ color: "#0997FF", maxWidth: "100%" }}
-          >
-            <Tooltip title={medicine?.route_obj?.title}>
-              {medicine?.route_obj?.title?.slice(0, 10) +
-                (medicine?.route_obj?.title?.length > 10 ? "..." : "")}
-            </Tooltip>
-            <Input
-              controls={false}
-              className="mx-1"
-              value={medicine?.number_of_tablets}
-              onChange={(e) => {
-                handlePropertyChange(
-                  index,
-                  "number_of_tablets",
-                  e.target.value
-                );
-              }}
-              style={{
-                maxWidth: "60px",
-              }}
-            />
-            <Tooltip title={medicine?.route_obj?.description}>
-              {medicine?.route_obj?.description?.slice(0, 10) +
-                (medicine?.route_obj?.description?.length > 10 ? "..." : "")}
-            </Tooltip>
-          </div>
-        ) : (
-          <div>
-            <AutoComplete
-              className="w-100 my-2"
-              value={routeText}
-              style={{ width: 200 }}
-              onSelect={(e, obj) => {
-                handlePropertyChange(index, "route_of_administration", e, obj);
-                setDropdownVisibility((prev) => ({
-                  ...prev,
-                  dosage: true,
-                }));
-              }}
-              placeholder="Search Route..."
-              onChange={(newValue) => {
-                setRouteText(newValue);
-              }}
-              dropdownRender={(menu) => (
-                <>
-                  {menu}
-                  <Divider
-                    style={{
-                      margin: "8px 0",
-                    }}
-                  />
-                  <Space className="w-100" direction="vertical">
-                    <Input
-                      placeholder="Please enter category"
-                      value={medicine?.new_route_type}
-                      onChange={(e) =>
-                        handlePropertyChange(
-                          index,
-                          "new_route_type",
-                          e.target.value
-                        )
-                      }
-                    />
-                    <Input
-                      placeholder="Please enter Description"
-                      value={medicine?.new_route}
-                      onChange={(e) =>
-                        handlePropertyChange(index, "new_route", e.target.value)
-                      }
-                    />
-
-                    <Button
-                      className="w-100"
-                      icon={<PlusOutlined />}
-                      onClick={(e) =>
-                        handleAddNewSetting(
-                          index,
-                          "route_of_administration",
-                          "new_route_type",
-                          "route_of_administration",
-                          "new_route"
-                        )
-                      }
-                    >
-                      Add item
-                    </Button>
-                  </Space>
-                </>
-              )}
-            >
-              {routeChoices?.map((route) => (
-                <Option obj={route} value={route?.id} key={route?.id}>
-                  {route?.description} ({route?.title})
-                </Option>
-              ))}
-            </AutoComplete>
-          </div>
-        )}
-      </td> */}
       <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
         <Select
           id={`dosage-select-row-${index}`}
