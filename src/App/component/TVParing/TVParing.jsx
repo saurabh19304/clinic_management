@@ -40,7 +40,7 @@ const TVPairing = () => {
       },
       () => {
         // On open → Generate code
-        ws.sendMessage({ type: "GENERATE_CODE", device_info: deviceInfo });
+        ws.sendMessage({type: "GENERATE_CODE", device_name: "Macbook", device_os: "Mac 15.5 Sonoma", device_location: "India"});
       },
       () => {
         console.log("WebSocket gracefully closed");
