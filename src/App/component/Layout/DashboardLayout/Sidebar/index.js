@@ -136,7 +136,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
               </div> */}
 
               {!window.location.pathname.includes("/config") &&
-                [4, 7, 8]?.includes(role) && (
+                [4, 6, 7, 8]?.includes(role) && (
                   <div className="d-flex gap-3 px-4 th-pointer">
                     <div
                       onClick={() => {
