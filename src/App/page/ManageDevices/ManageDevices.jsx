@@ -34,6 +34,10 @@ const ManageDevices = () => {
   const getDeviceList = async (params = {}) => {
     try {
       const response = await axios.get('apiV1/via-code/login-list/', { params });
+      if(!response || response.status !== 200) {
+        console.error("Failed to fetch device list:", response);
+        return null;
+      }
       return response.data; // Contains results, count, next, etc.
     } catch (error) {
       console.error("Error fetching device list:", error);
