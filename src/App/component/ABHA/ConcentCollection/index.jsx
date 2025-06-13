@@ -2,15 +2,14 @@ import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useProgress } from '../../../../context/ProgressContext';
 import axios from 'axios';
-import './ConcentCollection.css'; // Assuming you have a CSS file for styling
+import './ConcentCollection.css';
 export default function ConcentCollection() {
     const { setCurrentStep, setMessage, setTxnId } = useProgress();
     const [aadhaarNumber, setAadhaarNumber] = useState(['', '', '']);
-    const [agreeToTerms, setAgreeToTerms] = useState(true);
     const [isAadhaarVisible, setIsAadhaarVisible] = useState(true);
-    const [isAadhaarValid, setIsAadhaarValid] = useState(false); // State to track Aadhaar validity
-    const [showConsentError, setShowConsentError] = useState(false); // State to track consent error
+    const [isAadhaarValid, setIsAadhaarValid] = useState(false);
     const { setAadhaar } = useProgress();
+    const [verifying, setVerifying] = useState(false)
 
     const handleAadhaarChange = (index, value) => {
         if (value.length > 4) return; // Prevent entering more than 4 digits
@@ -33,19 +32,21 @@ export default function ConcentCollection() {
         }
     };
 
-    const nextProcess = async () => {
-        if (!agreeToTerms) {
-            setShowConsentError(true); // Show error message if checkbox is not checked
-            return;
+    const handleKeyDown = (e, index) => {
+        if (e.key === 'Backspace' && aadhaarNumber[index] === '' && index > 0) {
+            const prevInput = document.getElementById(`aadhaar-input-${index - 1}`);
+            if (prevInput) prevInput.focus();
         }
+    };
 
-        if (!isAadhaarValid) {
+    const nextProcess = async () => {
+        const id = aadhaarNumber.join('');
+        if (!isAadhaarValid || id.length !== 12) {
             alert('Please enter a valid Aadhaar number.');
             return;
         }
-
+        setVerifying(true)
         try {
-            const id = aadhaarNumber.join('');
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
             console.log(response);
             setAadhaar(id);
@@ -59,6 +60,8 @@ export default function ConcentCollection() {
             } else {
                 alert('An error occurred while processing your request. Please try again later.');
             }
+        } finally {
+            setVerifying(false)
         }
     };
 
@@ -78,6 +81,7 @@ export default function ConcentCollection() {
                                 maxLength={4}
                                 value={aadhaarNumber[0]}
                                 onChange={(e) => handleAadhaarChange(0, e.target.value)}
+                                onKeyDown={(e) => handleKeyDown(e, 0)} // Handle backspace
                                 placeholder="0000"
                                 className="aadhaar-input"
                             />
@@ -88,6 +92,7 @@ export default function ConcentCollection() {
                                 maxLength={4}
                                 value={aadhaarNumber[1]}
                                 onChange={(e) => handleAadhaarChange(1, e.target.value)}
+                                onKeyDown={(e) => handleKeyDown(e, 1)} // Handle backspace
                                 placeholder="0000"
                                 className="aadhaar-input"
                             />
@@ -98,6 +103,7 @@ export default function ConcentCollection() {
                                 maxLength={4}
                                 value={aadhaarNumber[2]}
                                 onChange={(e) => handleAadhaarChange(2, e.target.value)}
+                                onKeyDown={(e) => handleKeyDown(e, 2)} // Handle backspace
                                 placeholder="0000"
                                 className="aadhaar-input"
                             />
@@ -128,20 +134,11 @@ export default function ConcentCollection() {
                                     type="checkbox"
                                     id="agree"
                                     checked={true}
-                                    onChange={() => {
-                                        setAgreeToTerms(!agreeToTerms);
-                                        setShowConsentError(false);
-                                    }}
                                     className="consent-checkbox"
                                 />
                                 <label htmlFor="agree" className="consent-label">I agree</label>
                             </div>
                         </div>
-                        {showConsentError && (
-                            <p className="consent-error">
-                                Please provide consent by clicking on "I agree".
-                            </p>
-                        )}
                     </div>
 
                     <div className="action-buttons">
@@ -149,6 +146,7 @@ export default function ConcentCollection() {
                             Cancel
                         </button>
                         <button
+                            disabled={verifying}
                             onClick={nextProcess}
                             className="next-button"
                         >
@@ -156,8 +154,6 @@ export default function ConcentCollection() {
                         </button>
                     </div>
                 </div>
-
-                <div className="page-indicator">1/4</div>
             </div>
         </div>
     );

@@ -9,89 +9,83 @@ import './Profile.css'; // Import the CSS file
 import { useProgress } from '../../../../context/ProgressContext';
 
 function Profile() {
-  // const { token } = useProgress();
   const token = localStorage.getItem('token');
   const [qrUrl, setQrUrl] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const navigate = useNavigate();
-  const finalProfile = JSON.parse(localStorage.getItem('selectedProfile')) || null;
   const [profile, setProfile] = useState({})
   const { setCurrentStep } = useProgress();
 
   useEffect(() => {
+    console.log(token)
 
     console.log('Token:', token);
 
-    const storedProfile = async () => {
-      try {
-        const response = await axios.post('apiV1/abdm/profile/', {
-          token: token,
-        });
-        setProfile(response.data)
-        // console.log('Profile fetched:', response.data);
-
-        // localStorage.setItem('finalProfile', JSON.stringify(finalProfile));
-        // console.log('Stored Profile:', response.data);
-      } catch (error) {
-        // if (finalProfile) {
-        //   setProfile(finalProfile);
-        //   console.log('Using stored profile:', finalProfile);
-        //   return;
-        // }
-        console.error('Error fetching profile:', error);
+    if (token) {
+      const storedProfile = async () => {
+        try {
+          const response = await axios.post('apiV1/abdm/profile/', {
+            token: token,
+          });
+          setProfile(response.data)
+        } catch (error) {
+          console.error('Error fetching profile:', error);
+        }
+        try {
+          const response = await axios.post('apiV1/abdm/profile/qr-code/', {
+            token: token,
+          }, {
+            responseType: 'blob',
+          })
+          const qrBlob = new Blob([response.data], { type: 'image/png' });
+          const qrBlobUrl = URL.createObjectURL(qrBlob);
+          setQrUrl(qrBlobUrl);
+        } catch (error) {
+          console.error('Error fetching QR code:', error);
+        }
       }
-
-
-      try {
-        const response = await axios.post('apiV1/abdm/profile/qr-code/', {
-          token: token,
-        }, {
-          responseType: 'blob',
-        })
-        const qrBlob = new Blob([response.data], { type: 'image/png' });
-        const qrBlobUrl = URL.createObjectURL(qrBlob);
-        setQrUrl(qrBlobUrl);
-      } catch (error) {
-        console.error('Error fetching QR code:', error);
-      }
+      storedProfile()
     }
-
-    storedProfile()
-
   }, [token]);
 
   const downloadProfile = async () => {
     setIsDownloading(true);
     try {
-      const response = await axios.post('apiV1/abdm/profile/download-card/', {
-        token: token,
-      }, {
-        responseType: 'blob',
-      });
+      const response = await axios.post(
+        'apiV1/abdm/profile/download-card/',
+        { token: token },
+        { responseType: 'blob' } // Ensure the response is treated as binary data
+      );
 
-      console.log('download ', response.data);
-
-      // Create a URL for the binary data
+      // Create a Blob from the response data
       const blob = new Blob([response.data], { type: 'image/png' });
+
+      // Create a URL for the Blob
       const url = URL.createObjectURL(blob);
 
-      // Directly download the file
+      // Create a temporary link element
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'ABHA_Card.png';
+      link.download = 'ABHA_Card.png'; // Set the filename
       document.body.appendChild(link);
+
+      // Trigger the download
       link.click();
+
+      // Clean up
       document.body.removeChild(link);
-
-      // Clean up the URL
-      URL.revokeObjectURL(url);
-
+      URL.revokeObjectURL(url); // Revoke the Blob URL
     } catch (error) {
-      console.log('Download error:', error);
+      console.error('Download error:', error);
+      alert('Failed to download the ABHA card. Please try again.');
     } finally {
       setIsDownloading(false);
     }
   };
+
+  useEffect(() => {
+    console.log(token)
+  })
 
   const handleLogout = async () => {
     try {
@@ -114,19 +108,19 @@ function Profile() {
   return (
     <div className="profile-container">
       {/* Header with Logout Button */}
-      <div className="profile-header">
-        <div className="header-content">
-          <div className="header-logos">
-            <img src={healthMinLogo} alt="" />
-            <img src={sideLogo} alt="" />
-          </div>
-          <button
-            onClick={handleLogout}
-            className="logout-button"
-          >Logout
-          </button>
+
+      <div className="header-content">
+        <div className="header-logos">
+          <img src={healthMinLogo} alt="" />
+          <img src={sideLogo} alt="" />
         </div>
+        <button
+          onClick={handleLogout}
+          className="logout-button"
+        >Logout
+        </button>
       </div>
+
 
       {/* Main Content */}
       <div className="main-content">

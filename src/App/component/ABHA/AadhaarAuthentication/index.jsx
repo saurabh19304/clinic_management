@@ -34,6 +34,7 @@ function AadhaarAuthentication() {
     const [showOldProfileModal, setShowOldProfileModal] = useState(false);
     const [showSameMobileModal, setShowSameMobileModal] = useState(false);
     const [showDifferentMobileModal, setShowDifferentMobileModal] = useState(false);
+    const [verifying, setVerifying] = useState(false)
 
     // Error States
     const [errors, setErrors] = useState({
@@ -149,6 +150,13 @@ function AadhaarAuthentication() {
 
     // API Functions
     const sendMobileOTP = async (mobile, transactionId) => {
+
+        if (mobile.length !== 10) {
+            alert('Please enter a Valid Mobile Number.')
+            return
+        }
+
+        setVerifying(true)
         try {
             const response = await axios.post('apiV1/abdm/enrollment/mobile/otp/', {
                 mobile: mobile,
@@ -164,10 +172,19 @@ function AadhaarAuthentication() {
         } catch (error) {
             console.error('Error sending mobile OTP:', error);
             throw new Error(error.response?.data?.message || 'Failed to send OTP');
+        } finally {
+            setVerifying(false)
         }
     };
 
     const verifyAadhaarOTP = async (otpValue, mobile, transactionId) => {
+        setVerifying(true)
+
+        if (otpValue.length !== 6) {
+            alert('Please enter a Valid OTP');
+            return;
+        }
+
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/verify-otp/', {
                 txnId: transactionId,
@@ -180,9 +197,19 @@ function AadhaarAuthentication() {
             console.error('Error verifying Aadhaar OTP:', error);
             throw new Error(error.response?.data?.message || 'Failed to verify OTP');
         }
+        finally {
+            setVerifying(false)
+        }
     };
 
     const verifyMobileOTP = async (otpValue, mobile, transactionId) => {
+        setVerifying(true)
+
+        if (otpValue.length !== 6) {
+            alert('Please enter a Valid OTP.')
+            return;
+        }
+
         try {
             const response = await axios.post('apiV1/abdm/enrollment/mobile/verify-otp/', {
                 txnId: transactionId,
@@ -194,6 +221,9 @@ function AadhaarAuthentication() {
         } catch (error) {
             console.error('Error verifying mobile OTP:', error);
             throw new Error(error.response?.data?.message || 'Failed to verify mobile OTP');
+        }
+        finally {
+            setVerifying(false)
         }
     };
 

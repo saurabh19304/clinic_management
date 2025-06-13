@@ -175,8 +175,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
                   width: "42px",
                   height: "42px",
                   cursor: "pointer",
-                  borderRadius: "50%",
-                  border: "2px solid #003366",
                 }}
                 alt="ABHA Logo"
                 src={ABHALogo}

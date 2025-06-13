@@ -12,6 +12,7 @@ export default function AbhaNumber() {
     const [txnId, setTxnId] = useState(null);
     const [message, setMessage] = useState('');
     const [resendEnabled, setResendEnabled] = useState(false);
+    const [verifying, setVerifying] = useState(false)
     const handleAbhaChange = (index, value) => {
         // First field can have 2 digits, others have 4 digits
         const maxLength = index === 0 ? 2 : 4;
@@ -35,8 +36,7 @@ export default function AbhaNumber() {
             alert('Please enter a valid ABHA number');
             return;
         }
-
-        console.log(fullAbha)
+        setVerifying(true)
         setOtp(Array(6).fill(''))
         try {
             const response = await axios.post('apiV1/abdm/verification/abha-otp-generation/', { loginId: fullAbha })
@@ -44,23 +44,28 @@ export default function AbhaNumber() {
             setTxnId(response.data.txnId)
             setMessage(response.data.message)
         } catch (error) {
-            // alert(error.response.data.error.message)
+            alert("Invalid ABHA Number")
             console.error(error)
+        } finally {
+            setVerifying(false)
         }
     };
 
     const verifyOTP = async () => {
+        const otpValue = otp.join('');
+        if (otpValue !== 6) {
+            alert('Please enter a Valid OTP!')
+            return;
+        }
+        setVerifying(true)
         try {
-            const otpValue = otp.join('');
             const response = await axios.post('apiV1/abdm/verification/abha-otp-verify/', {
                 txnId: txnId,
                 otp: otpValue
             })
-
             localStorage.setItem('token', response.data.token)
             if (response.data.authResult === "success") {
                 navigate('/abha/profile')
-                //   setToken(response.data.token)
             }
             else {
                 alert(response.data.message)
@@ -68,6 +73,9 @@ export default function AbhaNumber() {
             console.log(response, "verify otp")
         } catch (error) {
             console.log(error)
+        }
+        finally {
+            setVerifying(false)
         }
     }
 
@@ -99,9 +107,15 @@ export default function AbhaNumber() {
         if (value && idx < 5) inputsRef.current[idx + 1]?.focus();
     };
 
-    const handleKeyDown = (e, idx) => {
-        if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
-            inputsRef.current[idx - 1]?.focus();
+    const handleKeyDown = (e, index, type) => {
+        if (e.key === 'Backspace') {
+            if (type === 'abha' && abhaParts[index] === '' && index > 0) {
+                const prevInput = document.getElementById(`abha-input-${index - 1}`);
+                if (prevInput) prevInput.focus();
+            } else if (type === 'otp' && otp[index] === '' && index > 0) {
+                const prevInput = inputsRef.current[index - 1];
+                if (prevInput) prevInput.focus();
+            }
         }
     };
 
@@ -123,6 +137,7 @@ export default function AbhaNumber() {
                                         type="text"
                                         value={part}
                                         onChange={(e) => handleAbhaChange(index, e.target.value)}
+                                        onKeyDown={(e) => handleKeyDown(e, index, 'abha')} // Specify type as 'abha'
                                         placeholder={index === 0 ? "00" : "0000"}
                                         maxLength={index === 0 ? 2 : 4}
                                         className={`abha-input ${index === 0 ? 'abha-input-small' : 'abha-input-large'}`}
@@ -136,6 +151,7 @@ export default function AbhaNumber() {
                     {/* Next Button */}
                     <div className="button-container">
                         <button
+                            disabled={verifying || ((abhaParts[0] + abhaParts[1] + abhaParts[2] + abhaParts[3]) < 14)}
                             onClick={handleNext}
                             className="next-button"
                         >
@@ -155,7 +171,7 @@ export default function AbhaNumber() {
                                 value={digit}
                                 maxLength={1}
                                 onChange={(e) => handleChange(e, idx)}
-                                onKeyDown={(e) => handleKeyDown(e, idx)}
+                                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')} // Specify type as 'otp'
                                 ref={(el) => (inputsRef.current[idx] = el)}
                                 className="otp-input"
                             />
@@ -173,7 +189,7 @@ export default function AbhaNumber() {
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button disabled={verifying} onClick={verifyOTP} className="verify-btn">Next</button>
                 </div>
             }
         </div>

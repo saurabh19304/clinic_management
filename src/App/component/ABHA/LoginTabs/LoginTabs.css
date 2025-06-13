@@ -4,18 +4,15 @@
     width: 100%;
     max-width: 28rem;
     margin: 15px auto;
-
+    padding: 1rem;
+    /* Add padding for smaller screens */
 }
 
 .login-title {
     font-size: 1.5rem;
-    /* 24px - equivalent to text-2xl */
     font-weight: 600;
-    /* semibold */
     color: #1f2937;
-    /* gray-800 */
     margin-bottom: 1.5rem;
-    /* 24px - equivalent to mb-6 */
     text-align: center;
 }
 
@@ -23,19 +20,16 @@
     display: flex;
     background-color: white;
     border-bottom: 1px solid #d1d5db;
-    /* gray-200 */
     box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
-    /* Adds a subtle shadow */
+    flex-wrap: wrap;
+    /* Allow tabs to wrap on smaller screens */
 }
 
 .tab-button {
     flex: 1;
     padding: 0.75rem 1rem;
-    /* py-3 px-4 */
     font-size: 0.875rem;
-    /* 14px - text-sm */
     font-weight: 500;
-    /* medium */
     text-align: center;
     border: none;
     border-bottom: 2px solid transparent;
@@ -46,22 +40,61 @@
 
 .tab-active {
     border-bottom-color: #3b82f6;
-    /* blue-500 */
     color: #2563eb;
-    /* blue-600 */
     background-color: #eff6ff;
-    /* blue-50 */
 }
 
 .tab-inactive {
     border-bottom-color: transparent;
     color: #6b7280;
-    /* gray-500 */
 }
 
 .tab-inactive:hover {
     color: #374151;
-    /* gray-700 */
     background-color: #f9fafb;
-    /* gray-50 */
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .login-tabs-container {
+        max-width: 100%;
+        /* Use full width on smaller screens */
+        padding: 0.75rem;
+        /* Reduce padding */
+    }
+
+    .login-title {
+        font-size: 1.25rem;
+        /* Reduce font size */
+        margin-bottom: 1rem;
+        /* Adjust spacing */
+    }
+
+    .tabs-wrapper {
+        flex-direction: column;
+        /* Stack tabs vertically */
+        gap: 0.5rem;
+        /* Add spacing between tabs */
+    }
+
+    .tab-button {
+        padding: 0.5rem 0.75rem;
+        /* Adjust padding */
+        font-size: 0.75rem;
+        /* Reduce font size */
+    }
+}
+
+@media (max-width: 480px) {
+    .login-title {
+        font-size: 1rem;
+        /* Further reduce font size */
+    }
+
+    .tab-button {
+        padding: 0.5rem;
+        /* Reduce padding */
+        font-size: 0.75rem;
+        /* Adjust font size for smaller screens */
+    }
 }

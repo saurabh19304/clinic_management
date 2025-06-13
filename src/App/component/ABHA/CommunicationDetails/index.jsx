@@ -8,13 +8,20 @@ function CommunicationDetails() {
     const [showSuccessMessage, setShowSuccessMessage] = useState(true);
     const [showNextButton, setShowNextButton] = useState(false); // State to show the "Next" button
     const { token, setCurrentStep } = useProgress();
-
+    const [verifying, setVerifying] = useState(false)
     const handleEmailChange = (e) => {
         setEmail(e.target.value);
     };
 
     const handleVerify = async () => {
+
+        if (!email) {
+            alert('Please enter a Valid email address')
+            return;
+        }
+
         if (email && isValidEmail(email)) {
+            setVerifying(true)
             try {
                 const response = await axios.post('apiV1/abdm/enrollment/email/verify-otp/', {
                     email: email,
@@ -24,6 +31,9 @@ function CommunicationDetails() {
                 setShowNextButton(true); // Show the "Next" button
             } catch (error) {
                 console.log('Error in email verification', error);
+                alert('Failed to send verification link. Please try again.')
+            } finally {
+                setVerifying(false)
             }
         } else {
             alert('Please enter a valid email address');
@@ -103,7 +113,7 @@ function CommunicationDetails() {
                         />
                         <button
                             onClick={handleVerify}
-                            disabled={!email}
+                            disabled={!email && verifying}
                             className="verify-button"
                         >
                             Verify
