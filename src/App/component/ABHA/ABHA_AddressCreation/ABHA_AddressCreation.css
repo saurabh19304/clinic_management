@@ -5,6 +5,8 @@
     border: 1px solid #e5e7eb;
     padding: 1.5rem;
     background-color: white;
+    border-radius: 0.5rem;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 /* Title */
@@ -151,4 +153,67 @@
     background-color: #d1d5db;
     color: #6b7280;
     cursor: not-allowed;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .abha-creation-container {
+        padding: 1rem;
+    }
+
+    .address-input-container {
+        flex-direction: column;
+        /* Stack input and suffix vertically */
+    }
+
+    .address-input {
+        font-size: 0.875rem;
+        padding: 0.5rem;
+    }
+
+    .address-suffix {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+        border-left: none;
+        border-top: 1px solid #d1d5db;
+    }
+
+    .create-button-container {
+        justify-content: center;
+        /* Center buttons on smaller screens */
+    }
+
+    .create-button {
+        width: 100%;
+        /* Make buttons full-width */
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .abha-title {
+        font-size: 1rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .abha-description,
+    .abha-requirements {
+        font-size: 0.75rem;
+        /* Adjust text size */
+    }
+
+    .address-label {
+        font-size: 0.75rem;
+    }
+
+    .address-input {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+    }
+
+    .create-button {
+        font-size: 0.75rem;
+        /* Adjust button font size */
+        padding: 0.5rem;
+    }
 }

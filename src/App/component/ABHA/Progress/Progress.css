@@ -1,4 +1,4 @@
-/* Progress.css */
+/* Progress Container */
 .progress-container {
     border: 1px solid #e5e7eb;
     padding: 0.5rem;
@@ -6,6 +6,7 @@
     background-color: white;
 }
 
+/* Progress Bar */
 .progress-bar {
     display: flex;
     margin-bottom: 1.5rem;
@@ -59,8 +60,69 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: #4b5563;
+    text-align: center;
+    /* Ensure labels are centered */
 }
 
 .step-label.active {
     color: #2563eb;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .progress-bar {
+        flex-direction: column;
+        /* Stack progress bar vertically */
+        align-items: center;
+        gap: 1rem;
+        /* Add spacing between steps */
+    }
+
+    .progress-line {
+        width: 4px;
+        /* Adjust line width for vertical layout */
+        height: auto;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .progress-steps {
+        flex-direction: column;
+        /* Stack steps vertically */
+        align-items: center;
+        gap: 1rem;
+        /* Add spacing between steps */
+    }
+
+    .step-circle {
+        width: 1.5rem;
+        /* Reduce size for smaller screens */
+        height: 1.5rem;
+        font-size: 0.75rem;
+    }
+
+    .step-label {
+        font-size: 0.75rem;
+        /* Adjust label font size */
+    }
+}
+
+@media (max-width: 480px) {
+    .progress-container {
+        padding: 0.5rem;
+        /* Reduce padding for smaller screens */
+    }
+
+    .step-circle {
+        width: 1.25rem;
+        /* Further reduce size for smaller screens */
+        height: 1.25rem;
+        font-size: 0.625rem;
+    }
+
+    .step-label {
+        font-size: 0.625rem;
+        /* Adjust label font size */
+    }
 }

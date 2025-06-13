@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './MobileNumber.css';
@@ -13,6 +13,7 @@ const MobileNumber = () => {
     const [resendEnabled, setResendEnabled] = useState(false); // Track resend button state
     const inputsRef = useRef([]);
     const navigate = useNavigate();
+    const [verifying, setVerifying] = useState(false)
 
     const isValidMobileNumber = (number) => /^[0-9]{10}$/.test(number);
 
@@ -51,6 +52,11 @@ const MobileNumber = () => {
     };
 
     const handleNext = async () => {
+        if (mobileNumber.length !== 10) {
+            alert('Enter a valid mobile number')
+            return;
+        }
+        setVerifying(true)
         setOtp(Array(6).fill(''));
         try {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-generation/', {
@@ -61,31 +67,36 @@ const MobileNumber = () => {
             setResendEnabled(false); // Disable resend button after sending OTP
             setTimer(90); // Reset timer
         } catch (err) {
-            if (err?.response?.data?.error?.message) {
-                alert(err.response.data.error.message);
-            }
+            alert('User not found with this mobile number');
             console.error('Error in mobile number OTP generation:', err);
+        } finally {
+            setVerifying(false)
         }
     };
 
     const verifyOTP = async () => {
+        const otpValue = otp.join('');
+        if (otpValue.length !== 6) {
+            alert('Enter a Valid OTP!')
+            return
+        }
+
+        setVerifying(true)
         try {
-            const otpValue = otp.join('');
+
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
+            setTxnId(res.data.txnId)
             if (res.data.authResult === 'success') {
                 try {
-                    const newResponse = await axios.post('http://127.0.0.1:8000/apiV1/abdm/verification/user-verification/', {
-                        txnId: res.data.txnId,
+                    const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
+                        txnId: txnId,
                         abhaNumber: res.data.accounts[0].ABHANumber,
                         Ttoken: res.data.token
                     });
-
                     console.log('User verification response:', newResponse.data);
-
                     localStorage.setItem('token', newResponse.data.token);
-
                     navigate('/abha/profile');
                 } catch (error) {
                     console.error('Error in user verification:', error);
@@ -96,6 +107,8 @@ const MobileNumber = () => {
             }
         } catch (err) {
             console.error('Error in OTP verification:', err);
+        } finally {
+            setVerifying(false)
         }
     };
 
@@ -114,7 +127,10 @@ const MobileNumber = () => {
                         />
                     </div>
                     {!isValidMobileNumber(mobileNumber) && <p className="error">Please enter a valid 10-digit mobile number.</p>}
-                    <button onClick={handleNext}>Next</button>
+                    <button
+                        disabled={verifying}
+                        onClick={handleNext}
+                    >Next</button>
                 </div>
             ) : (
                 <div className="otp-verification">
@@ -144,7 +160,7 @@ const MobileNumber = () => {
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button disabled={verifying} onClick={verifyOTP} className="verify-btn">Next</button>
                 </div>
             )}
         </div>

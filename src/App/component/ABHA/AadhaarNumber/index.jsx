@@ -17,6 +17,8 @@ export default function AadhaarForm() {
   const [message, setMessage] = useState('');
   const [aadhaar, setAadhaar] = useState(['', '', '']); // Split Aadhaar into 3 parts
   const [resendEnabled, setResendEnabled] = useState(false);
+  const [verifying, setVerifying] = useState(false)
+
   const handleAadhaarChange = (index, value) => {
     if (value.length > 4 || !/^\d*$/.test(value)) return; // Allow only digits and limit to 4 characters
 
@@ -52,8 +54,14 @@ export default function AadhaarForm() {
       return;
     }
 
-    try {
+    if (fullAadhaar.length !== 12) {
+      alert('Please enter a Valid Aadhaar')
+      return
+    }
 
+    setVerifying(true)
+
+    try {
       setOtp(Array(6).fill(''));
       const otpResponse = await axios.post('apiV1/abdm/verification/aadhaar-otp-generation/', {
         loginId: fullAadhaar,
@@ -63,11 +71,15 @@ export default function AadhaarForm() {
       setMessage(otpResponse.data.message);
     } catch (error) {
       console.error(error);
+      alert('Invalid Aadhaar number')
       setAadhaarError('Failed to validate Aadhaar number. Please try again.');
+    } finally {
+      setVerifying(false)
     }
   };
 
   const verifyOTP = async () => {
+    setVerifying(true)
     try {
       const otpValue = otp.join('');
       const response = await axios.post('apiV1/abdm/verification/aadhaar-otp-verify/', {
@@ -77,9 +89,7 @@ export default function AadhaarForm() {
       localStorage.setItem('token', response.data.token);
 
       if (response.data.authResult === 'success') {
-
         navigate('/abha/profile');
-
       } else {
         alert(response.data.message);
       }
@@ -87,6 +97,8 @@ export default function AadhaarForm() {
       console.log(response, 'verify otp');
     } catch (error) {
       console.log(error);
+    } finally {
+      setVerifying(false)
     }
   };
 
@@ -122,12 +134,17 @@ export default function AadhaarForm() {
     }
   };
 
-  const handleKeyDown = (e, idx) => {
-    if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
-      inputsRef.current[idx - 1]?.focus();
+  const handleKeyDown = (e, index, type) => {
+    if (e.key === 'Backspace') {
+      if (type === 'aadhaar' && aadhaar[index] === '' && index > 0) {
+        const prevInput = document.getElementById(`aadhaar-input-${index - 1}`);
+        if (prevInput) prevInput.focus();
+      } else if (type === 'otp' && otp[index] === '' && index > 0) {
+        const prevInput = inputsRef.current[index - 1];
+        if (prevInput) prevInput.focus();
+      }
     }
   };
-
   return (
     <div className="aadhaar-form">
       {!txnId ? (
@@ -146,6 +163,7 @@ export default function AadhaarForm() {
                     type={showAadhaar ? 'text' : 'password'}
                     value={part}
                     onChange={(e) => handleAadhaarChange(index, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, index, 'aadhaar')} // Specify type as 'aadhaar'
                     placeholder="0000"
                     maxLength={4}
                     className="aadhaar-input"
@@ -215,7 +233,7 @@ export default function AadhaarForm() {
                 value={digit}
                 maxLength={1}
                 onChange={(e) => handleChange(e, idx)}
-                onKeyDown={(e) => handleKeyDown(e, idx)}
+                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')} // Specify type as 'otp'
                 ref={(el) => (inputsRef.current[idx] = el)}
                 className="otp-input"
               />

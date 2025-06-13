@@ -1,12 +1,13 @@
+/* Mobile Number Container */
 .mobile-number-container {
   padding: 20px;
   max-width: 1000px;
   margin: 0 auto;
   background-color: white;
   box-shadow: 4px 4px 4px 6px rgba(0, 0, 0, 0.1);
-  /* Adds a subtle shadow */
 }
 
+/* Mobile Input Form */
 .mobile-input-form label {
   display: block;
   margin-bottom: 8px;
@@ -26,11 +27,13 @@
   border-radius: 4px;
 }
 
+/* Error Message */
 .error {
   color: red;
   font-size: 12px;
 }
 
+/* OTP Verification */
 .otp-verification h2 {
   margin-bottom: 10px;
 }
@@ -48,6 +51,7 @@
   font-size: 20px;
 }
 
+/* OTP Footer */
 .otp-footer {
   display: flex;
   justify-content: space-between;
@@ -61,6 +65,7 @@
   text-decoration: underline;
 }
 
+/* Buttons */
 .verify-btn,
 .view-profile-btn,
 .mobile-input-form button {
@@ -74,6 +79,7 @@
   cursor: pointer;
 }
 
+/* Profile Selection */
 .profile-selection h2 {
   margin-bottom: 5px;
 }
@@ -131,4 +137,89 @@
 
 .profile-details p {
   margin: 0 0 8px;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+  .mobile-number-container {
+    max-width: 100%;
+    padding: 15px;
+  }
+
+  .mobile-input {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .otp-inputs {
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .otp-inputs input {
+    width: 35px;
+    height: 35px;
+    font-size: 18px;
+  }
+
+  .otp-footer {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .verify-btn,
+  .view-profile-btn,
+  .mobile-input-form button {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .profile-content {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .profile-photo img,
+  .placeholder {
+    width: 40px;
+    height: 40px;
+  }
+
+  .profile-info {
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-number-container {
+    padding: 10px;
+  }
+
+  .mobile-input-form label {
+    font-size: 14px;
+  }
+
+  .otp-inputs input {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .verify-btn,
+  .view-profile-btn,
+  .mobile-input-form button {
+    font-size: 12px;
+    padding: 6px;
+  }
+
+  .profile-photo img,
+  .placeholder {
+    width: 30px;
+    height: 30px;
+  }
+
+  .profile-info {
+    font-size: 14px;
+  }
 }

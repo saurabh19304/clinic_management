@@ -12,12 +12,13 @@ function LoginContent() {
     return (
         <div className="login-container">
             <button className='back-button' onClick={() => window.history.back()}>
-                <ArrowLeft /> Back
+                <ArrowLeft />
             </button>
             <LoginTabs />
             {activeTab === 'mobile' && <MobileNumber />}
             {activeTab === 'aadhaar' && <AadhaarNumber />}
             {activeTab === 'abha' && <AbhaNumber />}
+
         </div>
     );
 }

@@ -19,7 +19,7 @@ function Aadhar() {
             <div className='aadhar-container'>
 
                 <button className='back-button' onClick={() => window.history.back()}>
-                    <ArrowLeft /> Back
+                    <ArrowLeft />
                 </button>
                 <h1 className="aadhar-title">Create ABHA Number Using Aadhaar</h1>
             </div>

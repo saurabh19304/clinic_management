@@ -1,73 +1,61 @@
 /* ConsentCollection.css */
 
 .consent-collection-container {
-    /* Main container styles */
     background-color: #f9fafb;
+
 }
 
+/* Form Content */
 .form-content {
     border: 1px solid #d1d5db;
-    /* border border-gray-200 */
     padding: 1.5rem;
-
-    /* p-6 */
+    background-color: white;
+    border-radius: 0.25rem;
 }
 
 /* Aadhaar Section */
 .aadhaar-section {
     margin-bottom: 1.5rem;
-    /* mb-6 */
 }
 
 .form-label {
     display: block;
-    /* block */
     font-size: 0.875rem;
-    /* text-sm */
     font-weight: 500;
-    /* font-medium */
     margin-bottom: 0.5rem;
-    /* mb-2 */
 }
 
 .required-asterisk {
     color: #ef4444;
-    /* text-red-500 */
 }
 
 .aadhaar-input-group {
     display: flex;
-    /* flex */
     align-items: center;
-    /* items-center */
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
 }
 
 .aadhaar-input {
     width: 6rem;
-    /* w-24 */
     padding: 0.5rem;
-    /* p-2 */
     border: 1px solid #d1d5db;
-    /* border border-gray-300 */
     border-radius: 0.25rem;
-    /* rounded */
+    font-size: 1rem;
+    text-align: center;
 }
 
 .aadhaar-separator {
     margin-left: 0.5rem;
-    /* mx-2 */
     margin-right: 0.5rem;
 }
 
 .visibility-toggle {
     margin-left: 0.5rem;
-    /* ml-2 */
     padding: 0.5rem;
-    /* p-2 */
     color: #f97316;
-    /* text-orange-500 */
     border-radius: 0.25rem;
-    /* rounded */
     background: none;
     border: none;
     cursor: pointer;
@@ -75,161 +63,175 @@
 
 .visibility-toggle:hover {
     background-color: #fff7ed;
-    /* hover:bg-orange-50 */
 }
 
 .error-message {
     font-size: 0.875rem;
-    /* text-sm */
     color: #ef4444;
-    /* text-red-500 */
     margin-top: 0.25rem;
-    /* mt-1 */
 }
 
 /* Terms Section */
 .terms-section {
     margin-bottom: 1.5rem;
-    /* mb-6 */
 }
 
 .terms-header {
     display: flex;
-    /* flex */
     justify-content: space-between;
-    /* justify-between */
     margin-bottom: 0.5rem;
-    /* mb-2 */
 }
 
 .terms-title {
     font-weight: 500;
-    /* font-medium */
 }
 
 .collapse-icon {
     cursor: pointer;
-    /* cursor-pointer */
 }
 
 .terms-content {
     background-color: white;
-    /* bg-gray-50 */
     padding: 1rem;
-    /* p-4 */
     border-radius: 0.25rem;
-    /* rounded */
     border: 1px solid #d1d5db;
-    /* border border-gray-200 */
     height: 6rem;
-    /* h-24 */
     overflow-y: auto;
-    /* overflow-y-auto */
     font-size: 0.875rem;
-    /* text-sm */
     color: #374151;
-    /* text-gray-700 */
 }
 
+/* Consent Section */
 .consent-section {
     margin-top: 0.5rem;
-    /* mt-2 */
     display: flex;
-    /* flex */
     align-items: center;
-    /* items-center */
     justify-content: space-between;
-    /* justify-between */
+    flex-wrap: wrap;
+    /* Adjust layout on smaller screens */
 }
 
 .checkbox-group {
     display: flex;
-    /* flex */
     align-items: center;
-    /* items-center */
+    gap: 0.5rem;
 }
 
 .consent-checkbox {
-    margin-right: 0.5rem;
-    /* mr-2 */
+    width: 1rem;
+    height: 1rem;
+    accent-color: #2563eb;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
 }
 
 .consent-label {
     font-size: 0.875rem;
-    /* text-sm */
 }
 
 .consent-error {
     font-size: 0.875rem;
-    /* text-sm */
     color: #f97316;
-    /* text-orange-500 */
     margin-top: 0.5rem;
-    /* mt-2 */
 }
 
 /* Action Buttons */
 .action-buttons {
     display: flex;
-    /* flex */
     justify-content: flex-end;
-    /* justify-end */
     gap: 1rem;
-    /* gap-4 */
+    flex-wrap: wrap;
+    /* Adjust layout on smaller screens */
 }
 
 .cancel-button {
-    padding-left: 1.5rem;
-    /* px-6 */
-    padding-right: 1.5rem;
-    padding-top: 0.5rem;
-    /* py-2 */
-    padding-bottom: 0.5rem;
+    padding: 0.5rem 1.5rem;
     background-color: #f3f4f6;
-    /* bg-gray-100 */
     color: #374151;
-    /* text-gray-700 */
     border-radius: 0.375rem;
-    /* rounded-md */
     border: none;
     cursor: pointer;
 }
 
 .cancel-button:hover {
     background-color: #e5e7eb;
-    /* hover:bg-gray-200 */
 }
 
 .next-button {
-    padding-left: 1.5rem;
-    /* px-6 */
-    padding-right: 1.5rem;
-    padding-top: 0.5rem;
-    /* py-2 */
-    padding-bottom: 0.5rem;
+    padding: 0.5rem 1.5rem;
     background-color: #f97316;
-    /* bg-orange-500 */
     color: white;
-    /* text-white */
     border-radius: 0.375rem;
-    /* rounded-md */
     border: none;
     cursor: pointer;
 }
 
 .next-button:hover {
     background-color: #ea580c;
-    /* hover:bg-orange-600 */
 }
 
 /* Page Indicator */
 .page-indicator {
     text-align: right;
-    /* text-right */
     margin-top: 0.5rem;
-    /* mt-2 */
     color: #4b5563;
-    /* text-gray-600 */
     font-size: 0.875rem;
-    /* text-sm */
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .consent-collection-container {
+        max-width: 100%;
+        padding: 1rem;
+    }
+
+    .aadhaar-input-group {
+        gap: 0.25rem;
+        justify-content: center;
+        /* Center inputs on smaller screens */
+    }
+
+    .aadhaar-input {
+        width: 5rem;
+        font-size: 0.875rem;
+    }
+
+    .terms-content {
+        height: auto;
+        /* Adjust height for smaller screens */
+    }
+
+    .action-buttons {
+        justify-content: center;
+        /* Center buttons on smaller screens */
+        gap: 0.5rem;
+    }
+
+    .next-button,
+    .cancel-button {
+        width: 100%;
+        /* Make buttons full-width */
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .form-label,
+    .terms-title {
+        font-size: 0.75rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .aadhaar-input {
+        width: 4rem;
+        font-size: 0.75rem;
+    }
+
+    .next-button,
+    .cancel-button {
+        font-size: 0.75rem;
+        /* Adjust button font size */
+        padding: 0.5rem;
+    }
 }

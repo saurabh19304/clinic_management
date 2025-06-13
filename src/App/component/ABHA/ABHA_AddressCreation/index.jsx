@@ -6,36 +6,46 @@ import './ABHA_AddressCreation.css';
 
 function ABHA_AddressCreation() {
     const [abhaAddress, setABHAAddress] = useState('');
-    const { txnId, token, setCurrentStep } = useProgress();
+    const { txnId, token } = useProgress();
     const [suggestions, setSuggestions] = useState([])
     const navigate = useNavigate()
-
+    const [verifying, setVerifying] = useState(false)
     const handleSuggestionClick = (suggestion) => {
         setABHAAddress(suggestion);
     };
 
     useEffect(() => {
-
-
-
+        setVerifying(true)
         const suggestAddress = async () => {
             try {
                 const response = await axios.post('apiV1/abdm/enrollment/address-suggestion/', {
                     txnId: txnId,
                     token: token
                 })
+                setVerifying(false)
                 setSuggestions(response.data.abhaAddressList)
                 console.log(response)
 
             } catch (error) {
+                alert('Error in fetching suggestions.')
                 console.error('Error in finding suggestions', error)
+            } finally {
+
             }
+
         }
         suggestAddress()
 
     }, [token, txnId])
 
     const handleCreateABHA = async () => {
+        setVerifying(true)
+
+        if (!abhaAddress) {
+            alert('Please select a valid AbhaAddress from the suggestions')
+            return
+        }
+
         if (abhaAddress.trim()) {
             console.log('Creating ABHA with address:', abhaAddress + '@abdm');
             // Add your ABHA creation logic here
@@ -50,7 +60,10 @@ function ABHA_AddressCreation() {
                 console.log("ABHA address creation", response)
 
             } catch (error) {
+                alert('ABHA Creation failed')
                 console.log(error)
+            } finally {
+                setVerifying(false)
             }
 
         }
@@ -121,7 +134,7 @@ function ABHA_AddressCreation() {
             <div className="create-button-container">
                 <button
                     onClick={handleCreateABHA}
-                    disabled={!isValid}
+                    disabled={!isValid && verifying}
                     className={`create-button ${isValid ? 'enabled' : 'disabled'}`}
                 >
                     Create ABHA

@@ -7,16 +7,9 @@
     box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
 }
 
-/* .aadhaar-form {
-    background-color: white;
-    width: 1000px;
-
-} */
-
 /* Aadhaar Number Section */
 .aadhaar-section {
     margin-bottom: 1.5rem;
-
 }
 
 .form-label {
@@ -36,6 +29,8 @@
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 1rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
 }
 
 .aadhaar-input {
@@ -174,7 +169,7 @@
 /* OTP Section */
 .otp-container {
     padding: 1.5rem;
-    width: 1000px;
+    max-width: 1024px;
     margin: 0 auto;
     background-color: white;
     box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
@@ -194,6 +189,8 @@
     display: flex;
     gap: 0.5rem;
     margin-bottom: 1rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
 }
 
 .otp-input {
@@ -220,6 +217,8 @@
     font-size: 0.875rem;
     color: #4b5563;
     margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    /* Adjust layout on smaller screens */
 }
 
 .resend-link {
@@ -249,4 +248,65 @@
 
 .verify-button:hover {
     background-color: #c2410c;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+
+    .aadhaar-form-container,
+    .otp-container {
+        max-width: 100%;
+        padding: 1rem;
+    }
+
+    .aadhaar-input-group,
+    .otp-input-group {
+        gap: 0.25rem;
+        justify-content: center;
+        /* Center inputs on smaller screens */
+    }
+
+    .aadhaar-input,
+    .otp-input {
+        width: 3rem;
+        height: 2.5rem;
+        font-size: 1rem;
+    }
+
+    .next-button,
+    .verify-button {
+        width: 100%;
+        /* Make buttons full-width on smaller screens */
+        text-align: center;
+    }
+
+    .otp-footer {
+        flex-direction: column;
+        /* Stack footer elements vertically */
+        align-items: center;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .form-label,
+    .terms-title,
+    .otp-title {
+        font-size: 0.75rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .aadhaar-input,
+    .otp-input {
+        width: 2.5rem;
+        height: 2.5rem;
+        /* Adjust input size for smaller screens */
+    }
+
+    .next-button,
+    .verify-button {
+        font-size: 0.875rem;
+        /* Adjust button font size */
+    }
 }
