@@ -1941,6 +1941,28 @@ function PrescriptionModel() {
     setPrescription(items);
   };
 
+  // Function to highlight matched text
+  function highlightMatch(text, query) {
+    const regex = new RegExp(`(${query})`, "gi");
+    const parts = text.split(regex);
+    return (
+      <span>
+        {parts.map((part, i) =>
+          part.toLowerCase() === query.toLowerCase() ? (
+            <span key={i} style={{ fontWeight: '800' }}>{part}</span>
+          ) : (
+            part
+          )
+        )}
+      </span>
+    );
+  }
+  // Transform options to include highlighted label
+  const medicineOptions = options.map((opt) => ({
+    value: opt.value,
+    label: highlightMatch(opt.value, value),
+  }));
+
   return (
     <div className="">
       {previewModal ? (
@@ -2970,6 +2992,7 @@ function PrescriptionModel() {
                     >
                       {activeSubSection === 'medicine-list' ? (
                       <>
+                      {/* Open View */}
                       <div
                         className={`my-2 rounded`}
                         style={{ flexWrap: "wrap" }}
@@ -3075,7 +3098,7 @@ function PrescriptionModel() {
                           <AutoComplete
                             className="w-100 my-2"
                             value={value}
-                            options={options}
+                            options={medicineOptions}
                             style={{ width: 200 }}
                             onSelect={onMedicineSelect}
                             placeholder="Search Drug..."
@@ -3086,7 +3109,7 @@ function PrescriptionModel() {
                               if (
                                 e.key === "Enter" &&
                                 value.length > 0 &&
-                                options.length === 0
+                                medicineOptions.length === 0
                               ) {
                                 setOpenDrawer(true);
                                 form.setFieldValue("product_name", value);
@@ -3100,7 +3123,7 @@ function PrescriptionModel() {
                                   type="primary"
                                   size="small"
                                   hidden={
-                                    options.length !== 0 || value.length === 0
+                                    medicineOptions.length !== 0 || value.length === 0
                                   }
                                   onClick={() => {
                                     setOpenDrawer(true);
