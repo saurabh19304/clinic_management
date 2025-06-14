@@ -282,13 +282,19 @@ const ManageDevices = () => {
                       <List.Item.Meta
                         avatar={
                           <Avatar style={{ backgroundColor: '#1890ff' }} icon={
-                            item.login_device.includes('Mobile')
+                            item.device_name?.includes('Mobile')
                               ? <MobileOutlined />
                               : <DesktopOutlined />
                           } />
                         }
-                        title={item.login_device || 'Unknown Device'}
-                        description={`Logged in at: ${dayjs(item.login_time).format('DD MMM YYYY, hh:mm A')}`}
+                        title={item.device_name || 'Unknown Device'}
+                        description={
+                          <>
+                            <div><strong>OS:</strong> {item.device_os || 'Unknown OS'}</div>
+                            <div><strong>Location:</strong> {item.device_location || 'Unknown Location'}</div>
+                            <div><strong>Logged in at:</strong> {dayjs(item.login_time).format('DD MMM YYYY, hh:mm A')}</div>
+                          </>
+                        }
                       />
                     </List.Item>
                   )}
