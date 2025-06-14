@@ -6,7 +6,7 @@ import { getDeviceInfo } from "../../utils/deviceInfo";
 import { WEB_SOCKET_URL } from "../../utils/apiConfig";
 import OTPInput from "../UtilComponents/OTPInput";
 
-const { Title, Paragraph } = Typography;
+const { Paragraph } = Typography;
 
 const WS_BASE = `${WEB_SOCKET_URL}/login-code/`;
 
@@ -28,68 +28,64 @@ const CodeVerifierModal = ({
 
   const deviceInfo = getDeviceInfo();
 
-  // Function to reconnect WebSocket when needed
-  const connectWebSocket = () => {
-    const token = Cookies.get("token");
-    if (!token) {
-      message.error("Token not found in cookies");
-      onError?.("Token not found in cookies");
-      return;
-    }
-
-    const ws = new WSManager(WS_BASE, token);
-    wsRef.current = ws;
-
-    ws.connect(
-      (data) => {
-        if (data.message?.includes("verified")) {
-          message.success("Code verified successfully");
-          setVerified(true);
-          setIsVerifying(false);
-          ws.close();
-          
-          // Call success callback
-          onSuccess?.(code, data);
-          
-          // Auto-close modal after success (optional)
-          setTimeout(() => {
-            handleClose();
-          }, 1500);
-        }
-        else if(data.error?.includes("Invalid")) {
-          message.error("Verification failed: " + data.error);
-          setIsVerifying(false);
-          onError?.(data.error);
-          // Don't close WebSocket here, keep it open for retry
-        }
-      },
-      () => {
-        console.log("WebSocket connected");
-      },
-      () => {
-        console.log("WebSocket closed");
-      },
-      (err) => {
-        message.error("WebSocket error");
-        setIsVerifying(false);
-        onError?.(err);
-        console.error(err);
-      }
-    );
-  };
-
   // Connect WebSocket when modal opens
   useEffect(() => {
     if (open) {
-      connectWebSocket();
+      const token = Cookies.get("token");
+      if (!token) {
+        console.error("Token not found in cookies");
+        onError?.("Token not found in cookies");
+        return;
+      }
+
+      const ws = new WSManager(WS_BASE, token);
+      wsRef.current = ws;
+
+      ws.connect(
+        (data) => {
+          console.log("WebSocket message received:", data);
+          
+          if (data.message?.includes("verified")) {
+            message.success("Code verified successfully");
+            setVerified(true);
+            setIsVerifying(false);
+            onSuccess?.(code, data);
+            
+            // Auto-close modal after success
+            setTimeout(() => {
+              handleClose();
+            }, 1500);
+          } else if (data.error?.includes("Invalid")) {
+            console.error("Verification failed:", data.error);
+            message.error("Verification failed: " + data.error);
+            setIsVerifying(false);
+            onError?.(data.error);
+          }
+        },
+        () => {
+          console.log("WebSocket connected");
+        },
+        () => {
+          console.log("WebSocket closed");
+        },
+        (err) => {
+          console.error("WebSocket error:", err);
+          message.error("Connection error");
+          setIsVerifying(false);
+          onError?.(err);
+        }
+      );
     }
 
     return () => {
-      wsRef.current?.close();
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
     };
   }, [open]);
 
-  // Reset state when modal opens/closes
+  // Reset state when modal opens
   useEffect(() => {
     if (open) {
       setCode("");
@@ -98,48 +94,41 @@ const CodeVerifierModal = ({
     }
   }, [open]);
 
+  const handleOTPComplete = (otpValue) => {
+    if (otpValue.length === 6) {
+      setCode(otpValue);
+      setIsVerifying(true);
+      
+      // Send verification message
+      wsRef.current?.sendMessage({
+        type: "VERIFY_CODE",
+        device_info: deviceInfo,
+        code: otpValue,
+      });
+    }
+  };
+
   const handleVerify = () => {
     if (!code || code.length !== 6) {
       message.warning("Enter a valid 6-digit code");
       return;
     }
 
-    // If WebSocket is closed, reconnect
-    if (!wsRef.current?.ws || wsRef.current.ws.readyState !== WebSocket.OPEN) {
-      connectWebSocket();
-      // Wait a bit for connection to establish
-      setTimeout(() => {
-        wsRef.current?.sendMessage({
-          type: "VERIFY_CODE",
-          device_info: deviceInfo,
-          code,
-        });
-      }, 500);
-    } else {
-      wsRef.current.sendMessage({
-        type: "VERIFY_CODE",
-        device_info: deviceInfo,
-        code,
-      });
-    }
-
     setIsVerifying(true);
-  };
-
-  const handleOTPComplete = (otpValue) => {
-    // Auto-verify when OTP is complete
-    if (otpValue.length === 6) {
-      setCode(otpValue);
-      // Small delay to ensure state is updated
-      setTimeout(() => {
-        handleVerify();
-      }, 100);
-    }
+    
+    wsRef.current?.sendMessage({
+      type: "VERIFY_CODE",
+      device_info: deviceInfo,
+      code,
+    });
   };
 
   const handleClose = () => {
     // Close WebSocket connection
-    wsRef.current?.close();
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
     
     // Reset state
     setCode("");
