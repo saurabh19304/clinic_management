@@ -23,8 +23,9 @@ import {
   WhatsAppOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
+import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
-
+import { Calendar, Clock, MapPin } from 'lucide-react';
 const { Text } = Typography;
 
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
@@ -33,13 +34,41 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const [filledTemplate, setFilledTemplate] = useState("");
   const [_, setSearchParams] = useSearchParams();
 
-  // Helper to format field keys for labels
   const formatFieldKey = (key) => {
     return key
       .split("_")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
+
+
+  useEffect(() => {
+    if (selectedCampaign) {
+      let updatedTemplate = selectedCampaign.template;
+
+      // Wrap all variables in <strong> tags
+      selectedCampaign?.input_fields?.forEach((field) => {
+        updatedTemplate = updatedTemplate.replace(
+          new RegExp(`{${field.key}}`, "g"),
+          `<strong>{${field.key}}</strong>`
+        );
+      });
+
+      // Handle start_date and end_date explicitly
+      updatedTemplate = updatedTemplate.replace(
+        /{start_date}/g,
+        `<strong>{start_date}</strong>`
+      );
+      updatedTemplate = updatedTemplate.replace(
+        /{end_date}/g,
+        `<strong>{end_date}</strong>`
+      );
+
+      console.log("Updated Tempalte", updatedTemplate)
+      setFilledTemplate(updatedTemplate);
+    }
+  }, [selectedCampaign]);
+
 
   // Update the live preview of the template based on form values.
   const updateTemplate = (values) => {
@@ -308,6 +337,89 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               <Text type="secondary">0.80 Credits</Text>
             </Card>
 
+            <div className="message-card-container" >
+              <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
+
+              <div className="message-card">
+
+                {/* Header with green dot and title */}
+                <div className="message-card-header">
+
+
+                  <span className="title">📞 Medical Camp Invitation! 🏥</span>
+                </div>
+
+                {/* Content */}
+                <div className="message-card-content">
+                  {/* Greeting */}
+                  <div>
+                    <p className="greeting">
+                      Hi <span className="highlight">[Patient name]</span>, great news!
+                    </p>
+                  </div>
+
+                  {/* Main Message */}
+                  <div>
+                    <p className="main-message">
+                      🎉 A Medical Camp is being organized at{' '}
+                      <span className="highlight">[Clinic/hospital name]</span>{' '}
+                      for health checkups and expert consultations.
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="main-message">
+                      Don't miss this chance to prioritize your health!
+                    </p>
+                  </div>
+
+                  {/* Event Details */}
+                  <div className="event-details">
+                    <div className="detail">
+                      <span className="icon text-red-500">📅</span>
+                      <span>
+                        <span className="font-medium">Date:</span>{' '}
+                        <span className="highlight">[Date]</span>
+                      </span>
+                    </div>
+
+                    <div className="detail">
+                      <span className="icon text-orange-500">🕐</span>
+                      <span>
+                        <span className="font-medium">Time:</span>{' '}
+                        <span className="highlight">[Time to time]</span>
+                      </span>
+                    </div>
+
+                    <div className="detail">
+                      <span className="icon text-red-500">📍</span>
+                      <span>
+                        <span className="font-medium">Location:</span>{' '}
+                        <span className="highlight">[Clinic/hospital address]</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Instructions */}
+                  <div className="instructions">
+                    Book your instant appointment, track your registration & queue status
+                  </div>
+
+                  {/* Footer Message */}
+                  <div className="footer-message">
+                    <p>Stay healthy, stay safe! 😊</p>
+                    <p className="secondary">~ Welldone Health</p>
+                  </div>
+
+                  {/* Book Appointment Button */}
+                  <div className="book-button">
+                    <button >
+                      📅 Book Your Appointment
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <Card size="small">
               <Radio value="sms">
                 <Space>
@@ -317,6 +429,30 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 </Space>
               </Radio>
             </Card>
+
+
+            <div className="sms-card-container">
+
+              <img width="32" height="32" src="https://img.icons8.com/fluency/48/filled-speech-bubble-with-dots.png" alt="filled-speech-bubble-with-dots" />
+
+              <div className="sms-card">
+
+
+                <p className="message-text">
+                  Hi, <span className="placeholder">[Patient name]</span>, join our Medical Camp at{' '}
+                  <span className="placeholder">[Clinic/hospital address]</span> on{' '}
+                  <span className="placeholder">[Date]</span> at{' '}
+                  <span className="placeholder">[Time to time]</span>. Book your instant free appointment,
+                  track your registration & queue status.{' '}
+                  <span className="placeholder" >[Booking link]</span> - Welldone Health
+                </p>
+              </div>
+
+            </div>
+
+
+
+
           </Radio.Group>
         </Space>
       </div>
