@@ -158,7 +158,7 @@ const CommunicationDetails = () => {
                         label="SMS Language"
                         name="smsLanguage"
                         initialValue="en"
-                        extra={<span style={{ fontSize: 12 }}>SMS to Patients will be sent in this Language</span>}
+                        extra={<span style={{ fontSize: 12 }}>SMS language</span>}
                         style={{ marginBottom: 12 }}
                       >
                         <Select>
@@ -175,7 +175,7 @@ const CommunicationDetails = () => {
                         label="WhatsApp Language"
                         name="whatsappLanguage"
                         initialValue="en"
-                        extra={<span style={{ fontSize: 12 }}>WhatsApp to Patients will be sent in this Language</span>}
+                        extra={<span style={{ fontSize: 12 }}>WhatsApp language</span>}
                         style={{ marginBottom: 12 }}
                       >
                         <Select>
@@ -212,16 +212,16 @@ const CommunicationDetails = () => {
 
           {/* Warning card on the right side */}
           <Col xs={24} md={12}>
-            <Card
-              bodyStyle={{
-                background: "rgba(255, 251, 229, 1)",
+            <Card 
+              bodyStyle={{ 
+                background: "rgba(255, 251, 229, 1)", 
                 padding: 16,
-                height: "100%"
+                height: "100%" 
               }}
             >
-              <Space
-                direction="vertical"
-                size={16}
+              <Space 
+                direction="vertical" 
+                size={16} 
                 style={{ width: "100%" }}
               >
                 <Space size={8} align="start">
@@ -230,12 +230,12 @@ const CommunicationDetails = () => {
                     <Text strong style={{ fontSize: 16 }}>TRAI Compliance Notice</Text>
                   </div>
                 </Space>
-
+                
                 <p style={{ margin: 0, fontSize: 14, lineHeight: "1.6" }}>
-                  SMS with custom texts have been disabled in accordance with certain TRAI guidelines.
+                  SMS with custom texts have been disabled in accordance with certain TRAI guidelines. 
                   To ensure compliance with TRAI regulations, you can customize the text using only the options provided.
                 </p>
-
+                
                 <div style={{ marginTop: 'auto' }}>
                   <p style={{ fontSize: 14, fontStyle: "italic" }}>
                     For any questions regarding compliance requirements, please contact our support team.

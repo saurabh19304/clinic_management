@@ -76,25 +76,8 @@ export const patientPrefixes = [
     value: "fbo",
   },
 ];
-export const APPOINTMENT_BY = [
-  { label: "Patient-to-Clinic", value: "clinic" },
-  { label: "Patient-to-Welldone-to-Clinic", value: "patient" },
-];
-
-export const ALL_TRANSACTION_TYPE = [
-  { label: "Patient Payment", value: "patient_payment" },
-  { label: "Refund", value: "refund" },
-  { label: "Welldone charges", value: "welldone_charge" },
-];
-
 
 export const mapPatientPrefix = {
   mbo: "M/B/O",
   fbo: "F/B/O",
 };
-
-export const TRANSACTION_TYPE = [
-  { label: "Electronic Transactions(Credit Cards/Debit Cards/Wallet/Net Banking/UPI)", value: "online" },
-  { label: "Non-Transactional Fees", value: "other" },
-  { label: "Cash on Counter(COC) Transactions", value: "cash" },
-]

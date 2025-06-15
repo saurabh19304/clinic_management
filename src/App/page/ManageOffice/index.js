@@ -641,6 +641,7 @@ function ManageOffice() {
                       rules={[{ required: true, message: "Required!" }]}
                     >
                       <Select
+
                         onChange={(e) => {
                           setInviteRole(e);
                         }}
@@ -659,8 +660,9 @@ function ManageOffice() {
                         <Form.Item
                           initialValue={contact}
                           label={`${inviteRole}'s Contact`}
-
                           name="contact"
+
+
                           rules={[
                             { required: true },
                             {
@@ -680,7 +682,7 @@ function ManageOffice() {
                             },
                           ]}
                         >
-                          <Input style={{ padding: "5px 7px" }} maxLength={10} placeholder="Enter Contact" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" maxLength={10} placeholder="Enter Contact" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -706,7 +708,7 @@ function ManageOffice() {
                           name="last_name"
                           rules={[{ required: true, message: "Required!" }]}
                         >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" placeholder="Enter Name" />
                         </Form.Item>
                       </div>
                       <div className="col-md-6">
@@ -720,7 +722,7 @@ function ManageOffice() {
                             },
                           ]}
                         >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter your Email ID" />
+                          <Input style={{ padding: "5px 7px" }} className="custom-input" placeholder="Enter your Email ID" />
                         </Form.Item>
                       </div>
                       {inviteRole == "Doctor" && (

@@ -2878,7 +2878,6 @@ function PrescriptionModel() {
                                 onChange={(e) => {
                                   setFollowupNote(e.target.value);
                                 }}
-                                value={followupNote}
                                 placeholder="Follow Up Note"
                                 rows={3}
                                 size="large"

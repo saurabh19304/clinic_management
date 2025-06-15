@@ -14,8 +14,6 @@ import {
   Select,
   message,
   Divider,
-  InputNumber,
-  notification,
 } from "antd";
 import axios from "axios";
 import {
@@ -32,16 +30,8 @@ const { Text } = Typography;
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const [form] = Form.useForm();
   const scheduleType = Form.useWatch("schedule_type", form);
-  const lastVisit = Form.useWatch("last_visit", form);
-  const gender = Form.useWatch("gender", form);
-  const age = Form.useWatch("age", form);
   const [filledTemplate, setFilledTemplate] = useState("");
   const [_, setSearchParams] = useSearchParams();
-  const [patientData, setPatientData] = useState({
-    patient_count: 0,
-    available_credit: 0,
-    credit_using: 0,
-  });
 
   // Helper to format field keys for labels
   const formatFieldKey = (key) => {
@@ -51,41 +41,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       .join(" ");
   };
 
-  useEffect(() => {
-    if (selectedCampaign) {
-      let updatedTemplate = selectedCampaign.template;
-
-      // Wrap all variables in <strong> tags
-      selectedCampaign?.input_fields?.forEach((field) => {
-        updatedTemplate = updatedTemplate.replace(
-          new RegExp(`{${field.key}}`, "g"),
-          `<strong>{${field.key}}</strong>`
-        );
-      });
-
-      // Handle start_date and end_date explicitly
-      updatedTemplate = updatedTemplate.replace(
-        /{start_date}/g,
-        `<strong>{start_date}</strong>`
-      );
-      updatedTemplate = updatedTemplate.replace(
-        /{end_date}/g,
-        `<strong>{end_date}</strong>`
-      );
-
-      console.log("Updated Tempalte", updatedTemplate)
-      setFilledTemplate(updatedTemplate);
-    }
-  }, [selectedCampaign]);
-
   // Update the live preview of the template based on form values.
   const updateTemplate = (values) => {
     if (!selectedCampaign?.template) return;
 
     let updatedTemplate = selectedCampaign.template;
 
-    // Wrap all variables in <strong> tags
-    selectedCampaign?.input_fields?.forEach((field) => {
+    selectedCampaign.input_fields.forEach((field) => {
       let value = values[field.key];
 
       if (value) {
@@ -96,13 +58,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
           const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
           const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
 
+          // Replace {start_date} and {end_date} explicitly
           updatedTemplate = updatedTemplate.replace(
             /{start_date}/g,
-            `<strong>${formattedStartDate}</strong>`
+            formattedStartDate
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_date}/g,
-            `<strong>${formattedEndDate}</strong>`
+            formattedEndDate
           );
 
           value = `${formattedStartDate} to ${formattedEndDate}`;
@@ -113,35 +76,25 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
           const formattedStartTime = dayjs(startTime).format("HH:mm");
           const formattedEndTime = dayjs(endTime).format("HH:mm");
 
+          // Replace {start_time} and {end_time} explicitly
           updatedTemplate = updatedTemplate.replace(
             /{start_time}/g,
-            `<strong>${formattedStartTime}</strong>`
+            formattedStartTime
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_time}/g,
-            `<strong>${formattedEndTime}</strong>`
+            formattedEndTime
           );
 
           value = `${formattedStartTime} to ${formattedEndTime}`;
         }
       }
 
-      // Wrap the variable in <strong> tags, even if it has no value
       updatedTemplate = updatedTemplate.replace(
         new RegExp(`{${field.key}}`, "g"),
-        `<strong>${value || `{${field.key}}`}</strong>`
+        value || `{${field.key}}`
       );
     });
-
-    // Ensure start_date and end_date remain bold if not replaced
-    updatedTemplate = updatedTemplate.replace(
-      /{start_date}/g,
-      `<strong>{start_date}</strong>`
-    );
-    updatedTemplate = updatedTemplate.replace(
-      /{end_date}/g,
-      `<strong>{end_date}</strong>`
-    );
 
     setFilledTemplate(updatedTemplate);
   };
@@ -150,8 +103,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   const handleFormSubmit = (values) => {
     // Build the input values array
     let inputValues = [];
-    if (selectedCampaign && selectedCampaign?.input_fields) {
-      selectedCampaign?.input_fields?.forEach((field) => {
+    if (selectedCampaign && selectedCampaign.input_fields) {
+      selectedCampaign.input_fields.forEach((field) => {
         let value = values[field.key];
         if (value === undefined || value === null) {
           inputValues.push(null);
@@ -173,15 +126,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       input_value: inputValues,
       final_template: filledTemplate,
       message_template: selectedCampaign?.id,
-      schedule_type: values?.schedule_type,
+      schedule_type: values?.scheduled_type,
       last_visit: dayjs(values?.last_visit).format("YYYY-MM-DD"),
-      patient_gender: values?.gender,
-      age: values?.age,
+      gender: values?.gender,
     };
 
-    console.log({ formValues });
-
-    if (values?.schedule_type === "scheduled") {
+    if (values?.scheduled_type === "scheduled") {
       formValues.scheduled_date = dayjs(values?.scheduled_date).format(
         "YYYY-MM-DD"
       );
@@ -202,46 +152,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       });
   };
 
-  const fetchPatientCount = async ({ gender, age, lastVisit }) => {
-    if (!gender && !age && !lastVisit) return;
-    try {
-      const formattedDate = dayjs(lastVisit).format("YYYY-MM-DD");
-
-      const response = await axios.get(`/apiV1/patient-count/`, {
-        params: {
-          patient_gender: gender,
-          age: age,
-          last_visit: lastVisit ? formattedDate : null,
-        },
-      });
-      if (response?.data) {
-        setPatientData({
-          patient_count: response?.data?.patient_count,
-          available_credit: response?.data?.available_credit,
-          credit_using: response?.data?.credit_using,
-        });
-      }
-      // You can store it in state if needed
-    } catch (error) {
-      notification.error({
-        message:
-          error.response?.data?.message ??
-          "Something went wrong! Please try again later!",
-      });
-      console.error("Error fetching patient count:", error);
-    }
-  };
-
-  // useEffect(() => {
-  //   if (selectedCampaign) {
-  //     console.log('Selected campaign', selectedCampaign)
-  //     setFilledTemplate(selectedCampaign.template);
-  //   }
-  // }, [selectedCampaign]);
-
   useEffect(() => {
-    fetchPatientCount({ lastVisit, gender, age });
-  }, [lastVisit, gender, age]);
+    if (selectedCampaign) {
+      setFilledTemplate(selectedCampaign.template);
+    }
+  }, [selectedCampaign]);
 
   return (
     <Drawer
@@ -273,9 +188,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               padding: "10px",
               borderRadius: "4px",
             }}
-            dangerouslySetInnerHTML={{ __html: filledTemplate }}
           >
-            {/* <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text> */}
+            <Text style={{ whiteSpace: "pre-line" }}>{filledTemplate}</Text>
           </div>
           <Space style={{ display: "flex", marginTop: "8px" }}>
             <BellOutlined className="text-success" />
@@ -349,14 +263,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               </Form.Item>
               <Form.Item
                 style={{ marginBottom: "8px" }}
-                label="Age"
-                name={"age"}
-                rules={[{ required: true, message: "This field is required!" }]}
-              >
-                <InputNumber className="w-100" placeholder="Select Age" />
-              </Form.Item>
-              <Form.Item
-                style={{ marginBottom: "8px" }}
                 label="Schedule Campaign"
                 name={"schedule_type"}
                 rules={[{ required: true, message: "This field is required!" }]}
@@ -383,25 +289,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   />
                 </Form.Item>
               )}
-              {patientData.patient_count > 0 && (
-                <>
-                  <div className="mt-2">
-                    <span className="th-fw-500">Sending to: </span>{" "}
-                    <span>
-                      {patientData.patient_count}{" "}
-                      {`patient${patientData.patient_count > 1 ? "s" : ""}.`}
-                    </span>
-                  </div>
-                  <div className="my-2">
-                    <span className="th-fw-500">Available Credit: </span>{" "}
-                    <span>{patientData.available_credit}</span>
-                  </div>
-                  <div>
-                    <span className="th-fw-500">Credit Using: </span>{" "}
-                    <span>{patientData.credit_using} </span>
-                  </div>
-                </>
-              )}
             </div>
           </Form>
 
@@ -422,7 +309,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
             </Card>
 
             <Card size="small">
-              <Radio value="sms" disabled>
+              <Radio value="sms">
                 <Space>
                   <MessageOutlined />
                   <Text>SMS</Text>

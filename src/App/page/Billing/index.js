@@ -17,8 +17,6 @@ import {
   Badge,
   Form,
 } from "antd";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
 import axios from "axios";
@@ -49,14 +47,7 @@ function Billing() {
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
   const { selectedBranch } = dataValue?.dataState;
-  const [clinicName, setClinicName] = useState('')
-  const [branchName, setBranchName] = useState('')
-  const localAuthToken = document.cookie.replace(
-    /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
-    "$1"
-  );
-  const [address, setAddress] = useState('');
-  const [token] = useState(localAuthToken);
+
   const debouncedSearch = useCallback(
     debounce((value) => {
       setDebouncedAppointmentNo(value);
@@ -68,7 +59,6 @@ function Billing() {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
       .then((res) => {
-        console.log("fetchdoctors", res)
         setDoctors(res?.data);
       })
       .catch((err) => {
@@ -81,8 +71,6 @@ function Billing() {
     axios
       .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
       .then((res) => {
-        console.log("fetchBilling", res)
-
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
@@ -176,9 +164,7 @@ function Billing() {
       title: "Patient Name",
       key: "name",
       render: (data) =>
-        data.patient_first_name || data.patient_last_name
-          ? `${data.patient_first_name || ""} ${data.patient_last_name || ""}`.trim()
-          : "N/A",
+        `${data?.patient_first_name ?? ""} ${data?.patient_last_name ?? "N/A"}`,
     },
     {
       title: "Patient Number",
@@ -212,9 +198,9 @@ function Billing() {
         try {
           const services = JSON.parse(text);
           const serviceNames = services.map((service) => service.service);
-          return <span>{serviceNames ? serviceNames.join(", ") : "N/A"}</span>;
+          return <span>{serviceNames.join(", ")}</span>;
         } catch (error) {
-          return <span>{text ? text : "N/A"}</span>;
+          return <span>{text}</span>;
         }
       },
     },
@@ -223,30 +209,9 @@ function Billing() {
       title: "Payment Method",
       key: "payment_instrument",
       dataIndex: "payment_instrument",
-      render: (text) => {
-
-        if (!text) {
-          // If text is null, undefined, or empty, return "N/A"
-          return <span>N/A</span>;
-        }
-
-
-        try {
-          // Try to parse the text as JSON
-          const parsed = JSON.parse(text.replace(/'/g, '"')); // Replace single quotes with double quotes for valid JSON
-
-          // Check if it's an object with exactly one key-value pair
-          if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
-            const value = Object.values(parsed)[0]; // Get the value of the only key
-            return <span style={{ textTransform: "capitalize" }}>{value}</span>;
-          }
-        } catch (error) {
-          // If parsing fails, it's a plain string
-        }
-
-        // Return the text as is if it's not a valid JSON object
-        return <span style={{ textTransform: "capitalize" }}>{text}</span>;
-      },
+      render: (text) => (
+        <span style={{ textTransform: "capitalize" }}>{text}</span>
+      ),
     },
     {
       title: "Status",
@@ -280,7 +245,6 @@ function Billing() {
       .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
       .then((res) => {
         const csvData = res.data;
-        console.log(res.data)
         const blob = new Blob([csvData], { type: "text/csv" });
         saveAs(blob, `${dateRange[0]}_${dateRange[1]}_transactions.csv`);
         message.success("Download started!");
@@ -291,38 +255,8 @@ function Billing() {
       .finally(() => setDownloadLoading(false));
   };
 
-
-  const fetchBranches = async () => {
-    try {
-      const response = await axios.get(
-        `http://localhost:8000/apiV1/user-branch/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data = response.data;
-      console.log('branches', data);
-
-      // Find the branch name for the selected branch ID
-      const branch = data.find((item) => item.id === selectedBranch);
-
-      if (branch) {
-        setBranchName(branch.branch);
-        setClinicName(branch.establishment_name); // Assuming the API response includes clinic_name
-        setAddress(branch.owner_details_address.address)
-      }
-    } catch (error) {
-      console.error("Error fetching branches:", error);
-      message.error("Failed to fetch branch details.");
-    }
-  };
-
-
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
-    fetchBranches();
   }, []);
 
   useEffect(() => {
@@ -353,116 +287,10 @@ function Billing() {
     selectedDoctor,
   ]);
 
-  console.log('dateRaange', dateRange)
-
-
-
-  const downloadPDF = () => {
-    // Initialize jsPDF
-    const doc = new jsPDF();
-
-    // Get formatted dates
-    const beginDate = dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A";
-    const endDate = dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A";
-    const todayDate = dayjs().format("DD-MM-YYYY");
-    const currentTime = dayjs().format("hh:mm A");
-
-    // Set consistent margins
-    const leftMargin = 15;
-    const rightColumnX = 110;
-
-    // Add Header
-    doc.setFontSize(16);
-    doc.setTextColor(0, 51, 102);
-    doc.setFont("helvetica", "bold");
-    doc.text(clinicName, 105, 15, { align: "center" }); // Centered title
-
-    // Add hospital details
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(0);
-    doc.text(`Address: ${address || "N/A"}`, 105, 25, { align: "center" });
-    doc.text(`Branch: ${branchName || "N/A"}`, 105, 32, { align: "center" });
-
-    // Add divider line (moved closer to the branch info)
-    doc.setDrawColor(0, 51, 102);
-    doc.setLineWidth(0.5);
-    doc.line(leftMargin, 38, 195, 38);
-
-    // Add Report Information (moved up to reduce space)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("REPORT DETAILS", leftMargin, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Date: ${todayDate}`, leftMargin, 55);
-    doc.text(`Time: ${currentTime}`, leftMargin, 62);
-    doc.text(`Begin Date: ${beginDate}`, leftMargin, 69);
-    doc.text(`End Date: ${endDate}`, leftMargin, 76);
-
-    // Add Financial Summary - Use 'Rs.' instead of rupee symbol (moved up to align with report details)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("FINANCIAL SUMMARY", rightColumnX, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Net Total Amount: Rs. ${totalAmount || 0}`, rightColumnX, 55);
-    doc.text(`Cash Amount: Rs. ${totalCashPaymentAmount || 0}`, rightColumnX, 62);
-    doc.text(`Online Amount: Rs. ${totalOnlinePaymentAmount || 0}`, rightColumnX, 69);
-    doc.text(`Refund Amount: Rs. ${totalRefundAmount || 0}`, rightColumnX, 76);
-
-    // Add Table - Use 'Rs.' instead of rupee symbol in table data
-    const tableData = billingList.map((item) => [
-      item.appointment_no || "Not Available",
-      dayjs(item.appointment_date).format("DD-MM-YYYY") || "Not Available",
-      item.is_refund ? "Refund" : "Patient Payment",
-      item.gateway_transaction_id ? "Online" : "Counter",
-      item.doctor_name || "Not Available",
-      item.patient_first_name || item.patient_last_name
-        ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
-        : "Not Available",
-
-      item.patient_contact || "Not Available",
-      item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`,
-      item.payment_instrument || "Not Available",
-      item.payment_status || "Not Available",
-    ]);
-
-
-    doc.autoTable({
-      head: [
-        [
-          "Appointment No.",
-          "Appointment Date",
-          "Transaction Type",
-          "Appointment Mode",
-          "Doctor Name",
-          "Patient Name",
-          "Patient Number",
-          "Amount",
-          "Payment Method",
-          "Status",
-        ],
-      ],
-      body: tableData,
-      startY: 83, // Reduced to move up the table
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [0, 51, 102], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [240, 240, 240] }
-    });
-
-    // Add footer
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "italic");
-    doc.text("Powered by Welldone Health", leftMargin, 270);
-
-    // Save PDF with dynamic name
-    doc.save(`Billing_${dayjs().format("DD-MM-YYYY")}.pdf`);
-  };
-
   return (
     <div style={{ padding: "24px" }}>
       <div className="d-flex justify-content-between flex-wrap align-items-center mb-4">
         <p className="th-16 th-fw-600 m-0">Transactions</p>
-
         <Col xs={24} sm={12} md={6}>
           <Input
             placeholder="Search by Appointment No."
@@ -472,13 +300,6 @@ function Billing() {
             allowClear
           />
         </Col>
-        <Button
-          type="primary"
-          style={{ marginLeft: "16px" }}
-          onClick={downloadPDF}
-        >
-          Download PDF
-        </Button>
       </div>
       <Form layout="vertical">
         <Row gutter={[16]} className="d-flex align-items-center">
@@ -697,4 +518,3 @@ function Billing() {
 }
 
 export default Billing;
-
