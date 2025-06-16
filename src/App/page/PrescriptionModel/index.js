@@ -86,6 +86,7 @@ import PrescriptionStep from "./components/PrescriptionStep";
 import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
+import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
 
 // import Webcam from "react-webcam";
 
@@ -4167,6 +4168,7 @@ function PrescriptionModel() {
           selectedMedicineGroups={selectedMedicineGroup}
         />
       )}
+      <AlertOnBackRefresh />
     </div>
   );
 }
