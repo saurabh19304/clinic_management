@@ -339,10 +339,8 @@ function PatientDetails({
     const diffDays = Math.floor((today - lastVisit) / msInDay) + 1;
 
     console.log("days difference", diffDays);
-    lastVisitedText = `${diffDays} day${diffDays > 1 && "s"}`;
+    lastVisitedText = `${diffDays} day${diffDays > 1 ? "s" : ''}`;
   }
-
-
 
   return (
     <div className="">
