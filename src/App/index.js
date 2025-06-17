@@ -24,6 +24,7 @@ import Home from "./page/ABHA/Home";
 import Aadhar from "./page/ABHA/Aadhar";
 import Profile from "./page/ABHA/Profile";
 import Login from "./page/ABHA/Login";
+import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 
 import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
@@ -493,6 +494,7 @@ function App() {
         <Routes>
           <Route element={<PublicRoutes />}>
             <Route exact path="login" element={<LoginPage />} />
+            <Route exact path="code" element={<ScanRedirect />} />
 
             {/* <Route exact path="register" element={<RegisterPage />} /> */}
           </Route>
