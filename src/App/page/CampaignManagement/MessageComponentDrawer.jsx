@@ -100,11 +100,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
           updatedTemplate = updatedTemplate.replace(
             /{start_date}/g,
-            `<strong>${formattedStartDate}</strong>`
+            formattedStartDate
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_date}/g,
-            `<strong>${formattedEndDate}</strong>`
+            formattedEndDate
           );
 
           value = `${formattedStartDate} to ${formattedEndDate}`;
@@ -117,11 +117,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
           updatedTemplate = updatedTemplate.replace(
             /{start_time}/g,
-            `<strong>${formattedStartTime}</strong>`
+            formattedStartTime
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_time}/g,
-            `<strong>${formattedEndTime}</strong>`
+            formattedEndTime
           );
 
           value = `${formattedStartTime} to ${formattedEndTime}`;
@@ -131,7 +131,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       // Wrap the variable in <strong> tags, even if it has no value
       updatedTemplate = updatedTemplate.replace(
         new RegExp(`{${field.key}}`, "g"),
-        `<strong>${value || `{${field.key}}`}</strong>`
+        value || `{${field.key}}`
       );
     });
 
