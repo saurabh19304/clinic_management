@@ -333,7 +333,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 style={{ marginBottom: "8px" }}
                 label="Last Visit"
                 name={"last_visit"}
-                rules={[{ required: true, message: "This field is required!" }]}
+                rules={[{ required: false, message: "This field is required!" }]}
               >
                 <DatePicker className="w-100" />
               </Form.Item>
@@ -341,7 +341,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 name={"gender"}
                 style={{ marginBottom: "8px" }}
                 label="Send to"
-                rules={[{ required: true, message: "This field is required!" }]}
+                rules={[{ required: false, message: "This field is required!" }]}
               >
                 <Select placeholder="Send to">
                   <Select.Option value="male">Male</Select.Option>
@@ -353,7 +353,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 style={{ marginBottom: "8px" }}
                 label="Age"
                 name={"age"}
-                rules={[{ required: true, message: "This field is required!" }]}
+                rules={[{ required: false, message: "This field is required!" }]}
               >
                 <InputNumber className="w-100" placeholder="Select Age" />
               </Form.Item>
@@ -361,7 +361,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 style={{ marginBottom: "8px" }}
                 label="Schedule Campaign"
                 name={"schedule_type"}
-                rules={[{ required: true, message: "This field is required!" }]}
+                rules={[{ required: false, message: "This field is required!" }]}
               >
                 <Radio.Group>
                   <Radio value="now">Send Now</Radio>
