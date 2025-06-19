@@ -174,6 +174,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
     const formValues = {
       input_value: inputValues,
       final_template: filledTemplate,
+      categories: selectedCampaign?.tags,
       message_template: selectedCampaign?.id,
       schedule_type: values?.schedule_type,
       last_visit: dayjs(values?.last_visit).format("YYYY-MM-DD"),
