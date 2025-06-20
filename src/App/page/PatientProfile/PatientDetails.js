@@ -791,7 +791,7 @@ function PatientDetails({
                 background: "#F5F5F5",
               }}
             >
-              <p className="m-0 th-fw-500 th-14">Electronic Health record</p>
+              <p className="m-0 th-fw-500 th-14">Electronic Health Record (EHR)</p>
               <Tooltip title="Upload Old Rx, Reports, files">
                 <Button
                   onClick={() => {
