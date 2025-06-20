@@ -12,18 +12,21 @@ import {
   Spin,
   Input,
   Segmented,
+  Tooltip,
+  Space,
   Badge,
   Form,
-  Space,
 } from "antd";
+import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { useData } from "../../../context/data-context";
-import { SearchOutlined } from "@ant-design/icons";
+import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
 import html2pdf from "html2pdf.js";
 import axios from "axios";
 import dayjs from "dayjs";
 import { saveAs } from "file-saver";
 import { debounce } from "lodash";
+import { doc } from "prettier";
 import clinicLogo from "../../assest/images/Clinic_avatar.png";
 function Billing() {
   const dataValue = useData();
@@ -401,60 +404,99 @@ function Billing() {
   };
 
   useEffect(() => {
-    const findAllData = async () => {
-      let completeBilling = await findCompleteBillingList();
+  const findAllData = async () => {
+    if (totalPages === 0) return; // Don't run if totalPages is not set yet
+    
+    let completeBilling = await findCompleteBillingList();
 
-      setCompleteBillingList(completeBilling);
-      console.log("Complete Billing List:", completeBilling);
+    setCompleteBillingList(completeBilling);
+    console.log("Complete Billing List:", completeBilling);
 
-      // Calculate doctor amounts
-      const doctorAmountMap = {};
-      completeBilling.forEach((item) => {
-        if (item.doctor_name) {
-          if (!doctorAmountMap[item.doctor_name]) {
-            doctorAmountMap[item.doctor_name] = 0;
-          }
-          doctorAmountMap[item.doctor_name] += item.amount;
+    // Calculate doctor amounts
+    const doctorAmountMap = {};
+    completeBilling.forEach((item) => {
+      if (item.doctor_name) {
+        if (!doctorAmountMap[item.doctor_name]) {
+          doctorAmountMap[item.doctor_name] = 0;
         }
-      });
-      setDoctorAmount(doctorAmountMap);
-      console.log('doctors amount', doctorAmountMap);
+        doctorAmountMap[item.doctor_name] += item.amount;
+      }
+    });
+    setDoctorAmount(doctorAmountMap);
+    console.log('doctors amount', doctorAmountMap);
 
-      // Find selected doctor name
-      for (let i = 0; i < doctors?.length; i++) {
-        if (doctors[i]?.registration?.doctor === selectedDoctor) {
-          setSelectedDoctorName(doctors[i]?.registration?.name);
-          break;
+    // Find selected doctor name
+    for (let i = 0; i < doctors?.length; i++) {
+      if (doctors[i]?.registration?.doctor === selectedDoctor) {
+        setSelectedDoctorName(doctors[i]?.registration?.name);
+        break;
+      }
+    }
+
+    // Calculate payment methods
+    let cash = 0;
+    let gpay = 0;
+    let card = 0;
+    let phonepe = 0;
+    
+    completeBilling.forEach((item) => {
+      // Handle JSON string payment instruments
+      let paymentMethod = item.payment_instrument;
+      
+      // If it's a JSON string, parse it
+      if (paymentMethod && typeof paymentMethod === 'string') {
+        try {
+          const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
+          if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+            paymentMethod = Object.values(parsed)[0].toLowerCase();
+          } else {
+            paymentMethod = paymentMethod.toLowerCase();
+          }
+        } catch (error) {
+          paymentMethod = paymentMethod.toLowerCase();
         }
       }
-
-      // Calculate payment methods
-      let cash = 0;
-      let gpay = 0;
-      let card = 0;
-      let phonepe = 0;
-      completeBilling.forEach((item) => {
-        if (item.payment_instrument === "cash") {
-          cash += item.amount;
-        } else if (item.payment_instrument === "gpay") {
-          gpay += item.amount;
-        } else if (item.payment_instrument === "card") {
-          card += item.amount;
-        } else if (item.payment_instrument === "phonepe") {
-          phonepe += item.amount;
+      
+      // Only count non-refund transactions for payment method totals
+      if (!item.is_refund) {
+        switch (paymentMethod) {
+          case "cash":
+            cash += item.amount;
+            break;
+          case "gpay":
+            gpay += item.amount;
+            break;
+          case "card":
+            card += item.amount;
+            break;
+          case "phonepe":
+            phonepe += item.amount;
+            break;
         }
-      });
+      }
+    });
 
-      setCashCounter(cash);
-      setCardPayment(card);
-      setPhonePePayment(phonepe);
-      setGpayPayment(gpay);
+    setCashCounter(cash);
+    setCardPayment(card);
+    setPhonePePayment(phonepe);
+    setGpayPayment(gpay);
 
-      console.log('cash', cash);
-    };
-    findAllData();
-
-  }, []);
+    console.log('Payment method totals:', { cash, card, phonepe, gpay });
+  };
+  
+  findAllData();
+}, [
+  totalPages, 
+  selectedBranch, 
+  selectedDoctor, 
+  dateRange, 
+  paymentMethod, 
+  isClinic, 
+  paymentType, 
+  paymentStatus, 
+  debouncedAppointmentNo,
+  doctors
+]);
 
   const downloadPDF = async () => {
 
@@ -610,8 +652,9 @@ function Billing() {
 
   return (
     <div style={{ padding: "24px" }}>
-      <div className="d-flex justify-content-between flex-wrap align-items-center mb-4 mobile-vertical-gap">
+      <div className="d-flex justify-content-between flex-wrap align-items-center mb-4">
         <p className="th-16 th-fw-600 m-0">Transactions</p>
+
         <Col xs={24} sm={12} md={6}>
           <Input
             placeholder="Search by Appointment No."
@@ -625,7 +668,6 @@ function Billing() {
           type="primary"
           style={{ marginLeft: "16px" }}
           onClick={downloadPDF}
-          className="sm:mt-2"
         >
           Download PDF
         </Button>
