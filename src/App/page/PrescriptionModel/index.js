@@ -1521,147 +1521,103 @@ function PrescriptionModel() {
     }
   };
 
-  const renderSymptomTags = useCallback(() => {
-    // Create a Set of IDs from the second array
-    const idsToExclude = new Set(mostUsedSymptoms.map(item => item.data.id));
+const renderSymptomTags = useCallback(() => {
+  const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
 
-    // Filter and map the first array
-    const result = mostUsedSymptoms?.map((each, index) => {
-      const severityData = symptomSeverityData[each?.data.id];
-      return (<>
+  const getSeverityText = (data) => {
+    if (!data) return "";
+    const parts = [];
+    if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
+    if (data.note) parts.push(`Note : ${data.note}`);
+    if (data.severity) parts.push(`Severity : ${data.severity}`);
+    return `(${parts.join(" | ")})`;
+  };
+
+  const handleTagClick = (symptom, isSelected, value) => {
+    if (!isSelected) {
+      onSymptomSelect(value, symptom);
+      setSymptomSeverityModalData({
+        open: true,
+        symptom: symptom.data.id,
+        symptomData: { label: value },
+      });
+    } else {
+      setSymptomSeverityModalData({
+        open: true,
+        symptom: symptom.data.id,
+        symptomData: { label: symptom.data.symptomes },
+        severityData: symptomSeverityData[symptom.data.id],
+      });
+    }
+  };
+
+  const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
+    const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
+    const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
+
+    return (
       <Tag
-        key={index + each?.data?.id}
-        className="m-1 th-pointer "
+        key={`most-${symptom.data.id}`}
+        className="m-1 th-pointer"
         style={{ cursor: "pointer", fontSize: "16px" }}
-        color={
-          !selectedSymptoms?.some(
-            (item) => item?.id == each?.data?.id
-          )
-            ? getRandomColor(index)
-            : ""
-        }
-        onClick={() => {
-          if (
-            !selectedSymptoms?.some(
-              (item) => item?.id == each?.data?.id
-            )
-          ) {
-            onSymptomSelect(each?.value, each);
+        color={!isSelected ? getRandomColor(index) : ""}
+        onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
+      >
+        {symptom.value} {severityText}
+      </Tag>
+    );
+  });
+
+  const selectedOnlyTags = selectedSymptoms
+    .filter(symptom => !idsInMostUsed.has(symptom.id))
+    .map((symptom, index) => {
+      const severityText = getSeverityText(symptomSeverityData[symptom.id]);
+
+      return (
+        <Tag
+          key={`selected-${symptom.id}`}
+          color=""
+          closable
+          style={{ cursor: "pointer", fontSize: "16px" }}
+          onClick={() => {
             setSymptomSeverityModalData({
               open: true,
-              symptom: each?.data?.id,
-              symptomData: {
-                label: each?.value,
-              },
+              symptom: symptom.id,
+              symptomData: { label: symptom.symptomes },
+              severityData: symptomSeverityData[symptom.id],
             });
-          }
-          else {
-            setSymptomSeverityModalData({
-                open: true,
-                symptom: each?.data.id,
-                symptomData: {
-                  label: each?.data.symptomes,
-                },
-                severityData: {
-                  note: symptomSeverityData[
-                    each?.data.id
-                  ]?.note,
-                  facing_since:
-                    symptomSeverityData[each?.data.id]
-                      ?.facing_since,
-                  severity:
-                    symptomSeverityData[each?.data.id]
-                      ?.severity,
-                },
-              });
-          }
-        }}
-      >
-        {each?.value}
-        {severityData &&
-        `(${
-          severityData?.facing_since &&
-          `Suffering since ${severityData?.facing_since} days`
-        } ${
-          severityData?.note &&
-          ` | Note : ${severityData?.note} `
-        } ${
-          severityData?.severity &&
-          ` | Severity : ${severityData?.severity} `
-        }  )`}
-      </Tag>
-      </>
+          }}
+          onClose={() => {
+            handleRemoveSymptoms(symptom.id);
+            setPrefilledObservations(
+              prefilledObservations?.filter(
+                (e) => e?.data?.symptomes_fk !== symptom.id
+              )
+            );
+            setPrefilledDiagnosis(
+              prefilledDiagnosis?.filter(
+                (e) => e?.data?.symptomes_fk !== symptom.id
+              )
+            );
+          }}
+        >
+          {symptom.symptomes} {severityText}
+        </Tag>
       );
     });
 
-    result.concat(
-      selectedSymptoms
-        .filter(item => !idsToExclude.has(item.id))  // Exclude if data.id is in secondArray
-        .map((each, index) => {
-            const severityData = symptomSeverityData[each?.id];
-            return (
-              <Tag
-                key={index + each?.id}
-                color={""}
-                closable
-                style={{cursor: "pointer", fontSize: "16px"}}
-                onClick={() => {
-                  setSymptomSeverityModalData({
-                    open: true,
-                    symptom: each?.id,
-                    symptomData: {
-                      label: each?.symptomes,
-                    },
-                    severityData: {
-                      note: symptomSeverityData[
-                        each?.id
-                      ]?.note,
-                      facing_since:
-                        symptomSeverityData[each?.id]
-                          ?.facing_since,
-                      severity:
-                        symptomSeverityData[each?.id]
-                          ?.severity,
-                    },
-                  });
-                }}
-                onClose={() => {
-                  handleRemoveSymptoms(each?.id);
-                  setPrefilledObservations(
-                    prefilledObservations?.filter(
-                      (e) =>
-                        e?.data?.symptomes_fk !==
-                        each?.id
-                    )
-                  );
-                  setPrefilledDiagnosis(
-                    prefilledDiagnosis?.filter(
-                      (e) =>
-                        e?.data?.symptomes_fk !==
-                        each?.id
-                    )
-                  );
-                }}
-              >
-                {each?.symptomes}{" "}
-                {severityData &&
-                  `(${
-                    severityData?.facing_since &&
-                    `Suffering since ${severityData?.facing_since} days`
-                  } ${
-                    severityData?.note &&
-                    ` | Note : ${severityData?.note} `
-                  } ${
-                    severityData?.severity &&
-                    ` | Severity : ${severityData?.severity} `
-                  }  )`}
-              </Tag>
-            );
-        })
-    );
-    return result;
+  return [...mostUsedTags, ...selectedOnlyTags];
+}, [
+  mostUsedSymptoms,
+  selectedSymptoms,
+  symptomSeverityData,
+  onSymptomSelect,
+  handleRemoveSymptoms,
+  setPrefilledObservations,
+  setPrefilledDiagnosis,
+  setSymptomSeverityModalData
+]);
 
-  }, [ mostUsedSymptoms , selectedSymptoms, symptomSeverityData ]);
 
   const renderObservationTags = useCallback(() => {
     // exclude observationTagList and observationSuggestions
@@ -1689,11 +1645,8 @@ function PrescriptionModel() {
           color={""}
           className="th-pointer"
           style={{ cursor: "pointer", fontSize: "16px" }}
-          closable={observations?.some(
-            (item) => item == each || item === each?.value
-          )}
-          onClose={(e) => {
-            e.preventDefault(); // prevents click bubbling to `onClick`
+          onClick={(e) =>{
+            e.preventDefault(); // prevents click bubbling to `onClose`
             const valueToRemove = each?.value || each;
             setObservations(observations.filter(
               (item) => item !== valueToRemove && item?.value !== valueToRemove
@@ -1724,21 +1677,9 @@ function PrescriptionModel() {
               <Tag
                 key={each?.value}
                 style={{ cursor: "pointer", fontSize: "16px" }}
-                closable={observations?.some((item) => item === each?.value)}
-                onClose={(e) => {
-                  e.preventDefault();
-                  const valueToRemove = each?.value;
-                  setObservations(
-                    observations.filter(
-                      (item) =>
-                        item !== valueToRemove &&
-                        item?.value !== valueToRemove
-                    )
-                  );
-                }}
                 color={
                   !observations?.some((item) => item === each?.value)
-                    ? getRandomColor(index)
+                    ? "blue"
                     : ""
                 }
                 className="mt-1 th-pointer"
@@ -1800,14 +1741,22 @@ function PrescriptionModel() {
         className="th-pointer"
         style={{ cursor: "pointer", fontSize: "16px" }}
         color={""}
-        closable={
-          selectedDiagnosis?.some(
+        onClick={(e) => {
+          e.preventDefault(); // prevents click bubbling to `onClose`
+          if(selectedDiagnosis?.some(
             (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
-          )
-        }
-        onClose={() =>
-          handleRemoveDiagnosis(each?.id)
-        }
+          )){
+            setSelectedDiagnosis(
+              selectedDiagnosis.filter(
+                (item) =>
+                  item?.symptomes !== each?.symptomes &&
+                  item?.value !== each?.value
+              )
+            );
+          } else{
+            handleRemoveDiagnosis(each?.id)
+          }
+        }}
       >
         {each?.symptomes}
       </Tag>
@@ -1832,25 +1781,11 @@ function PrescriptionModel() {
               <Tag
                 key={each?.value}
                 style={{ cursor: "pointer", fontSize: "16px" }}
-                closable={selectedDiagnosis?.some(
-                  (item) => item?.symptomes === each?.value
-                )}
-                onClose={(e) => {
-                  e.preventDefault();
-                  const valueToRemove = each?.value;
-                  setSelectedDiagnosis(
-                    selectedDiagnosis.filter(
-                      (item) =>
-                        item?.symptomes !== valueToRemove &&
-                        item?.value !== valueToRemove
-                    )
-                  );
-                }}
                 color={
                   !selectedDiagnosis?.some(
                     (item) => item?.symptomes === each?.value || item?.value === each?.value
                   )
-                    ? getRandomColor(index)
+                    ? "blue"
                     : ""
                 }
                 className="mt-1 th-pointer"
@@ -2513,6 +2448,7 @@ function PrescriptionModel() {
                     </>
                     :
                     <>
+                      {/* Open View */}
                       <div>
                         <AutoComplete
                           className="w-100 my-2"
@@ -2681,22 +2617,12 @@ function PrescriptionModel() {
                               key={index + each}
                               className="mt-1 th-pointer"
                               style={{ cursor: "pointer", fontSize: "16px" }}
-                              closable={observations?.some(
-                                (item) => item == each || item === each?.value
-                              )}
-                              onClose={(e) => {
-                                e.preventDefault(); // prevents click bubbling to `onClick`
-                                const valueToRemove = each?.value || each;
-                                setObservations(observations.filter(
-                                  (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                ));
-                              }}
                               color={
                                 !observations?.some(
                                   (item) =>
                                     item == each?.value || item === each
                                 )
-                                  ? getRandomColor(index)
+                                  ? "blue"
                                   : ""
                               }
                               onClick={() => {
@@ -2706,12 +2632,19 @@ function PrescriptionModel() {
                                       item == each?.value ||
                                       item === each
                                   )
-                                )
+                                ){
                                   setObservations([
                                     ...observations,
                                     each,
                                   ]);
-                              }}
+                                } else {
+                                  const valueToRemove = each?.value || each;
+                                  setObservations(observations.filter(
+                                    (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                  ));
+                                }
+                              }
+                            }
                             >
                               {each}
                             </Tag>
@@ -2785,7 +2718,7 @@ function PrescriptionModel() {
                                 setSelectedDiagnosis([...selectedDiagnosis, each]);
                             }}
                           >
-                            {each.value}
+                            {each.value ? each?.value : each?.symptomes}
                           </Tag>
                         ))}
                           
