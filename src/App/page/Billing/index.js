@@ -12,20 +12,18 @@ import {
   Spin,
   Input,
   Segmented,
-  Tooltip,
-  Space,
   Badge,
   Form,
 } from "antd";
-import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { useData } from "../../../context/data-context";
-import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
+import { SearchOutlined } from "@ant-design/icons";
+import html2pdf from "html2pdf.js";
 import axios from "axios";
 import dayjs from "dayjs";
 import { saveAs } from "file-saver";
 import { debounce } from "lodash";
-
+import clinicLogo from "../../assest/images/Clinic_avatar.png";
 function Billing() {
   const dataValue = useData();
   const [billingList, setBillingList] = useState([]);
@@ -51,10 +49,19 @@ function Billing() {
   const { selectedBranch } = dataValue?.dataState;
   const [clinicName, setClinicName] = useState('')
   const [branchName, setBranchName] = useState('')
+  const [totalPages, setTotalPages] = useState(0);
+  const [selectedDoctorName, setSelectedDoctorName] = useState('');
+  const [cashPayment, setCashCounter] = useState(0);
+  const [cardPayment, setCardPayment] = useState(0);
+  const [gpayPayment, setGpayPayment] = useState(0);
+  const [phonepePayment, setPhonePePayment] = useState(0);
+  const [doctorAmount, setDoctorAmount] = useState({})
+  const [completeBillingList, setCompleteBillingList] = useState([])
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
+
   const [address, setAddress] = useState('');
   const [token] = useState(localAuthToken);
   const debouncedSearch = useCallback(
@@ -86,6 +93,7 @@ function Billing() {
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
+        setTotalPages(res?.data?.total_pages);
         setTotalRefundAmount(res?.data?.refunded_amount);
         setTotalOnlinePaymentAmount(res?.data?.online_amount);
         setTotalCashPaymentAmount(res?.data?.cash_amount);
@@ -295,7 +303,7 @@ function Billing() {
   const fetchBranches = async () => {
     try {
       const response = await axios.get(
-        `/apiV1/user-branch/`,
+        `apiV1/user-branch/`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -303,7 +311,7 @@ function Billing() {
         }
       );
       const data = response.data;
-      console.log('branches', data);
+      //   console.log('branches', data);
 
       // Find the branch name for the selected branch ID
       const branch = data.find((item) => item.id === selectedBranch);
@@ -355,108 +363,288 @@ function Billing() {
 
   console.log('dateRaange', dateRange)
 
+  const findCompleteBillingList = async () => {
+    const completeBillingList = [];
+    const promises = [];
 
 
-  const downloadPDF = () => {
-    // Initialize jsPDF
-    const doc = new jsPDF();
+    for (let i = 0; i < totalPages; i++) {
+      const params = {
+        branch: selectedBranch,
+        doctor: selectedDoctor,
+        date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+        date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+        payment_instrument: paymentMethod === "all" ? null : paymentMethod,
+        is_clinic: isClinic,
+        is_refund: paymentType,
+        payment_status: paymentStatus,
+        page: i + 1, // Adjusting for 0-based index
+      };
 
-    // Get formatted dates
-    const beginDate = dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A";
-    const endDate = dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A";
-    const todayDate = dayjs().format("DD-MM-YYYY");
-    const currentTime = dayjs().format("hh:mm A");
+      // Push the axios call into the promises array
+      promises.push(
+        axios
+          .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+          .then((res) => {
+            const billingData = res?.data?.results || [];
+            completeBillingList.push(...billingData);
+          })
+          .catch((error) => console.log(error))
+      );
+    }
 
-    // Set consistent margins
-    const leftMargin = 15;
-    const rightColumnX = 110;
+    // Wait for all promises to resolve
+    await Promise.all(promises);
 
-    // Add Header
-    doc.setFontSize(16);
-    doc.setTextColor(0, 51, 102);
-    doc.setFont("helvetica", "bold");
-    doc.text(clinicName, 105, 15, { align: "center" }); // Centered title
-
-    // Add hospital details
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(0);
-    doc.text(`Address: ${address || "N/A"}`, 105, 25, { align: "center" });
-    doc.text(`Branch: ${branchName || "N/A"}`, 105, 32, { align: "center" });
-
-    // Add divider line (moved closer to the branch info)
-    doc.setDrawColor(0, 51, 102);
-    doc.setLineWidth(0.5);
-    doc.line(leftMargin, 38, 195, 38);
-
-    // Add Report Information (moved up to reduce space)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("REPORT DETAILS", leftMargin, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Date: ${todayDate}`, leftMargin, 55);
-    doc.text(`Time: ${currentTime}`, leftMargin, 62);
-    doc.text(`Begin Date: ${beginDate}`, leftMargin, 69);
-    doc.text(`End Date: ${endDate}`, leftMargin, 76);
-
-    // Add Financial Summary - Use 'Rs.' instead of rupee symbol (moved up to align with report details)
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("FINANCIAL SUMMARY", rightColumnX, 48);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Net Total Amount: Rs. ${totalAmount || 0}`, rightColumnX, 55);
-    doc.text(`Cash Amount: Rs. ${totalCashPaymentAmount || 0}`, rightColumnX, 62);
-    doc.text(`Online Amount: Rs. ${totalOnlinePaymentAmount || 0}`, rightColumnX, 69);
-    doc.text(`Refund Amount: Rs. ${totalRefundAmount || 0}`, rightColumnX, 76);
-
-    // Add Table - Use 'Rs.' instead of rupee symbol in table data
-    const tableData = billingList.map((item) => [
-      item.appointment_no || "Not Available",
-      dayjs(item.appointment_date).format("DD-MM-YYYY") || "Not Available",
-      item.is_refund ? "Refund" : "Patient Payment",
-      item.gateway_transaction_id ? "Online" : "Counter",
-      item.doctor_name || "Not Available",
-      item.patient_first_name || item.patient_last_name
-        ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
-        : "Not Available",
-
-      item.patient_contact || "Not Available",
-      item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`,
-      item.payment_instrument || "Not Available",
-      item.payment_status || "Not Available",
-    ]);
-
-
-    doc.autoTable({
-      head: [
-        [
-          "Appointment No.",
-          "Appointment Date",
-          "Transaction Type",
-          "Appointment Mode",
-          "Doctor Name",
-          "Patient Name",
-          "Patient Number",
-          "Amount",
-          "Payment Method",
-          "Status",
-        ],
-      ],
-      body: tableData,
-      startY: 83, // Reduced to move up the table
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [0, 51, 102], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [240, 240, 240] }
-    });
-
-    // Add footer
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "italic");
-    doc.text("Powered by Welldone Health", leftMargin, 270);
-
-    // Save PDF with dynamic name
-    doc.save(`Billing_${dayjs().format("DD-MM-YYYY")}.pdf`);
+    return completeBillingList;
   };
+
+  useEffect(() => {
+    const findAllData = async () => {
+      if (totalPages === 0) return; // Don't run if totalPages is not set yet
+
+      let completeBilling = await findCompleteBillingList();
+
+      setCompleteBillingList(completeBilling);
+      console.log("Complete Billing List:", completeBilling);
+
+      // Calculate doctor amounts
+      const doctorAmountMap = {};
+      completeBilling.forEach((item) => {
+        if (item.doctor_name) {
+          if (!doctorAmountMap[item.doctor_name]) {
+            doctorAmountMap[item.doctor_name] = 0;
+          }
+          doctorAmountMap[item.doctor_name] += item.amount;
+        }
+      });
+      setDoctorAmount(doctorAmountMap);
+      console.log('doctors amount', doctorAmountMap);
+
+      // Find selected doctor name
+      for (let i = 0; i < doctors?.length; i++) {
+        if (doctors[i]?.registration?.doctor === selectedDoctor) {
+          setSelectedDoctorName(doctors[i]?.registration?.name);
+          break;
+        }
+      }
+
+      // Calculate payment methods
+      let cash = 0;
+      let gpay = 0;
+      let card = 0;
+      let phonepe = 0;
+
+      completeBilling.forEach((item) => {
+        // Handle JSON string payment instruments
+        let paymentMethod = item.payment_instrument;
+
+        // If it's a JSON string, parse it
+        if (paymentMethod && typeof paymentMethod === 'string') {
+          try {
+            const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
+            if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+              paymentMethod = Object.values(parsed)[0].toLowerCase();
+            } else {
+              paymentMethod = paymentMethod.toLowerCase();
+            }
+          } catch (error) {
+            paymentMethod = paymentMethod.toLowerCase();
+          }
+        }
+
+        // Only count non-refund transactions for payment method totals
+        if (!item.is_refund) {
+          switch (paymentMethod) {
+            case "cash":
+              cash += item.amount;
+              break;
+            case "gpay":
+              gpay += item.amount;
+              break;
+            case "card":
+              card += item.amount;
+              break;
+            case "phonepe":
+              phonepe += item.amount;
+              break;
+          }
+        }
+      });
+
+      setCashCounter(cash);
+      setCardPayment(card);
+      setPhonePePayment(phonepe);
+      setGpayPayment(gpay);
+
+      console.log('Payment method totals:', { cash, card, phonepe, gpay });
+    };
+
+    findAllData();
+  }, [
+    totalPages,
+    selectedBranch,
+    selectedDoctor,
+    dateRange,
+    paymentMethod,
+    isClinic,
+    paymentType,
+    paymentStatus,
+    debouncedAppointmentNo,
+    doctors
+  ]);
+
+  const downloadPDF = async () => {
+
+    // Create a container for the PDF content
+    const pdfContent = document.createElement("div");
+    pdfContent.style.padding = "20px";
+    pdfContent.style.fontFamily = "Arial, sans-serif";
+    pdfContent.style.fontSize = "11px";
+    pdfContent.style.lineHeight = "1.2";
+    pdfContent.style.backgroundColor = "#fff";
+
+    const clinicDetailsContainer = document.createElement("div");
+    clinicDetailsContainer.style.display = "flex";
+
+    clinicDetailsContainer.style.alignItems = "center";
+    clinicDetailsContainer.style.marginBottom = "20px";
+
+    const logoElement = document.createElement("img");
+    logoElement.src = clinicLogo;
+    logoElement.alt = "Clinic Logo";
+    logoElement.style.width = "130px";
+    logoElement.style.height = "auto";
+    logoElement.style.marginRight = "20px";
+
+    const contentElement = document.createElement("div");
+    contentElement.style.marginLeft = "60px";
+    contentElement.innerHTML = `
+    <h3 style="color: #003366;">${clinicName}</h3>
+    <p style="font-size: 13px;">Address: ${address || "N/A"}</p>
+    <p style="font-size: 13px;">Branch: ${branchName || "N/A"}</p>
+  `;
+
+    clinicDetailsContainer.appendChild(logoElement);
+    clinicDetailsContainer.appendChild(contentElement);
+
+    pdfContent.appendChild(clinicDetailsContainer);
+
+    // Add a horizontal line
+    const horizontalLine = document.createElement("hr");
+    horizontalLine.style.border = "1px solid #003366";
+    pdfContent.appendChild(horizontalLine);
+
+    // Create a flexbox container for Report Details and Financial Summary
+    const sideBySideContainer = document.createElement("div");
+    sideBySideContainer.style.display = "flex";
+    sideBySideContainer.style.justifyContent = "space-between";
+    sideBySideContainer.style.marginTop = "20px";
+
+    // Add Report Details
+
+    const reportDetails = document.createElement("div");
+    reportDetails.style.flex = "1";
+    reportDetails.style.marginRight = "10px";
+    reportDetails.style.fontSize = "13px";
+    reportDetails.innerHTML = `
+    <h4 style="color: #003366;">Report Details</h4>
+    <p>Date: ${dayjs().format("DD-MM-YYYY")}</p>
+    <p>Time: ${dayjs().format("hh:mm A")}</p>
+    ${Object.entries(doctorAmount).length > 0
+        ? `<p>Doctor Amounts:</p>
+        <ul style="padding-left: 20px;">
+          ${Object.entries(doctorAmount)
+          .map(
+            ([doctorName, amount]) =>
+              `<li>${doctorName}: Rs. ${amount.toFixed(2)}</li>`
+          )
+          .join("")}
+        </ul>`
+        : "<p>No Doctor Amounts Available</p>"
+      }
+    <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
+    <p>Begin Date: ${dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A"}</p>
+    <p>End Date: ${dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A"}</p>
+   
+  `;
+
+    // Add Financial Summary
+    const financialSummary = document.createElement("div");
+    financialSummary.style.flex = "1";
+    financialSummary.style.marginLeft = "10px";
+    financialSummary.style.fontSize = "13px";
+    financialSummary.innerHTML = `
+    <h4 style="color: #003366;">Financial Summary</h4>
+    <p>Cash Counter Amount: Rs. ${cashPayment || 0}</p>
+    <p>Card Amount: Rs. ${cardPayment || 0}</p>
+    <p>PhonePe Amount: Rs. ${phonepePayment || 0}</p>
+    <p>GPay Amount: Rs. ${gpayPayment || 0}</p>
+    <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
+    <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
+ 
+  `;
+
+    // Append Report Details and Financial Summary to the flexbox container
+    sideBySideContainer.appendChild(reportDetails);
+    sideBySideContainer.appendChild(financialSummary);
+
+    // Append the flexbox container to the PDF content
+    pdfContent.appendChild(sideBySideContainer);
+
+    // Add table data
+    const tableHeader = `
+    <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+      <thead>
+        <tr style="background-color: #003366; color: #fff;">
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment No.</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment Date</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Transaction Type</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Appointment Mode</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Doctor Name</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Patient Name</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Patient Number</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Amount</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Payment Method</th>
+          <th style="border: 1px solid #ddd; padding: 8px;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+    const tableRows = completeBillingList
+      .map((item) => `
+      <tr style="page-break-inside: avoid;" >
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${dayjs(item.appointment_date).format("DD-MM-YYYY") || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? "Refund" : "Patient Payment"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.gateway_transaction_id ? "Online" : "Counter"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.doctor_name || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_first_name || item.patient_last_name
+          ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
+          : "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_contact || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_instrument || "N/A"}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_status || "N/A"}</td>
+      </tr>
+    `)
+      .join("");
+    const tableFooter = `
+      </tbody>
+    </table>
+  `;
+    pdfContent.innerHTML += tableHeader + tableRows + tableFooter;
+
+    const options = {
+      margin: 1,
+      filename: `Billing_${dayjs().format("DD-MM-YYYY")}.pdf`,
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", encoding: "UTF-8" },
+    };
+
+    html2pdf().set(options).from(pdfContent).save();
+  };
+
 
   return (
     <div style={{ padding: "24px" }}>
@@ -657,6 +845,60 @@ function Billing() {
             )}
           </Card>
         </Col>
+        <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Cash Counter Amount"
+                value={cashPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Card Amount"
+                value={cardPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="PhonePe Amount"
+                value={phonepePayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Gpay Amount"
+                value={gpayPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+
       </Row>
 
       <Table
