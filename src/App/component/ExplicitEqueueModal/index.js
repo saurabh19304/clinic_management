@@ -21,6 +21,8 @@ import {
   MinusCircleOutlined,
 } from "@ant-design/icons";
 
+const { RangePicker } = DatePicker;
+
 const ExplicitEqueueModal = ({
   open,
   onCloseModal,
@@ -34,6 +36,15 @@ const ExplicitEqueueModal = ({
   const [doctors, setDoctors] = useState([]);
   const [formRef] = useForm();
   const doctorInputValue = Form.useWatch("doctor", formRef);
+
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 600);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
@@ -120,21 +131,25 @@ const ExplicitEqueueModal = ({
       })),
     };
 
-    let formData = [];
+    // ✅ Normalize date to always be [start, end]
+    let dateRange = Array.isArray(values.date)
+      ? values.date
+      : [values.date.start, values.date.end];
 
-    let startDate = dayjs(values.date[0]);
-    let endDate = dayjs(values.date[1]);
+    let startDate = dayjs(dateRange[0]);
+    let endDate = dayjs(dateRange[1]);
+
+    const formData = [];
 
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate);
       currentDate = currentDate.add(1, "day")
     ) {
-      let eachDayObj = {
+      formData.push({
         ...formValues,
         date: currentDate.format("YYYY-MM-DD"),
-      };
-      formData.push(eachDayObj);
+      });
     }
 
     axios
@@ -226,15 +241,50 @@ const ExplicitEqueueModal = ({
           {/* Date Range */}
           <Col md={24}>
             <Form.Item
-              name={"date"}
-              label={"Select Date Range"}
-              rules={[{ required: true, message: "Select a range!" }]}
+              label="Select Date Range"
+              required
+              // No `name` here because we conditionally add name to inner items
             >
-              <DatePicker.RangePicker
-                className="w-100"
-                disabledDate={disableDates}
-                disabled={!doctorInputValue}
-              />
+              {isMobile ? (
+                <div className="w-100">
+                  <Form.Item
+                    name={["date", "start"]}
+                    rules={[{ required: true, message: "Select start date!" }]}
+                    noStyle
+                  >
+                    <DatePicker
+                      style={{ width: "100%", marginBottom: 8 }}
+                      placeholder="Start Date"
+                      disabledDate={disableDates}
+                      disabled={!doctorInputValue}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    name={["date", "end"]}
+                    rules={[{ required: true, message: "Select end date!" }]}
+                    noStyle
+                  >
+                    <DatePicker
+                      style={{ width: "100%" }}
+                      placeholder="End Date"
+                      disabledDate={disableDates}
+                      disabled={!doctorInputValue}
+                    />
+                  </Form.Item>
+                </div>
+              ) : (
+                <Form.Item
+                  name="date"
+                  rules={[{ required: true, message: "Select a range!" }]}
+                  noStyle
+                >
+                  <RangePicker
+                    className="w-100"
+                    disabledDate={disableDates}
+                    disabled={!doctorInputValue}
+                  />
+                </Form.Item>
+              )}
             </Form.Item>
           </Col>
 
