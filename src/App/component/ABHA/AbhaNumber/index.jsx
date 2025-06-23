@@ -53,7 +53,7 @@ export default function AbhaNumber() {
 
     const verifyOTP = async () => {
         const otpValue = otp.join('');
-        if (otpValue !== 6) {
+        if (otpValue.length !== 6) {
             alert('Please enter a Valid OTP!')
             return;
         }
