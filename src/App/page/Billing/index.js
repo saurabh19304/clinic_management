@@ -238,7 +238,6 @@ function Billing() {
           return <span>N/A</span>;
         }
 
-
         try {
           // Try to parse the text as JSON
           const parsed = JSON.parse(text.replace(/'/g, '"')); // Replace single quotes with double quotes for valid JSON
@@ -611,7 +610,15 @@ function Billing() {
       </thead>
       <tbody>
   `;
-    const tableRows = completeBillingList
+
+    const sortedBillingList = [...completeBillingList].sort((a, b) => {
+      // If createdAt is a string date, use new Date()
+      return new Date(a.created_at) - new Date(b.created_at); // Ascending
+    });
+
+    console.log('sortedBillingList', sortedBillingList)
+
+    const tableRows = sortedBillingList
       .map((item) => `
       <tr style="page-break-inside: avoid;" >
         <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
@@ -817,7 +824,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} md={6}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -830,7 +837,7 @@ function Billing() {
               />
             )}
           </Card>
-        </Col>
+        </Col> */}
         <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
@@ -851,7 +858,7 @@ function Billing() {
               <Spin />
             ) : (
               <Statistic
-                title="Cash Counter Amount"
+                title="Total Cash Amount"
                 value={cashPayment ?? 0}
                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
                 prefix="₹"
