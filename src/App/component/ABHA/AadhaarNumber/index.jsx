@@ -9,7 +9,7 @@ export default function AadhaarForm() {
   const [agreed, setAgreed] = useState(true);
   const [otp, setOtp] = useState(Array(6).fill(''));
   const [timer, setTimer] = useState(90); // 1:30 = 90 seconds
-  const [isAadhaarValid, setIsAadhaarValid] = useState(true); // State to track Aadhaar validity
+  const [isAadhaarValid, setIsAadhaarValid] = useState(false); // State to track Aadhaar validity
   const [aadhaarError, setAadhaarError] = useState(''); // State to store Aadhaar error message
   const inputsRef = useRef([]);
   const navigate = useNavigate();
@@ -145,6 +145,17 @@ export default function AadhaarForm() {
       }
     }
   };
+
+  const checkOtp = () => {
+    const otpValue = otp.join('');
+
+    if (otpValue.length != 6) {
+      return false;
+
+    }
+    return true
+  }
+
   return (
     <div className="aadhaar-form">
       {!txnId ? (
@@ -174,6 +185,7 @@ export default function AadhaarForm() {
 
               <button
                 type="button"
+
                 onClick={() => setShowAadhaar(!showAadhaar)}
                 className="visibility-toggle"
               >
@@ -213,6 +225,7 @@ export default function AadhaarForm() {
           <div className="button-container">
             <button
               onClick={handleNext}
+              style={{ backgroundColor: `${!agreed || !isAadhaarValid ? "#afd6ff" : "#007bff"}` }}
               disabled={!agreed || !isAadhaarValid} // Disable button if Aadhaar is invalid or checkbox is not checked
               className={`next-button ${agreed && isAadhaarValid ? 'enabled' : 'disabled'}`}
             >
@@ -251,7 +264,7 @@ export default function AadhaarForm() {
             </span>
             <span>{formatTime(timer)} remaining</span>
           </div>
-          <button onClick={verifyOTP} className="verify-btn">Next</button>
+          <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
         </div>
       )}
     </div>

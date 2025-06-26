@@ -146,7 +146,8 @@ export default function ConcentCollection() {
                             Cancel
                         </button>
                         <button
-                            disabled={verifying}
+                            disabled={((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12)}
+                            style={{ backgroundColor: `${((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12) ? "#afd6ff" : "#007bff"}` }}
                             onClick={nextProcess}
                             className="next-button"
                         >
