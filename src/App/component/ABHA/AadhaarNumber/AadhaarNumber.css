@@ -268,7 +268,7 @@
 
     .aadhaar-input,
     .otp-input {
-        width: 3rem;
+        width: 4rem;
         height: 2.5rem;
         font-size: 1rem;
     }
@@ -299,7 +299,7 @@
 
     .aadhaar-input,
     .otp-input {
-        width: 2.5rem;
+        width: 4rem;
         height: 2.5rem;
         /* Adjust input size for smaller screens */
     }
