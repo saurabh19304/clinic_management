@@ -291,6 +291,7 @@ function PrescriptionModel() {
     []
   );
   const [value, setValue] = useState("");
+  const [firstSuggestion, setFirstSuggestion] = useState(null);
   const [medicineSearching, setMedicineSearching] = useState(false);
   const [rowCount, setRowCount] = useState(0);
 
@@ -531,6 +532,18 @@ function PrescriptionModel() {
         setMedicineSearching(false);
       });
   };
+
+  // Update first suggestion when medicine options change
+  useEffect(() => {
+    if (options && options.length > 0 && value && value.length > 0) {
+      const firstMatch = options.find(option => 
+        option.value.toLowerCase().startsWith(value.toLowerCase())
+      );
+      setFirstSuggestion(firstMatch || options[0]);
+    } else {
+      setFirstSuggestion(null);
+    }
+  }, [options, value]);
 
   function fetchMostUsedSymptom(params = {}) {
     axios
@@ -1893,6 +1906,7 @@ const renderSymptomTags = useCallback(() => {
       </span>
     );
   }
+
   // Transform options to include highlighted label
   const medicineOptions = options.map((opt) => ({
     value: opt.value,
@@ -1936,7 +1950,6 @@ const renderSymptomTags = useCallback(() => {
           }
           settings={settings}
           followupNote={followupNote}
-          advice={advice}
           date={dayjs().format("D MMMM, YYYY")}
           editAgain={() => {
             setPreviewModal(false);
@@ -2643,8 +2656,7 @@ const renderSymptomTags = useCallback(() => {
                                     (item) => item !== valueToRemove && item?.value !== valueToRemove
                                   ));
                                 }
-                              }
-                            }
+                              }}
                             >
                               {each}
                             </Tag>
@@ -3035,11 +3047,30 @@ const renderSymptomTags = useCallback(() => {
                             options={medicineOptions}
                             style={{ width: 200 }}
                             onSelect={onMedicineSelect}
-                            placeholder="Search Drug..."
+                            placeholder="Search Drug... (Press Tab or → to autocomplete)"
+                            backfill={true}
+                            defaultActiveFirstOption={true}
                             onChange={(newValue) => {
                               setValue(newValue);
+                              // Update first suggestion when search results change
+                              if (medicineOptions && medicineOptions.length > 0) {
+                                setFirstSuggestion(medicineOptions[0]);
+                              } else {
+                                setFirstSuggestion(null);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                e.preventDefault();
+                                const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                  setValue(suggestionText);
+                                  // Don't auto-select, just fill the input
+                                }
+                              }
                             }}
                             onKeyPress={(e) => {
+                              console.log(firstSuggestion)
                               if (
                                 e.key === "Enter" &&
                                 value.length > 0 &&
@@ -3069,7 +3100,22 @@ const renderSymptomTags = useCallback(() => {
                                 </Button>
                               )
                             }
-                          />
+                          >
+                            {/* <Input
+                              value={value}
+                              onChange={(e) => setValue(e.target.value)}
+                              suffix={
+                                firstSuggestion &&
+                                value &&
+                                firstSuggestion.value.toLowerCase().startsWith(value.toLowerCase()) &&
+                                value.toLowerCase() !== firstSuggestion.value.toLowerCase() ? (
+                                  <span style={{ color: "#ccc", marginLeft: 4 }}>
+                                    {firstSuggestion.value.slice(value.length)}
+                                  </span>
+                                ) : null
+                              }
+                            /> */}
+                          </AutoComplete>
 
                           {medicinalNote.show ? (
                             <TextArea
