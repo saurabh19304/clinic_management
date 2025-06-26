@@ -310,7 +310,7 @@ const ExplicitEqueueModal = ({
                 { required: true, message: "Enter doctor visiting time!" },
               ]}
             >
-              <TimePicker use12Hours format="h:mm a" className="w-100" />
+              <TimePicker use12Hours format="h:mm a" className="w-100" needConfirm={false} />
             </Form.Item>
           </Col>
 
@@ -323,7 +323,7 @@ const ExplicitEqueueModal = ({
                 { required: true, message: "Enter doctor closing time!" },
               ]}
             >
-              <TimePicker use12Hours format="h:mm a" className="w-100" />
+              <TimePicker use12Hours format="h:mm a" className="w-100" needConfirm={false}/>
             </Form.Item>
           </Col>
 
@@ -348,6 +348,7 @@ const ExplicitEqueueModal = ({
                               format="h:mm a"
                               className="w-100"
                               placeholder="Start Time"
+                              needConfirm={false}
                             />
                           </Form.Item>
                         </Col>
@@ -364,6 +365,7 @@ const ExplicitEqueueModal = ({
                               format="h:mm a"
                               className="w-100"
                               placeholder="End Time"
+                              needConfirm={false}
                             />
                           </Form.Item>
                         </Col>
