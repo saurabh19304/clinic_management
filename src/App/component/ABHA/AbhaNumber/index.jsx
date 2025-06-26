@@ -152,6 +152,7 @@ export default function AbhaNumber() {
                     <div className="button-container">
                         <button
                             disabled={verifying || ((abhaParts[0] + abhaParts[1] + abhaParts[2] + abhaParts[3]) < 14)}
+                            style={{ backgroundColor: `${((abhaParts[0].length + abhaParts[1].length + abhaParts[2].length + abhaParts[3].length) < 14) ? "#afd6ff" : "#007bff"}` }}
                             onClick={handleNext}
                             className="next-button"
                         >
@@ -189,7 +190,7 @@ export default function AbhaNumber() {
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button disabled={verifying} onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
                 </div>
             }
         </div>

@@ -66,7 +66,16 @@
 }
 
 /* Buttons */
-.verify-btn,
+.verify-btn {
+  margin-top: 15px;
+  padding: 10px;
+  width: 100%;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
 .view-profile-btn,
 .mobile-input-form button {
   margin-top: 15px;
