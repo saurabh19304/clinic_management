@@ -112,6 +112,13 @@ const MobileNumber = () => {
         }
     };
 
+    const handleMobileNumberChange = (e) => {
+        const value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+        if (value.length <= 10) { // Limit to 10 digits
+            setMobileNumber(value);
+        }
+    }
+
     return (
         <div className="mobile-number-container">
             {!txnId ? (
@@ -122,7 +129,7 @@ const MobileNumber = () => {
                         <input
                             type="number"
                             value={mobileNumber}
-                            onChange={(e) => setMobileNumber(e.target.value)}
+                            onChange={handleMobileNumberChange}
                             placeholder="Mobile number"
                             maxLength={10}
                         />
