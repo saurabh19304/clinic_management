@@ -1,0 +1,224 @@
+/* ABHA Number Section Styles */
+.abha-container {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border-radius: 3px;
+    box-shadow: 4px 4px 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.abha-section {
+    margin-bottom: 1.5rem;
+}
+
+.abha-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.75rem;
+}
+
+.required {
+    color: #ef4444;
+}
+
+.abha-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
+}
+
+.abha-input {
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    text-align: center;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.abha-input:focus {
+    ring: 2px solid #3b82f6;
+    border-color: transparent;
+}
+
+.abha-input-small {
+    width: 3rem;
+}
+
+.abha-input-large {
+    width: 4rem;
+}
+
+.separator {
+    color: #9ca3af;
+}
+
+.button-container {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.next-button {
+    padding: 0.5rem 1.5rem;
+    background-color: #f97316;
+    color: #ffffff;
+    border: none;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    outline: none;
+    transition: background-color 0.2s;
+}
+
+.next-button:hover {
+    background-color: #ea580c;
+}
+
+.next-button:focus {
+    ring: 2px solid #f97316;
+    ring-offset: 2px;
+}
+
+/* OTP Section Styles */
+.otp-container {
+    padding: 1.5rem;
+    max-width: 36rem;
+    margin: 0 auto;
+}
+
+.otp-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.otp-message {
+    margin-bottom: 1rem;
+}
+
+.otp-input-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
+}
+
+.otp-input {
+    width: 3rem;
+    height: 3rem;
+    text-align: center;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.otp-input:focus {
+    ring: 2px solid #3b82f6;
+    border-color: transparent;
+}
+
+.otp-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    /* Adjust layout on smaller screens */
+}
+
+.resend-link {
+    color: #2563eb;
+    cursor: pointer;
+}
+
+.resend-link:hover {
+    text-decoration: underline;
+}
+
+.verify-button {
+    background-color: #ea580c;
+    color: #ffffff;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.verify-button:hover {
+    background-color: #c2410c;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .abha-container {
+        padding: 1rem;
+        max-width: 100%;
+    }
+
+    .abha-input-group {
+        gap: 0.25rem;
+        justify-content: center;
+        /* Center inputs on smaller screens */
+    }
+
+    .abha-input-small,
+    .abha-input-large {
+        width: 3rem;
+        /* Adjust input width for smaller screens */
+    }
+
+    .next-button {
+        width: 100%;
+        /* Make button full-width on smaller screens */
+        text-align: center;
+    }
+
+    .otp-container {
+        padding: 1rem;
+        max-width: 100%;
+    }
+
+    .otp-input-group {
+        gap: 0.25rem;
+        justify-content: center;
+        /* Center inputs on smaller screens */
+    }
+
+    .otp-footer {
+        flex-direction: column;
+        /* Stack footer elements vertically */
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .verify-button {
+        width: 100%;
+        /* Make button full-width on smaller screens */
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .abha-label,
+    .otp-title {
+        font-size: 0.875rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .otp-input {
+        width: 2.5rem;
+        height: 2.5rem;
+        /* Adjust input size for smaller screens */
+    }
+}

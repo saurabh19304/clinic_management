@@ -1,0 +1,100 @@
+/* LoginTabs.css */
+
+.login-tabs-container {
+    width: 100%;
+    max-width: 28rem;
+    margin: 15px auto;
+    padding: 1rem;
+    /* Add padding for smaller screens */
+}
+
+.login-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.tabs-wrapper {
+    display: flex;
+    background-color: white;
+    border-bottom: 1px solid #d1d5db;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    flex-wrap: wrap;
+    /* Allow tabs to wrap on smaller screens */
+}
+
+.tab-button {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    background: none;
+}
+
+.tab-active {
+    border-bottom-color: #3b82f6;
+    color: #2563eb;
+    background-color: #eff6ff;
+}
+
+.tab-inactive {
+    border-bottom-color: transparent;
+    color: #6b7280;
+}
+
+.tab-inactive:hover {
+    color: #374151;
+    background-color: #f9fafb;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .login-tabs-container {
+        max-width: 100%;
+        /* Use full width on smaller screens */
+        padding: 0.75rem;
+        /* Reduce padding */
+    }
+
+    .login-title {
+        font-size: 1.25rem;
+        /* Reduce font size */
+        margin-bottom: 1rem;
+        /* Adjust spacing */
+    }
+
+    .tabs-wrapper {
+        flex-direction: column;
+        /* Stack tabs vertically */
+        gap: 0.5rem;
+        /* Add spacing between tabs */
+    }
+
+    .tab-button {
+        padding: 0.5rem 0.75rem;
+        /* Adjust padding */
+        font-size: 0.75rem;
+        /* Reduce font size */
+    }
+}
+
+@media (max-width: 480px) {
+    .login-title {
+        font-size: 1rem;
+        /* Further reduce font size */
+    }
+
+    .tab-button {
+        padding: 0.5rem;
+        /* Reduce padding */
+        font-size: 0.75rem;
+        /* Adjust font size for smaller screens */
+    }
+}

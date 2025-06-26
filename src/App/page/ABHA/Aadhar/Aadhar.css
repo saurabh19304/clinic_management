@@ -1,0 +1,82 @@
+/* Aadhar Component Styles */
+
+/* Main Container */
+
+.aadhar-page {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.aadhar-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+    margin: 4px;
+
+}
+
+.aadhar-container h1 {
+    padding-top: 1rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1rem;
+}
+
+.back-button {
+
+
+    background-color: #f97316;
+    border: 1px solid #f97316;
+    margin-top: 10px;
+    padding: 0.5rem 0.5rem;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: white;
+    display: flex;
+    /* Align icon and text */
+    align-items: center;
+    gap: 0.5rem;
+    /* Space between icon and text */
+}
+
+/* Title Styles */
+.aadhar-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .aadhar-container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .aadhar-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .aadhar-title {
+        font-size: 1.125rem;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .aadhar-container {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .aadhar-title {
+        font-size: 1rem;
+    }
+}

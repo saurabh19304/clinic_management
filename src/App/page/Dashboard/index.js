@@ -545,7 +545,7 @@ const Dashboard = () => {
             }}
           >
             <h6 className="text-right">
-              <i class="th-16 fas fa-user-injured pr-2"></i>
+              <i className="th-16 fas fa-user-injured pr-2"></i>
             </h6>
             <div className="d-flex align-items-baseline pt-3">
               <h2 className="th-fw-400 pr-1">
@@ -563,7 +563,7 @@ const Dashboard = () => {
           }}
         >
           <h6 className="text-right">
-            <i class="th-16 fas fa-hand-paper pr-2 th-18"></i>
+            <i className="th-16 fas fa-hand-paper pr-2 th-18"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
             <h2 className="th-fw-400 pr-1">{queue?.accepted_count}</h2>
@@ -577,7 +577,7 @@ const Dashboard = () => {
           }}
         >
           <h6 className="text-right">
-            <i class="th-16 fas fa-user-clock pr-2"></i>
+            <i className="th-16 fas fa-user-clock pr-2"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
             <h2 className="th-fw-400 pr-1">{queue?.delayed_count}</h2>
@@ -592,7 +592,7 @@ const Dashboard = () => {
           }}
         >
           <h6 className="text-right">
-            <i class="th-16 fas fa-users pr-2"></i>
+            <i className="th-16 fas fa-users pr-2"></i>
           </h6>
           <div className="d-flex align-items-baseline pt-3">
             <h2 className="th-fw-400 pr-1">{queue?.equeue_count}</h2>
@@ -606,7 +606,7 @@ const Dashboard = () => {
             }}
           >
             <h6 className="text-right">
-              <i class="th-16 fas fa-user-md pr-2 th-18"></i>
+              <i className="th-16 fas fa-user-md pr-2 th-18"></i>
             </h6>
             <div className="d-flex align-items-baseline pt-3">
               <h2 className="th-fw-400 pr-1">
@@ -622,7 +622,7 @@ const Dashboard = () => {
             }}
           >
             <h6 className="text-right">
-              <i class="fas fa-rupee-sign pr-2 th-18"></i>
+              <i className="fas fa-rupee-sign pr-2 th-18"></i>
             </h6>
             <div className="d-flex align-items-baseline pt-3">
               <h2 className="th-fw-400 pr-1">{queue?.accepted_income ?? 0}</h2>

@@ -1,0 +1,30 @@
+/* Base: Desktop (default) */
+.device-list-container,
+.scanner-container {
+  height: 100%;
+}
+
+/* Tablet: 768px–1199px */
+@media (max-width: 1199px) {
+  .device-list-container{
+    height: 60%;
+  }
+  .scanner-container {
+    height: 40%;
+  }
+  .hide-on-tablet {
+    display: none !important;
+  }
+}
+
+/* Phone: <768px */
+@media (max-width: 767px) {
+  .scanner-container {
+    height: 40%;
+  }
+
+  .device-list-container {
+    height: 60%;
+  }
+}
+

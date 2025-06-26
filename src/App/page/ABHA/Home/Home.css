@@ -1,0 +1,205 @@
+/* Home Component Styles */
+.home-container {
+    height: 100%;
+    padding: 1rem;
+}
+
+/* Header Section */
+.header-section {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+
+.main-title {
+    color: #264488;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    font-size: 1rem;
+    color: #6b7280;
+}
+
+/* Cards Container */
+.cards-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem;
+    max-width: 64rem;
+    margin: 0 auto;
+}
+
+/* Individual Card Styles */
+.card {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+
+.card:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.card-selected {
+    border-color: #3b82f6;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Card Image */
+.card-image {
+    margin-bottom: 1rem;
+}
+
+.logo-image {
+    width: 6rem;
+    height: 6rem;
+}
+
+/* Card Content */
+.card-content {
+    text-align: center;
+}
+
+.card-text {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: #1f2937;
+}
+
+.card-highlight {
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.aadhaar-highlight {
+    color: #f97316;
+}
+
+.license-highlight {
+    color: #3b82f6;
+}
+
+/* Selection Indicator */
+.selection-indicator {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    background-color: #3b82f6;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Login Section */
+.login-section {
+    text-align: center;
+    margin-top: 1rem;
+}
+
+.login-text {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.login-link {
+    color: #f97316;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.login-link:hover {
+    text-decoration: underline;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .cards-container {
+        flex-direction: column;
+        /* Stack cards vertically */
+        gap: 1rem;
+        /* Reduce gap between cards */
+    }
+
+    .card {
+        width: 100%;
+        /* Ensure cards take full width */
+    }
+
+    .main-title {
+        font-size: 1.25rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .subtitle {
+        font-size: 0.875rem;
+        /* Adjust subtitle font size */
+    }
+
+    .logo-image {
+        width: 5rem;
+        /* Reduce logo size */
+        height: 5rem;
+    }
+
+    .card-text {
+        font-size: 1rem;
+        /* Adjust card text size */
+    }
+}
+
+@media (max-width: 480px) {
+    .cards-container {
+        padding: 0.5rem;
+        /* Reduce padding for smaller screens */
+    }
+
+    .card {
+        padding: 1rem;
+        /* Adjust card padding */
+    }
+
+    .main-title {
+        font-size: 1rem;
+        /* Further reduce font size */
+    }
+
+    .subtitle {
+        font-size: 0.75rem;
+        /* Adjust subtitle font size */
+    }
+
+    .logo-image {
+        width: 4rem;
+        /* Further reduce logo size */
+        height: 4rem;
+    }
+
+    .card-text {
+        font-size: 0.875rem;
+        /* Adjust card text size */
+    }
+
+    .selection-indicator {
+        bottom: 0.5rem;
+        /* Adjust position */
+        right: 0.5rem;
+        padding: 0.5rem;
+        /* Reduce padding */
+        font-size: 0.75rem;
+        /* Adjust font size */
+    }
+}

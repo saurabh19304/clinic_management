@@ -106,6 +106,7 @@ const DashboardLayout = ({ children, visible }) => {
             padding: 10,
             overflowY: "scroll",
             background: colorBgContainer,
+            height: "100%",
           }}
           className="th-hidden-scrollbar"
         >

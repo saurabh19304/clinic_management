@@ -527,7 +527,11 @@ function PatientProfile() {
           </div>
         </div>
       </div>
-      <div className="w-100 h-100 ml-3">
+      <div className="h-100 ml-3"
+        style={{
+          width: "calc(100% - 106px)",
+        }}
+      >
         {selectedPatient ? (
           <PatientDetails
             details={selectedPatient}

@@ -1,0 +1,393 @@
+/* Profile Container */
+.profile-container {
+    min-height: 100vh;
+    background-color: #f9fafb;
+}
+
+
+
+.header-content {
+
+    margin: 0 auto;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.header-logos {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.logout-button {
+    padding: 0.5rem 1rem;
+    background-color: #ef4444;
+    color: #ffffff;
+    border-radius: 0.375rem;
+    border: none;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.logout-button:hover {
+    background-color: #dc2626;
+}
+
+.logout-button:focus {
+    outline: 2px solid #ef4444;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5);
+}
+
+/* Main Content */
+.main-content {
+    max-width: 56rem;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+/* Welcome Section */
+.welcome-section {
+    background-color: #ffffff;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.welcome-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.welcome-user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.user-icon-container {
+    background-color: #dbeafe;
+    padding: 0.75rem;
+    border-radius: 50%;
+}
+
+.user-icon {
+    height: 2rem;
+    width: 2rem;
+    color: #2563eb;
+}
+
+.welcome-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+}
+
+.welcome-subtitle {
+    color: #4b5563;
+    margin: 0;
+}
+
+/* Download Button */
+.download-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: #d97706;
+    color: #ffffff;
+    border-radius: 0.375rem;
+    border: none;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.download-button:hover {
+    background-color: #b45309;
+}
+
+.download-button:focus {
+    outline: 2px solid #d97706;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.5);
+}
+
+.download-button.downloading {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.download-icon {
+    height: 1rem;
+    width: 1rem;
+}
+
+/* ABHA Card */
+.abha-card {
+    max-width: 28rem;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border: 2px solid #d1d5db;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+/* Card Header */
+.card-header {
+    background-color: #264488;
+    color: #ffffff;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-header-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.health-logo {
+    height: 5rem;
+    width: 5rem;
+}
+
+.card-title-en {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.card-title-hi {
+    font-size: 0.75rem;
+}
+
+.side-logo {
+    height: 3.25rem;
+    width: 3.25rem;
+}
+
+/* Card Body */
+.card-body {
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem;
+}
+
+/* Profile Photo */
+.profile-photo {
+    width: 4rem;
+    height: 5rem;
+    background-color: #e5e7eb;
+    border-radius: 0.25rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.profile-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Profile Details */
+.profile-details {
+    flex: 1;
+    margin-left: 1rem;
+}
+
+.detail-item {
+    margin-bottom: 0.5rem;
+}
+
+.detail-label {
+    font-size: 0.75rem;
+    color: #4b5563;
+    font-weight: 500;
+}
+
+.detail-value {
+    font-size: 0.875rem;
+    color: #000000;
+}
+
+.abha-number {
+    font-weight: 700;
+    color: #000000;
+    font-size: 1.125rem;
+    letter-spacing: 0.05em;
+}
+
+.abha-address {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #000000;
+}
+
+/* QR Section */
+.qr-section {
+    margin-left: 1rem;
+}
+
+.qr-container {
+    width: 5rem;
+    height: 5rem;
+    background-color: #f3f4f6;
+    border: 1px solid #d1d5db;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qr-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.qr-loading {
+    color: #6b7280;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+/* Card Footer */
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    padding: 0 1rem 1rem 1rem;
+}
+
+.footer-item {
+    text-align: center;
+}
+
+.footer-item .detail-label {
+    color: #4b5563;
+    font-weight: 500;
+}
+
+.footer-item .detail-value {
+    font-weight: 600;
+    color: #000000;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .main-content {
+        padding: 1rem;
+    }
+
+    .header-content {
+        flex-direction: column;
+        /* Stack header content vertically */
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .header-nav {
+        flex-direction: column;
+        /* Stack navigation links vertically */
+        gap: 0.5rem;
+    }
+
+    .welcome-header {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .abha-card {
+        max-width: 100%;
+    }
+
+    .card-body {
+        flex-wrap: nowrap;
+        /* Prevent wrapping on smaller screens */
+        justify-content: space-between;
+        /* Maintain side-by-side layout */
+        gap: 1rem;
+    }
+
+    .qr-section {
+        margin-left: 1rem;
+        /* Keep QR section aligned */
+        align-self: center;
+    }
+
+    .card-footer {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .welcome-title {
+        font-size: 1.25rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .welcome-subtitle {
+        font-size: 0.875rem;
+    }
+
+    .detail-label,
+    .detail-value {
+        font-size: 0.75rem;
+        /* Adjust text size */
+    }
+
+    .card-body {
+        flex-wrap: nowrap;
+        /* Prevent wrapping on smaller screens */
+        justify-content: space-between;
+        /* Maintain side-by-side layout */
+        gap: 0.5rem;
+    }
+
+    .qr-section {
+        margin-left: 1rem;
+        /* Keep QR section aligned */
+        align-self: center;
+    }
+
+    .abha-number {
+        font-size: 1rem;
+    }
+
+    .abha-address {
+        font-size: 0.75rem;
+    }
+
+    .qr-container {
+        width: 4rem;
+        height: 4rem;
+    }
+
+    .header-content {
+        padding: 0.5rem;
+        /* Reduce padding for smaller screens */
+    }
+
+    .header-nav a {
+        font-size: 0.875rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .logout-button,
+    .download-button {
+        font-size: 0.875rem;
+        padding: 0.5rem;
+    }
+}

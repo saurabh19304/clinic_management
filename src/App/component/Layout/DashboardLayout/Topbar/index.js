@@ -6,13 +6,15 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
+  IdcardOutlined
+
 } from "@ant-design/icons";
 import { Layout, Button, Avatar, Dropdown, Space, Drawer } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import { useData } from "../../../../../context/data-context";
+import ABHALogo from "../../../../assest/abhalogos/ABHA_Logo.jpg"
 import Branch from "./Branch";
-import { Link } from "react-router-dom";
-
+import { Link, Navigate, useNavigate } from "react-router-dom";
 const { Header } = Layout;
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
@@ -20,7 +22,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-
+  const navigate = useNavigate();
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
@@ -112,7 +114,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
             style={{ marginRight: "16px", fontWeight: 500 }}
           >
             <div>
-              <b>{formatTime(currentTime)}</b>
+              <b style={{ display: window.innerWidth < 400 ? "none" : "inline", }} >{formatTime(currentTime)}</b>
             </div>
           </div>
           <Space>
@@ -154,6 +156,35 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
                 </div>
               </>
             )}
+
+            <a
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                textDecoration: "none",
+                color: "#003366",
+                fontWeight: "bold",
+                fontSize: "14px",
+              }}
+              target="_blank"
+              href="/abha"
+            >
+              <img
+                style={{
+                  width: "42px",
+                  height: "42px",
+                  cursor: "pointer",
+                }}
+                alt="ABHA Logo"
+                src={ABHALogo}
+              />
+              <span style={{
+                fontSize: "16px",
+                color: "#003366",
+                display: window.innerWidth < 840 ? "none" : "inline",
+              }}>Create ABHA</span>
+            </a>
             <Dropdown
               menu={{
                 items: menu,

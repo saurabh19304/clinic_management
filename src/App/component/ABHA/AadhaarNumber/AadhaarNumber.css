@@ -1,0 +1,312 @@
+/* Aadhaar Form Container */
+.aadhaar-form-container {
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    background-color: white;
+    box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
+}
+
+/* Aadhaar Number Section */
+.aadhaar-section {
+    margin-bottom: 1.5rem;
+}
+
+.form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.75rem;
+}
+
+.required {
+    color: #ef4444;
+}
+
+.aadhaar-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
+}
+
+.aadhaar-input {
+    width: 4rem;
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    text-align: center;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+.aadhaar-input:focus {
+    outline: none;
+    ring: 2px;
+    ring-color: #3b82f6;
+    border-color: transparent;
+    box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.separator {
+    color: #9ca3af;
+}
+
+.visibility-toggle {
+    margin-left: 0.5rem;
+    padding: 0.5rem;
+    color: #f97316;
+    background-color: transparent;
+    border: none;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.visibility-toggle:hover {
+    background-color: #fff7ed;
+}
+
+.error-message {
+    font-size: 0.875rem;
+    color: #ef4444;
+    margin-top: 0.25rem;
+}
+
+/* Terms and Conditions Section */
+.terms-section {
+    margin-bottom: 1.5rem;
+}
+
+.terms-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.75rem;
+}
+
+.terms-content {
+    background-color: #f9fafb;
+    padding: 1rem;
+    border-radius: 0.25rem;
+    border: 1px solid #e5e7eb;
+    font-size: 0.875rem;
+    color: #4b5563;
+    margin-bottom: 1rem;
+    max-height: 8rem;
+    overflow-y: auto;
+}
+
+.agreement-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.checkbox {
+    margin-top: 0.25rem;
+    width: 1rem;
+    height: 1rem;
+    accent-color: #2563eb;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+}
+
+.checkbox:focus {
+    ring: 2px;
+    ring-color: #3b82f6;
+    box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.checkbox-label {
+    font-size: 0.875rem;
+    color: #374151;
+    cursor: pointer;
+}
+
+/* Button Container */
+.button-container {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.next-button {
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.25rem;
+    border: none;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.next-button:focus {
+    outline: none;
+    ring: 2px;
+    ring-color: #f97316;
+    ring-offset: 2px;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #f97316;
+}
+
+.next-button.enabled {
+    background-color: #f97316;
+    color: white;
+}
+
+.next-button.enabled:hover {
+    background-color: #ea580c;
+}
+
+.next-button.disabled {
+    background-color: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
+}
+
+/* OTP Section */
+.otp-container {
+    padding: 1.5rem;
+    max-width: 1024px;
+    margin: 0 auto;
+    background-color: white;
+    box-shadow: 4px 4px 4px 6px rgba(218, 195, 195, 0.1);
+}
+
+.otp-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.otp-message {
+    margin-bottom: 1rem;
+}
+
+.otp-input-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    /* Allow inputs to wrap on smaller screens */
+}
+
+.otp-input {
+    width: 3rem;
+    height: 3rem;
+    text-align: center;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    font-size: 1.25rem;
+    transition: all 0.2s;
+}
+
+.otp-input:focus {
+    outline: none;
+    ring: 2px;
+    ring-color: #3b82f6;
+    border-color: transparent;
+    box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.otp-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    color: #4b5563;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    /* Adjust layout on smaller screens */
+}
+
+.resend-link {
+    color: #2563eb;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.resend-link:hover {
+    color: #1d4ed8;
+}
+
+.otp-button-container {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.verify-button {
+    background-color: #ea580c;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.verify-button:hover {
+    background-color: #c2410c;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+
+    .aadhaar-form-container,
+    .otp-container {
+        max-width: 100%;
+        padding: 1rem;
+    }
+
+    .aadhaar-input-group,
+    .otp-input-group {
+        gap: 0.25rem;
+        justify-content: center;
+        /* Center inputs on smaller screens */
+    }
+
+    .aadhaar-input,
+    .otp-input {
+        width: 3rem;
+        height: 2.5rem;
+        font-size: 1rem;
+    }
+
+    .next-button,
+    .verify-button {
+        width: 100%;
+        /* Make buttons full-width on smaller screens */
+        text-align: center;
+    }
+
+    .otp-footer {
+        flex-direction: column;
+        /* Stack footer elements vertically */
+        align-items: center;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .form-label,
+    .terms-title,
+    .otp-title {
+        font-size: 0.75rem;
+        /* Reduce font size for smaller screens */
+    }
+
+    .aadhaar-input,
+    .otp-input {
+        width: 2.5rem;
+        height: 2.5rem;
+        /* Adjust input size for smaller screens */
+    }
+
+    .next-button,
+    .verify-button {
+        font-size: 0.875rem;
+        /* Adjust button font size */
+    }
+}
