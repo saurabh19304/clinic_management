@@ -46,6 +46,9 @@ function Profile() {
       }
       storedProfile()
     }
+    else {
+      handleLogout()
+    }
   }, [token]);
 
   const downloadProfile = async () => {
