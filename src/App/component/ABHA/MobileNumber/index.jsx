@@ -56,7 +56,7 @@ const MobileNumber = () => {
             alert('Enter a valid mobile number')
             return;
         }
-        setVerifying(true)
+        // setVerifying(true)
         setOtp(Array(6).fill(''));
         try {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-generation/', {
@@ -76,6 +76,7 @@ const MobileNumber = () => {
 
     const verifyOTP = async () => {
         const otpValue = otp.join('');
+        console.log(otpValue.length)
         if (otpValue.length !== 6) {
             alert('Enter a Valid OTP!')
             return
@@ -119,6 +120,15 @@ const MobileNumber = () => {
         }
     }
 
+    const validateOtp = () => {
+        const otpValue = otp.join('');
+        console.log(otpValue)
+        if (otpValue.length !== 6) {
+            return false;
+        }
+        return true;
+    }
+
     return (
         <div className="mobile-number-container">
             {!txnId ? (
@@ -136,8 +146,10 @@ const MobileNumber = () => {
                     </div>
                     {!isValidMobileNumber(mobileNumber) && <p className="error">Please enter a valid 10-digit mobile number.</p>}
                     <button
-                        disabled={verifying}
+                        style={{ backgroundColor: `${mobileNumber.length !== 10 ? "#afd6ff" : "#007bff"}` }}
+                        disabled={mobileNumber.length !== 10}
                         onClick={handleNext}
+
                     >Next</button>
                 </div>
             ) : (
@@ -168,7 +180,7 @@ const MobileNumber = () => {
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button disabled={verifying} onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
                 </div>
             )}
         </div>

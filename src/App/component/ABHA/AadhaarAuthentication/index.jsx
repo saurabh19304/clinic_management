@@ -478,7 +478,8 @@ function AadhaarAuthentication() {
             {/* Next Button */}
             <button
                 onClick={handleNext}
-                disabled={isLoading}
+                disabled={isLoading || aadhaarOtp.length !== 6 || mobileNumber.length !== 10}
+                style={{ backgroundColor: `${(isLoading || aadhaarOtp.length !== 6 || mobileNumber.length !== 10) ? "#afd6ff" : "#007bff"}` }}
                 className="main-action-button"
             >
                 {isLoading ? 'Processing...' : 'Next'}
@@ -569,7 +570,8 @@ function AadhaarAuthentication() {
 
                         <button
                             onClick={handleValidateMobile}
-                            disabled={isLoading}
+                            disabled={isLoading || mobileOtp.length !== 6}
+                            style={{ backgroundColor: `${(isLoading || mobileOtp.length !== 6) ? "#afd6ff" : "#007bff"}` }}
                             className="main-action-button"
                         >
                             {isLoading ? 'Verifying...' : 'Continue'}
