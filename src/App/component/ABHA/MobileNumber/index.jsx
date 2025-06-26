@@ -120,10 +120,11 @@ const MobileNumber = () => {
                     <div className="mobile-input">
                         <span>+91</span>
                         <input
-                            type="tel"
+                            type="number"
                             value={mobileNumber}
                             onChange={(e) => setMobileNumber(e.target.value)}
                             placeholder="Mobile number"
+                            maxLength={10}
                         />
                     </div>
                     {!isValidMobileNumber(mobileNumber) && <p className="error">Please enter a valid 10-digit mobile number.</p>}
