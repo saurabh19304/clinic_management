@@ -41,8 +41,7 @@ const setCrossPlatformCookie = (name, value, days = 7) => {
 };
 
 const AuthProvider = ({ children }) => {
-  // Get token from either cookie or localStorage (fallback)
-  const cookieToken = document.cookie.replace(
+  const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
@@ -161,15 +160,14 @@ const AuthProvider = ({ children }) => {
 
         if (expiryTime < currentTime) {
           // Token already expired, log out immediately and redirect to login
-          logoutHandler();
+          clearTokenAndRedirect();
         } else {
           // Set a timeout to log out when the token expires
           const timeUntilExpiry = expiryTime - currentTime;
           const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
           console.log("Token will expire in:", timeInMinutes, "minutes");
           setTimeout(() => {
-            // Token expired, log out and redirect to login
-            logoutHandler();
+            clearTokenAndRedirect();
           }, timeUntilExpiry);
         }
       } catch (error) {
@@ -308,12 +306,8 @@ const AuthProvider = ({ children }) => {
     // Clear all localStorage
     localStorage.clear();
 
-    // Clear cookie with all attributes that might be set
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
-
-    // Also remove the localStorage backup
-    localStorage.removeItem('authToken');
+    // Clear cookie
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
 
     // Clear browser cache for current page (doesn't clear all cache)
     if (window.caches) {
@@ -324,8 +318,8 @@ const AuthProvider = ({ children }) => {
       });
     }
 
-    // Redirect to login page (current implementation was missing this)
-    window.location.href = '/login';
+    // Redirect to login page
+    window.location.replace("/login");
   };
 
   const logoutHandler = () => {
@@ -372,25 +366,6 @@ const AuthProvider = ({ children }) => {
       }
     }
   }, []);
-
-  // Check token expiry on mount and on token change
-  useEffect(() => {
-    if (token) {
-      try {
-        const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 < Date.now()) {
-          clearTokenAndRedirect();
-        } else {
-          // Set timeout for future expiry
-          const timeUntilExpiry = decodedToken.exp * 1000 - Date.now();
-          const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
-          return () => clearTimeout(timeoutId);
-        }
-      } catch (error) {
-        clearTokenAndRedirect();
-      }
-    }
-  }, [token]);
 
   const [dataState, dispatch] = useReducer(dataReducer, currUser);
 
