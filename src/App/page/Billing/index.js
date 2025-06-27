@@ -12,12 +12,9 @@ import {
   Spin,
   Input,
   Segmented,
-  Tooltip,
-  Space,
   Badge,
   Form,
 } from "antd";
-import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { useData } from "../../../context/data-context";
 import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
@@ -235,7 +232,6 @@ function Billing() {
           // If text is null, undefined, or empty, return "N/A"
           return <span>N/A</span>;
         }
-
 
         try {
           // Try to parse the text as JSON
@@ -759,7 +755,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} md={6}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -772,7 +768,7 @@ function Billing() {
               />
             )}
           </Card>
-        </Col>
+        </Col> */}
         <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
@@ -787,6 +783,60 @@ function Billing() {
             )}
           </Card>
         </Col>
+        <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Total Cash Amount"
+                value={cashPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Card Amount"
+                value={cardPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="PhonePe Amount"
+                value={phonepePayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Gpay Amount"
+                value={gpayPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+
       </Row>
 
       <Table
