@@ -451,7 +451,7 @@ function SelectOffice() {
       />
       <MiniOnboardingModal
         ONBOARDING_NOT_COMPLETE={miniOnboarding}
-        onClose={() => setCreateBranchModal(false)}
+        onClose={() => setMiniOnboarding(false)}
       />
     </React.Fragment>
   );
