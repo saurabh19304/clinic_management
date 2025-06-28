@@ -53,7 +53,7 @@ const CreateDoctorCard = ({
           name={"contact"}
           extra="Whatsapp number is preferred for easy communication with doctors."
         >
-          <Input placeholder={`Phone Number`} className="w-100" />
+          <Input placeholder={`Phone Number`} type="number" className="w-100" />
         </Form.Item>
         <Form.Item
           rules={[{ required: true, message: "Clinic Name is required!" }]}
@@ -75,7 +75,7 @@ const CreateDoctorCard = ({
           rules={[{ required: true, message: "Public Phone No is required!" }]}
           name={"clinic_contact"}
         >
-          <Input placeholder={`Public Contact No`} className="w-100" />
+          <Input placeholder={`Public Contact No`} type="number" className="w-100" />
         </Form.Item>
       </Form>
       <div className="details_card p-3">
