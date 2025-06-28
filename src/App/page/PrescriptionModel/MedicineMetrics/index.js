@@ -138,6 +138,10 @@ function MedicineMetrics({
 
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
   }, [routeText]);
+
+  useEffect(()=>{
+    focusNextSelectInRow(index, "dosage");
+  }, [])
   const handleRouteSearch = (route) => {
     let params = {
       search: route,

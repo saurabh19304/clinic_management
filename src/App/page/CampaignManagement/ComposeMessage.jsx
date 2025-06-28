@@ -22,19 +22,45 @@ const ComposeMessage = () => {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState(() => {
+    const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings"));
+    return campaignSettings?.whatsapp_language || "English";
+  });
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
+    const LANGUAGE_CHOICES = {
+      hi: 'Hindi',
+      en: 'English',
+      mr: 'Marathi',
+      bn: 'Bengali',
+      kn: 'Kannada',
+    }
+  
+  useEffect(() => {
+    const handleLanguageChange = () => {
+      const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings"));
+      setSelectedLanguage(campaignSettings?.whatsapp_language || "English");
+    };
+
+    window.addEventListener("whatsapp_language_change", handleLanguageChange);
+
+    return () => {
+      window.removeEventListener("whatsapp_language_change", handleLanguageChange);
+    };
+  }, []);
+  
   // Fetch message templates on component mount and when currentPage changes
   useEffect(() => {
     const fetchTemplates = async () => {
       setLoading(true);
+      const campaignSettings = JSON.parse(localStorage?.getItem("campaignSettings"));
       try {
         const response = await axios.get(
-          `/apiV1/message-template/?page=${currentPage}`
+          `/apiV1/message-template/?page=${currentPage}&language=${LANGUAGE_CHOICES[campaignSettings?.whatsapp_language] || "English"}`
         );
         // Assuming the API returns an object with pagination info and a "results" array.
         setTemplates(response.data.results);
@@ -48,7 +74,7 @@ const ComposeMessage = () => {
     };
 
     fetchTemplates();
-  }, [currentPage]);
+  }, [currentPage,selectedLanguage]);
 
   // Handle page change
   const handlePageChange = (page) => {

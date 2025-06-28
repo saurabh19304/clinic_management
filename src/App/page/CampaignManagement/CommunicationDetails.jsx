@@ -62,7 +62,9 @@ const CommunicationDetails = () => {
           `/apiV1/branch-message-settings/${settingsId}/`,
           payload
         );
+        localStorage.setItem("campaignSettings", JSON.stringify(payload))
         console.log("Settings updated successfully");
+        window.dispatchEvent(new Event("whatsapp_language_change"));
       } else {
         const response = await axios.post(
           "/apiV1/branch-message-settings/",
@@ -71,6 +73,8 @@ const CommunicationDetails = () => {
         console.log("Settings created successfully");
         if (response.data && response.data.id) {
           setSettingsId(response.data.id);
+          localStorage.setItem("campaignSettings", response.data)
+          window.dispatchEvent(new Event("whatsapp_language_change"));
         }
       }
     } catch (error) {

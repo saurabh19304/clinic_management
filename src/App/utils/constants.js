@@ -77,6 +77,7 @@ export const patientPrefixes = [
   },
 ];
 
+
 export const APPOINTMENT_BY = [
   { label: "Patient-to-Clinic", value: "clinic" },
   { label: "Patient-to-Welldone-to-Clinic", value: "patient" },

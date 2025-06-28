@@ -1,0 +1,191 @@
+.message-card {
+    max-width: 20rem;
+    margin: 0 1rem;
+    margin-bottom: 5px;
+    background-color: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e5e7eb;
+}
+
+.message-card-container {
+    display: flex;
+
+    height: 100%;
+}
+
+.message-card-header {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.message-card-header .status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    background-color: #10b981;
+    border-radius: 50%;
+}
+
+.message-card-header .title {
+    color: #1f2937;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.message-card-content {
+    padding: 1rem;
+}
+
+.message-card-content .greeting {
+    color: #1f2937;
+    font-size: 0.875rem;
+}
+
+.message-card-content .greeting .highlight {
+    font-weight: 600;
+    color: black;
+}
+
+.event-details .highlight {
+    font-weight: 600;
+    color: black;
+}
+
+.message-card-content .main-message {
+    color: #374151;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.message-card-content .main-message .highlight {
+    font-weight: 600;
+    color: black;
+}
+
+.message-card-content .event-details {
+    margin: 1rem 0;
+}
+
+.message-card-content .event-details .detail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #374151;
+}
+
+.message-card-content .event-details .detail .icon {
+    font-size: 0.875rem;
+}
+
+.message-card-content .instructions {
+    font-size: 0.875rem;
+    color: #6b7280;
+    line-height: 1.5;
+    padding: 0.5rem 0;
+}
+
+.message-card-content .footer-message {
+    padding: 0.5rem 0;
+}
+
+.message-card-content .footer-message p {
+    font-size: 0.875rem;
+}
+
+.message-card-content .footer-message .secondary {
+    color: #9ca3af;
+}
+
+.message-card-content .book-button {
+    padding-top: 0.5rem;
+}
+
+.message-card-content .book-button button {
+    width: 100%;
+    background-color: #3b82f6;
+    color: white;
+    font-weight: 500;
+    padding: 0.625rem 1rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    transition: background-color 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.message-card-content .book-button button:hover {
+    background-color: #2563eb;
+}
+
+.sms-card-container {
+
+    display: flex;
+
+    /* align-items: center;
+    justify-content: center; */
+}
+
+.sms-card {
+    margin: 6px;
+    max-width: 400px;
+    width: 100%;
+    background-color: #F5F5F5;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    position: relative;
+}
+
+.sms-icon {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    background-color: #3b82f6;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.message-content {
+    margin-top: 24px;
+}
+
+.message-text {
+    font-size: 14px;
+    line-height: 1.4;
+
+    margin: 0;
+}
+
+.placeholder {
+    color: #374151;
+    font-weight: normal;
+}
+
+.booking-link {
+    color: #2563eb;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.booking-link:hover {
+    color: #1d4ed8;
+}
+
+.message-text .placeholder {
+    font-weight: 600;
+    color: black;
+}
+
+@media (max-width: 480px) {
+    .sms-card {
+        max-width: 100%;
+        margin: 0 10px;
+    }
+}

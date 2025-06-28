@@ -12,8 +12,6 @@ import {
   Spin,
   Input,
   Segmented,
-  Tooltip,
-  Space,
   Badge,
   Form,
 } from "antd";
@@ -55,6 +53,12 @@ function Billing() {
   const [branchName, setBranchName] = useState('')
   const [totalPages, setTotalPages] = useState(0);
   const [selectedDoctorName, setSelectedDoctorName] = useState('');
+  const [cashPayment, setCashCounter] = useState(0);
+  const [cardPayment, setCardPayment] = useState(0);
+  const [gpayPayment, setGpayPayment] = useState(0);
+  const [phonepePayment, setPhonePePayment] = useState(0);
+  const [doctorAmount, setDoctorAmount] = useState({})
+  const [completeBillingList, setCompleteBillingList] = useState([])
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
@@ -397,14 +401,18 @@ function Billing() {
     return completeBillingList;
   };
 
-  const downloadPDF = async () => {
-    let completeBillingList = [];
-    completeBillingList = await findCompleteBillingList(); // Wait for the complete billing list to be populated
-    console.log("Complete Billing List:", completeBillingList);
+  useEffect(() => {
+  const findAllData = async () => {
+    if (totalPages === 0) return; // Don't run if totalPages is not set yet
+    
+    let completeBilling = await findCompleteBillingList();
 
-    // make a map below in which the key will be the doctors name andm value will the sum of amount from the above completeBillingList
+    setCompleteBillingList(completeBilling);
+    console.log("Complete Billing List:", completeBilling);
+
+    // Calculate doctor amounts
     const doctorAmountMap = {};
-    completeBillingList.forEach((item) => {
+    completeBilling.forEach((item) => {
       if (item.doctor_name) {
         if (!doctorAmountMap[item.doctor_name]) {
           doctorAmountMap[item.doctor_name] = 0;
@@ -412,31 +420,83 @@ function Billing() {
         doctorAmountMap[item.doctor_name] += item.amount;
       }
     });
+    setDoctorAmount(doctorAmountMap);
+    console.log('doctors amount', doctorAmountMap);
 
+    // Find selected doctor name
     for (let i = 0; i < doctors?.length; i++) {
-      console.log("Doctor Registration", doctors[i]?.registration?.doctor)
       if (doctors[i]?.registration?.doctor === selectedDoctor) {
         setSelectedDoctorName(doctors[i]?.registration?.name);
-        console.log("Selected Doctor Name:", selectedDoctorName);
         break;
       }
     }
 
+    // Calculate payment methods
     let cash = 0;
     let gpay = 0;
     let card = 0;
     let phonepe = 0;
-    completeBillingList.forEach((item) => {
-      if (item.payment_instrument === "cash") {
-        cash += item.amount;
-      } else if (item.payment_instrument === "gpay") {
-        gpay += item.amount;
-      } else if (item.payment_instrument === "card") {
-        card += item.amount;
-      } else if (item.payment_instrument === "phonepe") {
-        phonepe += item.amount;
+    
+    completeBilling.forEach((item) => {
+      // Handle JSON string payment instruments
+      let paymentMethod = item.payment_instrument;
+      
+      // If it's a JSON string, parse it
+      if (paymentMethod && typeof paymentMethod === 'string') {
+        try {
+          const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
+          if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+            paymentMethod = Object.values(parsed)[0].toLowerCase();
+          } else {
+            paymentMethod = paymentMethod.toLowerCase();
+          }
+        } catch (error) {
+          paymentMethod = paymentMethod.toLowerCase();
+        }
+      }
+      
+      // Only count non-refund transactions for payment method totals
+      if (!item.is_refund) {
+        switch (paymentMethod) {
+          case "cash":
+            cash += item.amount;
+            break;
+          case "gpay":
+            gpay += item.amount;
+            break;
+          case "card":
+            card += item.amount;
+            break;
+          case "phonepe":
+            phonepe += item.amount;
+            break;
+        }
       }
     });
+
+    setCashCounter(cash);
+    setCardPayment(card);
+    setPhonePePayment(phonepe);
+    setGpayPayment(gpay);
+
+    console.log('Payment method totals:', { cash, card, phonepe, gpay });
+  };
+  
+  findAllData();
+}, [
+  totalPages, 
+  selectedBranch, 
+  selectedDoctor, 
+  dateRange, 
+  paymentMethod, 
+  isClinic, 
+  paymentType, 
+  paymentStatus, 
+  debouncedAppointmentNo,
+  doctors
+]);
+
+  const downloadPDF = async () => {
 
     // Create a container for the PDF content
     const pdfContent = document.createElement("div");
@@ -460,9 +520,9 @@ function Billing() {
     logoElement.style.marginRight = "20px";
 
     const contentElement = document.createElement("div");
-    contentElement.style.marginLeft = "95px";
+    contentElement.style.marginLeft = "60px";
     contentElement.innerHTML = `
-    <h1 style="color: #003366;">${clinicName}</h1>
+    <h3 style="color: #003366;">${clinicName}</h3>
     <p style="font-size: 13px;">Address: ${address || "N/A"}</p>
     <p style="font-size: 13px;">Branch: ${branchName || "N/A"}</p>
   `;
@@ -493,10 +553,10 @@ function Billing() {
     <h4 style="color: #003366;">Report Details</h4>
     <p>Date: ${dayjs().format("DD-MM-YYYY")}</p>
     <p>Time: ${dayjs().format("hh:mm A")}</p>
-    ${Object.entries(doctorAmountMap).length > 0
+    ${Object.entries(doctorAmount).length > 0
         ? `<p>Doctor Amounts:</p>
         <ul style="padding-left: 20px;">
-          ${Object.entries(doctorAmountMap)
+          ${Object.entries(doctorAmount)
           .map(
             ([doctorName, amount]) =>
               `<li>${doctorName}: Rs. ${amount.toFixed(2)}</li>`
@@ -518,10 +578,10 @@ function Billing() {
     financialSummary.style.fontSize = "13px";
     financialSummary.innerHTML = `
     <h4 style="color: #003366;">Financial Summary</h4>
-    <p>Cash Counter Amount: Rs. ${cash || 0}</p>
-    <p>Card Amount: Rs. ${card || 0}</p>
-    <p>PhonePe Amount: Rs. ${phonepe || 0}</p>
-    <p>GPay Amount: Rs. ${gpay || 0}</p>
+    <p>Cash Counter Amount: Rs. ${cashPayment || 0}</p>
+    <p>Card Amount: Rs. ${cardPayment || 0}</p>
+    <p>PhonePe Amount: Rs. ${phonepePayment || 0}</p>
+    <p>GPay Amount: Rs. ${gpayPayment || 0}</p>
     <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
     <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
  
@@ -759,7 +819,7 @@ function Billing() {
             )}
           </Card>
         </Col>
-        <Col xs={24} sm={12} md={6}>
+        {/* <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
               <Spin />
@@ -772,7 +832,7 @@ function Billing() {
               />
             )}
           </Card>
-        </Col>
+        </Col> */}
         <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (
@@ -787,6 +847,60 @@ function Billing() {
             )}
           </Card>
         </Col>
+        <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Cash Counter Amount"
+                value={cashPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Card Amount"
+                value={cardPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="PhonePe Amount"
+                value={phonepePayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col> <Col xs={24} sm={12} md={6}>
+          <Card style={{ textAlign: "center" }}>
+            {loading ? (
+              <Spin />
+            ) : (
+              <Statistic
+                title="Gpay Amount"
+                value={gpayPayment ?? 0}
+                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+                prefix="₹"
+              />
+            )}
+          </Card>
+        </Col>
+
       </Row>
 
       <Table
