@@ -77,7 +77,7 @@ export default function ConcentCollection() {
                         <div className="aadhaar-input-group">
                             <input
                                 id="aadhaar-input-0"
-                                type={isAadhaarVisible ? 'text' : 'password'}
+                                type={isAadhaarVisible ? 'number' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[0]}
                                 onChange={(e) => handleAadhaarChange(0, e.target.value)}
@@ -88,7 +88,7 @@ export default function ConcentCollection() {
                             <span className="aadhaar-separator">-</span>
                             <input
                                 id="aadhaar-input-1"
-                                type={isAadhaarVisible ? 'text' : 'password'}
+                                type={isAadhaarVisible ? 'number' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[1]}
                                 onChange={(e) => handleAadhaarChange(1, e.target.value)}
@@ -99,7 +99,7 @@ export default function ConcentCollection() {
                             <span className="aadhaar-separator">-</span>
                             <input
                                 id="aadhaar-input-2"
-                                type={isAadhaarVisible ? 'text' : 'password'}
+                                type={isAadhaarVisible ? 'number' : 'password'}
                                 maxLength={4}
                                 value={aadhaarNumber[2]}
                                 onChange={(e) => handleAadhaarChange(2, e.target.value)}
@@ -146,7 +146,8 @@ export default function ConcentCollection() {
                             Cancel
                         </button>
                         <button
-                            disabled={verifying}
+                            disabled={((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12)}
+                            style={{ backgroundColor: `${((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12) ? "#afd6ff" : "#007bff"}` }}
                             onClick={nextProcess}
                             className="next-button"
                         >

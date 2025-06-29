@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import aadhar from "../../../assest/abhalogos/aadharLogo.svg"
-import dl from "../../../assest/abhalogos/DL-logo.svg"
 import { useNavigate } from 'react-router-dom'
 import './Home.css'
 import Logo from "../../../assest/images/welldone.png";

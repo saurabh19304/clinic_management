@@ -154,10 +154,6 @@
     transition: background-color 0.2s;
 }
 
-.verify-button:hover {
-    background-color: #c2410c;
-}
-
 /* Responsive Styles */
 @media (max-width: 768px) {
     .abha-container {
@@ -173,7 +169,7 @@
 
     .abha-input-small,
     .abha-input-large {
-        width: 3rem;
+        width: 4rem;
         /* Adjust input width for smaller screens */
     }
 
