@@ -1858,14 +1858,13 @@ const renderSymptomTags = useCallback(() => {
         className="m-1 "
         color={""}
         value={each?.name}
-        closable
-        onClose={() => {
-          handleRemoveLabTest(each?.id);
-        }}
         onClick={() => {
-          onLabTestSelect(each)
-        }}  
-      
+          if (labTest?.some(item => item.id === each?.id)) {
+            handleRemoveLabTest(each?.id);
+          } else {
+            setLabTest([...labTest, each]);
+          }
+        }}
       >
         {each?.name}
       </Tag>
@@ -3196,10 +3195,10 @@ const renderSymptomTags = useCallback(() => {
                       />
                     </div>
                     {activeSubSection !== 'follow-up-date' ? 
-                    <>
+                    <div onClick={() => toggleSubSection('follow-up-date')} style={{cursor: "pointer"}}>
                       <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
                       <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-                    </>
+                    </div>
                     :
                     <>
                       <p className="mb-2 mt-2 th-12"> .
@@ -3474,6 +3473,7 @@ const renderSymptomTags = useCallback(() => {
 
                     {activeSubSection !== 'diagnostic-tests' ?
                     <>
+                    {/*  Closed View */}
                     <div className="mt-2 d-flex gap-3 flex-wrap">
                       {labTest?.map((each, index) => (
                         <Tooltip title={each?.synonyms}>
@@ -3494,6 +3494,7 @@ const renderSymptomTags = useCallback(() => {
                     </>
                     :
                     <>
+                    {/* Open View */}
                     {activeSubSection === 'diagnostic-tests' && 
                       <>
                       <AutoComplete
@@ -3522,13 +3523,11 @@ const renderSymptomTags = useCallback(() => {
                                 style={{ cursor: "pointer", fontSize: "16px" }}
                                 color={selected ? "" : "blue"}
                                 value={each?.data?.name}
-                                closable
-                                onClose={() => {
-                                  handleRemoveLabTest(each?.data?.id);
-                                }}
                                 onClick={() => {
                                   if (!selected)
                                     onLabTestSelect(each?.data);
+                                  else
+                                    handleRemoveLabTest(each?.data?.id);
                                 }}
                               >
                                 {each?.data?.name}
