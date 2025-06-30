@@ -73,27 +73,65 @@ const ExplicitEqueueModal = ({
       });
   };
 
+  const loadStoredFormData = () => {
+    try {
+      const storedData = localStorage.getItem('equeueFormData');
+      if (storedData) {
+        const parsedData = JSON.parse(storedData);
+        // Convert time strings back to dayjs objects
+        if (parsedData.doctor_visiting_time) {
+          parsedData.doctor_visiting_time = dayjs(parsedData.doctor_visiting_time, "HH:mm");
+        }
+        if (parsedData.doctor_closing_time) {
+          parsedData.doctor_closing_time = dayjs(parsedData.doctor_closing_time, "HH:mm");
+        }
+        // Convert break times back to dayjs objects
+        if (parsedData.breaks) {
+          parsedData.breaks = parsedData.breaks.map(breakItem => ({
+            start_time: dayjs(breakItem.start_time, "HH:mm"),
+            end_time: dayjs(breakItem.end_time, "HH:mm"),
+          }));
+        }
+        return parsedData;
+      }
+    } catch (error) {
+      console.error('Error loading stored form data:', error);
+    }
+    return null;
+  };
+
   const fecthLastEqueue = (params = {}) => {
-    axios
-      .get(`/apiV1/e-queue/`, { params: { ...params } })
-      .then((res) => {
-        formRef.setFieldsValue({
-          limit: res?.data?.limit,
-          average_time: res?.data?.average_time,
-          doctor_visiting_time: dayjs(
-            res?.data?.doctor_visiting_time ?? "10:00:00",
-            "HH:mm"
-          ),
-          doctor_closing_time: dayjs(
-            res?.data?.doctor_closing_time ?? "22:00:00",
-            "HH:mm"
-          ),
-          doctor: preSelectedDoctor ?? null,
-        });
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+    // First try to load from localStorage
+    const storedData = loadStoredFormData();
+    
+    if (storedData) {
+      formRef.setFieldsValue({
+        ...storedData,
+        doctor: preSelectedDoctor ?? storedData.doctor ?? null,
       });
+    } else {
+      // Fallback to API call if no stored data
+      axios
+        .get(`/apiV1/e-queue/`, { params: { ...params } })
+        .then((res) => {
+          formRef.setFieldsValue({
+            limit: res?.data?.limit,
+            average_time: res?.data?.average_time,
+            doctor_visiting_time: dayjs(
+              res?.data?.doctor_visiting_time ?? "10:00:00",
+              "HH:mm"
+            ),
+            doctor_closing_time: dayjs(
+              res?.data?.doctor_closing_time ?? "22:00:00",
+              "HH:mm"
+            ),
+            doctor: preSelectedDoctor ?? null,
+          });
+        })
+        .catch((err) => {
+          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        });
+    }
   };
 
   const fetchDoctors = (params = {}) => {
@@ -130,6 +168,25 @@ const ExplicitEqueueModal = ({
         end: slot.end_time.format("HH:mm:00"),
       })),
     };
+
+    // Save form data to localStorage (excluding date field)
+    const dataToStore = {
+      doctor: values?.doctor,
+      limit: values?.limit,
+      average_time: values?.average_time,
+      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
+      breaks: values.breaks?.map((slot) => ({
+        start_time: slot.start_time.format("HH:mm"),
+        end_time: slot.end_time.format("HH:mm"),
+      })),
+    };
+    
+    try {
+      localStorage.setItem('equeueFormData', JSON.stringify(dataToStore));
+    } catch (error) {
+      console.error('Error saving form data to localStorage:', error);
+    }
 
     // ✅ Normalize date to always be [start, end]
     let dateRange = Array.isArray(values.date)
