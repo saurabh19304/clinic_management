@@ -3196,10 +3196,10 @@ const renderSymptomTags = useCallback(() => {
                       />
                     </div>
                     {activeSubSection !== 'follow-up-date' ? 
-                    <>
+                    <div onClick={() => toggleSubSection('follow-up-date')} style={{cursor: "pointer"}}>
                       <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
                       <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-                    </>
+                    </div>
                     :
                     <>
                       <p className="mb-2 mt-2 th-12"> .
