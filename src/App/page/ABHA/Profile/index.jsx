@@ -170,13 +170,12 @@ function Profile() {
           {/* Main Content */}
           <div className="card-body">
             {/* Photo */}
-            <div className="profile-photo">
-              <img
-                src={`data:image/jpeg;base64,${profile.kycPhoto || profile.profilePhoto}`}
-                alt="Profile"
-                className="profile-image"
-              />
-            </div>
+
+            <img
+              src={`data:image/jpeg;base64,${profile.kycPhoto || profile.profilePhoto}`}
+              alt="Profile"
+              className="profile-image"
+            />
 
             {/* Details */}
             <div className="profile-details">
