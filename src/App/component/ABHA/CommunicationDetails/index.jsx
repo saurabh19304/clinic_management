@@ -108,6 +108,11 @@ function CommunicationDetails() {
                             id="email"
                             value={email}
                             onChange={handleEmailChange}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && email) {
+                                    handleVerify();
+                                }
+                            }}
                             placeholder="Enter email address"
                             className="email-input"
                         />

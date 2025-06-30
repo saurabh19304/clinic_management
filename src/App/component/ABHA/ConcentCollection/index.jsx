@@ -37,6 +37,13 @@ export default function ConcentCollection() {
             const prevInput = document.getElementById(`aadhaar-input-${index - 1}`);
             if (prevInput) prevInput.focus();
         }
+        else if (e.key === 'Enter') {
+            if (isAadhaarValid && aadhaarNumber.join('').length === 12) {
+                nextProcess();
+            } else {
+                alert('Please enter a valid Aadhaar number.');
+            }
+        }
     };
 
     const nextProcess = async () => {
