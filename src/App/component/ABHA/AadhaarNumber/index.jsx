@@ -144,6 +144,13 @@ export default function AadhaarForm() {
         if (prevInput) prevInput.focus();
       }
     }
+    else if (e.key === 'Enter') {
+      if (type === 'aadhaar' && isAadhaarValid) {
+        handleNext();
+      } else if (type === 'otp' && checkOtp()) {
+        verifyOTP();
+      }
+    }
   };
 
   const checkOtp = () => {

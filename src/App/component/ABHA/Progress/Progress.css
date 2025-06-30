@@ -71,7 +71,7 @@
 /* Responsive Styles */
 @media (max-width: 768px) {
     .progress-bar {
-        flex-direction: column;
+        /* flex-direction: column; */
         /* Stack progress bar vertically */
         align-items: center;
         gap: 1rem;
@@ -105,6 +105,16 @@
     .step-label {
         font-size: 0.75rem;
         /* Adjust label font size */
+    }
+
+    .step {
+        flex-direction: row !important;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .step-label {
+        margin-top: 0 !important;
     }
 }
 

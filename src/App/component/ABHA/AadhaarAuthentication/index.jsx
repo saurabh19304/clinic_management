@@ -127,6 +127,17 @@ function AadhaarAuthentication() {
                     setOtpState(newOtp);
                 }
             }
+            else if (e.key === 'Enter') {
+                if (validateOTP(otpState)) {
+                    if (errorField === 'aadhaarOtp') {
+                        verifyAadhaarOTP(otpState.join(''), mobileNumber, txnId);
+                    } else if (errorField === 'mobileOtp') {
+                        verifyMobileOTP(otpState.join(''), mobileNumber, txnId);
+                    }
+                } else {
+                    setError(errorField, 'Please enter a valid OTP.');
+                }
+            }
         },
 
         handlePaste: (e) => {
@@ -234,8 +245,27 @@ function AadhaarAuthentication() {
         aadhaarInputRefs.current[0]?.focus();
         clearError('aadhaarOtp');
 
-        // Add your resend Aadhaar OTP API call here if available
+        nextProcess();
+
     };
+
+    const nextProcess = async () => {
+        const id = aadhaar;
+        try {
+            const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
+            console.log(response);
+            setMessage(response.data.message);
+            setTxnId(response.data.txnId);
+        } catch (error) {
+            console.log('Error in verifying Aadhaar', error);
+            if (error?.response?.data?.loginId) {
+                alert(error.response.data.loginId);
+            } else {
+                alert('An error occurred while processing your request. Please try again later.');
+            }
+        }
+
+    }
 
     const handleResendMobileOTP = async () => {
         setMobileTimer(RESEND_TIMER_DURATION);
@@ -458,6 +488,12 @@ function AadhaarAuthentication() {
                         type="tel"
                         value={mobileNumber}
                         onChange={(e) => handleMobileNumberChange(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && validateMobileNumber(mobileNumber)) {
+                                handleNext();
+                            }
+                        }}
+                        maxLength={MOBILE_NUMBER_LENGTH}
                         placeholder="Mobile number"
                         className={`mobile-input ${errors.mobile ? 'mobile-input-error' : ''}`}
                         disabled={isLoading}
