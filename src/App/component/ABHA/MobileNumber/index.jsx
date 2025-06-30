@@ -43,6 +43,9 @@ const MobileNumber = () => {
         if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
             inputsRef.current[idx - 1]?.focus();
         }
+        else if (e.key === 'Enter' && validateOtp()) {
+            verifyOTP();
+        }
     };
 
     const formatTime = (seconds) => {
@@ -140,6 +143,11 @@ const MobileNumber = () => {
                             type="number"
                             value={mobileNumber}
                             onChange={handleMobileNumberChange}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && isValidMobileNumber(mobileNumber)) {
+                                    handleNext();
+                                }
+                            }}
                             placeholder="Mobile number"
                             maxLength={10}
                         />

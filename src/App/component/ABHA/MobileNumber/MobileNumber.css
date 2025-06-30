@@ -155,11 +155,6 @@
     padding: 15px;
   }
 
-  .mobile-input {
-    flex-direction: column;
-    gap: 5px;
-  }
-
   .otp-inputs {
     gap: 5px;
     justify-content: center;

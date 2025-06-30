@@ -98,6 +98,11 @@ function ABHA_AddressCreation() {
                         id="abhaAddress"
                         value={abhaAddress}
                         onChange={(e) => setABHAAddress(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && isValid) {
+                                handleCreateABHA();
+                            }
+                        }}
                         placeholder="Enter ABHA address"
                         className="address-input"
                         maxLength={18}

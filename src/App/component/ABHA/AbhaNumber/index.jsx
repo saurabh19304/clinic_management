@@ -117,6 +117,13 @@ export default function AbhaNumber() {
                 if (prevInput) prevInput.focus();
             }
         }
+        else if (e.key === 'Enter') {
+            if (type === 'abha' && abhaParts.join('').length === 14) {
+                handleNext();
+            } else if (type === 'otp' && otp.join('').length === 6) {
+                verifyOTP();
+            }
+        }
     };
 
     return (
