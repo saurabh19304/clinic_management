@@ -10,6 +10,7 @@ import {
 } from "@ant-design/icons";
 import { Badge, Button, DatePicker, Segmented, Space, message } from "antd";
 import dayjs from "dayjs";
+import { now, createDayjs, diff } from "../../utils/timeProvider";
 import React, { useEffect, useState } from "react";
 import ClickBell from "../../assest/images/click_bell.svg";
 import EqueueVector from "../../assest/images/queue_vector.png";
@@ -38,7 +39,7 @@ function PatientProfile() {
   } = storedData;
   console.log(dayjs(location?.state?.filter_date), "filterDate");
   const [selectedDate, setSelectedDate] = useState(
-    dayjs(location?.state?.filter_date) ?? dayjs()
+    now()
   );
   const [selectedTab, setSelectedTab] = useState(
     location?.state?.selectedTab ?? "Queue"
@@ -585,7 +586,7 @@ function PatientProfile() {
               </div>
             </div>
             <img src={EqueueVector} height={400} alt="equeue" />
-            {dayjs().diff(selectedDate, "days") === 0 && (
+            {diff(selectedDate, "days") === 0 && (
               <Space className="mt-3">
                 {!todaysEqueueCreated && (
                   <>

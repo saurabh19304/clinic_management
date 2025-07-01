@@ -37,6 +37,7 @@ import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import axios from "axios";
 import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
+import { now, format, diff, isSame } from "../../utils/timeProvider";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import { useForm } from "antd/es/form/Form";
@@ -69,7 +70,7 @@ function PatientDetails({
   if (prescriptionHistory?.length > 0) {
     console.log("precriptionHistory", prescriptionHistory);
     let followUpDate = prescriptionHistory[0]?.prescription?.next_follow_up;
-    const diffBetweenAppointments = dayjs(followUpDate).diff(dayjs(), "days");
+    const diffBetweenAppointments = dayjs(followUpDate).diff(now(), "days");
     if (diffBetweenAppointments < 0) {
       delayed = true;
       delayedBy = Math.abs(diffBetweenAppointments);
@@ -123,7 +124,7 @@ function PatientDetails({
         };
         if (
           res.data?.vital_updated_date &&
-          dayjs(res.data?.vital_updated_date).isSame(dayjs(), "day")
+          isSame(dayjs(res.data?.vital_updated_date), "day")
         ) {
           patientVitals = {
             ...patientVitals,
@@ -261,7 +262,7 @@ function PatientDetails({
     const fileList = files?.map((each) => {
       let obj = {
         file: each,
-        date: dayjs().format("YYYY-MM-DD"),
+        date: format("YYYY-MM-DD"),
       };
       return obj;
     });
@@ -323,15 +324,15 @@ function PatientDetails({
   let scaleStep = 1;
   const [form] = useForm();
   console.log({ detailsbsjbsj: details });
-  const isToday = dayjs(details?.appointment_date).isSame(dayjs(), "day");
+  const isToday = dayjs(details?.appointment_date).isSame(now(), "day");
   console.log('Today', isToday, details?.appointment_date);
   const lastVisited = dayjs(prescriptionHistory[0]?.created_at);
   console.log('lastVisited', prescriptionHistory[0]?.created_at);
   var lastVisitedText = "";
-  if (lastVisited.isSame(dayjs(), "day")) {
+  if (lastVisited.isSame(now(), "day")) {
     lastVisitedText = "Today";
   } else {
-    // const difference = Math.abs(dayjs().diff(lastVisited));
+    // const difference = Math.abs(now().diff(lastVisited));
     const lastVisit = new Date(prescriptionHistory[0]?.created_at);
     const today = new Date(details?.appointment_date);
 

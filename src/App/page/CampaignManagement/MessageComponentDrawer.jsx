@@ -28,6 +28,7 @@ import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
 import { Calendar, Clock, MapPin } from 'lucide-react';
+import { now, startOfDay } from "../../utils/timeProvider";
 const { Text } = Typography;
 
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
@@ -312,14 +313,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                       <DatePicker
                         style={{ width: "100%" }}
                         disabledDate={(current) =>
-                          current && current < dayjs().startOf("day")
+                          current && current < startOfDay()
                         }
                       />
                     ) : field.type === "date_range" ? (
                       <DatePicker.RangePicker
                         style={{ width: "100%" }}
                         disabledDate={(current) =>
-                          current && current < dayjs().startOf("day")
+                          current && current < startOfDay()
                         }
                       />
                     ) : (
@@ -381,7 +382,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   <DatePicker
                     className="w-100"
                     disabledDate={(current) =>
-                      current && current < dayjs().startOf("day")
+                      current && current < startOfDay()
                     }
                   />
                 </Form.Item>

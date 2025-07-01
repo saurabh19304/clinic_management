@@ -22,6 +22,7 @@ import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
 import html2pdf from "html2pdf.js";
 import axios from "axios";
 import dayjs from "dayjs";
+import { format, formatTime, now } from "../../utils/timeProvider";
 import { saveAs } from "file-saver";
 import { debounce } from "lodash";
 import { doc } from "prettier";
@@ -31,7 +32,7 @@ function Billing() {
   const [billingList, setBillingList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [downloadLoading, setDownloadLoading] = useState(false);
-  const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
+  const [dateRange, setDateRange] = useState([now(), now()]);
   const [paymentMethod, setPaymentMethod] = useState(null);
   const [appointmentNo, setAppointmentNo] = useState("");
   const [debouncedAppointmentNo, setDebouncedAppointmentNo] = useState("");
@@ -551,8 +552,8 @@ function Billing() {
     reportDetails.style.fontSize = "13px";
     reportDetails.innerHTML = `
     <h4 style="color: #003366;">Report Details</h4>
-    <p>Date: ${dayjs().format("DD-MM-YYYY")}</p>
-    <p>Time: ${dayjs().format("hh:mm A")}</p>
+    <p>Date: ${format("DD-MM-YYYY")}</p>
+    <p>Time: ${format("hh:mm A")}</p>
     ${Object.entries(doctorAmount).length > 0
         ? `<p>Doctor Amounts:</p>
         <ul style="padding-left: 20px;">
@@ -639,7 +640,7 @@ function Billing() {
 
     const options = {
       margin: 1,
-      filename: `Billing_${dayjs().format("DD-MM-YYYY")}.pdf`,
+      filename: `Billing_${format("DD-MM-YYYY")}.pdf`,
       html2canvas: { scale: 2, useCORS: true },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait", encoding: "UTF-8" },
     };
@@ -675,7 +676,7 @@ function Billing() {
           <Col xs={24} sm={12} md={6}>
             <Form.Item label={"Date Range"}>
               <DatePicker.RangePicker
-                onChange={(val) => setDateRange(val || [dayjs(), dayjs()])}
+                onChange={(val) => setDateRange(val || [now(), now()])}
                 value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
                 style={{ width: "100%" }}
               />

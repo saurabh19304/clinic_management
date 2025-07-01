@@ -15,6 +15,7 @@ import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
+import { startOfDay } from "../../utils/timeProvider";
 import {
   YoutubeFilled,
   PlusOutlined,
@@ -146,7 +147,7 @@ const ExplicitEqueueModal = ({
   };
 
   const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day");
+    const today = startOfDay();
     return (
       equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
       currentDate.isBefore(today, "day")

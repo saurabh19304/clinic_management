@@ -6,10 +6,11 @@ import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../context/data-context";
 import moment from "moment";
 import dayjs from "dayjs";
+import { now } from "../../utils/timeProvider";
 
 function PrescriptionHistory() {
   const [search, setSearch] = useState();
-  const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
+  const [dateRange, setDateRange] = useState([now(), now()]);
   const [paymentMethod, setPaymentMethod] = useState(null);
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(null);
@@ -195,7 +196,7 @@ function PrescriptionHistory() {
             allowClear
             onChange={(val) => {
               if (val === null) {
-                setDateRange([dayjs(), dayjs()]);
+                setDateRange([now(), now()]);
               } else {
                 setDateRange(val);
               }

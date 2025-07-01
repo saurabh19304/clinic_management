@@ -2,6 +2,7 @@ import React from "react";
 import DoneIcon from "../../../../assest/images/done-filled.svg";
 import FailedIcon from "../../../../assest/images/failed_filled.svg";
 import dayjs from "dayjs";
+import { format } from "../../../../utils/timeProvider";
 import { Button } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
 const End = ({
@@ -53,7 +54,7 @@ const End = ({
                 )}
 
                 <p className="text-center th-12">
-                  {dayjs().format("Do MMMM YYYY, h:mm a")}
+                  {format("Do MMMM YYYY, h:mm a")}
                 </p>
               </div>
             </div>

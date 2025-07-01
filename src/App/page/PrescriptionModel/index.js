@@ -54,6 +54,7 @@ import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import dayjs from "dayjs";
+import { now, add, format } from "../../utils/timeProvider";
 import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
@@ -975,7 +976,7 @@ function PrescriptionModel() {
         advice: translatedAdvice,
         instruction: translatedInstruction,
       },
-      date: dayjs().format("D MMMM, YYYY"),
+      date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       setting: settings,
@@ -1031,8 +1032,7 @@ function PrescriptionModel() {
     };
 
     if (selectedFollowUp !== -1) {
-      prescriptionData["next_follow_up"] = dayjs()
-        .add(selectedFollowUp, "day")
+      prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
         .format("YYYY-MM-DD");
     } else {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
@@ -1437,7 +1437,7 @@ function PrescriptionModel() {
         advice: translatedAdvice,
         instruction: translatedInstruction,
       },
-      date: dayjs().format("D MMMM, YYYY"),
+      date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
@@ -1984,7 +1984,7 @@ const renderSymptomTags = useCallback(() => {
           }
           settings={settings}
           followupNote={followupNote}
-          date={dayjs().format("D MMMM, YYYY")}
+          date={format("D MMMM, YYYY")}
           editAgain={() => {
             setPreviewModal(false);
           }}

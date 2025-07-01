@@ -23,6 +23,7 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
+import { now, format, diff, startOfDay, isSame, isBefore } from "../../../../utils/timeProvider";
 import { useForm } from "antd/es/form/Form";
 
 function EqueueModal() {
@@ -33,7 +34,7 @@ function EqueueModal() {
   const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const [remarkModal, setRemarkModal] = useState(false);
-  const [equeueDate, setEqueueDate] = useState(dayjs());
+  const [equeueDate, setEqueueDate] = useState(now());
   const [editId, setEditId] = useState();
   const [lastEqueueData, setLastEqueueData] = useState();
   const [doctors, setDoctors] = useState([]);
@@ -49,7 +50,7 @@ function EqueueModal() {
       fecthLastEqueue({
         is_last: true,
         doctor: selectedDoctor,
-        current_date: dayjs().format("YYYY-MM-DD"),
+        current_date: format("YYYY-MM-DD"),
       });
       fetchDoctors({ roles: "4,7" });
     }
@@ -65,7 +66,7 @@ function EqueueModal() {
       });
   };
   const disableDates = (currentDate) => {
-    const today = dayjs().startOf("day"); // Get today's date
+    const today = startOfDay(); // Get today's date
     // Disable dates from the array and past dates
     return (
       equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
@@ -81,7 +82,7 @@ function EqueueModal() {
         let openModal = true;
         if (
           res?.data?.date &&
-          dayjs().diff(dayjs(res?.data?.date), "days") == 0
+          diff(dayjs(res?.data?.date), "days") == 0
         ) {
           openModal = false;
           dataValue.dispatch({

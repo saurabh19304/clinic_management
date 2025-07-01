@@ -14,6 +14,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
+import { format, subtract } from "../../utils/timeProvider";
 import axios from "axios";
 import {
   CaretRightOutlined,
@@ -48,8 +49,8 @@ function PatientProfile() {
   const [historyLoading, setHistoryLoading] = useState(false);
   useEffect(() => {
     fetchTodayQueue({
-      date_gte: dayjs().format("YYYY-MM-DD"),
-      date_lte: dayjs().format("YYYY-MM-DD"),
+      date_gte: format("YYYY-MM-DD"),
+      date_lte: format("YYYY-MM-DD"),
       doctor: selectedDoctor,
     });
   }, []);
@@ -455,14 +456,14 @@ function PatientProfile() {
           setSelectedTab(key);
           if (key == 0) {
             fetchTodayQueue({
-              date_gte: dayjs().format("YYYY-MM-DD"),
-              date_lte: dayjs().format("YYYY-MM-DD"),
+              date_gte: format("YYYY-MM-DD"),
+              date_lte: format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
           } else if (key == 1) {
             fetchRecentQueue({
-              date_gte: dayjs(dayjs().subtract(7, "days")).format("YYYY-MM-DD"),
-              date_lte: dayjs().format("YYYY-MM-DD"),
+              date_gte: subtract(7, "days").format("YYYY-MM-DD"),
+              date_lte: format("YYYY-MM-DD"),
               doctor: selectedDoctor,
             });
           } else {

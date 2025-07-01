@@ -28,6 +28,7 @@ import calculateAge from "../../utils/calculateAge";
 import { mapPatientPrefix } from "../../utils/constants";
 import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
 import dayjs from "dayjs";
+import { now, format, isSame } from "../../utils/timeProvider";
 function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -54,7 +55,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
         setPatientVitals(res.data);
         if (
           res.data?.vital_updated_date &&
-          dayjs(res.data?.vital_updated_date).isSame(dayjs(), "day")
+          isSame(dayjs(res.data?.vital_updated_date), "day")
         ) {
           form.setFieldsValue({
             weight: res.data?.weight,
@@ -93,7 +94,7 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
     setVitalSubmitLoading(true);
     vitals.medical_history =
       medicalHistory?.length > 0 ? medicalHistory?.toString() : "";
-    vitals.vital_updated_date = dayjs().format("YYYY-MM-DD");
+    vitals.vital_updated_date = format("YYYY-MM-DD");
     axios
       .put(`apiV1/patient/${patient}/`, vitals)
       .then((response) => {
