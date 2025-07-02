@@ -1912,6 +1912,37 @@ const renderSymptomTags = useCallback(() => {
     label: highlightMatch(opt.value, value),
   }));
 
+  // handle Submit and Preview Modal
+  const handleSubmit = () => {
+    if (!isPrescriptionValid()) {
+      message.error("Cannot Preview prescription. Please check all fields.");
+    } else {
+      setPreviewModal(true)
+    }
+  }
+
+  // check the prescription is valid
+  const isPrescriptionValid = () => {
+    let res = true;
+    // if medicines are empty then alert the user and ask if the user still wants to proceed
+    if (prescription.length === 0) {
+      message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
+      res = false;
+    }
+    else{
+      // check if all medicines have their dosage, frequency, instruction and duration filled
+      for (let i = 0; i < prescription.length; i++) {
+        const med = prescription[i];
+        if (!med.dosage || !med.frequency || !med.instruction || !med.duration) {
+          message.error(<><i className="fas fa-pills"></i>{" "}Some medicines are missing dosage, frequency, instruction or duration.</>, 10);
+          res = true;
+          break;
+        }
+      }
+    }
+    return res;
+  }
+
   return (
     <div className="">
       {previewModal ? (
@@ -2348,7 +2379,7 @@ const renderSymptomTags = useCallback(() => {
                 </div>
                 <div className="mt-4">
                   <Button
-                    onClick={() => setPreviewModal(true)}
+                    onClick={handleSubmit}
                     type="primary"
                     icon={<SendOutlined />}
                     block
@@ -3042,7 +3073,6 @@ const renderSymptomTags = useCallback(() => {
                         <>
                           <AutoComplete
                             className="w-100 my-2"
-                            value={value}
                             options={medicineOptions}
                             style={{ width: 200 }}
                             onSelect={onMedicineSelect}
@@ -3050,7 +3080,7 @@ const renderSymptomTags = useCallback(() => {
                             backfill={true}
                             defaultActiveFirstOption={true}
                             onChange={(newValue) => {
-                              setValue(newValue);
+                              setValue(newValue.trim());
                               // Update first suggestion when search results change
                               if (medicineOptions && medicineOptions.length > 0) {
                                 setFirstSuggestion(medicineOptions[0]);
@@ -3548,7 +3578,7 @@ const renderSymptomTags = useCallback(() => {
                 <div style={{ height: "60vh" }}>
                   <div className="mt-4">
                   <Button
-                    onClick={() => setPreviewModal(true)}
+                    onClick={handleSubmit}
                     type="primary"
                     icon={<SendOutlined />}
                     block

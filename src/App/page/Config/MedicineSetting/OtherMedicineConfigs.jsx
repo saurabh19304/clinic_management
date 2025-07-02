@@ -63,6 +63,7 @@ const OtherMedicineConfigs = () => {
     fetchData({
       doctor: dataState?.master_data?.id,
       page: pagination.current,
+      setting_type: settingTypeFilter,
       page_size: pagination.pageSize,
     });
   };
@@ -82,7 +83,12 @@ const OtherMedicineConfigs = () => {
         });
         message.success("Medicine added successfully");
       }
-      fetchData({ doctor: dataState?.master_data?.id, page: 1 });
+      fetchData({ 
+        doctor: dataState?.master_data?.id, 
+        page: 1,
+        setting_type: settingTypeFilter,
+        page_size: pagination.pageSize,
+      });
       setIsDrawerOpen(false);
     } catch (error) {
       message.error("Failed to save medicine");
@@ -93,9 +99,16 @@ const OtherMedicineConfigs = () => {
     try {
       await axios.delete(`/apiV1/doctor-medicine-setting/${id}/`);
       message.success("Medicine deleted successfully");
+      
+      // Calculate if we need to go to previous page after deletion
+      const remainingItemsOnCurrentPage = data.length - 1;
+      const shouldGoToPreviousPage = remainingItemsOnCurrentPage === 0 && pagination.current > 1;
+      
       fetchData({
         doctor: dataState?.master_data?.id,
-        page: pagination.current,
+        page: shouldGoToPreviousPage ? pagination.current - 1 : pagination.current,
+        setting_type: settingTypeFilter,
+        page_size: pagination.pageSize,
       });
     } catch (error) {
       message.error("Failed to delete medicine");
