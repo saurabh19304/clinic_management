@@ -317,6 +317,8 @@ function PrescriptionModel() {
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
 
+  const [medicineSerchValue, setMedicineSerchValue] = useState("");
+
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [nameModal, setNameModal] = useState(false);
   const [medicineNameModal, setMedicineNameModal] = useState(false);
@@ -581,6 +583,7 @@ function PrescriptionModel() {
   }
 
   const onMedicineSelect = (selectedValue, selectedDrug) => {
+    setMedicineSerchValue("");
     setValue(selectedValue);
     setPrescription([
       ...prescription,
@@ -3078,8 +3081,10 @@ const renderSymptomTags = useCallback(() => {
                             onSelect={onMedicineSelect}
                             placeholder="Search Drug... (Press Tab or → to autocomplete)"
                             backfill={true}
+                            value={medicineSerchValue}
                             defaultActiveFirstOption={true}
                             onChange={(newValue) => {
+                              setMedicineSerchValue(newValue);
                               setValue(newValue.trim());
                               // Update first suggestion when search results change
                               if (medicineOptions && medicineOptions.length > 0) {
@@ -3094,6 +3099,7 @@ const renderSymptomTags = useCallback(() => {
                                 const suggestionText = firstSuggestion.value || firstSuggestion.label;
                                 if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
                                   setValue(suggestionText);
+                                  setMedicineSerchValue(suggestionText);
                                   // Don't auto-select, just fill the input
                                 }
                               }
@@ -3107,6 +3113,7 @@ const renderSymptomTags = useCallback(() => {
                               ) {
                                 setOpenDrawer(true);
                                 form.setFieldValue("product_name", value);
+                                setMedicineSerchValue("");
                               }
                             }}
                             suffixIcon={
@@ -3122,6 +3129,7 @@ const renderSymptomTags = useCallback(() => {
                                   onClick={() => {
                                     setOpenDrawer(true);
                                     form.setFieldValue("product_name", value);
+                                    setMedicineSerchValue("");
                                   }}
                                   style={{ pointerEvents: "auto" }}
                                 >
