@@ -252,7 +252,7 @@ const MedicineTableHeader = ({
 
   return (
     <>
-      {renderSelect()}
+      {/* {renderSelect()} */}
 
       <thead>
         <tr>
