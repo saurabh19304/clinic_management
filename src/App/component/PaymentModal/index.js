@@ -154,6 +154,10 @@ function PaymentModal({
             label: "Follow Up",
             amount: res?.data?.returning_charge,
           },
+          free_visit:{
+            label: "Free Visit",
+            amount: 0,
+          },
           custom_visit: {
             label: "Custom Visit",
             amount: 0,
@@ -428,7 +432,7 @@ function PaymentModal({
                   firstFeeDetails?.paid && firstFeeDetails?.type == label;
                 return (
                   <div
-                    className={isCustomAmount ? "col-12 mt-3" : "col-6"}
+                    className={"col-6 mt-2"}
                     key={value + index}
                   >
                     <Badge.Ribbon
