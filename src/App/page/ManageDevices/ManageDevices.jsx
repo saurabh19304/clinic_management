@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Row, Col, message } from 'antd'
+import { Button, Row, Col, message, Popconfirm } from 'antd'
 import { List, Avatar } from 'antd';
 import { MobileOutlined, DesktopOutlined, LogoutOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs'; // Optional: for formatting time
@@ -70,11 +70,13 @@ const ManageDevices = () => {
       if (response.status === 200) {
         // Successfully logged out
         setDeviceList(prevList => prevList.filter(device => device.uuid !== uuid));
+        message.success('Device logged out successfully');
       } else {
-        message.error("Failed to log out device:", response);
+        message.error("Failed to log out device");
       }
     } catch (error) {
       console.error("Error logging out device:", error);
+      message.error("Error logging out device");
     }
   }
   // Render the Manage Devices page
@@ -268,15 +270,22 @@ const ManageDevices = () => {
                   renderItem={item => (
                     <List.Item
                       actions={[
-                        <Button
+                        <Popconfirm
                           key="logout"
-                          type="default"
-                          danger
-                          icon={<LogoutOutlined />}
-                          onClick={() => handleLogout(item.uuid)}
+                          title="Logout Device"
+                          description="Are you sure you want to logout this device?"
+                          onConfirm={() => handleLogout(item.uuid)}
+                          okText="Yes"
+                          cancelText="No"
                         >
-                          Logout
-                        </Button>,
+                          <Button
+                            type="default"
+                            danger
+                            icon={<LogoutOutlined />}
+                          >
+                            Logout
+                          </Button>
+                        </Popconfirm>,
                       ]}  
                     >
                       <List.Item.Meta
