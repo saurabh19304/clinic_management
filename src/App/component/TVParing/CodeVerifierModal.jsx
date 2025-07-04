@@ -44,8 +44,25 @@ const CodeVerifierModal = ({
       ws.connect(
         (data) => {
           console.log("WebSocket message received:", data);
-          
-          if (data.message?.includes("verified")) {
+          if (data.error) {
+            if(data.error.includes("Invalid")){
+              console.error("Verification failed:", data.error);
+              message.error("Verification failed: " + data.error);
+              setIsVerifying(false);
+              onError?.(data.error);
+            } else if (data.error.includes("expired")) {
+              console.error("Code expired:", data.error);
+              message.error("Code expired, please try again");
+              setIsVerifying(false);
+              onError?.(data.error);
+            } else {
+              console.error("Verification error:", data.error);
+              message.error("Verification error: " + data.error);
+              setIsVerifying(false);
+              onError?.(data.error);
+            }
+          } 
+          else if (data.message?.includes("verified")) {
             message.success("Code verified successfully");
             setVerified(true);
             setIsVerifying(false);
@@ -55,11 +72,6 @@ const CodeVerifierModal = ({
             setTimeout(() => {
               handleClose();
             }, 1500);
-          } else if (data.error?.includes("Invalid")) {
-            console.error("Verification failed:", data.error);
-            message.error("Verification failed: " + data.error);
-            setIsVerifying(false);
-            onError?.(data.error);
           }
         },
         () => {
