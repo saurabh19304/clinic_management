@@ -1913,6 +1913,7 @@ const renderSymptomTags = useCallback(() => {
   const medicineOptions = options.map((opt) => ({
     value: opt.value,
     label: highlightMatch(opt.value, value),
+    data: opt.data,
   }));
 
   // handle Submit and Preview Modal
