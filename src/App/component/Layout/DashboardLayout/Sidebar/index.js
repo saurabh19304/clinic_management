@@ -103,7 +103,18 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 align="end"
                 style={{ letterSpacing: "1px", fontSize: "16px", gap: 2.2 }}
               >
-                <img  style={{ cursor: "pointer" }}  onClick={()=>navigate('/')}   src={Logo} height={30} />
+                <img  
+                  style={{ cursor: "pointer" }}  
+                  onClick={() =>{
+                    if(role == 6){
+                      navigate('/pause-equeue')
+                    }else {
+                      navigate('/')
+                    }
+                  }}   
+                  src={Logo} 
+                  height={30} 
+                />
                <span style={{ cursor: "pointer" }} onClick={()=>navigate('/')}  > {!collapsed && "ellDone"}  </span>
               </Space>
               <Menu
