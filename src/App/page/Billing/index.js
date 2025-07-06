@@ -402,101 +402,107 @@ function Billing() {
   };
 
   useEffect(() => {
-  const findAllData = async () => {
-    if (totalPages === 0) return; // Don't run if totalPages is not set yet
-    
-    let completeBilling = await findCompleteBillingList();
+    const findAllData = async () => {
+      if (totalPages === 0) return; // Don't run if totalPages is not set yet
 
-    setCompleteBillingList(completeBilling);
-    console.log("Complete Billing List:", completeBilling);
+      let completeBilling = await findCompleteBillingList();
 
-    // Calculate doctor amounts
-    const doctorAmountMap = {};
-    completeBilling.forEach((item) => {
-      if (item.doctor_name) {
-        if (!doctorAmountMap[item.doctor_name]) {
-          doctorAmountMap[item.doctor_name] = 0;
+      setCompleteBillingList(completeBilling);
+      console.log("Complete Billing List:", completeBilling);
+
+      // Calculate doctor amounts
+      const doctorAmountMap = {};
+      completeBilling.forEach((item) => {
+        if (item.doctor_name) {
+          if (!doctorAmountMap[item.doctor_name]) {
+            doctorAmountMap[item.doctor_name] = 0;
+          }
+          doctorAmountMap[item.doctor_name] += item.amount;
         }
-        doctorAmountMap[item.doctor_name] += item.amount;
-      }
-    });
-    setDoctorAmount(doctorAmountMap);
-    console.log('doctors amount', doctorAmountMap);
+      });
+      setDoctorAmount(doctorAmountMap);
+      console.log('doctors amount', doctorAmountMap);
 
-    // Find selected doctor name
-    for (let i = 0; i < doctors?.length; i++) {
-      if (doctors[i]?.registration?.doctor === selectedDoctor) {
-        setSelectedDoctorName(doctors[i]?.registration?.name);
-        break;
+      // Find selected doctor name
+      for (let i = 0; i < doctors?.length; i++) {
+        if (doctors[i]?.registration?.doctor === selectedDoctor) {
+          setSelectedDoctorName(doctors[i]?.registration?.name);
+          break;
+        }
       }
-    }
 
-    // Calculate payment methods
-    let cash = 0;
-    let gpay = 0;
-    let card = 0;
-    let phonepe = 0;
-    
-    completeBilling.forEach((item) => {
-      // Handle JSON string payment instruments
-      let paymentMethod = item.payment_instrument;
-      
-      // If it's a JSON string, parse it
-      if (paymentMethod && typeof paymentMethod === 'string') {
-        try {
-          const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
-          if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
-            paymentMethod = Object.values(parsed)[0].toLowerCase();
-          } else {
+      // Calculate payment methods
+      let cash = 0;
+      let gpay = 0;
+      let card = 0;
+      let phonepe = 0;
+
+      completeBilling.forEach((item) => {
+        // Handle JSON string payment instruments
+        let paymentMethod = item.payment_instrument;
+
+        // If it's a JSON string, parse it
+        if (paymentMethod && typeof paymentMethod === 'string') {
+          try {
+            const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
+            if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+              paymentMethod = Object.values(parsed)[0].toLowerCase();
+            } else {
+              paymentMethod = paymentMethod.toLowerCase();
+            }
+          } catch (error) {
             paymentMethod = paymentMethod.toLowerCase();
           }
-        } catch (error) {
-          paymentMethod = paymentMethod.toLowerCase();
         }
-      }
-      
-      // Only count non-refund transactions for payment method totals
-      if (!item.is_refund) {
-        switch (paymentMethod) {
-          case "cash":
-            cash += item.amount;
-            break;
-          case "gpay":
-            gpay += item.amount;
-            break;
-          case "card":
-            card += item.amount;
-            break;
-          case "phonepe":
-            phonepe += item.amount;
-            break;
+
+        // Only count non-refund transactions for payment method totals
+        if (!item.is_refund) {
+          switch (paymentMethod) {
+            case "cash":
+              cash += item.amount;
+              break;
+            case "gpay":
+              gpay += item.amount;
+              break;
+            case "card":
+              card += item.amount;
+              break;
+            case "phonepe":
+              phonepe += item.amount;
+              break;
+          }
         }
-      }
-    });
+      });
 
-    setCashCounter(cash);
-    setCardPayment(card);
-    setPhonePePayment(phonepe);
-    setGpayPayment(gpay);
+      setCashCounter(cash);
+      setCardPayment(card);
+      setPhonePePayment(phonepe);
+      setGpayPayment(gpay);
 
-    console.log('Payment method totals:', { cash, card, phonepe, gpay });
-  };
-  
-  findAllData();
-}, [
-  totalPages, 
-  selectedBranch, 
-  selectedDoctor, 
-  dateRange, 
-  paymentMethod, 
-  isClinic, 
-  paymentType, 
-  paymentStatus, 
-  debouncedAppointmentNo,
-  doctors
-]);
+      console.log('Payment method totals:', { cash, card, phonepe, gpay });
+    };
+
+    findAllData();
+  }, [
+    totalPages,
+    selectedBranch,
+    selectedDoctor,
+    dateRange,
+    paymentMethod,
+    isClinic,
+    paymentType,
+    paymentStatus,
+    debouncedAppointmentNo,
+    doctors
+  ]);
 
   const downloadPDF = async () => {
+
+    console.log(completeBillingList, 'completeBillingList')
+    if (completeBillingList.length === 0) {
+      message.error("No data available to download PDF.");
+      return;
+    }
 
     // Create a container for the PDF content
     const pdfContent = document.createElement("div");
@@ -613,6 +619,9 @@ function Billing() {
       </thead>
       <tbody>
   `;
+
+
+
     const tableRows = completeBillingList
       .map((item) => `
       <tr style="page-break-inside: avoid;" >

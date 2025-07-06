@@ -524,14 +524,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
               <div className="sms-card">
 
-
                 <p className="message-text">
-                  Hi, <span className="placeholder">[Patient name]</span>, join our Medical Camp at{' '}
-                  <span className="placeholder">[Clinic/hospital address]</span> on{' '}
-                  <span className="placeholder">[Date]</span> at{' '}
-                  <span className="placeholder">[Time to time]</span>. Book your instant free appointment,
+                  Hi, <b>[Patient name]</b>, join our Medical Camp at{' '}
+                  <b>[Clinic/hospital address]</b> on{' '}
+                  <b>[Date] </b>at{' '}
+                  <b>[Time to time]</b>. Book your instant free appointment,
                   track your registration & queue status.{' '}
-                  <span className="placeholder" >[Booking link]</span> - Welldone Health
+                  <b> [Booking link] </b>- Welldone Health
                 </p>
               </div>
 
