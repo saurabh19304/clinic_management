@@ -8,19 +8,20 @@ export default function AadhaarForm() {
   const [showAadhaar, setShowAadhaar] = useState(false);
   const [agreed, setAgreed] = useState(true);
   const [otp, setOtp] = useState(Array(6).fill(''));
-  const [timer, setTimer] = useState(90); // 1:30 = 90 seconds
-  const [isAadhaarValid, setIsAadhaarValid] = useState(false); // State to track Aadhaar validity
-  const [aadhaarError, setAadhaarError] = useState(''); // State to store Aadhaar error message
+  const [timer, setTimer] = useState(90);
+  const [isAadhaarValid, setIsAadhaarValid] = useState(false);
+  const [aadhaarError, setAadhaarError] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false); // New state for OTP sending
+  const [verifying, setVerifying] = useState(false);
   const inputsRef = useRef([]);
   const navigate = useNavigate();
   const [txnId, setTxnId] = useState(null);
   const [message, setMessage] = useState('');
-  const [aadhaar, setAadhaar] = useState(['', '', '']); // Split Aadhaar into 3 parts
+  const [aadhaar, setAadhaar] = useState(['', '', '']);
   const [resendEnabled, setResendEnabled] = useState(false);
-  const [verifying, setVerifying] = useState(false)
 
   const handleAadhaarChange = (index, value) => {
-    if (value.length > 4 || !/^\d*$/.test(value)) return; // Allow only digits and limit to 4 characters
+    if (value.length > 4 || !/^\d*$/.test(value)) return;
 
     const newParts = [...aadhaar];
     newParts[index] = value;
@@ -28,8 +29,8 @@ export default function AadhaarForm() {
 
     const fullAadhaar = newParts.join('');
     if (fullAadhaar.length === 12) {
-      setIsAadhaarValid(/^\d{12}$/.test(fullAadhaar)); // Validate Aadhaar number format
-      setAadhaarError(''); // Clear error message
+      setIsAadhaarValid(/^\d{12}$/.test(fullAadhaar));
+      setAadhaarError('');
     } else {
       setIsAadhaarValid(false);
       setAadhaarError('Invalid Aadhaar number');
@@ -44,44 +45,56 @@ export default function AadhaarForm() {
 
   const handleNext = async () => {
     const fullAadhaar = aadhaar.join('');
+
     if (!agreed) {
       alert('Please agree to the terms and conditions.');
       return;
     }
 
-    if (!isAadhaarValid) {
-      setAadhaarError('Invalid Aadhaar number');
+    if (!isAadhaarValid || fullAadhaar.length !== 12 || sendingOtp) {
+      if (!isAadhaarValid) {
+        setAadhaarError('Invalid Aadhaar number');
+      }
+      if (fullAadhaar.length !== 12) {
+        alert('Please enter a Valid Aadhaar');
+      }
       return;
     }
 
-    if (fullAadhaar.length !== 12) {
-      alert('Please enter a Valid Aadhaar')
-      return
-    }
-
-    setVerifying(true)
+    setSendingOtp(true);
+    setOtp(Array(6).fill(''));
 
     try {
-      setOtp(Array(6).fill(''));
       const otpResponse = await axios.post('apiV1/abdm/verification/aadhaar-otp-generation/', {
         loginId: fullAadhaar,
       });
       console.log(otpResponse);
       setTxnId(otpResponse.data.txnId);
       setMessage(otpResponse.data.message);
+      setResendEnabled(false);
+      setTimer(90);
     } catch (error) {
       console.error(error);
-      alert('Invalid Aadhaar number')
+      alert('Invalid Aadhaar number');
       setAadhaarError('Failed to validate Aadhaar number. Please try again.');
     } finally {
-      setVerifying(false)
+      setSendingOtp(false);
     }
   };
 
   const verifyOTP = async () => {
-    setVerifying(true)
+    const otpValue = otp.join('');
+
+    if (otpValue.length !== 6 || verifying) {
+      if (otpValue.length !== 6) {
+        alert('Please enter a valid 6-digit OTP');
+      }
+      return;
+    }
+
+    setVerifying(true);
+
     try {
-      const otpValue = otp.join('');
       const response = await axios.post('apiV1/abdm/verification/aadhaar-otp-verify/', {
         txnId: txnId,
         otp: otpValue,
@@ -97,8 +110,9 @@ export default function AadhaarForm() {
       console.log(response, 'verify otp');
     } catch (error) {
       console.log(error);
+      alert('Error verifying OTP. Please try again.');
     } finally {
-      setVerifying(false)
+      setVerifying(false);
     }
   };
 
@@ -114,7 +128,7 @@ export default function AadhaarForm() {
         if (prev > 0) {
           return prev - 1;
         } else {
-          setResendEnabled(true); // Enable resend button when timer reaches zero
+          setResendEnabled(true);
           return 0;
         }
       });
@@ -123,12 +137,11 @@ export default function AadhaarForm() {
   }, []);
 
   const handleChange = (e, idx) => {
-    const value = e.target.value.replace(/\D/, ''); // Only digits
+    const value = e.target.value.replace(/\D/, '');
     const newOtp = [...otp];
-    newOtp[idx] = value; // Update the specific index with the new value
+    newOtp[idx] = value;
     setOtp(newOtp);
 
-    // Move to the next input if the current input is filled
     if (value && idx < 5) {
       inputsRef.current[idx + 1]?.focus();
     }
@@ -145,9 +158,9 @@ export default function AadhaarForm() {
       }
     }
     else if (e.key === 'Enter') {
-      if (type === 'aadhaar' && isAadhaarValid) {
+      if (type === 'aadhaar' && isAadhaarValid && !sendingOtp) {
         handleNext();
-      } else if (type === 'otp' && checkOtp()) {
+      } else if (type === 'otp' && checkOtp() && !verifying) {
         verifyOTP();
       }
     }
@@ -155,13 +168,14 @@ export default function AadhaarForm() {
 
   const checkOtp = () => {
     const otpValue = otp.join('');
+    return otpValue.length === 6;
+  };
 
-    if (otpValue.length != 6) {
-      return false;
-
+  const handleResendOtp = () => {
+    if (resendEnabled && !sendingOtp) {
+      handleNext();
     }
-    return true
-  }
+  };
 
   return (
     <div className="aadhaar-form">
@@ -177,14 +191,15 @@ export default function AadhaarForm() {
               {aadhaar.map((part, index) => (
                 <React.Fragment key={index}>
                   <input
-                    id={`aadhaar-input-${index}`} // Add unique ID for each input
+                    id={`aadhaar-input-${index}`}
                     type={showAadhaar ? 'text' : 'password'}
                     value={part}
                     onChange={(e) => handleAadhaarChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, index, 'aadhaar')} // Specify type as 'aadhaar'
+                    onKeyDown={(e) => handleKeyDown(e, index, 'aadhaar')}
                     placeholder="0000"
                     maxLength={4}
                     className="aadhaar-input"
+                    disabled={sendingOtp}
                   />
                   {index < 2 && <span className="separator">-</span>}
                 </React.Fragment>
@@ -192,9 +207,9 @@ export default function AadhaarForm() {
 
               <button
                 type="button"
-
                 onClick={() => setShowAadhaar(!showAadhaar)}
                 className="visibility-toggle"
+                disabled={sendingOtp}
               >
                 {showAadhaar ? <Eye size={20} /> : <EyeOff size={20} />}
               </button>
@@ -221,6 +236,7 @@ export default function AadhaarForm() {
                 checked={true}
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="checkbox"
+                disabled={sendingOtp}
               />
               <label htmlFor="agree" className="checkbox-label">
                 I agree
@@ -232,11 +248,14 @@ export default function AadhaarForm() {
           <div className="button-container">
             <button
               onClick={handleNext}
-              style={{ backgroundColor: `${!agreed || !isAadhaarValid ? "#afd6ff" : "#007bff"}` }}
-              disabled={!agreed || !isAadhaarValid} // Disable button if Aadhaar is invalid or checkbox is not checked
-              className={`next-button ${agreed && isAadhaarValid ? 'enabled' : 'disabled'}`}
+              style={{
+                backgroundColor: `${!agreed || !isAadhaarValid || sendingOtp ? "#afd6ff" : "#007bff"}`,
+                cursor: sendingOtp ? 'not-allowed' : 'pointer'
+              }}
+              disabled={!agreed || !isAadhaarValid || sendingOtp}
+              className={`next-button ${agreed && isAadhaarValid && !sendingOtp ? 'enabled' : 'disabled'}`}
             >
-              Next
+              {sendingOtp ? 'Sending...' : 'Next'}
             </button>
           </div>
         </div>
@@ -253,9 +272,10 @@ export default function AadhaarForm() {
                 value={digit}
                 maxLength={1}
                 onChange={(e) => handleChange(e, idx)}
-                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')} // Specify type as 'otp'
+                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')}
                 ref={(el) => (inputsRef.current[idx] = el)}
                 className="otp-input"
+                disabled={verifying}
               />
             ))}
           </div>
@@ -263,15 +283,28 @@ export default function AadhaarForm() {
           <div className="otp-footer">
             <span>Didn't receive OTP?</span>
             <span
-              className={`resend ${resendEnabled ? '' : 'disabled'}`}
-              onClick={resendEnabled ? handleNext : null}
-              style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+              className={`resend ${resendEnabled && !sendingOtp ? '' : 'disabled'}`}
+              onClick={handleResendOtp}
+              style={{
+                cursor: (resendEnabled && !sendingOtp) ? 'pointer' : 'not-allowed',
+                color: (resendEnabled && !sendingOtp) ? '#003366' : '#ccc'
+              }}
             >
-              Resend OTP
+              {sendingOtp ? 'Sending...' : 'Resend OTP'}
             </span>
             <span>{formatTime(timer)} remaining</span>
           </div>
-          <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
+          <button
+            style={{
+              backgroundColor: `${otp.join('').length !== 6 || verifying ? "#afd6ff" : "#007bff"}`,
+              cursor: verifying ? 'not-allowed' : 'pointer'
+            }}
+            disabled={otp.join('').length !== 6 || verifying}
+            onClick={verifyOTP}
+            className="verify-btn"
+          >
+            {verifying ? 'Verifying...' : 'Next'}
+          </button>
         </div>
       )}
     </div>
