@@ -169,7 +169,7 @@
   max-height: 1000px; /* large enough to fit full content */
 }
 
-@media (max-width: 640px) {
+@media (max-width: 1024px) {
     .sidebar-nav-container {
       display: none;
     }
