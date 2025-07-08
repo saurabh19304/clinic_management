@@ -28,6 +28,7 @@ import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 
 import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
+import OfflineWarning from "./component/UtilComponents/OfflineWarning";
 
 axios.defaults.baseURL = BASE_URL;
 const token = document.cookie.replace(
@@ -541,6 +542,7 @@ function App() {
       </div>
 
       <GlobalLoading loading={globalLoading} />
+      <OfflineWarning />
     </React.Fragment>
   );
 }
