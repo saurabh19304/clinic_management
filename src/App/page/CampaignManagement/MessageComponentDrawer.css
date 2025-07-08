@@ -122,21 +122,19 @@
 }
 
 .sms-card-container {
-
     display: flex;
-
-    /* align-items: center;
-    justify-content: center; */
+    align-items: flex-start;
 }
 
 .sms-card {
     margin: 6px;
-    max-width: 400px;
+    max-width: 20rem;
     width: 100%;
-    background-color: #F5F5F5;
-    border-radius: 8px;
-    padding: 16px;
+    background-color: white;
+    border-radius: 0.5rem;
+    padding: 1rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e5e7eb;
     position: relative;
 }
 
@@ -157,30 +155,25 @@
 }
 
 .message-text {
-    font-size: 14px;
-    line-height: 1.4;
-
+    font-size: 0.875rem;
+    line-height: 1.6;
     margin: 0;
-}
-
-.placeholder {
     color: #374151;
-    font-weight: normal;
-}
-
-.booking-link {
-    color: #2563eb;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.booking-link:hover {
-    color: #1d4ed8;
+    text-align: left;
+    word-wrap: break-word;
+    white-space: normal;
 }
 
 .message-text .placeholder {
     font-weight: 600;
-    color: black;
+    color: #2563eb;
+    display: inline;
+    white-space: nowrap;
+    background-color: rgba(37, 99, 235, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    font-size: 0.8125rem;
 }
 
 @media (max-width: 480px) {

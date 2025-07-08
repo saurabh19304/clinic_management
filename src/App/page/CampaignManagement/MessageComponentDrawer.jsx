@@ -531,7 +531,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   <span className="placeholder">[Date]</span> at{' '}
                   <span className="placeholder">[Time to time]</span>. Book your instant free appointment,
                   track your registration & queue status.{' '}
-                  <span className="placeholder" >[Booking link]</span> - Welldone Health
+                  <span className="placeholder">[Booking link]</span> 
+                  <br /> 
+                  - Welldone Health
                 </p>
               </div>
 
