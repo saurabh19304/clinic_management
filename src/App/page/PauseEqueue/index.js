@@ -412,7 +412,7 @@ function PauseEqueue() {
       title: "Action",
       key: "action",
       // fixed: "right",
-      render: (data) =>
+      render: (data, record, index) =>
         data?.is_cancelled ? (
           <Tag color="red-inverse">
             Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
@@ -456,7 +456,7 @@ function PauseEqueue() {
                   Move to queue <RightCircleFilled />
                 </Tag>
               )}
-              {selectedTab === "1" && (
+              {selectedTab === "1" && index === 0 && (
                 <Tag
                   role="button"
                   className="th-14"
@@ -588,7 +588,7 @@ function PauseEqueue() {
           style={{ gap: "10px" }}
           align="center"
         >
-          {selectedTab == 1 && (
+          {selectedTab == 1 && j === 0 && (
             <Button
               size="small"
               shape="circle"
