@@ -1,5 +1,5 @@
 .th-mobile-sidebar{
-    background: #2a3649;
+    background: #ffffff;
 }
 
 /* .th-mobile-sidebar .ant-drawer .ant-drawer-body{
@@ -11,6 +11,39 @@
 }
 
 .ant-layout .ant-layout-sider-trigger{
-    background:#2a3649 !important ;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #f0f0f0 !important;
+}
+
+/* Light theme menu customizations */
+.ant-menu-light .ant-menu-item-selected {
+    background-color: #e6f7ff !important;
+    color: #1890ff !important;
+}
+
+.ant-menu-light .ant-menu-item:hover {
+    color: #1890ff !important;
+}
+
+.ant-menu-light .ant-menu-submenu-title:hover {
+    color: #1890ff !important;
+}
+
+.th-hidden-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.th-hidden-scrollbar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.th-hidden-scrollbar::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 2px;
+}
+
+.th-hidden-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
 }
 

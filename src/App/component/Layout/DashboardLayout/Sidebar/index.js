@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Layout, Menu, Drawer, Space, Modal, Button, Progress } from "antd";
+import React, { useEffect, useState, useMemo } from "react";
+import { Layout, Menu, Drawer, Space, Modal, Button } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import MyDesktop from "../../../UtilComponents/MyDesktop";
 import MyMobile from "../../../UtilComponents/MyMobile";
@@ -9,72 +9,114 @@ import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
 import { SettingOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
+
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const authData = useAuth();
   const [warningModal, setWarningModal] = useState(false);
   const [nextRoute, setNextRoute] = useState();
-  const currUserData = authData?.currUser;
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState(["/"]);
-  let menus = [];
-  const menuToShow = location.pathname?.includes("config")
-    ? settingsMenu
-    : menu;
-  let role = currUserData?.roles?.id;
-  for (let i = 0; i < menuToShow?.length; i++) {
-    let obj = menuToShow[i];
-    let newChildren = [];
-    if (menuToShow[i]?.children && menuToShow[i]?.children?.length > 0) {
-      let children = menuToShow[i]?.children;
-      for (let j = 0; j < children?.length; j++) {
-        children[j].onClick = () => {
-          if (location.pathname === "/prescription") {
-            setWarningModal(true);
-            setNextRoute(children[j].route);
-          } else {
-            navigate(children[j].route);
-          }
-        };
-        children[j].key = children[j].key?.toString();
-        if (children[j].roles?.includes(role)) {
-          newChildren.push(children[j]);
-        }
-      }
-      obj.children = newChildren;
-    } else if (menuToShow[i]?.route) {
-      menuToShow[i].onClick = () => {
-        if (location.pathname === "/prescription") {
-          setWarningModal(true);
-          setNextRoute(menuToShow[i].route);
-        } else {
-          navigate(menuToShow[i].route);
-        }
-      };
-    }
-    obj.key = menuToShow[i]?.key?.toString();
-    if (obj?.roles?.includes(role)) menus.push(obj);
-  }
-  useEffect(() => {
-    let selectedKeys = findSelectedMenu(window.location.pathname);
-    setDefaultSelectedMenu(selectedKeys);
-  }, [window.location.pathname]);
+  
+  const currUserData = authData?.currUser;
+  const role = currUserData?.roles?.id;
+  const isConfigPage = location.pathname?.includes("config");
+  const menuToShow = isConfigPage ? settingsMenu : menu;
 
-  const findSelectedMenu = (pathname) => {
-    for (let i = 0; i < menuToShow?.length; i++) {
-      let obj = menuToShow[i];
-      if (obj?.children && obj?.children?.length > 0) {
-        let selectedChildren = obj?.children?.filter(
-          (e) => e?.route === pathname
-        );
-        if (selectedChildren?.length > 0) {
-          return [obj?.key, selectedChildren[0]?.key];
+  // Handle navigation with prescription warning
+  const handleNavigation = (route) => {
+    if (location.pathname === "/prescription") {
+      setWarningModal(true);
+      setNextRoute(route);
+    } else {
+      navigate(route);
+    }
+  };
+
+  // Handle logo click navigation
+  const handleLogoClick = () => {
+    if (role === 6) {
+      handleNavigation('/pause-equeue');
+    } else {
+      handleNavigation('/');
+    }
+  };
+
+  // Transform menu items for Ant Design Menu component
+  const transformedMenuItems = useMemo(() => {
+    const transformMenuItem = (item) => {
+      // Check if user has permission for this menu item
+      if (!item.roles?.includes(role)) {
+        return null;
+      }
+
+      const menuItem = {
+        key: item.key.toString(),
+        icon: item.icon,
+        label: item.label,
+        className: item.className,
+      };
+
+      // Handle menu items with children (submenus)
+      if (item.children && item.children.length > 0) {
+        const validChildren = item.children
+          .filter(child => child.roles?.includes(role))
+          .map(child => ({
+            key: child.key.toString(),
+            icon: child.icon,
+            label: child.label,
+            onClick: () => handleNavigation(child.route),
+          }));
+
+        if (validChildren.length > 0) {
+          menuItem.children = validChildren;
         }
-      } else if (obj?.route == pathname) {
-        return [obj?.key];
+      } else if (item.route) {
+        // Handle menu items with direct routes
+        menuItem.onClick = () => handleNavigation(item.route);
+      }
+
+      return menuItem;
+    };
+
+    return menuToShow
+      .map(transformMenuItem)
+      .filter(Boolean); // Remove null items
+  }, [menuToShow, role, location.pathname]);
+
+  // Find selected menu keys based on current pathname
+  const findSelectedMenuKeys = (pathname) => {
+    for (const item of menuToShow) {
+      if (item.children && item.children.length > 0) {
+        const selectedChild = item.children.find(child => child.route === pathname);
+        if (selectedChild) {
+          return {
+            selectedKeys: [selectedChild.key.toString()],
+            openKeys: [item.key.toString()]
+          };
+        }
+      } else if (item.route === pathname) {
+        return {
+          selectedKeys: [item.key.toString()],
+          openKeys: []
+        };
       }
     }
-    return [-1];
+    return {
+      selectedKeys: [],
+      openKeys: []
+    };
+  };
+
+  useEffect(() => {
+    const { selectedKeys } = findSelectedMenuKeys(location.pathname);
+    setDefaultSelectedMenu(selectedKeys);
+  }, [location.pathname, menuToShow]);
+
+  // Handle settings navigation
+  const handleSettingsClick = () => {
+    const settingsRoute = role === 8 ? '/config/office-profile' : '/config/doctor-profile';
+    handleNavigation(settingsRoute);
   };
   return (
     <React.Fragment>
@@ -82,151 +124,161 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
         <Sider
           collapsible
           collapsed={collapsed}
-          onCollapse={() => {
-            setCollapsed(!collapsed);
-          }}
+          onCollapse={() => setCollapsed(!collapsed)}
           style={{
-            background: "#222C3C",
+            background: "#ffffff",
             maxHeight: "98vh",
             overflowY: "scroll",
             overflowX: "hidden",
+            borderRight: "1px solid #f0f0f0",
           }}
           className="th-hidden-scrollbar"
           zeroWidthTriggerStyle={{
             width: "78px",
+            background: "#ffffff",
+            border: "1px solid #f0f0f0",
+            color: "#000000",
           }}
         >
           <div className="d-flex flex-column justify-content-between h-100">
-            <div  className="">
+            {/* Logo Section */}
+            <div>
               <Space
-                className="demo-logo-vertical p-2 py-3 text-center text-white d-flex justify-content-center"
+                className="demo-logo-vertical p-2 py-3 text-center d-flex justify-content-center"
                 align="end"
-                style={{ letterSpacing: "1px", fontSize: "16px", gap: 2.2 }}
+                style={{ 
+                  letterSpacing: "1px", 
+                  fontSize: "16px", 
+                  gap: 2.2,
+                  color: "#000000",
+                  borderBottom: "1px solid #f0f0f0",
+                  marginBottom: "8px"
+                }}
               >
                 <img  
                   style={{ cursor: "pointer" }}  
-                  onClick={() =>{
-                    if(role == 6){
-                      navigate('/pause-equeue')
-                    }else {
-                      navigate('/')
-                    }
-                  }}   
+                  onClick={handleLogoClick}   
                   src={Logo} 
                   height={30} 
+                  alt="Logo"
                 />
-               <span style={{ cursor: "pointer" }} onClick={()=>navigate('/')}  > {!collapsed && "ellDone"}  </span>
+                <span 
+                  style={{ cursor: "pointer", fontWeight: "600" }} 
+                  onClick={() => handleNavigation('/')}
+                > 
+                  {!collapsed && "ellDone"}  
+                </span>
               </Space>
+
+              {/* Main Menu */}
               <Menu
-                theme="dark"
-                className=""
-                style={{ background: "#222C3C" }}
+                theme="light"
                 mode="inline"
                 selectedKeys={defaultSelectedMenu}
-                items={menus}
+                items={transformedMenuItems}
+                style={{ 
+                  background: "#ffffff",
+                  border: "none"
+                }}
               />
             </div>
-            <div>
-              <div></div>
-              {/* <div
-                className="d-flex bg-white gap-3 py-2 my-2 th-pointer"
-                onClick={() => {
-                  navigate(`/profile`);
-                }}
-              >
-                <div className="d-block text-center p-auto m-auto">
-                  {!collapsed && (
-                    <span className="px-2 text-black">
-                      Profile Completion Status
-                    </span>
-                  )}
-                  {!collapsed && <DoubleRightOutlined className="th-16" />}
-                  {collapsed && <ProfileOutlined className="th-16" />}
-                  <Progress percent={20} size="small" className="w-75 px-2" />
-                </div>
-              </div> */}
 
-              {!window.location.pathname.includes("/config") &&
-                [4, 6, 7, 8]?.includes(role) && (
-                  <div className="d-flex gap-3 px-4 th-pointer">
-                    <div
-                      onClick={() => {
-                        if (location.pathname === "/prescription") {
-                          setWarningModal(true);
-                          if (role == 8) setNextRoute(`/config/office-profile`);
-                          else {
-                            setNextRoute(`/config/doctor-profile`);
-                          }
-                        } else {
-                          if (role == 8) navigate(`/config/office-profile`);
-                          else {
-                            navigate(`/config/doctor-profile`);
-                          }
-                        }
-                      }}
-                      className="p-auto m-auto"
-                      style={{ color: "#C7CACE" }}
-                    >
-                      <SettingOutlined className="th-16" />
-                      {!collapsed && <span className="px-2">Settings</span>}
-                    </div>
+            {/* Settings Section */}
+            <div>
+              {!isConfigPage && [4, 6, 7, 8]?.includes(role) && (
+                <div 
+                  className="d-flex gap-3 px-4 py-3 th-pointer"
+                  style={{ 
+                    borderTop: "1px solid #f0f0f0",
+                    marginTop: "8px"
+                  }}
+                >
+                  <div
+                    onClick={handleSettingsClick}
+                    className="p-auto m-auto d-flex align-items-center"
+                    style={{ 
+                      color: "#666666",
+                      fontSize: "14px",
+                      cursor: "pointer",
+                      transition: "color 0.3s"
+                    }}
+                    onMouseEnter={(e) => e.target.style.color = "#1890ff"}
+                    onMouseLeave={(e) => e.target.style.color = "#666666"}
+                  >
+                    <SettingOutlined className="th-16" />
+                    {!collapsed && <span className="px-2">Settings</span>}
                   </div>
-                )}
+                </div>
+              )}
             </div>
           </div>
         </Sider>
       </MyDesktop>
       <MyMobile>
         <Drawer
-          style={{ maxWidth: "256px", background: "#2a3649", padding: 0 }}
+          style={{ 
+            maxWidth: "256px", 
+            background: "#ffffff", 
+            padding: 0 
+          }}
           placement="left"
           open={!collapsed}
           className="th-mobile-sidebar"
-          onClose={() => {
-            setCollapsed(!collapsed);
-          }}
+          onClose={() => setCollapsed(!collapsed)}
           closeIcon={null}
           contentWrapperStyle={{ width: "256px" }}
           title={
             <Space
-              className="demo-logo-vertical p-2 text-center text-white d-flex justify-content-center "
+              className="demo-logo-vertical p-2 text-center d-flex justify-content-center"
               align="end"
-              style={{ letterSpacing: "1px", fontSize: "16px", gap: 1 }}
+              style={{ 
+                letterSpacing: "1px", 
+                fontSize: "16px", 
+                gap: 1,
+                color: "#000000",
+                fontWeight: "600"
+              }}
             >
-              <img src={Logo} height={30} />
+              <img src={Logo} height={30} alt="Logo" />
               {"ellDone"}
             </Space>
           }
         >
           <Menu
-            theme="dark"
+            theme="light"
             mode="inline"
-            style={{ background: "#2a3649" }}
-            items={menus}
-            defaultSelectedKeys={[defaultSelectedMenu]}
+            style={{ 
+              background: "#ffffff",
+              border: "none"
+            }}
+            items={transformedMenuItems}
+            selectedKeys={defaultSelectedMenu}
           />
         </Drawer>
       </MyMobile>
+
+      {/* Warning Modal */}
       <Modal
         title="Warning"
         open={warningModal}
         closable={null}
         footer={[
           <Button
+            key="cancel"
+            onClick={() => setWarningModal(false)}
+            type="primary"
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="confirm"
             onClick={() => {
               navigate(nextRoute);
               setWarningModal(false);
             }}
+            danger
           >
             Sure
-          </Button>,
-          <Button
-            onClick={() => {
-              setWarningModal(false);
-            }}
-            type="primary"
-          >
-            Cancel
           </Button>,
         ]}
       >
