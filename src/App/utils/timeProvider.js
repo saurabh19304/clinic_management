@@ -297,32 +297,30 @@ const timeProvider = new TimeProvider();
 // Export the instance and individual methods for convenience
 export default timeProvider;
 
-// Named exports for common operations
-export const {
-  now,
-  today,
-  yesterday,
-  timestamp,
-  dayjs: createDayjs,
-  format,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  startOfMonth,
-  subtract,
-  add,
-  isSame,
-  isBefore,
-  isAfter,
-  diff,
-  getSyncStatus,
-  forceSync,
-  isSynced,
-  waitForSync
-} = timeProvider;
+// Named exports for common operations (wrapped to preserve 'this' context)
+export const now = () => timeProvider.now();
+export const today = () => timeProvider.today();
+export const yesterday = () => timeProvider.yesterday();
+export const timestamp = () => timeProvider.timestamp();
+export const createDayjs = (input) => timeProvider.dayjs(input);
+export const format = (formatStr) => timeProvider.format(formatStr);
+export const startOfDay = () => timeProvider.startOfDay();
+export const endOfDay = () => timeProvider.endOfDay();
+export const startOfWeek = () => timeProvider.startOfWeek();
+export const startOfMonth = () => timeProvider.startOfMonth();
+export const subtract = (value, unit) => timeProvider.subtract(value, unit);
+export const add = (value, unit) => timeProvider.add(value, unit);
+export const isSame = (input, unit) => timeProvider.isSame(input, unit);
+export const isBefore = (input) => timeProvider.isBefore(input);
+export const isAfter = (input) => timeProvider.isAfter(input);
+export const diff = (input, unit) => timeProvider.diff(input, unit);
+export const getSyncStatus = () => timeProvider.getSyncStatus();
+export const forceSync = () => timeProvider.forceSync();
+export const isSynced = () => timeProvider.isSynced();
+export const waitForSync = (timeout) => timeProvider.waitForSync(timeout);
 
 // Backward compatibility exports
 export const getCurrentTime = () => timeProvider.now();
 export const getCurrentDate = () => timeProvider.today();
 export const getTimestamp = () => timeProvider.timestamp();
-export const formatTime = (format) => timeProvider.format(format);
+export const formatTime = (formatStr) => timeProvider.format(formatStr);
