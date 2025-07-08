@@ -156,15 +156,24 @@ const MedicineTableHeader = ({
 
       const dropdown = document.getElementById("custom-select-dropdown");
       const headerCell = headers[activeSelect]?.current;
+      
+      // Check if click is on Ant Design dropdown elements
+      const isAntDropdown = e.target.closest('.ant-select-dropdown') || 
+                           e.target.closest('.ant-select-selector') ||
+                           e.target.closest('.ant-select-item') ||
+                           e.target.closest('.ant-input') ||
+                           e.target.closest('.ant-btn');
 
-      // if (
-      //   dropdown &&
-      //   !dropdown.contains(e.target) &&
-      //   headerCell &&
-      //   !headerCell.contains(e.target)
-      // ) {
-      //   setActiveSelect(null);
-      // }
+      if (
+        dropdown &&
+        !dropdown.contains(e.target) &&
+        headerCell &&
+        !headerCell.contains(e.target) &&
+        !isAntDropdown
+      ) {
+        setActiveSelect(null);
+        setSelectOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
@@ -252,7 +261,7 @@ const MedicineTableHeader = ({
 
   return (
     <>
-      {/* {renderSelect()} */}
+      {renderSelect()}
 
       <thead>
         <tr>
