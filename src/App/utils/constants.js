@@ -1,3 +1,5 @@
+import timeProvider, { timestamp } from "./timeProvider";
+
 export const dateFilters = [
   {
     label: "Today",
@@ -21,6 +23,10 @@ export const dashboardChartTitle = {
   today: "Todays Count",
   week: "Weekly Count",
   month: "Monthly Count",
+};
+
+export const generateUniqueId = () => {
+  return timestamp() + Math.floor(Math.random() * 10000);
 };
 
 export const generateUniqueIntId = () => {

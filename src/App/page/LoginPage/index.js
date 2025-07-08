@@ -144,11 +144,7 @@ const LoginPage = () => {
           })
           .then((response) => {
             const token = response?.data?.token?.toString();
-            const expirationDate = new Date(
-              new Date().getTime() + 3600 * 10000
-            );
             localStorage.setItem("token", token);
-            localStorage.setItem("expirationDate", expirationDate);
             otpHandler(token);
           })
           .catch((error) => {

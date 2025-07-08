@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import calculateAge from "./calculateAge";
+import timeProvider, { format } from "./timeProvider";
 
 export const generateVitalsPdf = (patientData, doctorQr) => {
   const doc = new jsPDF();
@@ -38,7 +39,7 @@ export const generateVitalsPdf = (patientData, doctorQr) => {
   // Box Content
   const referredBy = patientData?.referred_by || "N/A";
   doc.text(`Reg No.: 554`, 12, 50);
-  doc.text(`Date: ${new Date().toLocaleDateString()}`, 120, 50);
+  doc.text(`Date: ${format("DD/MM/YYYY")}`, 120, 50);
   doc.text(`Name: ${patientData?.name}`, 12, 56);
   doc.text(`Referred By: ${referredBy}`, 120, 56);
   doc.text(

@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import calculateAge from "./calculateAge";
-import dayjs from "dayjs";
+import timeProvider, { format } from "./timeProvider";
 
 export const generateWritingPadPdf = (patientData, doctorQr) => {
   const doc = new jsPDF();
@@ -39,7 +39,7 @@ export const generateWritingPadPdf = (patientData, doctorQr) => {
   // Box Content
   const referredBy = patientData?.referred_by || "---";
   doc.text(`Reg No.: 554`, 12, 50);
-  doc.text(`Date: ${dayjs().format("DD/MM/YYYY")}`, 120, 50);
+  doc.text(`Date: ${format("DD/MM/YYYY")}`, 120, 50);
   doc.text(`Name: ${patientData?.name}`, 12, 56);
   doc.text(`Referred By: ${referredBy}`, 120, 56);
   doc.text(
