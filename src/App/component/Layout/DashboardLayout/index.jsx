@@ -86,6 +86,7 @@ const DashboardLayout = ({ children, visible }) => {
         <Topbar
           style={{
             borderRadius: "28px 0px 0px 0px",
+            marginTop: "5px",
           }}
           colorBgContainer={colorBgContainer}
           setCollapsed={setCollapsed}
@@ -104,7 +105,7 @@ const DashboardLayout = ({ children, visible }) => {
         <ChatwootScript />
         <Content
           style={{
-            marginBottom: "0px",
+            marginBottom: "5px",
             padding: 10,
             overflowY: "scroll",
             background: colorBgContainer,

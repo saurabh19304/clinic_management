@@ -130,15 +130,14 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             maxHeight: "98vh",
             overflowY: "scroll",
             overflowX: "hidden",
-            borderRight: "1px solid #f0f0f0",
           }}
           className="th-hidden-scrollbar"
           zeroWidthTriggerStyle={{
             width: "78px",
             background: "#f5f5f5",
-            border: "1px solid #f0f0f0",
             color: "#000000",
           }}
+          trigger={null}
         >
           <div className="d-flex flex-column justify-content-between h-100">
             {/* Logo Section */}
