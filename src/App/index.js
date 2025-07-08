@@ -31,10 +31,7 @@ import { ProgressProvider } from "../context/ProgressContext";
 import OfflineWarning from "./component/UtilComponents/OfflineWarning";
 
 axios.defaults.baseURL = BASE_URL;
-const token = document.cookie.replace(
-  /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
-  "$1"
-);
+const token = document.cookie.slice(6)
 if (token)
   axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
