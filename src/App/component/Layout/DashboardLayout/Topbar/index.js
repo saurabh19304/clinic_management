@@ -15,17 +15,18 @@ import { useData } from "../../../../../context/data-context";
 import ABHALogo from "../../../../assest/abhalogos/ABHA_Logo.jpg"
 import Branch from "./Branch";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import timeProvider from "../../../../utils/timeProvider";
 const { Header } = Layout;
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(timeProvider.now().toDate());
   const navigate = useNavigate();
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(new Date());
+      setCurrentTime(timeProvider.now().toDate());
     }, 1000);
 
     return () => clearInterval(interval);
