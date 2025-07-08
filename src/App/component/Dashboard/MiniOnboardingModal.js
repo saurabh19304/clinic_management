@@ -519,17 +519,28 @@ function MiniOnboardingModal({
                     className="w-100 mr-1"
                     label="First Consult Charges"
                     name="first_time_charge"
-                    onKeyDown={(e) => {
-                      isNaN(Number(e.key)) && e.preventDefault();
-                    }}
                     rules={[
                       {
                         required: true,
                         message: "Please enter charges",
                       },
+                      {
+                        type: "number",
+                        min: 1,
+                        message: "Charges must be at least ₹1",
+                      },
                     ]}
                   >
-                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                    <InputNumber 
+                      className="w-100" 
+                      min={1} 
+                      max={999999}
+                      prefix={"₹"} 
+                      placeholder="Enter amount"
+                      precision={0}
+                      parser={(value) => value?.replace(/₹\s?|(,*)/g, '')}
+                      formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                    />
                   </Form.Item>
                 </Col>
                 <Col xs={12}>
@@ -537,17 +548,28 @@ function MiniOnboardingModal({
                     className="w-100 mr-1"
                     label="Returning Charges"
                     name="returning_charge"
-                    onKeyDown={(e) => {
-                      isNaN(Number(e.key)) && e.preventDefault();
-                    }}
                     rules={[
                       {
                         required: true,
                         message: "Please enter charges",
                       },
+                      {
+                        type: "number",
+                        min: 1,
+                        message: "Charges must be at least ₹1",
+                      },
                     ]}
                   >
-                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                    <InputNumber 
+                      className="w-100" 
+                      min={1} 
+                      max={999999}
+                      prefix={"₹"} 
+                      placeholder="Enter amount"
+                      precision={0}
+                      parser={(value) => value?.replace(/₹\s?|(,*)/g, '')}
+                      formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
@@ -686,17 +708,28 @@ function MiniOnboardingModal({
                     className="w-100 mr-1"
                     label="First Consult Charges"
                     name="first_time_charge"
-                    onKeyDown={(e) => {
-                      isNaN(Number(e.key)) && e.preventDefault();
-                    }}
                     rules={[
                       {
                         required: true,
                         message: "Please enter charges",
                       },
+                      {
+                        type: "number",
+                        min: 1,
+                        message: "Charges must be at least ₹1",
+                      },
                     ]}
                   >
-                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                    <InputNumber 
+                      className="w-100" 
+                      min={1} 
+                      max={999999}
+                      prefix={"₹"} 
+                      placeholder="Enter amount"
+                      precision={0}
+                      parser={(value) => value?.replace(/₹\s?|(,*)/g, '')}
+                      formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                    />
                   </Form.Item>
                 </Col>
                 <Col xs={12}>
@@ -704,17 +737,28 @@ function MiniOnboardingModal({
                     className="w-100 mr-1"
                     label="Returning Charges"
                     name="returning_charge"
-                    onKeyDown={(e) => {
-                      isNaN(Number(e.key)) && e.preventDefault();
-                    }}
                     rules={[
                       {
                         required: true,
                         message: "Please enter charges",
                       },
+                      {
+                        type: "number",
+                        min: 1,
+                        message: "Charges must be at least ₹1",
+                      },
                     ]}
                   >
-                    <InputNumber className="w-100" min={1} prefix={"₹"} />
+                    <InputNumber 
+                      className="w-100" 
+                      min={1} 
+                      max={999999}
+                      prefix={"₹"} 
+                      placeholder="Enter amount"
+                      precision={0}
+                      parser={(value) => value?.replace(/₹\s?|(,*)/g, '')}
+                      formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
