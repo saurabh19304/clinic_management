@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useData } from "../../../context/data-context";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import SuccessImage from "../../assest/images/success.jpg";
+import timeProvider, { now, today, subtract, add, format, isSame } from "../../utils/timeProvider";
 import {
   Button,
   InputNumber,
@@ -59,7 +60,7 @@ function PauseEqueue() {
   const { token } = theme.useToken();
   const [queue, setQueue] = useState(null);
   const [selectedTab, setSelectedTab] = useState("1");
-  const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [selectedDate, setSelectedDate] = useState(today());
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState();
   // VITAL STATE
@@ -142,8 +143,8 @@ function PauseEqueue() {
         message.success("E-queue updated successfully!");
         fetchQueue({
           // date: moment().format("YYYY-MM-DD"),
-          date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-          date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          date_gte: timeProvider.dayjs(selectedDate).format("YYYY-MM-DD"),
+          date_lte: timeProvider.dayjs(selectedDate).format("YYYY-MM-DD"),
 
           doctor: selectedDoctor,
         });
@@ -418,7 +419,7 @@ function PauseEqueue() {
             Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
           </Tag>
         ) : (
-          dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+          timeProvider.dayjs(data?.appointment_date).isSame(now(), "day") && (
             <Space>
               <Tag
                 role="button"
@@ -426,8 +427,8 @@ function PauseEqueue() {
                 type="primary"
                 color={
                   data?.patient__vital_updated_date &&
-                  dayjs(data?.patient__vital_updated_date).isSame(
-                    dayjs(),
+                  timeProvider.dayjs(data?.patient__vital_updated_date).isSame(
+                    now(),
                     "day"
                   )
                     ? "green"
@@ -854,7 +855,7 @@ function PauseEqueue() {
             onChange={(e) => {
               setSelectedDate(e);
             }}
-            defaultValue={dayjs()}
+            defaultValue={today()}
           />
           <MyDesktop>
             <div>
