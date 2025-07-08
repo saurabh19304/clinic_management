@@ -18,7 +18,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 const { Header } = Layout;
 
-const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
+const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style }) => {
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
@@ -97,6 +97,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen }) => {
         style={{
           padding: 0,
           background: colorBgContainer,
+          ...style,
         }}
       >
         <Button

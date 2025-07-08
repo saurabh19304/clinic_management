@@ -84,6 +84,9 @@ const DashboardLayout = ({ children, visible }) => {
       />
       <Layout>
         <Topbar
+          style={{
+            borderRadius: "28px 0px 0px 0px",
+          }}
           colorBgContainer={colorBgContainer}
           setCollapsed={setCollapsed}
           collapsed={collapsed}
@@ -101,11 +104,12 @@ const DashboardLayout = ({ children, visible }) => {
         <ChatwootScript />
         <Content
           style={{
-            margin: "24px 16px",
             marginBottom: "0px",
             padding: 10,
             overflowY: "scroll",
             background: colorBgContainer,
+            borderRadius:"0px 0px 0px 28px",
+            overflow: "auto",
             height: "100%",
           }}
           className="th-hidden-scrollbar"

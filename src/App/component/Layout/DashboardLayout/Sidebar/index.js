@@ -126,7 +126,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           collapsed={collapsed}
           onCollapse={() => setCollapsed(!collapsed)}
           style={{
-            background: "#ffffff",
+            background: "#f5f5f5",
             maxHeight: "98vh",
             overflowY: "scroll",
             overflowX: "hidden",
@@ -135,7 +135,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           className="th-hidden-scrollbar"
           zeroWidthTriggerStyle={{
             width: "78px",
-            background: "#ffffff",
+            background: "#f5f5f5",
             border: "1px solid #f0f0f0",
             color: "#000000",
           }}
@@ -177,7 +177,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 selectedKeys={defaultSelectedMenu}
                 items={transformedMenuItems}
                 style={{ 
-                  background: "#ffffff",
+                  background: "#f5f5f5",
                   border: "none"
                 }}
               />
@@ -218,7 +218,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
         <Drawer
           style={{ 
             maxWidth: "256px", 
-            background: "#ffffff", 
+            background: "#f5f5f5", 
             padding: 0 
           }}
           placement="left"
@@ -248,7 +248,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             theme="light"
             mode="inline"
             style={{ 
-              background: "#ffffff",
+              background: "#f5f5f5",
               border: "none"
             }}
             items={transformedMenuItems}

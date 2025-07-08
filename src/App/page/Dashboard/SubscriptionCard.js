@@ -39,6 +39,7 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
               className="th-br-20 shadow-sm th-pointer"
               src={data[0]?.image_url}
               height={215}
+              width={"100%"}
               onClick={openSubscriptionModal}
             />
           </MyDesktop>
