@@ -4,6 +4,7 @@ import { Clock } from "lucide-react";
 import axios from "axios";
 import { TRANSACTION_TYPE } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
+import timeProvider from "../../utils/timeProvider";
 
 const StatementView = ({ token, goToTransactionView }) => {
   // State management
@@ -43,7 +44,7 @@ const StatementView = ({ token, goToTransactionView }) => {
   const [recentPayouts, setRecentPayouts] = useState([]);
 
   // Get current date
-  const today = new Date().toISOString().split('T')[0].replaceAll('-', '/');
+  const today = timeProvider.format('YYYY/MM/DD');
 
   const dataValue = useData();
   const storedData = dataValue?.dataState;
@@ -77,8 +78,8 @@ const StatementView = ({ token, goToTransactionView }) => {
         console.error('Error fetching date ranges:', error);
         // Set default date range if API fails
         const defaultDateRange = [
-          new Date().toISOString().split('T')[0].replaceAll('-', '/'),
-          new Date().toISOString().split('T')[0].replaceAll('-', '/')
+          timeProvider.format('YYYY/MM/DD'),
+          timeProvider.format('YYYY/MM/DD')
         ];
         setDateRange(defaultDateRange);
         setDateRangeOptions([defaultDateRange]);

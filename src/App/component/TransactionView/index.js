@@ -5,6 +5,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { APPOINTMENT_BY, ALL_TRANSACTION_TYPE } from '../../utils/constants';
 import ReactPaginate from 'react-paginate';
 import { useData } from "../../../context/data-context";
+import timeProvider from "../../utils/timeProvider";
 const TransactionView = ({ token }) => {
     // State for each filter
     const [transactionType, setTransactionType] = useState('Patient Payment');
@@ -24,7 +25,7 @@ const TransactionView = ({ token }) => {
     const [totalTransactions, setTotalTransactions] = useState(0);
     const [totalFilteredTransactions, setTotalFilteredTransactions] = useState(0);
 
-    const today = new Date().toISOString().split('T')[0].replaceAll('-', '/');
+    const today = timeProvider.format('YYYY/MM/DD');
     const [defaultDoctor, setDefaultDoctor] = useState();
 
     // Pagination
