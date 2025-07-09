@@ -292,53 +292,73 @@ function Prescription() {
         instruction: dummyPrescriptionData?.instruction?.join("*"),
         advice: dummyPrescriptionData?.advice?.join("*"),
       };
-      const translationRes = await translateHandler(
-        values,
-        sourceLanguage,
-        targetLanguage
-      );
+      
+      let translationData = null;
+      
+      try {
+        const translationRes = await translateHandler(
+          values,
+          sourceLanguage,
+          targetLanguage
+        );
+        translationData = translationRes?.data?.result;
+      } catch (translationError) {
+        console.warn("Translation failed, continuing without translation:", translationError);
+        // Continue without translation - just update the language setting
+        setSettings((prev) => ({
+          ...prev,
+          communicationLanguage: targetLanguage,
+        }));
+        setLoading(false);
+        return;
+      }
 
-      const translationData = translationRes?.data?.result;
+      // Only proceed with translation updates if translation was successful
+      if (translationData) {
+        const prevMedicineData = JSON.parse(
+          JSON.stringify(dummyPrescriptionData?.prescription)
+        );
 
-      const prevMedicineData = JSON.parse(
-        JSON.stringify(dummyPrescriptionData?.prescription)
-      );
+        prevMedicineData?.forEach((each, ind) => {
+          let route_obj_og =
+            translationData?.prescription[ind]?.route_obj?.title.split("*");
+          let route_obj = {
+            title: route_obj_og[0] ?? "",
+            description: route_obj_og[1] ?? "",
+          };
+          each.frequency_obj = {
+            ...each?.frequency_obj,
+            ...translationData?.prescription[ind]?.frequency_obj,
+          };
+          each.Intake_obj = {
+            ...each?.Intake_obj,
+            ...translationData?.prescription[ind]?.Intake_obj,
+          };
+          each.route_obj = {
+            ...each?.route_obj,
+            ...route_obj,
+          };
+        });
 
-      prevMedicineData?.forEach((each, ind) => {
-        let route_obj_og =
-          translationData?.prescription[ind]?.route_obj?.title.split("*");
-        let route_obj = {
-          title: route_obj_og[0] ?? "",
-          description: route_obj_og[1] ?? "",
-        };
-        each.frequency_obj = {
-          ...each?.frequency_obj,
-          ...translationData?.prescription[ind]?.frequency_obj,
-        };
-        each.Intake_obj = {
-          ...each?.Intake_obj,
-          ...translationData?.prescription[ind]?.Intake_obj,
-        };
-        each.route_obj = {
-          ...each?.route_obj,
-          ...route_obj,
-        };
-      });
-
-      setDummyPrescriptionData((prev) => ({
-        ...prev,
-        prescription: prevMedicineData,
-        advice: translationData?.advice?.split("*"),
-        instruction: translationData?.instruction?.split("*"),
-      }));
+        setDummyPrescriptionData((prev) => ({
+          ...prev,
+          prescription: prevMedicineData,
+          advice: translationData?.advice?.split("*"),
+          instruction: translationData?.instruction?.split("*"),
+        }));
+      }
 
       setSettings((prev) => ({
         ...prev,
         communicationLanguage: targetLanguage,
       }));
     } catch (error) {
-      console.log(error);
-      message.error("Translation error!");
+      console.error("Unexpected error during translation process:", error);
+      // Even in case of unexpected errors, update the language setting
+      setSettings((prev) => ({
+        ...prev,
+        communicationLanguage: targetLanguage,
+      }));
     } finally {
       setLoading(false);
     }
