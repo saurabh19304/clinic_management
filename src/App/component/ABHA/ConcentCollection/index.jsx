@@ -62,10 +62,10 @@ export default function ConcentCollection() {
             setCurrentStep(2); // Proceed to the next step
         } catch (error) {
             console.log('Error in verifying Aadhaar', error);
-            if (error?.response?.data?.loginId) {
-                alert(error.response.data.loginId);
+            if (error?.response?.data?.error?.message) {
+                alert(error.response.data.error.message);
             } else {
-                alert('An error occurred while processing your request. Please try again later.');
+                alert('Invalid Aadhaar number. Please try again.');
             }
         } finally {
             setVerifying(false)
@@ -149,9 +149,9 @@ export default function ConcentCollection() {
                     </div>
 
                     <div className="action-buttons">
-                        <button className="cancel-button">
-                            Cancel
-                        </button>
+                        <a href="/abha" className="cancel-button">
+                            Back
+                        </a>
                         <button
                             disabled={((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12)}
                             style={{ backgroundColor: `${((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12) ? "#afd6ff" : "#007bff"}` }}
