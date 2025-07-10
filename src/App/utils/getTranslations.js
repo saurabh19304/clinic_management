@@ -170,12 +170,13 @@ export const getAllTranslated = async (
 
 export const translateHandler = async (value, source, target) => {
   try {
-    const res = await axios.post("/apiV1/prescription-translator/", {
-      source_language: source,
-      target_language: target,
-      input: value,
-    });
-    return res;
+    // const res = await axios.post("/apiV1/prescription-translator/", {
+    //   source_language: source,
+    //   target_language: target,
+    //   input: value,
+    // });
+    // return res;
+    return null;
   } catch (error) {
     // Log error but do not throw, always resolve
     console.error("Error in translateHandler:", error);
