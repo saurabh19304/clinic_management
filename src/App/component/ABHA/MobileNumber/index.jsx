@@ -4,16 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import './MobileNumber.css';
 
 const MobileNumber = () => {
-
     const [txnId, setTxnId] = useState(null);
     const [message, setMessage] = useState('');
     const [mobileNumber, setMobileNumber] = useState('');
     const [otp, setOtp] = useState(Array(6).fill(''));
     const [timer, setTimer] = useState(90);
-    const [resendEnabled, setResendEnabled] = useState(false); // Track resend button state
+    const [resendEnabled, setResendEnabled] = useState(false);
+    const [sendingOtp, setSendingOtp] = useState(false); // New state for OTP sending
+    const [verifying, setVerifying] = useState(false);
     const inputsRef = useRef([]);
     const navigate = useNavigate();
-    const [verifying, setVerifying] = useState(false)
 
     const isValidMobileNumber = (number) => /^[0-9]{10}$/.test(number);
 
@@ -23,7 +23,7 @@ const MobileNumber = () => {
                 if (prev > 0) {
                     return prev - 1;
                 } else {
-                    setResendEnabled(true); // Enable resend button when timer reaches zero
+                    setResendEnabled(true);
                     return 0;
                 }
             });
@@ -43,7 +43,7 @@ const MobileNumber = () => {
         if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
             inputsRef.current[idx - 1]?.focus();
         }
-        else if (e.key === 'Enter' && validateOtp()) {
+        else if (e.key === 'Enter' && validateOtp() && !verifying) {
             verifyOTP();
         }
     };
@@ -55,43 +55,50 @@ const MobileNumber = () => {
     };
 
     const handleNext = async () => {
-        if (mobileNumber.length !== 10) {
-            alert('Enter a valid mobile number')
+        if (mobileNumber.length !== 10 || sendingOtp) {
+            if (mobileNumber.length !== 10) {
+                alert('Enter a valid mobile number');
+            }
             return;
         }
-        // setVerifying(true)
+
+        setSendingOtp(true);
         setOtp(Array(6).fill(''));
+
         try {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-generation/', {
                 loginId: mobileNumber,
             });
             setTxnId(res.data.txnId);
             setMessage(res.data.message);
-            setResendEnabled(false); // Disable resend button after sending OTP
-            setTimer(90); // Reset timer
+            setResendEnabled(false);
+            setTimer(90);
         } catch (err) {
             alert('User not found with this mobile number');
             console.error('Error in mobile number OTP generation:', err);
         } finally {
-            setVerifying(false)
+            setSendingOtp(false);
         }
     };
 
     const verifyOTP = async () => {
         const otpValue = otp.join('');
-        console.log(otpValue.length)
-        if (otpValue.length !== 6) {
-            alert('Enter a Valid OTP!')
-            return
+
+        if (otpValue.length !== 6 || verifying) {
+            if (otpValue.length !== 6) {
+                alert('Enter a Valid OTP!');
+            }
+            return;
         }
 
-        setVerifying(true)
-        try {
+        setVerifying(true);
 
+        try {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
-            setTxnId(res.data.txnId)
+            setTxnId(res.data.txnId);
+
             if (res.data.authResult === 'success') {
                 try {
                     const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
@@ -111,26 +118,29 @@ const MobileNumber = () => {
             }
         } catch (err) {
             console.error('Error in OTP verification:', err);
+            alert('Error in OTP verification. Please try again.');
         } finally {
-            setVerifying(false)
+            setVerifying(false);
         }
     };
 
     const handleMobileNumberChange = (e) => {
-        const value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
-        if (value.length <= 10) { // Limit to 10 digits
+        const value = e.target.value.replace(/\D/g, '');
+        if (value.length <= 10) {
             setMobileNumber(value);
         }
-    }
+    };
 
     const validateOtp = () => {
         const otpValue = otp.join('');
-        console.log(otpValue)
-        if (otpValue.length !== 6) {
-            return false;
+        return otpValue.length === 6;
+    };
+
+    const handleResendOtp = () => {
+        if (resendEnabled && !sendingOtp) {
+            handleNext();
         }
-        return true;
-    }
+    };
 
     return (
         <div className="mobile-number-container">
@@ -144,21 +154,26 @@ const MobileNumber = () => {
                             value={mobileNumber}
                             onChange={handleMobileNumberChange}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' && isValidMobileNumber(mobileNumber)) {
+                                if (e.key === 'Enter' && isValidMobileNumber(mobileNumber) && !sendingOtp) {
                                     handleNext();
                                 }
                             }}
                             placeholder="Mobile number"
                             maxLength={10}
+                            disabled={sendingOtp}
                         />
                     </div>
                     {!isValidMobileNumber(mobileNumber) && <p className="error">Please enter a valid 10-digit mobile number.</p>}
                     <button
-                        style={{ backgroundColor: `${mobileNumber.length !== 10 ? "#afd6ff" : "#007bff"}` }}
-                        disabled={mobileNumber.length !== 10}
+                        style={{
+                            backgroundColor: `${mobileNumber.length !== 10 || sendingOtp ? "#afd6ff" : "#007bff"}`,
+                            cursor: sendingOtp ? 'not-allowed' : 'pointer'
+                        }}
+                        disabled={mobileNumber.length !== 10 || sendingOtp}
                         onClick={handleNext}
-
-                    >Next</button>
+                    >
+                        {sendingOtp ? 'Sending...' : 'Next'}
+                    </button>
                 </div>
             ) : (
                 <div className="otp-verification">
@@ -174,21 +189,35 @@ const MobileNumber = () => {
                                 onChange={(e) => handleChange(e, idx)}
                                 onKeyDown={(e) => handleKeyDown(e, idx)}
                                 ref={(el) => (inputsRef.current[idx] = el)}
+                                disabled={verifying}
                             />
                         ))}
                     </div>
                     <div className="otp-footer">
                         <span>Didn't receive OTP?</span>
                         <span
-                            className={`resend ${resendEnabled ? '' : 'disabled'}`}
-                            onClick={resendEnabled ? handleNext : null}
-                            style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+                            className={`resend ${resendEnabled && !sendingOtp ? '' : 'disabled'}`}
+                            onClick={handleResendOtp}
+                            style={{
+                                cursor: (resendEnabled && !sendingOtp) ? 'pointer' : 'not-allowed',
+                                color: (resendEnabled && !sendingOtp) ? '#003366' : '#ccc'
+                            }}
                         >
-                            Resend OTP
+                            {sendingOtp ? 'Sending...' : 'Resend OTP'}
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button
+                        style={{
+                            backgroundColor: `${otp.join('').length !== 6 || verifying ? "#afd6ff" : "#007bff"}`,
+                            cursor: verifying ? 'not-allowed' : 'pointer'
+                        }}
+                        disabled={otp.join('').length !== 6 || verifying}
+                        onClick={verifyOTP}
+                        className="verify-btn"
+                    >
+                        {verifying ? 'Verifying...' : 'Next'}
+                    </button>
                 </div>
             )}
         </div>

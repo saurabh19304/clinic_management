@@ -6,13 +6,15 @@ import './AbhaNumber.css';
 export default function AbhaNumber() {
     const [abhaParts, setAbhaParts] = useState(['', '', '', '']);
     const [otp, setOtp] = useState(Array(6).fill(''));
-    const [timer, setTimer] = useState(30); // 1:30 = 90 seconds
+    const [timer, setTimer] = useState(30);
+    const [sendingOtp, setSendingOtp] = useState(false); // New state for OTP sending
+    const [verifying, setVerifying] = useState(false);
     const inputsRef = useRef([]);
-    const navigate = useNavigate()
+    const navigate = useNavigate();
     const [txnId, setTxnId] = useState(null);
     const [message, setMessage] = useState('');
     const [resendEnabled, setResendEnabled] = useState(false);
-    const [verifying, setVerifying] = useState(false)
+
     const handleAbhaChange = (index, value) => {
         // First field can have 2 digits, others have 4 digits
         const maxLength = index === 0 ? 2 : 4;
@@ -31,53 +33,67 @@ export default function AbhaNumber() {
 
     const handleNext = async () => {
         const fullAbha = abhaParts.join('-');
-        console.log(fullAbha.length)
-        if (fullAbha.length < 17) {
-            alert('Please enter a valid ABHA number');
+        const totalLength = abhaParts.join('').length;
+
+        if (totalLength < 14 || sendingOtp) {
+            if (totalLength < 14) {
+                alert('Please enter a valid ABHA number');
+            }
             return;
         }
-        setVerifying(true)
-        setOtp(Array(6).fill(''))
+
+        setSendingOtp(true);
+        setOtp(Array(6).fill(''));
+
         try {
-            const response = await axios.post('apiV1/abdm/verification/abha-otp-generation/', { loginId: fullAbha })
-            console.log(response)
-            setTxnId(response.data.txnId)
-            setMessage(response.data.message)
+            const response = await axios.post('apiV1/abdm/verification/abha-otp-generation/', {
+                loginId: fullAbha
+            });
+            console.log(response);
+            setTxnId(response.data.txnId);
+            setMessage(response.data.message);
+            setResendEnabled(false);
+            setTimer(30);
         } catch (error) {
-            alert("Invalid ABHA Number")
-            console.error(error)
+            alert("Invalid ABHA Number");
+            console.error(error);
         } finally {
-            setVerifying(false)
+            setSendingOtp(false);
         }
     };
 
     const verifyOTP = async () => {
         const otpValue = otp.join('');
-        if (otpValue.length !== 6) {
-            alert('Please enter a Valid OTP!')
+
+        if (otpValue.length !== 6 || verifying) {
+            if (otpValue.length !== 6) {
+                alert('Please enter a Valid OTP!');
+            }
             return;
         }
-        setVerifying(true)
+
+        setVerifying(true);
+
         try {
             const response = await axios.post('apiV1/abdm/verification/abha-otp-verify/', {
                 txnId: txnId,
                 otp: otpValue
-            })
-            localStorage.setItem('token', response.data.token)
+            });
+            localStorage.setItem('token', response.data.token);
+
             if (response.data.authResult === "success") {
-                navigate('/abha/profile')
+                navigate('/abha/profile');
+            } else {
+                alert(response.data.message);
             }
-            else {
-                alert(response.data.message)
-            }
-            console.log(response, "verify otp")
+            console.log(response, "verify otp");
         } catch (error) {
-            console.log(error)
+            console.log(error);
+            alert('Error verifying OTP. Please try again.');
+        } finally {
+            setVerifying(false);
         }
-        finally {
-            setVerifying(false)
-        }
-    }
+    };
 
     const formatTime = (seconds) => {
         const m = String(Math.floor(seconds / 60)).padStart(2, '0');
@@ -91,7 +107,7 @@ export default function AbhaNumber() {
                 if (prev > 0) {
                     return prev - 1;
                 } else {
-                    setResendEnabled(true); // Enable resend button when timer reaches zero
+                    setResendEnabled(true);
                     return 0;
                 }
             });
@@ -118,11 +134,21 @@ export default function AbhaNumber() {
             }
         }
         else if (e.key === 'Enter') {
-            if (type === 'abha' && abhaParts.join('').length === 14) {
+            if (type === 'abha' && abhaParts.join('').length === 14 && !sendingOtp) {
                 handleNext();
-            } else if (type === 'otp' && otp.join('').length === 6) {
+            } else if (type === 'otp' && otp.join('').length === 6 && !verifying) {
                 verifyOTP();
             }
+        }
+    };
+
+    const isAbhaValid = () => {
+        return abhaParts.join('').length === 14;
+    };
+
+    const handleResendOtp = () => {
+        if (resendEnabled && !sendingOtp) {
+            handleNext();
         }
     };
 
@@ -140,14 +166,15 @@ export default function AbhaNumber() {
                             {abhaParts.map((part, index) => (
                                 <React.Fragment key={index}>
                                     <input
-                                        id={`abha-input-${index}`} // Add unique ID for each input
+                                        id={`abha-input-${index}`}
                                         type="text"
                                         value={part}
                                         onChange={(e) => handleAbhaChange(index, e.target.value)}
-                                        onKeyDown={(e) => handleKeyDown(e, index, 'abha')} // Specify type as 'abha'
+                                        onKeyDown={(e) => handleKeyDown(e, index, 'abha')}
                                         placeholder={index === 0 ? "00" : "0000"}
                                         maxLength={index === 0 ? 2 : 4}
                                         className={`abha-input ${index === 0 ? 'abha-input-small' : 'abha-input-large'}`}
+                                        disabled={sendingOtp}
                                     />
                                     {index < 3 && <span className="separator">-</span>}
                                 </React.Fragment>
@@ -158,12 +185,15 @@ export default function AbhaNumber() {
                     {/* Next Button */}
                     <div className="button-container">
                         <button
-                            disabled={verifying || ((abhaParts[0] + abhaParts[1] + abhaParts[2] + abhaParts[3]) < 14)}
-                            style={{ backgroundColor: `${((abhaParts[0].length + abhaParts[1].length + abhaParts[2].length + abhaParts[3].length) < 14) ? "#afd6ff" : "#007bff"}` }}
+                            disabled={!isAbhaValid() || sendingOtp}
+                            style={{
+                                backgroundColor: `${!isAbhaValid() || sendingOtp ? "#afd6ff" : "#007bff"}`,
+                                cursor: sendingOtp ? 'not-allowed' : 'pointer'
+                            }}
                             onClick={handleNext}
                             className="next-button"
                         >
-                            Next
+                            {sendingOtp ? 'Sending...' : 'Next'}
                         </button>
                     </div>
                 </div> :
@@ -179,9 +209,10 @@ export default function AbhaNumber() {
                                 value={digit}
                                 maxLength={1}
                                 onChange={(e) => handleChange(e, idx)}
-                                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')} // Specify type as 'otp'
+                                onKeyDown={(e) => handleKeyDown(e, idx, 'otp')}
                                 ref={(el) => (inputsRef.current[idx] = el)}
                                 className="otp-input"
+                                disabled={verifying}
                             />
                         ))}
                     </div>
@@ -189,15 +220,28 @@ export default function AbhaNumber() {
                     <div className="otp-footer">
                         <span>Didn't receive OTP?</span>
                         <span
-                            className={`resend ${resendEnabled ? '' : 'disabled'}`}
-                            onClick={resendEnabled ? handleNext : null}
-                            style={{ cursor: resendEnabled ? 'pointer' : 'not-allowed', color: resendEnabled ? '#003366' : '#ccc' }}
+                            className={`resend ${resendEnabled && !sendingOtp ? '' : 'disabled'}`}
+                            onClick={handleResendOtp}
+                            style={{
+                                cursor: (resendEnabled && !sendingOtp) ? 'pointer' : 'not-allowed',
+                                color: (resendEnabled && !sendingOtp) ? '#003366' : '#ccc'
+                            }}
                         >
-                            Resend OTP
+                            {sendingOtp ? 'Sending...' : 'Resend OTP'}
                         </span>
                         <span>{formatTime(timer)} remaining</span>
                     </div>
-                    <button style={{ backgroundColor: `${otp.join('').length !== 6 ? "#afd6ff" : "#007bff"}` }} disabled={otp.join('').length !== 6} onClick={verifyOTP} className="verify-btn">Next</button>
+                    <button
+                        style={{
+                            backgroundColor: `${otp.join('').length !== 6 || verifying ? "#afd6ff" : "#007bff"}`,
+                            cursor: verifying ? 'not-allowed' : 'pointer'
+                        }}
+                        disabled={otp.join('').length !== 6 || verifying}
+                        onClick={verifyOTP}
+                        className="verify-btn"
+                    >
+                        {verifying ? 'Verifying...' : 'Next'}
+                    </button>
                 </div>
             }
         </div>
