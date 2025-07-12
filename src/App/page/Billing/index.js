@@ -621,9 +621,12 @@ function Billing() {
       <tbody>
   `;
 
+    const sortedBillingList = [...completeBillingList].sort((a, b) => {
+      return new Date(a.created_at) - new Date(b.created_at);
+    });
 
 
-    const tableRows = completeBillingList
+    const tableRows = sortedBillingList
       .map((item) => `
       <tr style="page-break-inside: avoid;" >
         <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
