@@ -398,11 +398,11 @@ function PauseEqueue() {
       key: "equeue_no",
       dataIndex: "equeue_no",
     },
-    {
-      title: "Patient Age",
-      key: "patient__age",
-      dataIndex: "patient__age",
-    },
+    // {
+    //   title: "Patient Age",
+    //   key: "patient__age",
+    //   dataIndex: "patient__age",
+    // },
     {
       title: "Doctor Name",
       key: "doctor__first_name",
