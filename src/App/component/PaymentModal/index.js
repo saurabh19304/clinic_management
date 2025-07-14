@@ -162,7 +162,7 @@ function PaymentModal({
           },
           custom_visit: {
             label: "Custom Visit",
-            amount: 0,
+            amount: 1,
           },
         };
         setConsultationOptions(options);
@@ -468,6 +468,7 @@ function PaymentModal({
                               disabled={!selected}
                               className="mt-1"
                               value={amount}
+                              min={1}
                               onChange={(e) => {
                                 const newValues = {
                                   label: consultationOptions[value].label,

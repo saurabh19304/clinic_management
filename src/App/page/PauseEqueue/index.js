@@ -482,7 +482,7 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color={data?.paid_amount ? "green" : "red"}
+                color={"green"}
               >
                 <span
                   onClick={() => {
@@ -490,7 +490,7 @@ function PauseEqueue() {
                     setSelectedAppointment(data);
                   }}
                 >
-                  ₹{data?.paid_amount ?? 0} Paid | View Details
+                  {`${(data?.paid_amount ?? 0) === 0 ? "Free" : `₹${data?.paid_amount} Paid`}`} | View Details
                 </span>
               </Tag>
               {selectedTab === "1" && (
