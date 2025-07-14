@@ -108,7 +108,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes'); // Track active section for nav highlighting
-  const [activeSubSection, setActiveSubSection] = useState(null);
+  const [activeSubSection, setActiveSubSection] = useState('complaints');
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
