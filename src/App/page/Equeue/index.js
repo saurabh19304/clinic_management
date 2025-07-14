@@ -28,6 +28,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
 import dayjs from "dayjs";
+import { startOfDay } from "../../utils/timeProvider";
 import { useForm } from "antd/es/form/Form";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
 
@@ -148,7 +149,7 @@ function Equeue() {
 
   function isEarlier(date) {
     const inputDate = dayjs(date);
-    const today = dayjs().startOf("day");
+    const today = startOfDay();
 
     return inputDate.isBefore(today, "day");
   }

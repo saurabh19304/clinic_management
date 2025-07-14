@@ -9,6 +9,7 @@ import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useState } from "react";
 import { followupOptions } from "../../../utils/constants";
 import dayjs from "dayjs";
+import { now, subtract, diff } from "../../../utils/timeProvider";
 
 const SymptomSeverityModal = ({
   modalData,
@@ -25,7 +26,7 @@ const SymptomSeverityModal = ({
       const availableDates = followupOptions?.map((each) => each?.value);
       if (!availableDates.includes(Number(severityData?.facing_since))) {
         setSelectedSufferingSince(-1);
-        setSelectedDate(dayjs().subtract(severityData?.facing_since, "days"));
+        setSelectedDate(subtract(severityData?.facing_since, "days"));
       } else {
         setSelectedSufferingSince(severityData?.facing_since);
       }
@@ -53,7 +54,7 @@ const SymptomSeverityModal = ({
       severity: currentSeverityData?.severity ?? "",
       facing_since:
         selectedSufferingSince === -1
-          ? dayjs().diff(dayjs(selectedDate))
+          ? diff(dayjs(selectedDate))
           : selectedSufferingSince,
     };
     setSymptomSeverityData((prev) => ({

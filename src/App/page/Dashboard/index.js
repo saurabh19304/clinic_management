@@ -34,6 +34,7 @@ import {
 import axios from "axios";
 import moment from "moment";
 import dayjs from "dayjs";
+import { subtract, format } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../context/auth-context";
@@ -47,6 +48,7 @@ import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
+import { format, now } from "../../utils/timeProvider";
 const Dashboard = () => {
   const { RangePicker } = DatePicker;
 
@@ -189,7 +191,7 @@ const Dashboard = () => {
   //     amount: totalPayment + extraServiceCharge,
   //     appointment_date: selectedPatient?.appointment_date,
   //     branch: selectedBranch,
-  //     date: dayjs().format("YYYY-MM-DD"),
+  //     date: format("YYYY-MM-DD"),
   //     doctor: selectedDoctor,
   //     is_equeue: true,
   //     is_first_visit: false,
@@ -492,7 +494,7 @@ const Dashboard = () => {
             onChange={(e) => {
               setSelectedDate(e);
             }}
-            defaultValue={[dayjs(), dayjs()]}
+            defaultValue={[now(), now()]}
           />
           <div>
             <Button
@@ -500,8 +502,8 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 fetchQueue({
-                  date_gte: dayjs().format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  date_gte: format("YYYY-MM-DD"),
+                  date_lte: format("YYYY-MM-DD"),
                   doctor: selectedDoctor,
                 });
               }}
@@ -513,8 +515,8 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 fetchQueue({
-                  date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  date_gte: subtract(7, "day").format("YYYY-MM-DD"),
+                  date_lte: format("YYYY-MM-DD"),
                   doctor: selectedDoctor,
                 });
               }}
@@ -525,8 +527,8 @@ const Dashboard = () => {
               type="primary"
               onClick={() => {
                 fetchQueue({
-                  date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-                  date_lte: dayjs().format("YYYY-MM-DD"),
+                  date_gte: subtract(30, "day").format("YYYY-MM-DD"),
+                  date_lte: format("YYYY-MM-DD"),
                   doctor: selectedDoctor,
                 });
               }}

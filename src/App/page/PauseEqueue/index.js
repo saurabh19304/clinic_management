@@ -419,7 +419,7 @@ function PauseEqueue() {
             Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
           </Tag>
         ) : (
-          timeProvider.dayjs(data?.appointment_date).isSame(now(), "day") && (
+          isSame(dayjs(data?.appointment_date), "day") && (
             <Space>
               <Tag
                 role="button"
@@ -427,10 +427,7 @@ function PauseEqueue() {
                 type="primary"
                 color={
                   data?.patient__vital_updated_date &&
-                  timeProvider.dayjs(data?.patient__vital_updated_date).isSame(
-                    now(),
-                    "day"
-                  )
+                  isSame(dayjs(data?.patient__vital_updated_date), "day")
                     ? "green"
                     : "purple"
                 }
@@ -637,7 +634,7 @@ function PauseEqueue() {
             Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
           </Tag>
         ) : (
-          dayjs(data?.appointment_date).isSame(dayjs(), "day") && (
+          isSame(dayjs(data?.appointment_date), "day") && (
             <div
               className={
                 "w-100 d-flex " +
@@ -654,19 +651,13 @@ function PauseEqueue() {
                   width: 24,
                   border: `2px solid ${
                     data?.patient__vital_updated_date &&
-                    dayjs(data?.patient__vital_updated_date).isSame(
-                      dayjs(),
-                      "day"
-                    )
+                    isSame(dayjs(data?.patient__vital_updated_date), "day")
                       ? "green"
                       : "#cf1322"
                   }`,
                   color:
                     data?.patient__vital_updated_date &&
-                    dayjs(data?.patient__vital_updated_date).isSame(
-                      dayjs(),
-                      "day"
-                    )
+                    isSame(dayjs(data?.patient__vital_updated_date), "day")
                       ? "green"
                       : "#cf1322",
                 }}
@@ -864,8 +855,8 @@ function PauseEqueue() {
                 type="primary"
                 onClick={() => {
                   fetchQueue({
-                    date_gte: dayjs().format("YYYY-MM-DD"),
-                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    date_gte: format("YYYY-MM-DD"),
+                    date_lte: format("YYYY-MM-DD"),
                     doctor: selectedDoctor,
                   });
                 }}
@@ -877,8 +868,8 @@ function PauseEqueue() {
                 type="primary"
                 onClick={() => {
                   fetchQueue({
-                    date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
-                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    date_gte: subtract(7, "day").format("YYYY-MM-DD"),
+                    date_lte: format("YYYY-MM-DD"),
                     doctor: selectedDoctor,
                   });
                 }}
@@ -889,8 +880,8 @@ function PauseEqueue() {
                 type="primary"
                 onClick={() => {
                   fetchQueue({
-                    date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-                    date_lte: dayjs().format("YYYY-MM-DD"),
+                    date_gte: subtract(30, "day").format("YYYY-MM-DD"),
+                    date_lte: format("YYYY-MM-DD"),
                     doctor: selectedDoctor,
                   });
                 }}

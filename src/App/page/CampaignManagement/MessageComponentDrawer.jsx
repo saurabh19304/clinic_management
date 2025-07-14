@@ -28,6 +28,7 @@ import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
 import { Calendar, Clock, MapPin } from 'lucide-react';
+import { now, startOfDay } from "../../utils/timeProvider";
 const { Text } = Typography;
 
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
@@ -312,14 +313,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                       <DatePicker
                         style={{ width: "100%" }}
                         disabledDate={(current) =>
-                          current && current < dayjs().startOf("day")
+                          current && current < startOfDay()
                         }
                       />
                     ) : field.type === "date_range" ? (
                       <DatePicker.RangePicker
                         style={{ width: "100%" }}
                         disabledDate={(current) =>
-                          current && current < dayjs().startOf("day")
+                          current && current < startOfDay()
                         }
                       />
                     ) : (
@@ -381,7 +382,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                   <DatePicker
                     className="w-100"
                     disabledDate={(current) =>
-                      current && current < dayjs().startOf("day")
+                      current && current < startOfDay()
                     }
                   />
                 </Form.Item>
@@ -524,14 +525,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
               <div className="sms-card">
 
-
                 <p className="message-text">
-                  Hi, <span className="placeholder">[Patient name]</span>, join our Medical Camp at{' '}
-                  <span className="placeholder">[Clinic/hospital address]</span> on{' '}
-                  <span className="placeholder">[Date]</span> at{' '}
-                  <span className="placeholder">[Time to time]</span>. Book your instant free appointment,
+                  Hi, <b>[Patient name]</b>, join our Medical Camp at{' '}
+                  <b>[Clinic/hospital address]</b> on{' '}
+                  <b>[Date] </b>at{' '}
+                  <b>[Time to time]</b>. Book your instant free appointment,
                   track your registration & queue status.{' '}
-                  <span className="placeholder" >[Booking link]</span> - Welldone Health
+                  <span className="placeholder">[Booking link]</span> 
+                  <br /> 
+                  - Welldone Health
                 </p>
               </div>
 

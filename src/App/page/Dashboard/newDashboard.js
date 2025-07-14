@@ -3,6 +3,7 @@ import "./index.css";
 import { dashboardChartTitle, dateFilters } from "../../utils/constants";
 import DateRangeModal from "./dateRangeModal";
 import dayjs from "dayjs";
+import { now, format, subtract } from "../../utils/timeProvider";
 import {
   Button,
   Card,
@@ -32,8 +33,8 @@ function Dashboard() {
   const [selectedFilter, setSelectedFilter] = useState("today");
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [selectedDateRange, setSelectedDateRange] = useState([
-    dayjs(),
-    dayjs(),
+    now(),
+    now(),
   ]);
   const [paymentMethod, setPaymentMethod] = useState("all");
 
@@ -69,26 +70,26 @@ function Dashboard() {
     if (value == "date-range") {
       setDatePickerVisible(true);
     } else if (value == "today") {
-      setSelectedDateRange([dayjs(), dayjs()]);
+      setSelectedDateRange([now(), now()]);
       fetchDashboardData({
-        date_gte: dayjs().format("YYYY-MM-DD"),
-        date_lte: dayjs().format("YYYY-MM-DD"),
+        date_gte: format("YYYY-MM-DD"),
+        date_lte: format("YYYY-MM-DD"),
         doctor: selectedDoctor,
         branch: selectedBranch,
       });
     } else if (value == "week") {
-      setSelectedDateRange([dayjs().subtract(7, "day"), dayjs()]);
+      setSelectedDateRange([subtract(7, "day"), now()]);
       fetchDashboardData({
-        date_gte: dayjs().subtract(7, "day").format("YYYY-MM-DD"),
-        date_lte: dayjs().format("YYYY-MM-DD"),
+        date_gte: subtract(7, "day").format("YYYY-MM-DD"),
+        date_lte: format("YYYY-MM-DD"),
         doctor: selectedDoctor,
         branch: selectedBranch,
       });
     } else if (value == "month") {
-      setSelectedDateRange([dayjs().subtract(30, "day"), dayjs()]);
+      setSelectedDateRange([subtract(30, "day"), now()]);
       fetchDashboardData({
-        date_gte: dayjs().subtract(30, "day").format("YYYY-MM-DD"),
-        date_lte: dayjs().format("YYYY-MM-DD"),
+        date_gte: subtract(30, "day").format("YYYY-MM-DD"),
+        date_lte: format("YYYY-MM-DD"),
         doctor: selectedDoctor,
         branch: selectedBranch,
       });

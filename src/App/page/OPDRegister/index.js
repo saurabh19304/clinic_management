@@ -22,6 +22,7 @@ import {
 } from "antd";
 import axios from "axios";
 import dayjs from "dayjs";
+import { now, subtract, format } from "../../utils/timeProvider";
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import { saveAs } from "file-saver";
@@ -71,7 +72,7 @@ function OPDRegister() {
   const dataValue = useData();
   const [isBilled, setIsBilled] = useState(true);
   const [dateOption, setDateOption] = useState("today");
-  const [dateRange, setDateRange] = useState([dayjs(), dayjs()]);
+  const [dateRange, setDateRange] = useState([now(), now()]);
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
   const [contactSearch, setContactSearch] = useState(null);
@@ -147,19 +148,19 @@ function OPDRegister() {
     setDateOption(newOption);
     switch (newOption) {
       case "today":
-        setDateRange([dayjs(), dayjs()]);
+        setDateRange([now(), now()]);
         break;
       case "yesterday":
-        setDateRange([dayjs().subtract(1, "day"), dayjs().subtract(1, "day")]);
+        setDateRange([subtract(1, "day"), subtract(1, "day")]);
         break;
       case "week":
-        setDateRange([dayjs().subtract(7, "day"), dayjs()]);
+        setDateRange([subtract(7, "day"), now()]);
         break;
       case "month":
-        setDateRange([dayjs().subtract(30, "day"), dayjs()]);
+        setDateRange([subtract(30, "day"), now()]);
         break;
       default:
-        setDateRange([dayjs().subtract(30, "day"), dayjs()]);
+        setDateRange([subtract(30, "day"), now()]);
         break;
     }
   }
@@ -252,7 +253,7 @@ function OPDRegister() {
           },
           servicesPaid: servicesPaid,
           invoiceNo: invoiceNo,
-          invoiceDate: dayjs().format("YYYY-MM-DD"),
+          invoiceDate: format("YYYY-MM-DD"),
         };
         // Generate QR code
         const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
@@ -562,7 +563,7 @@ function OPDRegister() {
       ),
     });
   }
-  const [selectedMonth, setSelectedMonth] = useState(dayjs());
+  const [selectedMonth, setSelectedMonth] = useState(now());
 
   const handleMonthChange = (value) => {
     setSelectedMonth(value);

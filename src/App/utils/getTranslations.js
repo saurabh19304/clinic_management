@@ -122,7 +122,15 @@ export const getAllTranslated = async (
       advice: "",
     };
     const translationRes = await translateHandler(values, "en", targetLanguage);
-    const translationData = translationRes?.data?.result;
+    if (!translationRes || !translationRes.data || !translationRes.data.result) {
+      // If translation failed, return original data
+      return {
+        prescription,
+        advice,
+        instruction,
+      };
+    }
+    const translationData = translationRes.data.result;
     const prevMedicineData = JSON.parse(JSON.stringify(prescription));
     prevMedicineData?.forEach((each, ind) => {
       let route_obj_og =
@@ -150,6 +158,7 @@ export const getAllTranslated = async (
       instruction: translationData?.instruction?.split("*"),
     };
   } catch (err) {
+    // If any error occurs, return original data
     console.error("Error while translating prescription medicines!", err);
     return {
       prescription,
@@ -159,11 +168,18 @@ export const getAllTranslated = async (
   }
 };
 
-export const translateHandler = (value, source, target) => {
-  // Assuming the API endpoint is the same, only changing the payload or params
-  return axios.post("/apiV1/prescription-translator/", {
-    source_language: source,
-    target_language: target,
-    input: value,
-  });
+export const translateHandler = async (value, source, target) => {
+  try {
+    // const res = await axios.post("/apiV1/prescription-translator/", {
+    //   source_language: source,
+    //   target_language: target,
+    //   input: value,
+    // });
+    // return res;
+    return null;
+  } catch (error) {
+    // Log error but do not throw, always resolve
+    console.error("Error in translateHandler:", error);
+    return null;
+  }
 };

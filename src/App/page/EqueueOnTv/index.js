@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useData } from "../../../context/data-context";
 import dayjs from "dayjs";
+import { format, isSame } from "../../utils/timeProvider";
 import axios from "axios";
 import { Avatar, Badge, Divider, Spin, message } from "antd";
 import QRCode from "qrcode.react";
@@ -24,8 +25,8 @@ function EqueueOnTv() {
   useEffect(() => {
     if (firstEqeueLoad) {
       fetchQueue({
-        date_gte: dayjs().format("YYYY-MM-DD"),
-        date_lte: dayjs().format("YYYY-MM-DD"),
+        date_gte: format("YYYY-MM-DD"),
+        date_lte: format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
       fetchEQueueInfo();
@@ -34,8 +35,8 @@ function EqueueOnTv() {
 
     const equeTimeOut = setInterval(() => {
       fetchQueue({
-        date_gte: dayjs().format("YYYY-MM-DD"),
-        date_lte: dayjs().format("YYYY-MM-DD"),
+        date_gte: format("YYYY-MM-DD"),
+        date_lte: format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
     }, 100000);
@@ -61,7 +62,7 @@ function EqueueOnTv() {
         if (res?.data.length > 0) {
           setEqueueActive(
             res?.data?.filter((each) =>
-              dayjs(each?.date).isSame(dayjs().format("YYYY-MM-DD"), "day")
+              isSame(dayjs(each?.date), "day")
             )[0]
           );
         } else {

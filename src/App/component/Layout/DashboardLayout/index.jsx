@@ -9,6 +9,8 @@ import { useAuth } from "../../../../context/auth-context";
 import { Outlet, useLocation } from "react-router-dom";
 import EqueueModal from "./EqueueModal";
 import { useData } from "../../../../context/data-context";
+import MyDesktop from "../../UtilComponents/MyDesktop";
+import MyMobile from "../../UtilComponents/MyMobile";
 
 const { Content } = Layout;
 function ChatwootScript() {
@@ -83,35 +85,72 @@ const DashboardLayout = ({ children, visible }) => {
         colorBgContainer={colorBgContainer}
       />
       <Layout>
-        <Topbar
-          colorBgContainer={colorBgContainer}
-          setCollapsed={setCollapsed}
-          collapsed={collapsed}
-          modalOpen={() => {
-            setModalOpen(true);
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "openAppointmentModal",
-                value: true,
-              },
-            });
-          }}
-        />
-        <ChatwootScript />
-        <Content
-          style={{
-            margin: "24px 16px",
-            marginBottom: "0px",
-            padding: 10,
-            overflowY: "scroll",
-            background: colorBgContainer,
-            height: "100%",
-          }}
-          className="th-hidden-scrollbar"
-        >
-          <Outlet />
-        </Content>
+        <MyDesktop>
+          <Topbar
+            style={{
+              borderRadius: "28px 0px 0px 0px",
+              marginTop: "5px",
+            }}
+            colorBgContainer={colorBgContainer}
+            setCollapsed={setCollapsed}
+            collapsed={collapsed}
+            modalOpen={() => {
+              setModalOpen(true);
+              dataValue.dispatch({
+                type: "SET_STATE",
+                payload: {
+                  key: "openAppointmentModal",
+                  value: true,
+                },
+              });
+            }}
+          />
+          <ChatwootScript />
+          <Content
+            style={{
+              marginBottom: "5px",
+              padding: 10,
+              overflowY: "scroll",
+              background: colorBgContainer,
+              borderRadius:"0px 0px 0px 28px",
+              overflow: "auto",
+              height: "100%",
+            }}
+            className="th-hidden-scrollbar"
+          >
+            <Outlet />
+          </Content>
+        </MyDesktop>
+        <MyMobile>
+          <Topbar
+            colorBgContainer={colorBgContainer}
+            setCollapsed={setCollapsed}
+            collapsed={collapsed}
+            modalOpen={() => {
+              setModalOpen(true);
+              dataValue.dispatch({
+                type: "SET_STATE",
+                payload: {
+                  key: "openAppointmentModal",
+                  value: true,
+                },
+              });
+            }}
+          />
+          <ChatwootScript />
+          <Content
+            style={{
+              padding: 10,
+              overflowY: "scroll",
+              background: colorBgContainer,
+              overflow: "auto",
+              height: "100%",
+            }}
+            className="th-hidden-scrollbar"
+          >
+            <Outlet />
+          </Content>
+        </MyMobile>
         {/* <Footer /> */}
       </Layout>
 

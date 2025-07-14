@@ -17,6 +17,7 @@ import axios from "axios";
 import { FileOutlined } from "@ant-design/icons";
 import FileUploadModal from "../PatientProfile/FileUploadModal";
 import dayjs from "dayjs";
+import { format } from "../../utils/timeProvider";
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -81,7 +82,7 @@ const PatientElectronicHealthRecord = () => {
   const handleSubmitFiles = (files) => {
     const fileList = files?.map((each) => ({
       file: each,
-      date: dayjs().format("YYYY-MM-DD"),
+      date: format("YYYY-MM-DD"),
     }));
     const formData = { files: [...fileList, ...(ehrData ?? [])] };
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
 import dayjs from "dayjs";
+import { now, diff, format, isAfter, isSame } from "../../../utils/timeProvider";
 import axios from "axios";
 import {
   Avatar,
@@ -53,7 +54,7 @@ export default function AppointmentForm({
       const patientLastAppointment = patientDetails?.last_appointment;
       if (patientLastAppointment) {
         const isExpired =
-          dayjs().diff(dayjs(patientLastAppointment), "day") >
+          diff(dayjs(patientLastAppointment), "day") >
           selectedDoctor?.returning_expire_duration;
         setReturningExpired(isExpired);
       }
@@ -74,7 +75,7 @@ export default function AppointmentForm({
           type: "SET_STATE",
           payload: {
             key: "equeueLastFetched",
-            value: dayjs().format("DD/MM/YYYY, h:mm A"),
+            value: format("DD/MM/YYYY, h:mm A"),
           },
         });
       })
@@ -234,7 +235,7 @@ export default function AppointmentForm({
                 <>
                   <Row gutter={24}>
                     {displayedData.map((item, index) => {
-                      const isToday = dayjs(item?.date).isSame(dayjs(), "day");
+                      const isToday = isSame(dayjs(item?.date), "day");
                       return (
                         <Col
                           key={index}
@@ -269,10 +270,10 @@ export default function AppointmentForm({
                                 <div className="th-18 th-primary th-fw-500">
                                   {}
                                   {isToday &&
-                                  dayjs().isAfter(
+                                  isAfter(
                                     dayjs(item?.expected_time, "HH:mm:ss")
                                   )
-                                    ? dayjs().format("hh:mm A")
+                                    ? format("hh:mm A")
                                     : dayjs(
                                         item?.expected_time,
                                         "HH:mm:ss"

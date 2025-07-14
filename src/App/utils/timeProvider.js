@@ -48,6 +48,7 @@ class TimeProvider {
     try {
       // Try multiple time servers for reliability
       const timeServers = [
+        'https://apidemo.welldonehealth.in/apiV1/current-time',
         'https://timeapi.io/api/time/current/zone?timeZone=Asia%2FKolkata',
         'http://worldclockapi.com/api/json/utc/now'
       ];
@@ -58,9 +59,7 @@ class TimeProvider {
         try {
           const response = await axios.get(server, { timeout: 5000 });
           
-          if (server.includes('worldtimeapi.org')) {
-            serverTime = dayjs(response.data.datetime);
-          } else if (server.includes('timeapi.io')) {
+          if (server.includes('timeapi.io') || server.includes('welldonehealth.in')) {
             serverTime = dayjs(response.data.dateTime);
           } else if (server.includes('worldclockapi.com')) {
             serverTime = dayjs(response.data.currentDateTime).tz(this.timezone);

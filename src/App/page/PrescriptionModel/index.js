@@ -54,6 +54,7 @@ import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import dayjs from "dayjs";
+import { now, add, format } from "../../utils/timeProvider";
 import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview";
@@ -953,19 +954,67 @@ function PrescriptionModel() {
       });
   };
 
-  const onSubmit = async (print = false) => {
+  const onSubmit = async (print = false, addTranslation = false) => {
     const prescriptionDetails = getMinimisedPrescription();
     setSubmitLoading(true);
-    const {
-      prescription: translatedPrescription,
-      advice: translatedAdvice,
-      instruction: translatedInstruction,
-    } = await getAllTranslated(
-      prescriptionDetails.prescription,
-      prescriptionDetails?.instruction,
-      prescriptionDetails?.advice,
-      settings?.language ?? "en"
-    );
+    let translatedPrescription = prescriptionDetails.prescription;
+    let translatedAdvice = prescriptionDetails.advice;
+    let translatedInstruction = prescriptionDetails.instruction;
+    
+    // Only perform translation if addTranslation is true
+    if (addTranslation) {
+      console.log("Translation enabled, attempting to translate content...");
+      
+      // Enhanced error handling for translation with network error handling
+      try {
+        const translated = await getAllTranslated(
+          prescriptionDetails.prescription,
+          prescriptionDetails?.instruction,
+          prescriptionDetails?.advice,
+          settings?.language ?? "en"
+        );
+        
+        // More robust validation of translated response
+        if (translated && typeof translated === 'object') {
+          // Only update if the translated values exist and are valid
+          if (translated.prescription !== undefined && translated.prescription !== null) {
+            translatedPrescription = translated.prescription;
+          }
+          if (translated.advice !== undefined && translated.advice !== null) {
+            translatedAdvice = translated.advice;
+          }
+          if (translated.instruction !== undefined && translated.instruction !== null) {
+            translatedInstruction = translated.instruction;
+          }
+        }
+        console.log("Translation completed successfully");
+      } catch (err) {
+        // Enhanced error logging and graceful fallback for network issues
+        const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
+        const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
+        
+        console.warn("Translation failed, proceeding with original content:", {
+          error: err.message || err,
+          errorCode: err.code,
+          isNetworkError,
+          isCorsError,
+          language: settings?.language,
+          hasOriginalPrescription: !!prescriptionDetails.prescription,
+          hasOriginalAdvice: !!prescriptionDetails.advice,
+          hasOriginalInstruction: !!prescriptionDetails.instruction
+        });
+        
+        // Show user-friendly message for network issues
+        if (isNetworkError || isCorsError) {
+          console.info("Translation service is temporarily unavailable, using original content");
+          // Optionally show a non-blocking notification
+          // message.info("Translation service temporarily unavailable, proceeding with original content");
+        }
+      }
+    } else {
+      console.log("Translation disabled, using original content");
+    }
+    
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
       patient: patient,
@@ -975,7 +1024,7 @@ function PrescriptionModel() {
         advice: translatedAdvice,
         instruction: translatedInstruction,
       },
-      date: dayjs().format("D MMMM, YYYY"),
+      date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       setting: settings,
@@ -1031,54 +1080,67 @@ function PrescriptionModel() {
     };
 
     if (selectedFollowUp !== -1) {
-      prescriptionData["next_follow_up"] = dayjs()
-        .add(selectedFollowUp, "day")
+      prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
         .format("YYYY-MM-DD");
     } else {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
     }
     formValue.prescription = prescriptionData;
-    axios
-      .post(`/apiV1/prescription/`, formValue)
-      .then((res) => {
-        message.success("Prescription Created Successfully!");
-        axios
-          .put(`/apiV1/appointment/${patient?.appointment_id}/`, {
-            is_prescription_generated: true,
-            is_accepted: true,
-          })
-          .then((res) => {
-            if (print) {
-              handlePrint(prescriptionDetails, {
-                translatedPrescription,
-                translatedAdvice,
-                translatedInstruction,
-              });
-            }
-            if (referredDoctor) {
-              referDoctor();
-            }
-            setPreviewModal(false);
-            setPrescriptionGeneratedModal(true);
-          })
-          .catch((err) => {
-            message.error(
-              err?.response?.data?.message ?? "Something went wrong!"
-            );
+    
+    try {
+      const res = await axios.post(`/apiV1/prescription/`, formValue);
+      message.success("Prescription Created Successfully!");
+      
+      try {
+        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
+          is_prescription_generated: true,
+          is_accepted: true,
+        });
+        
+        if (print) {
+          handlePrint(prescriptionDetails, {
+            translatedPrescription,
+            translatedAdvice,
+            translatedInstruction,
           });
-      })
-      .catch((err) => {
-        if (err.response?.data?.message?.includes("limit")) {
-          setLimitExceedModal(true);
-        } else {
-          message.error(
-            err?.response?.data?.message ?? "Something went wrong!"
-          );
         }
-      })
-      .finally(() => {
-        setSubmitLoading(false);
+        if (referredDoctor) {
+          referDoctor();
+        }
+        setPreviewModal(false);
+        setPrescriptionGeneratedModal(true);
+      } catch (err) {
+        console.error("Error updating appointment:", err);
+        message.error(
+          err?.response?.data?.message ?? "Failed to update appointment status"
+        );
+      }
+    } catch (err) {
+      // Enhanced error handling for prescription creation
+      const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
+      const isCorsError = err.message?.includes('CORS');
+      
+      console.error("Prescription creation failed:", {
+        error: err.message || err,
+        errorCode: err.code,
+        isNetworkError,
+        isCorsError,
+        responseStatus: err.response?.status,
+        responseData: err.response?.data
       });
+      
+      if (err.response?.data?.message?.includes("limit")) {
+        setLimitExceedModal(true);
+      } else if (isNetworkError || isCorsError) {
+        message.error("Network connection issue. Please check your connection and try again.");
+      } else {
+        message.error(
+          err?.response?.data?.message ?? "Something went wrong while creating prescription!"
+        );
+      }
+    } finally {
+      setSubmitLoading(false);
+    }
   };
 
   const saveAsTemplate = (title) => {
@@ -1423,7 +1485,7 @@ function PrescriptionModel() {
   }
 
   function handlePrintAndSave() {
-    onSubmit(true);
+    onSubmit(true, false);
   }
   async function handlePrint(prescriptionDetails, translations) {
     const { translatedPrescription, translatedAdvice, translatedInstruction } =
@@ -1437,7 +1499,7 @@ function PrescriptionModel() {
         advice: translatedAdvice,
         instruction: translatedInstruction,
       },
-      date: dayjs().format("D MMMM, YYYY"),
+      date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
@@ -1984,7 +2046,7 @@ const renderSymptomTags = useCallback(() => {
           }
           settings={settings}
           followupNote={followupNote}
-          date={dayjs().format("D MMMM, YYYY")}
+          date={format("D MMMM, YYYY")}
           editAgain={() => {
             setPreviewModal(false);
           }}
