@@ -104,14 +104,16 @@ function PaymentModal({
 
 
   useEffect(() => {
-    fetchPaymentDetails({
-      doctor: appointment?.doctor,
-      appointment: appointment?.id,
-      branch: selectedBranch,
-    });
-    fetchDoctorCharges({
-      doctor: appointment?.doctor,
-    });
+    (async() => {
+      fetchPaymentDetails({
+        doctor: appointment?.doctor,
+        appointment: appointment?.id,
+        branch: selectedBranch,
+      });
+      await fetchDoctorCharges({
+        doctor: appointment?.doctor
+      });
+    })()
   }, []);
 
   useEffect(() => {
@@ -132,7 +134,7 @@ function PaymentModal({
       servicesOptedJSON = servicesOptedJSON?.map((each) => {
         return {
           ...each,
-          payment_instrument: appointment?.payment_instrument.toLowerCase() ?? "cash",
+          payment_instrument: appointment?.payment_instrument?.toLowerCase() ?? "cash",
         };
       });
       setTransactionData(servicesOptedJSON);
@@ -140,9 +142,9 @@ function PaymentModal({
     }
   }, [consultationOptions, firstFeeDetails]);
 
-  const fetchDoctorCharges = (params = {}) => {
+  const fetchDoctorCharges = async (params = {}) => {
     setLoading(true);
-    axios
+    await axios
       .get(`apiV1/doctor-charge/`, { params: { ...params } })
       .then((res) => {
         const options = {
@@ -160,7 +162,7 @@ function PaymentModal({
           },
           custom_visit: {
             label: "Custom Visit",
-            amount: 0,
+            amount: 1,
           },
         };
         setConsultationOptions(options);
@@ -466,6 +468,7 @@ function PaymentModal({
                               disabled={!selected}
                               className="mt-1"
                               value={amount}
+                              min={1}
                               onChange={(e) => {
                                 const newValues = {
                                   label: consultationOptions[value].label,

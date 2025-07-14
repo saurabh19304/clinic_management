@@ -398,15 +398,22 @@ function PauseEqueue() {
       key: "equeue_no",
       dataIndex: "equeue_no",
     },
-    {
-      title: "Patient Age",
-      key: "patient__age",
-      dataIndex: "patient__age",
-    },
+    // {
+    //   title: "Patient Age",
+    //   key: "patient__age",
+    //   dataIndex: "patient__age",
+    // },
     {
       title: "Doctor Name",
       key: "doctor__first_name",
-      dataIndex: "doctor__first_name",
+      render: (data, record, index) => (
+        <span>
+          Dr.{" "}
+          {data?.doctor__first_name ?? ""}
+          {" "}
+          {data?.doctor__last_name ?? ""}
+        </span>
+      ),
     },
 
     {
@@ -475,7 +482,7 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color={data?.paid_amount ? "green" : "red"}
+                color={"green"}
               >
                 <span
                   onClick={() => {
@@ -483,7 +490,7 @@ function PauseEqueue() {
                     setSelectedAppointment(data);
                   }}
                 >
-                  ₹{data?.paid_amount ?? 0} Paid | View Details
+                  {`${(data?.paid_amount ?? 0) === 0 ? "Free" : `₹${data?.paid_amount} Paid`}`} | View Details
                 </span>
               </Tag>
               {selectedTab === "1" && (

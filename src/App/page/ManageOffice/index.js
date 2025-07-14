@@ -587,6 +587,7 @@ function ManageOffice() {
         title={`Invite`}
         open={openReferModal}
         footer={null}
+        maskClosable={false}
         onCancel={() => {
           setOpenReferModal(false);
           setDoctorList(null);
