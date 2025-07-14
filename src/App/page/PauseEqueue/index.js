@@ -406,7 +406,14 @@ function PauseEqueue() {
     {
       title: "Doctor Name",
       key: "doctor__first_name",
-      dataIndex: "doctor__first_name",
+      render: (data, record, index) => (
+        <span>
+          Dr.{" "}
+          {data?.doctor__first_name ?? ""}
+          {" "}
+          {data?.doctor__last_name ?? ""}
+        </span>
+      ),
     },
 
     {
