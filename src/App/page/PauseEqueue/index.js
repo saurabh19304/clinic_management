@@ -482,15 +482,21 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color={"green"}
+                color={(data?.is_paid && data?.paid_amount === 0)? "orange": (data?.paid_amount > 0 ? "green" : "red")}
               >
                 <span
                   onClick={() => {
-                    setIsPaymentModalOpen(true);
-                    setSelectedAppointment(data);
+                    // Not free patients can only be paid with payment > 0
+                    if (!data?.is_paid || data?.paid_amount > 0) {
+                      setIsPaymentModalOpen(true);
+                      setSelectedAppointment(data);
+                    }
+                    else{
+                      message.info("Payment is free for this appointment. No Details available.");
+                    }
                   }}
                 >
-                  {`${(data?.paid_amount ?? 0) === 0 ? "Free" : `₹${data?.paid_amount} Paid`}`} | View Details
+                  {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : `₹${data?.paid_amount ?? 0} Paid`}`} | View Details
                 </span>
               </Tag>
               {selectedTab === "1" && (
