@@ -482,7 +482,7 @@ function PauseEqueue() {
                 role="button"
                 className="th-14"
                 type="primary"
-                color={(data?.is_paid && data?.paid_amount === 0)? "orange": (data?.paid_amount > 0 ? "green" : "red")}
+                color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
               >
                 <span
                   onClick={() => {
@@ -496,7 +496,7 @@ function PauseEqueue() {
                     }
                   }}
                 >
-                  {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : `₹${data?.paid_amount ?? 0} Paid`}`} | View Details
+                  {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`} | View Details
                 </span>
               </Tag>
               {selectedTab === "1" && (
@@ -700,7 +700,7 @@ function PauseEqueue() {
                   role="button"
                   className="th-14"
                   type="primary"
-                  color={data?.is_paid ? "green" : "red"}
+                  color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
                 >
                   <Tooltip title={data?.services_opted}>
                     <span
@@ -709,7 +709,7 @@ function PauseEqueue() {
                         setSelectedAppointment(data);
                       }}
                     >
-                      {data?.paid_amount ? `₹${data?.paid_amount}` : "Unpaid"}
+                      {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`}
                     </span>
                   </Tooltip>
                 </Tag>
