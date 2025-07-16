@@ -705,8 +705,14 @@ function PauseEqueue() {
                   <Tooltip title={data?.services_opted}>
                     <span
                       onClick={() => {
-                        setIsPaymentModalOpen(true);
-                        setSelectedAppointment(data);
+                        // Not free patients can only be paid with payment > 0
+                        if (!data?.is_paid || data?.paid_amount > 0) {
+                          setIsPaymentModalOpen(true);
+                          setSelectedAppointment(data);
+                        }
+                        else{
+                          message.info("Payment is free for this appointment. No Details available.");
+                        }
                       }}
                     >
                       {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`}
