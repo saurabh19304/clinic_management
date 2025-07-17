@@ -490,8 +490,7 @@ function App() {
       (each) =>
         !each?.path.includes(["/tv"]) &&
         !each.path.includes("/select-office") &&
-        !each.path.includes("/anatomy") &&
-        !each.path.includes(["/abha"])
+        !each.path.includes("/anatomy")
     )
     ?.map((each) => each?.path);
 
@@ -532,10 +531,6 @@ function App() {
                 );
               })}
             </Route>
-            {/* <Route path="abha/login" element={<Login />} />
-            <Route path="abha" element={<Home />} />
-            <Route path="abha/register" element={<Aadhar />} />
-            <Route path="abha/profile" element={<Profile />} /> */}
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
