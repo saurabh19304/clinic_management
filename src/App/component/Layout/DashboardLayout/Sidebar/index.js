@@ -165,7 +165,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                   style={{ cursor: "pointer", fontWeight: "600" }} 
                   onClick={() => handleNavigation('/')}
                 > 
-                  {!collapsed && "ellDone"}  
+                  {!collapsed && "WellDone"}  
                 </span>
               </Space>
 
@@ -239,7 +239,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
               }}
             >
               <img src={Logo} height={30} alt="Logo" />
-              {"ellDone"}
+              {"WellDone"}
             </Space>
           }
         >
