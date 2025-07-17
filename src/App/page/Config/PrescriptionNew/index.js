@@ -399,10 +399,26 @@ function Prescription() {
           </div>
         </Col>
         <Col md={14}>
-          <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
-            <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
-              <div className="px-3 pt-2 d-flex justify-content-between align-items-center">
-                <h5 className="m-0 th-fw-500">Preview</h5>
+          <div 
+            style={{
+              width: "100%"
+            }}
+            className="th-br-8 card th-hidden-scrollbar shadow-sm">
+            <div 
+              style={{
+                width: "100%"
+              }}
+              className="th-br-8 card th-hidden-scrollbar shadow-sm">
+              <div 
+                style={{
+                  width: "100%"
+                }}
+                className="px-3 pt-2 d-flex justify-content-between align-items-center">
+                <h5 
+                  style={{
+                    width: "100%"
+                  }}
+                  className="m-0 th-fw-500">Preview</h5>
                 <Space>
                   <Button
                     size="small"

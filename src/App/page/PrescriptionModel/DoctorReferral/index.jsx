@@ -78,8 +78,16 @@ const DoctorReferral = ({
       });
   };
   return (
-    <div className="card p-2 th-br-8 shadow-sm h-100">
-      <div className="d-flex justify-content-between align-items-center flex-wrap mt-2">
+    <div 
+      className="card p-2 th-br-8 shadow-sm h-100"
+    >
+      <div
+        style={{
+          width: "100%",
+          padding: "0 10px 0 10px",
+        }}
+        className="d-flex justify-content-between align-items-center flex-wrap mt-2"
+      >
         <h5>Doctor Referral Card</h5>
         <Button
           icon={<PlusOutlined />}
