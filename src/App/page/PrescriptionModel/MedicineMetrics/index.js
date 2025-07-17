@@ -27,6 +27,7 @@ function MedicineMetrics({
   handleRemovePrescrip,
   providedProps,
   refreshMedicineCounter,
+  focusOnMedicineSearch = () => {},
 }) {
   const dataValue = useData();
   const [routeText, setRouteText] = useState(false);
@@ -492,7 +493,9 @@ function MedicineMetrics({
             setDropdownVisibility((prev) => ({
               ...prev,
               durationType: false,
+              // Focus back to Medicine Search Input
             }));
+            focusOnMedicineSearch()
           }}
           onDropdownVisibleChange={(open) => {
             setDropdownVisibility((prev) => ({

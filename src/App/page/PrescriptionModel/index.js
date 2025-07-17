@@ -145,6 +145,7 @@ function PrescriptionModel() {
   // Subsection refs for Medicines
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
+  const medicineSearchRef = useRef(null);
   
   // Subsection refs for Follow Up
   const followUpDateRef = useRef(null);
@@ -3124,6 +3125,7 @@ const renderSymptomTags = useCallback(() => {
                                           refreshMedicineCounter={
                                             refreshMedicineCounter
                                           }
+                                          focusOnMedicineSearch= {()=> medicineSearchRef.current?.focus()}
                                           providedProps={provided}
                                         />
                                       )}
@@ -3138,6 +3140,7 @@ const renderSymptomTags = useCallback(() => {
                       {activeSubSection === 'medicine-list' ? 
                         <>
                           <AutoComplete
+                            ref={medicineSearchRef}
                             className="w-100 my-2"
                             options={medicineOptions}
                             style={{ width: 200 }}
