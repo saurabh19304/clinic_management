@@ -169,7 +169,10 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 fontWeight: "bold",
                 fontSize: "14px",
               }}
-              target="_blank"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/abha");
+              }}
               href="/abha"
             >
               <img
