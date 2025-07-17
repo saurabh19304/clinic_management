@@ -6,7 +6,7 @@ function GlobalLoading({ loading }) {
     <Modal open={loading} title={null} closable={false} centered footer={null}>
       <div className="text-center py-3">
         <div className="">
-          <img src={Logo} height={50} />
+          <img src={Logo} height={100} />
         </div>
         <div className="pt-3 text-primary th-fw-500">
           <Spin spinning className="px-2" /> Please wait while we make
