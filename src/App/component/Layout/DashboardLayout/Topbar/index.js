@@ -136,7 +136,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 </div>
               </>
             )}
-
+            {/*
             <a
               style={{
                 display: "flex",
@@ -168,13 +168,22 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 display: window.innerWidth < 840 ? "none" : "inline",
               }}>Create ABHA</span>
             </a>
-            <div style={{ padding: "4px 15px" }} role="button" onClick={() => setProfileDrawerOpen(true)}>
-              <Avatar
-                size={35}
-                style={{ backgroundColor: "#87d068" }}
-                icon={<UserOutlined />}
-              />
-            </div>
+            */}
+            <Dropdown
+              menu={{
+                items: menu,
+              }}
+              trigger={["click"]}
+              placement="bottomLeft"
+            >
+              <div style={{ padding: "4px 15px" }} role="button">
+                <Avatar
+                  size={35}
+                  style={{ backgroundColor: "#87d068" }}
+                  icon={<UserOutlined />}
+                />
+              </div>
+            </Dropdown>
           </Space>
         </div>
       </Header>
