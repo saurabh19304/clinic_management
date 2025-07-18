@@ -487,13 +487,8 @@ function PauseEqueue() {
                 <span
                   onClick={() => {
                     // Not free patients can only be paid with payment > 0
-                    if (!data?.is_paid || data?.paid_amount > 0) {
-                      setIsPaymentModalOpen(true);
-                      setSelectedAppointment(data);
-                    }
-                    else{
-                      message.info("Payment is free for this appointment. No Details available.");
-                    }
+                    setIsPaymentModalOpen(true);
+                    setSelectedAppointment(data);
                   }}
                 >
                   {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`} | View Details
@@ -706,13 +701,8 @@ function PauseEqueue() {
                     <span
                       onClick={() => {
                         // Not free patients can only be paid with payment > 0
-                        if (!data?.is_paid || data?.paid_amount > 0) {
-                          setIsPaymentModalOpen(true);
-                          setSelectedAppointment(data);
-                        }
-                        else{
-                          message.info("Payment is free for this appointment. No Details available.");
-                        }
+                        setIsPaymentModalOpen(true);
+                        setSelectedAppointment(data);
                       }}
                     >
                       {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`}

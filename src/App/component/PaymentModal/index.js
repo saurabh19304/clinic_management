@@ -207,6 +207,13 @@ function PaymentModal({
         type: firstFee[0]?.service,
         charge: firstFee[0]?.charge,
       });
+    } else if(appointment?.is_paid && appointment?.paid_amount === 0) {
+      setFirstFeeDetails({
+        paid: true,
+        type: "Free Visit",
+        charge: 0,
+      });
+
     }
     setPaidServicesId(servicesPaid);
     // axios
