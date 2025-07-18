@@ -198,6 +198,12 @@ const routes = [
     roles: [1, 4, 7, 8],
   },
   {
+    path: "/config/equeue",
+    exact: true,
+    Component: lazy(() => import("./page/Config/EqueueSettings/EqueueSettings")),
+    roles: [1, 4, 7, 8],
+  },
+  {
     path: "/anatomy",
     exact: true,
     Component: lazy(() => import("./page/Anatomy")),
