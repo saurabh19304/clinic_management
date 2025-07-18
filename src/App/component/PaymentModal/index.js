@@ -489,7 +489,7 @@ function PaymentModal({
                             />
                           ) : (
                             <p className="th-14 m-0">
-                              ₹{firstFeeDetails?.charge ?? amount}
+                              ₹{firstFeeDetails.charge ? (firstFeeDetails.type == label ? firstFeeDetails?.charge: 0 ): amount}
                             </p>
                           )}
                         </div>
