@@ -118,7 +118,12 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
         });
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        if(err.status === 404){
+          message.info("Please add patient details!");
+        }
+        else {
+          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        }
       })
       .finally(() => {
         setLoading(false);
