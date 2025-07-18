@@ -13,6 +13,7 @@ import {
   WalletFilled,
   FormOutlined,
 } from "@ant-design/icons";
+import { FaUsersGear } from "react-icons/fa6";
 export const menu = [
   {
     icon: <DashboardOutlined />,
@@ -203,5 +204,12 @@ export const settingsMenu = [
     route: "/config/medicine",
     roles: [4, 7],
     key: 14,
+  },
+  {
+    icon: <FaUsersGear />,
+    label: "Equeue Settings",
+    route: "/config/equeue",
+    roles: [4, 7],
+    key: 15,
   },
 ];
