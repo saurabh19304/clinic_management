@@ -265,7 +265,7 @@ const MedicineTableHeader = ({
 
       <thead>
         <tr>
-          <th style={{ width: "5%" }}>Type</th>
+          <th style={{ width: "10%" }}>Type</th>
           <th style={{ width: "20%" }}>Drug & Composition</th>
 
           <th
@@ -273,7 +273,7 @@ const MedicineTableHeader = ({
             onClick={() =>
               setActiveSelect((prev) => (prev === "dosage" ? null : "dosage"))
             }
-            style={{ width: "15%", cursor: "pointer" }}
+            style={{ width: "10%", cursor: "pointer" }}
           >
             Dosage Frequency
           </th>

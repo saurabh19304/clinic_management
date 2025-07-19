@@ -37,12 +37,17 @@ function MedicineMetrics({
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
 
+  // Medicine type options
+  const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "POWDER", "CREAM", "GEL"];
+
   const dosageRef = useRef(null);
   const instructionRef = useRef(null);
   const durationRef = useRef(null);
   const durationTypeRef = useRef(null);
+  const typeRef = useRef(null);
 
   const [dropdownVisibility, setDropdownVisibility] = useState({
+    type: false,
     dosage: false,
     instruction: false,
     duration: false,
@@ -55,7 +60,9 @@ function MedicineMetrics({
   useEffect(() => {
     fetchMedicineSettings();
     // Code to disable auto dropdown
-    if (!medicine?.frequency) {
+    if (!medicine?.type) {
+      setDropdownVisibility((prev) => ({ ...prev, type: true }));
+    } else if (!medicine?.frequency) {
       setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
     }
   }, [refreshMedicineCounter]);
@@ -203,8 +210,40 @@ function MedicineMetrics({
       {...providedProps.draggableProps}
       {...providedProps.dragHandleProps}
     >
-      <td className="th-12 " style={{ width: "7%" }}>
-        <UnorderedListOutlined className="pr-2" /> <span style={{fontSize: "1.2em"}}>{medicine?.type}</span>
+      <td className="th-12 " style={{ width: "10%"}}>
+        <UnorderedListOutlined className="pr-2" />
+        <Select
+          id={`type-select-row-${index}`}
+          data-row={index}
+          data-select="type"
+          ref={typeRef}
+          value={medicine?.type}
+          open={dropdownVisibility.type}
+          onChange={(e) => {
+            handlePropertyChange(index, "type", e);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              type: false,
+              dosage: true,
+            }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "dosage");
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              type: open,
+            }));
+          }}
+          style={{ width: "calc(100%-20px)"}}
+          placeholder="Type"
+        >
+          {medicineTypeOptions.map((type) => (
+            <Option value={type} key={type}>
+               {type}
+            </Option>
+          ))}
+        </Select>
       </td>
       <td className="th-12" style={{ width: "20%" }}>
         <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
@@ -220,7 +259,7 @@ function MedicineMetrics({
           </Tooltip>
         </div>
       </td>
-      <td className="th-12" style={{ color: "#0997FF", width: "15%" }}>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
         <Select
           id={`dosage-select-row-${index}`}
           data-row={index}
