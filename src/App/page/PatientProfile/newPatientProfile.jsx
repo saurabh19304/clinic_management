@@ -343,7 +343,7 @@ function PatientProfile() {
             border: "1px solid #e5e2e2",
           }}
         >
-          {selectedPatient && (
+          
             <div
               className="px-3 py-2 th-bg-primary text-center th-pointer"
               style={{ borderRadius: "8px 8px 0px 0px" }}
@@ -363,7 +363,7 @@ function PatientProfile() {
                 className="p-0"
               />
             </div>
-          )}
+          
           {collapsed ? (
             <div className="text-center p-2 ">
               <CalendarOutlined className=" th-20" />
@@ -498,9 +498,11 @@ function PatientProfile() {
               queueData?.delayed_count == 0 &&
               queueData?.equeue_count == 0 ? (
               <div className="mt-4  text-center d-flex flex-column justify-content-between">
-                <div className=" th-16">
-                  Call the patient into the cabin for consult and treatment.
-                </div>
+                {!collapsed && 
+                  <div className=" th-16">
+                    Call the patient into the cabin for consult and treatment.
+                  </div>
+                }
                 <img
                   src={ClickBell}
                   height={100}
