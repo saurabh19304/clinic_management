@@ -261,11 +261,11 @@ export default function AppointmentForm({
                                 : dayjs(item?.date).format("Do MMM, YYYY")}
                             </div>
                             <hr className="m-0" />
-                            <div className="mt-2 d-flex align-items-center gap-2">
-                              <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                            <div style={{width: "100%"}} className="mt-2 d-flex align-items-center gap-2">
+                              <div style={{width: "50%"}} className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
                                 {item?.waiting_no}
                               </div>
-                              <div className="ml-2">
+                              <div className="ml-2" style={{width: "50%"}}>
                                 <div className="th-fw-400">Waiting Number</div>
                                 <div className="th-18 th-primary th-fw-500">
                                   {}
