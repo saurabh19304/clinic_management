@@ -172,6 +172,12 @@ function Equeue() {
     },
 
     {
+      title: "Avg. Waiting Time",
+      key: "average_time",
+      dataIndex: "average_time",
+      render: (text) => `${text} min`,
+    },
+    {
       title: "Current Equeue",
       key: "current_equeue",
       dataIndex: "current_equeue",
