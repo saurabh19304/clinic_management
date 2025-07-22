@@ -116,7 +116,7 @@ function ManageOffice() {
           <div className="d-flex align-items-center">
             <Badge
               dot
-              color={details?.is_active ? "green" : "red"}
+              color={details?.is_active ? "green" : "red"} // to be set using websockets for online offline status
               offset={[-8, 26]}
             >
               <Avatar className="mx-1">
@@ -126,7 +126,16 @@ function ManageOffice() {
                 ]?.join("")}
               </Avatar>
             </Badge>
-            <p className="m-0">{name}</p>
+            <p className="m-0 pr-2">{name}</p>
+            <Tag
+              color={
+                details?.is_active
+                  ? "green-inverse"
+                  : "red-inverse"
+              }
+            >
+              {details?.is_active ? "A" : "Ina"}ctive
+            </Tag>
           </div>
         );
       },
@@ -495,8 +504,8 @@ function ManageOffice() {
                         label: (
                           <Popconfirm
                             title={`Are you sure to mark ${selectedDocDetails?.user?.name
-                              } ${selectedDocDetails?.is_active ? "Ina" : "A"
-                              }ctive?`}
+                              } ${selectedDocDetails?.is_active ? "Inactive" : "Active"
+                              }?`}
                             okText={"Yes"}
                             onConfirm={() => {
                               alterMemberStatus(
@@ -506,8 +515,7 @@ function ManageOffice() {
                             }}
                           >
                             Mark as{" "}
-                            {selectedDocDetails?.is_active ? "Ina" : "A"}
-                            ctive
+                            {selectedDocDetails?.is_active ? "Inactive" : "Active"}
                           </Popconfirm>
                         ),
                         className: "th-12",
