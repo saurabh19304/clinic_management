@@ -5,6 +5,7 @@ import {
   PlusOutlined,
   RightCircleFilled,
   SearchOutlined,
+  UserOutlined,
   YoutubeFilled,
 } from "@ant-design/icons";
 import {
@@ -39,7 +40,13 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [selectedPatient, setSelectedPatient] = useState();
   const [patientList, setPatientList] = useState([]);
   const [patientLoading, setPatientLoading] = useState(false);
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useState(0);
+
+  // States for patient search persistence
+  const [searchContact, setSearchContact] = useState("");
+  const [searchName, setSearchName] = useState("");
+  const [patientSearchList, setPatientSearchList] = useState([]);
+  const [patientSearchLoading, setPatientSearchLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState("1");
 
@@ -62,6 +69,12 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setPatientList(false);
     setPatientDetails(null);
     setSelectedDoctor();
+    setActiveStep(0);
+    // Reset search states
+    setSearchContact("");
+    setSearchName("");
+    setPatientSearchList([]);
+    setPatientSearchLoading(false);
   };
   const handleSearchPatient = (params = {}) => {
     if (search?.length > 0) {
@@ -96,6 +109,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
       });
   };
   const [doctorLoading, setDoctorLoading] = useState({ show: false, id: null });
+  
   const handleSelectDoctor = (doctor) => {
     setDoctorLoading({
       show: true,
@@ -113,6 +127,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             first_time_charge: res?.data?.first_time_charge,
             returning_charge: res?.data?.returning_charge,
           });
+          setActiveStep(2); // Move to appointment form step
         } else {
           notification.error({
             message: (
@@ -144,6 +159,127 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         });
       });
   };
+
+  const handlePatientSelect = (value) => {
+    setPatientDetails(value);
+    setActiveStep(1); // Move to doctor selection step
+    if (doctors && doctors.length === 1) {
+      handleSelectDoctor(doctors[0]);
+    }
+  };
+
+  const handleBackStep = () => {
+    if (activeStep === 2) {
+      setSelectedDoctor(null);
+      setActiveStep(1);
+    } else if (activeStep === 1) {
+      setPatientDetails(null);
+      setActiveStep(0);
+    }
+  };
+
+  const stepItems = [
+    {
+      title: 'Select Patient',
+      icon: patientSearchLoading ? <LoadingOutlined /> : <UserOutlined />,
+    },
+    {
+      title: 'Select Doctor',
+      icon: doctorLoading.show ? <LoadingOutlined /> : undefined,
+    },
+    {
+      title: 'Book Appointment',
+    },
+  ];
+
+  const renderStepContent = () => {
+    switch (activeStep) {
+      case 0:
+        return (
+          <PatientForm
+            setPatientDetails={handlePatientSelect}
+            searchContact={searchContact}
+            setSearchContact={setSearchContact}
+            searchName={searchName}
+            setSearchName={setSearchName}
+            patientList={patientSearchList}
+            setPatientList={setPatientSearchList}
+            patientLoading={patientSearchLoading}
+            setPatientLoading={setPatientSearchLoading}
+          />
+        );
+      case 1:
+        return (
+          <div>
+            <div className="th-16 th-fw-500 mb-2">Select Doctor</div>
+            {doctors?.length > 0 ? (
+              doctors?.map((each) => {
+                let avatar = each?.user?.name?.split(" ");
+                return (
+                  <Row
+                    key={each?.id}
+                    className="mb-2 p-2 border th-br-5 th-pointer w-100"
+                    onClick={() => handleSelectDoctor(each)}
+                    justify={"space-between"}
+                    align={"middle"}
+                  >
+                    <Space>
+                      <Avatar className="mr-2" src={each?.user?.avatar}>
+                        {!each?.user?.avatar &&
+                          [
+                            avatar[0]?.substring(0, 1)?.toUpperCase(),
+                            avatar[avatar.length - 1]
+                              ?.substring(0, 1)
+                              ?.toUpperCase() ?? "",
+                          ]?.join("")}
+                      </Avatar>
+                      <div className="">
+                        <div className="">
+                          Dr. {each?.registration?.name}
+                        </div>
+                        <div className="th-12">{each?.user?.contact}</div>
+                      </div>
+                    </Space>
+                    {doctorLoading?.show &&
+                    each?.id === doctorLoading?.id ? (
+                      <LoadingOutlined
+                        className="th-primary"
+                        style={{ fontSize: "20px" }}
+                      />
+                    ) : (
+                      <RightCircleFilled
+                        className="th-primary"
+                        style={{ fontSize: "20px" }}
+                      />
+                    )}
+                  </Row>
+                );
+              })
+            ) : (
+              <Empty description="No doctors in branch" />
+            )}
+          </div>
+        );
+      case 2:
+        return (
+          <div
+            className="th-hidden-scrollbar"
+            style={{
+              maxHeight: "490px",
+              overflowY: "scroll",
+            }}
+          >
+            <AppointmentForm
+              patientDetails={patientDetails}
+              closeModal={handleClose}
+              selectedDoctor={selectedDoctor}
+            />
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
   return (
     <React.Fragment>
       <div className="">
@@ -161,18 +297,10 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           }
           title={
             <div>
-              {activeStep !== 1 && (
+              {activeStep > 0 && (
                 <LeftOutlined
                   className="mr-2"
-                  onClick={() => {
-                    if (activeStep === 2) {
-                      setSelectedDoctor(null);
-                      setSelectedPatient(null);
-                    } else if (activeStep === 3) {
-                      setSelectedDoctor(null);
-                    }
-                    setActiveStep((prev) => prev - 1);
-                  }}
+                  onClick={handleBackStep}
                 />
               )}
               Add Appointment
@@ -193,86 +321,17 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           centered={false}
           className="th-full-screen-modal"
         >
-          {selectedPatient ? (
-            selectedDoctor ? (
-              <div
-                className="th-hidden-scrollbar"
-                style={{
-                  maxHeight: "490px",
-                  overflowY: "scroll",
-                }}
-              >
-                <AppointmentForm
-                  patientDetails={patientDetails}
-                  closeModal={handleClose}
-                  selectedDoctor={selectedDoctor}
-                />
-              </div>
-            ) : (
-              <div>
-                <div className="th-16 th-fw-500 mb-2">Select Doctor</div>
-                {doctors?.length > 0 ? (
-                  doctors?.map((each) => {
-                    let avatar = each?.user?.name?.split(" ");
-                    return (
-                      <Row
-                        className="mb-2 p-2 border th-br-5 th-pointer w-100"
-                        onClick={() => {
-                          handleSelectDoctor(each);
-                          setActiveStep(3);
-                        }}
-                        justify={"space-between"}
-                        align={"middle"}
-                      >
-                        <Space>
-                          <Avatar className="mr-2" src={each?.user?.avatar}>
-                            {!each?.user?.avatar &&
-                              [
-                                avatar[0]?.substring(0, 1)?.toUpperCase(),
-                                avatar[avatar.length - 1]
-                                  ?.substring(0, 1)
-                                  ?.toUpperCase() ?? "",
-                              ]?.join("")}
-                          </Avatar>
-                          <div className="">
-                            <div className="">
-                              Dr. {each?.registration?.name}
-                            </div>
-                            <div className="th-12">{each?.user?.contact}</div>
-                          </div>
-                        </Space>
-                        {doctorLoading?.show &&
-                        each?.id == doctorLoading?.id ? (
-                          <LoadingOutlined
-                            className="th-primary"
-                            style={{ fontSize: "20px" }}
-                          />
-                        ) : (
-                          <RightCircleFilled
-                            className="th-primary"
-                            style={{ fontSize: "20px" }}
-                          />
-                        )}
-                      </Row>
-                    );
-                  })
-                ) : (
-                  <Empty description="No doctors in branch" />
-                )}
-              </div>
-            )
-          ) : (
-            <PatientForm
-              setPatientDetails={(value) => {
-                setSelectedPatient(true);
-                setPatientDetails(value);
-                setActiveStep((prev) => prev + 1);
-                if (doctors && doctors.length == 1) {
-                  handleSelectDoctor(doctors[0]);
-                }
-              }}
+          <div style={{ marginBottom: "20px" }}>
+            <Steps
+              current={activeStep}
+              items={stepItems}
+              size="small"
+              direction="horizontal"
+              status={doctorLoading.show ? "process" : "process"}
+              style={{ marginBottom: "10px" }}
             />
-          )}
+          </div>
+          {renderStepContent()}
         </Modal>
       </div>
     </React.Fragment>

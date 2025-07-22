@@ -2,6 +2,7 @@ import {
   PhoneOutlined,
   RightCircleFilled,
   RightOutlined,
+  LeftOutlined,
   SearchOutlined,
   UserAddOutlined,
   UserOutlined,
@@ -22,6 +23,7 @@ import {
   Tag,
   message,
   Radio,
+  Modal,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useRef, useState } from "react";
@@ -33,9 +35,16 @@ import { patientPrefixes } from "../../../utils/constants";
 import { set } from "lodash";
 
 export default function PatientForm({
-  // handleNext,
   setPatientDetails,
   contact,
+  searchContact = "",
+  setSearchContact = () => {},
+  searchName = "",
+  setSearchName = () => {},
+  patientList = [],
+  setPatientList = () => {},
+  patientLoading = false,
+  setPatientLoading = () => {},
 }) {
   const [formRef] = Form.useForm();
   const [avatar, setAvatar] = useState();
@@ -47,10 +56,7 @@ export default function PatientForm({
   const storedData = dataValue?.dataState;
   const currUserData = authData?.currUser;
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
-  const [patientList, setPatientList] = useState([]);
-  const [patientLoading, setPatientLoading] = useState(false);
-  const [searchContact, setSearchContact] = useState("");
-  const [searchName, setSearchName] = useState("");
+  // Remove local patient list states as they're now passed as props
   const [newPatientForm, setNewPatientForm] = useState(false);
   const [cityOptions, setCityOptions] = useState([]);
   const [loadingCities, setLoadingCities] = useState(false);
@@ -126,13 +132,19 @@ export default function PatientForm({
   useEffect(() => {
     if (searchContact?.length === 10) {
       handleSearchPatient({ contact: searchContact });
+    } else if (searchContact?.length === 0) {
+      setPatientList([]);
     }
   }, [searchContact]);
+  
   useEffect(() => {
-    if (searchName?.length > 0) {
-      handleSearchPatient({ search: searchName, contact: searchContact });
+    if (searchName?.length > 0 && searchContact?.length === 10) {
+      const timeoutId = setTimeout(() => {
+        handleSearchPatient({ search: searchName, contact: searchContact });
+      }, 300); // Debounce search by 300ms
+      return () => clearTimeout(timeoutId);
     }
-  }, [searchName]);
+  }, [searchName, searchContact]);
 
   useEffect(() => {
     const fetchCities = async () => {
@@ -412,7 +424,43 @@ export default function PatientForm({
               </Col>
             </Row>
           </Form>
-          <div className="d-flex justify-content-end pt-3">
+          <div className="d-flex justify-content-between pt-3">
+            <Button
+              onClick={() => {
+                const formValues = formRef.getFieldsValue();
+                const hasFormData = Object.values(formValues).some(value => 
+                  value !== undefined && value !== null && value !== ""
+                );
+
+                if (hasFormData || selectedImage || medicalHistory.length > 0) {
+                  Modal.confirm({
+                    title: 'Discard Changes?',
+                    content: 'Are you sure you want to go back? All entered information will be lost.',
+                    okText: 'Yes, Go Back',
+                    cancelText: 'Stay Here',
+                    onOk: () => {
+                      setNewPatientForm(false);
+                      formRef.resetFields();
+                      setSelectedImage(null);
+                      setAvatar(null);
+                      setMedicalHistory([]);
+                      setSelectedCity("");
+                    },
+                  });
+                } else {
+                  setNewPatientForm(false);
+                  formRef.resetFields();
+                  setSelectedImage(null);
+                  setAvatar(null);
+                  setMedicalHistory([]);
+                  setSelectedCity("");
+                }
+              }}
+              type="default"
+              className="d-flex align-items-center"
+            >
+              <LeftOutlined /> Back to Search
+            </Button>
             <Button
               form="patientForm"
               loading={loading}
@@ -433,6 +481,7 @@ export default function PatientForm({
                 placeholder="Search by mobile"
                 prefix={<PhoneOutlined rotate={90} />}
                 maxLength={10}
+                value={searchContact}
                 onChange={(e) => {
                   setSearchContact(e.target.value);
                 }}
@@ -445,6 +494,7 @@ export default function PatientForm({
                   size="large"
                   placeholder="Patient Name"
                   prefix={<UserOutlined />}
+                  value={searchName}
                   onChange={(e) => {
                     setSearchName(e.target.value);
                   }}
@@ -472,6 +522,7 @@ export default function PatientForm({
                 >
                   {patientList?.map((each) => (
                     <Row
+                      key={each?.id}
                       className="mb-2 p-2 border th-br-5 th-pointer w-100"
                       onClick={() => {
                         setPatientDetails({
