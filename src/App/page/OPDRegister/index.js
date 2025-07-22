@@ -85,7 +85,7 @@ function OPDRegister() {
   const [cancelModal, setCancelModal] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState();
   const [selectedAppointmentType, setSelectedAppointmentType] =
-    useState("Open");
+    useState("Completed");
   const [isClinicBooking, setIsClinicBooking] = useState(true);
   const [invoiceStates, setInvoiceStates] = useState({
     modal: false,
