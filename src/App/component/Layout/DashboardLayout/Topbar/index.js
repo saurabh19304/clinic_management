@@ -22,6 +22,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
   const [filterOpen, setFilterOpen] = useState(false);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(timeProvider.now().toDate());
   const navigate = useNavigate();
   useEffect(() => {
@@ -190,21 +191,13 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 display: window.innerWidth < 840 ? "none" : "inline",
               }}>Create ABHA</span>
             </a>
-            <Dropdown
-              menu={{
-                items: menu,
-              }}
-              trigger={["click"]}
-              placement="bottomLeft"
-            >
-              <div style={{ padding: "4px 15px" }} role="button">
-                <Avatar
-                  size={35}
-                  style={{ backgroundColor: "#87d068" }}
-                  icon={<UserOutlined />}
-                />
-              </div>
-            </Dropdown>
+            <div style={{ padding: "4px 15px" }} role="button" onClick={() => setProfileDrawerOpen(true)}>
+              <Avatar
+                size={35}
+                style={{ backgroundColor: "#87d068" }}
+                icon={<UserOutlined />}
+              />
+            </div>
           </Space>
         </div>
       </Header>
@@ -220,6 +213,58 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
         <Space direction="vertical" className="w-100">
           <Branch width={"100%"} />
         </Space>
+      </Drawer>
+      <Drawer
+        open={profileDrawerOpen}
+        onClose={() => {
+          setProfileDrawerOpen(false);
+        }}
+        placement="right"
+        title="Profile"
+        width={300}
+      >
+        <div style={{ padding: '16px 0' }}>
+          <div style={{ marginBottom: '24px', textAlign: 'center' }}>
+            <Avatar
+              size={64}
+              style={{ backgroundColor: "#87d068", marginBottom: '12px' }}
+              icon={<UserOutlined />}
+            />
+            <div style={{ fontWeight: 500, fontSize: '16px' }}>{authValue?.currUser?.name}</div>
+            <div style={{ color: '#666', fontSize: '14px' }}>{authValue?.currUser?.email}</div>
+          </div>
+          
+          <div style={{ marginBottom: '16px' }}>
+            <Button
+              type="text"
+              block
+              style={{ textAlign: 'left', height: '48px', display: 'flex', alignItems: 'center' }}
+              onClick={() => {
+                setProfileDrawerOpen(false);
+                navigate('/my-account');
+              }}
+            >
+              <UserOutlined style={{ marginRight: '12px' }} />
+              My Account
+            </Button>
+          </div>
+          
+          <div>
+            <Button
+              type="text"
+              block
+              danger
+              style={{ textAlign: 'left', height: '48px', display: 'flex', alignItems: 'center' }}
+              onClick={() => {
+                setProfileDrawerOpen(false);
+                authValue?.logoutHandler();
+              }}
+            >
+              <LogoutOutlined style={{ marginRight: '12px' }} />
+              Sign Out
+            </Button>
+          </div>
+        </div>
       </Drawer>
     </React.Fragment>
   );
