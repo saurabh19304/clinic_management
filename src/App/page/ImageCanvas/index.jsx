@@ -1056,7 +1056,12 @@ const ImageCanvas = () => {
               ].join(" ");
               return (
                 <List.Item>
-                  <Card hoverable bodyStyle={{ padding: "15px 10px" }}>
+                  <Card 
+                    hoverable 
+                    styles={{
+                      body:{ padding: "15px 10px" }
+                    }}
+                  >
                     <Meta
                       style={{ alignItems: "center" }}
                       avatar={

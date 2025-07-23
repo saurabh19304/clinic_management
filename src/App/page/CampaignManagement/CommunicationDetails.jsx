@@ -88,7 +88,9 @@ const CommunicationDetails = () => {
     <div style={{ maxHeight: "100vh", overflow: "hidden" }}>
       {/* Info Card at the top */}
       <Card
-        bodyStyle={{ padding: "8px", background: "rgba(198, 236, 255, 1)" }}
+        styles={{
+          body: { padding: "8px", background: "rgba(198, 236, 255, 1)" }
+        }}
         style={{ overflow: "hidden", marginBottom: 8, width: "100%" }}
       >
         <Row align="middle" gutter={[8, 0]}>
@@ -119,7 +121,9 @@ const CommunicationDetails = () => {
           {/* Form on the left side */}
           <Col xs={24} md={12}>
             <Card
-              bodyStyle={{ padding: 0 }}
+              styles={{
+                body: { padding: 0 }
+              }}
               style={{ border: "1px solid rgba(218, 218, 218, 1)" }}
             >
               <Form form={form} layout="vertical" onFinish={handleSave}>
@@ -217,10 +221,12 @@ const CommunicationDetails = () => {
           {/* Warning card on the right side */}
           <Col xs={24} md={12}>
             <Card
-              bodyStyle={{
-                background: "rgba(255, 251, 229, 1)",
-                padding: 16,
-                height: "100%"
+              styles={{
+                body:{
+                  background: "rgba(255, 251, 229, 1)",
+                  padding: 16,
+                  height: "100%"
+                }
               }}
             >
               <Space

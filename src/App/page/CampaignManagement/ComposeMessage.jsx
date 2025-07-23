@@ -155,11 +155,13 @@ const ComposeMessage = () => {
 
   return (
     <Card
-      bodyStyle={{
-        padding: 0,
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
+      styles={{
+        body:{
+          padding: 0,
+          height: "100vh",
+          display: "flex",
+          flexDirection: "column",
+        }
       }}
       style={{ margin: 0 }}
     >
@@ -219,7 +221,9 @@ const ComposeMessage = () => {
             return (
               <Card
                 key={template.id}
-                bodyStyle={{ padding: 0 }}
+                styles={{
+                  body: { padding: 0 }
+                }}
                 style={{
                   marginBottom: "16px",
                   borderColor: "#f0f0f0",

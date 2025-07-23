@@ -138,7 +138,9 @@ function Branch({ width }) {
         {selectedBranchDetails?.establishment_name}
       </Button>
       <Drawer
-        bodyStyle={{ padding: 0 }}
+        styles={{
+          body: { padding: 0 }
+        }}
         title={
           <div className="d-flex justify-content-between align-items-center">
             <div>My Practice Offices</div>
@@ -170,6 +172,7 @@ function Branch({ width }) {
       >
         {branchList?.map((branch, ind) => (
           <div
+            key={ind}
             className={
               "card d-flex flex-row justify-content-between align-items-center py-2 th-pointer px-2 " +
               (selectedBranch == branch?.id ? " selected-branch" : "")

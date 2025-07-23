@@ -185,12 +185,10 @@ const generateInvoice = (
       halign: "center",
       valign: "middle",
     },
-    bodyStyles: {
-      valign: "top",
-    },
     styles: {
       fontSize: 8,
       cellPadding: 2,
+      valign: "top",
     },
     columnStyles: {
       0: { cellWidth: 10, halign: "center" },
@@ -222,6 +220,8 @@ const generateInvoice = (
       addFooter();
     },
   });
+
+  console.log("sefs");
 
   // Total row
   let finalY = doc.autoTable.previous.finalY;
@@ -310,6 +310,7 @@ const generateInvoice = (
     doc.internal.pageSize.width - 10,
     finalY + 10.2
   ); // Right side
+  console.log(numberToWords(Math.floor(Number(totalAmount))));
   doc.text(
     `Amount in Words : ${numberToWords(Math.floor(Number(totalAmount)))} only`,
     12,
@@ -388,6 +389,7 @@ function numberToWords(number) {
     if (n < 20) return teens[n - 10];
     const digit = n % 10;
     if (n < 100) {
+      console.log({ n });
       return tens[Math.floor(n / 10)] + (digit ? "-" + ones[digit] : "");
     }
     return (

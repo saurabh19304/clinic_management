@@ -155,7 +155,9 @@ const PatientElectronicHealthRecord = () => {
             {/* Left Column - List of Files */}
             <Col xs={24} md={6} style={{ height: "400px" }}>
               <Card
-                bodyStyle={{ padding: 0 }}
+                styles={{
+                  body:{ padding: 0 }
+                }}
                 title="File List"
                 style={{ height: "100%" }}
               >
