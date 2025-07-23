@@ -9,7 +9,6 @@ import { Button } from "antd";
 import { useData } from "../../../../context/data-context";
 function DoctorQr() {
   const dataValue = useData();
-  console.log(dataValue?.dataState?.selectedBranchDetails?.slug, "datavalue");
   const url = `https://welldonehealth.in/book-appointment?doctor=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`;
 
   const downloadQRCode = () => {

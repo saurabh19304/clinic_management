@@ -29,7 +29,6 @@ const TVPairing = () => {
 
         if (data.token) {
           message.success("Code verified successfully");
-          console.log("Received token:", data.token);
 
           // Store token if needed
           localStorage.setItem("token", data.token);

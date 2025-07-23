@@ -143,7 +143,6 @@ const Dashboard = () => {
         `/apiV1/doctors-profile/?slug=${dataValue?.dataState?.selectedDoctorDetails?.slug}&branch=${dataValue?.dataState?.selectedBranchDetails?.slug}`
       )
       .then((res) => {
-        console.log(res?.data?.service_charge, "doc info");
         setDocServicesList(res?.data?.service_charge);
       })
       .catch((err) => console.log(err?.message, "err"));
@@ -169,7 +168,6 @@ const Dashboard = () => {
     axios
       .post(`apiV1/payment/`, formData)
       .then((res) => {
-        console.log("res of hanlde payment", res?.data);
         if (res?.data?.success == true) {
           // navigate(res?.data?.data?.instrumentResponse?.redirectInfo?.url);
           window.location.href =
@@ -204,7 +202,6 @@ const Dashboard = () => {
   //       ...payload,
   //     })
   //     .then((res) => {
-  //       console.log("res handleAppointment", res);
   //       handlePayment(res?.data?.id, res?.data?.amount);
   //     })
   //     .catch((err) => {
@@ -399,7 +396,6 @@ const Dashboard = () => {
     axios
       .get(`/apiV1/e-queue/?doctor=${selectedDoctor}`)
       .then((res) => {
-        console.log(res?.data, "res of get equeue");
         setEqueueCreatedFor(res?.data?.map((each) => each?.date));
       })
       .catch((err) => console.log(err));
@@ -438,7 +434,6 @@ const Dashboard = () => {
 
   const updateVitals = (formValue) => {
     let data = formValue;
-    console.log(data);
     axios
       .put(`apiV1/patient/${patientVitals?.id}/`, data)
       .then((response) => {
@@ -482,9 +477,6 @@ const Dashboard = () => {
     ],
   };
   const ONBOARDING_NOT_COMPLETE = true;
-  console.log(totalPayment, "totalpayment");
-  console.log(selectedPaymentOption, "selectedPaymentOption");
-  console.log(authDate, "authDate");
 
   return (
     <>
@@ -806,7 +798,6 @@ const Dashboard = () => {
                   Next
                 </Button>
               )} */}
-              {console.log(current, "current")}
               {current < 1 && (
                 <Button
                   style={{

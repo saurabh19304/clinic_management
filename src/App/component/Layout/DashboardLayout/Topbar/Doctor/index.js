@@ -23,7 +23,6 @@ function Doctor({ width }) {
         if (storedData?.selectedDoctor) {
           setSelectedDoc(storedData?.selectedDoctor);
         } else {
-          console.log({ hello: "No Doctor here!" });
           if (res.data[0]) {
             setSelectedDoc(res.data[0]?.id);
             dataValue.dispatch({

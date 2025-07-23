@@ -68,7 +68,6 @@ function DrugList() {
     axios
       .get("apiV1/medicine-catlog/", { params: { ...params } })
       .then((res) => {
-        console.log(res);
         setDrugList(res?.data?.results);
         setTotalCount(res?.data?.count);
       })
@@ -91,7 +90,6 @@ function DrugList() {
       .post("apiV1/medicine-catlog-scrap/", formData)
       .then((response) => {
         message?.success(response?.data?.message);
-        console.log(response?.data, "response");
         form.resetFields();
       })
       .catch((error) => {
@@ -113,7 +111,6 @@ function DrugList() {
       axios
         .put(`apiV1/medicine-catlog/${editId}/`, formData)
         .then((res) => {
-          console.log(res?.data, "drugList");
           fetchDrugList({
             page: 1,
             branch: dataValue?.dataState?.selectedBranch,
@@ -155,7 +152,6 @@ function DrugList() {
 
   const onUpdate = (record) => {
     const { id } = record;
-    console.log("record", record);
     const DrugToBeEdit = drugList.find((drug) => drug.id === id);
     setOpenDrawer(true);
     setEditId(id);

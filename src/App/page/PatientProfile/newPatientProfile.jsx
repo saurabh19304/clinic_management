@@ -37,7 +37,6 @@ function PatientProfile() {
     selectedDoctorDetails,
     appointmentCounter,
   } = storedData;
-  console.log(dayjs(location?.state?.filter_date), "filterDate");
   const [selectedDate, setSelectedDate] = useState(
     now()
   );

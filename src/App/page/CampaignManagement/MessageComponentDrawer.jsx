@@ -74,8 +74,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
         /{end_date}/g,
         `<strong>{end_date}</strong>`
       );
-
-      console.log("Updated Tempalte", updatedTemplate)
       setFilledTemplate(updatedTemplate);
     }
   }, [selectedCampaign]);
@@ -183,8 +181,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       age: values?.age,
     };
 
-    console.log({ formValues });
-
     if (values?.schedule_type === "scheduled") {
       formValues.scheduled_date = dayjs(values?.scheduled_date).format(
         "YYYY-MM-DD"
@@ -195,7 +191,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
     axios
       .post(`/apiV1/branch-message-campaign/`, formValues)
       .then((response) => {
-        console.log("API response:", response.data);
         message.success("Changes made successfully!");
         form.resetFields();
         setSearchParams({ tab: 3 });
@@ -238,7 +233,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
 
   // useEffect(() => {
   //   if (selectedCampaign) {
-  //     console.log('Selected campaign', selectedCampaign)
   //     setFilledTemplate(selectedCampaign.template);
   //   }
   // }, [selectedCampaign]);

@@ -21,8 +21,6 @@ function PrescriptionConfig() {
   const prescriptionLayout = dataValue?.dataState?.prescriptionLayout;
   const pageSize = dataValue?.dataState?.pageSize;
   const layoutTopMargin = dataValue?.dataState?.layoutTopMargin;
-  const layoutlogo = dataValue?.dataState?.logo;
-  console.log(layoutlogo, "layout");
   const [docSetting, setDocSetting] = useState([]);
 
   const [file, setFile] = useState(null);
@@ -55,7 +53,6 @@ function PrescriptionConfig() {
 
     fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
   }, []);
-  console.log(file, "file");
 
   const onSave = (params = {}) => {
     const formData = new FormData();
@@ -68,7 +65,6 @@ function PrescriptionConfig() {
     if (file) {
       formData.append("logo", file, file?.name);
     }
-    console.log(dataValue?.dataState?.page_size_type, "dfgh");
     // return;
     if (docSetting?.id) {
       axios
@@ -76,7 +72,6 @@ function PrescriptionConfig() {
         .then((response) => {
           if (response?.status == 200) {
             message?.success("Edit successfully");
-            console.log("first", response?.status == 200);
             setFile(null);
             settingResponseInContext(response?.data);
           }
@@ -143,7 +138,6 @@ function PrescriptionConfig() {
       .get("/apiV1/master-settings/", { params: { ...params } })
       .then((res) => {
         setDocSetting(res?.data[0]);
-        console.log(res?.data[0], "doc info");
       })
       .catch((err) => console.log(err, "err of master setting"));
   };

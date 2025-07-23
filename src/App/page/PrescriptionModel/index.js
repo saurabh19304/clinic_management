@@ -3171,7 +3171,6 @@ const renderSymptomTags = useCallback(() => {
                               }
                             }}
                             onKeyPress={(e) => {
-                              console.log(firstSuggestion)
                               if (
                                 e.key === "Enter" &&
                                 value.length > 0 &&

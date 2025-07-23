@@ -43,8 +43,6 @@ const AddCreditsModal = ({ visible, onClose }) => {
     // }
   };
 
-  console.log({ statusLoading, paymentDetails, paymentLoading, currentStep });
-
   return (
     <Modal
       visible={visible}

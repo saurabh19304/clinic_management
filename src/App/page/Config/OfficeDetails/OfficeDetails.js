@@ -67,7 +67,6 @@ const OfficeDetails = () => {
 
   const handlePreviewClick = () => {
     let value = form.getFieldsValue();
-    console.log(value);
     setPreviewData(value);
     setIsPreview(true);
   };

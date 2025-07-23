@@ -197,7 +197,6 @@ const Biography = () => {
   const handleRemoveSpecialty = (tag) => {
     let newSpecialtyList = specialtyList.filter((each) => each != tag);
     setSpecialtyList([...newSpecialtyList]);
-    console.log(newSpecialtyList)
 
   };
   const handleRemoveLanguage = (tag) => {

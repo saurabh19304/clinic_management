@@ -106,7 +106,6 @@ function ConfigForm({ settings, handleChangeSettings }) {
       });
     };
   };
-  console.log({ settings });
   return (
     <Form layout="vertical">
       <div className="row">

@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { Tabs } from "antd";
 import React from "react";
-import PrescriptionConfig from "./Prescription";
 import { useLocation } from 'react-router-dom';
 import DoctorQr from "./DoctorQr";
 import Profile from "../Profile";
@@ -17,9 +16,6 @@ import OfficeDetails from "./OfficeDetails";
 import OfficeProfile from "./OfficeProfile";
 import Prescription from "./PrescriptionNew";
 import BasicDetails from "./BasicDetails";
-const onChange = (key) => {
-  console.log(key);
-};
 const items = [
   {
     key: "1",
@@ -97,7 +93,7 @@ const Config = () => {
   const location = useLocation();
   return (
     <React.Fragment>
-      <Tabs defaultActiveKey={location?.state ?? "1"} items={items} onChange={onChange} />
+      <Tabs defaultActiveKey={location?.state ?? "1"} items={items} />
     </React.Fragment>
   );
 };

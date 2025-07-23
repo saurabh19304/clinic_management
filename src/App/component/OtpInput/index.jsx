@@ -10,7 +10,6 @@ function OtpInput({ length, className, onOtpChange }) {
   }, []);
 
   const handleInputChange = (value, index) => {
-    console.log({ value, index });
     if (isNaN(value)) {
       return;
     }

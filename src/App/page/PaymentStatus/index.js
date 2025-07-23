@@ -23,7 +23,6 @@ function PaymentStatus() {
     axios
       .post("apiV1/payment-verify/", formData)
       .then((res) => {
-        console.log(res, "res of verified payment");
         if (res?.data?.code === "PAYMENT_SUCCESS") {
           setPaymentStatus(res?.data?.code);
         } else if (res?.data?.code === "PAYMENT_ERROR") {

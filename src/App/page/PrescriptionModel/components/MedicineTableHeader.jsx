@@ -202,7 +202,6 @@ const MedicineTableHeader = ({
           placeholder={`Select ${activeSelect}`}
           open={selectOpen}
           onChange={(e, obj) => {
-            console.log({ obj });
             handlePropertyChange(objectMap1[activeSelect], e, obj);
           }}
           autoFocus

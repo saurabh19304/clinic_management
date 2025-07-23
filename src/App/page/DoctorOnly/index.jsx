@@ -47,8 +47,6 @@ const DoctorOnly = () => {
       });
   };
 
-  console.log({ currUser });
-
   return (
     <div className="h-100 d-flex justify-content-center align-items-center">
       <Result

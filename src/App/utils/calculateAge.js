@@ -1,7 +1,6 @@
 import timeProvider, { now } from "./timeProvider";
 
 export default function calculateAge(dob) {
-  console.log({ dob });
   const birthDate = new Date(dob);
   const today = now().toDate();
 
@@ -19,6 +18,5 @@ export default function calculateAge(dob) {
     years--;
     months += 12;
   }
-  console.log("dob", `${years} years ${months} months and ${days} days`);
   return `${years} years ${months} months and ${days} days`;
 }

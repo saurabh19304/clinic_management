@@ -428,9 +428,6 @@ function PaymentModal({
               className="row mb-2 gx-5"
               value={appointmentType}
               disabled={firstFeeDetails?.paid}
-              onKeyDown={(e) => {
-                console.log(e);
-              }}
             >
               {Object.keys(consultationOptions)?.map((value, index) => {
                 const label = consultationOptions[value].label;

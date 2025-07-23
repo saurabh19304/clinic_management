@@ -162,8 +162,6 @@ export default function PatientForm({
     fetchCities();
   }, []);
 
-  console.log(cityOptions, "cityOptions");
-
   return (
     <React.Fragment>
       {newPatientForm ? (

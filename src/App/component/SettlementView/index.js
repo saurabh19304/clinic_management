@@ -11,8 +11,6 @@ export default function SettlementView({ token }) {
         { id: 2, date: '12/12/2024', utr: 'AXNPN4051129202', amount: '₹ 1', status: 'Settled' },
     ];
 
-    console.log("Token in settlement view", token);
-
     // Months for the selector
     const months = [
         'Jan-24', 'Feb-24', 'Mar-24', 'Apr-24', 'May-24', 'Jun-24',

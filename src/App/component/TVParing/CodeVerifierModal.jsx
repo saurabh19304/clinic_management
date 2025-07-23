@@ -43,7 +43,6 @@ const CodeVerifierModal = ({
 
       ws.connect(
         (data) => {
-          console.log("WebSocket message received:", data);
           if (data.error) {
             if(data.error.includes("Invalid")){
               console.error("Verification failed:", data.error);

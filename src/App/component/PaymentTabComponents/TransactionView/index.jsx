@@ -121,7 +121,6 @@ export const TransactionView = () => {
             .get(`/apiV1/payment-settlement/`, { params: { branch: selectedBranchId?.id } })
             .then((res) => {
                 setSettlementPeriodList(res?.data);
-                console.log(res?.data)
             })
             .catch((error) => console.log(error))
             .finally(() => setLoading(false));

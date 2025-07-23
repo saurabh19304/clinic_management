@@ -72,7 +72,6 @@ function PrescriptionViewStep({
       config?.language ?? "en"
     )
       .then((data) => {
-        console.log({ data });
         setTranslatedData((prev) => ({
           ...prev,
           prescription: data,
@@ -87,7 +86,6 @@ function PrescriptionViewStep({
       config?.language ?? "en"
     )
       .then((data) => {
-        console.log({ data });
         setTranslatedData((prev) => ({
           ...prev,
           instruction: data,
@@ -99,7 +97,6 @@ function PrescriptionViewStep({
 
     // getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
     //   .then((data) => {
-    //     console.log({ data });
     //     setTranslatedData((prev) => ({
     //       ...prev,
     //       advice: data,

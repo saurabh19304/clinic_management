@@ -78,7 +78,6 @@ function Billing() {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
       .then((res) => {
-        console.log("fetchdoctors", res)
         setDoctors(res?.data);
       })
       .catch((err) => {
@@ -91,8 +90,6 @@ function Billing() {
     axios
       .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
       .then((res) => {
-        console.log("fetchBilling", res)
-
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
@@ -291,7 +288,6 @@ function Billing() {
       .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
       .then((res) => {
         const csvData = res.data;
-        console.log(res.data)
         const blob = new Blob([csvData], { type: "text/csv" });
         saveAs(blob, `${dateRange[0]}_${dateRange[1]}_transactions.csv`);
         message.success("Download started!");
@@ -314,7 +310,6 @@ function Billing() {
         }
       );
       const data = response.data;
-      //   console.log('branches', data);
 
       // Find the branch name for the selected branch ID
       const branch = data.find((item) => item.id === selectedBranch);
@@ -364,8 +359,6 @@ function Billing() {
     selectedDoctor,
   ]);
 
-  console.log('dateRaange', dateRange)
-
   const findCompleteBillingList = async () => {
     const completeBillingList = [];
     const promises = [];
@@ -409,7 +402,6 @@ function Billing() {
       let completeBilling = await findCompleteBillingList();
 
       setCompleteBillingList(completeBilling);
-      console.log("Complete Billing List:", completeBilling);
 
       // Calculate doctor amounts
       const doctorAmountMap = {};
@@ -422,7 +414,6 @@ function Billing() {
         }
       });
       setDoctorAmount(doctorAmountMap);
-      console.log('doctors amount', doctorAmountMap);
 
       // Find selected doctor name
       for (let i = 0; i < doctors?.length; i++) {
@@ -479,8 +470,6 @@ function Billing() {
       setCardPayment(card);
       setPhonePePayment(phonepe);
       setGpayPayment(gpay);
-
-      console.log('Payment method totals:', { cash, card, phonepe, gpay });
     };
 
     findAllData();
@@ -498,8 +487,6 @@ function Billing() {
   ]);
 
   const downloadPDF = async () => {
-
-    console.log(completeBillingList, 'completeBillingList')
     if (completeBillingList.length === 0) {
       message.error("No data available to download PDF.");
       return;

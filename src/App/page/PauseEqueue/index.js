@@ -560,7 +560,6 @@ function PauseEqueue() {
                         medical_history: data?.patient__medical_history,
                         referred_by: data?.patient__referred_by,
                       };
-                      console.log(obj, "obj");
                       // return;
                       navigate(`/prescription`, {
                         state: {

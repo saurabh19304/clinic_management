@@ -68,7 +68,6 @@ function PatientDetails({
   let delayed = false;
   let delayedBy = 0;
   if (prescriptionHistory?.length > 0) {
-    console.log("precriptionHistory", prescriptionHistory);
     let followUpDate = prescriptionHistory[0]?.prescription?.next_follow_up;
     const diffBetweenAppointments = dayjs(followUpDate).diff(now(), "days");
     if (diffBetweenAppointments < 0) {
@@ -100,7 +99,6 @@ function PatientDetails({
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
 
-  console.log({ settings });
   useEffect(() => {
     fetchVitals();
     return () => {
@@ -323,11 +321,8 @@ function PatientDetails({
   };
   let scaleStep = 1;
   const [form] = useForm();
-  console.log({ detailsbsjbsj: details });
   const isToday = dayjs(details?.appointment_date).isSame(now(), "day");
-  console.log('Today', isToday, details?.appointment_date);
   const lastVisited = dayjs(prescriptionHistory[0]?.created_at);
-  console.log('lastVisited', prescriptionHistory[0]?.created_at);
   var lastVisitedText = "";
   if (lastVisited.isSame(now(), "day")) {
     lastVisitedText = "Today";
@@ -339,7 +334,6 @@ function PatientDetails({
     const msInDay = 1000 * 60 * 60 * 24;
     const diffDays = Math.floor((today - lastVisit) / msInDay) + 1;
 
-    console.log("days difference", diffDays);
     lastVisitedText = `${diffDays} day${diffDays > 1 ? "s" : ''}`;
   }
 
@@ -407,7 +401,6 @@ function PatientDetails({
                       />
                     </h5>
                     <div className="d-flex flex-column  alilgn-items-center ">
-                      {console.log("dob", vitals?.dob, vitals?.age)}
                       <p className="m-0  th-12">
                         Age :{" "}
                         {vitals?.dob ? calculateAge(vitals?.dob) : vitals?.age}{" "}
@@ -807,7 +800,6 @@ function PatientDetails({
             <div className="mt-5">
               {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
                 <>
-                  {/* {console.log({ extraFileList })} */}
                   {[...fileHistory, ...extraFileList]?.map((each) => (
                     <>
                       <div className="p-2 d-flex justify-content-between align-items-center ">

@@ -73,7 +73,6 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
             id: each?.id ?? -1,
             prevCharge: each?.charge,
           }));
-        console.log({});
         if (firstFee?.length > 0) {
           let fee = {
             ...firstFee[0],
@@ -121,7 +120,6 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const handleChangeCharges = (newCharge, item) => {
     let prevItems = JSON.parse(JSON.stringify(paidServices));
     let prevSelectedItems = JSON.parse(JSON.stringify(servicesSelected));
-    console.log({ paidServices, servicesSelected });
     prevItems?.forEach((each) => {
       if (each?.id === item?.id && !each?.is_cancelled) {
         each.charge = newCharge;
@@ -132,12 +130,9 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         each.charge = newCharge;
       }
     });
-    console.log("==============================");
-    console.log({ prevItems, prevSelectedItems });
     setPaidServices([...prevItems]);
     setServicesSelected([...prevSelectedItems]);
   };
-  console.log({ firstFee, paidServices });
   const handleCancelAppointment = (values) => {
     let serviceArray = [];
     if (appointmentCancelOpted) {

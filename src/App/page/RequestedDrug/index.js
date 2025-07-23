@@ -20,7 +20,6 @@ function RequestedDrug() {
     axios
       .get("apiV1/medicine-catlog/", { params: { ...params } })
       .then((res) => {
-        console.log(res);
         setDrugList(res?.data?.results);
         setTotalCount(res?.data?.count);
       })

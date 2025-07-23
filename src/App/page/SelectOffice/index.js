@@ -37,7 +37,6 @@ function SelectOffice() {
   const navigate = useNavigate();
   const currUserData = authValue?.currUser;
   const role = currUserData?.roles?.id;
-  console.log({ authValue });
   useEffect(() => {
     if (selectedTab == 2) {
       fetchBranchRequests();

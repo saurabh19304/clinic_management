@@ -46,7 +46,6 @@ const MedicineList = () => {
         },
       })
       .then((response) => {
-        console.log(response.data.results);
         setMedicines(response.data.results);
         setPagination((prev) => ({
           ...prev,

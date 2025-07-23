@@ -152,7 +152,6 @@ const TransactionView = ({ token }) => {
                         },
                     }
                 );
-                console.log("doctor response", response.data.results);
                 setSelectedDoctor(response.data.results);
                 if (response.data.results.length > 0) {
                     setDefaultDoctor(response.data.results[0].doctor_id);
