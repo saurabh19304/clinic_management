@@ -1,4 +1,3 @@
-import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
@@ -118,41 +117,43 @@ function PrescriptionPreview({
         ) : (
           <>
             <table className="image-table">
-              <tr>
-                <td style={{ textAlign: "start" }}>
-                  <div style={{ fontWeight: "600", fontSize: headingFont }}>
-                    Dr.{" "}
-                    {[
-                      doctor?.first_name || "",
-                      doctor?.middle_name || "",
-                      doctor?.last_name || "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")
-                      .toUpperCase()}
-                  </div>
+              <tbody>
+                <tr>
+                  <td style={{ textAlign: "start" }}>
+                    <div style={{ fontWeight: "600", fontSize: headingFont }}>
+                      Dr.{" "}
+                      {[
+                        doctor?.first_name || "",
+                        doctor?.middle_name || "",
+                        doctor?.last_name || "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toUpperCase()}
+                    </div>
 
-                  <div style={{ fontWeight: "500", fontSize: paraFont }}>
-                    {doctor?.practice_specialty__specialty?.toUpperCase()}
-                  </div>
-                  <div style={{ fontWeight: "500", fontSize: paraFont }}>
-                    REG NO : {doctor?.registration_no}
-                  </div>
-                  <div style={{ maxWidth: "400px", fontSize: paraFont }}>
-                    {doctor?.qualification?.toUpperCase()}
-                  </div>
-                </td>
-                <td></td>
-                <td>
-                  {/* <img
-                    loading="eager"
-                    className="th-image-logo"
-                    src={logo}
-                    alt="First Image"
-                    style={{ height: pageSize == "A5" ? "60px" : "100px" }}
-                  /> */}
-                </td>
-              </tr>
+                    <div style={{ fontWeight: "500", fontSize: paraFont }}>
+                      {doctor?.practice_specialty__specialty?.toUpperCase()}
+                    </div>
+                    <div style={{ fontWeight: "500", fontSize: paraFont }}>
+                      REG NO : {doctor?.registration_no}
+                    </div>
+                    <div style={{ maxWidth: "400px", fontSize: paraFont }}>
+                      {doctor?.qualification?.toUpperCase()}
+                    </div>
+                  </td>
+                  <td></td>
+                  <td>
+                    {/* <img
+                      loading="eager"
+                      className="th-image-logo"
+                      src={logo}
+                      alt="First Image"
+                      style={{ height: pageSize == "A5" ? "60px" : "100px" }}
+                    /> */}
+                  </td>
+                </tr>
+              </tbody>
             </table>
             <div className="th-blue-line" style={{ marginTop: "0px" }}></div>
             <div className="th-red-line"></div>

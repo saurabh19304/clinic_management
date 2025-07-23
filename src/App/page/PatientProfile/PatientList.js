@@ -25,6 +25,7 @@ function PatientList({
             }}
             details={each}
             collapsed={collapsed}
+            key={each?.id}
           />
         ))
       ) : (

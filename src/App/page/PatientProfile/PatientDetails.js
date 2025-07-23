@@ -366,9 +366,9 @@ function PatientDetails({
                       <SkeletonInput />
                     </h5>
                     <div className="d-flex flex-column mt-1  alilgn-items-center ">
-                      <p className="m-0 pb-1 th-12">
+                      <div className="m-0 pb-1 th-12">
                         <SkeletonInput size="small" />
-                      </p>
+                      </div>
                     </div>
                   </div>
                 </Space>

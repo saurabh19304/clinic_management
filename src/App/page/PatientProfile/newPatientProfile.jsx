@@ -391,7 +391,7 @@ function PatientProfile() {
                 format={"DD MMMM YYYY"}
                 size="large"
                 className="text-center"
-                bordered={false}
+                variant="borderless"
                 suffixIcon={null}
               />
               <Button
@@ -488,8 +488,8 @@ function PatientProfile() {
             {queueLoading ? (
               <>
                 {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
-                  (each) => {
-                    return <PatientSkeleton />;
+                  (each, ind) => {
+                    return <PatientSkeleton key={ind} />;
                   }
                 )}
               </>
