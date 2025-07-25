@@ -385,7 +385,7 @@ function PauseEqueue() {
               <EditOutlined
                 className=""
                 onClick={() => {
-                  setEditPatientModal({ open: true, patient: data?.patient });
+                  setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
                 }}
               />
             </Tag>
@@ -1047,6 +1047,7 @@ function PauseEqueue() {
         <EditPatientModal
           open={editPatientModal.open}
           patient={editPatientModal.patient}
+          isClinicBooking={editPatientModal?.isClinicBooking}
           onClose={() => {
             setEditPatientModal({ open: false, patient: null });
           }}

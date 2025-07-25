@@ -21,11 +21,17 @@ import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import { patientPrefixes } from "../../utils/constants";
 
-const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
+const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBooking=true }) => {
   const [formRef] = Form.useForm();
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState();
   const [loading, setLoading] = useState(false);
+  let url = "";
+  if (isClinicBooking) {
+    url = `/apiV1/clinic-patient`;
+  } else {
+    url = `/apiV1/patient`;
+  }
 
   const onSubmit = (values) => {
     setLoading(true);
@@ -47,7 +53,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
     // Perform the update operation here using axios.post/put
     if (patient) {
       axios
-        .put(`/apiV1/clinic-patient/${patient}/`, formData)
+        .put(`${url}/${patient}/`, formData)
         .then((res) => {
           message.success("Patient details updated successfully!");
           successCallBack(); // Call success callback to refresh data
@@ -64,7 +70,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
         });
     } else {
       axios
-        .post(`/apiV1/clinic-patient/`, formData)
+        .post(`${url}`, formData)
         .then((res) => {
           message.success("Patient details updated successfully!");
           successCallBack(); // Call success callback to refresh data
@@ -97,7 +103,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack }) => {
   const fetchPatientDetails = () => {
     setLoading(true);
     axios
-      .get(`/apiV1/clinic-patient/${patient}/`)
+      .get(`${url}/${patient}/`)
       .then((res) => {
         const data = res.data;
         // Set avatar if available
