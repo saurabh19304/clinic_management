@@ -2,6 +2,7 @@ import { Card, Col, Row, Typography } from "antd";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useData } from "../../../context/data-context";
+import { useSubscriptionData } from "../../../context/subscription-data-context";
 import ClinicCardBg from "../../assest/images/dashboard/cliniic_card_background.svg";
 import ClinicCardArrow from "../../assest/images/dashboard/clinic_card_arrow.svg";
 import ClinicCardClinicIcon from "../../assest/images/dashboard/clinic_card_clinic_icon.svg";
@@ -30,6 +31,7 @@ import EqueueTvModal from "../../component/EqueueTvModal";
 const NewDashboard2 = () => {
   const navigate = useNavigate();
   const dataValue = useData();
+  const { subscription } = useSubscriptionData();
   const storedData = dataValue?.dataState;
   const { selectedDoctor, selectedBranch, selectedBranchDetails } = storedData;
   const [dashboardData, setDashboardData] = useState({});
@@ -200,7 +202,7 @@ const NewDashboard2 = () => {
         <Col md={8} xs={24}>
           <SubscriptionCard
             data={dashboardLinks["subscription"] ?? []}
-            subscriptionData={dashboardData?.plan_data}
+            subscriptionData={subscription}
           />
         </Col>
         <Col md={8} xs={24}>

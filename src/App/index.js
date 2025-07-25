@@ -29,6 +29,7 @@ import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
 import OfflineWarning from "./component/UtilComponents/OfflineWarning";
+import { useSubscriptionData } from "../context/subscription-data-context";
 
 axios.defaults.baseURL = BASE_URL;
 const token = document.cookie.replace(
@@ -438,12 +439,28 @@ function App() {
 
   const authData = useAuth();
   const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const { selectedDoctor, selectedBranch } = storedData;
+  const { fetchSubscriptionData } = useSubscriptionData();
 
   const currUserData = authData?.currUser;
 
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
   const { globalLoading } = dataValue?.dataState;
+
+
+  useEffect(() => {
+    // Fetch subscription data when component mounts
+    if (selectedDoctor && selectedBranch) {
+      fetchSubscriptionData({
+        doctor: selectedDoctor,
+        branch: selectedBranch,
+      });
+    }
+  }, [selectedDoctor, selectedBranch, fetchSubscriptionData]);
+
+
   useEffect(() => {
     if (dataValue?.dataState?.selectedDoctor) {
       fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });

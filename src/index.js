@@ -7,14 +7,17 @@ import { BrowserRouter as Router } from "react-router-dom";
 import { AuthProvider } from "./context/auth-context";
 import { DataProvider } from "./context/data-context";
 import { ProgressProvider } from "./context/ProgressContext";
+import { SubscriptionDataProvider } from "./context/subscription-data-context";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <ProgressProvider>
     <AuthProvider>
       <DataProvider>
-        <Router>
-          <App />
-        </Router>
+        <SubscriptionDataProvider>
+          <Router>
+            <App />
+          </Router>
+        </SubscriptionDataProvider>
       </DataProvider>
     </AuthProvider>
   </ProgressProvider>
