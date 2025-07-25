@@ -32,6 +32,13 @@ const LoginPage = () => {
   const [registrationStep, setRegistrationStep] = useState(1); // 1: Initial form, 2: OTP verification, 3: Password creation
   const [registerForm] = Form.useForm();
 
+  // User existence validation states
+  const [userExistsCheckLoading, setUserExistsCheckLoading] = useState(false);
+  const [userExists, setUserExists] = useState(false);
+  const [contactChecked, setContactChecked] = useState("");
+  const [contactToCheck, setContactToCheck] = useState("");
+  const checkUserTimeoutRef = useRef(null);
+
   // Timer states
   const [seconds, setSeconds] = useState(300);
   const [isActive, setIsActive] = useState(false);
@@ -68,6 +75,27 @@ const LoginPage = () => {
     };
   }, [isActive, seconds]);
 
+  // Debounced user existence check effect
+  useEffect(() => {
+    if (contactToCheck && register && registrationStep === 1) {
+      // Clear previous timeout
+      if (checkUserTimeoutRef.current) {
+        clearTimeout(checkUserTimeoutRef.current);
+      }
+      
+      // Set new timeout for debounced check
+      checkUserTimeoutRef.current = setTimeout(() => {
+        checkUserExists(contactToCheck);
+      }, 500); // 500ms delay
+    }
+
+    return () => {
+      if (checkUserTimeoutRef.current) {
+        clearTimeout(checkUserTimeoutRef.current);
+      }
+    };
+  }, [contactToCheck, register, registrationStep]);
+
   // Format time
   const formatTime = () => {
     const minutes = Math.floor(seconds / 60);
@@ -84,9 +112,69 @@ const LoginPage = () => {
     setIsActive(true);
   };
 
+  const checkPhoneNumber = (contact) => {
+    if(contact && contact.length === 10 && /^\d{10}$/.test(contact)){
+      return true;
+    }
+    message.error("Please enter a valid 10-digit contact number.");
+    return false;
+  }
+
+  // Check if user exists with given contact number
+  const checkUserExists = (contact) => {
+    if (checkPhoneNumber(contact)) {
+      setUserExistsCheckLoading(true);
+      setContactChecked(contact);
+      
+      axios
+        .get(`apiV1/check-user-by-contact/?contact=${contact}`)
+        .then((res) => {
+          // If we get a successful response, user exists
+          if (res.data?.exists) {
+            setUserExists(true);
+            message.error("User already exists with this contact number. Please login instead.");
+          } else {
+            setUserExists(false);
+          }
+        })
+        .catch((err) => {
+          // If we get 404 or error, user doesn't exist
+          if (err.response?.status === 404) {
+            setUserExists(false);
+          } else {
+            setUserExists(true);
+            message.error("User already exists with this contact number. Please login instead.");
+          }
+        })
+        .finally(() => {
+          setUserExistsCheckLoading(false);
+        });
+    } else {
+      setUserExists(false);
+      setContactChecked("");
+    }
+  };
+
+  // Handle contact field change during registration
+  const handleContactChange = (e) => {
+    const contact = e.target.value;
+    if (register && registrationStep === 1) {
+      // Reset states when contact changes
+      setUserExists(false);
+      setContactChecked("");
+      
+      // Set contact to check (this will trigger the debounced useEffect)
+      setContactToCheck(contact);
+    }
+  };
+
   // Login OTP handling
   const sendLoginOTP = (contact) => {
     setLoading(true);
+    if (!checkPhoneNumber(contact)) {
+      setLoading(false);
+      return;
+    }
     axios
       .post(`/apiV1/generate-otp/`, { contact: contact, method: "login" })
       .then((res) => {
@@ -108,6 +196,10 @@ const LoginPage = () => {
   // Registration OTP handling
   const sendRegistrationOTP = (contact) => {
     setLoading(true);
+    if (!checkPhoneNumber(contact)) {
+      setLoading(false);
+      return;
+    }
     axios
       .post(`/apiV1/generate-signup-otp/`, { contact: contact, method: "signup" })
       .then((res) => {
@@ -163,6 +255,11 @@ const LoginPage = () => {
   // Handle registration form submission
   const handleRegistrationSubmit = (values) => {
     if (registrationStep === 1) {
+      // Check if user exists before generating OTP
+      if (userExists) {
+        message.error("User already exists with this contact number. Please login instead.");
+        return;
+      }
       // Generate OTP
       sendRegistrationOTP(values.contact);
     } else if (registrationStep === 2) {
@@ -238,8 +335,15 @@ const LoginPage = () => {
     setRegister(false);
     setRegistrationStep(1);
     registerForm.resetFields();
+    setUserExists(false);
+    setContactChecked("");
+    setContactToCheck("");
+    setUserExistsCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
+    }
+    if (checkUserTimeoutRef.current) {
+      clearTimeout(checkUserTimeoutRef.current);
     }
     setSeconds(300);
     setIsActive(false);
@@ -250,8 +354,15 @@ const LoginPage = () => {
     setRegister(true);
     setLoginOTP(false);
     setLoginOTPReceived(false);
+    setUserExists(false);
+    setContactChecked("");
+    setContactToCheck("");
+    setUserExistsCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
+    }
+    if (checkUserTimeoutRef.current) {
+      clearTimeout(checkUserTimeoutRef.current);
     }
     setSeconds(300);
     setIsActive(false);
@@ -499,6 +610,8 @@ const LoginPage = () => {
                   label="Contact"
                   name="contact"
                   style={{ marginBottom: '8px' }}
+                  validateStatus={userExists ? 'error' : contactChecked && !userExists ? 'success' : ''}
+                  help={userExists ? 'User already exists with this contact number. Please login instead.' : ''}
                   rules={[
                     { required: true, message: "Please input your contact!" },
                     {
@@ -507,7 +620,11 @@ const LoginPage = () => {
                     },
                   ]}
                 >
-                  <Input maxLength={10} />
+                  <Input 
+                    maxLength={10} 
+                    onChange={handleContactChange}
+                    suffix={userExistsCheckLoading ? <span>Checking...</span> : null}
+                  />
                 </Form.Item>
 
                 {/* OTP field - only visible in step 2 */}
@@ -577,10 +694,13 @@ const LoginPage = () => {
                     htmlType="submit"
                     className="w-100"
                     style={{ marginBottom: '8px' }}
-                    loading={loading}
+                    loading={loading || userExistsCheckLoading}
+                    disabled={registrationStep === 1 && userExists}
                   >
                     {registrationStep === 1
-                      ? 'Generate OTP'
+                      ? userExists 
+                        ? 'User Already Exists'
+                        : 'Generate OTP'
                       : registrationStep === 2
                         ? 'Verify OTP'
                         : 'Submit'}
