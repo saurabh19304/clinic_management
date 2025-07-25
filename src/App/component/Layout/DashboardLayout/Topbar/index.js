@@ -6,21 +6,23 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
-  IdcardOutlined
+  IdcardOutlined,
+  QuestionCircleOutlined
 
 } from "@ant-design/icons";
-import { Layout, Button, Avatar, Dropdown, Space, Drawer } from "antd";
+import { Layout, Button, Avatar, Space, Drawer, Flex } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
-import { useData } from "../../../../../context/data-context";
 import ABHALogo from "../../../../assest/abhalogos/ABHA_Logo.jpg"
 import Branch from "./Branch";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
+import { useSubscriptionData } from "../../../../../context/subscription-data-context";
 const { Header } = Layout;
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style }) => {
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
+  const {subscription} = useSubscriptionData();
   const [filterOpen, setFilterOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(timeProvider.now().toDate());
@@ -65,31 +67,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
     // Date: ${dayWithSuffix} ${month} ${year} - Time:
     return `${hours}:${minutes}:${seconds} ${ampm}`;
   };
-
-  const menu = [
-    {
-      key: 1,
-      label: (
-        <div>
-          <div className="th-fw-500">{authValue?.currUser?.name}</div>
-          <div className="th-12">{authValue?.currUser?.email}</div>
-        </div>
-      ),
-    },
-    {
-      key: 2,
-      label: (
-        <div className="d-flex justify-content-between th-12">
-          <Link to={`/my-account`} className="th-primary">
-            My Account
-          </Link>
-          <div onClick={authValue?.logoutHandler} className="text-danger">
-            <LogoutOutlined /> Sign Out
-          </div>
-        </div>
-      ),
-    },
-  ];
 
   return (
     <React.Fragment>
@@ -221,50 +198,148 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
         }}
         placement="right"
         title="Profile"
-        width={300}
-      >
-        <div style={{ padding: '16px 0' }}>
-          <div style={{ marginBottom: '24px', textAlign: 'center' }}>
-            <Avatar
-              size={64}
-              style={{ backgroundColor: "#87d068", marginBottom: '12px' }}
-              icon={<UserOutlined />}
-            />
-            <div style={{ fontWeight: 500, fontSize: '16px' }}>{authValue?.currUser?.name}</div>
-            <div style={{ color: '#666', fontSize: '14px' }}>{authValue?.currUser?.email}</div>
+        width="350px"
+        styles={{
+          body:{
+            backgroundColor: "white",
+            padding: "0",
+            height: "100%",
+          },
+          footer: {
+            backgroundColor: "#F6FBFF",
+            padding: "0",
+          },
+        }}
+        footer={
+          <div
+            style={{
+              width: "100%",
+              padding: "8px 16px",
+            }}
+          >
+            <div style={{ marginBottom: "16px" }}>
+              <p style={{fontWeight: "bold", margin: 0}}>Our support hours:</p>
+              <p style={{marginBottom: "8px"}}>09:30 AM - 06:30 PM IST, Monday - Friday</p>
+            </div>
+            <p style={{fontWeight: "bold", marginBottom: "8px"}}>Your connecting person</p>
+            <div className="d-flex flex-column align-items-start justify-content-center" style={{ width: '100%', marginBottom: '16px' }}>
+              <Flex
+              justify="evenly"
+              >
+                <Avatar
+                  size={64}
+                  style={{ backgroundColor: "#B4DDFF", marginBottom: '12px' }}
+                  icon={"R"}
+                />
+                <Flex className="flex-column" align="start" style={{ marginLeft: '12px' }}>
+                  <div style={{ fontWeight: 500, fontSize: '16px' }}>Rakesh Nandre</div>
+                  <div style={{ color: '#666', fontSize: '14px' }}>rakeshnandre433@gmail.com</div>
+                  <div style={{ color: '#666', fontSize: '14px' }}>+91- 8806010415</div>
+                </Flex>
+              </Flex>
+            </div>
+            <div className="d-flex justify-content-between align-items-center">
+              <Button
+                variant="primary"
+                type="primary"
+                onClick={() => {}}
+                style={{ width: "100%", borderRadius: "150px" }}
+                icon={<QuestionCircleOutlined />}
+              >
+                Support
+              </Button>
+            </div>
           </div>
-          
-          <div style={{ marginBottom: '16px' }}>
+        }
+      >
+        <div 
+          style={{
+            width:"100%",
+            background: "#F6FBFF", 
+            marginBottom: "4px",
+          }}
+        >
+          <div className="d-flex flex-column align-items-start justify-content-center" style={{ padding: '16px', width: '100%' }}>
+            <Flex
+            justify="evenly"
+            >
+              <Avatar
+                size={48}
+                style={{ backgroundColor: "#87d068", marginBottom: '12px' }}
+                icon={authValue?.currUser?.name.slice(0,1) || <UserOutlined />}
+              />
+              <Flex className="flex-column" align="start" style={{ marginLeft: '12px' }}>
+                <div style={{ fontWeight: 500, fontSize: '16px' }}>{authValue?.currUser?.name}</div>
+                <div style={{ color: '#666', fontSize: '14px' }}>{authValue?.currUser?.email}</div>
+              </Flex>
+            </Flex>
+            <ul
+              style={{ 
+                marginTop: '8px', 
+                width: '100%', 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                flexWrap: 'wrap',
+                padding: '0 16px',
+              }}
+            >
+              <li style={{ margin: 0, fontSize: '12px'}}>User ID: {currUserData?.id} </li>
+              <li style={{ margin: 0, fontSize: '12px'}}>Clinic/Hospital ID: {currUserData?.current_branch?.id}</li>
+              <li style={{ margin: 0, fontSize: '12px'}}>Clinic/Hospital Name: {currUserData?.current_branch?.establishment_name}</li>
+            </ul>
+          </div>
+        </div>
+        <div 
+          style={{
+            width:"100%",
+            background: "#F6FBFF", 
+            marginBottom: "4px",
+          }}
+        >
+          <div 
+            className="d-flex align-items-center justify-space-between"
+            style={{ padding: '4px 0 4px 0', width: '100%'}}
+          >
             <Button
               type="text"
+              variant="text"
               block
-              style={{ textAlign: 'left', height: '48px', display: 'flex', alignItems: 'center' }}
+              style={{ textAlign: 'left', display: 'flex', alignItems: 'center', color: '#01549A' }}
               onClick={() => {
                 setProfileDrawerOpen(false);
                 navigate('/my-account');
               }}
             >
-              <UserOutlined style={{ marginRight: '12px' }} />
               My Account
             </Button>
-          </div>
-          
-          <div>
             <Button
               type="text"
+              variant="text"
               block
               danger
-              style={{ textAlign: 'left', height: '48px', display: 'flex', alignItems: 'center' }}
+              style={{ textAlign: 'left', display: 'flex', alignItems: 'center' }}
               onClick={() => {
                 setProfileDrawerOpen(false);
                 authValue?.logoutHandler();
               }}
+              icon={<LogoutOutlined />}
             >
-              <LogoutOutlined style={{ marginRight: '12px' }} />
+              
               Sign Out
             </Button>
           </div>
         </div>
+        <div 
+          style={{
+            width:"100%",
+            background: "#F6FBFF", 
+            padding: "8px 16px",
+            marginBottom: "4px",
+          }}
+        >
+          <p className="m-0">You are currently in the <b>{!!subscription ? "Paid Plan" : "Free Plan"}</b></p>
+        </div>
+        
       </Drawer>
     </React.Fragment>
   );
