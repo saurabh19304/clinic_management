@@ -409,6 +409,18 @@ const routes = [
     roles: [4, 7],
   },
   {
+    path: "/config/emr",
+    exact: true,
+    Component: lazy(() => import("./page/Config/EMRSettings/EMRSettings")),
+    roles: [4, 7],
+  },
+  {
+    path: "/config/opd-settings",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OPDSettings/OPDSettings")),
+    roles: [4, 7],
+  },
+  {
     path: "/canvas",
     exact: true,
     Component: lazy(() => import("./page/ImageCanvas")),

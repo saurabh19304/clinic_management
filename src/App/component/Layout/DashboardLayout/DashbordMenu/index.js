@@ -13,6 +13,7 @@ import {
   WalletFilled,
   FormOutlined,
 } from "@ant-design/icons";
+import { Hospital, LucideTablet, Tablet } from "lucide-react";
 import { FaUsersGear } from "react-icons/fa6";
 export const menu = [
   {
@@ -212,4 +213,18 @@ export const settingsMenu = [
     roles: [4, 7],
     key: 15,
   },
+  {
+    icon: <Hospital size={16} />,
+    label: "OPD Settings",
+    route: "/config/opd-settings",
+    roles: [4, 7],
+    key: 16,
+  },
+  {
+    icon: <Tablet size={16} />,
+    label: "EMR Settings",
+    route: "/config/emr",
+    roles: [4, 7],
+    key: 17,
+  }
 ];
