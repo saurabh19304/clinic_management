@@ -136,7 +136,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 </div>
               </>
             )}
-            {/*
             <a
               style={{
                 display: "flex",
@@ -168,7 +167,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 display: window.innerWidth < 840 ? "none" : "inline",
               }}>Create ABHA</span>
             </a>
-            */}
             <div style={{ padding: "4px 15px" }} role="button" onClick={() => setProfileDrawerOpen(true)}>
               <Avatar
                 size={35}
