@@ -5,10 +5,12 @@ import { Spin } from "antd"; // Ant Design's spinner for loading state
 import LimitExceedModal from "../PrescriptionModel/LimitExceedModal";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
+import { useSubscriptionData } from "../../../context/subscription-data-context";
 
 const SubscriptionCard = ({ subscriptionData, data }) => {
   const [loading, setLoading] = useState(true);
   const [subscriptionModal, setSubscriptionModal] = useState(false);
+  const {isSubscriptionActive} = useSubscriptionData();
   useEffect(() => {
     if (Array.isArray(subscriptionData)) {
       setLoading(false);
@@ -30,7 +32,7 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
     );
   }
 
-  if (!subscriptionData || subscriptionData.length === 0) {
+  if (!isSubscriptionActive()) {
     if (data?.length > 0) {
       return (
         <>

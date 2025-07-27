@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import axios from "axios";
+import timeProvider from "../App/utils/timeProvider";
 
 // Create the context
 const SubscriptionDataContext = createContext();
@@ -40,12 +41,36 @@ export const SubscriptionDataProvider = ({ children }) => {
     setError(null);
   }, []);
 
+  // Get subscription remaining days
+  const getSubscriptionRemainingDays = () => {
+    if (subscription && subscription.length > 0) {
+      const endDate = new Date(subscription[0].end_date);
+      const remainingTime = timeProvider.diff(endDate,'days');
+      return remainingTime; // Ensure non-negative days
+    }
+    return 0; // Default to 0 if no subscription data
+  };
+
+  const isSubscriptionActive = () => {
+    if (subscription && subscription.length > 0) {
+      const t = getSubscriptionRemainingDays();
+      if (t > 0) {
+        return true; // Subscription is active
+      } else {
+        return false; // Subscription is inactive
+      }
+    } 
+    return false; // No subscription data available
+  };
+
   const value = {
     subscription,
     loading,
     error,
     fetchSubscriptionData,
     clearSubscription,
+    getSubscriptionRemainingDays,
+    isSubscriptionActive
   };
 
   return (

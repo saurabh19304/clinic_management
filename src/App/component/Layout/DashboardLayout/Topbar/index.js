@@ -22,7 +22,7 @@ const { Header } = Layout;
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style }) => {
   const authValue = useAuth();
   const currUserData = authValue?.currUser;
-  const {subscription} = useSubscriptionData();
+  const {subscription, getSubscriptionRemainingDays, isSubscriptionActive} = useSubscriptionData();
   const [filterOpen, setFilterOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(timeProvider.now().toDate());
@@ -34,6 +34,11 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
 
     return () => clearInterval(interval);
   }, []);
+
+  const calculateSubscriptionRemainingTime= () => {
+    const remainingTime = getSubscriptionRemainingDays();
+    return remainingTime > 0 ? `${remainingTime} days reamining` : `Expired! ${-remainingTime} days ago`;
+  };
 
   const formatTime = (date) => {
     const hours = date.getHours() % 12 || 12;
@@ -336,7 +341,9 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
             marginBottom: "4px",
           }}
         >
-          <p className="m-0">You are currently in the <b>{!!subscription ? "Paid Plan" : "Free Plan"}</b></p>
+          <p className="m-0">You are currently in the <b>{(isSubscriptionActive()) ? "Paid Plan" : "Free Plan"}</b></p>
+          <p className="m-0">Remaining Time: <b>{calculateSubscriptionRemainingTime(subscription)}</b></p>
+          <p className="m-0">Server Timezone: <b>{timeProvider?.timezone}</b></p>
         </div>
         
       </Drawer>
