@@ -37,6 +37,9 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();
+    if (remainingTime === 0) {
+      return "Data not available";
+    }
     return remainingTime > 0 ? `${remainingTime} days reamining` : `Expired! ${-remainingTime} days ago`;
   };
 
@@ -342,7 +345,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
           }}
         >
           <p className="m-0">You are currently in the <b>{(isSubscriptionActive()) ? "Paid Plan" : "Free Plan"}</b></p>
-          <p className="m-0">Remaining Time: <b>{calculateSubscriptionRemainingTime(subscription)}</b></p>
+          {<p className="m-0">Remaining Time: <b>{calculateSubscriptionRemainingTime()}</b></p>}
           <p className="m-0">Server Timezone: <b>{timeProvider?.timezone}</b></p>
         </div>
         
