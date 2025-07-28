@@ -4241,6 +4241,42 @@ const renderSymptomTags = useCallback(() => {
           );
         }}
       />
+      <Modal
+        open={medicineNameModal}
+        onCancel={() => {
+          setMedicineNameModal(false);
+        }}
+        // title="Save Template"
+        title={
+          <div className="pr-5 d-flex justify-content-between  align-items-center  ">
+            <div className="mr-3">Save Meidicine Template</div>
+          </div>
+        }
+        okText="Save"
+        okButtonProps={{
+          htmlType: "submit",
+          form: "templateForm",
+          type: "primary",
+          loading: medicineTemplateLoading,
+        }}
+      >
+        <Form
+          layout="vertical"
+          form={form}
+          id="templateForm"
+          onFinish={({ title }) => {
+            saveAsMedicineTemplate(title);
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Save As"
+            rules={[{ required: true, message: "Title is required" }]}
+          >
+            <Input placeholder="Save as" className="w-100" />
+          </Form.Item>
+        </Form>
+      </Modal>
       {showMedicineGroup && (
         <MedicineTemplateDrawer
           open={showMedicineGroup}
