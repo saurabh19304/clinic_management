@@ -691,7 +691,7 @@ function PrescriptionPreview({
                         >
                           <QRCode
                             value={`https://welldonehealth.in/doctor-details/${doctor?.slug}/${clinicDetails?.slug}`}
-                            style={{ height: "50px", width: "50px" }}
+                            size={50 + fontSize}
                           />
                         </td>
                         <td
