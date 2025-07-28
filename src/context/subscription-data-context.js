@@ -45,9 +45,8 @@ export const SubscriptionDataProvider = ({ children }) => {
   const getSubscriptionRemainingDays = () => {
     if (subscription && subscription.length > 0) {
       const endDate = new Date(subscription[0].end_date);
-      // Calculate days from now until end date (positive for future dates)
-      const remainingTime = Math.max(0, -timeProvider.diff(endDate,'days'));
-      return remainingTime; // Ensure non-negative days
+      const remainingTime = -timeProvider.diff(endDate,'days');
+      return remainingTime;
     }
     return 0; // Default to 0 if no subscription data
   };
