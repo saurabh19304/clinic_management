@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { message, Typography, Row, Col, Spin, Switch, Space, InputNumber, Slider, Divider, Card } from 'antd';
+import { message, Typography, Row, Col, Spin, Switch, Space, InputNumber, Slider, Divider, Card, Select } from 'antd';
 import { SettingOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
@@ -22,7 +22,7 @@ const EMRSettings = () => {
     [
       {
         key: 'symptoms',
-        label: 'Symptoms',
+        label: 'Complaint/Symptoms',
         description: 'Configure symptoms settings in EMR',
         properties: {
           show: {
@@ -31,20 +31,29 @@ const EMRSettings = () => {
             type: 'switch',
             defaultValue: true
           },
-          // required: {
-          //   label: 'Make Required',
-          //   description: 'Make symptoms field mandatory',
-          //   type: 'switch',
-          //   defaultValue: false
-          // },
-          // maxItems: {
-          //   label: 'Max Items',
-          //   description: 'Maximum number of symptoms allowed',
-          //   type: 'number',
-          //   min: 1,
-          //   max: 20,
-          //   defaultValue: 10
-          // }
+          mode:{
+            label: 'Mode',
+            description: 'Select mode for symptoms. Pediatric mode is for children with less details, Physician mode is for adults with more details.',
+            type: 'select',
+            options: [
+              { label: 'Pediatric', value: 'pediatric' },
+              { label: 'Physician', value: 'physician' }
+            ],
+            defaultValue: 'physician'
+          }
+        }
+      },
+      {
+        key: 'observations',
+        label: 'Observations',
+        description: 'Configure observations settings in EMR',
+        properties: {
+          show: {
+            label: 'Show Observations',
+            description: 'Display observations section in EMR',
+            type: 'switch',
+            defaultValue: true
+          },
         }
       },
       {
@@ -57,19 +66,20 @@ const EMRSettings = () => {
             description: 'Display diagnosis section in EMR',
             type: 'switch',
             defaultValue: true
+          }
+        }
+      },
+      {
+        key: "summary",
+        label: "Summary",
+        description: "Configure summary settings in EMR",
+        properties: {
+          show: {
+            label: "Show Summary",
+            description: "Display summary section in EMR",
+            type: "switch",
+            defaultValue: true
           },
-          // required: {
-          //   label: 'Make Required',
-          //   description: 'Make diagnosis field mandatory',
-          //   type: 'switch',
-          //   defaultValue: true
-          // },
-          // allowMultiple: {
-          //   label: 'Allow Multiple',
-          //   description: 'Allow multiple diagnosis entries',
-          //   type: 'switch',
-          //   defaultValue: true
-          // }
         }
       }
     ],
@@ -108,6 +118,22 @@ const EMRSettings = () => {
           // }
         }
       },
+    ],
+    // Row 3
+    [
+      {
+        key: 'next_follow_up',
+        label: 'Next Follow-Up',
+        description: 'Configure next follow-up settings in EMR',
+        properties: {
+          show: {
+            label: 'Show Next Follow-Up',
+            description: 'Display next follow-up section in EMR',
+            type: 'switch',
+            defaultValue: true
+          },
+        }
+      },
       {
         key: 'advice',
         label: 'Advice',
@@ -116,36 +142,6 @@ const EMRSettings = () => {
           show: {
             label: 'Show Advice',
             description: 'Display advice section in EMR',
-            type: 'switch',
-            defaultValue: true
-          },
-          // templates: {
-          //   label: 'Use Templates',
-          //   description: 'Enable pre-defined advice templates',
-          //   type: 'switch',
-          //   defaultValue: true
-          // },
-          // characterLimit: {
-          //   label: 'Character Limit',
-          //   description: 'Maximum characters allowed in advice',
-          //   type: 'number',
-          //   min: 100,
-          //   max: 2000,
-          //   defaultValue: 500
-          // }
-        }
-      }
-    ],
-    // Row 3
-    [
-      {
-        key: 'diagnostics',
-        label: 'Diagnostics',
-        description: 'Configure diagnostics settings in EMR',
-        properties: {
-          show: {
-            label: 'Show Diagnostics',
-            description: 'Display diagnostics section in EMR',
             type: 'switch',
             defaultValue: true
           },
@@ -168,47 +164,18 @@ const EMRSettings = () => {
     // Row 4
     [
       {
-        key: 'next_follow_up',
-        label: 'Next Follow-Up',
-        description: 'Configure next follow-up settings in EMR',
+        key: 'diagnostics',
+        label: 'Diagnostics',
+        description: 'Configure diagnostics settings in EMR',
         properties: {
           show: {
-            label: 'Show Next Follow-Up',
-            description: 'Display next follow-up section in EMR',
+            label: 'Show Diagnostics',
+            description: 'Display diagnostics section in EMR',
             type: 'switch',
             defaultValue: true
           },
         }
       },
-      {
-        key: 'observations',
-        label: 'Observations',
-        description: 'Configure observations settings in EMR',
-        properties: {
-          show: {
-            label: 'Show Observations',
-            description: 'Display observations section in EMR',
-            type: 'switch',
-            defaultValue: true
-          },
-        }
-      }
-    ], 
-    // Row 5
-    [
-      {
-        key: "summary",
-        label: "Summary",
-        description: "Configure summary settings in EMR",
-        properties: {
-          show: {
-            label: "Show Summary",
-            description: "Display summary section in EMR",
-            type: "switch",
-            defaultValue: true
-          },
-        }
-      }
     ]
   ];
 
@@ -336,11 +303,18 @@ const EMRSettings = () => {
     setLoadingStates(prev => ({ ...prev, [inputKey]: true }));
 
     try {
-      // Send the update with nested structure
+      // Get all current properties for this item to avoid overwriting
+      const currentItemSettings = settings[itemKey] || {};
+      
+      // Create the complete item object with the updated property
+      const updatedItemSettings = {
+        ...currentItemSettings,
+        [propertyKey]: newValue
+      };
+
+      // Send the update with the complete item structure to preserve all properties
       await axios.put(`${url}/${selectedDoctor}/`, {
-        [itemKey]: {
-          [propertyKey]: newValue
-        }
+        [itemKey]: updatedItemSettings
       });
       
       const item = emrItemsConfig.flat().find(item => item.key === itemKey);
@@ -379,7 +353,7 @@ const EMRSettings = () => {
   };
 
   const renderInputComponent = (itemKey, propertyKey, propertyConfig) => {
-    const { type, min, max, step } = propertyConfig;
+    const { type, min, max, step, options } = propertyConfig;
     const inputKey = `${itemKey}.${propertyKey}`;
     const value = settings[itemKey]?.[propertyKey] ?? propertyConfig.defaultValue;
     const isLoading = loadingStates[inputKey] || false;
@@ -394,6 +368,31 @@ const EMRSettings = () => {
             onChange={(checked) => handleInputChange(itemKey, propertyKey, checked, false)}
             disabled={isLoading}
           />
+        );
+      
+      case 'select':
+        return (
+          <div style={{ width: '100%', position: 'relative' }}>
+            <Select
+              value={value}
+              options={options}
+              onChange={(newValue) => handleInputChange(itemKey, propertyKey, newValue, false)}
+              disabled={isLoading}
+              loading={isLoading}
+              style={{ width: '100%' }}
+              placeholder="Select an option"
+            />
+            {hasPendingUpdate && (
+              <div style={{ 
+                fontSize: '12px', 
+                color: '#1890ff', 
+                marginTop: '4px',
+                fontStyle: 'italic'
+              }}>
+                Saving in 1s...
+              </div>
+            )}
+          </div>
         );
       
       case 'number':
@@ -510,7 +509,7 @@ const EMRSettings = () => {
                             <div style={{ 
                                 display: 'flex', 
                                 justifyContent: propertyConfig.type === 'switch' ? 'flex-end' : 'stretch',
-                                alignItems: propertyConfig.type === 'switch' ? 'center' : 'stretch'
+                                alignItems: ['switch'].includes(propertyConfig.type) ? 'center' : 'stretch'
                             }}>
                                 {renderInputComponent(item.key, propertyKey, propertyConfig)}
                             </div>
