@@ -344,7 +344,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
             marginBottom: "4px",
           }}
         >
-          <p className="m-0">You are currently in the <b>{(isSubscriptionActive()) ? "Paid Plan" : "Free Plan"}</b></p>
+          <p className="m-0">You are currently in the <b>{(isSubscriptionActive()) ? subscription[subscription.length-1]?.plan_name : "Free Plan"}</b></p>
           {<p className="m-0">Remaining Time: <b>{calculateSubscriptionRemainingTime()}</b></p>}
           <p className="m-0">Server Timezone: <b>{timeProvider?.timezone}</b></p>
         </div>
