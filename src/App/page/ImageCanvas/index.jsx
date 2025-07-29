@@ -30,6 +30,7 @@ import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
 import Meta from "antd/es/card/Meta";
+import { getTimestamp } from "../../utils/timeProvider";
 
 const { Dragger } = Upload;
 
@@ -166,7 +167,7 @@ const ImageCanvas = () => {
       const img = new Image();
       img.crossOrigin = "use-credentials";
       // Cache buster
-      img.src = imageUrl + `?date=${Date.now()}`;
+      img.src = imageUrl + `?date=${getTimestamp()}`;
 
       img.onload = () => {
         try {

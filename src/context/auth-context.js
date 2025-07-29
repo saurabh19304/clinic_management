@@ -3,6 +3,7 @@ import axios from "axios";
 import jwtDecode from "jwt-decode";
 import { createContext, useContext, useReducer, useState } from "react";
 import { useEffect } from "react";
+import { getTimestamp }  from "../App/utils/timeProvider"
 const AuthContext = createContext();
 
 const dataReducer = (state, action) => {
@@ -157,7 +158,7 @@ const AuthProvider = ({ children }) => {
       try {
         const decodedToken = jwtDecode(token);
         const expiryTime = decodedToken.exp * 1000; // Convert expiry to milliseconds
-        const currentTime = Date.now();
+        const currentTime = getTimestamp(); // Get current time in milliseconds
 
         if (expiryTime < currentTime) {
           // Token already expired, log out immediately and redirect to login
@@ -361,7 +362,7 @@ const AuthProvider = ({ children }) => {
     if (token) {
       try {
         const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 < Date.now()) {
+        if (decodedToken.exp * 1000 < getTimestamp()) {
           // Token is expired, clear and redirect
           clearTokenAndRedirect();
         }
@@ -378,11 +379,11 @@ const AuthProvider = ({ children }) => {
     if (token) {
       try {
         const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 < Date.now()) {
+        if (decodedToken.exp * 1000 < getTimestamp()) {
           clearTokenAndRedirect();
         } else {
           // Set timeout for future expiry
-          const timeUntilExpiry = decodedToken.exp * 1000 - Date.now();
+          const timeUntilExpiry = decodedToken.exp * 1000 - getTimestamp();
           const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
           return () => clearTimeout(timeoutId);
         }
