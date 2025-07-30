@@ -333,9 +333,9 @@ function VitalModal({ open, onClose, patient, afterSubmitCallback }) {
                 label="Weight(Kg)"
                 name="weight"
                 rules={[
-                  {
-                    required: true,
-                  },
+                  // {
+                  //   required: true,
+                  // },
                   {
                     validator(_, value) {
                       if (value && value > 700) {
