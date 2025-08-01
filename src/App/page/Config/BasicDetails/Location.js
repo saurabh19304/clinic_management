@@ -9,6 +9,7 @@ import {
   Row,
   Col,
   Form,
+  Spin,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -20,6 +21,7 @@ const MapComponent = () => {
   const [form] = Form.useForm();
   const [embedLink, setEmbedLink] = useState("");
   const [iframeSrc, setIframeSrc] = useState("");
+  const [iframeLoading, setIframeLoading] = useState(false);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -36,7 +38,11 @@ const MapComponent = () => {
       return srcMatch ? srcMatch[1] : "";
     };
 
-    setIframeSrc(extractSrcFromEmbed(embedLink));
+    const newIframeSrc = extractSrcFromEmbed(embedLink);
+    if (newIframeSrc && newIframeSrc !== iframeSrc) {
+      setIframeLoading(true);
+      setIframeSrc(newIframeSrc);
+    }
   }, [embedLink]);
 
   const getMapSettingsData = () => {
@@ -69,6 +75,15 @@ const MapComponent = () => {
 
   const handleLinkChange = (event) => {
     setEmbedLink(event.target.value);
+  };
+
+  const handleIframeLoad = () => {
+    setIframeLoading(false);
+  };
+
+  const handleIframeError = () => {
+    setIframeLoading(false);
+    message.error("Failed to load the map. Please check the embed link.");
   };
 
   const handleSubmit = async () => {
@@ -148,26 +163,66 @@ const MapComponent = () => {
                   },
                 ]}
               >
-                <TextArea
-                  placeholder="Paste your embedded map link"
-                  value={embedLink}
-                  onChange={handleLinkChange}
-                  autoSize={{ minRows: 2, maxRows: 4 }}
-                  style={{ marginBottom: "20px" }}
-                />
+                <div style={{ position: "relative" }}>
+                  <TextArea
+                    placeholder="Paste your embedded map link"
+                    value={embedLink}
+                    onChange={handleLinkChange}
+                    autoSize={{ minRows: 2, maxRows: 4 }}
+                    style={{ marginBottom: "20px" }}
+                    disabled={iframeLoading}
+                  />
+                  {iframeLoading && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "8px",
+                        right: "8px",
+                        zIndex: 2,
+                      }}
+                    >
+                      <Spin size="small" />
+                    </div>
+                  )}
+                </div>
               </Form.Item>
 
               {iframeSrc && (
-                <Card style={{ marginBottom: "20px" }}>
+                <Card style={{ marginBottom: "20px", position: "relative" }}>
+                  {iframeLoading && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        backgroundColor: "rgba(255, 255, 255, 0.8)",
+                        zIndex: 1,
+                        minHeight: "400px",
+                      }}
+                    >
+                      <Spin size="large" tip="Loading map..." />
+                    </div>
+                  )}
                   <iframe
                     src={iframeSrc}
                     width="100%"
                     height="400"
                     loading="eager"
-                    style={{ border: 0 }}
+                    style={{ 
+                      border: 0,
+                      opacity: iframeLoading ? 0.3 : 1,
+                      transition: "opacity 0.3s ease"
+                    }}
                     allowFullScreen=""
                     aria-hidden="false"
                     tabIndex="0"
+                    onLoad={handleIframeLoad}
+                    onError={handleIframeError}
                   ></iframe>
                 </Card>
               )}

@@ -260,6 +260,11 @@ const ClinicalRegistration = () => {
     </option>
   ));
 
+  const user = JSON.parse(localStorage.getItem("user")) || {};
+  const role = user?.roles?.id;
+
+  console.log('role', role);
+
   return (
     <>
       <Row className="text-center m-2">
@@ -447,7 +452,7 @@ const ClinicalRegistration = () => {
               <Form.Item
                 name="email"
                 label="Email"
-                rules={[{ required: "true", message: "Please enter email" }]}
+                rules={[{ required: role===1, message: "Please enter email" }]}
               >
                 <Input type="email" placeholder="Enter email" />
               </Form.Item>
