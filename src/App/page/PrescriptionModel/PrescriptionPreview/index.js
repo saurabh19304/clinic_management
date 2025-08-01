@@ -84,6 +84,9 @@ function PrescriptionPreview({
     backgroundColor: "#ABABAB",
     height: "1px",
   };
+
+  console.log('patient', patient);
+  console.log('vitals', vitals);
   return (
     <div className="container bg-white" id="prescription">
       {showBackground && (
@@ -258,11 +261,10 @@ function PrescriptionPreview({
                         </td>
                         <td style={{ textAlign: "start" }}>
                           <div style={{ fontSize: tableFont }}>
-                            {patient?.dob
-                              ? calculateAge(patient?.dob)
-                              : patient?.age}{" "}
-                            {!patient?.dob && "YEARS"} /{" "}
-                            {patient?.gender?.toUpperCase()}
+                            {patient?.age
+                              ? patient.age+" YEARS "
+                              : calculateAge(patient?.dob)+" "}
+                            {patient.gender?"/ "+patient.gender.toUpperCase():""}
                           </div>
                         </td>
                       </tr>

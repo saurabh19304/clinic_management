@@ -915,14 +915,18 @@ function PatientDetails({
           />
         </div>
       </div>
-      <VitalModal
-        open={vitalModal}
-        onClose={() => {
-          setVitalModal(false);
-        }}
-        patient={details?.patient}
-        afterSubmitCallback={fetchVitals}
-      />
+    <VitalModal
+  open={vitalModal}
+  onClose={() => {
+    setVitalModal(false);
+  }}
+  patient={details?.patient}
+  afterSubmitCallback={fetchVitals}
+  extraFileList={extraFileList}
+  extraFileId={extraFileId}
+  fetchExtraFiles={fetchExtraFiles}
+  fileHistory={fileHistory} // Add this prop
+/>
       <TemplateDrawer
         onClose={() => {
           setTemplateDrawer(false);
