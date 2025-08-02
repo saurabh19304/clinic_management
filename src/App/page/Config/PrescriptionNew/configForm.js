@@ -124,15 +124,19 @@ function ConfigForm({ settings, handleChangeSettings }) {
           </Form.Item>
         </div>
         <div className="col-md-6">
-          <Form.Item label="Font Size" initialValue={settings?.fontSize}>
-            <Select
-              value={fontSize}
-              onChange={(e) => handleChangeSettings("fontSize", e)}
-              placeholder="Select Font Sizes"
-            >
-              {fontOptions}
-            </Select>
-          </Form.Item>
+         <Form.Item label="Font Size" initialValue={settings?.fontSize}>
+  <Select
+    value={fontSize}
+    onChange={(e) => handleChangeSettings("fontSize", e)}
+    placeholder="Select Font Sizes"
+    showSearch
+    filterOption={(input, option) =>
+      option.children.toLowerCase().includes(input.toLowerCase())
+    }
+  >
+    {fontOptions}
+  </Select>
+</Form.Item>
         </div>
         <div className="col-md-12">
           <Form.Item label="Prescription Template">

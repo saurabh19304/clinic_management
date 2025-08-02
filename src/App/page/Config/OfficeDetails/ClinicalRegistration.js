@@ -394,15 +394,28 @@ const ClinicalRegistration = () => {
               </Form.Item>
             </Col>
 
-            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item
-                name={"state"}
-                label="State"
-                rules={[{ required: "true", message: "Please select state" }]}
-              >
-                <Select placeholder={"Selecet State"} onChange={(e) => handleBranchValues("state", e.target.value)} >{stateOptions}</Select>
-              </Form.Item>
-            </Col>
+          <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+  <Form.Item
+    name={"state"}
+    label="State"
+    rules={[{ required: "true", message: "Please select state" }]}
+  >
+    <Select
+      placeholder="Select State"
+      showSearch
+      filterOption={(input, option) =>
+        option.children.toLowerCase().includes(input.toLowerCase())
+      }
+      onChange={(e) => handleBranchValues("state", e)}
+    >
+      {stateList?.map((each) => (
+        <Select.Option key={each.id} value={each.id}>
+          {each.name}
+        </Select.Option>
+      ))}
+    </Select>
+  </Form.Item>
+</Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item

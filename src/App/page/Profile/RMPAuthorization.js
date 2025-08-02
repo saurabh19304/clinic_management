@@ -232,42 +232,76 @@ const RMPAuthorization = () => {
           onFinish={handleSubmitProfileDetails}
         >
           <Row gutter={12}>
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+           <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"country"}
                 label="Country"
-                rules={[{ required: "true", message: "Please select country" }]}
+                rules={[{ required: true, message: "Please select country" }]}
               >
-                <Select placeholder="Select Country">{countryOptions}</Select>
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"state"}
-                label="State / Province / Region"
-                rules={[{ required: "true", message: "Please select state" }]}
-              >
-                <Select placeholder={"Selecet State"}>{stateOptions}</Select>
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"registration_authority"}
-                label="Registration Authority"
-                rules={[
-                  {
-                    required: "true",
-                    message: "Please select registration authority",
-                  },
-                ]}
-              >
-                <Select placeholder={"Select Registration Authority"}>
-                  {registrationAuthorityOptions}
+                <Select
+                  placeholder="Select Country"
+                  showSearch
+                  filterOption={(input, option) =>
+                    option.children.toLowerCase().includes(input.toLowerCase())
+                  }
+                >
+                  {countryList?.map((each) => (
+                    <Select.Option key={each.id} value={each.value}>
+                      {each.label}
+                    </Select.Option>
+                  ))}
                 </Select>
               </Form.Item>
             </Col>
+
+            <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+  <Form.Item
+    name={"state"}
+    label="State / Province / Region"
+    rules={[{ required: true, message: "Please select state" }]}
+  >
+    <Select
+      placeholder="Select State"
+      showSearch
+      filterOption={(input, option) =>
+        option.children.toLowerCase().includes(input.toLowerCase())
+      }
+    >
+      {stateList?.map((each) => (
+        <Select.Option key={each.id} value={each.name}>
+          {each.name}
+        </Select.Option>
+      ))}
+    </Select>
+  </Form.Item>
+</Col>
+
+           <Col xs={24} sm={12} md={8} lg={8} xl={8}>
+  <Form.Item
+    name={"registration_authority"}
+    label="Registration Authority"
+    rules={[
+      {
+        required: true,
+        message: "Please select registration authority",
+      },
+    ]}
+  >
+    <Select
+      placeholder="Select Registration Authority"
+      showSearch
+      filterOption={(input, option) =>
+        option.children.toLowerCase().includes(input.toLowerCase())
+      }
+    >
+      {registrationAuthorityList?.map((each) => (
+        <Select.Option key={each.id} value={each.id}>
+          {each.name}
+        </Select.Option>
+      ))}
+    </Select>
+  </Form.Item>
+</Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
@@ -359,29 +393,31 @@ const RMPAuthorization = () => {
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
-              <Form.Item
-                name={"practice_specialty"}
-                label="Practice Specialty"
-                rules={[
-                  {
-                    required: "true",
-                    message: "Please enter practice speciality",
-                  },
-                ]}
-              >
-                <Select
-                  placeholder="Select Practice Specialty"
-                  showSearch
-                  filterOption={(input, option) =>
-                    option.children
-                      .toLowerCase()
-                      .indexOf(input.toLowerCase()) >= 0
-                  }
-                >
-                  {practiceSpecialtyOptions}
-                </Select>
-              </Form.Item>
-            </Col>
+  <Form.Item
+    name={"practice_specialty"}
+    label="Practice Specialty"
+    rules={[
+      {
+        required: true,
+        message: "Please enter practice speciality",
+      },
+    ]}
+  >
+    <Select
+      placeholder="Select Practice Specialty"
+      showSearch
+      filterOption={(input, option) =>
+        option.children.toLowerCase().includes(input.toLowerCase())
+      }
+    >
+      {practiceSpecialtyList?.map((each) => (
+        <Select.Option key={each.id} value={each.id}>
+          {each.specialty}
+        </Select.Option>
+      ))}
+    </Select>
+  </Form.Item>
+</Col>
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"total_experience"}
