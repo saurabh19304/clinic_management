@@ -12,12 +12,15 @@ import {
 } from "antd";
 import axios from "axios";
 import { useAuth } from "../../../../context/auth-context";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 
 const { TextArea } = Input;
+const { Search } = Input;
 
 const MedicineList = () => {
   const [medicines, setMedicines] = useState([]);
+  const [filteredMedicines, setFilteredMedicines] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 20,
@@ -35,6 +38,23 @@ const MedicineList = () => {
       page: pagination.current,
     });
   }, [pagination.current]);
+
+  useEffect(() => {
+    // Filter medicines based on search term (product name and composition name)
+    if (searchTerm.trim() === "") {
+      setFilteredMedicines(medicines);
+    } else {
+      const filtered = medicines.filter((medicine) =>
+        medicine.product_name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        medicine.composition_name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase())
+      );
+      setFilteredMedicines(filtered);
+    }
+  }, [medicines, searchTerm]);
 
   const fetchMedicineList = (params = {}) => {
     setLoading(true);
@@ -68,6 +88,23 @@ const MedicineList = () => {
     });
   };
 
+  const handleSearch = (value) => {
+    setSearchTerm(value);
+    // Reset pagination to first page when searching
+    setPagination(prev => ({
+      ...prev,
+      current: 1
+    }));
+  };
+
+  const handleSearchClear = () => {
+    setSearchTerm("");
+    setPagination(prev => ({
+      ...prev,
+      current: 1
+    }));
+  };
+
   const addDrugHandler = (values) => {
     const apiCall = editingMedicine
       ? axios.put(`/apiV1/branch-medicine-catlog/${editingMedicine.id}/`, {
@@ -94,9 +131,11 @@ const MedicineList = () => {
         form.resetFields();
         setIsDrawerOpen(false);
         setEditingMedicine(null);
+        message.success(editingMedicine ? "Medicine updated successfully!" : "Medicine added successfully!");
       })
       .catch((error) => {
         console.error("Error saving medicine:", error);
+        message.error("Failed to save the medicine. Please try again.");
       });
   };
 
@@ -133,13 +172,11 @@ const MedicineList = () => {
       dataIndex: "product_name",
       key: "product_name",
     },
-
     {
       title: "Composition Name",
       dataIndex: "composition_name",
       key: "composition_name",
     },
-
     {
       title: "Route Of Administration",
       dataIndex: "route_of_administration",
@@ -164,6 +201,7 @@ const MedicineList = () => {
             icon={<EditOutlined />}
             type="link"
             onClick={() => openDrawer(record)}
+            style={{ cursor: "pointer" }}
           >
             Edit
           </Tag>
@@ -173,7 +211,12 @@ const MedicineList = () => {
             okText="Yes"
             cancelText="No"
           >
-            <Tag color="red" icon={<DeleteOutlined />} type="link">
+            <Tag 
+              color="red" 
+              icon={<DeleteOutlined />} 
+              type="link"
+              style={{ cursor: "pointer" }}
+            >
               Delete
             </Tag>
           </Popconfirm>
@@ -194,19 +237,45 @@ const MedicineList = () => {
           Add Medicine
         </Button>
       </div>
+      
+      {/* Search Input */}
+      <div className="mb-3">
+        <Search
+          placeholder="Search medicines by product name or composition..."
+          allowClear
+          enterButton={<SearchOutlined />}
+          size="large"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          onSearch={handleSearch}
+          onClear={handleSearchClear}
+          style={{ maxWidth: 400 }}
+        />
+        {searchTerm && (
+          <div className="mt-2">
+            <span className="text-muted">
+              Found {filteredMedicines.length} medicine(s) matching "{searchTerm}"
+            </span>
+          </div>
+        )}
+      </div>
+
       <Table
         columns={columns}
-        dataSource={medicines}
+        dataSource={filteredMedicines}
         rowKey="id"
         loading={loading}
         pagination={{
           current: pagination.current,
           pageSize: pagination.pageSize,
-          total: pagination.total,
+          total: searchTerm ? filteredMedicines.length : pagination.total,
           showSizeChanger: false,
+          showTotal: (total, range) =>
+            `${range[0]}-${range[1]} of ${total} medicines`,
         }}
         onChange={handleTableChange}
       />
+      
       <Drawer
         title={editingMedicine ? "Edit Medicine" : "Add Medicine"}
         open={isDrawerOpen}
