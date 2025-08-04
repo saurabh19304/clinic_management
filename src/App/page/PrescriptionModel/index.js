@@ -3846,6 +3846,7 @@ const renderSymptomTags = useCallback(() => {
         closable={false}
         onClose={onDrawerClose}
         open={openDrawer}
+        maskClosable={false}
         footer={[
           <Button className="mr-2" onClick={onDrawerClose}>
             Cancel
