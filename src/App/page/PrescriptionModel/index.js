@@ -1407,7 +1407,10 @@ function PrescriptionModel() {
       if (values[key] === undefined) {
         values[key] = null;
       } else {
-        formData.append(key, values[key]);
+        if(key == "product_name" || key == "drug_form")
+          formData.append(key, values[key].toUpperCase());
+        else 
+          formData.append(key, values[key]);
       }
     });
 
