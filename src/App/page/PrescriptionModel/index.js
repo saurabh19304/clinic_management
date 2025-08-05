@@ -94,6 +94,10 @@ import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
 
 function PrescriptionModel() {
   const [form] = Form.useForm();
+  const [addNewDrugForm] = Form.useForm();
+  const [medicineTemplateForm] = Form.useForm();
+  const [vitalsForm] = Form.useForm();
+
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const navigate = useNavigate();
   const location = useLocation();
@@ -1293,7 +1297,7 @@ function PrescriptionModel() {
 
   function editVitals() {
     setShowDetails(true);
-    form.setFieldsValue({
+    vitalsForm.setFieldsValue({
       ...vitalSign,
     });
   }
@@ -1430,16 +1434,16 @@ function PrescriptionModel() {
           value: res?.data?.product_name,
           data: res?.data,
         });
-        onDrawerClose(true);
+        onAddNewDrugDrawerClose();
       })
       .catch((error) =>
         message.error(error?.response?.data?.message ?? "Something went wrong!")
       );
   };
 
-  const onDrawerClose = () => {
+  const onAddNewDrugDrawerClose = () => {
     setOpenDrawer(false);
-    form.resetFields();
+    addNewDrugForm.resetFields();
   };
 
   // Validate a specific section of the form
@@ -3283,7 +3287,7 @@ const renderSymptomTags = useCallback(() => {
                                 medicineOptions.length === 0
                               ) {
                                 setOpenDrawer(true);
-                                form.setFieldValue("product_name", value);
+                                addNewDrugForm.setFieldValue("product_name", value);
                                 setMedicineSerchValue("");
                               }
                             }}
@@ -3299,7 +3303,7 @@ const renderSymptomTags = useCallback(() => {
                                   }
                                   onClick={() => {
                                     setOpenDrawer(true);
-                                    form.setFieldValue("product_name", value);
+                                    addNewDrugForm.setFieldValue("product_name", value);
                                     setMedicineSerchValue("");
                                   }}
                                   style={{ pointerEvents: "auto" }}
@@ -3847,11 +3851,14 @@ const renderSymptomTags = useCallback(() => {
       <Drawer
         title={"Add Drug"}
         closable={false}
-        onClose={onDrawerClose}
+        onClose={onAddNewDrugDrawerClose}
         open={openDrawer}
         maskClosable={false}
         footer={[
-          <Button className="mr-2" onClick={onDrawerClose}>
+          <Button 
+            className="mr-2" 
+            onClick={onAddNewDrugDrawerClose}
+          >
             Cancel
           </Button>,
           <Button type="primary" htmlType="submit" form="addDrugForm">
@@ -3861,7 +3868,7 @@ const renderSymptomTags = useCallback(() => {
       >
         <Form
           name="addDrugForm"
-          form={form}
+          form={addNewDrugForm}
           onFinish={addDrugHandler}
           layout="vertical"
         >
@@ -3972,7 +3979,7 @@ const renderSymptomTags = useCallback(() => {
           <Button
             danger
             onClick={() => {
-              form.resetFields();
+              vitalsForm.resetFields();
             }}
             icon={<DeleteOutlined />}
           >
@@ -3986,7 +3993,7 @@ const renderSymptomTags = useCallback(() => {
         <Form
           id={"vitalForm"}
           onFinish={updateVitals}
-          form={form}
+          form={vitalsForm}
           layout="vertical"
         >
           <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
@@ -4362,10 +4369,9 @@ const renderSymptomTags = useCallback(() => {
         onCancel={() => {
           setMedicineNameModal(false);
         }}
-        // title="Save Template"
         title={
-          <div className="pr-5 d-flex justify-content-between  align-items-center  ">
-            <div className="mr-3">Save Meidicine Template</div>
+          <div className="pr-5 d-flex justify-content-between align-items-center">
+            <div className="mr-3">Save Medicine Template</div>
           </div>
         }
         okText="Save"
@@ -4378,10 +4384,20 @@ const renderSymptomTags = useCallback(() => {
       >
         <Form
           layout="vertical"
-          form={form}
+          form={medicineTemplateForm}
           id="templateForm"
           onFinish={({ title }) => {
+            console.log("OnFinish called with title:", title);
+            console.log("Form values:", medicineTemplateForm.getFieldsValue());
             saveAsMedicineTemplate(title);
+          }}
+          onFinishFailed={(errorInfo) => {
+            console.log("Form validation failed:", errorInfo);
+            console.log("Form values on failure:", medicineTemplateForm.getFieldsValue());
+          }}
+          onValuesChange={(changedValues, allValues) => {
+            console.log("Form values changed:", changedValues, allValues);
+            console.log("Form values:", medicineTemplateForm.getFieldsValue());
           }}
         >
           <Form.Item
@@ -4389,7 +4405,14 @@ const renderSymptomTags = useCallback(() => {
             label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
           >
-            <Input placeholder="Save as" className="w-100" />
+            <Input 
+              placeholder="Save as" 
+              className="w-100"
+              onPressEnter={(e) => {
+                e.preventDefault();
+                medicineTemplateForm.submit();
+              }}
+            />
           </Form.Item>
         </Form>
       </Modal>
