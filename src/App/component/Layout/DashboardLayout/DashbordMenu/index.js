@@ -108,13 +108,13 @@ export const menu = [
         roles: [6, 7, 8],
         key: 9.1,
       },
-      {
-        icon: <FormOutlined />,
-        label: "Settlements",
-        route: "/settlements",
-        roles: [7, 8],
-        key: 9.2,
-      },
+      // {
+      //   icon: <FormOutlined />,
+      //   label: "Settlements",
+      //   route: "/settlements",
+      //   roles: [7, 8],
+      //   key: 9.2,
+      // },
     ],
   },
   {
