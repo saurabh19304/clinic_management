@@ -1039,6 +1039,7 @@ function PatientDetails({
           patient={details?.patient}
           onClose={() => setEditPatientModal(false)}
           open={editPatientModal}
+          isClinicBooking={details?.is_clinic_booking}
         />
       )}
     </div>
