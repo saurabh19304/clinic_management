@@ -21,7 +21,8 @@ import {
   MailOutlined,
   ArrowRightOutlined,
   RightCircleFilled,
-  DownOutlined
+  DownOutlined,
+  SettingOutlined
 } from "@ant-design/icons";
 import {
   Input,
@@ -93,6 +94,10 @@ import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
 
 function PrescriptionModel() {
   const [form] = Form.useForm();
+  const [addNewDrugForm] = Form.useForm();
+  const [medicineTemplateForm] = Form.useForm();
+  const [vitalsForm] = Form.useForm();
+
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const navigate = useNavigate();
   const location = useLocation();
@@ -126,6 +131,9 @@ function PrescriptionModel() {
   });
   const [showMedicineGroup, setShowMedicineGroup] = useState(false);
   const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
+  const [emrSettings, setEmrSettings] = useState({});
+  const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
+  const [emrSettingsError, setEmrSettingsError] = useState(false);
 
   // Ref for scroll container
   const scrollContainerRef = useRef(null);
@@ -154,6 +162,12 @@ function PrescriptionModel() {
   
   // Subsection refs for Diagnostic
   const diagnosticTestsRef = useRef(null);
+
+  // Helper function to safely check EMR settings
+  const getEmrSetting = (section, property = 'show', defaultValue = true) => {
+    if (emrSettingsLoading) return defaultValue;
+    return emrSettings?.[section]?.[property] ?? defaultValue;
+  };
 
   // Function to scroll to section
   const scrollToSection = (sectionId, subsectionId = null) => {
@@ -185,6 +199,54 @@ function PrescriptionModel() {
       sectionRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  const fetchEMRSettings = async () => {
+    setEmrSettingsLoading(true);
+    setEmrSettingsError(false);
+    try {
+      const response = await axios.get(`apiV1/emr-settings/${selectedDoctor}/`);
+      setEmrSettings(response.data);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching EMR settings:", error);
+      setEmrSettingsError(true);
+      
+      // Don't show error message for 404 (settings not found) as it's expected for new doctors
+      if (error?.response?.status !== 404) {
+        message.error("Failed to fetch EMR settings");
+      }
+      
+      // Set default EMR settings if fetch fails
+      const defaultSettings = {
+        symptoms: { show: true, mode: 'physician' },
+        observations: { show: true },
+        diagnosis: { show: true },
+        summary: { show: true },
+        medicines: { show: true },
+        advice: { show: true },
+        diagnostics: { show: true },
+        instructions: { show: true },
+        next_follow_up: { show: true }
+      };
+      setEmrSettings(defaultSettings);
+      return defaultSettings;
+    } finally {
+      setEmrSettingsLoading(false);
+    }
+  }
+
+  // Fetch EMR settings on component mount
+  useEffect(() => {
+    if (selectedDoctor) {
+      fetchEMRSettings()
+        .then(settings => {
+          console.log("EMR settings loaded:", settings);
+        })
+        .catch(error => {
+          console.error("Failed to load EMR settings:", error);
+        });
+    }
+  }, [selectedDoctor]);
 
   // Intersection Observer to update active section based on scroll position
   useEffect(() => {
@@ -1235,7 +1297,7 @@ function PrescriptionModel() {
 
   function editVitals() {
     setShowDetails(true);
-    form.setFieldsValue({
+    vitalsForm.setFieldsValue({
       ...vitalSign,
     });
   }
@@ -1349,7 +1411,10 @@ function PrescriptionModel() {
       if (values[key] === undefined) {
         values[key] = null;
       } else {
-        formData.append(key, values[key]);
+        if(key == "product_name" || key == "drug_form")
+          formData.append(key, values[key].toUpperCase());
+        else 
+          formData.append(key, values[key]);
       }
     });
 
@@ -1369,16 +1434,16 @@ function PrescriptionModel() {
           value: res?.data?.product_name,
           data: res?.data,
         });
-        onDrawerClose(true);
+        onAddNewDrugDrawerClose();
       })
       .catch((error) =>
         message.error(error?.response?.data?.message ?? "Something went wrong!")
       );
   };
 
-  const onDrawerClose = () => {
+  const onAddNewDrugDrawerClose = () => {
     setOpenDrawer(false);
-    form.resetFields();
+    addNewDrugForm.resetFields();
   };
 
   // Validate a specific section of the form
@@ -2314,6 +2379,15 @@ const renderSymptomTags = useCallback(() => {
               </Tag>
             </Space>
             <Space>
+              <Button
+                className="mt-2"
+                icon={<SettingOutlined />}
+                onClick={() => {
+                  navigate('/config/emr')
+                }}
+              >
+                EMR Settings
+              </Button>
               <Popconfirm
                 title="Are you sure you want to exit this page?"
                 okText="Yes"
@@ -2343,13 +2417,16 @@ const renderSymptomTags = useCallback(() => {
                 
                 {/* Clinic Notes Subsections */}
                 <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'complaints')}
-                  >
-                    <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
-                    <p>Complaint / Symptoms</p>
-                  </div>
+                  {getEmrSetting('symptoms', 'show') && 
+                    <div 
+                      className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('clinic-notes', 'complaints')}
+                    >
+                      <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
+                      <p>Complaint / Symptoms</p>
+                    </div>
+                  }
+                  {getEmrSetting('observations', 'show') && (
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'observation' ? 'active' : ''}`}
                     onClick={() => scrollToSection('clinic-notes', 'observation')}
@@ -2357,6 +2434,8 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-eye sidebar-nav-child-icon"></i>
                     Observation
                   </div>
+                  )}
+                  {getEmrSetting('diagnosis', 'show') && (
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
                     onClick={() => scrollToSection('clinic-notes', 'diagnosis')}
@@ -2364,7 +2443,9 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
                     Diagnosis
                   </div>
+                  )}
                   
+                  {getEmrSetting('summary', 'show') && (
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
                     onClick={() => scrollToSection('clinic-notes', 'summary')}
@@ -2372,8 +2453,10 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
                     Summary
                   </div>
+                  )}
                 </div>
                 
+                {getEmrSetting('medicines', 'show') && (
                 <div 
                   className={`sidebar-nav-item ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('medicines')}
@@ -2381,8 +2464,10 @@ const renderSymptomTags = useCallback(() => {
                   <i className="fas fa-pills sidebar-nav-icon"></i>
                   Medicines
                 </div>
+                )}
                 
                 {/* Medicines Subsections */}
+                {getEmrSetting('medicines', 'show') && (
                 <div className={`sidebar-nav-child-container ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'expanded' : ''}`}>
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'medicine-list' ? 'active' : ''}`}
@@ -2392,7 +2477,9 @@ const renderSymptomTags = useCallback(() => {
                     Medicine List
                   </div>
                 </div>
+                )}
                 
+                {getEmrSetting('next_follow_up', 'show') && (
                 <div 
                   className={`sidebar-nav-item ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('follow-up')}
@@ -2400,8 +2487,10 @@ const renderSymptomTags = useCallback(() => {
                   <i className="fas fa-calendar-check sidebar-nav-icon"></i>
                   Follow Up
                 </div>
+                )}
                 
                 {/* Follow Up Subsections */}
+                {getEmrSetting('next_follow_up', 'show') && (
                 <div className={`sidebar-nav-child-container ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'expanded' : ''}`}>
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'followup-date' ? 'active' : ''}`}
@@ -2410,6 +2499,7 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-calendar-day sidebar-nav-child-icon"></i>
                     Next Visit Date
                   </div>
+                  {getEmrSetting('advice', 'show') && (
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'advice' ? 'active' : ''}`}
                     onClick={() => scrollToSection('follow-up', 'advice')}
@@ -2417,6 +2507,8 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-comment-medical sidebar-nav-child-icon"></i>
                     Advice
                   </div>
+                  )}
+                  {getEmrSetting('instructions', 'show') && (
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'instructions' ? 'active' : ''}`}
                     onClick={() => scrollToSection('follow-up', 'instructions')}
@@ -2424,8 +2516,11 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-clipboard-list sidebar-nav-child-icon"></i>
                     Instructions
                   </div>
+                  )}
                 </div>
+                )}
                 
+                {getEmrSetting('diagnostics', 'show') && (
                 <div 
                   className={`sidebar-nav-item ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('diagnostic')}
@@ -2433,8 +2528,10 @@ const renderSymptomTags = useCallback(() => {
                   <i className="fas fa-vial sidebar-nav-icon"></i>
                   Diagnostic
                 </div>
+                )}
                 
                 {/* Diagnostic Subsections */}
+                {getEmrSetting('diagnostics', 'show') && (
                 <div className={`sidebar-nav-child-container ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'expanded' : ''}`}>
                   <div 
                     className={`sidebar-nav-child-item ${activeSection === 'diagnostic-tests' ? 'active' : ''}`}
@@ -2444,6 +2541,7 @@ const renderSymptomTags = useCallback(() => {
                     Medical Tests
                   </div>
                 </div>
+                )}
                 <div className="mt-4">
                   <Button
                     onClick={handleSubmit}
@@ -2468,6 +2566,7 @@ const renderSymptomTags = useCallback(() => {
                   <h4 className="section-title">Clinic Notes</h4>
                   
                   {/* Complaint / Symptoms */}
+                  {getEmrSetting('symptoms', 'show') && (
                   <div 
                     ref={complaintsRef} 
                     id="complaints" 
@@ -2617,7 +2716,10 @@ const renderSymptomTags = useCallback(() => {
                     </>
                     }
                   </div>
+                  )}
+                  
                   {/* Observation */}
+                  {getEmrSetting('observations', 'show') && (
                   <div ref={observationRef} id="observation" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div 
                       className="d-flex mb-1 justify-content-between align-items-center "
@@ -2764,7 +2866,10 @@ const renderSymptomTags = useCallback(() => {
                     </>
                     }
                   </div>
+                  )}
+                  
                   {/* Diagnosis */}
+                  {getEmrSetting('diagnosis', 'show') && (
                   <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div 
                       className="d-flex mb-1 justify-content-between align-items-center "
@@ -2895,7 +3000,10 @@ const renderSymptomTags = useCallback(() => {
                     </>
                     }
                   </div>
+                  )}
+                  
                   {/* Summary */}
+                  {getEmrSetting('summary', 'show') && (
                   <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div 
                       className="d-flex mb-1 justify-content-between align-items-center "
@@ -3003,9 +3111,11 @@ const renderSymptomTags = useCallback(() => {
                     </>
                     }
                   </div>
+                  )}
                 </div>
 
                 {/* Medicines Section */}
+                {getEmrSetting('medicines', 'show') && (
                 <div id="medicines" ref={medicinesRef} className="section-container">
                   <h4 className="section-title">Medicines</h4>
                   <div ref={medicineListRef} id="medicine-list" className="border th-br-10  px-2 pb-2 w-100 shadow-sm">
@@ -3177,7 +3287,7 @@ const renderSymptomTags = useCallback(() => {
                                 medicineOptions.length === 0
                               ) {
                                 setOpenDrawer(true);
-                                form.setFieldValue("product_name", value);
+                                addNewDrugForm.setFieldValue("product_name", value);
                                 setMedicineSerchValue("");
                               }
                             }}
@@ -3193,7 +3303,7 @@ const renderSymptomTags = useCallback(() => {
                                   }
                                   onClick={() => {
                                     setOpenDrawer(true);
-                                    form.setFieldValue("product_name", value);
+                                    addNewDrugForm.setFieldValue("product_name", value);
                                     setMedicineSerchValue("");
                                   }}
                                   style={{ pointerEvents: "auto" }}
@@ -3273,8 +3383,10 @@ const renderSymptomTags = useCallback(() => {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Follow Up Section */}
+                {getEmrSetting('next_follow_up', 'show') && (
                 <div id="follow-up" ref={followUpRef} className="section-container">
                   <h4 className="section-title">Follow Up</h4>
                   <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
@@ -3363,6 +3475,7 @@ const renderSymptomTags = useCallback(() => {
                   </div>
 
                   {/* Advice */}
+                  {getEmrSetting('advice', 'show') && (
                   <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div 
                       className="d-flex mb-1 justify-content-between align-items-center "
@@ -3453,8 +3566,10 @@ const renderSymptomTags = useCallback(() => {
                       }
                     </div>
                   </div>
+                  )}
 
                   {/* Instructions */}
+                  {getEmrSetting('instructions', 'show') && (
                   <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div 
                       className="d-flex mb-1 justify-content-between align-items-center "
@@ -3548,9 +3663,12 @@ const renderSymptomTags = useCallback(() => {
                       }
                     </div>
                   </div>
+                  )}
                 </div>
+                )}
 
                 {/* Diagnostic Section */}
+                {getEmrSetting('diagnostics', 'show') && (
                 <div id="diagnostic" ref={diagnosticRef} className="section-container">
                   <h4 className="section-title">Diagnostic</h4>
                   <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
@@ -3646,6 +3764,7 @@ const renderSymptomTags = useCallback(() => {
                     }  
                   </div>
                 </div>
+                )}
 
                 {/* Empty box */}
                 <div style={{ height: "60vh" }}>
@@ -3732,10 +3851,14 @@ const renderSymptomTags = useCallback(() => {
       <Drawer
         title={"Add Drug"}
         closable={false}
-        onClose={onDrawerClose}
+        onClose={onAddNewDrugDrawerClose}
         open={openDrawer}
+        maskClosable={false}
         footer={[
-          <Button className="mr-2" onClick={onDrawerClose}>
+          <Button 
+            className="mr-2" 
+            onClick={onAddNewDrugDrawerClose}
+          >
             Cancel
           </Button>,
           <Button type="primary" htmlType="submit" form="addDrugForm">
@@ -3745,7 +3868,7 @@ const renderSymptomTags = useCallback(() => {
       >
         <Form
           name="addDrugForm"
-          form={form}
+          form={addNewDrugForm}
           onFinish={addDrugHandler}
           layout="vertical"
         >
@@ -3856,7 +3979,7 @@ const renderSymptomTags = useCallback(() => {
           <Button
             danger
             onClick={() => {
-              form.resetFields();
+              vitalsForm.resetFields();
             }}
             icon={<DeleteOutlined />}
           >
@@ -3870,7 +3993,7 @@ const renderSymptomTags = useCallback(() => {
         <Form
           id={"vitalForm"}
           onFinish={updateVitals}
-          form={form}
+          form={vitalsForm}
           layout="vertical"
         >
           <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
@@ -4246,10 +4369,9 @@ const renderSymptomTags = useCallback(() => {
         onCancel={() => {
           setMedicineNameModal(false);
         }}
-        // title="Save Template"
         title={
-          <div className="pr-5 d-flex justify-content-between  align-items-center  ">
-            <div className="mr-3">Save Meidicine Template</div>
+          <div className="pr-5 d-flex justify-content-between align-items-center">
+            <div className="mr-3">Save Medicine Template</div>
           </div>
         }
         okText="Save"
@@ -4262,10 +4384,20 @@ const renderSymptomTags = useCallback(() => {
       >
         <Form
           layout="vertical"
-          form={form}
+          form={medicineTemplateForm}
           id="templateForm"
           onFinish={({ title }) => {
+            console.log("OnFinish called with title:", title);
+            console.log("Form values:", medicineTemplateForm.getFieldsValue());
             saveAsMedicineTemplate(title);
+          }}
+          onFinishFailed={(errorInfo) => {
+            console.log("Form validation failed:", errorInfo);
+            console.log("Form values on failure:", medicineTemplateForm.getFieldsValue());
+          }}
+          onValuesChange={(changedValues, allValues) => {
+            console.log("Form values changed:", changedValues, allValues);
+            console.log("Form values:", medicineTemplateForm.getFieldsValue());
           }}
         >
           <Form.Item
@@ -4273,7 +4405,14 @@ const renderSymptomTags = useCallback(() => {
             label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
           >
-            <Input placeholder="Save as" className="w-100" />
+            <Input 
+              placeholder="Save as" 
+              className="w-100"
+              onPressEnter={(e) => {
+                e.preventDefault();
+                medicineTemplateForm.submit();
+              }}
+            />
           </Form.Item>
         </Form>
       </Modal>

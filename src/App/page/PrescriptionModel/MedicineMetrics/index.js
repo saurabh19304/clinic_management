@@ -18,6 +18,7 @@ import {
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import { Draggable } from "react-beautiful-dnd";
+import { getTimestamp } from "../../../utils/timeProvider";
 const { Option } = Select;
 function MedicineMetrics({
   medicine,
@@ -299,7 +300,7 @@ function MedicineMetrics({
                 (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = Date.now(); // or generate unique id
+                const newId = getTimestamp(); // or generate unique id
                 const newOption = { id: newId, title: dosageFreqSearchInput };
                 const newOptionForSelect = {
                   key: newId,
@@ -411,7 +412,7 @@ function MedicineMetrics({
                   item.title.toLowerCase() === instructionSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = Date.now(); // or any unique ID logic
+                const newId = getTimestamp(); // or any unique ID logic
                 const newOption = { id: newId, title: instructionSearchInput };
                 const newOptionForSelect = {
                   key: newId,

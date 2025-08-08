@@ -1,4 +1,4 @@
-import timeProvider, { timestamp } from "./timeProvider";
+import timeProvider, { getTimestamp, timestamp } from "./timeProvider";
 
 export const dateFilters = [
   {
@@ -30,7 +30,7 @@ export const generateUniqueId = () => {
 };
 
 export const generateUniqueIntId = () => {
-  return Date.now() + Math.floor(Math.random() * 10000);
+  return getTimestamp() + Math.floor(Math.random() * 10000);
 };
 
 export const followupOptions = [

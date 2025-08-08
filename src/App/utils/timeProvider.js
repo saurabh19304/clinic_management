@@ -275,11 +275,11 @@ class TimeProvider {
     }
 
     return new Promise((resolve) => {
-      const startTime = Date.now();
+      const startTime = getTimestamp();
       const checkSync = () => {
         if (this.isSynced()) {
           resolve(true);
-        } else if (Date.now() - startTime > timeout) {
+        } else if (getTimestamp() - startTime > timeout) {
           resolve(false);
         } else {
           setTimeout(checkSync, 100);
