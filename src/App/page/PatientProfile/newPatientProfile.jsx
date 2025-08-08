@@ -134,7 +134,7 @@ function PatientProfile() {
             selectedDetail = in_queue[0];
           }
           if (selectedDetail) {
-            setCollapsed(true);
+            setCollapsed(false);
             handleSelectPatient(selectedDetail);
           }
         }
@@ -158,7 +158,7 @@ function PatientProfile() {
             selectedDetail = recentList[0];
           }
           if (selectedDetail) {
-            setCollapsed(true);
+            setCollapsed(false);
             handleSelectPatient(selectedDetail);
           }
           // const detail = recentList[0];
