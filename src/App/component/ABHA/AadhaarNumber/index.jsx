@@ -68,7 +68,6 @@ export default function AadhaarForm() {
       const otpResponse = await axios.post('apiV1/abdm/verification/aadhaar-otp-generation/', {
         loginId: fullAadhaar,
       });
-      console.log(otpResponse);
       setTxnId(otpResponse.data.txnId);
       setMessage(otpResponse.data.message);
       setResendEnabled(false);
@@ -106,8 +105,6 @@ export default function AadhaarForm() {
       } else {
         alert(response.data.message);
       }
-
-      console.log(response, 'verify otp');
     } catch (error) {
       console.log(error);
       alert('Error verifying OTP. Please try again.');
