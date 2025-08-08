@@ -518,7 +518,10 @@ function PrescriptionPreview({
                   }}
                 >
                   <div style={{ fontWeight: 600 }}>
-                    {each?.type.toUpperCase()+"."+each?.drug_name?.toUpperCase().replace(each?.type.toUpperCase(),"" )}
+                    {each.type && each.drug_name ?
+                      each?.type?.toUpperCase()+"."+each?.drug_name?.toUpperCase().replace(each?.type?.toUpperCase(),"" ) 
+                      : each?.drug_name?.toUpperCase()
+                    }
                   </div>
                   <div style={{ fontSize: "8px", maxWidth: "200px" }}>
                     {each?.composition_name
