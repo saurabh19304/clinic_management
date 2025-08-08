@@ -47,6 +47,7 @@ function PrescriptionPreview({
       key?.includes("bp") ||
       key?.includes("by") ||
       key?.includes("height") ||
+      key?.includes("age") ||
       !vitalSigns[key]
     ) {
       return null;
@@ -253,7 +254,7 @@ function PrescriptionPreview({
                           }}
                         >
                           <div style={{ fontSize: tableFont }}>
-                            Age / Gender
+                            {patient?.age && patient?.gender ? "Age / Gender": `${patient?.age ? "Age" : ""}${patient?.gender ? "Gender" : ""}`}
                           </div>
                         </td>
                         <td style={{ width: "5%" }}>
@@ -261,10 +262,11 @@ function PrescriptionPreview({
                         </td>
                         <td style={{ textAlign: "start" }}>
                           <div style={{ fontSize: tableFont }}>
-                            {patient?.age
-                              ? patient.age+" YEARS "
-                              : calculateAge(patient?.dob)+" "}
-                            {patient.gender?"/ "+patient.gender.toUpperCase():""}
+                            {patient?.age && patient?.gender ?
+                            `${patient.age+" YEARS / "+patient?.gender.toUpperCase()}`
+                            :
+                            `${patient?.age?  patient.age+" YEARS" : ""}${patient?.gender ? patient?.gender.toUpperCase():""}`
+                            }
                           </div>
                         </td>
                       </tr>
