@@ -866,7 +866,7 @@ function PrescriptionModel() {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   };
 
-  const [selectedFollowUp, setSelectedFollowUp] = useState(7);
+  const [selectedFollowUp, setSelectedFollowUp] = useState(null);
   const [days, setDays] = useState(7);
   const [fileLoading, setFileLoading] = useState(false);
   const [followUpDateModal, setFollowUpDateModal] = useState(false);
@@ -2106,9 +2106,12 @@ const renderSymptomTags = useCallback(() => {
             }`;
           })}
           revisit={
-            selectedFollowUp != -1
-              ? `After ${selectedFollowUp} days`
-              : `On ${selectedDate?.format("DD MMM YYYY")}`
+            selectedFollowUp ? 
+            `${selectedFollowUp != -1 ? 
+                `After ${selectedFollowUp} days`
+                : `On ${selectedDate?.format("DD MMM YYYY")}`
+              }` :
+            "No Follow Up"
           }
           settings={settings}
           followupNote={followupNote}
