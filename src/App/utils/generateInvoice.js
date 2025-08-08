@@ -386,7 +386,6 @@ function numberToWords(number) {
     if (n < 20) return teens[n - 10];
     const digit = n % 10;
     if (n < 100) {
-      console.log({ n });
       return tens[Math.floor(n / 10)] + (digit ? "-" + ones[digit] : "");
     }
     return (

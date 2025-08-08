@@ -109,7 +109,6 @@ const StepWiseForm = ({ onClose }) => {
         razorpay_order_id: response.error.data.error.metadata.order_id,
         razorpay_payment_id: response.error.data.error.metadata.payment_id,
       };
-      console.log({ responseObj });
       checkPaymentStatus(responseObj);
     });
     rzp1.open();
