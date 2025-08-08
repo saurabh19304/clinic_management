@@ -308,7 +308,7 @@ function PrescriptionModel() {
     pulse: "",
     respiratory_rate: "",
     height: "",
-    height_unit: "",
+    height_unit: "feet",
     menstrual: "",
     glucose_level: "",
     blood_group: "",
@@ -4164,7 +4164,7 @@ const renderSymptomTags = useCallback(() => {
                 initialValue="feet"
                 name="height_unit"
               >
-                <Select className="w-100" defaultValue={"feet"}>
+                <Select className="w-100" defaultValue={"feet"} defaultActiveFirstOption={true}>
                   <Select.Option value="feet">feet</Select.Option>
                   <Select.Option value="cm">cm</Select.Option>
                   <Select.Option value="m">m</Select.Option>
