@@ -69,7 +69,6 @@ function VitalModal({
     axios
       .get(`apiV1/patient/${patient}/`)
       .then((res) => {
-        console.log("Vitals response", res.data);
         setPatientVitals(res.data);
         if (
           res.data?.vital_updated_date &&
@@ -117,7 +116,6 @@ function VitalModal({
     axios
       .put(`apiV1/patient/${patient}/`, vitals)
       .then((response) => {
-        console.log("Vitals updated successfully", response.data);
         message.success("Vitals updated successfully!");
         if (afterSubmitCallback) {
           afterSubmitCallback();

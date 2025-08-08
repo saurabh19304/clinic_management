@@ -106,7 +106,6 @@ const MobileNumber = () => {
                         abhaNumber: res.data.accounts[0].ABHANumber,
                         Ttoken: res.data.token
                     });
-                    console.log('User verification response:', newResponse.data);
                     localStorage.setItem('token', newResponse.data.token);
                     navigate('/abha/profile');
                 } catch (error) {

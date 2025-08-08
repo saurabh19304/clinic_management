@@ -85,9 +85,6 @@ function PrescriptionPreview({
     backgroundColor: "#ABABAB",
     height: "1px",
   };
-
-  console.log('patient', patient);
-  console.log('vitals', vitals);
   return (
     <div className="container bg-white" id="prescription">
       {showBackground && (

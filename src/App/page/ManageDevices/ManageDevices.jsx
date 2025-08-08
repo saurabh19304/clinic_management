@@ -18,7 +18,6 @@ const ManageDevices = () => {
     setIsCodeVerifyModalOpen(false);
   }
   const handleCodeVerifySuccess = (code, data) => {
-    console.log("Code verified successfully:", code, data);
     setIsCodeVerifyModalOpen(false);
   }
   const handleCodeVerifyError = (error) => {

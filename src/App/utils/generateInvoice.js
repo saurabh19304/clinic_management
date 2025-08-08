@@ -221,8 +221,6 @@ const generateInvoice = (
     },
   });
 
-  console.log("sefs");
-
   // Total row
   let finalY = doc.autoTable.previous.finalY;
   doc.setFontSize(9);
@@ -310,7 +308,6 @@ const generateInvoice = (
     doc.internal.pageSize.width - 10,
     finalY + 10.2
   ); // Right side
-  console.log(numberToWords(Math.floor(Number(totalAmount))));
   doc.text(
     `Amount in Words : ${numberToWords(Math.floor(Number(totalAmount)))} only`,
     12,

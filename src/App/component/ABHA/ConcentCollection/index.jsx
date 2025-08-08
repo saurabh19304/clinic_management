@@ -55,7 +55,6 @@ export default function ConcentCollection() {
         setVerifying(true)
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
-            console.log(response);
             setAadhaar(id);
             setMessage(response.data.message);
             setTxnId(response.data.txnId);

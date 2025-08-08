@@ -263,8 +263,6 @@ const ClinicalRegistration = () => {
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const role = user?.roles?.id;
 
-  console.log('role', role);
-
   return (
     <>
       <Row className="text-center m-2">

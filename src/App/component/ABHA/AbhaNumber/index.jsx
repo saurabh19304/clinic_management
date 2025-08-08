@@ -49,7 +49,6 @@ export default function AbhaNumber() {
             const response = await axios.post('apiV1/abdm/verification/abha-otp-generation/', {
                 loginId: fullAbha
             });
-            console.log(response);
             setTxnId(response.data.txnId);
             setMessage(response.data.message);
             setResendEnabled(false);
@@ -86,7 +85,6 @@ export default function AbhaNumber() {
             } else {
                 alert(response.data.message);
             }
-            console.log(response, "verify otp");
         } catch (error) {
             console.log(error);
             alert('Error verifying OTP. Please try again.');

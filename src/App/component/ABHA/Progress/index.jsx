@@ -4,7 +4,6 @@ import './Progress.css';
 
 function Progress() {
     const { currentStep } = useProgress();
-    console.log("progress", currentStep);
 
     const steps = [
         { id: 1, label: 'Consent Collection' },

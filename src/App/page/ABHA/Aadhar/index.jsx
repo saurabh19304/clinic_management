@@ -11,7 +11,6 @@ import { ArrowLeft } from 'lucide-react';
 function Aadhar() {
 
     const { currentStep } = useProgress();
-    console.log("current step", currentStep)
 
     return (
 

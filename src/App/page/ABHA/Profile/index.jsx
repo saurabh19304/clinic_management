@@ -17,10 +17,6 @@ function Profile() {
   const { setCurrentStep } = useProgress();
 
   useEffect(() => {
-    console.log(token)
-
-    console.log('Token:', token);
-
     if (token) {
       const storedProfile = async () => {
         try {
@@ -85,10 +81,6 @@ function Profile() {
       setIsDownloading(false);
     }
   };
-
-  useEffect(() => {
-    console.log(token)
-  })
 
   const handleLogout = async () => {
     try {

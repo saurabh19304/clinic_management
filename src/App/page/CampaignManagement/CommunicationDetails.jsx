@@ -63,14 +63,12 @@ const CommunicationDetails = () => {
           payload
         );
         localStorage.setItem("campaignSettings", JSON.stringify(payload))
-        console.log("Settings updated successfully");
         window.dispatchEvent(new Event("whatsapp_language_change"));
       } else {
         const response = await axios.post(
           "/apiV1/branch-message-settings/",
           payload
         );
-        console.log("Settings created successfully");
         if (response.data && response.data.id) {
           setSettingsId(response.data.id);
           localStorage.setItem("campaignSettings", response.data)

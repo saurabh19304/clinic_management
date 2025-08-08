@@ -253,7 +253,6 @@ function AadhaarAuthentication() {
         const id = aadhaar;
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
-            console.log(response);
             setMessage(response.data.message);
             setTxnId(response.data.txnId);
         } catch (error) {
@@ -312,7 +311,6 @@ function AadhaarAuthentication() {
             }
 
             const responseData = result.data;
-            console.log("Response from server:", responseData);
 
             // Store token if available
             if (responseData.tokens?.token) {

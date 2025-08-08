@@ -24,7 +24,6 @@ function ABHA_AddressCreation() {
                 })
                 setVerifying(false)
                 setSuggestions(response.data.abhaAddressList)
-                console.log(response)
 
             } catch (error) {
                 alert('Error in fetching suggestions.')
@@ -47,7 +46,6 @@ function ABHA_AddressCreation() {
         }
 
         if (abhaAddress.trim()) {
-            console.log('Creating ABHA with address:', abhaAddress + '@abdm');
             // Add your ABHA creation logic here
             try {
                 const response = await axios.post('apiV1/abdm/enrollment/address/', {
@@ -56,8 +54,6 @@ function ABHA_AddressCreation() {
                     token: token
                 })
                 navigate('/abha/profile')
-
-                console.log("ABHA address creation", response)
 
             } catch (error) {
                 alert('ABHA Creation failed')
