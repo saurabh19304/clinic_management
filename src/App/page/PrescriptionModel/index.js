@@ -1143,7 +1143,10 @@ function PrescriptionModel() {
       medicinalNote: prescriptionDetails.medicinalNote,
     };
 
-    if (selectedFollowUp !== -1) {
+    if(!selectedFollowUp){
+      prescriptionData["next_follow_up"] = null;
+    }
+    else if (selectedFollowUp !== -1) {
       prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
         .format("YYYY-MM-DD");
     } else {
@@ -1374,7 +1377,7 @@ function PrescriptionModel() {
             clinicDetails={dataValue?.dataState?.selectedBranchDetails}
             instruction={prescription?.instruction}
             tests={prescription?.lab_test?.map((e) => e?.name)}
-            revisit={prescription?.next_follow_up}
+            revisit={prescription?.next_follow_up || "No Follow Up"}
             advice={prescription?.advice}
             followupNote={prescription?.followup_note}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}

@@ -386,7 +386,7 @@ function PatientProfile() {
                         }
                         instruction={prescription?.instruction}
                         tests={prescription?.lab_test?.map((e) => e.name)}
-                        revisit={prescription?.next_follow_up}
+                        revisit={prescription?.next_follow_up || "No Follow Up"}
                         advice={prescription?.advice}
                         layout={dataValue?.dataState?.prescriptionLayout}
                         observation={prescription?.observation}
@@ -426,7 +426,7 @@ function PatientProfile() {
               selectedFormat={dataValue?.dataState?.prescriptionFormat}
               instruction={prescription?.instruction}
               tests={prescription?.lab_test?.map((e) => e.name)}
-              revisit={prescription?.next_follow_up}
+              revisit={prescription?.next_follow_up || "No Follow Up"}
               advice={prescription?.advice}
               observation={prescription?.observation}
               symptoms={prescription?.symptoms}

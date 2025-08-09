@@ -69,7 +69,7 @@ function PatientDetails({
   let delayedBy = 0;
   if (prescriptionHistory?.length > 0) {
     let followUpDate = prescriptionHistory[0]?.prescription?.next_follow_up;
-    const diffBetweenAppointments = dayjs(followUpDate).diff(now(), "days");
+    const diffBetweenAppointments = followUpDate ? dayjs(followUpDate).diff(now(), "days") : 0;
     if (diffBetweenAppointments < 0) {
       delayed = true;
       delayedBy = Math.abs(diffBetweenAppointments);

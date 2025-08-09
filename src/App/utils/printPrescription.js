@@ -159,7 +159,7 @@ function printPrescription({
           (each) => each?.length > 0
         )}
         tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
-        revisit={prescriptionDetails?.next_follow_up}
+        revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
         advice={prescriptionDetails?.advice?.filter((each) => each?.length > 0)}
         observation={prescriptionDetails?.observation}
         symptoms={prescriptionDetails?.symptoms}
