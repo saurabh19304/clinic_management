@@ -551,7 +551,7 @@ function PrescriptionModel() {
         pulse: res.data?.pulse,
         respiratory_rate: res.data?.respiratory_rate,
         height: res.data?.height,
-        height_unit: res.data?.height_unit,
+        height_unit: res.data?.height_unit || "feet",
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
@@ -4052,9 +4052,6 @@ const renderSymptomTags = useCallback(() => {
                 label="Weight(Kg)"
                 name="weight"
                 rules={[
-                  {
-                    required: true,
-                  },
                   {
                     validator(_, value) {
                       if (value && value > 700) {
