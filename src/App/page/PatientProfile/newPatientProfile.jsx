@@ -296,6 +296,17 @@ function PatientProfile() {
       obj.template = templateDetails;
     }
 
+    // Store in session storage before navigating
+    sessionStorage.setItem("patientData", JSON.stringify(obj));
+    sessionStorage.setItem(
+      "appointmentDetails",
+      JSON.stringify(selectedPatient)
+    );
+    sessionStorage.setItem(
+      "filterDate",
+      dayjs(selectedDate).format("YYYY-MM-DD")
+    );
+
     navigate(`/prescription`, {
       state: {
         patient: obj,
@@ -304,6 +315,7 @@ function PatientProfile() {
       },
     });
   }
+  
   function handleSelectTemplate(template) {
     handleNewCase(template);
   }

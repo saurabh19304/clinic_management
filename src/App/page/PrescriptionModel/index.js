@@ -420,10 +420,11 @@ function PrescriptionModel() {
   }, []);
 
   useEffect(() => {
-    if (location?.state?.patient) {
-      setPatient(location?.state?.patient);
-      if (location?.state?.patient?.template) {
-        let template = location?.state?.patient?.template;
+    const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
+    if (storedPatient) {
+      setPatient(storedPatient);
+      if (storedPatient?.template) {
+        let template = storedPatient?.template;
         handleSelectTemplate(template);
       }
       fetchVitals();
@@ -542,7 +543,7 @@ function PrescriptionModel() {
   }
 
   function fetchVitals() {
-    axios.get(`apiV1/patient/${location?.state?.patient?.id}/`).then((res) => {
+    axios.get(`apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
       setVitalSign({
         weight: res.data?.weight,
         high_bp: res.data?.high_bp,
@@ -1648,16 +1649,17 @@ function PrescriptionModel() {
   };
 
   const handleNavigatePostCompletion = (next = true) => {
+    const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     if (next) {
       navigate(`/patient-profile`, {
         state: {
-          filter_date: location?.state?.filter_date,
+          filter_date: storedDate,
         },
       });
     } else {
       navigate(`/patient-profile`, {
         state: {
-          filter_date: location?.state?.filter_date,
+          filter_date: storedDate,
           selectedTab: "Recent",
           patientId: patient?.id,
         },
@@ -4320,7 +4322,7 @@ const renderSymptomTags = useCallback(() => {
         <PaymentModal
           open={paymentModal}
           onClose={() => setPaymentModal(false)}
-          appointment={location?.state?.appointmentDetails}
+          appointment={JSON.parse(sessionStorage.getItem("appointmentDetails")) || location?.state?.appointmentDetails}
           successCallBack={() => {}}
           // showAppointmentType={details?.is_clinic_booking}
         />
