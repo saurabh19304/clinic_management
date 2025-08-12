@@ -315,6 +315,7 @@ function PrescriptionModel() {
     referred_by: "",
     medical_history: "",
     allergy: "",
+    spo2: "",
   });
   const [medicineTemplates, setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
@@ -559,6 +560,7 @@ function PrescriptionModel() {
         referred_by: res.data?.referred_by ?? null,
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
+        spo2: res.data?.spo2 ?? null,
       });
     });
   }

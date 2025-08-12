@@ -53,7 +53,31 @@ function PrescriptionPreview({
     ) {
       return null;
     }
-    return `${key?.split("_")?.join(" ")} - ${vitalSigns[key]}`;
+    
+    // Special formatting for specific vitals
+    if (key === "spo2") {
+      return `SpO2 : ${vitalSigns[key]}%`;
+    }
+    if (key === "temperature") {
+      return `Temperature : ${vitalSigns[key]}°F`;
+    }
+    if (key === "pulse") {
+      return `Pulse : ${vitalSigns[key]} bpm`;
+    }
+    if (key === "respiratory_rate") {
+      return `Respiratory Rate : ${vitalSigns[key]} breaths/min`;
+    }
+    if (key === "glucose_level") {
+      return `Blood Glucose : ${vitalSigns[key]} mg/dL`;
+    }
+    if (key === "menstrual") {
+      return `Menstrual Cycle : ${vitalSigns[key]}`;
+    }
+    if (key === "blood_group") {
+      return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
+    }
+    
+    return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     vitals.push(
