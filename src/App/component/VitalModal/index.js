@@ -32,6 +32,7 @@ import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
 import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import FileUploadModal from "../../page/PatientProfile/FileUploadModal";
+import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
 
 function VitalModal({ 
   open, 
@@ -54,6 +55,7 @@ function VitalModal({
   const [medicalHistory, setMedicalHistory] = useState([]);
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
+  const [bmi, setBmi] = useState(null);
 
   useEffect(() => {
     if (open) {
@@ -61,8 +63,19 @@ function VitalModal({
     }
     return () => {
       form.resetFields();
+      setBmi(null);
     };
   }, [open]);
+
+  // Watch for changes in weight, height, or height_unit
+  const weight = Form.useWatch('weight', form);
+  const height = Form.useWatch('height', form);
+  const heightUnit = Form.useWatch('height_unit', form);
+
+  useEffect(() => {
+    const calculatedBMI = calculateBMI(weight, height, heightUnit);
+    setBmi(calculatedBMI);
+  }, [weight, height, heightUnit]);
 
   const fetchVitals = () => {
     setVitalModalLoading(true);
@@ -98,6 +111,16 @@ function VitalModal({
             spo2: res.data?.spo2 ?? null,
           });
           setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+          
+          // Calculate BMI if weight and height are available
+          if (res.data?.weight && res.data?.height) {
+            const calculatedBMI = calculateBMI(
+              res.data.weight, 
+              res.data.height, 
+              res.data.height_unit || 'feet'
+            );
+            setBmi(calculatedBMI);
+          }
         }
       })
       .catch((error) => {
@@ -541,6 +564,27 @@ function VitalModal({
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
                   </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item label="BMI (kg/m²)">
+                  <Tooltip 
+                    title={bmi ? `BMI Classification: ${getBMIClassification(bmi)}` : 'Enter weight and height to calculate BMI'}
+                    placement="top"
+                  >
+                    <Input 
+                      className="w-100" 
+                      value={bmi ? `${bmi} (${getBMIClassification(bmi)})` : ''} 
+                      disabled 
+                      placeholder="Auto-calculated when weight & height are entered"
+                      style={{
+                        backgroundColor: '#f5f5f5',
+                        color: bmi ? '#333' : '#999',
+                        cursor: 'not-allowed',
+                        fontWeight: bmi ? '500' : 'normal'
+                      }}
+                    />
+                  </Tooltip>
                 </Form.Item>
               </div>
               <div className="col-md-12">

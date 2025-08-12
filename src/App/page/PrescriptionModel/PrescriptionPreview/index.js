@@ -3,6 +3,7 @@ import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
 import calculateAge from "../../../utils/calculateAge";
 import { mapPatientPrefix } from "../../../utils/constants";
+import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -62,6 +63,20 @@ function PrescriptionPreview({
   if (vitalSigns?.height) {
     vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit}`);
   }
+  
+  // Calculate and add BMI if both weight and height are present
+  const currentWeight = vitalSigns?.weight || patient?.weight;
+  const currentHeight = vitalSigns?.height;
+  const heightUnit = vitalSigns?.height_unit || 'feet';
+  
+  if (currentWeight && currentHeight) {
+    const bmiValue = calculateBMI(currentWeight, currentHeight, heightUnit);
+    if (bmiValue) {
+      const classification = getBMIClassification(bmiValue);
+      vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
+    }
+  }
+  
   vitals = vitals?.filter((vital) => vital);
 
   const watermarkStyle = {
