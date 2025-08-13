@@ -1203,6 +1203,7 @@ function PrescriptionModel() {
       instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
+      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()),
       vital_sign: vitalSign,
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
