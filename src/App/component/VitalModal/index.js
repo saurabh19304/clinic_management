@@ -33,10 +33,10 @@ import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import FileUploadModal from "../../page/PatientProfile/FileUploadModal";
 
-function VitalModal({ 
-  open, 
-  onClose, 
-  patient, 
+function VitalModal({
+  open,
+  onClose,
+  patient,
   afterSubmitCallback,
   extraFileList,
   extraFileId,
@@ -142,7 +142,7 @@ function VitalModal({
       return obj;
     });
     const formData = { files: [...fileList, ...(extraFileList ?? [])] };
-    
+
     if (extraFileList?.length > 0) {
       axios
         .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
@@ -156,7 +156,7 @@ function VitalModal({
         .catch((err) => {
           console.error("Error uploading files:", err);
           message.error(
-            err?.response?.data?.patient[0]  ?? "Something went wrong!"
+            err?.response?.data?.patient[0] ?? "Something went wrong!"
           );
         })
         .finally(() => {
@@ -174,7 +174,7 @@ function VitalModal({
           }
         })
         .catch((err) => {
-            console.error("Error uploading files:", err);
+          console.error("Error uploading files:", err);
           message.error(
             err?.response?.data?.patient[0] ?? "Something went wrong!"
           );
@@ -293,7 +293,7 @@ function VitalModal({
 
   const user = localStorage.getItem("user");
   const userData = user ? JSON.parse(user) : {};
-  const role= userData?.roles?.id || 1;
+  const role = userData?.roles?.id || 1;
   // const checkRole = (roleId) => {
   //   return role === roleId; 
   // }
@@ -306,15 +306,15 @@ function VitalModal({
         closeIcon={null}
         onCancel={onClose}
         footer={[
- role ===8  && ( <Tooltip title="Upload Old Rx, Reports, files">
-            <Button 
-              onClick={() => setFileUploadModal(true)} 
+          role === 8 && (<Tooltip title="Upload Old Rx, Reports, files">
+            <Button
+              onClick={() => setFileUploadModal(true)}
               icon={<UploadOutlined />}
             >
               Upload EHR
             </Button>
-          </Tooltip>) 
-         ,
+          </Tooltip>)
+          ,
           <Button onClick={generateWritingPad} icon={<EditOutlined />}>
             Writing Pad
           </Button>,
@@ -388,6 +388,18 @@ function VitalModal({
               <Form.Item label="" name={"referred_by"}>
                 <Input className="w-100" placeholder="Referred By" />
               </Form.Item>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <p className="pt-3">Upload Health Record</p>
+                <Tooltip title="Upload Old Rx, Reports, files">
+                  <Button
+                    onClick={() => {
+                      setFileUploadModal(true);
+                    }}
+                    size="small"
+                    icon={<UploadOutlined />}
+                  />
+                </Tooltip>
+              </div>
             </div>
           </div>
           {vitalModalLoading ? (
@@ -551,7 +563,7 @@ function VitalModal({
                   <InputNumber className="w-100" />
                 </Form.Item>
               </div>
-               <div className="col-md-6">
+              <div className="col-md-6">
                 <Form.Item name={"spo2"} label="SpO2(%)">
                   <Input type="number" min={0} max={100} className="w-100" />
                 </Form.Item>
