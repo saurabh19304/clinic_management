@@ -143,6 +143,7 @@ function PrescriptionModel() {
   const medicinesRef = useRef(null);
   const followUpRef = useRef(null);
   const diagnosticRef = useRef(null);
+  const investigationsRef = useRef(null);
   
   // Subsection refs for Clinic Notes
   const complaintsRef = useRef(null);
@@ -177,6 +178,7 @@ function PrescriptionModel() {
     const sectionRef = {
       'clinic-notes': clinicNotesRef,
       'medicines': medicinesRef,
+      'investigations': investigationsRef,
       'follow-up': followUpRef,
       'diagnostic': diagnosticRef,
       // Subsections under Clinic Notes
@@ -269,7 +271,8 @@ function PrescriptionModel() {
     // Observe all section elements
     const sections = [
       clinicNotesRef.current,
-      medicinesRef.current, 
+      medicinesRef.current,
+      investigationsRef.current,
       followUpRef.current,
       diagnosticRef.current,
       // Subsections under Clinic Notes
@@ -376,6 +379,11 @@ function PrescriptionModel() {
   const [labTestFieldValue, setLabTestFieldValue] = useState("");
   const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
+
+  // Investigation System State
+  const [investigations, setInvestigations] = useState([]);
+  const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
+  const [investigationOptions, setInvestigationOptions] = useState([]);
 
   const [openDrawer, setOpenDrawer] = useState(false);
 
@@ -992,6 +1000,61 @@ function PrescriptionModel() {
       );
     }
   }, []);
+
+  // ==================== INVESTIGATION USEEFFECTS ====================
+  
+  // Load investigation templates when branch changes
+  useEffect(() => {
+    if (dataValue?.dataState?.selectedBranch) {
+      loadAllInvestigationTemplates();
+    }
+  }, [dataValue?.dataState?.selectedBranch]);
+
+  // Ensure there's always at least one empty row available
+  useEffect(() => {
+    const hasEmptyRow = investigations.some(inv => 
+      !inv.parameter || inv.parameter.trim() === ''
+    );
+    
+    if (investigations.length === 0 || !hasEmptyRow) {
+      const newInvestigation = {
+        id: Date.now() + Math.random(),
+        parameter: '',
+        result: '',
+        unit: '',
+        ref_range: '',
+        isNewParameter: true,
+        backendId: null
+      };
+      
+      if (investigations.length === 0) {
+        // First row
+        setInvestigations([newInvestigation]);
+      } else if (!hasEmptyRow) {
+        // Add another empty row
+        setInvestigations(prev => [...prev, newInvestigation]);
+      }
+    }
+  }, [investigations.length]);
+
+  // Auto-save when investigations change
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      // Only save if there are investigations with parameters
+      const validInvestigations = investigations.filter(inv => 
+        inv.parameter && inv.parameter.trim()
+      );
+      
+      if (validInvestigations.length > 0) {
+        saveAllInvestigationsToBackend();
+      }
+    }, 5000); // Save after 5 seconds of no changes
+
+    return () => clearTimeout(debounceTimer);
+  }, [investigations]);
+
+  // ==================== END INVESTIGATION USEEFFECTS ====================
+
   const referDoctor = () => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
     const formValue = {
@@ -1265,6 +1328,225 @@ function PrescriptionModel() {
       });
   };
 
+  // ==================== INVESTIGATION SYSTEM ====================
+  
+  // Load all investigation templates from backend
+  const loadAllInvestigationTemplates = async () => {
+    const branchId = dataValue?.dataState?.selectedBranch;
+    if (!branchId) return;
+    
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}`);
+      if (response.data && Array.isArray(response.data)) {
+        setAllInvestigationTemplates(response.data);
+      }
+    } catch (error) {
+      console.error('Error loading investigation templates:', error);
+    }
+  };
+
+  // Search investigation templates with debouncing
+  const searchInvestigationTemplates = async (searchTerm) => {
+    if (!searchTerm || searchTerm.length < 2) {
+      setInvestigationOptions([]);
+      return;
+    }
+    
+    const branchId = dataValue?.dataState?.selectedBranch;
+    if (!branchId) return;
+    
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}&search=${searchTerm}`);
+      
+      if (response.data && Array.isArray(response.data)) {
+        // Create dropdown options
+        const options = response.data.map((item) => ({
+          value: item.parameter,
+          label: `${item.parameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
+          data: item
+        }));
+        setInvestigationOptions(options);
+      }
+    } catch (error) {
+      console.error('Error searching investigations:', error);
+      // Fallback to local search
+      const filtered = allInvestigationTemplates.filter(item =>
+        item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      
+      const options = filtered.map((item) => ({
+        value: item.parameter,
+        label: `${item.parameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
+        data: item
+      }));
+      
+      setInvestigationOptions(options);
+    }
+  };
+
+  // Find existing template by parameter name
+  const findExistingTemplate = (parameterName) => {
+    return allInvestigationTemplates.find(template => 
+      template.parameter.toLowerCase() === parameterName.toLowerCase()
+    );
+  };
+
+  // Update investigation field with smart backend integration
+  const updateInvestigation = (id, field, value) => {
+    setInvestigations(prev => prev.map(inv => 
+      inv.id === id ? { ...inv, [field]: value } : inv
+    ));
+    
+    // Smart template detection when parameter is typed
+    if (field === 'parameter' && value.trim()) {
+      const existingTemplate = findExistingTemplate(value.trim());
+      if (existingTemplate) {
+        // Mark as existing and populate template data (except result)
+        setInvestigations(prev => prev.map(inv => 
+          inv.id === id ? { 
+            ...inv, 
+            parameter: existingTemplate.parameter,
+            result: inv.result || '', // Keep current result, don't overwrite
+            unit: existingTemplate.unit || '',
+            ref_range: existingTemplate.ref_range || '',
+            isNewParameter: false,
+            templateId: existingTemplate.id
+          } : inv
+        ));
+      } else {
+        // Mark as new parameter
+        setInvestigations(prev => prev.map(inv => 
+          inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
+        ));
+      }
+    }
+    
+    // Auto-add new row when current row gets filled
+    if (field === 'parameter' && value.trim()) {
+      const hasEmptyRow = investigations.some(inv => 
+        !inv.parameter || inv.parameter.trim() === ''
+      );
+      
+      if (!hasEmptyRow) {
+        // Add a new empty row automatically
+        const newInvestigation = {
+          id: Date.now() + Math.random(),
+          parameter: '',
+          result: '',
+          unit: '',
+          ref_range: '',
+          isNewParameter: true,
+          backendId: null
+        };
+        setInvestigations(prev => [...prev, newInvestigation]);
+      }
+    }
+  };
+
+  // Handle dropdown selection
+  const handleInvestigationSelect = (investigationId, selectedOption) => {
+    const templateData = selectedOption.data;
+    
+    setInvestigations(prev => prev.map(inv => 
+      inv.id === investigationId ? {
+        ...inv,
+        parameter: templateData.parameter,
+        result: '', // Always empty - user enters current patient's result
+        unit: templateData.unit || '',
+        ref_range: templateData.ref_range || '',
+        isNewParameter: false,
+        templateId: templateData.id
+      } : inv
+    ));
+    
+    // Auto-add new row after selection
+    const hasEmptyRow = investigations.some(inv => 
+      inv.id !== investigationId && (!inv.parameter || inv.parameter.trim() === '')
+    );
+    
+    if (!hasEmptyRow) {
+      const newInvestigation = {
+        id: Date.now() + Math.random(),
+        parameter: '',
+        result: '',
+        unit: '',
+        ref_range: '',
+        isNewParameter: true,
+        backendId: null
+      };
+      setInvestigations(prev => [...prev, newInvestigation]);
+    }
+    
+    message.success(`Loaded template: ${templateData.parameter}`);
+  };
+
+  // Remove investigation
+  const removeInvestigation = (id) => {
+    const filtered = investigations.filter(inv => inv.id !== id);
+    
+    // Ensure there's always at least one row
+    if (filtered.length === 0) {
+      const newInvestigation = {
+        id: Date.now(),
+        parameter: '',
+        result: '',
+        unit: '',
+        ref_range: '',
+        isNewParameter: true,
+        backendId: null
+      };
+      setInvestigations([newInvestigation]);
+    } else {
+      setInvestigations(filtered);
+    }
+  };
+
+  // Save investigations as batch - API only supports POST 
+  const saveAllInvestigationsToBackend = async () => {
+    const validInvestigations = investigations.filter(inv => 
+      inv.parameter && inv.parameter.trim()
+    );
+    
+    if (validInvestigations.length === 0) return;
+    
+    const branchId = dataValue?.dataState?.selectedBranch;
+    if (!branchId) return;
+    
+    // Create payload for all investigations
+    const payload = validInvestigations.map(inv => ({
+      branch: branchId,
+      parameter: inv.parameter,
+      result: inv.result || '',
+      unit: inv.unit || '',
+      ref_range: inv.ref_range || ''
+    }));
+
+    try {
+      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', payload);
+      
+      if (response.data && response.data.length > 0) {
+        // Update local templates with new data
+        const newTemplates = response.data;
+        setAllInvestigationTemplates(prev => {
+          // Remove duplicates and add new templates
+          const existingParameters = prev.map(t => t.parameter);
+          const uniqueNewTemplates = newTemplates.filter(t => 
+            !existingParameters.includes(t.parameter)
+          );
+          return [...prev, ...uniqueNewTemplates];
+        });
+        
+        message.success(`Saved ${validInvestigations.length} investigations`);
+      }
+      
+    } catch (error) {
+      console.error('Error saving investigations:', error);
+      message.error('Failed to save investigations');
+    }
+  };
+
+  // ==================== END INVESTIGATION SYSTEM ====================
+
   const handleSearchPatient = (params = {}) => {
     setPatientLoading(true);
     axios
@@ -1379,6 +1661,7 @@ function PrescriptionModel() {
             clinicDetails={dataValue?.dataState?.selectedBranchDetails}
             instruction={prescription?.instruction}
             tests={prescription?.lab_test?.map((e) => e?.name)}
+            investigations={prescription?.investigations || []}
             revisit={prescription?.next_follow_up || "No Follow Up"}
             advice={prescription?.advice}
             followupNote={prescription?.followup_note}
@@ -2096,6 +2379,7 @@ const renderSymptomTags = useCallback(() => {
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
+          investigations={investigations?.filter(inv => inv.parameter && inv.parameter.trim())}
           observation={observations}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
           symptoms={selectedSymptoms?.map((each) => {
@@ -2486,6 +2770,16 @@ const renderSymptomTags = useCallback(() => {
                     <i className="fas fa-list-ul sidebar-nav-child-icon"></i>
                     Medicine List
                   </div>
+                </div>
+                )}
+                
+                {getEmrSetting('diagnostics', 'show') && (
+                <div 
+                  className={`sidebar-nav-item ${activeSection === 'investigations' ? 'active' : ''}`}
+                  onClick={() => scrollToSection('investigations')}
+                >
+                  <i className="fas fa-flask sidebar-nav-icon"></i>
+                  Investigation
                 </div>
                 )}
                 
@@ -3395,6 +3689,112 @@ const renderSymptomTags = useCallback(() => {
                 </div>
                 )}
 
+                {/* Investigation Section */}
+                {getEmrSetting('diagnostics', 'show') && (
+                <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                  <div 
+                    className="d-flex mb-1 justify-content-between align-items-center"
+                    onClick={() => toggleSubSection('investigations')}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <SectionHeader
+                      title={"Investigation"}
+                      icon={<i className="fas fa-flask"></i>}
+                      iconBgColor={"#7C3AED"}
+                      iconColor={"#fff"}
+                    />
+                    <DownOutlined
+                      className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
+                      style={{
+                        fontSize: "16px",
+                        marginRight: "8px",
+                      }}
+                    />
+                  </div>
+
+                  {activeSubSection !== 'investigations' ? (
+                    <>
+                    {/* Closed View */}
+                    <div className="mt-2 d-flex gap-3 flex-wrap">
+                      {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => (
+                        <Tooltip key={inv.id} title={`${inv.parameter}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
+                          <Tag
+                            color="purple"
+                            style={{ cursor: "pointer", fontSize: "14px" }}
+                            onClick={() => toggleSubSection('investigations')}
+                          >
+                            {inv.parameter}
+                          </Tag>
+                        </Tooltip>
+                      ))}
+                    </div>
+                    </>
+                  ) : (
+                    <>
+                    {/* Open View */}
+                    {investigations.map((investigation, index) => (
+                      <div key={investigation.id} className="row mb-3 align-items-center">
+                        <div className="col-md-3">
+                          <AutoComplete
+                            value={investigation.parameter}
+                            options={investigationOptions}
+                            onSearch={(value) => {
+                              updateInvestigation(investigation.id, 'parameter', value);
+                              if (value.length >= 2) {
+                                searchInvestigationTemplates(value);
+                              }
+                            }}
+                            onSelect={(value, option) => {
+                              handleInvestigationSelect(investigation.id, option);
+                            }}
+                            onChange={(value) => {
+                              updateInvestigation(investigation.id, 'parameter', value);
+                            }}
+                            placeholder="Parameter"
+                            size="large"
+                            className="w-100"
+                          />
+                        </div>
+                        <div className="col-md-2">
+                          <Input
+                            value={investigation.result}
+                            onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+                            placeholder="Result"
+                            size="large"
+                          />
+                        </div>
+                        <div className="col-md-2">
+                          <Input
+                            value={investigation.unit}
+                            onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
+                            placeholder="Unit"
+                            size="large"
+                          />
+                        </div>
+                        <div className="col-md-3">
+                          <Input
+                            value={investigation.ref_range}
+                            onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+                            placeholder="Reference Range"
+                            size="large"
+                          />
+                        </div>
+                        <div className="col-md-2">
+                          <Button
+                            type="text"
+                            danger
+                            icon={<i className="fas fa-times"></i>}
+                            onClick={() => removeInvestigation(investigation.id)}
+                            size="large"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    </>
+                  )}
+                </div>
+                )}
+
                 {/* Follow Up Section */}
                 {getEmrSetting('next_follow_up', 'show') && (
                 <div id="follow-up" ref={followUpRef} className="section-container">
@@ -3775,6 +4175,7 @@ const renderSymptomTags = useCallback(() => {
                   </div>
                 </div>
                 )}
+
 
                 {/* Empty box */}
                 <div style={{ height: "60vh" }}>

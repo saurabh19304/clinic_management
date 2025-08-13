@@ -34,6 +34,7 @@ function PrescriptionPreview({
   followupNote,
   isPrint = false,
   medicinalNote,
+  investigations = [],
 }) {
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
@@ -666,6 +667,41 @@ function PrescriptionPreview({
                   </span>{" "}
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                     {tests?.join(", ")}
+                  </span>
+                </div>
+              </>
+            )}
+            {investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 && (
+              <>
+                <div style={blackLineStyle}></div>
+                <div
+                  style={{
+                    paddingLeft: "5px",
+                    marginTop: "-5px",
+                    marginBottom: "-5px",
+                  }}
+                >
+                  <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                    Investigation -
+                  </span>{" "}
+                  <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                    {investigations
+                      ?.filter(inv => inv.parameter && inv.parameter.trim())
+                      ?.map(inv => {
+                        let result = '';
+                        if (inv.parameter && inv.parameter.trim()) {
+                          result = inv.parameter.trim();
+                          if (inv.result && inv.result.trim()) {
+                            result += `-${inv.result.trim()}`;
+                            if (inv.unit && inv.unit.trim()) {
+                              result += ` ${inv.unit.trim()}`;
+                            }
+                          }
+                        }
+                        return result;
+                      })
+                      ?.filter(item => item && item.length > 0)
+                      ?.join(", ")}
                   </span>
                 </div>
               </>
