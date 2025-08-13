@@ -167,6 +167,7 @@ function printPrescription({
         selectedFormat={prescriptionFormat}
         instruction={prescriptionDetails?.instruction}
         tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+        investigations={prescriptionDetails?.investigations || []}
         revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
         advice={prescriptionDetails?.advice}
         observation={prescriptionDetails?.observation}

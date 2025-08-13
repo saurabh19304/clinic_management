@@ -1037,23 +1037,20 @@ function PrescriptionModel() {
     }
   }, [investigations.length]);
 
-  // Auto-save when investigations change
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      // Only save if there are investigations with parameters
-      const validInvestigations = investigations.filter(inv => 
-        inv.parameter && inv.parameter.trim()
-      );
-      
-      if (validInvestigations.length > 0) {
-        saveAllInvestigationsToBackend();
-      }
-    }, 5000); // Save after 5 seconds of no changes
-
-    return () => clearTimeout(debounceTimer);
-  }, [investigations]);
+  // Investigations will be saved only when prescription is submitted
+  // No auto-save, just like medicines
 
   // ==================== END INVESTIGATION USEEFFECTS ====================
+
+  // Investigation validation function (ref_range is optional)
+  const isInvestigationRowIncomplete = (investigation) => {
+    const { parameter, result, unit } = investigation;
+    const filledFields = [parameter, result, unit].filter(field => field && field.trim());
+    
+    // If some fields are filled but not all required fields, it's incomplete
+    // ref_range is optional and not required for completion
+    return filledFields.length > 0 && filledFields.length < 3;
+  };
 
   const referDoctor = () => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
@@ -1084,6 +1081,17 @@ function PrescriptionModel() {
   };
 
   const onSubmit = async (print = false, addTranslation = false) => {
+    // Validate investigations before submission
+    const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
+    if (incompleteInvestigations.length > 0) {
+      message.error(
+        "Some investigation rows are incomplete. Please fill all required fields (Parameter, Result, Unit) or remove the incomplete rows.",
+        5
+      );
+      setSubmitLoading(false);
+      return;
+    }
+
     const prescriptionDetails = getMinimisedPrescription();
     setSubmitLoading(true);
     let translatedPrescription = prescriptionDetails.prescription;
@@ -1203,7 +1211,12 @@ function PrescriptionModel() {
       instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()),
+      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+        parameter: inv.parameter,
+        result: inv.result,
+        unit: inv.unit
+        // ref_range excluded from save
+      })),
       vital_sign: vitalSign,
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
@@ -1392,6 +1405,22 @@ function PrescriptionModel() {
     );
   };
 
+  // Helper function to check if investigation row is incomplete
+  const isInvestigationIncomplete = (investigation) => {
+    const hasAnyValue = investigation.parameter?.trim() || 
+                       investigation.result?.trim() || 
+                       investigation.unit?.trim() || 
+                       investigation.ref_range?.trim();
+    
+    if (!hasAnyValue) return false; // Empty row is OK
+    
+    // If any field has value, all fields must be filled
+    return !(investigation.parameter?.trim() && 
+             investigation.result?.trim() && 
+             investigation.unit?.trim() && 
+             investigation.ref_range?.trim());
+  };
+
   // Update investigation field with smart backend integration
   const updateInvestigation = (id, field, value) => {
     setInvestigations(prev => prev.map(inv => 
@@ -1421,15 +1450,20 @@ function PrescriptionModel() {
         ));
       }
     }
+  };
+
+  // Handle Enter key press to add new investigation row
+  const handleInvestigationEnterKey = (currentId) => {
+    const currentInvestigation = investigations.find(inv => inv.id === currentId);
     
-    // Auto-add new row when current row gets filled
-    if (field === 'parameter' && value.trim()) {
+    // Check if current row has at least parameter filled
+    if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
       const hasEmptyRow = investigations.some(inv => 
         !inv.parameter || inv.parameter.trim() === ''
       );
       
       if (!hasEmptyRow) {
-        // Add a new empty row automatically
+        // Add a new empty row
         const newInvestigation = {
           id: Date.now() + Math.random(),
           parameter: '',
@@ -1502,49 +1536,8 @@ function PrescriptionModel() {
     }
   };
 
-  // Save investigations as batch - API only supports POST 
-  const saveAllInvestigationsToBackend = async () => {
-    const validInvestigations = investigations.filter(inv => 
-      inv.parameter && inv.parameter.trim()
-    );
-    
-    if (validInvestigations.length === 0) return;
-    
-    const branchId = dataValue?.dataState?.selectedBranch;
-    if (!branchId) return;
-    
-    // Create payload for all investigations
-    const payload = validInvestigations.map(inv => ({
-      branch: branchId,
-      parameter: inv.parameter,
-      result: inv.result || '',
-      unit: inv.unit || '',
-      ref_range: inv.ref_range || ''
-    }));
-
-    try {
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', payload);
-      
-      if (response.data && response.data.length > 0) {
-        // Update local templates with new data
-        const newTemplates = response.data;
-        setAllInvestigationTemplates(prev => {
-          // Remove duplicates and add new templates
-          const existingParameters = prev.map(t => t.parameter);
-          const uniqueNewTemplates = newTemplates.filter(t => 
-            !existingParameters.includes(t.parameter)
-          );
-          return [...prev, ...uniqueNewTemplates];
-        });
-        
-        message.success(`Saved ${validInvestigations.length} investigations`);
-      }
-      
-    } catch (error) {
-      console.error('Error saving investigations:', error);
-      message.error('Failed to save investigations');
-    }
-  };
+  // Investigations are saved as part of main prescription data
+  // No separate API save needed, just like medicines
 
   // ==================== END INVESTIGATION SYSTEM ====================
 
@@ -1816,6 +1809,12 @@ function PrescriptionModel() {
       prescription: prescription,
       instruction: instruction,
       lab_test: labTest,
+      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+        parameter: inv.parameter,
+        result: inv.result,
+        unit: inv.unit
+        // ref_range excluded from preview
+      })),
       next_follow_up: days
         ? `After ${days} days`
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
@@ -2781,6 +2780,18 @@ const renderSymptomTags = useCallback(() => {
                 >
                   <i className="fas fa-flask sidebar-nav-icon"></i>
                   Investigation
+                  {investigations.some(inv => isInvestigationIncomplete(inv)) && (
+                    <i 
+                      className="fas fa-exclamation-triangle" 
+                      style={{ 
+                        color: '#f39c12', 
+                        fontSize: '12px', 
+                        marginLeft: '8px',
+                        animation: 'pulse 2s infinite'
+                      }}
+                      title="Some investigations are incomplete"
+                    ></i>
+                  )}
                 </div>
                 )}
                 
@@ -3717,80 +3728,136 @@ const renderSymptomTags = useCallback(() => {
                     <>
                     {/* Closed View */}
                     <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => (
-                        <Tooltip key={inv.id} title={`${inv.parameter}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
-                          <Tag
-                            color="purple"
-                            style={{ cursor: "pointer", fontSize: "14px" }}
-                            onClick={() => toggleSubSection('investigations')}
-                          >
-                            {inv.parameter}
-                          </Tag>
-                        </Tooltip>
-                      ))}
+                      {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => {
+                        // Build display text with parameter, unit, and ref_range
+                        let displayText = inv.parameter;
+                        if (inv.unit && inv.unit.trim()) {
+                          displayText += ` (${inv.unit.trim()})`;
+                        }
+                        if (inv.ref_range && inv.ref_range.trim()) {
+                          displayText += ` [${inv.ref_range.trim()}]`;
+                        }
+                        
+                        return (
+                          <Tooltip key={inv.id} title={`${inv.parameter}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
+                            <Tag
+                              color="purple"
+                              style={{ cursor: "pointer", fontSize: "14px" }}
+                              onClick={() => toggleSubSection('investigations')}
+                            >
+                              {displayText}
+                            </Tag>
+                          </Tooltip>
+                        );
+                      })}
                     </div>
                     </>
                   ) : (
                     <>
                     {/* Open View */}
-                    {investigations.map((investigation, index) => (
-                      <div key={investigation.id} className="row mb-3 align-items-center">
-                        <div className="col-md-3">
-                          <AutoComplete
-                            value={investigation.parameter}
-                            options={investigationOptions}
-                            onSearch={(value) => {
-                              updateInvestigation(investigation.id, 'parameter', value);
-                              if (value.length >= 2) {
-                                searchInvestigationTemplates(value);
-                              }
-                            }}
-                            onSelect={(value, option) => {
-                              handleInvestigationSelect(investigation.id, option);
-                            }}
-                            onChange={(value) => {
-                              updateInvestigation(investigation.id, 'parameter', value);
-                            }}
-                            placeholder="Parameter"
-                            size="large"
-                            className="w-100"
-                          />
+                    {investigations.map((investigation, index) => {
+                      const isIncomplete = isInvestigationIncomplete(investigation);
+                      const errorStyle = isIncomplete ? { borderColor: '#ff4d4f', boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)' } : {};
+                      
+                      return (
+                        <div key={investigation.id} className="row mb-3 align-items-center">
+                          <div className="col-md-3">
+                            <AutoComplete
+                              value={investigation.parameter}
+                              options={investigationOptions}
+                              onSearch={(value) => {
+                                updateInvestigation(investigation.id, 'parameter', value);
+                                if (value.length >= 2) {
+                                  searchInvestigationTemplates(value);
+                                }
+                              }}
+                              onSelect={(value, option) => {
+                                handleInvestigationSelect(investigation.id, option);
+                              }}
+                              onChange={(value) => {
+                                updateInvestigation(investigation.id, 'parameter', value);
+                              }}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleInvestigationEnterKey(investigation.id);
+                                }
+                              }}
+                              placeholder="Parameter"
+                              size="large"
+                              className="w-100"
+                              style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
+                            />
+                          </div>
+                          <div className="col-md-2">
+                            <Input
+                              value={investigation.result}
+                              onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleInvestigationEnterKey(investigation.id);
+                                }
+                              }}
+                              placeholder="Result"
+                              size="large"
+                              style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
+                            />
+                          </div>
+                          <div className="col-md-2">
+                            <Input
+                              value={investigation.unit}
+                              onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleInvestigationEnterKey(investigation.id);
+                                }
+                              }}
+                              placeholder="Unit"
+                              size="large"
+                              style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
+                            />
+                          </div>
+                          <div className="col-md-3">
+                            <Input
+                              value={investigation.ref_range}
+                              onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleInvestigationEnterKey(investigation.id);
+                                }
+                              }}
+                              placeholder="Reference Range"
+                              size="large"
+                              style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
+                            />
+                          </div>
+                          <div className="col-md-2">
+                            <Button
+                              type="text"
+                              danger
+                              icon={<i className="fas fa-times"></i>}
+                              onClick={() => removeInvestigation(investigation.id)}
+                              size="large"
+                            />
+                          </div>
                         </div>
-                        <div className="col-md-2">
-                          <Input
-                            value={investigation.result}
-                            onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-                            placeholder="Result"
-                            size="large"
-                          />
-                        </div>
-                        <div className="col-md-2">
-                          <Input
-                            value={investigation.unit}
-                            onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
-                            placeholder="Unit"
-                            size="large"
-                          />
-                        </div>
-                        <div className="col-md-3">
-                          <Input
-                            value={investigation.ref_range}
-                            onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
-                            placeholder="Reference Range"
-                            size="large"
-                          />
-                        </div>
-                        <div className="col-md-2">
-                          <Button
-                            type="text"
-                            danger
-                            icon={<i className="fas fa-times"></i>}
-                            onClick={() => removeInvestigation(investigation.id)}
-                            size="large"
-                          />
+                      );
+                    })}
+                    
+                    {/* Warning for incomplete investigations */}
+                    {investigations.some(inv => isInvestigationIncomplete(inv)) && (
+                      <div className="mt-2 mb-3">
+                        <div className="alert alert-warning d-flex align-items-center" style={{ 
+                          backgroundColor: '#fff3cd', 
+                          borderColor: '#ffeaa7', 
+                          color: '#856404',
+                          fontSize: '14px',
+                          padding: '8px 12px'
+                        }}>
+                          <i className="fas fa-exclamation-triangle me-2" style={{ color: '#f39c12' }}></i>
+                          <span>Please complete all fields for each investigation row (Parameter, Result, Unit, Reference Range)</span>
                         </div>
                       </div>
-                    ))}
+                    )}
                     </>
                   )}
                 </div>

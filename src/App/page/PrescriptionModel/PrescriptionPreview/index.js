@@ -691,11 +691,20 @@ function PrescriptionPreview({
                         let result = '';
                         if (inv.parameter && inv.parameter.trim()) {
                           result = inv.parameter.trim();
+                          
+                          // Add result if available
                           if (inv.result && inv.result.trim()) {
                             result += `-${inv.result.trim()}`;
-                            if (inv.unit && inv.unit.trim()) {
-                              result += ` ${inv.unit.trim()}`;
-                            }
+                          }
+                          
+                          // Add unit if available
+                          if (inv.unit && inv.unit.trim()) {
+                            result += ` ${inv.unit.trim()}`;
+                          }
+                          
+                          // Add reference range if available
+                          if (inv.ref_range && inv.ref_range.trim()) {
+                            result += ` (Ref: ${inv.ref_range.trim()})`;
                           }
                         }
                         return result;
