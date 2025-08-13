@@ -702,10 +702,7 @@ function PrescriptionPreview({
                             result += ` ${inv.unit.trim()}`;
                           }
                           
-                          // Add reference range if available
-                          if (inv.ref_range && inv.ref_range.trim()) {
-                            result += ` (Ref: ${inv.ref_range.trim()})`;
-                          }
+                          // Reference range excluded from display
                         }
                         return result;
                       })
