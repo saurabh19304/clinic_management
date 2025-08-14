@@ -50,7 +50,12 @@ function PrescriptionViewStep({
   referredDoctor,
   setReferredDoctor,
   medicinalNote,
+  investigations = [],
 }) {
+  // Debug: Log investigations received in PrescriptionViewStep
+  console.log('=== PrescriptionViewStep Props ===');
+  console.log('investigations:', investigations);
+  
   const [form] = useForm();
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
@@ -164,6 +169,10 @@ function PrescriptionViewStep({
                 (each) => each?.length > 0
               )}
               tests={tests}
+              investigations={(() => {
+                console.log('Passing investigations to PrescriptionPreview:', investigations);
+                return investigations;
+              })()}
               observation={observation}
               symptoms={symptoms}
               revisit={revisit}

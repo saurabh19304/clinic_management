@@ -47,6 +47,66 @@ function MedicineMetrics({
   const durationTypeRef = useRef(null);
   const typeRef = useRef(null);
 
+  // Medicine validation function
+  const isMedicineIncomplete = (medicine) => {
+    const requiredFields = [
+      medicine?.drug_name,
+      medicine?.type,
+      medicine?.frequency,
+      medicine?.Intake, // Changed from instruction to Intake to match the actual field name
+      medicine?.durationNumber,
+      medicine?.duration
+    ];
+    
+    const filledFields = requiredFields.filter(field => {
+      if (field === null || field === undefined) return false;
+      const stringValue = field.toString().trim();
+      return stringValue.length > 0;
+    });
+    
+    // If some fields are filled but not all required fields, it's incomplete
+    return filledFields.length > 0 && filledFields.length < requiredFields.length;
+  };
+
+  // Check if medicine has any filled fields (to determine if we should show red borders)
+  const medicineHasAnyData = (medicine) => {
+    if (!medicine) return false;
+    
+    // Check if any of these fields have data
+    const hasData = Boolean(
+      (medicine.drug_name && medicine.drug_name.toString().trim()) ||
+      (medicine.type && medicine.type.toString().trim()) ||
+      (medicine.frequency && medicine.frequency.toString().trim()) ||
+      (medicine.Intake && medicine.Intake.toString().trim()) ||
+      (medicine.durationNumber && medicine.durationNumber.toString().trim()) ||
+      (medicine.duration && medicine.duration.toString().trim())
+    );
+    
+    return hasData;
+  };
+
+  // Check if a specific field is empty when medicine has data
+  const shouldShowFieldError = (medicine, fieldValue) => {
+    if (!medicine) return false;
+    
+    // Only show red borders if the medicine has some data
+    if (!medicineHasAnyData(medicine)) return false;
+    
+    // Check if this specific field is empty
+    if (!fieldValue) return true;
+    
+    const stringValue = fieldValue.toString().trim();
+    return stringValue.length === 0;
+  };
+
+  // Error style for incomplete fields
+  const errorStyle = {
+    border: '2px solid #ff4d4f',
+    borderRadius: '6px',
+    boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)',
+    borderColor: '#ff4d4f'
+  };
+
   const [dropdownVisibility, setDropdownVisibility] = useState({
     type: false,
     dosage: false,
@@ -236,7 +296,8 @@ function MedicineMetrics({
               type: open,
             }));
           }}
-          style={{ width: "calc(100%-20px)"}}
+          className={shouldShowFieldError(medicine, medicine?.type) ? 'medicine-field-error' : ''}
+          style={{ width: "calc(100%-20px)" }}
           placeholder="Type"
         >
           {medicineTypeOptions.map((type) => (
@@ -293,6 +354,7 @@ function MedicineMetrics({
             // Delay to ensure dropdown opens before focus
             focusNextSelectInRow(index, "instruction");
           }}
+          className={shouldShowFieldError(medicine, medicine?.frequency) ? 'medicine-field-error' : ''}
           onKeyDown={(e) => {
             if (e.key === "Enter" && dosageFreqSearchInput) {
               // check if already exists
@@ -376,7 +438,7 @@ function MedicineMetrics({
           data-row={index}
           data-select="instruction"
           ref={instructionRef}
-          className="w-100"
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.Intake) ? 'medicine-field-error' : ''}`}
           showSearch
           onSearch={(value) => {
             setInstructionSearchInput(value); // track search input
@@ -487,7 +549,7 @@ function MedicineMetrics({
           data-row={index}
           data-select="duration"
           ref={durationRef}
-          className=" w-100"
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.durationNumber) ? 'medicine-field-error' : ''}`}
           value={medicine?.durationNumber}
           open={dropdownVisibility.duration}
           onChange={(e) => {
@@ -525,7 +587,7 @@ function MedicineMetrics({
           data-row={index}
           data-select="durationType"
           ref={durationTypeRef}
-          className="w-100"
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.duration) ? 'medicine-field-error' : ''}`}
           value={medicine?.duration}
           open={dropdownVisibility.durationType}
           onChange={(e) => {
