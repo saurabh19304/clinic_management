@@ -1,1064 +1,51 @@
 import {
-  CalendarOutlined,
-  CaretRightOutlined,
-  CloseCircleFilled,
-  CloseOutlined,
-  DeleteOutlined,
-  DollarCircleOutlined,
-  EditOutlined,
-  EnterOutlined,
-  FilePdfOutlined,
-  HistoryOutlined,
-  InfoCircleOutlined,
-  LeftOutlined,
-  LogoutOutlined,
-  PlusOutlined,
-  RightOutlined,
-  SearchOutlined,
-  SendOutlined,
-  YoutubeFilled,
-  PhoneOutlined,
-  MailOutlined,
-  ArrowRightOutlined,
-  RightCircleFilled,
-  DownOutlined,
-  SettingOutlined
-} from "@ant-design/icons";
-import {
-  Input,
-  Button,
-  Select,
-  Tag,
-  Divider,
   AutoComplete,
-  Upload,
-  message,
+  Button,
+  Divider,
+  Input,
   InputNumber,
-  Form,
-  Modal,
-  Table,
+  Select,
   Space,
-  Image,
-  Collapse,
-  Empty,
-  Drawer,
   Tooltip,
-  Spin,
-  Card,
-  Calendar,
-  Popconfirm,
-  Steps,
-  Col,
+  message,
 } from "antd";
-
-import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import axios from "axios";
-import React, { useEffect, useState, useRef, useCallback } from "react";
-import dayjs from "dayjs";
-import { now, add, format } from "../../utils/timeProvider";
-import { Avatar } from "antd";
-import { useData } from "../../../context/data-context";
-import PrescriptionPreview from "./PrescriptionPreview";
-
-import PdfImg from "../../assest/images/pdf.png";
-import { useLocation, useNavigate } from "react-router-dom";
-import moment from "moment";
-import { validateSection as validateSectionModule, validateAllSections, validateStep as validateStepModule } from "./validateSection";
-import TextArea from "antd/es/input/TextArea";
-import MedicineMetrics from "./MedicineMetrics";
-import MyDesktop from "../../component/UtilComponents/MyDesktop";
-import getRandomColor from "../../component/UtilComponents/getRandomColor";
-import _ from "lodash";
-import AnatomyDrawer from "../../component/AnatomyDrawer";
-import "./index.css";
-import "../Dashboard/index.css";
-import PrescriptionViewStep from "./PrescriptionViewStep";
-import TemplateDrawer from "../../component/TemplateDrawer";
-import printPrescription from "../../utils/printPrescription";
-import getPrescriptionBody from "./getPrescriptionBody";
-import LimitExceedModal from "./LimitExceedModal";
-import PaymentModal from "../../component/PaymentModal";
-import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
-import { getAllTranslated } from "../../utils/getTranslations";
-import SymptomSeverityModal from "./SymptomSeverityModal";
-import { followupOptions, mapPatientPrefix } from "../../utils/constants";
-import calculateAge from "../../utils/calculateAge";
-import SectionHeader from "./components/SectionHeader";
-import PrescriptionStep from "./components/PrescriptionStep";
-import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import MedicineTableHeader from "./components/MedicineTableHeader";
-import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
-
-// import Webcam from "react-webcam";
-
-function PrescriptionModel() {
-  const [form] = Form.useForm();
-  const [addNewDrugForm] = Form.useForm();
-  const [medicineTemplateForm] = Form.useForm();
-  const [vitalsForm] = Form.useForm();
-
-  const [selectedSymptoms, setSelectedSymptoms] = useState([]);
-  const navigate = useNavigate();
-  const location = useLocation();
+import React, { useEffect, useRef, useState } from "react";
+import { useData } from "../../../../context/data-context";
+import {
+  DeleteOutlined,
+  PlusOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
+import { Draggable } from "react-beautiful-dnd";
+import { getTimestamp } from "../../../utils/timeProvider";
+const { Option } = Select;
+function MedicineMetrics({
+  medicine,
+  prescription,
+  setPrescription,
+  index,
+  handleRemovePrescrip,
+  providedProps,
+  refreshMedicineCounter,
+  focusOnMedicineSearch = () => {},
+}) {
   const dataValue = useData();
-  const [refreshMedicineCounter, setRefreshMedicineCounter] = useState(1);
-  const {
-    selectedBranchDetails,
-    selectedDoctorDetails,
-    selectedDoctor,
-    settings,
-  } = dataValue?.dataState;
-  const [paymentModal, setPaymentModal] = useState(false);
-  const [noData, setNoData] = useState(false);
-  const [patient, setPatient] = useState(null);
-  const [activeSection, setActiveSection] = useState('clinic-notes'); // Track active section for nav highlighting
-  const [activeSubSection, setActiveSubSection] = useState('complaints');
-  const [patientModal, setPatientModal] = useState(false);
-  const [search, setSearch] = useState();
-  const [patientList, setPatientList] = useState([]);
-  const [patientLoading, setPatientLoading] = useState();
-  const [submitLoading, setSubmitLoading] = useState(false);
-  const [previewModal, setPreviewModal] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
-  const [historyModal, setHistoryModal] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [templateDrawer, setTemplateDrawer] = useState(false);
-  const [referredDoctor, setReferredDoctor] = useState();
-  const [medicinalNote, setMedicinalNote] = useState({
-    note: "",
-    show: false,
-  });
-  const [showMedicineGroup, setShowMedicineGroup] = useState(false);
-  const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
-  const [emrSettings, setEmrSettings] = useState({});
-  const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
-  const [emrSettingsError, setEmrSettingsError] = useState(false);
-
-  // Ref for scroll container
-  const scrollContainerRef = useRef(null);
-
-  // Section refs
-  const clinicNotesRef = useRef(null);
-  const medicinesRef = useRef(null);
-  const followUpRef = useRef(null);
-  const diagnosticRef = useRef(null);
-  const investigationsRef = useRef(null);
-  
-  // Subsection refs for Clinic Notes
-  const complaintsRef = useRef(null);
-  const summaryRef = useRef(null);
-  const diagnosisRef = useRef(null);
-  const observationRef = useRef(null);
-  
-  // Subsection refs for Medicines
-  const medicineListRef = useRef(null);
-  const medicineNotesRef = useRef(null);
-  const medicineSearchRef = useRef(null);
-  
-  // Subsection refs for Follow Up
-  const followUpDateRef = useRef(null);
-  const adviceRef = useRef(null);
-  const instructionsRef = useRef(null);
-  
-  // Subsection refs for Diagnostic
-  const diagnosticTestsRef = useRef(null);
-
-  // Helper function to safely check EMR settings
-  const getEmrSetting = (section, property = 'show', defaultValue = true) => {
-    if (emrSettingsLoading) return defaultValue;
-    return emrSettings?.[section]?.[property] ?? defaultValue;
-  };
-
-  // Function to scroll to section
-  const scrollToSection = (sectionId, subsectionId = null) => {
-    setActiveSection(subsectionId || sectionId);
-    
-    // Map section IDs to their corresponding refs
-    const sectionRef = {
-      'clinic-notes': clinicNotesRef,
-      'medicines': medicinesRef,
-      'investigations': investigationsRef,
-      'follow-up': followUpRef,
-      'diagnostic': diagnosticRef,
-      // Subsections under Clinic Notes
-      'complaints': complaintsRef,
-      'summary': summaryRef,
-      'diagnosis': diagnosisRef,
-      'observation': observationRef,
-      // Subsections under Medicines
-      'medicine-list': medicineListRef,
-      'medicine-notes': medicineNotesRef,
-      // Subsections under Follow Up
-      'followup-date': followUpDateRef,
-      'advice': adviceRef,
-      'instructions': instructionsRef,
-      // Subsections under Diagnostic
-      'diagnostic-tests': diagnosticTestsRef
-    }[subsectionId || sectionId];
-    
-    if (sectionRef && sectionRef.current) {
-      sectionRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const fetchEMRSettings = async () => {
-    setEmrSettingsLoading(true);
-    setEmrSettingsError(false);
-    try {
-      const response = await axios.get(`apiV1/emr-settings/${selectedDoctor}/`);
-      setEmrSettings(response.data);
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching EMR settings:", error);
-      setEmrSettingsError(true);
-      
-      // Don't show error message for 404 (settings not found) as it's expected for new doctors
-      if (error?.response?.status !== 404) {
-        message.error("Failed to fetch EMR settings");
-      }
-      
-      // Set default EMR settings if fetch fails
-      const defaultSettings = {
-        symptoms: { show: true, mode: 'physician' },
-        observations: { show: true },
-        diagnosis: { show: true },
-        summary: { show: true },
-        medicines: { show: true },
-        advice: { show: true },
-        diagnostics: { show: true },
-        instructions: { show: true },
-        next_follow_up: { show: true }
-      };
-      setEmrSettings(defaultSettings);
-      return defaultSettings;
-    } finally {
-      setEmrSettingsLoading(false);
-    }
-  }
-
-  // Fetch EMR settings on component mount
-  useEffect(() => {
-    if (selectedDoctor) {
-      fetchEMRSettings()
-        .then(settings => {
-          console.log("EMR settings loaded:", settings);
-        })
-        .catch(error => {
-          console.error("Failed to load EMR settings:", error);
-        });
-    }
-  }, [selectedDoctor]);
-
-  // Intersection Observer to update active section based on scroll position
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Find the first visible section - top-most in viewport
-        const visibleEntry = entries.find(entry => entry.isIntersecting);
-        
-        if (visibleEntry) {
-          setActiveSection(visibleEntry.target.id);
-        }
-      },
-      { 
-        root: scrollContainerRef.current,
-        rootMargin: '-5px 0px -95% 0px', // Heavily biased toward the top of viewport
-        threshold: 0.01 // Trigger with minimal visibility
-      }
-    );
-    
-    // Observe all section elements
-    const sections = [
-      clinicNotesRef.current,
-      medicinesRef.current,
-      investigationsRef.current,
-      followUpRef.current,
-      diagnosticRef.current,
-      // Subsections under Clinic Notes
-      complaintsRef.current,
-      summaryRef.current,
-      diagnosisRef.current,
-      observationRef.current,
-      // Subsections under Medicines
-      medicineListRef.current,
-      medicineNotesRef.current,
-      // Subsections under Follow Up
-      followUpDateRef.current,
-      adviceRef.current,
-      instructionsRef.current,
-      // Subsections under Diagnostic
-      diagnosticTestsRef.current
-    ];
-    
-    sections.forEach((section) => {
-      if (section) observer.observe(section);
-    });
-
-    return () => {
-      sections.forEach((section) => {
-        if (section) observer.unobserve(section);
-      });
-    };
-  }, [patient]); // Add dependencies as needed
-
-  // Rest of the existing state variables
-  const [vitalSign, setVitalSign] = useState({
-    weight: "",
-    high_bp: "",
-    low_bp: "",
-    temperature: "",
-    pulse: "",
-    respiratory_rate: "",
-    height: "",
-    height_unit: "feet",
-    menstrual: "",
-    glucose_level: "",
-    blood_group: "",
-    referred_by: "",
-    medical_history: "",
-    allergy: "",
-    spo2: "",
-  });
-  const [medicineTemplates, setMedicineTemplates] = useState([]);
-  const [templateSelected, setTemplateSelected] = useState(false);
-  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
-  const [newSymptom, setNewSymptom] = useState();
-  const [symptomFieldValue, setSymptomFieldValue] = useState("");
-  const [symptomLoading, setSymptomLoading] = useState(false);
-  const [symptomOptions, setSymptomOptions] = useState([]);
-  const [symptoms, setSymptoms] = useState([]);
-  const [symptomsTagList, setSymptomsTagList] = useState([]);
-  const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
-  const [prefilledObservations, setPrefilledObservations] = useState([]);
-
-  const [symptomFile, setSymptomsFile] = useState([]);
-
-  const [summaryField, setSummaryField] = useState("");
-  const [summaries, setSummaries] = useState([]);
-  const [summaryTagList, setSummaryTagList] = useState([]);
-  const [summaryFile, setSummaryFile] = useState([]);
-
-  const [observationField, setObservationField] = useState("");
-  const [observations, setObservations] = useState([]);
-  const [observationTagList, setObservationTagList] = useState([]);
-  const [observationFile, setObservationFile] = useState([]);
-
-  const [newDiagnosis, setNewDiagnosis] = useState();
-  const [diagnosisField, setDiagnosisField] = useState("");
-  const [diagnosisLoading, setDiagnosisLoading] = useState(false);
-  const [diagnosis, setDiagnosis] = useState([]);
-  const [diagnosisOptions, setDiagnosisOptions] = useState([]);
-  const [diagnosisTagList, setDiagnosisTagList] = useState([]);
-  const [diagnosisFile, setDiagnosisFile] = useState([]);
-
-  const [prescription, setPrescription] = useState([]);
-  const [prescriptionIds, setPrescriptionIds] = useState([]);
-  const [options, setOptions] = useState([]);
-  const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState(
-    []
-  );
-  const [value, setValue] = useState("");
-  const [firstSuggestion, setFirstSuggestion] = useState(null);
-  const [medicineSearching, setMedicineSearching] = useState(false);
-  const [rowCount, setRowCount] = useState(0);
-
-  const [files, setFiles] = useState([]);
-
-  const [adviceField, setAdviceField] = useState("");
-  const [advice, setAdvice] = useState([]);
-  const [adviceTagList, setAdviceTagList] = useState([]);
-  const [adviceFile, setAdviceFile] = useState([]);
-
-  const [instructionField, setInstructionField] = useState("");
-  const [instruction, setInstruction] = useState([]);
-  const [instructionTagList, setInstructionTagList] = useState([]);
-  const [instructionFile, setInstructionFile] = useState([]);
-
-  const [labTestRowCount, setLabTestRowCount] = useState(0);
-  const [labTestFieldValue, setLabTestFieldValue] = useState("");
-  const [labTestOptions, setLabTestOptions] = useState([]);
-  const [labTest, setLabTest] = useState([]);
-
-  // Investigation System State
-  const [investigations, setInvestigations] = useState([{
-    id: Date.now(),
-    parameter: '',
-    result: '',
-    unit: '',
-    ref_range: '',
-    isNewParameter: true,
-    backendId: null
-  }]);
-  const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
-  const [investigationOptions, setInvestigationOptions] = useState([]);
-
-  const [openDrawer, setOpenDrawer] = useState(false);
-
-  const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
-  const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
-
-  const [medicineSerchValue, setMedicineSerchValue] = useState("");
-
-  const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
-  const [nameModal, setNameModal] = useState(false);
-  const [medicineNameModal, setMedicineNameModal] = useState(false);
-  const [templateLoading, setTemplateLoading] = useState(false);
-  const [templateAdded, setTemplateAdded] = useState(false);
-
-  const [limitExceedModal, setLimitExceedModal] = useState(false);
-  const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
-    useState(false);
-  const [symptomSeverityData, setSymptomSeverityData] = useState({});
-  const [symptomSeverityModalData, setSymptomSeverityModalData] = useState({
-    open: false,
-    symptom: null,
-    symptomData: {
-      label: "",
-    },
-    severityData: {
-      note: "",
-      facing_since: "",
-      severity: "",
-    },
-  });
-  useEffect(() => {
-    const handleBackNavigation = (event) => {
-      // Detect the browser back button press
-      alert("Are you sure? All changes will be lost!");
-      // Your logic when back button is pressed goes here
-    };
-
-    window.addEventListener("popstate", handleBackNavigation);
-
-    return () => {
-      window.removeEventListener("popstate", handleBackNavigation);
-    };
-  }, []);
-
-  useEffect(() => {
-    const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
-    if (storedPatient) {
-      setPatient(storedPatient);
-      if (storedPatient?.template) {
-        let template = storedPatient?.template;
-        handleSelectTemplate(template);
-      }
-      fetchVitals();
-      fetchMostUsedSymptom({
-        frequent: true,
-        doctor_id: dataValue?.dataState?.selectedDoctor,
-      });
-      fetchMostUsedLabTests({
-        frequent: true,
-        doctor_id: dataValue?.dataState?.selectedDoctor,
-      });
-
-      setPatientModal(false);
-    } else {
-      setPatientModal(true);
-    }
-  }, []);
-
-  const toggleSubSection = (sectionName) => {
-    setActiveSubSection(prev => prev === sectionName ? null : sectionName);
-  };
-
-  function handleSelectTemplate(template) {
-    setTemplateSelected(true);
-    setTemplateDrawer(false);
-    let symptomValues = template?.symptoms_data?.map((each) => {
-      return { id: each?.id, symptomes: each?.symptoms };
-    });
-    let diagnosisValues = template?.diagnosis_data?.map((each) => {
-      return { id: each?.id, symptomes: each?.symptoms };
-    });
-    const symptom_severity_data = template?.symptom_severity_data ?? [];
-    let observationValues = template?.observation_str?.flat();
-    setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
-    setSymptomSeverityData(symptom_severity_data);
-    setObservations([...observations, ...observationValues]);
-    setSelectedDiagnosis([...diagnosisValues]);
-    if (template?.summary?.trim()?.length > 0) {
-      setSummaries([...summaries, template?.summary]);
-    }
-    if (template?.advice?.trim()?.length > 0) {
-      setAdvice([...advice, template?.advice]);
-    }
-    if (template?.instruction?.trim()?.length > 0) {
-      setInstruction([...instruction, template?.instruction]);
-    }
-    setLabTest([...template?.lab_test_data]);
-    if (symptomValues?.length > 0) {
-      fetchPrefilledDiagnosis({
-        is_diagnosis: true,
-        symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
-        branch: dataValue?.dataState?.selectedBranch,
-      });
-      fetchPrefilledObservation({
-        is_observation: true,
-        symptomes_fk: symptomValues?.map((e) => e?.id)?.toString(),
-        branch: dataValue?.dataState?.selectedBranch,
-      });
-    }
-    let medicineValues = template?.medicine_data?.map((each) => {
-      return {
-        id: each?.id,
-        drug_name: each?.product_name,
-        type: each?.drug_form,
-        composition_name: each?.composition_name,
-        number_of_tablets: null,
-        frequency: each?.additional?.frequency,
-        frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake,
-        Intake_obj: each?.additional?.Intake_obj,
-        durationNumber: each?.additional?.durationNumber,
-        duration: each?.additional?.duration ?? "Days(s)",
-        new_dosage: "",
-        new_route: "",
-        new_route_type: "",
-        new_route_sub_type: "",
-        new_instruction: "",
-        route_of_administration: "",
-        route_obj: "",
-      };
-    });
-    setPrescription([...prescription, ...medicineValues]);
-    message.success("Template parsed successfully!");
-  }
-
-  function handleSelectMedicineTemplate(template) {
-    let medicineValues = template?.medicine_data?.map((each) => {
-      return {
-        id: each?.id,
-        drug_name: each?.product_name,
-        type: each?.drug_form,
-        composition_name: each?.composition_name,
-        number_of_tablets: null,
-        frequency: each?.additional?.frequency,
-        frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake,
-        Intake_obj: each?.additional?.Intake_obj,
-        durationNumber: each?.additional?.durationNumber,
-        duration: each?.additional?.duration ?? "Days(s)",
-        new_dosage: "",
-        new_route: "",
-        new_route_type: "",
-        new_route_sub_type: "",
-        new_instruction: "",
-        route_of_administration: "",
-        route_obj: "",
-      };
-    });
-    setPrescriptionIds((prev) => [
-      ...prev,
-      ...template?.medicine_data?.map((each) => each?.id),
-    ]);
-    setSelectedMedicineGroup((prev) => [...prev, template?.id]);
-    setPrescription([...prescription, ...medicineValues]);
-    message.success("Template parsed successfully!");
-  }
-
-  function fetchVitals() {
-    axios.get(`apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
-      setVitalSign({
-        weight: res.data?.weight,
-        high_bp: res.data?.high_bp,
-        low_bp: res.data?.low_bp,
-        temperature: res.data?.temperature,
-        pulse: res.data?.pulse,
-        respiratory_rate: res.data?.respiratory_rate,
-        height: res.data?.height,
-        height_unit: res.data?.height_unit || "feet",
-        menstrual: res.data?.menstrual,
-        glucose_level: res.data?.glucose_level,
-        blood_group: res.data?.blood_group,
-        referred_by: res.data?.referred_by ?? null,
-        medical_history: res.data?.medical_history ?? null,
-        allergy: res.data?.allergy ?? null,
-        spo2: res.data?.spo2 ?? null,
-      });
-    });
-  }
-  const [selectedDate, setSelectedDate] = useState(null);
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (value?.length > 2) {
-        handleSearch(value);
-      }
-    }, 300);
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
-  }, [value]);
-
-  const handleSearch = (searchText) => {
-    setMedicineSearching(true);
-    const params = {
-      doctor_id: dataValue?.dataState?.selectedDoctor,
-    };
-    if (searchText?.length) {
-      params["search"] = searchText;
-    }
-    axios
-      .get(`apiV1/medicine-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.product_name,
-            data: each,
-          };
-        });
-        setOptions(options);
-        if (!searchText?.length) {
-          setPreLoadedPresMedicineList(options);
-        }
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setMedicineSearching(false);
-      });
-  };
-
-  // Update first suggestion when medicine options change
-  useEffect(() => {
-    if (options && options.length > 0 && value && value.length > 0) {
-      const firstMatch = options.find(option => 
-        option.value.toLowerCase().startsWith(value.toLowerCase())
-      );
-      setFirstSuggestion(firstMatch || options[0]);
-    } else {
-      setFirstSuggestion(null);
-    }
-  }, [options, value]);
-
-  function fetchMostUsedSymptom(params = {}) {
-    axios
-      .get(`apiV1/symptomes-catlog/`, {
-        params: { ...params },
-      })
-      .then((res) => {
-        const options = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-        setMostUsedSymptoms(options);
-      })
-      .catch((err) => console.log(err));
-  }
-  function fetchMostUsedLabTests(params = {}) {
-    axios
-      .get(`apiV1/lab-test-catlog/`, {
-        params: { ...params },
-      })
-      .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.name,
-            data: each,
-          };
-        });
-        setMostUsedLabTests(options);
-      })
-      .catch((err) => console.log(err));
-  }
-
-  const onMedicineSelect = (selectedValue, selectedDrug) => {
-    setMedicineSerchValue("");
-    setValue(selectedValue);
-    setPrescription([
-      ...prescription,
-      {
-        id: selectedDrug?.data?.id,
-        drug_name: selectedValue,
-        type: selectedDrug?.data?.drug_form,
-        composition_name: selectedDrug?.data?.composition_name,
-        number_of_tablets: null,
-        frequency: selectedDrug?.data?.additional?.frequency,
-        frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-        Intake: selectedDrug?.data?.additional?.Intake,
-        Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
-        durationNumber: selectedDrug?.data?.additional?.durationNumber,
-        duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
-        new_dosage: "",
-        new_route: "",
-        new_route_type: "",
-        new_route_sub_type: "",
-        new_instruction: "",
-        route_of_administration: "",
-        route_obj: "",
-      },
-    ]);
-    setPrescriptionIds([...prescriptionIds, selectedDrug?.data?.id]);
-    setValue("");
-    setOptions([]);
-  };
-
-  const handleRemovePrescrip = (index) => {
-    const updatedRowStates = [...prescription];
-    updatedRowStates.splice(index, 1);
-    setPrescription(updatedRowStates);
-    setSelectedMedicineGroup([]);
-    const updatedPresId = [...prescriptionIds];
-    updatedPresId.splice(index, 1);
-    setPrescriptionIds(updatedPresId);
-    setRowCount(rowCount - 1);
-  };
-
-  useEffect(() => {
-    handleSearch();
-  }, []);
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (symptomFieldValue?.length > 2) {
-        handleSymptomSearch(symptomFieldValue);
-      }
-    }, 300);
-
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
-  }, [symptomFieldValue]);
-
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (diagnosisField?.length > 2) {
-        handleDiagnosisSearch({
-          search: diagnosisField,
-          branch: dataValue?.dataState?.selectedBranch,
-          is_diagnosis: true,
-        });
-      }
-    }, 300);
-
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
-  }, [diagnosisField]);
-
-  const handleSymptomSearch = (searchText) => {
-    setSymptomLoading(true);
-    axios
-      .get(
-        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-      )
-      .then((res) => {
-        const options = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-        setSymptomOptions(options);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setSymptomLoading(false);
-      });
-  };
-
-  const onSymptomSelect = (selectedValue, selectedObj) => {
-    setSymptomFieldValue(selectedValue);
-    setSymptoms([...symptoms, selectedValue]);
-    // if (!selectedSymptoms?.some(selectedObj?.data?.id)) {
-    if (!selectedSymptoms?.some((each) => each?.id == selectedObj?.data?.id)) {
-      setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
-    }
-    setSymptomFieldValue("");
-    setSymptomOptions([]);
-    fetchPrefilledDiagnosis({
-      is_diagnosis: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
-    fetchPrefilledObservation({
-      is_observation: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
-  };
-
-  function fetchPrefilledDiagnosis(params = {}) {
-    axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const diagnosisOptions = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
-        setPrefilledDiagnosis([...diagnosisOptions, ...prefilledDiagnosis]);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {});
-  }
-
-  function fetchPrefilledObservation(params = {}) {
-    axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const observationOptions = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
-        setPrefilledObservations([
-          ...prefilledObservations,
-          ...observationOptions,
-        ]);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {});
-  }
-
-  const handleRemoveSymptoms = (id) => {
-    setSelectedSymptoms(selectedSymptoms?.filter((each) => each?.id != id));
-  };
-
-  const handleRemoveDiagnosis = (index) => {
-    const updatedRowStates = selectedDiagnosis;
-    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
-  };
-  const handleDiagnosisSearch = (params = {}) => {
-    setDiagnosisLoading(true);
-    axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
-        setDiagnosisOptions(options);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setDiagnosisLoading(false);
-      });
-  };
-
-  const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
-  const onDiagnosisSelect = (selectedValue) => {
-    if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
-      setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
-    }
-    setDiagnosisField("");
-    setDiagnosisOptions([]);
-  };
-
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (labTestFieldValue?.length > 2) {
-        handleLabTestSearch({ search: labTestFieldValue });
-      }
-    }, 300);
-
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when labTestFieldValue changes
-  }, [labTestFieldValue]);
-
-  const handleLabTestSearch = (params = {}) => {
-    axios
-      .get(`apiV1/lab-test-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.name,
-            data: each,
-          };
-        });
-        setLabTestOptions(options);
-      })
-      .catch((err) => console.log(err));
-  };
-
-  const onLabTestSelect = (selectedValue) => {
-    setLabTestFieldValue(selectedValue);
-    setLabTest([...labTest, selectedValue]);
-    setLabTestFieldValue("");
-    // setLabTestOptions([]);
-  };
-
-  const handleRemoveLabTest = (id) => {
-    setLabTest(labTest?.filter((e) => e?.id !== id));
-  };
-
-  const [selectedFollowUp, setSelectedFollowUp] = useState(null);
-  const [days, setDays] = useState(7);
-  const [fileLoading, setFileLoading] = useState(false);
-  const [followUpDateModal, setFollowUpDateModal] = useState(false);
-  const [followupNote, setFollowupNote] = useState("");
-  const props = {
-    name: "file",
-    customRequest: (props) => {
-      const { file, onSuccess, onError, data } = props;
-      const key = data?.key;
-      if (file.size > 2 * 1024 * 1024) {
-        message.error("Enter file with size less than 2MB");
-        return;
-      }
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "prescription");
-      setFileLoading(true);
-      axios
-        .post("apiV1/upload-to-aws/", formData)
-        .then((response) => {
-          if (key == "symptom") {
-            setSymptomsFile([...symptomFile, response?.data]);
-          } else if (key == "summary") {
-            setSummaryFile([...summaryFile, response?.data]);
-          } else if (key == "observation") {
-            setObservationFile([...observationFile, response?.data]);
-          } else if (key == "diagnosis") {
-            setDiagnosisFile([...diagnosisFile, response?.data]);
-          } else if (key == "files") {
-            setFiles([...files, response?.data]);
-          } else if (key == "advice") {
-            setAdviceFile([...adviceFile, response?.data]);
-          } else if (key == "instruction") {
-            setInstructionFile([...instructionFile, response?.data]);
-          }
-          message.success(`${file.name} file uploaded successfully`);
-          onSuccess();
-        })
-        .catch((error) => {
-          message.error(`${file.name} file upload failed.`);
-          onError(error);
-        })
-        .finally(() => setFileLoading(false));
-    },
-  };
-
-  useEffect(() => {
-    if (symptoms?.length === 0) {
-      const symptomsTagList = JSON.parse(
-        localStorage.getItem("symptoms-taglist")
-      );
-      const newSymptomsTagList = [...new Set(symptomsTagList)];
-      setSymptomsTagList(newSymptomsTagList);
-      localStorage.setItem(
-        "symptoms-taglist",
-        JSON.stringify(newSymptomsTagList)
-      );
-    }
-    if (summaries?.length === 0) {
-      const summaryTagList = JSON.parse(
-        localStorage.getItem("summary-taglist")
-      );
-      const newSummaryTagList = [...new Set(summaryTagList)];
-      if (newSummaryTagList?.length > 5) {
-        newSummaryTagList.shift();
-      }
-
-      setSummaryTagList(newSummaryTagList);
-      localStorage.setItem(
-        "summary-taglist",
-        JSON.stringify(newSummaryTagList)
-      );
-    }
-
-    if (observations?.length === 0) {
-      const observationTagList = JSON.parse(
-        localStorage.getItem("observation-taglist")
-      );
-      const newObservationTagList = [...new Set(observationTagList)];
-
-      if (newObservationTagList?.length > 5) {
-        newObservationTagList.shift();
-      }
-
-      setObservationTagList(newObservationTagList);
-      localStorage.setItem(
-        "observation-taglist",
-        JSON.stringify(newObservationTagList)
-      );
-    }
-    if (diagnosis?.length === 0) {
-      const diagnosisTagList = JSON.parse(
-        localStorage.getItem("diagnosis-taglist")
-      );
-      const newDiagnosisTagList = [...new Set(diagnosisTagList)];
-
-      setDiagnosisTagList(newDiagnosisTagList);
-      localStorage.setItem(
-        "diagnosis-taglist",
-        JSON.stringify(newDiagnosisTagList)
-      );
-    }
-    if (advice?.length === 0) {
-      const adviceTagList = JSON.parse(localStorage.getItem("advice-taglist"));
-      const newAdviceTagList = [...new Set(adviceTagList)];
-
-      setAdviceTagList(newAdviceTagList);
-      localStorage.setItem("advice-taglist", JSON.stringify(newAdviceTagList));
-    }
-    if (instruction?.length === 0) {
-      const instructionTagList = JSON.parse(
-        localStorage.getItem("instruction-taglist")
-      );
-      const newInstructionTafList = [...new Set(instructionTagList)];
-
-      setInstructionTagList(newInstructionTafList);
-      localStorage.setItem(
-        "instruction-taglist",
-        JSON.stringify(newInstructionTafList)
-      );
-    }
-  }, []);
-
-  // ==================== INVESTIGATION USEEFFECTS ====================
-  
-  // Load investigation templates when branch changes
-  useEffect(() => {
-    if (dataValue?.dataState?.selectedBranch) {
-      loadAllInvestigationTemplates();
-    }
-  }, [dataValue?.dataState?.selectedBranch]);
-
-  // Ensure there's always at least one empty row available
-  useEffect(() => {
-    const hasEmptyRow = investigations.some(inv => 
-      !inv.parameter || inv.parameter.trim() === ''
-    );
-    
-    if (investigations.length === 0 || !hasEmptyRow) {
-      const newInvestigation = {
-        id: Date.now() + Math.random(),
-        parameter: '',
-        result: '',
-        unit: '',
-        ref_range: '',
-        isNewParameter: true,
-        backendId: null
-      };
-      
-      if (investigations.length === 0) {
-        // First row
-        setInvestigations([newInvestigation]);
-      } else if (!hasEmptyRow) {
-        // Add another empty row
-        setInvestigations(prev => [...prev, newInvestigation]);
-      }
-    }
-  }, [investigations.length]);
-
-  // Investigations will be saved only when prescription is submitted
-  // No auto-save, just like medicines
-
-  // ==================== END INVESTIGATION USEEFFECTS ====================
-
-  // Investigation validation function (ref_range is optional)
-  const isInvestigationRowIncomplete = (investigation) => {
-    const { parameter, result, unit } = investigation;
-    const filledFields = [parameter, result, unit].filter(field => field && field.trim());
-    
-    // If some fields are filled but not all required fields, it's incomplete
-    // ref_range is optional and not required for completion
-    return filledFields.length > 0 && filledFields.length < 3;
-  };
+  const [routeText, setRouteText] = useState(false);
+  const [routeChoices, setRouteChoices] = useState([]);
+  const [instructionChoices, setInstructionChoices] = useState([]);
+  const [dosageChoices, setDosageChoices] = useState([]);
+  const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
+  const [instructionSearchInput, setInstructionSearchInput] = useState("");
+
+  // Medicine type options
+  const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "POWDER", "CREAM", "GEL"];
+
+  const dosageRef = useRef(null);
+  const instructionRef = useRef(null);
+  const durationRef = useRef(null);
+  const durationTypeRef = useRef(null);
+  const typeRef = useRef(null);
 
   // Medicine validation function
   const isMedicineIncomplete = (medicine) => {
@@ -1066,7 +53,7 @@ function PrescriptionModel() {
       medicine?.drug_name,
       medicine?.type,
       medicine?.frequency,
-      medicine?.Intake,
+      medicine?.Intake, // Changed from instruction to Intake to match the actual field name
       medicine?.durationNumber,
       medicine?.duration
     ];
@@ -1081,4039 +68,562 @@ function PrescriptionModel() {
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   };
 
-  const referDoctor = () => {
-    const doctor = dataValue?.dataState?.selectedDoctorDetails;
-    const formValue = {
-      patient_name: patient?.first_name,
-      patient_contact: patient?.contact,
-      referred_doctor_name: referredDoctor?.name,
-      clinic_address: referredDoctor?.clinic_address,
-      specialty: referredDoctor?.specialty,
-      doctor_name: `Dr. ${[
-        doctor?.first_name || "",
-        doctor?.middle_name || "",
-        doctor?.last_name || "",
-      ]
-        .filter(Boolean)
-        .join(" ")}`,
-    };
-    axios
-      .post(`/apiV1/doctor-referral-message/`, formValue)
-      .then((res) => {
-        message.success(`Doctor referred successfully!`);
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Error in referring doctor!"
-        );
-      });
-  };
-
-  const onSubmit = async (print = false, addTranslation = false) => {
-    // Validate investigations before submission
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      message.error(
-        "Some investigation rows are incomplete. Please fill all required fields (Parameter, Result, Unit) or remove the incomplete rows.",
-        5
-      );
-      setSubmitLoading(false);
-      return;
-    }
-
-    const prescriptionDetails = getMinimisedPrescription();
-    setSubmitLoading(true);
-    let translatedPrescription = prescriptionDetails.prescription;
-    let translatedAdvice = prescriptionDetails.advice;
-    let translatedInstruction = prescriptionDetails.instruction;
+  // Check if medicine has any filled fields (to determine if we should show red borders)
+  const medicineHasAnyData = (medicine) => {
+    if (!medicine) return false;
     
-    // Only perform translation if addTranslation is true
-    if (addTranslation) {
-      console.log("Translation enabled, attempting to translate content...");
-      
-      // Enhanced error handling for translation with network error handling
-      try {
-        const translated = await getAllTranslated(
-          prescriptionDetails.prescription,
-          prescriptionDetails?.instruction,
-          prescriptionDetails?.advice,
-          settings?.language ?? "en"
-        );
-        
-        // More robust validation of translated response
-        if (translated && typeof translated === 'object') {
-          // Only update if the translated values exist and are valid
-          if (translated.prescription !== undefined && translated.prescription !== null) {
-            translatedPrescription = translated.prescription;
-          }
-          if (translated.advice !== undefined && translated.advice !== null) {
-            translatedAdvice = translated.advice;
-          }
-          if (translated.instruction !== undefined && translated.instruction !== null) {
-            translatedInstruction = translated.instruction;
-          }
-        }
-        console.log("Translation completed successfully");
-      } catch (err) {
-        // Enhanced error logging and graceful fallback for network issues
-        const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
-        const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
-        
-        console.warn("Translation failed, proceeding with original content:", {
-          error: err.message || err,
-          errorCode: err.code,
-          isNetworkError,
-          isCorsError,
-          language: settings?.language,
-          hasOriginalPrescription: !!prescriptionDetails.prescription,
-          hasOriginalAdvice: !!prescriptionDetails.advice,
-          hasOriginalInstruction: !!prescriptionDetails.instruction
-        });
-        
-        // Show user-friendly message for network issues
-        if (isNetworkError || isCorsError) {
-          console.info("Translation service is temporarily unavailable, using original content");
-          // Optionally show a non-blocking notification
-          // message.info("Translation service temporarily unavailable, proceeding with original content");
-        }
-      }
-    } else {
-      console.log("Translation disabled, using original content");
-    }
-    
-    const body = getPrescriptionBody({
-      appointment_number: patient?.appointment_number,
-      patient: patient,
-      prescriptionDetails: {
-        ...prescriptionDetails,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
-      },
-      date: format("D MMMM, YYYY"),
-      selectedDoctorDetails: selectedDoctorDetails,
-      selectedBranchDetails: selectedBranchDetails,
-      setting: settings,
-    });
-
-    const { selectedDoctor } = dataValue?.dataState;
-    let formValue = {
-      doctor: selectedDoctor,
-      patient: patient?.id,
-      medicine_ids: prescriptionIds,
-      symptoms_ids: selectedSymptoms?.map((each) => each?.id),
-      lab_test_ids: labTest?.map((each) => each?.id),
-      appointment: patient?.appointment_id,
-      appointment_number: patient?.appointment_number,
-      prescription_source_code: body,
-    };
-    let prescriptionData = {
-      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
-      symptom_ids: selectedSymptoms?.map((each) => each?.id),
-      symptom_file: symptomFile,
-      symptom_with_severity: selectedSymptoms?.map((each) => {
-        const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${
-          severityData
-            ? `(${
-                severityData?.facing_since
-                  ? `Suffering since ${severityData.facing_since} days`
-                  : ""
-              }${severityData?.note ? `, ${severityData.note}` : ""}${
-                severityData?.severity ? `, ${severityData.severity}` : ""
-              })`
-            : ""
-        }`;
-      }),
-      symptom_severity_data: symptomSeverityData,
-      summary: summaries,
-      summary_file: summaryFile,
-      observation: observations,
-      observation_file: observationFile,
-      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
-      diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
-      diagnosis_file: diagnosisFile,
-      prescription: prescriptionDetails.prescription,
-      files: files,
-      advice: prescriptionDetails.advice,
-      advice_file: adviceFile,
-      instruction: prescriptionDetails.instruction,
-      instruction_file: instructionFile,
-      lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit
-        // ref_range excluded from save
-      })),
-      vital_sign: vitalSign,
-      followup_note: followupNote,
-      medicinalNote: prescriptionDetails.medicinalNote,
-    };
-
-    if(!selectedFollowUp){
-      prescriptionData["next_follow_up"] = null;
-    }
-    else if (selectedFollowUp !== -1) {
-      prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
-        .format("YYYY-MM-DD");
-    } else {
-      prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
-    }
-    formValue.prescription = prescriptionData;
-    
-    try {
-      const res = await axios.post(`/apiV1/prescription/`, formValue);
-      message.success("Prescription Created Successfully!");
-      
-      try {
-        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
-          is_prescription_generated: true,
-          is_accepted: true,
-        });
-        
-        if (print) {
-          handlePrint(prescriptionDetails, {
-            translatedPrescription,
-            translatedAdvice,
-            translatedInstruction,
-          });
-        }
-        if (referredDoctor) {
-          referDoctor();
-        }
-        setPreviewModal(false);
-        setPrescriptionGeneratedModal(true);
-      } catch (err) {
-        console.error("Error updating appointment:", err);
-        message.error(
-          err?.response?.data?.message ?? "Failed to update appointment status"
-        );
-      }
-    } catch (err) {
-      // Enhanced error handling for prescription creation
-      const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
-      const isCorsError = err.message?.includes('CORS');
-      
-      console.error("Prescription creation failed:", {
-        error: err.message || err,
-        errorCode: err.code,
-        isNetworkError,
-        isCorsError,
-        responseStatus: err.response?.status,
-        responseData: err.response?.data
-      });
-      
-      if (err.response?.data?.message?.includes("limit")) {
-        setLimitExceedModal(true);
-      } else if (isNetworkError || isCorsError) {
-        message.error("Network connection issue. Please check your connection and try again.");
-      } else {
-        message.error(
-          err?.response?.data?.message ?? "Something went wrong while creating prescription!"
-        );
-      }
-    } finally {
-      setSubmitLoading(false);
-    }
-  };
-
-  const saveAsTemplate = (title) => {
-    setTemplateLoading(true);
-    const formData = {
-      template_name: title,
-      doctor: selectedDoctor,
-      medicine: prescriptionIds,
-      symptoms: selectedSymptoms?.map((each) => each?.id),
-      diagnosis: selectedDiagnosis?.map((each) => each?.id),
-      summary: summaries?.toString(),
-      lab_test: labTest?.map((each) => each?.id),
-      advice: advice?.toString(),
-      instruction: instruction?.toString(),
-      observation_str: [observations],
-    };
-    axios
-      .post(`/apiV1/prescription-template/`, formData)
-      .then(() => {
-        message.success("Template saved successfully!");
-        setTemplateAdded(true);
-        setNameModal(false);
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setTemplateLoading(false);
-      });
-  };
-
-  const [medicineTemplateLoading, setMedicineTemplateLoading] = useState(false);
-
-  const saveAsMedicineTemplate = (title) => {
-    setMedicineTemplateLoading(true);
-    const formData = {
-      template_name: title,
-      doctor: selectedDoctor,
-      medicine: prescriptionIds,
-      is_medicine_template: true,
-    };
-    axios
-      .post(`/apiV1/prescription-template/`, formData)
-      .then(() => {
-        message.success("Template saved successfully!");
-        setMedicineNameModal(false);
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setMedicineTemplateLoading(false);
-      });
-  };
-
-  // ==================== INVESTIGATION SYSTEM ====================
-  
-  // Load all investigation templates from backend
-  const loadAllInvestigationTemplates = async () => {
-    try {
-      const branchId = dataValue?.dataState?.selectedBranch;
-      if (!branchId) {
-        console.warn('No branch ID available to load investigation templates');
-        setAllInvestigationTemplates([]);
-        return;
-      }
-      
-      console.log('Loading investigation templates for branch:', branchId);
-      
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
-        params: {
-          branch: branchId  // Using 'branch' parameter as per API spec
-        },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        timeout: 10000 // 10 second timeout
-      });
-      
-      console.log('Investigation templates API response:', {
-        status: response.status,
-        data: response.data,
-        config: response.config
-      });
-      
-      if (response.data && Array.isArray(response.data)) {
-        console.log(`Loaded ${response.data.length} investigation templates`);
-        // Capitalize parameter names in templates
-        const capitalizedTemplates = response.data.map(template => ({
-          ...template,
-          parameter: capitalizeFirstLetter(template.parameter)
-        }));
-        setAllInvestigationTemplates(capitalizedTemplates);
-      } else {
-        console.warn('Unexpected response format for investigation templates:', response.data);
-        setAllInvestigationTemplates([]);
-      }
-    } catch (error) {
-      console.error('Error loading investigation templates:', {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        responseData: error.response?.data,
-        requestUrl: error.config?.url,
-        requestMethod: error.config?.method,
-        requestParams: error.config?.params,
-        requestHeaders: error.config?.headers
-      });
-      
-      // Set empty array to prevent UI errors
-      setAllInvestigationTemplates([]);
-      
-      // Show user-friendly error message
-      message.warning('Could not load investigation templates. Please try again later.');
-    }
-  };
-
-  // Search investigation templates with debouncing
-  const searchInvestigationTemplates = async (searchTerm) => {
-    if (!searchTerm || searchTerm.length < 2) {
-      setInvestigationOptions([]);
-      return;
-    }
-    
-    const branchId = dataValue?.dataState?.selectedBranch;
-    if (!branchId) return;
-    
-    try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
-        params: {
-          branch: branchId,
-          search: searchTerm
-        },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-      
-      if (response.data && Array.isArray(response.data)) {
-        // Create dropdown options
-        const options = response.data.map((item) => ({
-          value: capitalizeFirstLetter(item.parameter),
-          label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-          data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
-        }));
-        setInvestigationOptions(options);
-      }
-    } catch (error) {
-      console.error('Error searching investigations:', error);
-      // Fallback to local search
-      const filtered = allInvestigationTemplates.filter(item =>
-        item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      
-      const options = filtered.map((item) => ({
-        value: capitalizeFirstLetter(item.parameter),
-        label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-        data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
-      }));
-      
-      setInvestigationOptions(options);
-    }
-  };
-
-  // Find existing template by parameter name
-  const findExistingTemplate = (parameterName) => {
-    return allInvestigationTemplates.find(template => 
-      template.parameter.toLowerCase() === parameterName.toLowerCase()
-    );
-  };
-
-  // Helper function to check if investigation row is incomplete
-  const isInvestigationIncomplete = (investigation) => {
-    const hasAnyValue = investigation.parameter?.trim() || 
-                       investigation.result?.trim() || 
-                       investigation.unit?.trim() || 
-                       investigation.ref_range?.trim();
-    
-    if (!hasAnyValue) return false; // Empty row is OK
-    
-    // If any field has value, all fields must be filled
-    return !(investigation.parameter?.trim() && 
-             investigation.result?.trim() && 
-             investigation.unit?.trim() && 
-             investigation.ref_range?.trim());
-  };
-
-  // Helper function to capitalize first letter
-  const capitalizeFirstLetter = (str) => {
-    if (!str) return str;
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  };
-
-  // Update investigation field with smart backend integration
-  const updateInvestigation = (id, field, value) => {
-    // Capitalize parameter names
-    const processedValue = field === 'parameter' ? capitalizeFirstLetter(value) : value;
-    
-    setInvestigations(prev => prev.map(inv => 
-      inv.id === id ? { ...inv, [field]: processedValue } : inv
-    ));
-    
-    // Smart template detection when parameter is typed
-    if (field === 'parameter' && value.trim()) {
-      const existingTemplate = findExistingTemplate(value.trim());
-      if (existingTemplate) {
-        // Mark as existing and populate template data (except result)
-        setInvestigations(prev => prev.map(inv => 
-          inv.id === id ? { 
-            ...inv, 
-            parameter: existingTemplate.parameter,
-            result: inv.result || '', // Keep current result, don't overwrite
-            unit: existingTemplate.unit || '',
-            ref_range: existingTemplate.ref_range || '',
-            isNewParameter: false,
-            templateId: existingTemplate.id
-          } : inv
-        ));
-      } else {
-        // Mark as new parameter
-        setInvestigations(prev => prev.map(inv => 
-          inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
-        ));
-      }
-    }
-  };
-
-  // Handle Enter key press to add new investigation row
-  const handleInvestigationEnterKey = (currentId) => {
-    const currentInvestigation = investigations.find(inv => inv.id === currentId);
-    
-    // Check if current row has at least parameter filled
-    if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
-      const hasEmptyRow = investigations.some(inv => 
-        !inv.parameter || inv.parameter.trim() === ''
-      );
-      
-      if (!hasEmptyRow) {
-        // Add a new empty row
-        const newInvestigation = {
-          id: Date.now() + Math.random(),
-          parameter: '',
-          result: '',
-          unit: '',
-          ref_range: '',
-          isNewParameter: true,
-          backendId: null
-        };
-        setInvestigations(prev => [...prev, newInvestigation]);
-      }
-    }
-  };
-
-  // Handle dropdown selection
-  const handleInvestigationSelect = (investigationId, selectedOption) => {
-    const templateData = selectedOption.data;
-    
-    setInvestigations(prev => prev.map(inv => 
-      inv.id === investigationId ? {
-        ...inv,
-        parameter: capitalizeFirstLetter(templateData.parameter),
-        result: '', // Always empty - user enters current patient's result
-        unit: templateData.unit || '',
-        ref_range: templateData.ref_range || '',
-        isNewParameter: false,
-        templateId: templateData.id
-      } : inv
-    ));
-    
-    // Auto-add new row after selection
-    const hasEmptyRow = investigations.some(inv => 
-      inv.id !== investigationId && (!inv.parameter || inv.parameter.trim() === '')
+    // Check if any of these fields have data
+    const hasData = Boolean(
+      (medicine.drug_name && medicine.drug_name.toString().trim()) ||
+      (medicine.type && medicine.type.toString().trim()) ||
+      (medicine.frequency && medicine.frequency.toString().trim()) ||
+      (medicine.Intake && medicine.Intake.toString().trim()) ||
+      (medicine.durationNumber && medicine.durationNumber.toString().trim()) ||
+      (medicine.duration && medicine.duration.toString().trim())
     );
     
-    if (!hasEmptyRow) {
-      const newInvestigation = {
-        id: Date.now() + Math.random(),
-        parameter: '',
-        result: '',
-        unit: '',
-        ref_range: '',
-        isNewParameter: true,
-        backendId: null
-      };
-      setInvestigations(prev => [...prev, newInvestigation]);
-    }
+    return hasData;
+  };
+
+  // Check if a specific field is empty when medicine has data
+  const shouldShowFieldError = (medicine, fieldValue) => {
+    if (!medicine) return false;
     
-    message.success(`Loaded template: ${templateData.parameter}`);
-  };
-
-  // Remove investigation
-  const removeInvestigation = (id) => {
-    setInvestigations(prev => {
-      // Don't remove if it's the last one
-      if (prev.length <= 1) {
-        // Reset the last one instead of removing
-        return [{
-          id: Date.now(),
-          parameter: '',
-          result: '',
-          unit: '',
-          ref_range: '',
-          isNewParameter: true,
-          backendId: null
-        }];
-      }
-      return prev.filter(inv => inv.id !== id);
-    });
-  };
-
-  // Investigations are saved as part of main prescription data
-  // No separate API save needed, just like medicines
-
-  // ==================== END INVESTIGATION SYSTEM ====================
-
-  const handleSearchPatient = (params = {}) => {
-    setPatientLoading(true);
-    axios
-      .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
-      .then((res) => {
-        setPatientList(res?.data?.result);
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setPatientLoading(false);
-      });
-  };
-
-  function updateVitals(values) {
-    let newValues = {
-      ...values,
-      referred_by: vitalSign?.referred_by,
-      medical_history: vitalSign?.medical_history,
-    };
-    setVitalSign({ ...newValues });
-    axios
-      .put(`apiV1/patient/${patient?.id}/`, newValues)
-      .then((response) => {
-        message.success("Vitals updated successfully!");
-        setShowDetails(false);
-        fetchVitals();
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
-      });
-  }
-
-  function editVitals() {
-    setShowDetails(true);
-    vitalsForm.setFieldsValue({
-      ...vitalSign,
-    });
-  }
-
-  const columns = [
-    {
-      title: "Name",
-      key: "Name",
-      render: (data) => (
-        <span>
-          <Avatar>{data?.first_name?.substring(0, 1)}</Avatar>
-          <span className="pl-2">
-            {" "}
-            {data?.first_name ?? "" + " " + data?.last_name ?? ""}
-          </span>
-        </span>
-      ),
-    },
-    {
-      title: "Gender",
-      key: "gender",
-      dataIndex: "gender",
-      render: (data) => <span className="text-capitalize">{data}</span>,
-    },
-    {
-      title: "Age",
-      key: "age",
-      dataIndex: "age",
-    },
-    {
-      title: " ",
-      key: "action",
-      render: (data) => (
-        <Button
-          onClick={() => {
-            setPatient(data);
-            setPatientModal(false);
-          }}
-          type="primary"
-          shape="circle"
-          icon={<RightOutlined />}
-        />
-      ),
-    },
-  ];
-
-  const getHistoryItems = () => {
-    const arr = [];
-    for (let i = 0; i < history?.length; i++) {
-      let obj = {
-        key: i + 1,
-        label: moment(history[i]?.created_at).format("Do MMMM, YYYY"),
-        style: {
-          marginBottom: 24,
-          borderRadius: 10,
-          border: "none",
-        },
-      };
-      let children = null;
-      let { prescription } = history[i];
-      if (
-        history[i]?.prescription &&
-        typeof history[i]?.prescription === "object"
-      ) {
-        children = (
-          <PrescriptionPreview
-            patient={patient}
-            doctor={dataValue?.dataState?.selectedDoctorDetails}
-            vitalSigns={prescription?.vital_sign}
-            diagnosis={prescription?.diagnosis}
-            summary={prescription?.summary}
-            prescription={prescription?.prescription ?? []}
-            clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-            instruction={prescription?.instruction}
-            tests={prescription?.lab_test?.map((e) => e?.name)}
-            investigations={prescription?.investigations || []}
-            revisit={prescription?.next_follow_up || "No Follow Up"}
-            advice={prescription?.advice}
-            followupNote={prescription?.followup_note}
-            date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
-            {...settings}
-          />
-        );
-      } else {
-        children = <span>No Data Found</span>;
-      }
-      obj.children = children;
-      arr.push(obj);
-    }
-    return arr;
-  };
-
-  const fetchPrescriptionHistory = (params = {}) => {
-    axios
-      .get(`apiV1/prescription/`, { params: { ...params } })
-      .then((res) => {
-        if (res.data.length > 0) {
-          setHistory(res?.data);
-        } else {
-          setNoData(true);
-        }
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-      });
-  };
-
-  const addDrugHandler = (values) => {
-    const { selectedBranch } = dataValue?.dataState;
-    const formData = new FormData();
-    Object.keys(values)?.map((key, index) => {
-      if (values[key] === undefined) {
-        values[key] = null;
-      } else {
-        if(key == "product_name" || key == "drug_form")
-          formData.append(key, values[key].toUpperCase());
-        else 
-          formData.append(key, values[key]);
-      }
-    });
-
-    // if (compId) {
-    //   formData.append("composition", compId);
-    // }
-    formData.append("branch", selectedBranch);
-    formData.append("doctor", selectedDoctor);
-
-    formData.append("status", true);
-
-    axios
-      .post("apiV1/branch-medicine-catlog/", formData)
-      .then((res) => {
-        message.success("Drug added successfully!");
-        onMedicineSelect(res?.data?.product_name, {
-          value: res?.data?.product_name,
-          data: res?.data,
-        });
-        onAddNewDrugDrawerClose();
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      );
-  };
-
-  const onAddNewDrugDrawerClose = () => {
-    setOpenDrawer(false);
-    addNewDrugForm.resetFields();
-  };
-
-  // Validate a specific section of the form
-  const validateSection = (section) => {
-    // Get current form state
-    const formState = {
-      summaryField,
-      observationField, 
-      diagnosisField, 
-      symptomFieldValue,
-      prescription,
-      selectedDate,
-      selectedFollowUp,
-      days,
-      adviceField,
-      instructionField
-    };
+    // Only show red borders if the medicine has some data
+    if (!medicineHasAnyData(medicine)) return false;
     
-    // Use imported validation module
-    return validateSectionModule(section, formState);
-  };
-  
-  // For backwards compatibility with older code
-  const validateStep = () => {
-    // Use imported validateAllSections function
-    const formState = {
-      summaryField,
-      observationField, 
-      diagnosisField, 
-      symptomFieldValue,
-      prescription,
-      selectedDate,
-      selectedFollowUp,
-      days,
-      adviceField,
-      instructionField
-    };
+    // Check if this specific field is empty
+    if (!fieldValue) return true;
     
-    return validateAllSections(formState);
+    const stringValue = fieldValue.toString().trim();
+    return stringValue.length === 0;
   };
 
-  const handleAddSymptom = (source, symptomText = null) => {
-    let formData = new FormData();
-    formData.append("status", true);
-    formData.append("branch", dataValue?.dataState?.selectedBranch);
-    formData.append("symptomes", symptomText);
-    formData.append("is_diagnosis", source !== "Symptom");
-    axios
-      .post(`/apiV1/symptomes-catlog/`, formData)
-      .then((response) => {
-        message.success(`${source} added successfully!`);
-        setNewSymptom("");
-        setNewDiagnosis("");
-        if (source === "Symptom") {
-          onSymptomSelect(response?.data?.symptomes, { data: response?.data });
-        } else {
-          onDiagnosisSelect(response?.data, { data: response?.data });
-        }
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
-      });
-  };
-  let observationSuggestions = _.groupBy(
-    prefilledObservations ?? [],
-    (e) => e.data.symptomes_fk
-  );
-  let diagnosisSuggestions = _.groupBy(
-    prefilledDiagnosis ?? [],
-    (e) => e.data.symptomes_fk
-  );
-
-  function getMinimisedPrescription() {
-    return {
-      vital_sign: vitalSign,
-      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
-      summary: summaries,
-      prescription: prescription,
-      instruction: instruction,
-      lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit
-        // ref_range excluded from preview
-      })),
-      next_follow_up: days
-        ? `After ${days} days`
-        : `On ${selectedDate?.format("DD MMM YYYY")}`,
-      advice: advice,
-      observation: observations,
-      symptoms: selectedSymptoms?.map((each) => {
-        const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${
-          severityData
-            ? `(${
-                severityData?.facing_since
-                  ? `Suffering since ${severityData.facing_since} days`
-                  : ""
-              }${severityData?.note ? `, ${severityData.note}` : ""}${
-                severityData?.severity ? `, ${severityData.severity}` : ""
-              })`
-            : ""
-        }`;
-      }),
-      followup_note: followupNote,
-      medicinalNote: medicinalNote.note,
-    };
-  }
-
-  function handlePrintAndSave() {
-    onSubmit(true, false);
-  }
-  async function handlePrint(prescriptionDetails, translations) {
-    const { translatedPrescription, translatedAdvice, translatedInstruction } =
-      translations;
-    printPrescription({
-      appointment_number: patient?.appointment_number,
-      patient: patient,
-      prescriptionDetails: {
-        ...prescriptionDetails,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
-      },
-      date: format("D MMMM, YYYY"),
-      selectedDoctorDetails: selectedDoctorDetails,
-      selectedBranchDetails: selectedBranchDetails,
-      settings: settings,
-    });
-  }
-  function handleSelectFollowUp(value) {
-    setSelectedFollowUp(value);
-    if (value == -1) {
-      setFollowUpDateModal(true);
-    }
-  }
-
-  const saveObservation = (e) => {
-    e.preventDefault();
-    setObservations([...observations, observationField.trim()]);
-
-    observationTagList?.length > 0
-      ? localStorage.setItem(
-          "observation-taglist",
-          JSON.stringify([
-            ...observations,
-            ...observationTagList,
-            observationField.trim(),
-          ])
-        )
-      : localStorage.setItem(
-          "observation-taglist",
-          JSON.stringify([...observations, observationField.trim()])
-        );
-    setObservationField("");
+  // Error style for incomplete fields
+  const errorStyle = {
+    border: '2px solid #ff4d4f',
+    borderRadius: '6px',
+    boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)',
+    borderColor: '#ff4d4f'
   };
 
-  const saveSummary = (e) => {
-    e.preventDefault();
-    setSummaries([...summaries, summaryField.trim()]);
-    summaryTagList?.length > 0
-      ? localStorage.setItem(
-          "summary-taglist",
-          JSON.stringify([...summaries, ...summaryTagList, summaryField.trim()])
-        )
-      : localStorage.setItem(
-          "summary-taglist",
-          JSON.stringify([...summaries, summaryField.trim()])
-        );
-    setSummaryField("");
-  };
-
-  const saveAdvice = (e) => {
-    e.preventDefault();
-    setAdvice([...advice, adviceField.trim()]);
-    adviceTagList?.length > 0
-      ? localStorage.setItem(
-          "advice-taglist",
-          JSON.stringify([...advice, ...adviceTagList, adviceField.trim()])
-        )
-      : localStorage.setItem(
-          "advice-taglist",
-          JSON.stringify([...advice, adviceField.trim()])
-        );
-    setAdviceField("");
-  };
-
-  const saveInstruction = (e) => {
-    e.preventDefault();
-    setInstruction([...instruction, instructionField.trim()]);
-    instructionTagList?.length > 0
-      ? localStorage.setItem(
-          "instruction-taglist",
-          JSON.stringify([
-            ...instruction,
-            ...instructionTagList,
-            instructionField.trim(),
-          ])
-        )
-      : localStorage.setItem(
-          "instruction-taglist",
-          JSON.stringify([...instruction, instructionField.trim()])
-        );
-    setInstructionField("");
-  };
-
-  const handleNavigatePostCompletion = (next = true) => {
-    const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
-    if (next) {
-      navigate(`/patient-profile`, {
-        state: {
-          filter_date: storedDate,
-        },
-      });
-    } else {
-      navigate(`/patient-profile`, {
-        state: {
-          filter_date: storedDate,
-          selectedTab: "Recent",
-          patientId: patient?.id,
-        },
-      });
-    }
-  };
-
-const renderSymptomTags = useCallback(() => {
-  const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
-
-  const getSeverityText = (data) => {
-    if (!data) return "";
-    const parts = [];
-    if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
-    if (data.note) parts.push(`Note : ${data.note}`);
-    if (data.severity) parts.push(`Severity : ${data.severity}`);
-    return `(${parts.join(" | ")})`;
-  };
-
-  const handleTagClick = (symptom, isSelected, value) => {
-    if (!isSelected) {
-      onSymptomSelect(value, symptom);
-      setSymptomSeverityModalData({
-        open: true,
-        symptom: symptom.data.id,
-        symptomData: { label: value },
-      });
-    } else {
-      setSymptomSeverityModalData({
-        open: true,
-        symptom: symptom.data.id,
-        symptomData: { label: symptom.data.symptomes },
-        severityData: symptomSeverityData[symptom.data.id],
-      });
-    }
-  };
-
-  const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
-    const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-    const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
-
-    return (
-      <Tag
-        key={`most-${symptom.data.id}`}
-        className="m-1 th-pointer"
-        style={{ cursor: "pointer", fontSize: "16px" }}
-        color={!isSelected ? getRandomColor(index) : ""}
-        onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
-      >
-        {symptom.value} {severityText}
-      </Tag>
-    );
+  const [dropdownVisibility, setDropdownVisibility] = useState({
+    type: false,
+    dosage: false,
+    instruction: false,
+    duration: false,
+    durationType: false,
   });
-
-  const selectedOnlyTags = selectedSymptoms
-    .filter(symptom => !idsInMostUsed.has(symptom.id))
-    .map((symptom, index) => {
-      const severityText = getSeverityText(symptomSeverityData[symptom.id]);
-
-      return (
-        <Tag
-          key={`selected-${symptom.id}`}
-          color=""
-          closable
-          style={{ cursor: "pointer", fontSize: "16px" }}
-          onClick={() => {
-            setSymptomSeverityModalData({
-              open: true,
-              symptom: symptom.id,
-              symptomData: { label: symptom.symptomes },
-              severityData: symptomSeverityData[symptom.id],
-            });
-          }}
-          onClose={() => {
-            handleRemoveSymptoms(symptom.id);
-            setPrefilledObservations(
-              prefilledObservations?.filter(
-                (e) => e?.data?.symptomes_fk !== symptom.id
-              )
-            );
-            setPrefilledDiagnosis(
-              prefilledDiagnosis?.filter(
-                (e) => e?.data?.symptomes_fk !== symptom.id
-              )
-            );
-          }}
-        >
-          {symptom.symptomes} {severityText}
-        </Tag>
-      );
-    });
-
-  return [...mostUsedTags, ...selectedOnlyTags];
-}, [
-  mostUsedSymptoms,
-  selectedSymptoms,
-  symptomSeverityData,
-  onSymptomSelect,
-  handleRemoveSymptoms,
-  setPrefilledObservations,
-  setPrefilledDiagnosis,
-  setSymptomSeverityModalData
-]);
-
-
-  const renderObservationTags = useCallback(() => {
-    // exclude observationTagList and observationSuggestions
-    const idsToExclude = new Set(
-      observationTagList.map(item => item)
-    );
-
-    const observationSuggestionsSet = new Set(
-      Object.values(observationSuggestions).flatMap((items) =>
-        items.map((item) => item.value)
-      )
-    );
-
-    const filteredObservations = observations.filter(
-      (observation) => 
-        !idsToExclude.has(observation) && 
-        !observationSuggestionsSet.has(observation)
-    );
-
-    // Map the filtered observations to Tag components
-    const result =  filteredObservations
-     .map((each, index) => (
-        <Tag
-          key={index + each}
-          color={""}
-          className="th-pointer"
-          style={{ cursor: "pointer", fontSize: "16px" }}
-          onClick={(e) =>{
-            e.preventDefault(); // prevents click bubbling to `onClose`
-            const valueToRemove = each?.value || each;
-            setObservations(observations.filter(
-              (item) => item !== valueToRemove && item?.value !== valueToRemove
-            ));
-          }}
-        >
-          {each}
-        </Tag>
-      ));
-    return result;
-  }, [observations, observationTagList, observationSuggestions]);
-
-  const renderObservationSuggestionTags = useCallback(() => {
-    const result = [];
-
-    Object.keys(observationSuggestions)?.forEach((key, index) => {
-      const filteredSuggestions = observationSuggestions[key]?.filter(
-        (each) =>
-          !observationTagList?.some(
-            (tag) => tag === each?.value || tag?.value === each?.value
-          )
-      );
-
-      if (filteredSuggestions.length > 0) {
-        result.push(
-          <div key={key} className="mb-3">
-            {filteredSuggestions.map((each) => (
-              <Tag
-                key={each?.value}
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={
-                  !observations?.some((item) => item === each?.value)
-                    ? "blue"
-                    : ""
-                }
-                className="mt-1 th-pointer"
-                onClick={() => {
-                  const valueToToggle = each?.value;
-                  if (
-                    observations?.some(
-                      (item) =>
-                        item === valueToToggle ||
-                        item?.value === valueToToggle
-                    )
-                  ) {
-                    // remove
-                    setObservations(
-                      observations.filter(
-                        (item) =>
-                          item !== valueToToggle &&
-                          item?.value !== valueToToggle
-                      )
-                    );
-                  } else {
-                    // add
-                    setObservations([...observations, valueToToggle]);
-                  }
-                }}
-              >
-                {each?.value}
-              </Tag>
-            ))}
-          </div>
-        );
+  const [loading, setLoading] = useState({
+    dosage: false,
+    instruction: false,
+  });
+  useEffect(() => {
+    fetchMedicineSettings();
+    // Code to disable auto dropdown
+    if (!medicine?.type) {
+      setDropdownVisibility((prev) => ({ ...prev, type: true }));
+    } else if (!medicine?.frequency) {
+      setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
+    }
+  }, [refreshMedicineCounter]);
+  const handlePropertyChange = (index, property, value, object) => {
+    const updatedPrescription = [...prescription];
+    updatedPrescription[index][property] = value;
+    if (object) {
+      if (property === "route_of_administration") {
+        updatedPrescription[index]["route_obj"] = object?.obj;
+        updatedPrescription[index]["number_of_tablets"] = 1;
+      } else if (property === "frequency") {
+        updatedPrescription[index]["frequency_obj"] = object?.obj;
+      } else if (property === "Intake") {
+        updatedPrescription[index]["Intake_obj"] = object?.obj;
       }
+    }
+    setPrescription(updatedPrescription);
+  };
+  const handleAddNewSetting = (
+    index,
+    property_type,
+    property,
+    parent,
+    description
+  ) => {
+    const { selectedDoctor } = dataValue?.dataState;
+    const updatedPrescription = [...prescription];
+    let value = updatedPrescription[index][property];
+    setLoading({
+      dosage: property_type === "dosage_frequency",
+      instruction: property_type === "instruction",
     });
-
-    return result;
-  }, [observations, observationSuggestions, observationTagList]);
-
-  const renderDiagnosisTags = useCallback(() => {
-    // Create a Set of IDs from the second array
-    const idsToExclude = new Set(
-      diagnosisTagList.map(item => item)
-    );
-    const diagnosisSuggestionsSet = new Set(
-      Object.values(diagnosisSuggestions).flatMap((items) =>
-        items.map((item) => item.value)
-      )
-    );
-
-    // Filter out diagnosisTagList and diagnosisSuggestions
-    const filteredDiagnosis = selectedDiagnosis?.filter(
-      (each) =>
-        !idsToExclude.has(each?.symptomes) &&
-        !diagnosisSuggestionsSet.has(each?.symptomes)
-    );
-    
-    const result =  filteredDiagnosis?.map((each, index) => (
-      <Tag
-        key={index + each}
-        className="th-pointer"
-        style={{ cursor: "pointer", fontSize: "16px" }}
-        color={""}
-        onClick={(e) => {
-          e.preventDefault(); // prevents click bubbling to `onClose`
-          if(selectedDiagnosis?.some(
-            (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
-          )){
-            setSelectedDiagnosis(
-              selectedDiagnosis.filter(
-                (item) =>
-                  item?.symptomes !== each?.symptomes &&
-                  item?.value !== each?.value
-              )
-            );
-          } else{
-            handleRemoveDiagnosis(each?.id)
-          }
-        }}
-      >
-        {each?.symptomes}
-      </Tag>
-    ));
-
-    return result;
-  }, [selectedDiagnosis]);
-
-  const renderDiagnosisSuggestionTags = useCallback(() => {
-    const result = [];
-    Object.keys(diagnosisSuggestions)?.forEach((key, index) => {
-      const filteredSuggestions = diagnosisSuggestions[key]?.filter(
-        (each) =>
-          !diagnosisTagList?.some(
-            (tag) => tag === each?.value || tag?.value === each?.value
-          )
+    let formData = new FormData();
+    formData.append("title", value);
+    formData.append("setting_type", property_type);
+    if (property_type === "route_of_administration") {
+      formData.append("description", updatedPrescription[index][description]);
+      formData.append(
+        "description1",
+        updatedPrescription[index]["new_route_sub_type"]
       );
-      if (filteredSuggestions.length > 0) {
-        result.push(
-          <div key={key} className="mb-3">
-            {filteredSuggestions.map((each) => (
-              <Tag
-                key={each?.value}
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={
-                  !selectedDiagnosis?.some(
-                    (item) => item?.symptomes === each?.value || item?.value === each?.value
-                  )
-                    ? "blue"
-                    : ""
-                }
-                className="mt-1 th-pointer"
-                onClick={() => {
-                  const valueToToggle = each?.value;
-                  if (
-                    selectedDiagnosis?.some(
-                      (item) =>
-                        item?.symptomes === valueToToggle ||
-                        item?.value === valueToToggle
-                    )
-                  ) {
-                    // remove
-                    setSelectedDiagnosis(
-                      selectedDiagnosis.filter(
-                        (item) =>
-                          item?.symptomes !== valueToToggle &&
-                          item?.value !== valueToToggle
-                      )
-                    );
-                  } else {
-                    // add
-                    setSelectedDiagnosis([
-                      ...selectedDiagnosis,
-                      {
-                        symptomes: valueToToggle,
-                        id: each?.id,
-                        value: each?.value,
-                      },
-                    ]);
-                  }
-                }}
-              >
-                {each?.value}
-              </Tag>
-            ))}
-          </div>
-        );
-      }
-    });
-    return result;
-  }, [selectedDiagnosis, diagnosisSuggestions, diagnosisTagList]);
-
-  const renderLabTestTags = useCallback(() => {
-    // Filter out labTest that are already selected in mostUsedLabTests
-    const idsToExclude = new Set(
-      mostUsedLabTests.map(item => item.data.id)
-    );
-    const filteredLabTests = labTest?.filter(
-      (each) => !idsToExclude.has(each?.id)
-    );
-
-    return filteredLabTests?.map((each, index) => (
-      <Tag
-        key={index + each?.id}
-        style={{ cursor: "pointer", fontSize: "16px" }}
-        className="m-1 "
-        color={""}
-        value={each?.name}
-        onClick={() => {
-          if (labTest?.some(item => item.id === each?.id)) {
-            handleRemoveLabTest(each?.id);
-          } else {
-            setLabTest([...labTest, each]);
-          }
-        }}
-      >
-        {each?.name}
-      </Tag>
-    ));
-  }, [labTest, mostUsedLabTests]);
-      
-  const isAllStepValid = () => {
-    // Use our section-based validation for all sections
-    return (
-      validateSection('clinic-notes') && 
-      validateSection('medicines') && 
-      validateSection('follow-up')
-    );
-  };
-
-  // Function to handle reordering
-  const handleOnDragEnd = (result) => {
-    if (!result.destination) return;
-    const items = Array.from(prescription);
-    const [movedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, movedItem);
-    setPrescription(items);
-  };
-
-  // Function to highlight matched text
-  function highlightMatch(text, query) {
-    const regex = new RegExp(`(${query})`, "gi");
-    const parts = text.split(regex);
-    return (
-      <span>
-        {parts.map((part, i) =>
-          part.toLowerCase() === query.toLowerCase() ? (
-            <span key={i} style={{ fontWeight: '800' }}>{part}</span>
-          ) : (
-            part
-          )
-        )}
-      </span>
-    );
-  }
-
-  // Transform options to include highlighted label
-  const medicineOptions = options.map((opt) => ({
-    value: opt.value,
-    label: highlightMatch(opt.value, value),
-    data: opt.data,
-  }));
-
-  // handle Submit and Preview Modal
-  const handleSubmit = () => {
-    if (!isPrescriptionValid()) {
-      message.error("Cannot Preview prescription. Please check all fields.");
-    } else {
-      console.log('=== handleSubmit Debug ===');
-      console.log('investigations before preview:', investigations);
-      console.log('investigations length:', investigations?.length);
-      console.log('filtered investigations:', investigations?.filter(inv => inv.parameter && inv.parameter.trim()));
-      setPreviewModal(true)
     }
-  }
-
-  // check the prescription is valid
-  const isPrescriptionValid = () => {
-    let res = true;
-    
-    // Check if there are incomplete investigations
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      message.error(<><i className="fas fa-flask"></i>{" "}Some investigations are incomplete. Please fill all investigation fields before proceeding.</>, 10);
-      res = false;
-    }
-    
-    // if medicines are empty then alert the user and ask if the user still wants to proceed
-    if (prescription.length === 0) {
-      message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
-      res = false;
-    }
-    else{
-      // check if all medicines have their dosage, frequency, instruction and duration filled
-      for (let i = 0; i < prescription.length; i++) {
-        const med = prescription[i];
-        if (!med.dosage || !med.frequency || !med.instruction || !med.duration) {
-          message.error(<><i className="fas fa-pills"></i>{" "}Some medicines are missing dosage, frequency, instruction or duration.</>, 10);
-          res = true;
-          break;
+    formData.append("status", true);
+    formData.append("doctor", selectedDoctor);
+    axios
+      .post(`/apiV1/doctor-medicine-setting/`, formData)
+      .then((res) => {
+        fetchMedicineSettings();
+        updatedPrescription[index][property] = "";
+        updatedPrescription[index][parent] = res.data?.id;
+        if (["frequency", "Intake"].includes(parent)) {
+          updatedPrescription[index][`${parent}_obj`] = res?.data;
         }
+        if (property_type === "route_of_administration") {
+          updatedPrescription[index][description] = "";
+          updatedPrescription[index]["route_obj"] = res?.data;
+          updatedPrescription[index]["new_route_sub_type"] = "";
+        }
+        setPrescription(updatedPrescription);
+        message.success("Medicine setting added successfully");
+      })
+      .catch((res) => {
+        message.error(
+          res?.response?.data?.message ??
+            "Medicine setting not added successfully"
+        );
+      })
+      .finally(() => {
+        setLoading({
+          dosage: false,
+          instruction: false,
+        });
+      });
+  };
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (routeText?.length > 2) {
+        handleRouteSearch(routeText);
       }
-    }
-    return res;
-  }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+  }, [routeText]);
+
+  useEffect(()=>{
+    focusNextSelectInRow(index, "dosage");
+  }, [])
+  const handleRouteSearch = (route) => {
+    let params = {
+      search: route,
+      setting_type: "route_of_administration",
+    };
+    axios
+      .get(`apiV1/medicine-settings/`, { params: { ...params } })
+      .then((res) => {
+        setRouteChoices(res.data);
+      })
+      .catch((err) => console.log(err));
+  };
+
+  const fetchMedicineSettings = () => {
+    const { selectedDoctor } = dataValue?.dataState;
+    axios.get("apiV1/medicine-settings/").then((response) => {
+      setInstructionChoices(
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "instruction" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
+      );
+      setDosageChoices(
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "dosage_frequency" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
+      );
+      setRouteChoices(
+        response.data?.filter(
+          (e) =>
+            e?.setting_type === "route_of_administration" &&
+            (e?.doctor == selectedDoctor || !e?.doctor)
+        )
+      );
+    });
+  };
+
+  const focusNextSelectInRow = (rowIndex, nextSelectType) => {
+    setTimeout(() => {
+      // Target specific row and select type
+      const nextInput = document.querySelector(
+        `[data-row="${rowIndex}"][data-select="${nextSelectType}"] .ant-select-selector .ant-select-selection-search input`
+      );
+      if (nextInput) {
+        nextInput.focus();
+      }
+    }, 150);
+  };
 
   return (
-    <div className="">
-      {previewModal ? (
-        <PrescriptionViewStep
-          appointment_number={patient?.appointment_number}
-          patient={patient}
-          doctor={dataValue?.dataState?.selectedDoctorDetails}
-          vitalSigns={vitalSign}
-          diagnosis={selectedDiagnosis?.map((e) => e?.symptomes)}
-          summary={summaries}
-          prescription={prescription}
-          clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-          instruction={instruction}
-          tests={labTest?.map((each) => each?.name)}
-          investigations={(() => {
-            // First ensure we have an array
-            const invArray = Array.isArray(investigations) ? investigations : [];
-            
-            // Debug log the raw data
-            console.log('=== Raw investigations data ===');
-            console.log('Type:', typeof invArray);
-            console.log('Count:', invArray.length);
-            console.log('Sample items:', invArray.slice(0, 3));
-            
-            // Filter out any invalid entries
-            const filtered = invArray.filter(inv => {
-              const isValid = inv && 
-                typeof inv === 'object' && 
-                'parameter' in inv && 
-                inv.parameter && 
-                inv.parameter.trim() !== '';
-              
-              if (!isValid) {
-                console.warn('Filtered out invalid investigation:', inv);
-              }
-              
-              return isValid;
-            });
-            
-            console.log('=== After filtering ===');
-            console.log('Filtered count:', filtered.length);
-            console.log('Filtered items:', filtered);
-            
-            return filtered;
-          })()}
-          observation={observations}
-          medicinalNote={medicinalNote.show ? medicinalNote.note : null}
-          symptoms={selectedSymptoms?.map((each) => {
-            const severityData = symptomSeverityData[each?.id];
-            return `${each?.symptomes || ""} ${
-              severityData
-                ? `(${
-                    severityData?.facing_since
-                      ? `Suffering since ${severityData.facing_since} days`
-                      : ""
-                  }${severityData?.note ? `, ${severityData.note}` : ""}${
-                    severityData?.severity ? `, ${severityData.severity}` : ""
-                  })`
-                : ""
-            }`;
-          })}
-          revisit={
-            selectedFollowUp ? 
-            `${selectedFollowUp != -1 ? 
-                `After ${selectedFollowUp} days`
-                : `On ${selectedDate?.format("DD MMM YYYY")}`
-              }` :
-            "No Follow Up"
-          }
-          settings={settings}
-          followupNote={followupNote}
-          date={format("D MMMM, YYYY")}
-          editAgain={() => {
-            setPreviewModal(false);
-          }}
-          onSubmit={onSubmit}
-          handlePrintAndSave={handlePrintAndSave}
-          saveAsTemplate={saveAsTemplate}
-          nameModal={nameModal}
-          setNameModal={setNameModal}
-          templateLoading={templateLoading}
-          templateAdded={templateAdded}
-          submitLoading={submitLoading}
-          referredDoctor={referredDoctor}
-          setReferredDoctor={setReferredDoctor}
-        />
-      ) : (
-        <div className="position-relative">
-          {/* .......Patient Info....... */}
-          <div className="th-br-8 py-2 px-3 details_card  mb-2 th-bg-grey-1 position-relative">
-            <div
-              className="position-absolute details_card__edit"
-              style={{ zIndex: 2 }}
-            >
-              <Button
-                shape="circle"
-                type="primary"
-                size="large"
-                icon={<EditOutlined />}
-                onClick={editVitals}
-              />
-            </div>
-            <div className="d-flex">
-              <div className="">
-                <div style={{ width: "max-content" }}>
-                  <Space>
-                    {patient?.avatar ? (
-                      <Avatar size={40} src={patient?.avatar} />
-                    ) : (
-                      <Avatar size={40} icon={<UserOutlined />} />
-                    )}
-                    <div>
-                      <h5 className="mt-1 text-capitalize">
-                        {[
-                          patient?.prefix
-                            ? mapPatientPrefix[patient?.prefix]
-                            : "",
-                          patient?.first_name ?? "",
-                          patient?.last_name ?? "",
-                        ]?.join(" ")}
-                      </h5>
-                    </div>
-                  </Space>
-                </div>
-                <MyDesktop>
-                  <Space>
-                    {patient?.gender && (
-                      <Tag
-                        color="green"
-                        className="mt-1 py-1"
-                        style={{ textTransform: "capitalize" }}
-                      >
-                        {patient?.gender}
-                      </Tag>
-                    )}
-                    {patient?.age && (
-                      <Tag color="blue" className="mt-1 py-1">
-                        {patient?.date_of_birth
-                          ? calculateAge(patient?.date_of_birth)
-                          : patient?.age}
-                        {" Yrs"}
-                      </Tag>
-                    )}
-                    {patient?.contact && (
-                      <Tooltip title={"Click to call"}>
-                        <a href={`tel:${patient?.contact}`}>
-                          <Tag color="red" className="mt-1 py-1">
-                            <PhoneOutlined /> {patient?.contact}
-                          </Tag>
-                        </a>
-                      </Tooltip>
-                    )}
-                    {patient?.email && (
-                      <Tooltip title={"Email Patient"}>
-                        <a href={`mailto:${patient?.email}`}>
-                          <Tag color="cyan" className="mt-1 py-1">
-                            <MailOutlined /> {patient?.email}
-                          </Tag>
-                        </a>
-                      </Tooltip>
-                    )}
-                    <br />
-                    {vitalSign?.weight && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-weight mx-2"></i>
-                          {vitalSign?.weight} Kg
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.blood_group && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey far fa-heart mx-2"></i>
-                          {vitalSign?.blood_group}
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.temperature && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-temperature-high mx-2"></i>
-                          {vitalSign?.temperature}° F
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.menstrual && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.menstrual}M/c
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.low_bp && vitalSign?.high_bp && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-heartbeat mx-2"></i>
-                          {vitalSign?.high_bp}/{vitalSign?.low_bp} mmHg
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.glucose_level && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.glucose_level} mg/DL
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.pulse && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.pulse}/min
-                        </span>
-                      </Tag>
-                    )}
-
-                    {vitalSign?.medical_history && (
-                      <Tooltip title="Medical History">
-                        <Tag
-                          color="white"
-                          style={{ color: "#747474" }}
-                          className="mt-1 py-1"
-                        >
-                          {vitalSign?.medical_history}
-                        </Tag>
-                      </Tooltip>
-                    )}
-                    {vitalSign?.allergy && (
-                      <Tooltip title="Allergy">
-                        <Tag
-                          color="white"
-                          style={{ color: "#747474" }}
-                          className="mt-1 py-1"
-                        >
-                          {vitalSign?.allergy}
-                        </Tag>
-                      </Tooltip>
-                    )}
-                  </Space>
-                </MyDesktop>
-              </div>
-            </div>
-          </div>
-          {/*---- QUICK ACTIONS ----*/}
-          <div className="quick-actions-container d-flex justify-content-between align-items-center flex-wrap mb-2">
-            <Space wrap>
-              {!templateSelected && (
-                <Tag
-                  className="th-14 py-1 th-br-5 th-pointer"
-                  color="volcano"
-                  icon={<FilePdfOutlined />}
-                  onClick={() => {
-                    setTemplateDrawer(true);
-                  }}
-                >
-                  Use Template
-                </Tag>
-              )}
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                // color="green"
-                onClick={() => setPaymentModal(true)}
-                icon={<DollarCircleOutlined />}
-              >
-                View Payment
-              </Tag>
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="purple"
-                icon={<i className="fas fa-skull-crossbones pr-2"></i>}
-                onClick={() => {
-                  setShowAnatomyDrawer(true);
-                }}
-              >
-                Anatomy
-              </Tag>
-              <Tag
-                onClick={() => {
-                  setHistoryModal(true);
-                  fetchPrescriptionHistory({
-                    patient: patient?.id,
-                    doctor: dataValue?.dataState?.selectedDoctor,
-                  });
-                }}
-                color="cyan"
-                className="th-14 py-1 th-br-5 th-pointer"
-                icon={<HistoryOutlined />}
-              >
-                History
-              </Tag>
-            </Space>
-            <Space>
-              <Button
-                className="mt-2"
-                icon={<SettingOutlined />}
-                onClick={() => {
-                  navigate('/config/emr')
-                }}
-              >
-                EMR Settings
-              </Button>
-              <Popconfirm
-                title="Are you sure you want to exit this page?"
-                okText="Yes"
-                onConfirm={() => {
-                  navigate(`/patient-profile`);
-                }}
-              >
-                <Button className="mt-2" icon={<LogoutOutlined />} danger>
-                  Exit
-                </Button>
-              </Popconfirm>
-            </Space>
-          </div>
-
-          {/* Main content with sidebar navigation and scrollable sections */}
-          <div className="d-flex" style={{ height: "calc(100vh - 244px)" }}>
-            {/* Sidebar navigation */}
-            <div className="pr-2 sidebar-nav-container">
-              <div className="sidebar-nav">
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('clinic-notes')}
-                >
-                  <p><i className="fas fa-notes-medical sidebar-nav-icon"></i></p>
-                  <p>Clinic Notes</p>
-                </div>
-                
-                {/* Clinic Notes Subsections */}
-                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'expanded' : ''}`}>
-                  {getEmrSetting('symptoms', 'show') && 
-                    <div 
-                      className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
-                      onClick={() => scrollToSection('clinic-notes', 'complaints')}
-                    >
-                      <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
-                      <p>Complaint / Symptoms</p>
-                    </div>
-                  }
-                  {getEmrSetting('observations', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'observation' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'observation')}
-                  >
-                    <i className="fas fa-eye sidebar-nav-child-icon"></i>
-                    Observation
-                  </div>
-                  )}
-                  {getEmrSetting('diagnosis', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'diagnosis')}
-                  >
-                    <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
-                    Diagnosis
-                  </div>
-                  )}
-                  
-                  {getEmrSetting('summary', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'summary')}
-                  >
-                    <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
-                    Summary
-                  </div>
-                  )}
-                </div>
-                
-                {getEmrSetting('medicines', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('medicines')}
-                >
-                  <i className="fas fa-pills sidebar-nav-icon"></i>
-                  Medicines
-                  {prescription.some(med => isMedicineIncomplete(med)) && (
-                    <i 
-                      className="fas fa-exclamation-triangle" 
-                      style={{ 
-                        color: '#f39c12', 
-                        fontSize: '12px', 
-                        marginLeft: '8px',
-                        animation: 'pulse 2s infinite'
-                      }}
-                      title="Some medicines are incomplete"
-                    ></i>
-                  )}
-                </div>
-                )}
-                
-                {/* Medicines Subsections */}
-                {getEmrSetting('medicines', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'medicine-list' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('medicines', 'medicine-list')}
-                  >
-                    <i className="fas fa-list-ul sidebar-nav-child-icon"></i>
-                    Medicine List
-                  </div>
-                </div>
-                )}
-                
-                {getEmrSetting('diagnostics', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'investigations' ? 'active' : ''}`}
-                  onClick={() => scrollToSection('investigations')}
-                >
-                  <i className="fas fa-flask sidebar-nav-icon"></i>
-                  Investigation
-                  {investigations.some(inv => isInvestigationIncomplete(inv)) && (
-                    <i 
-                      className="fas fa-exclamation-triangle" 
-                      style={{ 
-                        color: '#f39c12', 
-                        fontSize: '12px', 
-                        marginLeft: '8px',
-                        animation: 'pulse 2s infinite'
-                      }}
-                      title="Some investigations are incomplete"
-                    ></i>
-                  )}
-                </div>
-                )}
-                
-                {getEmrSetting('next_follow_up', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('follow-up')}
-                >
-                  <i className="fas fa-calendar-check sidebar-nav-icon"></i>
-                  Follow Up
-                </div>
-                )}
-                
-                {/* Follow Up Subsections */}
-                {getEmrSetting('next_follow_up', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'followup-date' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'followup-date')}
-                  >
-                    <i className="fas fa-calendar-day sidebar-nav-child-icon"></i>
-                    Next Visit Date
-                  </div>
-                  {getEmrSetting('advice', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'advice' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'advice')}
-                  >
-                    <i className="fas fa-comment-medical sidebar-nav-child-icon"></i>
-                    Advice
-                  </div>
-                  )}
-                  {getEmrSetting('instructions', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'instructions' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'instructions')}
-                  >
-                    <i className="fas fa-clipboard-list sidebar-nav-child-icon"></i>
-                    Instructions
-                  </div>
-                  )}
-                </div>
-                )}
-                
-                {getEmrSetting('diagnostics', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('diagnostic')}
-                >
-                  <i className="fas fa-vial sidebar-nav-icon"></i>
-                  Diagnostic
-                </div>
-                )}
-                
-                {/* Diagnostic Subsections */}
-                {getEmrSetting('diagnostics', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'diagnostic-tests' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('diagnostic', 'diagnostic-tests')}
-                  >
-                    <i className="fas fa-microscope sidebar-nav-child-icon"></i>
-                    Medical Tests
-                  </div>
-                </div>
-                )}
-                <div className="mt-4">
-                  <Button
-                    onClick={handleSubmit}
-                    type="primary"
-                    icon={<SendOutlined />}
-                    block
-                  >
-                    Preview & Submit
-                  </Button>
-                </div>
-              </div>
-            </div>
-            
-            {/* Scrollable content */}
-            <div className="scrollable-content-container">
-              <div 
-                ref={scrollContainerRef} 
-                className="scroll-spy-container"
-              >
-                {/* Clinic Notes Section */}
-                <div id="clinic-notes" ref={clinicNotesRef} className="section-container">
-                  <h4 className="section-title">Clinic Notes</h4>
-                  
-                  {/* Complaint / Symptoms */}
-                  {getEmrSetting('symptoms', 'show') && (
-                  <div 
-                    ref={complaintsRef} 
-                    id="complaints" 
-                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
-                  >
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center"
-                      onClick={() => toggleSubSection('complaints')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Complaint / Symptoms"}
-                        icon={<i className="fas fa-cog"></i>}
-                        iconBgColor={"#7698D6"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'complaints' ? 
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {selectedSymptoms.map((each, index) => {
-                          const severityData = symptomSeverityData[each?.id];
-                          return (
-                            <Tag
-                              key={index + each?.id}
-                              color={""}
-                              className="th-pointer my-1"
-                              closable
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              onClick={() => {
-                                setSymptomSeverityModalData({
-                                  open: true,
-                                  symptom: each?.id,
-                                  symptomData: {
-                                    label: each?.symptomes,
-                                  },
-                                  severityData: {
-                                    note: severityData?.note,
-                                    facing_since:
-                                      severityData?.facing_since,
-                                    severity: severityData?.severity,
-                                  },
-                                });
-                              }}
-                              onClose={() => {
-                                handleRemoveSymptoms(each?.id);
-                                setPrefilledObservations(
-                                  prefilledObservations?.filter(
-                                    (e) =>
-                                      e?.data?.symptomes_fk !==
-                                      each?.id
-                                  )
-                                );
-                                setPrefilledDiagnosis(
-                                  prefilledDiagnosis?.filter(
-                                    (e) =>
-                                      e?.data?.symptomes_fk !==
-                                      each?.id
-                                  )
-                                );
-                              }}
-                            >
-                              {each?.symptomes}{" "}
-                              {severityData &&
-                                `(${
-                                  severityData?.facing_since &&
-                                  `Suffering since ${severityData.facing_since} days`
-                                } ${
-                                  severityData?.note &&
-                                  ` | Note : ${severityData.note} `
-                                } ${
-                                  severityData?.severity &&
-                                  ` | Severity : ${severityData.severity} `
-                                }  )`}
-                            </Tag>
-                          );
-                        }
-                        )}
-                      </div>
-                    </>
-                    :
-                    <>
-                      {/* Open View */}
-                      <div>
-                        <AutoComplete
-                          className="w-100 my-2"
-                          value={symptomFieldValue}
-                          options={symptomOptions}
-                          style={{ width: 200 }}
-                          onSelect={onSymptomSelect}
-                          placeholder={
-                            <div>
-                              <SearchOutlined /> Search Symptoms...
-                            </div>
-                          }
-                          onChange={(newValue) => {
-                            setSymptomFieldValue(newValue);
-                          }}
-                          size="large"
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              !symptomLoading &&
-                              symptomFieldValue &&
-                              symptomFieldValue?.length > 3
-                            ) {
-                              handleAddSymptom(
-                                "Symptom",
-                                symptomFieldValue
-                              );
-                            }
-                          }}
-                          suffixIcon={
-                            symptomLoading ? (
-                              <Spin />
-                            ) : symptomFieldValue &&
-                              symptomFieldValue?.length > 3 ? (
-                              <div
-                                onClick={() => {
-                                  handleAddSymptom(
-                                    "Symptom",
-                                    symptomFieldValue
-                                  );
-                                }}
-                                style={{ pointerEvents: "auto" }}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined />
-                              </div>
-                            ) : (
-                              ""
-                            )
-                          }
-                        />
-                      </div>
-                      <div className="d-flex gap-3 flex-wrap">
-                        {renderSymptomTags()}
-                      </div>
-                    </>
-                    }
-                  </div>
-                  )}
-                  
-                  {/* Observation */}
-                  {getEmrSetting('observations', 'show') && (
-                  <div ref={observationRef} id="observation" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('observation')}
-                    >
-                      <SectionHeader
-                        title={"Observation"}
-                        icon={<i className="fas fa-binoculars"></i>}
-                        iconBgColor={"#F0B400"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'observation' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {observations?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            className="th-pointer my-1"
-                            style={{cursor:"pointer", fontSize: "16px" }}
-                            closable={observations?.some(
-                              (item) => item == each || item?.value === each
-                            )}
-                            onClose={(e) => {
-                              e.preventDefault(); // prevents click bubbling to `onClick`
-                              const valueToRemove = each?.value || each;
-                              setObservations(
-                                observations.filter(
-                                  (item) =>
-                                    item !== valueToRemove && item?.value !== valueToRemove
-                                )
-                              );
-                            }}
-                            color={
-                              !observations?.some(
-                                (item) =>
-                                  item == each?.value || item === each
-                              )
-                                ? getRandomColor(index)
-                                : ""
-                            }
-                            onClick={() => {
-                              if (
-                                !observations?.some(
-                                  (item) =>
-                                    item == each?.value ||
-                                    item === each
-                                )
-                              )
-                                setObservations([...observations, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </>
-                    :
-                    <>
-                      {/* Open View */}
-                      <div>
-                        <Input
-                          size="large"
-                          onChange={(e) => {
-                            setObservationField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              observationField?.length > 0
-                            ) {
-                              saveObservation(e);
-                            }
-                          }}
-                          value={observationField}
-                          placeholder="Write Observation here..."
-                          suffix={
-                            <Button
-                              type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
-                              size="small"
-                              onClick={saveObservation}
-                              hidden={observationField?.length == 0}
-                              style={{ pointerEvents: "auto" }}
-                            >
-                              Save
-                            </Button>
-                          }
-                        />
-                        <div className="th-12">
-                          Press enter to save!
-                        </div>
-                        <div className="d-flex gap-3 flex-wrap">
-                          {renderObservationTags()}
-                          {observationTagList?.map((each, index) => (
-                            <Tag
-                              key={index + each}
-                              className="mt-1 th-pointer"
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              color={
-                                !observations?.some(
-                                  (item) =>
-                                    item == each?.value || item === each
-                                )
-                                  ? "blue"
-                                  : ""
-                              }
-                              onClick={() => {
-                                if (
-                                  !observations?.some(
-                                    (item) =>
-                                      item == each?.value ||
-                                      item === each
-                                  )
-                                ){
-                                  setObservations([
-                                    ...observations,
-                                    each,
-                                  ]);
-                                } else {
-                                  const valueToRemove = each?.value || each;
-                                  setObservations(observations.filter(
-                                    (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                  ));
-                                }
-                              }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
-                          {renderObservationSuggestionTags()}
-                        </div>
-                      </div>
-                    </>
-                    }
-                  </div>
-                  )}
-                  
-                  {/* Diagnosis */}
-                  {getEmrSetting('diagnosis', 'show') && (
-                  <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('diagnosis')}
-                    >
-                      <SectionHeader
-                        title={"Diagnosis"}
-                        icon={<i className="fas fa-stethoscope"></i>}
-                        iconBgColor={"#908BD2"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'diagnosis' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {selectedDiagnosis?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            className="th-pointer my-1"
-                            style={{cursor:"pointer", fontSize: "16px" }}
-                            closable={selectedDiagnosis?.some(
-                              (item) => item == each || item?.value === each
-                            )}
-                            onClose={(e) => {
-                              e.preventDefault();
-                              const valueToRemove = each?.value;
-                              setSelectedDiagnosis(
-                                selectedDiagnosis.filter(
-                                  (item) =>
-                                    item?.symptomes !== valueToRemove &&
-                                    item?.value !== valueToRemove
-                                )
-                              );
-                            }}
-                            color={
-                              !selectedDiagnosis?.some(
-                                (item) =>
-                                  item == each?.value || item === each
-                              )
-                                ? getRandomColor(index)
-                                : ""
-                            }
-                            onClick={() => {
-                              if (
-                                !selectedDiagnosis?.some(
-                                  (item) =>
-                                    item == each?.value ||
-                                    item === each
-                                )
-                              )
-                                setSelectedDiagnosis([...selectedDiagnosis, each]);
-                            }}
-                          >
-                            {each.value ? each?.value : each?.symptomes}
-                          </Tag>
-                        ))}
-                          
-                      </div>
-                    </>
-                    :
-                    <>
-                      <div>
-                        <AutoComplete
-                          size="large"
-                          className="w-100 my-2"
-                          value={diagnosisField}
-                          options={diagnosisOptions}
-                          style={{ width: 200 }}
-                          onSelect={(e, value) => {
-                            onDiagnosisSelect(value?.data);
-                          }}
-                          placeholder={
-                            <div>
-                              <SearchOutlined /> Search Diagnosis...
-                            </div>
-                          }
-                          onChange={(newValue) => {
-                            setDiagnosisField(newValue);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              !diagnosisLoading &&
-                              diagnosisField &&
-                              diagnosisField?.length > 3
-                            ) {
-                              handleAddSymptom(
-                                "Diagnosis",
-                                diagnosisField
-                              );
-                            }
-                          }}
-                          suffixIcon={
-                            diagnosisLoading ? (
-                              <Spin />
-                            ) : diagnosisField &&
-                              diagnosisField?.length > 3 ? (
-                              <div
-                                onClick={() => {
-                                  handleAddSymptom(
-                                    "Diagnosis",
-                                    diagnosisField
-                                  );
-                                }}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined />
-                              </div>
-                            ) : (
-                              ""
-                            )
-                          }
-                        />
-                        <div className="d-flex flex-wrap gap-3">
-                          {renderDiagnosisTags()}
-                          {renderDiagnosisSuggestionTags()}
-                        </div>
-                      </div>
-                    </>
-                    }
-                  </div>
-                  )}
-                  
-                  {/* Summary */}
-                  {getEmrSetting('summary', 'show') && (
-                  <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('summary')}
-                    >
-                      <SectionHeader
-                        title={"Summary"}
-                        icon={<i className="fas fa-notes-medical"></i>}
-                        iconBgColor={"#CBB268"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "summary" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'summary' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {summaries?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            color={""}
-                            className="my-1"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = summaries;
-                              arr.splice(index, 1);
-                              setSummaries([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </>
-                    :
-                    <>
-                      <div>
-                        <Input
-                          onChange={(e) => {
-                            setSummaryField(e.target.value);
-                          }}
-                          size="large"
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              summaryField?.length > 0
-                            ) {
-                              saveSummary(e);
-                            }
-                          }}
-                          value={summaryField}
-                          placeholder="Write Summary here..."
-                          suffix={
-                            <Button
-                              type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
-                              size="small"
-                              onClick={saveSummary}
-                              hidden={summaryField?.length == 0}
-                            >
-                              Save
-                            </Button>
-                          }
-                        />
-                        <div className="th-12">
-                          Press enter to save!
-                        </div>
-                        {summaries?.map((each, index) => (
-                            <Tag
-                              key={index}
-                              color={getRandomColor(index)}
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              closable
-                              onClose={() => {
-                                let arr = summaries;
-                                arr.splice(index, 1);
-                                setSummaries([...arr]);
-                              }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
-                        {summaryTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            className="mt-1"
-                            onClick={() => {
-                              setSummaries([...summaries, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </>
-                    }
-                  </div>
-                  )}
-                </div>
-
-                {/* Medicines Section */}
-                {getEmrSetting('medicines', 'show') && (
-                <div id="medicines" ref={medicinesRef} className="section-container">
-                  <h4 className="section-title">Medicines</h4>
-                  <div 
-                    ref={medicineListRef} 
-                    id="medicine-list" 
-                    className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
-                    style={{
-                      ...(prescription.some(med => isMedicineIncomplete(med)) ? {
-                        border: '2px solid #ff4d4f',
-                        borderRadius: '10px',
-                        boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)'
-                      } : {})
-                    }}
-                  >
-                    <div 
-                      className="d-flex justify-content-between "
-                      onClick={() => toggleSubSection('medicine-list')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Medicines"}
-                        icon={<i className="fas fa-pills"></i>}
-                        iconBgColor={"#D43B15"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined 
-                        className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    <div
-                      style={{
-                        overflowX: "auto",
-                      }}
-                    >
-                      {activeSubSection === 'medicine-list' ? (
-                      <>
-                      {/* Open View */}
-                      <div
-                        className={`my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {preLoadedPresMedicineList?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            className="my-1"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            color={getRandomColor(index)}
-                            onClick={() => {
-                              onMedicineSelect(each?.value, each);
-                            }}
-                          >
-                            {each?.data?.product_name}
-                          </Tag>
-                        ))}
-                      </div>
-                      
-                        <div
-                          className="d-flex justify-content-end"
-                          style={{ gap: 2 }}
-                        >
-                          {prescription.length > 0 && (
-                            <div className="">
-                              <Tag
-                                onClick={() => {
-                                  setMedicineNameModal(true);
-                                }}
-                                color="red"
-                                className="th-14 py-1 th-br-5 th-pointer"
-                                icon={<PlusOutlined />}
-                              >
-                                Group Selected Medicines
-                              </Tag>
-                            </div>
-                          )}
-                          <Tag
-                            onClick={() => {
-                              setShowMedicineGroup(true);
-                            }}
-                            className="py-1 th-14 th-pointer"
-                            icon={<i className="fas fa-tablets pr-2"></i>}
-                          >
-                            Select Medicine Group
-                          </Tag>
-                        </div>
-                        </>
-                      ) : null}
-                      {prescription?.length > 0 && (
-                        <DragDropContext onDragEnd={handleOnDragEnd}>
-                          <Droppable droppableId="prescriptionTable">
-                            {(provided) => (
-                              <table
-                                className="w-100 mt-2"
-                                style={{
-                                  width: "100%",
-                                  whiteSpace: "nowrap",
-                                }}
-                                {...provided.droppableProps}
-                                ref={provided.innerRef}
-                              >
-                                <MedicineTableHeader
-                                  setPrescription={setPrescription}
-                                  prescription={prescription}
-                                  setRefreshMedicineCounter={
-                                    setRefreshMedicineCounter
-                                  }
-                                />
-                                <tbody>
-                                  {prescription?.map((each, index) => (
-                                    <Draggable
-                                      key={index}
-                                      draggableId={`${index}`}
-                                      index={index}
-                                    >
-                                      {(provided) => (
-                                        <MedicineMetrics
-                                          setPrescription={setPrescription}
-                                          prescription={prescription}
-                                          key={index}
-                                          medicine={each}
-                                          index={index}
-                                          handleRemovePrescrip={
-                                            handleRemovePrescrip
-                                          }
-                                          refreshMedicineCounter={
-                                            refreshMedicineCounter
-                                          }
-                                          focusOnMedicineSearch= {()=> medicineSearchRef.current?.focus()}
-                                          providedProps={provided}
-                                        />
-                                      )}
-                                    </Draggable>
-                                  ))}
-                                </tbody>
-                              </table>
-                            )}
-                          </Droppable>
-                        </DragDropContext>
-                      )}
-                      {activeSubSection === 'medicine-list' ? 
-                        <>
-                          <AutoComplete
-                            ref={medicineSearchRef}
-                            className="w-100 my-2"
-                            options={medicineOptions}
-                            style={{ width: 200 }}
-                            onSelect={onMedicineSelect}
-                            placeholder="Search Drug... (Press Tab or → to autocomplete)"
-                            backfill={true}
-                            value={medicineSerchValue}
-                            defaultActiveFirstOption={true}
-                            onChange={(newValue) => {
-                              setMedicineSerchValue(newValue);
-                              setValue(newValue.trim());
-                              // Update first suggestion when search results change
-                              if (medicineOptions && medicineOptions.length > 0) {
-                                setFirstSuggestion(medicineOptions[0]);
-                              } else {
-                                setFirstSuggestion(null);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                e.preventDefault();
-                                const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                  setValue(suggestionText);
-                                  setMedicineSerchValue(suggestionText);
-                                  // Don't auto-select, just fill the input
-                                }
-                              }
-                            }}
-                            onKeyPress={(e) => {
-                              if (
-                                e.key === "Enter" &&
-                                value.length > 0 &&
-                                medicineOptions.length === 0
-                              ) {
-                                setOpenDrawer(true);
-                                addNewDrugForm.setFieldValue("product_name", value);
-                                setMedicineSerchValue("");
-                              }
-                            }}
-                            suffixIcon={
-                              medicineSearching ? (
-                                <Spin />
-                              ) : (
-                                <Button
-                                  type="primary"
-                                  size="small"
-                                  hidden={
-                                    medicineOptions.length !== 0 || value.length === 0
-                                  }
-                                  onClick={() => {
-                                    setOpenDrawer(true);
-                                    addNewDrugForm.setFieldValue("product_name", value);
-                                    setMedicineSerchValue("");
-                                  }}
-                                  style={{ pointerEvents: "auto" }}
-                                >
-                                  Save
-                                </Button>
-                              )
-                            }
-                          >
-                            {/* <Input
-                              value={value}
-                              onChange={(e) => setValue(e.target.value)}
-                              suffix={
-                                firstSuggestion &&
-                                value &&
-                                firstSuggestion.value.toLowerCase().startsWith(value.toLowerCase()) &&
-                                value.toLowerCase() !== firstSuggestion.value.toLowerCase() ? (
-                                  <span style={{ color: "#ccc", marginLeft: 4 }}>
-                                    {firstSuggestion.value.slice(value.length)}
-                                  </span>
-                                ) : null
-                              }
-                            /> */}
-                          </AutoComplete>
-
-                          {medicinalNote.show ? (
-                            <TextArea
-                              allowClear={{
-                                clearIcon: (
-                                  <CloseCircleFilled
-                                    onClick={() => {
-                                      setMedicinalNote({
-                                        show: false,
-                                        note: "",
-                                      });
-                                    }}
-                                  />
-                                ),
-                              }}
-                              value={medicinalNote.note}
-                              onChange={(e) =>
-                                setMedicinalNote((prev) => ({
-                                  ...prev,
-                                  note: e.target.value,
-                                }))
-                              }
-                              placeholder="Medicinal Note"
-                            />
-                          ) : (
-                            <Tag
-                              onClick={() => {
-                                setMedicinalNote({
-                                  show: true,
-                                  note: medicinalNote.note || "",
-                                });
-                              }}
-                              color="purple"
-                              className="th-14 py-1 th-br-5 th-pointer"
-                              icon={<i className="far fa-file pr-2"></i>}
-                            >
-                              Add Notes
-                            </Tag>
-                          )}
-                      </> 
-                      :
-                      <>
-                        <p>Medical Note: {medicinalNote.note === "" ? "NA": medicinalNote.note}</p>
-                        <div 
-                          className="d-flex justify-content-center align-items-center py-5"
-                          onClick={() => toggleSubSection('medicine-list')}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <h5 className="text-muted">Click to add medicines</h5>
-                        </div>
-                      </>
-                      }
-                    </div>
-                  </div>
-                </div>
-                )}
-
-                {/* Investigation Section */}
-                {getEmrSetting('diagnostics', 'show') && (
-                <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
-                  <div 
-                    className="d-flex mb-1 justify-content-between align-items-center"
-                    onClick={() => toggleSubSection('investigations')}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <SectionHeader
-                      title={"Investigation"}
-                      icon={<i className="fas fa-flask"></i>}
-                      iconBgColor={"#7C3AED"}
-                      iconColor={"#fff"}
-                    />
-                    <DownOutlined
-                      className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
-                      style={{
-                        fontSize: "16px",
-                        marginRight: "8px",
-                      }}
-                    />
-                  </div>
-
-                  {activeSubSection !== 'investigations' ? (
-                    <>
-                    {/* Closed View */}
-                    <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => {
-                        // Build display text with parameter, unit, and ref_range
-                        let displayText = capitalizeFirstLetter(inv.parameter);
-                        if (inv.unit && inv.unit.trim()) {
-                          displayText += ` (${inv.unit.trim()})`;
-                        }
-                        if (inv.ref_range && inv.ref_range.trim()) {
-                          displayText += ` [${inv.ref_range.trim()}]`;
-                        }
-                        
-                        return (
-                          <Tooltip key={inv.id} title={`${capitalizeFirstLetter(inv.parameter)}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
-                            <Tag
-                              color="purple"
-                              style={{ cursor: "pointer", fontSize: "14px" }}
-                              onClick={() => toggleSubSection('investigations')}
-                            >
-                              {displayText}
-                            </Tag>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
-                    </>
-                  ) : (
-                    <>
-                    {/* Open View */}
-                    {investigations.map((investigation, index) => {
-                      const isIncomplete = isInvestigationIncomplete(investigation);
-                      const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
-                      const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
-                      
-                      return (
-                        <div key={investigation.id} className="mb-3">
-                          {!hasAnyValue ? (
-                            // Show simple red-bordered input box when empty
-                            <div className="row align-items-center">
-                              <div className="col-md-10">
-                                <AutoComplete
-                                  value={investigation.parameter}
-                                  options={investigationOptions}
-                                  onSearch={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                    if (value.length >= 2) {
-                                      searchInvestigationTemplates(value);
-                                    }
-                                  }}
-                                  onSelect={(value, option) => {
-                                    handleInvestigationSelect(investigation.id, option);
-                                  }}
-                                  onChange={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Enter investigation parameter..."
-                                  size="large"
-                                  className="w-100"
-                                  style={{ 
-                                    border: '2px solid #ffb3b3',
-                                    borderRadius: '6px',
-                                    boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)'
-                                  }}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                {investigations.length > 1 && (
-                                  <Button
-                                    type="text"
-                                    danger
-                                    icon={<i className="fas fa-times"></i>}
-                                    onClick={() => removeInvestigation(investigation.id)}
-                                    size="large"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          ) : (
-                            // Show full row when user has entered any value
-                            <div className="row align-items-center">
-                              <div className="col-md-3">
-                                <AutoComplete
-                                  value={investigation.parameter}
-                                  options={investigationOptions}
-                                  onSearch={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                    if (value.length >= 2) {
-                                      searchInvestigationTemplates(value);
-                                    }
-                                  }}
-                                  onSelect={(value, option) => {
-                                    handleInvestigationSelect(investigation.id, option);
-                                  }}
-                                  onChange={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Parameter"
-                                  size="large"
-                                  className="w-100"
-                                  style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                <Input
-                                  value={investigation.result}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Result"
-                                  size="large"
-                                  style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                <Input
-                                  value={investigation.unit}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Unit"
-                                  size="large"
-                                  style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-3">
-                                <Input
-                                  value={investigation.ref_range}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Reference Range"
-                                  size="large"
-                                  style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                {investigations.length > 1 && (
-                                  <Button
-                                    type="text"
-                                    danger
-                                    icon={<i className="fas fa-times"></i>}
-                                    onClick={() => removeInvestigation(investigation.id)}
-                                    size="large"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                    
-                    {/* Warning for incomplete investigations */}
-                    {investigations.some(inv => isInvestigationIncomplete(inv)) && (
-                      <div className="mt-2 mb-3">
-                        <div className="alert alert-warning d-flex align-items-center" style={{ 
-                          backgroundColor: '#fff3cd', 
-                          borderColor: '#ffeaa7', 
-                          color: '#856404',
-                          fontSize: '14px',
-                          padding: '8px 12px'
-                        }}>
-                          <i className="fas fa-exclamation-triangle me-2" style={{ color: '#f39c12' }}></i>
-                          <span>Please complete all fields for each investigation row (Parameter, Result, Unit, Reference Range)</span>
-                        </div>
-                      </div>
-                    )}
-                    </>
-                  )}
-                </div>
-                )}
-
-                {/* Follow Up Section */}
-                {getEmrSetting('next_follow_up', 'show') && (
-                <div id="follow-up" ref={followUpRef} className="section-container">
-                  <h4 className="section-title">Follow Up</h4>
-                  <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex justify-content-between "
-                      onClick={() => toggleSubSection('follow-up-date')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Next follow up"}
-                        icon={<i className="fas fa-calendar-check"></i>}
-                        iconBgColor={"#2563EB"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'follow-up-date' ? 
-                    <div onClick={() => toggleSubSection('follow-up-date')} style={{cursor: "pointer"}}>
-                      <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
-                      <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-                    </div>
-                    :
-                    <>
-                      <p className="mb-2 mt-2 th-12"> .
-                        <InfoCircleOutlined /> Select one from the below
-                        options
-                      </p>
-                      <div
-                        onClick={(e) => {
-                          //USING EVENT DELEGATION
-                          if (e?.target?.attributes["1"]?.value) {
-                            handleSelectFollowUp(
-                              e?.target?.attributes["1"]?.value
-                            );
-                          }
-                        }}
-                        className="date-filters d-flex flex-wrap align-items-between "
-                      >
-                        {followupOptions?.map(({ label, value }) => (
-                          <div
-                            className={
-                              selectedFollowUp == value
-                                ? "date-filters__button-selected"
-                                : "date-filters__button bg-white"
-                            }
-                            key={value}
-                          >
-                            <div
-                              className="date-filters__button__content d-flex align-items-center"
-                              style={{ cursor: 'pointer', fontSize: '16px' }} 
-                              value={value}
-                            >
-                              {value == -1
-                                ? selectedDate
-                                  ? `${dayjs(selectedDate).format(
-                                      "DD MMM YY"
-                                    )}`
-                                  : label
-                                : label}{" "}
-                              {value == -1 && (
-                                <i className="mx-2 fas fa-calendar-week"></i>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2">
-                        <TextArea
-                          onChange={(e) => {
-                            setFollowupNote(e.target.value);
-                          }}
-                          value={followupNote}
-                          placeholder="Follow Up Note"
-                          rows={3}
-                          size="large"
-                        />
-                      </div>
-                    </>
-                    }
-                  </div>
-
-                  {/* Advice */}
-                  {getEmrSetting('advice', 'show') && (
-                  <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('advice')}
-                    >
-                      <SectionHeader
-                        title={"Advice"}
-                        icon={<i className="fas fa-comment-medical"></i>}
-                        iconBgColor={"#15803D"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <div
-                        className={`my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {advice?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            color={""}
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = advice;
-                              arr.splice(index, 1);
-                              setAdvice([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                      {activeSubSection === 'advice' && 
-                      <>
-                      <Input
-                        onChange={(e) => {
-                          setAdviceField(e.target.value);
-                        }}
-                        size="large"
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            adviceField?.length > 0
-                          ) {
-                            saveAdvice(e);
-                          }
-                        }}
-                        value={adviceField}
-                        placeholder="Write Advice here..."
-                        suffix={
-                          <Button
-                            type="primary"
-                            icon={<EnterOutlined />}
-                            className="th-12"
-                            size="small"
-                            onClick={saveAdvice}
-                            hidden={adviceField?.length == 0}
-                          >
-                            Save
-                          </Button>
-                        }
-                      />
-                      <div className="th-12">Press enter to save!</div>
-
-                      {adviceTagList?.map((each) => (
-                        <Tag
-                          color="blue"
-                          style={{ cursor: "pointer", fontSize: "16px" }}
-                          className="mt-1"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setAdvice([...advice, each]);
-                          }}
-                        >
-                          {each}
-                        </Tag>
-                      ))}
-                      </>
-                      }
-                    </div>
-                  </div>
-                  )}
-
-                  {/* Instructions */}
-                  {getEmrSetting('instructions', 'show') && (
-                  <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('instructions')}
-                    >
-                      <SectionHeader
-                        title={"Instructions"}
-                        icon={<i className="far fa-clipboard"></i>}
-                        iconBgColor={"#8B5CF6"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <div
-                        className={`  my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {instruction?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            color={""}
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = instruction;
-                              arr.splice(index, 1);
-                              setInstruction([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                      {activeSubSection === 'instructions' &&
-                      <>
-                      <div className="position-relative">
-                        <TextArea
-                          size="large"
-                          rows={4}
-                          onChange={(e) => {
-                            setInstructionField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              instructionField?.length > 0
-                            ) {
-                              saveInstruction(e);
-                            }
-                          }}
-                          value={instructionField}
-                          placeholder="Write Instruction here..."
-                        />
-                        <Button
-                          type="primary"
-                          icon={<EnterOutlined />}
-                          className="th-12 position-absolute"
-                          size="small"
-                          onClick={saveInstruction}
-                          style={{
-                            top: "10px",
-                            right: "11px",
-                          }}
-                          hidden={instructionField?.length == 0}
-                        >
-                          Save
-                        </Button>
-                      </div>
-                      <div className="th-12">Press enter to save!</div>
-
-                      {instructionTagList?.map((each) => (
-                        <Tag
-                          color="blue"
-                          style={{ cursor: "pointer", fontSize: "16px" }}
-                          onClick={() => {
-                            setInstruction([...instruction, each]);
-                          }}
-                        >
-                          {each}
-                        </Tag>
-                      ))}
-                      </>
-                      }
-                    </div>
-                  </div>
-                  )}
-                </div>
-                )}
-
-                {/* Diagnostic Section */}
-                {getEmrSetting('diagnostics', 'show') && (
-                <div id="diagnostic" ref={diagnosticRef} className="section-container">
-                  <h4 className="section-title">Diagnostic</h4>
-                  <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center"
-                      onClick={() => toggleSubSection('diagnostic-tests')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Diagnostics"}
-                        icon={<i className="fas fa-vial"></i>}
-                        iconBgColor={"#0369A1"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-
-                    {activeSubSection !== 'diagnostic-tests' ?
-                    <>
-                    {/*  Closed View */}
-                    <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {labTest?.map((each, index) => (
-                        <Tooltip title={each?.synonyms}>
-                          <Tag
-                            color={""}
-                            style={{ cursor: 'pointer', fontSize: '16px' }}
-                            key={each?.id}
-                            closable
-                            onClose={() => {
-                              handleRemoveLabTest(each?.id);
-                            }}
-                          >
-                            {each?.name}
-                          </Tag>
-                        </Tooltip>
-                      ))}
-                    </div>
-                    </>
-                    :
-                    <>
-                    {/* Open View */}
-                    {activeSubSection === 'diagnostic-tests' && 
-                      <>
-                      <AutoComplete
-                        className="w-100 my-2"
-                        value={labTestFieldValue}
-                        options={labTestOptions}
-                        style={{ width: 200 }}
-                        size="large"
-                        onSelect={(e, val) => {
-                          onLabTestSelect(val?.data);
-                        }}
-                        placeholder="Search Labtest Name..."
-                        onChange={(newValue) => {
-                          setLabTestFieldValue(newValue);
-                        }}
-                      />
-                      <div>
-                        {mostUsedLabTests?.map((each) => {
-                          let selected =
-                            labTest?.filter((e) => e.id === each?.data?.id)
-                              ?.length > 0;
-                          return (
-                            <Tooltip title={each?.data?.synonyms}>
-                              <Tag
-                                className="m-1 "
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                color={selected ? "" : "blue"}
-                                value={each?.data?.name}
-                                onClick={() => {
-                                  if (!selected)
-                                    onLabTestSelect(each?.data);
-                                  else
-                                    handleRemoveLabTest(each?.data?.id);
-                                }}
-                              >
-                                {each?.data?.name}
-                              </Tag>
-                            </Tooltip>
-                          );
-                        })}
-                        {renderLabTestTags()}
-                      </div>
-                      </>
-                    }
-                    </>
-                    }  
-                  </div>
-                </div>
-                )}
-
-
-                {/* Empty box */}
-                <div style={{ height: "60vh" }}>
-                  <div className="mt-4">
-                  <Button
-                    onClick={handleSubmit}
-                    type="primary"
-                    icon={<SendOutlined />}
-                    block
-                  >
-                    Preview & Submit
-                  </Button>
-                </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      <Modal
-        open={patientModal}
-        onCancel={() => {
-          if (!patient) {
-            navigate("/");
-          }
-          setPatientModal(false);
-        }}
-        style={{ top: "20px" }}
-        title={<h5>Select Patient</h5>}
-        footer={null}
-        centered={false}
-        className="th-full-screen-modal"
-        width={window.innerWidth > 1000 ? 700 : window.innerWidth - 10}
-      >
-        <div className="my-3">
-          <Input
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            size="large"
-            placeholder="Search by contact"
-            suffix={
-              <Button
-                className=""
-                icon={<SearchOutlined />}
-                onClick={() => handleSearchPatient({ contact: search })}
-                type="primary"
-              >
-                Search
-              </Button>
-            }
-          />
-        </div>
-        <Table
-          dataSource={patientList}
-          loading={patientLoading}
-          columns={columns}
-          pagination={{ pageSize: 6 }}
-        />
-      </Modal>
-      <Modal
-        open={historyModal}
-        onCancel={() => {
-          setHistoryModal(false);
-        }}
-        title={"Prescription History"}
-        width={window.innerWidth}
-        className="th-full-screen-modal"
-        footer={null}
-      >
-        {noData ? (
-          <Empty />
-        ) : (
-          <Collapse
-            bordered={false}
-            defaultActiveKey={[]}
-            expandIcon={({ isActive }) => (
-              <CaretRightOutlined rotate={isActive ? 90 : 0} />
-            )}
-            items={getHistoryItems(history)}
-          />
-        )}
-      </Modal>
-      <Drawer
-        title={"Add Drug"}
-        closable={false}
-        onClose={onAddNewDrugDrawerClose}
-        open={openDrawer}
-        maskClosable={false}
-        footer={[
-          <Button 
-            className="mr-2" 
-            onClick={onAddNewDrugDrawerClose}
-          >
-            Cancel
-          </Button>,
-          <Button type="primary" htmlType="submit" form="addDrugForm">
-            Submit
-          </Button>,
-        ]}
-      >
-        <Form
-          name="addDrugForm"
-          form={addNewDrugForm}
-          onFinish={addDrugHandler}
-          layout="vertical"
-        >
-          <Form.Item
-            label="Product Name"
-            placeholder="Product Name"
-            name="product_name"
-            rules={[{ required: true, message: "Please enter Product Name!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-          <Form.Item
-            label="Manufacturer"
-            placeholder="Manufacturer"
-            name="manufacturer"
-            rules={[{ message: "Please enter Manufacturer !" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-          <Form.Item
-            label="Drug Form"
-            placeholder="Drug Form"
-            name="drug_form"
-            rules={[{ required: true, message: "Please enter Drug Form!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-          <Form.Item
-            label="Composition Name"
-            placeholder="Composition Name"
-            name="composition_name"
-            rules={[
-              { required: true, message: "Please enter Composition Name!" },
-            ]}
-          >
-            <TextArea rows={3} />
-          </Form.Item>
-
-          <Form.Item
-            label="Shedule"
-            name="shedule"
-            rules={[{ message: "Please enter Shedule!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Therapeutic Class"
-            name="therapeutic_class"
-            rules={[{ message: "Please enter Therapeutic Class!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Prescription"
-            name="prescription"
-            rules={[{ message: "Please enter Prescription!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Route Of Administration"
-            name="route_of_administration"
-            rules={[
-              {
-                message: "Please enter Route Of Administration!",
-              },
-            ]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Intake"
-            name="intake"
-            rules={[{ message: "Please enter Intake!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-
-          <Form.Item
-            label="Storage"
-            name="storage"
-            rules={[{ message: "Please enter Storage!" }]}
-          >
-            <Input type="text" />
-          </Form.Item>
-          {/*  */}
-        </Form>
-      </Drawer>
-      <Modal
-        open={showDetails}
-        title={null}
-        closeIcon={null}
-        onCancel={() => {
-          setShowDetails(false);
-        }}
-        footer={[
-          <Button
-            onClick={() => {
-              setShowDetails(false);
-            }}
-          >
-            Cancel
-          </Button>,
-          <Button
-            danger
-            onClick={() => {
-              vitalsForm.resetFields();
-            }}
-            icon={<DeleteOutlined />}
-          >
-            Clear
-          </Button>,
-          <Button htmlType="submit" form="vitalForm" type="primary">
-            Submit
-          </Button>,
-        ]}
-      >
-        <Form
-          id={"vitalForm"}
-          onFinish={updateVitals}
-          form={vitalsForm}
-          layout="vertical"
-        >
-          <div className="d-flex w-100 th-bg-grey-1 th-br-10 p-2">
-            <div className="">
-              {patient?.avatar ? (
-                <Avatar size={60} src={patient?.avatar} />
-              ) : (
-                <Avatar size={60} icon={<UserOutlined />} />
-              )}
-            </div>
-            <div className="d-flex justify-content-between">
-              <div className="px-3">
-                <h6 className="m-0 text-capitalize">
-                  {[
-                    patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
-                    patient?.first_name ?? "",
-                    patient?.last_name ?? "",
-                  ]?.join(" ")}
-                </h6>
-                <div className="d-flex flex-column  alilgn-items-center ">
-                  <p className="m-0">
-                    Age :{" "}
-                    {patient?.dob ? calculateAge(patient?.dob) : patient?.age}{" "}
-                  </p>
-                  <p className="m-0 text-capitalize">Sex : {patient?.gender}</p>
-                </div>
-              </div>
-              <div className="col-md-8">
-                <Input
-                  className="w-100"
-                  value={vitalSign?.referred_by}
-                  onChange={(e) =>
-                    setVitalSign({ ...vitalSign, referred_by: e.target.value })
-                  }
-                  placeholder="Referred By"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              maxHeight: "300px",
-              overflowY: "scroll",
-            }}
-            className="row align-items-center mt-3"
-          >
-            <div className="col-md-12">
-              <p className=" th-16 th-fw-500">Primary Sign</p>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label="Weight(Kg)"
-                name="weight"
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && value > 700) {
-                        return Promise.reject(
-                          "Weight cannot be greater than 700"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                name={"pulse"}
-                label="Pulse(Heart beat / min)"
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && (value < 10 || value > 200)) {
-                        return Promise.reject(
-                          "Pulse should be between 10 & 200"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label="Systolic BP"
-                name={"low_bp"}
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && (value < 50 || value > 300)) {
-                        return Promise.reject(
-                          "Systolic BP should be between 50 & 300"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label="Diastolic BP"
-                name={"high_bp"}
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && (value < 25 || value > 200)) {
-                        return Promise.reject(
-                          "Diastolic BP should be between 25 & 200"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-
-            <div className="col-md-6">
-              <Form.Item name={"temperature"} label="Body Temperature(°F)">
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label="Respiratory Rate (Breaths/min)"
-                name={"respiratory_rate"}
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && (value < 10 || value > 70)) {
-                        return Promise.reject(
-                          "Respiration rate should be between 10 & 70"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item label={"Height"} name="height">
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label={"Height Unit"}
-                initialValue="feet"
-                name="height_unit"
-              >
-                <Select className="w-100" defaultValue={"feet"} defaultActiveFirstOption={true}>
-                  <Select.Option value="feet">feet</Select.Option>
-                  <Select.Option value="cm">cm</Select.Option>
-                  <Select.Option value="m">m</Select.Option>
-                </Select>
-              </Form.Item>
-            </div>
-            <div className="col-md-12">
-              <p className=" th-16 th-fw-500">Other Signs</p>
-            </div>
-            <div className="col-md-6">
-              <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                name={"glucose_level"}
-                label="Blood Glucose level(mg/dL)"
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item name={"blood_group"} label="Blood Group">
-                <Select allowClear placeholder="Blood Group" className="w-100">
-                  <Select.Option value="a+">A+</Select.Option>
-                  <Select.Option value="a-">A-</Select.Option>
-                  <Select.Option value="b+">B+</Select.Option>
-                  <Select.Option value="b-">B-</Select.Option>
-                  <Select.Option value="o+">O+</Select.Option>
-                  <Select.Option value="o-">O-</Select.Option>
-                  <Select.Option value="ab+">AB+</Select.Option>
-                  <Select.Option value="ab-">AB-</Select.Option>
-                </Select>
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item label="Allergy" name="allergy">
-                <Input className="w-100" placeholder="Allergy" />
-              </Form.Item>
-            </div>
-
-            <div className="col-md-6">
-              <Form.Item name="medical_history" label="Medical History">
-                <Space.Compact className="w-100">
-                  <Input
-                    value={medicalHistoryInput}
-                    onChange={(e) => {
-                      setMedicalHistoryInput(e.target.value);
-                    }}
-                  />
-                  <Button
-                    onClick={() => {
-                      if (!medicalHistoryInput) {
-                        return;
-                      }
-                      setVitalSign({
-                        ...vitalSign,
-                        medical_history:
-                          vitalSign?.medical_history == null
-                            ? `${medicalHistoryInput}`
-                            : `${vitalSign?.medical_history},${medicalHistoryInput}`,
-                      });
-                      setMedicalHistoryInput("");
-                    }}
-                    // size="large"
-                    type="primary"
-                  >
-                    Add
-                  </Button>
-                </Space.Compact>
-                <div className="d-flex flex-wrap gap-3">
-                  {vitalSign?.medical_history
-                    ?.split(",")
-                    ?.map((item, index) => {
-                      return (
-                        <Tag
-                          key={item}
-                          color="#7594D1"
-                          closable
-                          className="my-2"
-                          onClose={(e) => {
-                            let updatedMedicalHistoryList =
-                              vitalSign?.medical_history
-                                ?.split(",")
-                                ?.filter((each) => each != item);
-
-                            setVitalSign({
-                              ...vitalSign,
-                              medical_history:
-                                updatedMedicalHistoryList?.length > 0
-                                  ? updatedMedicalHistoryList?.join(",")
-                                  : null,
-                            });
-                          }}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          {item}
-                        </Tag>
-                      );
-                    })}
-                </div>
-              </Form.Item>
-            </div>
-          </div>
-        </Form>
-      </Modal>
-
-      
-      <AnatomyDrawer
-        showAnatomyDrawer={showAnatomyDrawer}
-        setShowAnatomyDrawer={setShowAnatomyDrawer}
-      />
-      <TemplateDrawer
-        open={templateDrawer}
-        onClose={() => {
-          setTemplateDrawer(false);
-        }}
-        handleSelectTemplate={handleSelectTemplate}
-      />
-      <Modal
-        open={followUpDateModal}
-        title={
-          <div className="d-flex justify-content-between align-items-center">
-            <div>Select Follow Up Date</div>
-            <CalendarOutlined />
-          </div>
-        }
-        closable={false}
-        footer={null}
-      >
-        <Calendar
+    <tr
+      className=""
+      style={{fontSize: "2rem"}}
+      ref={providedProps.innerRef}
+      {...providedProps.draggableProps}
+      {...providedProps.dragHandleProps}
+    >
+      <td className="th-12 " style={{ width: "10%"}}>
+        <UnorderedListOutlined className="pr-2" />
+        <Select
+          id={`type-select-row-${index}`}
+          data-row={index}
+          data-select="type"
+          ref={typeRef}
+          value={medicine?.type}
+          open={dropdownVisibility.type}
           onChange={(e) => {
-            setSelectedDate(e);
-            setFollowUpDateModal(false);
+            handlePropertyChange(index, "type", e);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              type: false,
+              dosage: true,
+            }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "dosage");
           }}
-          fullscreen={false}
-        />
-      </Modal>
-      {limitExceedModal && (
-        <LimitExceedModal
-          open={limitExceedModal}
-          onClose={() => {
-            setLimitExceedModal(false);
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              type: open,
+            }));
           }}
-        />
-      )}
-      {paymentModal && (
-        <PaymentModal
-          open={paymentModal}
-          onClose={() => setPaymentModal(false)}
-          appointment={JSON.parse(sessionStorage.getItem("appointmentDetails")) || location?.state?.appointmentDetails}
-          successCallBack={() => {}}
-          // showAppointmentType={details?.is_clinic_booking}
-        />
-      )}
-      <PostPrescriptionGenerationModal
-        open={prescriptionGeneratedModal}
-        handleNavigatePostCompletion={handleNavigatePostCompletion}
-      />
-      <SymptomSeverityModal
-        modalData={symptomSeverityModalData}
-        onClose={() => {
-          setSymptomSeverityModalData((prev) => ({
-            open: false,
-            symptom: null,
-            symptomData: null,
-            severityData: {
-              note: "",
-              facing_since: "",
-              severity: "",
-            },
-          }));
-        }}
-        setSymptomSeverityData={setSymptomSeverityData}
-        onDeleteSymptom={()=>{
-          handleRemoveSymptoms(
-            symptomSeverityModalData?.symptom
-          );
-          setPrefilledObservations(
-            prefilledObservations?.filter(
-              (e) =>
-                e?.data?.symptomes_fk !==
-                symptomSeverityModalData?.symptom?.id
-            )
-          );
-          setPrefilledDiagnosis(
-            prefilledDiagnosis?.filter(
-              (e) =>
-                e?.data?.symptomes_fk !==
-                symptomSeverityModalData?.symptom?.id
-            )
-          );
-        }}
-      />
-      <Modal
-        open={medicineNameModal}
-        onCancel={() => {
-          setMedicineNameModal(false);
-        }}
-        title={
-          <div className="pr-5 d-flex justify-content-between align-items-center">
-            <div className="mr-3">Save Medicine Template</div>
-          </div>
-        }
-        okText="Save"
-        okButtonProps={{
-          htmlType: "submit",
-          form: "templateForm",
-          type: "primary",
-          loading: medicineTemplateLoading,
-        }}
-      >
-        <Form
-          layout="vertical"
-          form={medicineTemplateForm}
-          id="templateForm"
-          onFinish={({ title }) => {
-            console.log("OnFinish called with title:", title);
-            console.log("Form values:", medicineTemplateForm.getFieldsValue());
-            saveAsMedicineTemplate(title);
-          }}
-          onFinishFailed={(errorInfo) => {
-            console.log("Form validation failed:", errorInfo);
-            console.log("Form values on failure:", medicineTemplateForm.getFieldsValue());
-          }}
-          onValuesChange={(changedValues, allValues) => {
-            console.log("Form values changed:", changedValues, allValues);
-            console.log("Form values:", medicineTemplateForm.getFieldsValue());
+          className={shouldShowFieldError(medicine, medicine?.type) ? 'medicine-field-error' : ''}
+          style={{ width: "calc(100%-20px)" }}
+          placeholder="Type"
+        >
+          {medicineTypeOptions.map((type) => (
+            <Option value={type} key={type}>
+               {type}
+            </Option>
+          ))}
+        </Select>
+      </td>
+      <td className="th-12" style={{ width: "20%" }}>
+        <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
+        <div
+          className="th-10 truncate-lines"
+          style={{
+            maxWidth: "200px",
+            whiteSpace: "normal",
           }}
         >
-          <Form.Item
-            name="title"
-            label="Save As"
-            rules={[{ required: true, message: "Title is required" }]}
-          >
-            <Input 
-              placeholder="Save as" 
-              className="w-100"
-              onPressEnter={(e) => {
-                e.preventDefault();
-                medicineTemplateForm.submit();
-              }}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
-      {showMedicineGroup && (
-        <MedicineTemplateDrawer
-          open={showMedicineGroup}
-          onClose={() => setShowMedicineGroup(false)}
-          handleSelectTemplate={handleSelectMedicineTemplate}
-          selectedMedicineGroups={selectedMedicineGroup}
-        />
-      )}
-      <AlertOnBackRefresh />
-    </div>
+          <Tooltip title={medicine?.composition_name}>
+            <span style={{fontSize: '1.2em'}}>{medicine?.composition_name}</span>
+          </Tooltip>
+        </div>
+      </td>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+        <Select
+          id={`dosage-select-row-${index}`}
+          data-row={index}
+          data-select="dosage"
+          ref={dosageRef}
+          showSearch
+          onSearch={(value) => {
+            setDosageFreqSearchInput(value); // capture input
+            handlePropertyChange(index, "new_dosage", value);
+          }}
+          open={dropdownVisibility.dosage}
+          optionFilterProp="children"
+          filterOption={(input, option) =>
+            (option?.children?.toLowerCase() ?? "").includes(input)
+          }
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              dosage: open,
+            }));
+          }}
+          value={medicine?.frequency}
+          onChange={(e, obj) => {
+            handlePropertyChange(index, "frequency", e, obj);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              dosage: false,
+              instruction: true,
+            }));
+            // Delay to ensure dropdown opens before focus
+            focusNextSelectInRow(index, "instruction");
+          }}
+          className={shouldShowFieldError(medicine, medicine?.frequency) ? 'medicine-field-error' : ''}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && dosageFreqSearchInput) {
+              // check if already exists
+              const exists = dosageChoices.some(
+                (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
+              );
+              if (!exists) {
+                const newId = getTimestamp(); // or generate unique id
+                const newOption = { id: newId, title: dosageFreqSearchInput };
+                const newOptionForSelect = {
+                  key: newId,
+                  value: newId,
+                  children: dosageFreqSearchInput,
+                };
+
+                // Add to dosageChoices
+                setDosageChoices((prev) => [...prev, newOption]);
+
+                // Set value
+                handlePropertyChange(index, "frequency", newId, newOptionForSelect);
+                handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
+                setDosageFreqSearchInput(""); // clear search text
+                setDropdownVisibility((prev) => ({
+                  ...prev,
+                  dosage: false,
+                  instruction: true,
+                }));
+                // Focus on the next select
+                focusNextSelectInRow(index, "instruction");
+              }
+            }
+          }}
+          style={{ width: 210 }}
+          dropdownRender={(menu) => (
+            <>
+              {menu}
+              <Divider style={{ margin: "8px 0" }} />
+              <Space className="w-100" direction="vertical">
+                <Input
+                  placeholder="Please enter dosage"
+                  value={medicine?.new_dosage}
+                  onChange={(e) =>
+                    handlePropertyChange(index, "new_dosage", e.target.value)
+                  }
+                />
+                <Button
+                  className="w-100"
+                  icon={<PlusOutlined />}
+                  onClick={(e) =>
+                    handleAddNewSetting(
+                      index,
+                      "dosage_frequency",
+                      "new_dosage",
+                      "frequency"
+                    )
+                  }
+                  loading={loading.dosage}
+                >
+                  Add item
+                </Button>
+              </Space>
+            </>
+          )}
+        >
+          {dosageChoices?.map((dosage) => (
+            <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+              {dosage?.title}
+            </Option>
+          ))}
+        </Select>
+      </td>
+      <td
+        className="th-12"
+        style={{
+          color: "#0997FF",
+          width: "25%",
+        }}
+      >
+        <Select
+          id={`instruction-select-row-${index}`}
+          data-row={index}
+          data-select="instruction"
+          ref={instructionRef}
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.Intake) ? 'medicine-field-error' : ''}`}
+          showSearch
+          onSearch={(value) => {
+            setInstructionSearchInput(value); // track search input
+            handlePropertyChange(index, "new_instruction", value);
+          }}
+          optionFilterProp="children"
+          filterOption={(input, option) =>
+            (option?.children?.toLowerCase() ?? "").includes(input)
+          }
+          value={medicine?.Intake}
+          open={dropdownVisibility.instruction}
+          onChange={(e, obj) => {
+            handlePropertyChange(index, "Intake", e, obj);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              instruction: false,
+              duration: true,
+            }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "duration");
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              instruction: open,
+            }));
+
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && instructionSearchInput) {
+              const exists = instructionChoices.some(
+                (item) =>
+                  item.title.toLowerCase() === instructionSearchInput.toLowerCase()
+              );
+              if (!exists) {
+                const newId = getTimestamp(); // or any unique ID logic
+                const newOption = { id: newId, title: instructionSearchInput };
+                const newOptionForSelect = {
+                  key: newId,
+                  value: instructionSearchInput,
+                  children: instructionSearchInput,
+                };
+
+                setInstructionChoices((prev) => [...prev, newOption]);
+
+                handlePropertyChange(index, "Intake", newId, newOptionForSelect);
+                handleAddNewSetting(index, "instruction", "new_instruction", "Intake")
+                setInstructionSearchInput(""); // clear input
+                setDropdownVisibility((prev) => ({
+                  ...prev,
+                  instruction: false,
+                  duration: true,
+                }));
+                // Focus on the next select
+                focusNextSelectInRow(index, "duration");
+              }
+            }
+          }}
+          style={{ width: 120 }}
+          dropdownRender={(menu) => (
+            <>
+              {menu}
+              <div
+                className="my-2 w-100"
+                style={{
+                  height: "4px",
+                  background: "#f4f4f4",
+                }}
+              ></div>
+              <Space className="w-100" direction="vertical">
+                <Input
+                  placeholder="Add Instruction"
+                  value={medicine?.new_instruction}
+                  onChange={(e) =>
+                    handlePropertyChange(index, "new_instruction", e.target.value)
+                  }
+                />
+                <Button
+                  className="w-100"
+                  icon={<PlusOutlined />}
+                  onClick={() =>
+                    handleAddNewSetting(
+                      index,
+                      "instruction",
+                      "new_instruction",
+                      "Intake"
+                    )
+                  }
+                  loading={loading.instruction}
+                >
+                  Add
+                </Button>
+              </Space>
+            </>
+          )}
+        >
+          {instructionChoices?.map((instruction) => (
+            <Option obj={instruction} value={instruction?.id} key={instruction?.id}>
+              {instruction?.title}
+            </Option>
+          ))}
+        </Select>
+
+      </td>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+        <Select
+          id={`duration-select-row-${index}`}
+          data-row={index}
+          data-select="duration"
+          ref={durationRef}
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.durationNumber) ? 'medicine-field-error' : ''}`}
+          value={medicine?.durationNumber}
+          open={dropdownVisibility.duration}
+          onChange={(e) => {
+            handlePropertyChange(index, "durationNumber", e);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              duration: false,
+              durationType: true,
+            }));
+            // Focus on the next select
+            focusNextSelectInRow(index, "durationType");
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              duration: open,
+            }));
+          }}
+          showSearch
+          optionFilterProp="children"
+          filterOption={(input, option) => {
+            return option?.value?.toString()?.includes(input?.toString());
+          }}
+        >
+          {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
+            <Select.Option key={each} value={each}>
+              {each}
+            </Select.Option>
+          ))}
+        </Select>
+      </td>
+      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+        <Select
+          id={`duration-type-select-row-${index}`}
+          data-row={index}
+          data-select="durationType"
+          ref={durationTypeRef}
+          className={`w-100 ${shouldShowFieldError(medicine, medicine?.duration) ? 'medicine-field-error' : ''}`}
+          value={medicine?.duration}
+          open={dropdownVisibility.durationType}
+          onChange={(e) => {
+            handlePropertyChange(index, "duration", e);
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              durationType: false,
+              // Focus back to Medicine Search Input
+            }));
+            focusOnMedicineSearch()
+          }}
+          onDropdownVisibleChange={(open) => {
+            setDropdownVisibility((prev) => ({
+              ...prev,
+              durationType: open,
+            }));
+          }}
+          style={{ width: 120 }}
+        >
+          <Option value="Days(s)">Days(s)</Option>
+          <Option value="Week(s)">Week(s)</Option>
+          <Option value="Month(s)">Month(s)</Option>
+        </Select>
+      </td>
+      <td>
+        <Tooltip title="Delete">
+          <Button
+            shape="square"
+            onClick={() => handleRemovePrescrip(index)}
+            danger
+            icon={<DeleteOutlined />}
+          />
+        </Tooltip>
+      </td>
+    </tr>
   );
 }
-export default PrescriptionModel;
+
+export default MedicineMetrics;
