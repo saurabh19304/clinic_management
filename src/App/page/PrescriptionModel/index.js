@@ -381,7 +381,15 @@ function PrescriptionModel() {
   const [labTest, setLabTest] = useState([]);
 
   // Investigation System State
-  const [investigations, setInvestigations] = useState([]);
+  const [investigations, setInvestigations] = useState([{
+    id: Date.now(),
+    parameter: '',
+    result: '',
+    unit: '',
+    ref_range: '',
+    isNewParameter: true,
+    backendId: null
+  }]);
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
   const [investigationOptions, setInvestigationOptions] = useState([]);
 
@@ -1052,6 +1060,27 @@ function PrescriptionModel() {
     return filledFields.length > 0 && filledFields.length < 3;
   };
 
+  // Medicine validation function
+  const isMedicineIncomplete = (medicine) => {
+    const requiredFields = [
+      medicine?.drug_name,
+      medicine?.type,
+      medicine?.frequency,
+      medicine?.Intake,
+      medicine?.durationNumber,
+      medicine?.duration
+    ];
+    
+    const filledFields = requiredFields.filter(field => {
+      if (field === null || field === undefined) return false;
+      const stringValue = field.toString().trim();
+      return stringValue.length > 0;
+    });
+    
+    // If some fields are filled but not all required fields, it's incomplete
+    return filledFields.length > 0 && filledFields.length < requiredFields.length;
+  };
+
   const referDoctor = () => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
     const formValue = {
@@ -1349,12 +1378,9 @@ function PrescriptionModel() {
     try {
       const branchId = dataValue?.dataState?.selectedBranch;
       if (!branchId) {
-        console.warn('No branch ID available to load investigation templates');
         setAllInvestigationTemplates([]);
         return;
       }
-      
-      console.log('Loading investigation templates for branch:', branchId);
       
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
         params: {
@@ -1367,14 +1393,7 @@ function PrescriptionModel() {
         timeout: 10000 // 10 second timeout
       });
       
-      console.log('Investigation templates API response:', {
-        status: response.status,
-        data: response.data,
-        config: response.config
-      });
-      
       if (response.data && Array.isArray(response.data)) {
-        console.log(`Loaded ${response.data.length} investigation templates`);
         // Capitalize parameter names in templates
         const capitalizedTemplates = response.data.map(template => ({
           ...template,
@@ -1382,27 +1401,13 @@ function PrescriptionModel() {
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
       } else {
-        console.warn('Unexpected response format for investigation templates:', response.data);
         setAllInvestigationTemplates([]);
       }
     } catch (error) {
-      console.error('Error loading investigation templates:', {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        responseData: error.response?.data,
-        requestUrl: error.config?.url,
-        requestMethod: error.config?.method,
-        requestParams: error.config?.params,
-        requestHeaders: error.config?.headers
-      });
-      
       // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
       
-      // Show user-friendly error message
-      message.warning('Could not load investigation templates. Please try again later.');
+      // Silently handle the error - don't show UI message
     }
   };
 
@@ -1438,7 +1443,6 @@ function PrescriptionModel() {
         setInvestigationOptions(options);
       }
     } catch (error) {
-      console.error('Error searching investigations:', error);
       // Fallback to local search
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
@@ -1515,20 +1519,26 @@ function PrescriptionModel() {
         ));
       }
     }
+    
+    // Only ensure empty row when parameter field is being filled (not on every field update)
+    if (field === 'parameter' && value.trim()) {
+      setTimeout(() => ensureEmptyRow(), 100);
+    }
   };
 
-  // Handle Enter key press to add new investigation row
-  const handleInvestigationEnterKey = (currentId) => {
-    const currentInvestigation = investigations.find(inv => inv.id === currentId);
-    
-    // Check if current row has at least parameter filled
-    if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
-      const hasEmptyRow = investigations.some(inv => 
-        !inv.parameter || inv.parameter.trim() === ''
+  // Ensure there's always exactly one empty row available
+  const ensureEmptyRow = () => {
+    setInvestigations(prev => {
+      // Count completely empty rows
+      const emptyRows = prev.filter(inv => 
+        (!inv.parameter || inv.parameter.trim() === '') &&
+        (!inv.result || inv.result.trim() === '') &&
+        (!inv.unit || inv.unit.trim() === '') &&
+        (!inv.ref_range || inv.ref_range.trim() === '')
       );
       
-      if (!hasEmptyRow) {
-        // Add a new empty row
+      // If no empty rows, add exactly one
+      if (emptyRows.length === 0) {
         const newInvestigation = {
           id: Date.now() + Math.random(),
           parameter: '',
@@ -1538,8 +1548,32 @@ function PrescriptionModel() {
           isNewParameter: true,
           backendId: null
         };
-        setInvestigations(prev => [...prev, newInvestigation]);
+        return [...prev, newInvestigation];
       }
+      
+      // If more than one empty row, keep only one
+      if (emptyRows.length > 1) {
+        const nonEmptyRows = prev.filter(inv => 
+          (inv.parameter && inv.parameter.trim() !== '') ||
+          (inv.result && inv.result.trim() !== '') ||
+          (inv.unit && inv.unit.trim() !== '') ||
+          (inv.ref_range && inv.ref_range.trim() !== '')
+        );
+        return [...nonEmptyRows, emptyRows[0]]; // Keep only first empty row
+      }
+      
+      // Exactly one empty row exists - perfect
+      return prev;
+    });
+  };
+
+  // Handle Enter key press to add new investigation row
+  const handleInvestigationEnterKey = (currentId) => {
+    const currentInvestigation = investigations.find(inv => inv.id === currentId);
+    
+    // Only ensure empty row if current row has some content
+    if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
+      setTimeout(() => ensureEmptyRow(), 100);
     }
   };
 
@@ -1559,46 +1593,30 @@ function PrescriptionModel() {
       } : inv
     ));
     
-    // Auto-add new row after selection
-    const hasEmptyRow = investigations.some(inv => 
-      inv.id !== investigationId && (!inv.parameter || inv.parameter.trim() === '')
-    );
-    
-    if (!hasEmptyRow) {
-      const newInvestigation = {
-        id: Date.now() + Math.random(),
-        parameter: '',
-        result: '',
-        unit: '',
-        ref_range: '',
-        isNewParameter: true,
-        backendId: null
-      };
-      setInvestigations(prev => [...prev, newInvestigation]);
-    }
+    // Ensure there's always an empty row available after template selection
+    setTimeout(() => ensureEmptyRow(), 100);
     
     message.success(`Loaded template: ${templateData.parameter}`);
   };
 
   // Remove investigation
   const removeInvestigation = (id) => {
-    const filtered = investigations.filter(inv => inv.id !== id);
-    
-    // Ensure there's always at least one row
-    if (filtered.length === 0) {
-      const newInvestigation = {
-        id: Date.now(),
-        parameter: '',
-        result: '',
-        unit: '',
-        ref_range: '',
-        isNewParameter: true,
-        backendId: null
-      };
-      setInvestigations([newInvestigation]);
-    } else {
-      setInvestigations(filtered);
-    }
+    setInvestigations(prev => {
+      // Don't remove if it's the last one
+      if (prev.length <= 1) {
+        // Reset the last one instead of removing
+        return [{
+          id: Date.now(),
+          parameter: '',
+          result: '',
+          unit: '',
+          ref_range: '',
+          isNewParameter: true,
+          backendId: null
+        }];
+      }
+      return prev.filter(inv => inv.id !== id);
+    });
   };
 
   // Investigations are saved as part of main prescription data
@@ -2404,10 +2422,6 @@ const renderSymptomTags = useCallback(() => {
     if (!isPrescriptionValid()) {
       message.error("Cannot Preview prescription. Please check all fields.");
     } else {
-      console.log('=== handleSubmit Debug ===');
-      console.log('investigations before preview:', investigations);
-      console.log('investigations length:', investigations?.length);
-      console.log('filtered investigations:', investigations?.filter(inv => inv.parameter && inv.parameter.trim()));
       setPreviewModal(true)
     }
   }
@@ -2415,6 +2429,14 @@ const renderSymptomTags = useCallback(() => {
   // check the prescription is valid
   const isPrescriptionValid = () => {
     let res = true;
+    
+    // Check if there are incomplete investigations
+    const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
+    if (incompleteInvestigations.length > 0) {
+      message.error(<><i className="fas fa-flask"></i>{" "}Some investigations are incomplete. Please fill all investigation fields before proceeding.</>, 10);
+      res = false;
+    }
+    
     // if medicines are empty then alert the user and ask if the user still wants to proceed
     if (prescription.length === 0) {
       message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
@@ -2452,32 +2474,17 @@ const renderSymptomTags = useCallback(() => {
             // First ensure we have an array
             const invArray = Array.isArray(investigations) ? investigations : [];
             
-            // Debug log the raw data
-            console.log('=== Raw investigations data ===');
-            console.log('Type:', typeof invArray);
-            console.log('Count:', invArray.length);
-            console.log('Sample items:', invArray.slice(0, 3));
-            
-            // Filter out any invalid entries
-            const filtered = invArray.filter(inv => {
-              const isValid = inv && 
+            // Filter to only include COMPLETE investigations (all 4 fields filled)
+            const completeInvestigations = invArray.filter(inv => {
+              return inv && 
                 typeof inv === 'object' && 
-                'parameter' in inv && 
-                inv.parameter && 
-                inv.parameter.trim() !== '';
-              
-              if (!isValid) {
-                console.warn('Filtered out invalid investigation:', inv);
-              }
-              
-              return isValid;
+                inv.parameter && inv.parameter.trim() !== '' &&
+                inv.result && inv.result.trim() !== '' &&
+                inv.unit && inv.unit.trim() !== '' &&
+                inv.ref_range && inv.ref_range.trim() !== '';
             });
             
-            console.log('=== After filtering ===');
-            console.log('Filtered count:', filtered.length);
-            console.log('Filtered items:', filtered);
-            
-            return filtered;
+            return completeInvestigations;
           })()}
           observation={observations}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
@@ -2856,6 +2863,18 @@ const renderSymptomTags = useCallback(() => {
                 >
                   <i className="fas fa-pills sidebar-nav-icon"></i>
                   Medicines
+                  {prescription.some(med => isMedicineIncomplete(med)) && (
+                    <i 
+                      className="fas fa-exclamation-triangle" 
+                      style={{ 
+                        color: '#f39c12', 
+                        fontSize: '12px', 
+                        marginLeft: '8px',
+                        animation: 'pulse 2s infinite'
+                      }}
+                      title="Some medicines are incomplete"
+                    ></i>
+                  )}
                 </div>
                 )}
                 
@@ -3533,7 +3552,18 @@ const renderSymptomTags = useCallback(() => {
                 {getEmrSetting('medicines', 'show') && (
                 <div id="medicines" ref={medicinesRef} className="section-container">
                   <h4 className="section-title">Medicines</h4>
-                  <div ref={medicineListRef} id="medicine-list" className="border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                  <div 
+                    ref={medicineListRef} 
+                    id="medicine-list" 
+                    className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
+                    style={{
+                      ...(prescription.some(med => isMedicineIncomplete(med)) ? {
+                        border: '2px solid #ff4d4f',
+                        borderRadius: '10px',
+                        boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)'
+                      } : {})
+                    }}
+                  >
                     <div 
                       className="d-flex justify-content-between "
                       onClick={() => toggleSubSection('medicine-list')}
@@ -3856,7 +3886,7 @@ const renderSymptomTags = useCallback(() => {
                     {/* Open View */}
                     {investigations.map((investigation, index) => {
                       const isIncomplete = isInvestigationIncomplete(investigation);
-                      const errorStyle = isIncomplete ? { borderColor: '#ff4d4f', boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)' } : {};
+                      const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
                       const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
                       
                       return (
@@ -3889,19 +3919,22 @@ const renderSymptomTags = useCallback(() => {
                                   size="large"
                                   className="w-100"
                                   style={{ 
-                                    border: '2px solid #ff4d4f',
-                                    borderRadius: '6px'
+                                    border: '2px solid #ffb3b3',
+                                    borderRadius: '6px',
+                                    boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)'
                                   }}
                                 />
                               </div>
                               <div className="col-md-2">
-                                <Button
-                                  type="text"
-                                  danger
-                                  icon={<i className="fas fa-times"></i>}
-                                  onClick={() => removeInvestigation(investigation.id)}
-                                  size="large"
-                                />
+                                {investigations.length > 1 && (
+                                  <Button
+                                    type="text"
+                                    danger
+                                    icon={<i className="fas fa-times"></i>}
+                                    onClick={() => removeInvestigation(investigation.id)}
+                                    size="large"
+                                  />
+                                )}
                               </div>
                             </div>
                           ) : (
@@ -3977,13 +4010,15 @@ const renderSymptomTags = useCallback(() => {
                                 />
                               </div>
                               <div className="col-md-2">
-                                <Button
-                                  type="text"
-                                  danger
-                                  icon={<i className="fas fa-times"></i>}
-                                  onClick={() => removeInvestigation(investigation.id)}
-                                  size="large"
-                                />
+                                {investigations.length > 1 && (
+                                  <Button
+                                    type="text"
+                                    danger
+                                    icon={<i className="fas fa-times"></i>}
+                                    onClick={() => removeInvestigation(investigation.id)}
+                                    size="large"
+                                  />
+                                )}
                               </div>
                             </div>
                           )}
