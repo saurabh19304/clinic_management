@@ -58,7 +58,7 @@ import dayjs from "dayjs";
 import { now, add, format } from "../../utils/timeProvider";
 import { Avatar } from "antd";
 import { useData } from "../../../context/data-context";
-import PrescriptionPreview from "./PrescriptionPreview";
+import PrescriptionPreview from "./PrescriptionPreview/index";
 
 import PdfImg from "../../assest/images/pdf.png";
 import { useLocation, useNavigate } from "react-router-dom";

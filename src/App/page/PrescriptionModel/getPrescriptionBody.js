@@ -1,4 +1,4 @@
-import PrescriptionPreview from "./PrescriptionPreview";
+import PrescriptionPreview from "./PrescriptionPreview/index";
 import ReactDOMServer from "react-dom/server";
 export default function getPrescriptionBody({
   appointment_number,
