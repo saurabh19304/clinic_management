@@ -47,6 +47,7 @@ import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
+import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
 import EditPatientModal from "../../component/EditPatientModal";
@@ -151,6 +152,31 @@ function PatientDetails({
         setVitalLoading(false);
       });
   }
+
+  // Format investigations data for the trends table
+  const formatInvestigationsData = (prescriptions) => {
+    const formattedData = {};
+    
+    prescriptions?.forEach(prescription => {
+      const date = prescription.created_at || prescription.date;
+      if (!date) return;
+      
+      if (prescription.prescription?.investigations?.length > 0) {
+        formattedData[date] = prescription.prescription.investigations.map(inv => ({
+          parameter: inv.parameter || 'Unknown',
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || ''
+        }));
+      }
+    });
+    
+    return formattedData;
+  };
+
+  // Get formatted investigations data
+  const investigationsTrends = formatInvestigationsData(prescriptionHistory);
+
   function saveTemplate(value) {
     setTemplateLoading(true);
     const formData = {
@@ -876,6 +902,13 @@ function PatientDetails({
             </div>
             <hr className="m-0 " />
             <VitalTrendsTable vitalTrends={vitalTrends} />
+          </div>
+          <div className="w-100 details_card  th-br-8 mt-3 ">
+            <div className="d-flex justify-content-between align-items-center  p-2">
+              <p className="m-0 th-fw-500 th-14">Past Investigation Trends</p>
+            </div>
+            <hr className="m-0 " />
+            <InvestigationsTable investigationsData={investigationsTrends} />
           </div>
         </div>
         <div className="col-md-8"
