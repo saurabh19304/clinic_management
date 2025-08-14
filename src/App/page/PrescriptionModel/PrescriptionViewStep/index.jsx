@@ -52,6 +52,10 @@ function PrescriptionViewStep({
   medicinalNote,
   investigations = [],
 }) {
+  // Debug: Log investigations received in PrescriptionViewStep
+  console.log('=== PrescriptionViewStep Props ===');
+  console.log('investigations:', investigations);
+  
   const [form] = useForm();
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
@@ -79,7 +83,7 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        // Translation error - silently continue with original data
+        console.log(err);
       });
 
     getTranslatedInstruction(
@@ -93,7 +97,7 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        // Translation error - silently continue with original data
+        console.log(err);
       });
 
     // getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
@@ -165,7 +169,10 @@ function PrescriptionViewStep({
                 (each) => each?.length > 0
               )}
               tests={tests}
-              investigations={investigations}
+              investigations={(() => {
+                console.log('Passing investigations to PrescriptionPreview:', investigations);
+                return investigations;
+              })()}
               observation={observation}
               symptoms={symptoms}
               revisit={revisit}
