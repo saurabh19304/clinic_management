@@ -153,6 +153,12 @@ function PatientDetails({
       });
   }
 
+  // Helper function to capitalize first letter
+  const capitalizeFirstLetter = (str) => {
+    if (!str) return str;
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
+
   // Format investigations data for the trends table
   const formatInvestigationsData = (prescriptions) => {
     const formattedData = {};
@@ -163,7 +169,7 @@ function PatientDetails({
       
       if (prescription.prescription?.investigations?.length > 0) {
         formattedData[date] = prescription.prescription.investigations.map(inv => ({
-          parameter: inv.parameter || 'Unknown',
+          parameter: capitalizeFirstLetter(inv.parameter || 'Unknown'),
           result: inv.result || '',
           unit: inv.unit || '',
           ref_range: inv.ref_range || ''

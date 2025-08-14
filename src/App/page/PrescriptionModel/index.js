@@ -1212,7 +1212,7 @@ function PrescriptionModel() {
       instruction_file: instructionFile,
       lab_test: labTest,
       investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: inv.parameter,
+        parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
         // ref_range excluded from save
@@ -1356,21 +1356,13 @@ function PrescriptionModel() {
       
       console.log('Loading investigation templates for branch:', branchId);
       
-      // Try with different parameter formats if needed
-      const params = {
-        branch_id: branchId,  // Try with branch_id instead of branch
-        // branch: branchId,  // Uncomment if needed
-        page_size: 100,      // Limit the number of results
-        is_active: true      // Only get active templates
-      };
-      
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
-        params,
+        params: {
+          branch: branchId  // Using 'branch' parameter as per API spec
+        },
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          // Add any required authentication headers here
-          // 'Authorization': `Bearer ${authToken}`
+          'Accept': 'application/json'
         },
         timeout: 10000 // 10 second timeout
       });
@@ -1381,10 +1373,14 @@ function PrescriptionModel() {
         config: response.config
       });
       
-      if (response.data && Array.isArray(response.data.results || response.data)) {
-        const templates = response.data.results || response.data;
-        console.log(`Loaded ${templates.length} investigation templates`);
-        setAllInvestigationTemplates(templates);
+      if (response.data && Array.isArray(response.data)) {
+        console.log(`Loaded ${response.data.length} investigation templates`);
+        // Capitalize parameter names in templates
+        const capitalizedTemplates = response.data.map(template => ({
+          ...template,
+          parameter: capitalizeFirstLetter(template.parameter)
+        }));
+        setAllInvestigationTemplates(capitalizedTemplates);
       } else {
         console.warn('Unexpected response format for investigation templates:', response.data);
         setAllInvestigationTemplates([]);
@@ -1421,14 +1417,23 @@ function PrescriptionModel() {
     if (!branchId) return;
     
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}&search=${searchTerm}`);
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
+        params: {
+          branch: branchId,
+          search: searchTerm
+        },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
       
       if (response.data && Array.isArray(response.data)) {
         // Create dropdown options
         const options = response.data.map((item) => ({
-          value: item.parameter,
-          label: `${item.parameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-          data: item
+          value: capitalizeFirstLetter(item.parameter),
+          label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
+          data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
         setInvestigationOptions(options);
       }
@@ -1440,9 +1445,9 @@ function PrescriptionModel() {
       );
       
       const options = filtered.map((item) => ({
-        value: item.parameter,
-        label: `${item.parameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-        data: item
+        value: capitalizeFirstLetter(item.parameter),
+        label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
+        data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
       }));
       
       setInvestigationOptions(options);
@@ -1472,10 +1477,19 @@ function PrescriptionModel() {
              investigation.ref_range?.trim());
   };
 
+  // Helper function to capitalize first letter
+  const capitalizeFirstLetter = (str) => {
+    if (!str) return str;
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
+
   // Update investigation field with smart backend integration
   const updateInvestigation = (id, field, value) => {
+    // Capitalize parameter names
+    const processedValue = field === 'parameter' ? capitalizeFirstLetter(value) : value;
+    
     setInvestigations(prev => prev.map(inv => 
-      inv.id === id ? { ...inv, [field]: value } : inv
+      inv.id === id ? { ...inv, [field]: processedValue } : inv
     ));
     
     // Smart template detection when parameter is typed
@@ -1536,7 +1550,7 @@ function PrescriptionModel() {
     setInvestigations(prev => prev.map(inv => 
       inv.id === investigationId ? {
         ...inv,
-        parameter: templateData.parameter,
+        parameter: capitalizeFirstLetter(templateData.parameter),
         result: '', // Always empty - user enters current patient's result
         unit: templateData.unit || '',
         ref_range: templateData.ref_range || '',
@@ -1861,7 +1875,7 @@ function PrescriptionModel() {
       instruction: instruction,
       lab_test: labTest,
       investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: inv.parameter,
+        parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
         // ref_range excluded from preview
@@ -2435,11 +2449,35 @@ const renderSymptomTags = useCallback(() => {
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
           investigations={(() => {
-            const filteredInvestigations = investigations?.filter(inv => inv.parameter && inv.parameter.trim());
-            console.log('=== Passing to PrescriptionViewStep ===');
-            console.log('Raw investigations:', investigations);
-            console.log('Filtered investigations:', filteredInvestigations);
-            return filteredInvestigations;
+            // First ensure we have an array
+            const invArray = Array.isArray(investigations) ? investigations : [];
+            
+            // Debug log the raw data
+            console.log('=== Raw investigations data ===');
+            console.log('Type:', typeof invArray);
+            console.log('Count:', invArray.length);
+            console.log('Sample items:', invArray.slice(0, 3));
+            
+            // Filter out any invalid entries
+            const filtered = invArray.filter(inv => {
+              const isValid = inv && 
+                typeof inv === 'object' && 
+                'parameter' in inv && 
+                inv.parameter && 
+                inv.parameter.trim() !== '';
+              
+              if (!isValid) {
+                console.warn('Filtered out invalid investigation:', inv);
+              }
+              
+              return isValid;
+            });
+            
+            console.log('=== After filtering ===');
+            console.log('Filtered count:', filtered.length);
+            console.log('Filtered items:', filtered);
+            
+            return filtered;
           })()}
           observation={observations}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
@@ -3791,7 +3829,7 @@ const renderSymptomTags = useCallback(() => {
                     <div className="mt-2 d-flex gap-3 flex-wrap">
                       {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => {
                         // Build display text with parameter, unit, and ref_range
-                        let displayText = inv.parameter;
+                        let displayText = capitalizeFirstLetter(inv.parameter);
                         if (inv.unit && inv.unit.trim()) {
                           displayText += ` (${inv.unit.trim()})`;
                         }
@@ -3800,7 +3838,7 @@ const renderSymptomTags = useCallback(() => {
                         }
                         
                         return (
-                          <Tooltip key={inv.id} title={`${inv.parameter}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
+                          <Tooltip key={inv.id} title={`${capitalizeFirstLetter(inv.parameter)}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
                             <Tag
                               color="purple"
                               style={{ cursor: "pointer", fontSize: "14px" }}
@@ -3819,87 +3857,136 @@ const renderSymptomTags = useCallback(() => {
                     {investigations.map((investigation, index) => {
                       const isIncomplete = isInvestigationIncomplete(investigation);
                       const errorStyle = isIncomplete ? { borderColor: '#ff4d4f', boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)' } : {};
+                      const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
                       
                       return (
-                        <div key={investigation.id} className="row mb-3 align-items-center">
-                          <div className="col-md-3">
-                            <AutoComplete
-                              value={investigation.parameter}
-                              options={investigationOptions}
-                              onSearch={(value) => {
-                                updateInvestigation(investigation.id, 'parameter', value);
-                                if (value.length >= 2) {
-                                  searchInvestigationTemplates(value);
-                                }
-                              }}
-                              onSelect={(value, option) => {
-                                handleInvestigationSelect(investigation.id, option);
-                              }}
-                              onChange={(value) => {
-                                updateInvestigation(investigation.id, 'parameter', value);
-                              }}
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
-                                  handleInvestigationEnterKey(investigation.id);
-                                }
-                              }}
-                              placeholder="Parameter"
-                              size="large"
-                              className="w-100"
-                              style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
-                            />
-                          </div>
-                          <div className="col-md-2">
-                            <Input
-                              value={investigation.result}
-                              onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
-                                  handleInvestigationEnterKey(investigation.id);
-                                }
-                              }}
-                              placeholder="Result"
-                              size="large"
-                              style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
-                            />
-                          </div>
-                          <div className="col-md-2">
-                            <Input
-                              value={investigation.unit}
-                              onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
-                                  handleInvestigationEnterKey(investigation.id);
-                                }
-                              }}
-                              placeholder="Unit"
-                              size="large"
-                              style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
-                            />
-                          </div>
-                          <div className="col-md-3">
-                            <Input
-                              value={investigation.ref_range}
-                              onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
-                                  handleInvestigationEnterKey(investigation.id);
-                                }
-                              }}
-                              placeholder="Reference Range"
-                              size="large"
-                              style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
-                            />
-                          </div>
-                          <div className="col-md-2">
-                            <Button
-                              type="text"
-                              danger
-                              icon={<i className="fas fa-times"></i>}
-                              onClick={() => removeInvestigation(investigation.id)}
-                              size="large"
-                            />
-                          </div>
+                        <div key={investigation.id} className="mb-3">
+                          {!hasAnyValue ? (
+                            // Show simple red-bordered input box when empty
+                            <div className="row align-items-center">
+                              <div className="col-md-10">
+                                <AutoComplete
+                                  value={investigation.parameter}
+                                  options={investigationOptions}
+                                  onSearch={(value) => {
+                                    updateInvestigation(investigation.id, 'parameter', value);
+                                    if (value.length >= 2) {
+                                      searchInvestigationTemplates(value);
+                                    }
+                                  }}
+                                  onSelect={(value, option) => {
+                                    handleInvestigationSelect(investigation.id, option);
+                                  }}
+                                  onChange={(value) => {
+                                    updateInvestigation(investigation.id, 'parameter', value);
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleInvestigationEnterKey(investigation.id);
+                                    }
+                                  }}
+                                  placeholder="Enter investigation parameter..."
+                                  size="large"
+                                  className="w-100"
+                                  style={{ 
+                                    border: '2px solid #ff4d4f',
+                                    borderRadius: '6px'
+                                  }}
+                                />
+                              </div>
+                              <div className="col-md-2">
+                                <Button
+                                  type="text"
+                                  danger
+                                  icon={<i className="fas fa-times"></i>}
+                                  onClick={() => removeInvestigation(investigation.id)}
+                                  size="large"
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            // Show full row when user has entered any value
+                            <div className="row align-items-center">
+                              <div className="col-md-3">
+                                <AutoComplete
+                                  value={investigation.parameter}
+                                  options={investigationOptions}
+                                  onSearch={(value) => {
+                                    updateInvestigation(investigation.id, 'parameter', value);
+                                    if (value.length >= 2) {
+                                      searchInvestigationTemplates(value);
+                                    }
+                                  }}
+                                  onSelect={(value, option) => {
+                                    handleInvestigationSelect(investigation.id, option);
+                                  }}
+                                  onChange={(value) => {
+                                    updateInvestigation(investigation.id, 'parameter', value);
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleInvestigationEnterKey(investigation.id);
+                                    }
+                                  }}
+                                  placeholder="Parameter"
+                                  size="large"
+                                  className="w-100"
+                                  style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
+                                />
+                              </div>
+                              <div className="col-md-2">
+                                <Input
+                                  value={investigation.result}
+                                  onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleInvestigationEnterKey(investigation.id);
+                                    }
+                                  }}
+                                  placeholder="Result"
+                                  size="large"
+                                  style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
+                                />
+                              </div>
+                              <div className="col-md-2">
+                                <Input
+                                  value={investigation.unit}
+                                  onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleInvestigationEnterKey(investigation.id);
+                                    }
+                                  }}
+                                  placeholder="Unit"
+                                  size="large"
+                                  style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
+                                />
+                              </div>
+                              <div className="col-md-3">
+                                <Input
+                                  value={investigation.ref_range}
+                                  onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      handleInvestigationEnterKey(investigation.id);
+                                    }
+                                  }}
+                                  placeholder="Reference Range"
+                                  size="large"
+                                  style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
+                                />
+                              </div>
+                              <div className="col-md-2">
+                                <Button
+                                  type="text"
+                                  danger
+                                  icon={<i className="fas fa-times"></i>}
+                                  onClick={() => removeInvestigation(investigation.id)}
+                                  size="large"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
