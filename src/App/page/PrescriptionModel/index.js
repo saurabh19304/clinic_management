@@ -1346,16 +1346,58 @@ function PrescriptionModel() {
   
   // Load all investigation templates from backend
   const loadAllInvestigationTemplates = async () => {
-    const branchId = dataValue?.dataState?.selectedBranch;
-    if (!branchId) return;
-    
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}`);
+      const branchId = dataValue?.dataState?.selectedBranch;
+      if (!branchId) {
+        console.warn('No branch ID available to load investigation templates');
+        setAllInvestigationTemplates([]);
+        return;
+      }
+      
+      console.log('Loading investigation templates for branch:', branchId);
+      
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
+        params: {
+          branch: branchId  // Using 'branch' parameter as per API spec
+        },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        timeout: 10000 // 10 second timeout
+      });
+      
+      console.log('Investigation templates API response:', {
+        status: response.status,
+        data: response.data,
+        config: response.config
+      });
+      
       if (response.data && Array.isArray(response.data)) {
+        console.log(`Loaded ${response.data.length} investigation templates`);
         setAllInvestigationTemplates(response.data);
+      } else {
+        console.warn('Unexpected response format for investigation templates:', response.data);
+        setAllInvestigationTemplates([]);
       }
     } catch (error) {
-      console.error('Error loading investigation templates:', error);
+      console.error('Error loading investigation templates:', {
+        message: error.message,
+        code: error.code,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        responseData: error.response?.data,
+        requestUrl: error.config?.url,
+        requestMethod: error.config?.method,
+        requestParams: error.config?.params,
+        requestHeaders: error.config?.headers
+      });
+      
+      // Set empty array to prevent UI errors
+      setAllInvestigationTemplates([]);
+      
+      // Show user-friendly error message
+      message.warning('Could not load investigation templates. Please try again later.');
     }
   };
 
@@ -1370,7 +1412,16 @@ function PrescriptionModel() {
     if (!branchId) return;
     
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}&search=${searchTerm}`);
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
+        params: {
+          branch: branchId,
+          search: searchTerm
+        },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
       
       if (response.data && Array.isArray(response.data)) {
         // Create dropdown options
@@ -2339,6 +2390,10 @@ const renderSymptomTags = useCallback(() => {
     if (!isPrescriptionValid()) {
       message.error("Cannot Preview prescription. Please check all fields.");
     } else {
+      console.log('=== handleSubmit Debug ===');
+      console.log('investigations before preview:', investigations);
+      console.log('investigations length:', investigations?.length);
+      console.log('filtered investigations:', investigations?.filter(inv => inv.parameter && inv.parameter.trim()));
       setPreviewModal(true)
     }
   }
@@ -2379,7 +2434,13 @@ const renderSymptomTags = useCallback(() => {
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           instruction={instruction}
           tests={labTest?.map((each) => each?.name)}
-          investigations={investigations?.filter(inv => inv.parameter && inv.parameter.trim())}
+          investigations={(() => {
+            const filteredInvestigations = investigations?.filter(inv => inv.parameter && inv.parameter.trim());
+            console.log('=== Passing to PrescriptionViewStep ===');
+            console.log('Raw investigations:', investigations);
+            console.log('Filtered investigations:', filteredInvestigations);
+            return filteredInvestigations;
+          })()}
           observation={observations}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
           symptoms={selectedSymptoms?.map((each) => {
