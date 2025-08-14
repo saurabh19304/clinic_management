@@ -1356,13 +1356,21 @@ function PrescriptionModel() {
       
       console.log('Loading investigation templates for branch:', branchId);
       
+      // Try with different parameter formats if needed
+      const params = {
+        branch_id: branchId,  // Try with branch_id instead of branch
+        // branch: branchId,  // Uncomment if needed
+        page_size: 100,      // Limit the number of results
+        is_active: true      // Only get active templates
+      };
+      
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
-        params: {
-          branch: branchId  // Using 'branch' parameter as per API spec
-        },
+        params,
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          // Add any required authentication headers here
+          // 'Authorization': `Bearer ${authToken}`
         },
         timeout: 10000 // 10 second timeout
       });
@@ -1373,9 +1381,10 @@ function PrescriptionModel() {
         config: response.config
       });
       
-      if (response.data && Array.isArray(response.data)) {
-        console.log(`Loaded ${response.data.length} investigation templates`);
-        setAllInvestigationTemplates(response.data);
+      if (response.data && Array.isArray(response.data.results || response.data)) {
+        const templates = response.data.results || response.data;
+        console.log(`Loaded ${templates.length} investigation templates`);
+        setAllInvestigationTemplates(templates);
       } else {
         console.warn('Unexpected response format for investigation templates:', response.data);
         setAllInvestigationTemplates([]);
@@ -1412,16 +1421,7 @@ function PrescriptionModel() {
     if (!branchId) return;
     
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
-        params: {
-          branch: branchId,
-          search: searchTerm
-        },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/?branch=${branchId}&search=${searchTerm}`);
       
       if (response.data && Array.isArray(response.data)) {
         // Create dropdown options

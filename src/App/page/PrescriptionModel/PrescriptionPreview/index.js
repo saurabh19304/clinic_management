@@ -680,7 +680,8 @@ function PrescriptionPreview({
                 </div>
               </>
             )}
-            {(investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 || prescription?.length > 0) && (
+            {/* Show investigations section only for investigations */}
+            {investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 && (
               <>
                 <div style={blackLineStyle}></div>
                 <div
@@ -694,7 +695,7 @@ function PrescriptionPreview({
                     Investigation -
                   </span>{" "}
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                    {(investigations?.length > 0 ? investigations : prescription || [])
+                    {investigations
                       ?.filter(inv => inv.parameter && inv.parameter.trim())
                       ?.map(inv => {
                         let result = '';
