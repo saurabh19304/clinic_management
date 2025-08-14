@@ -55,7 +55,7 @@ function VitalModal({
   const [medicalHistory, setMedicalHistory] = useState([]);
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("vitals");
+  const [activeTab, setActiveTab] = useState("1");
 
   useEffect(() => {
     if (open) {
@@ -607,7 +607,7 @@ function VitalModal({
       </Button>,
     ];
 
-    if (activeTab === "vitals") {
+    if (activeTab === "1") {
       return [
         role === 8 && (
           <Tooltip title="Upload Old Rx, Reports, files" key="upload">
