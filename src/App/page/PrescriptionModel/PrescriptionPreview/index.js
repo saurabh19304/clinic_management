@@ -36,6 +36,15 @@ function PrescriptionPreview({
   medicinalNote,
   investigations = [],
 }) {
+  // Debug logs to trace data flow
+  console.log('=== PrescriptionPreview Props ===');
+  console.log('investigations:', investigations);
+  console.log('prescription:', prescription);
+  console.log('diagnosis:', diagnosis);
+  console.log('summary:', summary);
+  console.log('observation:', observation);
+  console.log('symptoms:', symptoms);
+  console.log('tests:', tests);
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let tableFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -671,7 +680,7 @@ function PrescriptionPreview({
                 </div>
               </>
             )}
-            {investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 && (
+            {(investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 || prescription?.length > 0) && (
               <>
                 <div style={blackLineStyle}></div>
                 <div
@@ -685,7 +694,7 @@ function PrescriptionPreview({
                     Investigation -
                   </span>{" "}
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                    {investigations
+                    {(investigations?.length > 0 ? investigations : prescription || [])
                       ?.filter(inv => inv.parameter && inv.parameter.trim())
                       ?.map(inv => {
                         let result = '';
