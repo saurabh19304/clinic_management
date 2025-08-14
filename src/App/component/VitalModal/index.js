@@ -18,6 +18,7 @@ import {
   Tag,
   Tooltip,
   message,
+  Tabs,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
@@ -34,10 +35,10 @@ import { now, format, isSame } from "../../utils/timeProvider";
 import FileUploadModal from "../../page/PatientProfile/FileUploadModal";
 import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
 
-function VitalModal({ 
-  open, 
-  onClose, 
-  patient, 
+function VitalModal({
+  open,
+  onClose,
+  patient,
   afterSubmitCallback,
   extraFileList,
   extraFileId,
@@ -55,6 +56,7 @@ function VitalModal({
   const [medicalHistory, setMedicalHistory] = useState([]);
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("1");
   const [bmi, setBmi] = useState(null);
 
   useEffect(() => {
@@ -165,7 +167,7 @@ function VitalModal({
       return obj;
     });
     const formData = { files: [...fileList, ...(extraFileList ?? [])] };
-    
+
     if (extraFileList?.length > 0) {
       axios
         .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
@@ -179,7 +181,7 @@ function VitalModal({
         .catch((err) => {
           console.error("Error uploading files:", err);
           message.error(
-            err?.response?.data?.patient[0]  ?? "Something went wrong!"
+            err?.response?.data?.patient[0] ?? "Something went wrong!"
           );
         })
         .finally(() => {
@@ -197,7 +199,7 @@ function VitalModal({
           }
         })
         .catch((err) => {
-            console.error("Error uploading files:", err);
+          console.error("Error uploading files:", err);
           message.error(
             err?.response?.data?.patient[0] ?? "Something went wrong!"
           );
@@ -316,103 +318,20 @@ function VitalModal({
 
   const user = localStorage.getItem("user");
   const userData = user ? JSON.parse(user) : {};
-  const role= userData?.roles?.id || 1;
-  // const checkRole = (roleId) => {
-  //   return role === roleId; 
-  // }
+  const role = userData?.roles?.id || 1;
 
-  return (
-    <>
-      <Modal
-        open={open}
-        title={null}
-        closeIcon={null}
-        onCancel={onClose}
-        footer={[
- role ===8  && ( <Tooltip title="Upload Old Rx, Reports, files">
-            <Button 
-              onClick={() => setFileUploadModal(true)} 
-              icon={<UploadOutlined />}
-            >
-              Upload EHR
-            </Button>
-          </Tooltip>) 
-         ,
-          <Button onClick={generateWritingPad} icon={<EditOutlined />}>
-            Writing Pad
-          </Button>,
-          <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />}>
-            Print
-          </Button>,
-          <Button
-            danger
-            onClick={() => {
-              form.resetFields();
-            }}
-            icon={<DeleteOutlined />}
-          >
-            Clear
-          </Button>,
-          <Button
-            loading={vitalSubmitLoading}
-            htmlType="submit"
-            form="vitalForm"
-            type="primary"
-          >
-            Submit
-          </Button>,
-        ]}
-      >
+  // Tab items configuration
+  const tabItems = [
+    {
+      key: "1",
+      label: "User Vital",
+      children: (
         <Form
           id={"vitalForm"}
           onFinish={updateVitals}
           form={form}
           layout="vertical"
         >
-          <div className="d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2">
-            <div className="d-flex w-100 ">
-              <div className="">
-                {vitalModalLoading ? (
-                  <SkeletonAvatar size={60} />
-                ) : avatar ? (
-                  <Avatar size={60} src={avatar} />
-                ) : (
-                  <Avatar size={60} icon={<UserOutlined />} />
-                )}
-              </div>
-              {vitalModalLoading ? (
-                <div className="px-3 d-flex flex-column">
-                  <SkeletonInput size="small" className="pt" />
-                  <SkeletonInput size="small" className="pt-2" />
-                  <SkeletonInput size="small" className="pt-2" />
-                </div>
-              ) : (
-                <div className="d-flex justify-content-between">
-                  <div className="px-3">
-                    <h6 className="m-0 text-capitalize">
-                      {[
-                        prefix ? mapPatientPrefix[prefix] : "",
-                        first_name ?? "",
-                        last_name ?? "",
-                      ]?.join(" ")}
-                    </h6>
-                    <div className="d-flex flex-column  alilgn-items-center ">
-                      <p className="m-0">
-                        Age : {dob ? calculateAge(dob) : age}{" "}
-                      </p>
-                      <p className="m-0 text-capitalize">Sex : {gender}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="col-md-6">
-              {" "}
-              <Form.Item label="" name={"referred_by"}>
-                <Input className="w-100" placeholder="Referred By" />
-              </Form.Item>
-            </div>
-          </div>
           {vitalModalLoading ? (
             <div className="row align-items-center mt-3">
               <div className="col-md-6 pt-3">
@@ -444,9 +363,6 @@ function VitalModal({
                   label="Weight(Kg)"
                   name="weight"
                   rules={[
-                    // {
-                    //   required: true,
-                    // },
                     {
                       validator(_, value) {
                         if (value && value > 700) {
@@ -595,7 +511,7 @@ function VitalModal({
                   <InputNumber className="w-100" />
                 </Form.Item>
               </div>
-               <div className="col-md-6">
+              <div className="col-md-6">
                 <Form.Item name={"spo2"} label="SpO2(%)">
                   <Input type="number" min={0} max={100} className="w-100" />
                 </Form.Item>
@@ -683,6 +599,165 @@ function VitalModal({
             </div>
           )}
         </Form>
+      ),
+    },
+    {
+      key: "2",
+      label: "Upload EHR",
+      children: (
+        <div
+          style={{
+            maxHeight: "300px",
+            overflowY: "scroll",
+          }}
+          className="p-3"
+        >
+          {/* Add your EHR upload content here */}
+          <div className="text-center">
+            <p>Upload EHR content will go here</p>
+            <Button 
+              type="primary" 
+              icon={<UploadOutlined />}
+              onClick={() => setFileUploadModal(true)}
+            >
+              Upload Files
+            </Button>
+          </div>
+          
+          {/* You can add file history display here */}
+          {fileHistory?.length > 0 && (
+            <div className="mt-3">
+              <h6>File History:</h6>
+              {/* Display your file history here */}
+            </div>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  // Dynamic footer based on active tab
+  const getFooterButtons = () => {
+    const baseButtons = [
+      <Button
+        danger
+        onClick={() => {
+          form.resetFields();
+        }}
+        icon={<DeleteOutlined />}
+        key="clear"
+      >
+        Clear
+      </Button>,
+    ];
+
+    if (activeTab === "1") {
+      return [
+        role === 8 && (
+          <Tooltip title="Upload Old Rx, Reports, files" key="upload">
+            <Button
+              onClick={() => setFileUploadModal(true)}
+              icon={<UploadOutlined />}
+            >
+              Upload EHR
+            </Button>
+          </Tooltip>
+        ),
+        <Button onClick={generateWritingPad} icon={<EditOutlined />} key="writing">
+          Writing Pad
+        </Button>,
+        <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />} key="print">
+          Print
+        </Button>,
+        ...baseButtons,
+        <Button
+          loading={vitalSubmitLoading}
+          htmlType="submit"
+          form="vitalForm"
+          type="primary"
+          key="submit"
+        >
+          Submit
+        </Button>,
+      ];
+    } else {
+      // EHR tab buttons
+      return [
+        <Button
+          onClick={() => setFileUploadModal(true)}
+          icon={<UploadOutlined />}
+          type="primary"
+          key="upload-ehr"
+        >
+          Upload Files
+        </Button>,
+        ...baseButtons,
+      ];
+    }
+  };
+
+  return (
+    <>
+      <Modal
+        open={open}
+        title={null}
+        closeIcon={null}
+        onCancel={onClose}
+        width={800}
+        footer={getFooterButtons()}
+      >
+        <div className="d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2 mb-3">
+          <div className="d-flex w-100 ">
+            <div className="">
+              {vitalModalLoading ? (
+                <SkeletonAvatar size={60} />
+              ) : avatar ? (
+                <Avatar size={60} src={avatar} />
+              ) : (
+                <Avatar size={60} icon={<UserOutlined />} />
+              )}
+            </div>
+            {vitalModalLoading ? (
+              <div className="px-3 d-flex flex-column">
+                <SkeletonInput size="small" className="pt" />
+                <SkeletonInput size="small" className="pt-2" />
+                <SkeletonInput size="small" className="pt-2" />
+              </div>
+            ) : (
+              <div className="d-flex justify-content-between">
+                <div className="px-3">
+                  <h6 className="m-0 text-capitalize">
+                    {[
+                      prefix ? mapPatientPrefix[prefix] : "",
+                      first_name ?? "",
+                      last_name ?? "",
+                    ]?.join(" ")}
+                  </h6>
+                  <div className="d-flex flex-column  alilgn-items-center ">
+                    <p className="m-0">
+                      Age : {dob ? calculateAge(dob) : age}{" "}
+                    </p>
+                    <p className="m-0 text-capitalize">Sex : {gender}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="col-md-6">
+            <Form form={form}>
+              <Form.Item label="" name={"referred_by"}>
+                <Input className="w-100" placeholder="Referred By" />
+              </Form.Item>
+            </Form>
+          </div>
+        </div>
+
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={tabItems}
+          size="large"
+        />
       </Modal>
 
       {fileUploadModal && (

@@ -724,7 +724,7 @@ function ManageOffice() {
                           name="email"
                           rules={[
                             {
-                              required: true,
+                              required: inviteRole == "Doctor" ,
                               message: "Please input your Email!",
                             },
                           ]}
