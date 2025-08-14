@@ -1,3 +1,4 @@
+import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
@@ -36,15 +37,11 @@ function PrescriptionPreview({
   medicinalNote,
   investigations = [],
 }) {
-  // Debug logs to trace data flow
-  console.log('=== PrescriptionPreview Props ===');
-  console.log('investigations:', investigations);
-  console.log('prescription:', prescription);
-  console.log('diagnosis:', diagnosis);
-  console.log('summary:', summary);
-  console.log('observation:', observation);
-  console.log('symptoms:', symptoms);
-  console.log('tests:', tests);
+  // Helper function to capitalize first letter
+  const capitalizeFirstLetter = (str) => {
+    if (!str) return str;
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let tableFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -700,7 +697,7 @@ function PrescriptionPreview({
                       ?.map(inv => {
                         let result = '';
                         if (inv.parameter && inv.parameter.trim()) {
-                          result = inv.parameter.trim();
+                          result = capitalizeFirstLetter(inv.parameter.trim());
                           
                           // Add result if available
                           if (inv.result && inv.result.trim()) {
