@@ -206,7 +206,7 @@ function PrescriptionModel() {
     setEmrSettingsLoading(true);
     setEmrSettingsError(false);
     try {
-      const response = await axios.get(`apiV1/emr-settings/${selectedDoctor}/`);
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/emr-settings/${selectedDoctor}/`);
       setEmrSettings(response.data);
       return response.data;
     } catch (error) {
@@ -560,7 +560,7 @@ function PrescriptionModel() {
   }
 
   function fetchVitals() {
-    axios.get(`apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
+    axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
       setVitalSign({
         weight: res.data?.weight,
         high_bp: res.data?.high_bp,
@@ -1109,6 +1109,61 @@ function PrescriptionModel() {
       });
   };
 
+  const saveNewInvestigationsToCatalog = async () => {
+    const branchId = dataValue?.dataState?.selectedBranch;
+    if (!branchId) {
+      console.error('❌ No branch ID found for saving investigations');
+      return;
+    }
+
+    // Filter only new and complete investigations
+    const newInvestigations = investigations
+      .filter(inv => 
+        inv.isNewParameter && 
+        inv.parameter?.trim() && 
+        inv.unit?.trim() && 
+        inv.ref_range?.trim()
+      )
+      .map(inv => ({
+        parameter: capitalizeFirstLetter(inv.parameter),
+        unit: inv.unit,
+        ref_range: inv.ref_range,
+        branch: branchId,
+        result: inv.result || ""  // Ensure result is always a string
+      }));
+
+    if (newInvestigations.length === 0) {
+      console.log('ℹ️ No new investigations to save');
+      return;
+    }
+
+    console.log('📤 Attempting to save new investigations:', newInvestigations);
+
+    try {
+      const response = await axios.post(
+        'https://apidemo.welldonehealth.in/apiV1/investigation-catalog/',
+        newInvestigations,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        }
+      );
+      
+      console.log('✅ Successfully saved new investigations:', response.data);
+      await loadAllInvestigationTemplates(); // Refresh the list
+      return response.data;
+    } catch (error) {
+      console.error('❌ Failed to save investigations:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message
+      });
+      throw error; // Re-throw to handle in the calling function
+    }
+  };
+
   const onSubmit = async (print = false, addTranslation = false) => {
     // Validate investigations before submission
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
@@ -1263,11 +1318,21 @@ function PrescriptionModel() {
     formValue.prescription = prescriptionData;
     
     try {
-      const res = await axios.post(`/apiV1/prescription/`, formValue);
+      console.log('📤 Submitting prescription with POST request...');
+      const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
+      console.log('✅ Prescription POST request successful:', res.status);
       message.success("Prescription Created Successfully!");
       
+      // Save new investigation parameters to catalog
+      if (investigations.some(inv => inv.isNewParameter)) {
+        console.log('🔄 Prescription saved successfully, now saving new investigations...');
+        await saveNewInvestigationsToCatalog();
+      } else {
+        console.log('ℹ️ No new investigations to save to catalog');
+      }
+      
       try {
-        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
+        await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         });
@@ -1382,15 +1447,12 @@ function PrescriptionModel() {
         return;
       }
       
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
+      console.log(`🔍 Loading investigation templates from backend for branch: ${branchId}`);
+      
+      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId  // Using 'branch' parameter as per API spec
-        },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        timeout: 10000 // 10 second timeout
+          branch: branchId  // Branch in query params for GET
+        }
       });
       
       if (response.data && Array.isArray(response.data)) {
@@ -1400,18 +1462,20 @@ function PrescriptionModel() {
           parameter: capitalizeFirstLetter(template.parameter)
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
+        console.log(`✅ Loaded ${capitalizedTemplates.length} investigation templates from backend`);
       } else {
         setAllInvestigationTemplates([]);
+        console.log(`⚠️ No investigation templates found in backend response`);
       }
     } catch (error) {
       // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
+      console.log(`❌ Failed to load investigation templates from backend:`, error.message);
       
       // Silently handle the error - don't show UI message
     }
   };
 
-  // Search investigation templates with debouncing
   const searchInvestigationTemplates = async (searchTerm) => {
     if (!searchTerm || searchTerm.length < 2) {
       setInvestigationOptions([]);
@@ -1419,30 +1483,42 @@ function PrescriptionModel() {
     }
     
     const branchId = dataValue?.dataState?.selectedBranch;
-    if (!branchId) return;
-    
+    if (!branchId) {
+      console.error('❌ No branch ID for investigation search');
+      return [];
+    }
+
+    console.log(`🔍 Searching investigations: "${searchTerm}" for branch ${branchId}`);
+
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/investigation-catalog/`, {
+      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId,
+          branch: branchId,  // Branch in query params for GET
           search: searchTerm
-        },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
         }
       });
       
-      if (response.data && Array.isArray(response.data)) {
+      console.log('🔍 Search results:', response.data);
+      
+      const data = response.data || [];
+      if (Array.isArray(data)) {
         // Create dropdown options
-        const options = response.data.map((item) => ({
+        const options = data.map((item) => ({
           value: capitalizeFirstLetter(item.parameter),
           label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
           data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
         setInvestigationOptions(options);
+        console.log(`✅ Found ${options.length} investigations from backend for "${searchTerm}"`);
       }
+      return data;
     } catch (error) {
+      console.error('❌ Search failed:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        url: error.config?.url
+      });
+      
       // Fallback to local search
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
@@ -1455,6 +1531,8 @@ function PrescriptionModel() {
       }));
       
       setInvestigationOptions(options);
+      console.log(`📋 Found ${options.length} investigations from local cache for "${searchTerm}"`);
+      return []; // Return empty array on error
     }
   };
 
