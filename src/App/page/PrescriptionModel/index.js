@@ -1165,13 +1165,30 @@ function PrescriptionModel() {
   };
 
   const onSubmit = async (print = false, addTranslation = false) => {
-    // Validate investigations before submission
+    // Check for incomplete investigations but only warn, don't block submission
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
+    const completeInvestigations = investigations.filter(inv => {
+      const { parameter, result, unit } = inv;
+      return parameter?.trim() && result?.trim() && unit?.trim();
+    });
+
     if (incompleteInvestigations.length > 0) {
-      message.error(
-        "Some investigation rows are incomplete. Please fill all required fields (Parameter, Result, Unit) or remove the incomplete rows.",
-        5
+      console.log(`⚠️ Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      console.log(`✅ Found ${completeInvestigations.length} complete investigation rows - these will be submitted`);
+      
+      // Show info message but continue with submission
+      message.info(
+        `Some investigations are incomplete`,
+        4
       );
+    }
+
+    // Save any new investigations to catalog first (only complete ones)
+    try {
+      await saveNewInvestigationsToCatalog();
+    } catch (error) {
+      console.error('❌ Error saving investigations:', error);
+      message.error('Failed to save investigation data. Please try again.');
       setSubmitLoading(false);
       return;
     }
@@ -1295,7 +1312,10 @@ function PrescriptionModel() {
       instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+      investigations: investigations?.filter(inv => {
+        // Only include complete investigations (parameter, result, unit all filled)
+        return inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
+      }).map(inv => ({
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
@@ -1322,14 +1342,6 @@ function PrescriptionModel() {
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
       console.log('✅ Prescription POST request successful:', res.status);
       message.success("Prescription Created Successfully!");
-      
-      // Save new investigation parameters to catalog
-      if (investigations.some(inv => inv.isNewParameter)) {
-        console.log('🔄 Prescription saved successfully, now saving new investigations...');
-        await saveNewInvestigationsToCatalog();
-      } else {
-        console.log('ℹ️ No new investigations to save to catalog');
-      }
       
       try {
         await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
@@ -1970,7 +1982,10 @@ function PrescriptionModel() {
       prescription: prescription,
       instruction: instruction,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+      investigations: investigations?.filter(inv => {
+        // Only include complete investigations (parameter, result, unit all filled)
+        return inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
+      }).map(inv => ({
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
@@ -2496,23 +2511,46 @@ const renderSymptomTags = useCallback(() => {
   }));
 
   // handle Submit and Preview Modal
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!isPrescriptionValid()) {
       message.error("Cannot Preview prescription. Please check all fields.");
-    } else {
-      setPreviewModal(true)
+      return;
     }
+
+    // Save any new investigations to catalog before preview
+    try {
+      console.log('🔄 Saving new investigations before preview...');
+      await saveNewInvestigationsToCatalog();
+      console.log('✅ New investigations saved successfully before preview');
+    } catch (error) {
+      console.error('❌ Error saving investigations before preview:', error);
+      message.error('Failed to save investigation data. Please try again.');
+      return;
+    }
+
+    setPreviewModal(true);
   }
 
   // check the prescription is valid
   const isPrescriptionValid = () => {
     let res = true;
     
-    // Check if there are incomplete investigations
+    // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
+    const completeInvestigations = investigations.filter(inv => {
+      const { parameter, result, unit, ref_range } = inv;
+      return parameter?.trim() && result?.trim() && unit?.trim() && ref_range?.trim();
+    });
+
     if (incompleteInvestigations.length > 0) {
-      message.error(<><i className="fas fa-flask"></i>{" "}Some investigations are incomplete. Please fill all investigation fields before proceeding.</>, 10);
-      res = false;
+      console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      console.log(`✅ Preview: Found ${completeInvestigations.length} complete investigation rows - these will be shown`);
+      
+      // Show info message but continue with preview
+      message.info(
+        `Some investigations are incomplete`,
+        4
+      );
     }
     
     // if medicines are empty then alert the user and ask if the user still wants to proceed
@@ -3935,7 +3973,10 @@ const renderSymptomTags = useCallback(() => {
                     <>
                     {/* Closed View */}
                     <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {investigations.filter(inv => inv.parameter && inv.parameter.trim()).map((inv, index) => {
+                      {investigations.filter(inv => {
+                        // Only show complete investigations (parameter, result, unit all filled)
+                        return inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
+                      }).map((inv, index) => {
                         // Build display text with parameter, unit, and ref_range
                         let displayText = capitalizeFirstLetter(inv.parameter);
                         if (inv.unit && inv.unit.trim()) {
@@ -5134,35 +5175,24 @@ const renderSymptomTags = useCallback(() => {
           }}
           onValuesChange={(changedValues, allValues) => {
             console.log("Form values changed:", changedValues, allValues);
-            console.log("Form values:", medicineTemplateForm.getFieldsValue());
           }}
         >
           <Form.Item
+            label="Template Name"
             name="title"
-            label="Save As"
-            rules={[{ required: true, message: "Title is required" }]}
+            rules={[
+              {
+                required: true,
+                message: "Please enter a template name",
+              },
+            ]}
           >
-            <Input 
-              placeholder="Save as" 
-              className="w-100"
-              onPressEnter={(e) => {
-                e.preventDefault();
-                medicineTemplateForm.submit();
-              }}
-            />
+            <Input placeholder="Enter template name" />
           </Form.Item>
         </Form>
       </Modal>
-      {showMedicineGroup && (
-        <MedicineTemplateDrawer
-          open={showMedicineGroup}
-          onClose={() => setShowMedicineGroup(false)}
-          handleSelectTemplate={handleSelectMedicineTemplate}
-          selectedMedicineGroups={selectedMedicineGroup}
-        />
-      )}
-      <AlertOnBackRefresh />
     </div>
   );
-}
+};
+
 export default PrescriptionModel;
