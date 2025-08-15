@@ -680,19 +680,6 @@ function VitalModal({
           Submit
         </Button>,
       ];
-    } else {
-      // EHR tab buttons
-      return [
-        <Button
-          onClick={() => setFileUploadModal(true)}
-          icon={<UploadOutlined />}
-          type="primary"
-          key="upload-ehr"
-        >
-          Upload Files
-        </Button>,
-        ...baseButtons,
-      ];
     }
   };
 
