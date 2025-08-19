@@ -1009,7 +1009,7 @@ function PatientDetails({
             name={"title"}
             rules={[{ required: true, message: "Template name is required!" }]}
           >
-            <Input className="w-100 mt-2" placeholder="Template Name" />
+            <Input className="w-100 mt-2" placeholder="Name of the Complaint, Symptoms, Disease, Disorder" />
           </Form.Item>
         </Form>
         <div className="details_card p-2 mt-3 th-br-8">

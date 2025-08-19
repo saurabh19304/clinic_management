@@ -8,10 +8,10 @@ import {
   SearchOutlined,
   YoutubeFilled,
 } from "@ant-design/icons";
-import { Badge, Button, DatePicker, Segmented, Space, message } from "antd";
+import { Badge, Button, DatePicker, Segmented, Space, message, Input } from "antd";
 import dayjs from "dayjs";
 import { now, createDayjs, diff } from "../../utils/timeProvider";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import ClickBell from "../../assest/images/click_bell.svg";
 import EqueueVector from "../../assest/images/queue_vector.png";
 import ArrowVector from "../../assest/images/arrow.png";
@@ -55,7 +55,9 @@ function PatientProfile() {
   const [vitalTrends, setVitalTrends] = useState([]);
   const [extraFileList, setExtraFileList] = useState([]);
   const [extraFileId, setExtraFileId] = useState();
+  const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
+
   // URL helper: update query parameters while keeping others intact
   const updateURLParams = (params) => {
     const searchParams = new URLSearchParams(location.search);
@@ -69,6 +71,84 @@ function PatientProfile() {
     navigate(`${location.pathname}?${searchParams.toString()}`, {
       replace: true,
     });
+  };
+
+  // Filter patients based on search query
+  const getFilteredPatientList = useMemo(() => {
+    const currentList = selectedTab === "Queue" 
+      ? inQueue 
+      : selectedTab === "Recent" 
+        ? recent 
+        : delay;
+
+    if (!searchQuery.trim()) {
+      return currentList;
+    }
+
+    const query = searchQuery.toLowerCase().trim();
+    
+    return currentList.filter((patient) => {
+      // Combine first name, middle name, and last name for comprehensive search
+      const fullName = [
+        patient?.patient__first_name || "",
+        patient?.patient__middle_name || "",
+        patient?.patient__last_name || ""
+      ].join(" ").toLowerCase();
+
+      const firstName = (patient?.patient__first_name || "").toLowerCase();
+      const middleName = (patient?.patient__middle_name || "").toLowerCase();
+      const lastName = (patient?.patient__last_name || "").toLowerCase();
+      
+      const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
+
+      const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
+
+      return (
+        fullName.includes(query) ||
+        firstName.includes(query) ||
+        middleName.includes(query) ||
+        lastName.includes(query) ||
+        appointmentNumber.includes(query) ||
+        contactNumber.includes(query)
+      );
+    });
+  }, [inQueue, recent, delay, selectedTab, searchQuery]);
+
+  // Handle search input change
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    
+    // Clear selected patient when searching to avoid confusion
+    if (value.trim()) {
+      setSelectedPatient(null);
+      // Clear patient ID from URL when searching
+      const searchParams = new URLSearchParams(location.search);
+      searchParams.delete("patientId");
+      navigate(`${location.pathname}?${searchParams.toString()}`, {
+        replace: true,
+      });
+    }
+  };
+
+  // Handle search submit (when user presses Enter or clicks search)
+  const handleSearch = (value) => {
+    setSearchQuery(value);
+    
+    // Auto-select first result if available
+    const filteredResults = getFilteredPatientList;
+    if (filteredResults.length > 0 && !selectedPatient) {
+      const firstResult = filteredResults[0];
+      if (!firstResult?.is_cancelled) {
+        setCollapsed(false);
+        handleSelectPatient(firstResult);
+      }
+    }
+  };
+
+  // Clear search
+  const handleClearSearch = () => {
+    setSearchQuery("");
   };
 
   // Read initial values from URL if available
@@ -161,20 +241,6 @@ function PatientProfile() {
             setCollapsed(false);
             handleSelectPatient(selectedDetail);
           }
-          // const detail = recentList[0];
-          // setSelectedPatient(detail);
-          // setSelectedPatient(detail);
-          // setCollapsed(true);
-          // fetchPrescriptionHistory({
-          //   patient: detail?.patient,
-          //   doctor: selectedDoctor,
-          // });
-          // fetchExtraFiles({
-          //   patient: detail?.patient,
-          // });
-          // fetchPatientTrends({
-          //   patient_id: detail?.patient,
-          // });
         }
         setRecent(recentList);
         setDelay([...res?.data?.delayed]);
@@ -315,7 +381,7 @@ function PatientProfile() {
       },
     });
   }
-  
+
   function handleSelectTemplate(template) {
     handleNewCase(template);
   }
@@ -354,27 +420,27 @@ function PatientProfile() {
             border: "1px solid #e5e2e2",
           }}
         >
-          
-            <div
-              className="px-3 py-2 th-bg-primary text-center th-pointer"
-              style={{ borderRadius: "8px 8px 0px 0px" }}
-              onClick={() => {
-                setCollapsed((prev) => !prev);
-              }}
-            >
-              <Button
-                type="text"
-                icon={
-                  collapsed ? (
-                    <MenuUnfoldOutlined className="text-white th-20" />
-                  ) : (
-                    <MenuFoldOutlined className="text-white th-20" />
-                  )
-                }
-                className="p-0"
-              />
-            </div>
-          
+
+          <div
+            className="px-3 py-2 th-bg-primary text-center th-pointer"
+            style={{ borderRadius: "8px 8px 0px 0px" }}
+            onClick={() => {
+              setCollapsed((prev) => !prev);
+            }}
+          >
+            <Button
+              type="text"
+              icon={
+                collapsed ? (
+                  <MenuUnfoldOutlined className="text-white th-20" />
+                ) : (
+                  <MenuFoldOutlined className="text-white th-20" />
+                )
+              }
+              className="p-0"
+            />
+          </div>
+
           {collapsed ? (
             <div className="text-center p-2 ">
               <CalendarOutlined className=" th-20" />
@@ -452,7 +518,7 @@ function PatientProfile() {
                       <Badge
                         size="small"
                         offset={[-3, -2]}
-                        count={inQueue?.length}
+                        count={getFilteredPatientList?.length}
                       >
                         <span className="th-16">{selectedTab}</span>
                       </Badge>
@@ -471,7 +537,7 @@ function PatientProfile() {
               options={[
                 {
                   label: (
-                    <Badge size="small" count={inQueue?.length}>
+                    <Badge size="small" count={selectedTab === "Queue" ? getFilteredPatientList?.length : inQueue?.length}>
                       <span className="th-16">Queue</span>
                     </Badge>
                   ),
@@ -484,17 +550,42 @@ function PatientProfile() {
               onChange={(value) => {
                 setSelectedTab(value);
                 setSelectedPatient(null);
+                setSearchQuery(""); // Clear search when changing tabs
                 const searchParams = new URLSearchParams(location.search);
                 searchParams.delete("patientId");
                 searchParams.set("selectedTab", value);
                 navigate(`${location.pathname}?${searchParams.toString()}`, {
                   replace: true,
                 });
-                // updateURLParams({ selectedTab: value });
               }}
               value={selectedTab}
               size="large"
             />
+          )}
+          {!collapsed && (
+            <div className="px-2 pt-2">
+              <Input
+                placeholder="Search by name, appointment, or contact"
+                prefix={<SearchOutlined />}
+                allowClear
+                value={searchQuery}
+                size="middle"
+                onSearch={handleSearch}
+                onChange={handleSearchChange}
+                onClear={handleClearSearch}
+                style={{
+                  marginBottom: 8
+                }}
+              />
+              {/* Show search results count */}
+              {searchQuery.trim() && (
+                <div className="px-1 pb-2">
+                  <small className="text-muted">
+                    {getFilteredPatientList.length} result{getFilteredPatientList.length !== 1 ? 's' : ''} found
+                  </small>
+                </div>
+              )}
+            </div>
           )}
           <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
             {queueLoading ? (
@@ -505,11 +596,25 @@ function PatientProfile() {
                   }
                 )}
               </>
+            ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
+              // No search results
+              <div className="mt-4 text-center">
+                <div className="th-16 text-muted">
+                  No patients found matching "{searchQuery}"
+                </div>
+                <Button 
+                  type="link" 
+                  onClick={handleClearSearch}
+                  className="mt-2"
+                >
+                  Clear search
+                </Button>
+              </div>
             ) : queueData?.accepted_count == 0 &&
               queueData?.delayed_count == 0 &&
               queueData?.equeue_count == 0 ? (
               <div className="mt-4  text-center d-flex flex-column justify-content-between">
-                {!collapsed && 
+                {!collapsed &&
                   <div className=" th-16">
                     Call the patient into the cabin for consult and treatment.
                   </div>
@@ -524,13 +629,7 @@ function PatientProfile() {
               </div>
             ) : (
               <PatientList
-                list={
-                  selectedTab === "Queue"
-                    ? inQueue
-                    : selectedTab === "Recent"
-                    ? recent
-                    : delay
-                }
+                list={getFilteredPatientList}
                 selectedTab={selectedTab}
                 selectedPatient={selectedPatient}
                 setSelectedPatient={handleSelectPatient}
