@@ -144,23 +144,23 @@ function PrescriptionModel() {
   const followUpRef = useRef(null);
   const diagnosticRef = useRef(null);
   const investigationsRef = useRef(null);
-  
+
   // Subsection refs for Clinic Notes
   const complaintsRef = useRef(null);
   const summaryRef = useRef(null);
   const diagnosisRef = useRef(null);
   const observationRef = useRef(null);
-  
+
   // Subsection refs for Medicines
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
   const medicineSearchRef = useRef(null);
-  
+
   // Subsection refs for Follow Up
   const followUpDateRef = useRef(null);
   const adviceRef = useRef(null);
   const instructionsRef = useRef(null);
-  
+
   // Subsection refs for Diagnostic
   const diagnosticTestsRef = useRef(null);
 
@@ -173,7 +173,7 @@ function PrescriptionModel() {
   // Function to scroll to section
   const scrollToSection = (sectionId, subsectionId = null) => {
     setActiveSection(subsectionId || sectionId);
-    
+
     // Map section IDs to their corresponding refs
     const sectionRef = {
       'clinic-notes': clinicNotesRef,
@@ -196,7 +196,7 @@ function PrescriptionModel() {
       // Subsections under Diagnostic
       'diagnostic-tests': diagnosticTestsRef
     }[subsectionId || sectionId];
-    
+
     if (sectionRef && sectionRef.current) {
       sectionRef.current.scrollIntoView({ behavior: 'smooth' });
     }
@@ -212,12 +212,12 @@ function PrescriptionModel() {
     } catch (error) {
       console.error("Error fetching EMR settings:", error);
       setEmrSettingsError(true);
-      
+
       // Don't show error message for 404 (settings not found) as it's expected for new doctors
       if (error?.response?.status !== 404) {
         message.error("Failed to fetch EMR settings");
       }
-      
+
       // Set default EMR settings if fetch fails
       const defaultSettings = {
         symptoms: { show: true, mode: 'physician' },
@@ -256,18 +256,18 @@ function PrescriptionModel() {
       (entries) => {
         // Find the first visible section - top-most in viewport
         const visibleEntry = entries.find(entry => entry.isIntersecting);
-        
+
         if (visibleEntry) {
           setActiveSection(visibleEntry.target.id);
         }
       },
-      { 
+      {
         root: scrollContainerRef.current,
         rootMargin: '-5px 0px -95% 0px', // Heavily biased toward the top of viewport
         threshold: 0.01 // Trigger with minimal visibility
       }
     );
-    
+
     // Observe all section elements
     const sections = [
       clinicNotesRef.current,
@@ -290,7 +290,7 @@ function PrescriptionModel() {
       // Subsections under Diagnostic
       diagnosticTestsRef.current
     ];
-    
+
     sections.forEach((section) => {
       if (section) observer.observe(section);
     });
@@ -621,7 +621,7 @@ function PrescriptionModel() {
   // Update first suggestion when medicine options change
   useEffect(() => {
     if (options && options.length > 0 && value && value.length > 0) {
-      const firstMatch = options.find(option => 
+      const firstMatch = options.find(option =>
         option.value.toLowerCase().startsWith(value.toLowerCase())
       );
       setFirstSuggestion(firstMatch || options[0]);
@@ -791,7 +791,7 @@ function PrescriptionModel() {
         setPrefilledDiagnosis([...diagnosisOptions, ...prefilledDiagnosis]);
       })
       .catch((err) => console.log(err))
-      .finally(() => {});
+      .finally(() => { });
   }
 
   function fetchPrefilledObservation(params = {}) {
@@ -810,7 +810,7 @@ function PrescriptionModel() {
         ]);
       })
       .catch((err) => console.log(err))
-      .finally(() => {});
+      .finally(() => { });
   }
 
   const handleRemoveSymptoms = (id) => {
@@ -1010,7 +1010,7 @@ function PrescriptionModel() {
   }, []);
 
   // ==================== INVESTIGATION USEEFFECTS ====================
-  
+
   // Load investigation templates when branch changes
   useEffect(() => {
     if (dataValue?.dataState?.selectedBranch) {
@@ -1020,10 +1020,10 @@ function PrescriptionModel() {
 
   // Ensure there's always at least one empty row available
   useEffect(() => {
-    const hasEmptyRow = investigations.some(inv => 
+    const hasEmptyRow = investigations.some(inv =>
       !inv.parameter || inv.parameter.trim() === ''
     );
-    
+
     if (investigations.length === 0 || !hasEmptyRow) {
       const newInvestigation = {
         id: Date.now() + Math.random(),
@@ -1034,7 +1034,7 @@ function PrescriptionModel() {
         isNewParameter: true,
         backendId: null
       };
-      
+
       if (investigations.length === 0) {
         // First row
         setInvestigations([newInvestigation]);
@@ -1054,7 +1054,7 @@ function PrescriptionModel() {
   const isInvestigationRowIncomplete = (investigation) => {
     const { parameter, result, unit } = investigation;
     const filledFields = [parameter, result, unit].filter(field => field && field.trim());
-    
+
     // If some fields are filled but not all required fields, it's incomplete
     // ref_range is optional and not required for completion
     return filledFields.length > 0 && filledFields.length < 3;
@@ -1070,13 +1070,13 @@ function PrescriptionModel() {
       medicine?.durationNumber,
       medicine?.duration
     ];
-    
+
     const filledFields = requiredFields.filter(field => {
       if (field === null || field === undefined) return false;
       const stringValue = field.toString().trim();
       return stringValue.length > 0;
     });
-    
+
     // If some fields are filled but not all required fields, it's incomplete
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   };
@@ -1118,10 +1118,10 @@ function PrescriptionModel() {
 
     // Filter only new and complete investigations
     const newInvestigations = investigations
-      .filter(inv => 
-        inv.isNewParameter && 
-        inv.parameter?.trim() && 
-        inv.unit?.trim() && 
+      .filter(inv =>
+        inv.isNewParameter &&
+        inv.parameter?.trim() &&
+        inv.unit?.trim() &&
         inv.ref_range?.trim()
       )
       .map(inv => ({
@@ -1150,7 +1150,7 @@ function PrescriptionModel() {
           }
         }
       );
-      
+
       console.log('✅ Successfully saved new investigations:', response.data);
       await loadAllInvestigationTemplates(); // Refresh the list
       return response.data;
@@ -1175,7 +1175,7 @@ function PrescriptionModel() {
     if (incompleteInvestigations.length > 0) {
       console.log(`⚠️ Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
       console.log(`✅ Found ${completeInvestigations.length} complete investigation rows - these will be submitted`);
-      
+
       // Show info message but continue with submission
       message.info(
         `Some investigations are incomplete`,
@@ -1198,11 +1198,11 @@ function PrescriptionModel() {
     let translatedPrescription = prescriptionDetails.prescription;
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
-    
+
     // Only perform translation if addTranslation is true
     if (addTranslation) {
       console.log("Translation enabled, attempting to translate content...");
-      
+
       // Enhanced error handling for translation with network error handling
       try {
         const translated = await getAllTranslated(
@@ -1211,7 +1211,7 @@ function PrescriptionModel() {
           prescriptionDetails?.advice,
           settings?.language ?? "en"
         );
-        
+
         // More robust validation of translated response
         if (translated && typeof translated === 'object') {
           // Only update if the translated values exist and are valid
@@ -1230,7 +1230,7 @@ function PrescriptionModel() {
         // Enhanced error logging and graceful fallback for network issues
         const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
         const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
-        
+
         console.warn("Translation failed, proceeding with original content:", {
           error: err.message || err,
           errorCode: err.code,
@@ -1241,7 +1241,7 @@ function PrescriptionModel() {
           hasOriginalAdvice: !!prescriptionDetails.advice,
           hasOriginalInstruction: !!prescriptionDetails.instruction
         });
-        
+
         // Show user-friendly message for network issues
         if (isNetworkError || isCorsError) {
           console.info("Translation service is temporarily unavailable, using original content");
@@ -1252,7 +1252,7 @@ function PrescriptionModel() {
     } else {
       console.log("Translation disabled, using original content");
     }
-    
+
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
       patient: patient,
@@ -1285,17 +1285,14 @@ function PrescriptionModel() {
       symptom_file: symptomFile,
       symptom_with_severity: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${
-          severityData
-            ? `(${
-                severityData?.facing_since
-                  ? `Suffering since ${severityData.facing_since} days`
-                  : ""
-              }${severityData?.note ? `, ${severityData.note}` : ""}${
-                severityData?.severity ? `, ${severityData.severity}` : ""
-              })`
+        return `${each?.symptomes || ""} ${severityData
+          ? `(${severityData?.facing_since
+            ? `Suffering since ${severityData.facing_since} days`
             : ""
-        }`;
+          }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
+          })`
+          : ""
+          }`;
       }),
       symptom_severity_data: symptomSeverityData,
       summary: summaries,
@@ -1326,7 +1323,7 @@ function PrescriptionModel() {
       medicinalNote: prescriptionDetails.medicinalNote,
     };
 
-    if(!selectedFollowUp){
+    if (!selectedFollowUp) {
       prescriptionData["next_follow_up"] = null;
     }
     else if (selectedFollowUp !== -1) {
@@ -1336,19 +1333,19 @@ function PrescriptionModel() {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
     }
     formValue.prescription = prescriptionData;
-    
+
     try {
       console.log('📤 Submitting prescription with POST request...');
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
       console.log('✅ Prescription POST request successful:', res.status);
       message.success("Prescription Created Successfully!");
-      
+
       try {
         await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         });
-        
+
         if (print) {
           handlePrint(prescriptionDetails, {
             translatedPrescription,
@@ -1371,7 +1368,7 @@ function PrescriptionModel() {
       // Enhanced error handling for prescription creation
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
       const isCorsError = err.message?.includes('CORS');
-      
+
       console.error("Prescription creation failed:", {
         error: err.message || err,
         errorCode: err.code,
@@ -1380,7 +1377,7 @@ function PrescriptionModel() {
         responseStatus: err.response?.status,
         responseData: err.response?.data
       });
-      
+
       if (err.response?.data?.message?.includes("limit")) {
         setLimitExceedModal(true);
       } else if (isNetworkError || isCorsError) {
@@ -1449,7 +1446,7 @@ function PrescriptionModel() {
   };
 
   // ==================== INVESTIGATION SYSTEM ====================
-  
+
   // Load all investigation templates from backend
   const loadAllInvestigationTemplates = async () => {
     try {
@@ -1458,15 +1455,15 @@ function PrescriptionModel() {
         setAllInvestigationTemplates([]);
         return;
       }
-      
+
       console.log(`🔍 Loading investigation templates from backend for branch: ${branchId}`);
-      
+
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
           branch: branchId  // Branch in query params for GET
         }
       });
-      
+
       if (response.data && Array.isArray(response.data)) {
         // Capitalize parameter names in templates
         const capitalizedTemplates = response.data.map(template => ({
@@ -1483,7 +1480,7 @@ function PrescriptionModel() {
       // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
       console.log(`❌ Failed to load investigation templates from backend:`, error.message);
-      
+
       // Silently handle the error - don't show UI message
     }
   };
@@ -1493,7 +1490,7 @@ function PrescriptionModel() {
       setInvestigationOptions([]);
       return;
     }
-    
+
     const branchId = dataValue?.dataState?.selectedBranch;
     if (!branchId) {
       console.error('❌ No branch ID for investigation search');
@@ -1509,9 +1506,9 @@ function PrescriptionModel() {
           search: searchTerm
         }
       });
-      
+
       console.log('🔍 Search results:', response.data);
-      
+
       const data = response.data || [];
       if (Array.isArray(data)) {
         // Create dropdown options
@@ -1530,18 +1527,18 @@ function PrescriptionModel() {
         data: error.response?.data,
         url: error.config?.url
       });
-      
+
       // Fallback to local search
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
       );
-      
+
       const options = filtered.map((item) => ({
         value: capitalizeFirstLetter(item.parameter),
         label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
         data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
       }));
-      
+
       setInvestigationOptions(options);
       console.log(`📋 Found ${options.length} investigations from local cache for "${searchTerm}"`);
       return []; // Return empty array on error
@@ -1550,25 +1547,25 @@ function PrescriptionModel() {
 
   // Find existing template by parameter name
   const findExistingTemplate = (parameterName) => {
-    return allInvestigationTemplates.find(template => 
+    return allInvestigationTemplates.find(template =>
       template.parameter.toLowerCase() === parameterName.toLowerCase()
     );
   };
 
   // Helper function to check if investigation row is incomplete
   const isInvestigationIncomplete = (investigation) => {
-    const hasAnyValue = investigation.parameter?.trim() || 
-                       investigation.result?.trim() || 
-                       investigation.unit?.trim() || 
-                       investigation.ref_range?.trim();
-    
+    const hasAnyValue = investigation.parameter?.trim() ||
+      investigation.result?.trim() ||
+      investigation.unit?.trim() ||
+      investigation.ref_range?.trim();
+
     if (!hasAnyValue) return false; // Empty row is OK
-    
+
     // If any field has value, all fields must be filled
-    return !(investigation.parameter?.trim() && 
-             investigation.result?.trim() && 
-             investigation.unit?.trim() && 
-             investigation.ref_range?.trim());
+    return !(investigation.parameter?.trim() &&
+      investigation.result?.trim() &&
+      investigation.unit?.trim() &&
+      investigation.ref_range?.trim());
   };
 
   // Helper function to capitalize first letter
@@ -1581,19 +1578,19 @@ function PrescriptionModel() {
   const updateInvestigation = (id, field, value) => {
     // Capitalize parameter names
     const processedValue = field === 'parameter' ? capitalizeFirstLetter(value) : value;
-    
-    setInvestigations(prev => prev.map(inv => 
+
+    setInvestigations(prev => prev.map(inv =>
       inv.id === id ? { ...inv, [field]: processedValue } : inv
     ));
-    
+
     // Smart template detection when parameter is typed
     if (field === 'parameter' && value.trim()) {
       const existingTemplate = findExistingTemplate(value.trim());
       if (existingTemplate) {
         // Mark as existing and populate template data (except result)
-        setInvestigations(prev => prev.map(inv => 
-          inv.id === id ? { 
-            ...inv, 
+        setInvestigations(prev => prev.map(inv =>
+          inv.id === id ? {
+            ...inv,
             parameter: existingTemplate.parameter,
             result: inv.result || '', // Keep current result, don't overwrite
             unit: existingTemplate.unit || '',
@@ -1604,12 +1601,12 @@ function PrescriptionModel() {
         ));
       } else {
         // Mark as new parameter
-        setInvestigations(prev => prev.map(inv => 
+        setInvestigations(prev => prev.map(inv =>
           inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
         ));
       }
     }
-    
+
     // Only ensure empty row when parameter field is being filled (not on every field update)
     if (field === 'parameter' && value.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
@@ -1620,13 +1617,13 @@ function PrescriptionModel() {
   const ensureEmptyRow = () => {
     setInvestigations(prev => {
       // Count completely empty rows
-      const emptyRows = prev.filter(inv => 
+      const emptyRows = prev.filter(inv =>
         (!inv.parameter || inv.parameter.trim() === '') &&
         (!inv.result || inv.result.trim() === '') &&
         (!inv.unit || inv.unit.trim() === '') &&
         (!inv.ref_range || inv.ref_range.trim() === '')
       );
-      
+
       // If no empty rows, add exactly one
       if (emptyRows.length === 0) {
         const newInvestigation = {
@@ -1640,10 +1637,10 @@ function PrescriptionModel() {
         };
         return [...prev, newInvestigation];
       }
-      
+
       // If more than one empty row, keep only one
       if (emptyRows.length > 1) {
-        const nonEmptyRows = prev.filter(inv => 
+        const nonEmptyRows = prev.filter(inv =>
           (inv.parameter && inv.parameter.trim() !== '') ||
           (inv.result && inv.result.trim() !== '') ||
           (inv.unit && inv.unit.trim() !== '') ||
@@ -1651,7 +1648,7 @@ function PrescriptionModel() {
         );
         return [...nonEmptyRows, emptyRows[0]]; // Keep only first empty row
       }
-      
+
       // Exactly one empty row exists - perfect
       return prev;
     });
@@ -1660,7 +1657,7 @@ function PrescriptionModel() {
   // Handle Enter key press to add new investigation row
   const handleInvestigationEnterKey = (currentId) => {
     const currentInvestigation = investigations.find(inv => inv.id === currentId);
-    
+
     // Only ensure empty row if current row has some content
     if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
@@ -1670,8 +1667,8 @@ function PrescriptionModel() {
   // Handle dropdown selection
   const handleInvestigationSelect = (investigationId, selectedOption) => {
     const templateData = selectedOption.data;
-    
-    setInvestigations(prev => prev.map(inv => 
+
+    setInvestigations(prev => prev.map(inv =>
       inv.id === investigationId ? {
         ...inv,
         parameter: capitalizeFirstLetter(templateData.parameter),
@@ -1682,10 +1679,10 @@ function PrescriptionModel() {
         templateId: templateData.id
       } : inv
     ));
-    
+
     // Ensure there's always an empty row available after template selection
     setTimeout(() => ensureEmptyRow(), 100);
-    
+
     message.success(`Loaded template: ${templateData.parameter}`);
   };
 
@@ -1867,9 +1864,9 @@ function PrescriptionModel() {
       if (values[key] === undefined) {
         values[key] = null;
       } else {
-        if(key == "product_name" || key == "drug_form")
+        if (key == "product_name" || key == "drug_form")
           formData.append(key, values[key].toUpperCase());
-        else 
+        else
           formData.append(key, values[key]);
       }
     });
@@ -1907,8 +1904,8 @@ function PrescriptionModel() {
     // Get current form state
     const formState = {
       summaryField,
-      observationField, 
-      diagnosisField, 
+      observationField,
+      diagnosisField,
       symptomFieldValue,
       prescription,
       selectedDate,
@@ -1917,18 +1914,18 @@ function PrescriptionModel() {
       adviceField,
       instructionField
     };
-    
+
     // Use imported validation module
     return validateSectionModule(section, formState);
   };
-  
+
   // For backwards compatibility with older code
   const validateStep = () => {
     // Use imported validateAllSections function
     const formState = {
       summaryField,
-      observationField, 
-      diagnosisField, 
+      observationField,
+      diagnosisField,
       symptomFieldValue,
       prescription,
       selectedDate,
@@ -1937,7 +1934,7 @@ function PrescriptionModel() {
       adviceField,
       instructionField
     };
-    
+
     return validateAllSections(formState);
   };
 
@@ -1998,17 +1995,14 @@ function PrescriptionModel() {
       observation: observations,
       symptoms: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${
-          severityData
-            ? `(${
-                severityData?.facing_since
-                  ? `Suffering since ${severityData.facing_since} days`
-                  : ""
-              }${severityData?.note ? `, ${severityData.note}` : ""}${
-                severityData?.severity ? `, ${severityData.severity}` : ""
-              })`
+        return `${each?.symptomes || ""} ${severityData
+          ? `(${severityData?.facing_since
+            ? `Suffering since ${severityData.facing_since} days`
             : ""
-        }`;
+          }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
+          })`
+          : ""
+          }`;
       }),
       followup_note: followupNote,
       medicinalNote: medicinalNote.note,
@@ -2049,17 +2043,17 @@ function PrescriptionModel() {
 
     observationTagList?.length > 0
       ? localStorage.setItem(
-          "observation-taglist",
-          JSON.stringify([
-            ...observations,
-            ...observationTagList,
-            observationField.trim(),
-          ])
-        )
+        "observation-taglist",
+        JSON.stringify([
+          ...observations,
+          ...observationTagList,
+          observationField.trim(),
+        ])
+      )
       : localStorage.setItem(
-          "observation-taglist",
-          JSON.stringify([...observations, observationField.trim()])
-        );
+        "observation-taglist",
+        JSON.stringify([...observations, observationField.trim()])
+      );
     setObservationField("");
   };
 
@@ -2068,13 +2062,13 @@ function PrescriptionModel() {
     setSummaries([...summaries, summaryField.trim()]);
     summaryTagList?.length > 0
       ? localStorage.setItem(
-          "summary-taglist",
-          JSON.stringify([...summaries, ...summaryTagList, summaryField.trim()])
-        )
+        "summary-taglist",
+        JSON.stringify([...summaries, ...summaryTagList, summaryField.trim()])
+      )
       : localStorage.setItem(
-          "summary-taglist",
-          JSON.stringify([...summaries, summaryField.trim()])
-        );
+        "summary-taglist",
+        JSON.stringify([...summaries, summaryField.trim()])
+      );
     setSummaryField("");
   };
 
@@ -2083,13 +2077,13 @@ function PrescriptionModel() {
     setAdvice([...advice, adviceField.trim()]);
     adviceTagList?.length > 0
       ? localStorage.setItem(
-          "advice-taglist",
-          JSON.stringify([...advice, ...adviceTagList, adviceField.trim()])
-        )
+        "advice-taglist",
+        JSON.stringify([...advice, ...adviceTagList, adviceField.trim()])
+      )
       : localStorage.setItem(
-          "advice-taglist",
-          JSON.stringify([...advice, adviceField.trim()])
-        );
+        "advice-taglist",
+        JSON.stringify([...advice, adviceField.trim()])
+      );
     setAdviceField("");
   };
 
@@ -2098,17 +2092,17 @@ function PrescriptionModel() {
     setInstruction([...instruction, instructionField.trim()]);
     instructionTagList?.length > 0
       ? localStorage.setItem(
-          "instruction-taglist",
-          JSON.stringify([
-            ...instruction,
-            ...instructionTagList,
-            instructionField.trim(),
-          ])
-        )
+        "instruction-taglist",
+        JSON.stringify([
+          ...instruction,
+          ...instructionTagList,
+          instructionField.trim(),
+        ])
+      )
       : localStorage.setItem(
-          "instruction-taglist",
-          JSON.stringify([...instruction, instructionField.trim()])
-        );
+        "instruction-taglist",
+        JSON.stringify([...instruction, instructionField.trim()])
+      );
     setInstructionField("");
   };
 
@@ -2131,102 +2125,102 @@ function PrescriptionModel() {
     }
   };
 
-const renderSymptomTags = useCallback(() => {
-  const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
+  const renderSymptomTags = useCallback(() => {
+    const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
 
-  const getSeverityText = (data) => {
-    if (!data) return "";
-    const parts = [];
-    if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
-    if (data.note) parts.push(`Note : ${data.note}`);
-    if (data.severity) parts.push(`Severity : ${data.severity}`);
-    return `(${parts.join(" | ")})`;
-  };
+    const getSeverityText = (data) => {
+      if (!data) return "";
+      const parts = [];
+      if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
+      if (data.note) parts.push(`Note : ${data.note}`);
+      if (data.severity) parts.push(`Severity : ${data.severity}`);
+      return `(${parts.join(" | ")})`;
+    };
 
-  const handleTagClick = (symptom, isSelected, value) => {
-    if (!isSelected) {
-      onSymptomSelect(value, symptom);
-      setSymptomSeverityModalData({
-        open: true,
-        symptom: symptom.data.id,
-        symptomData: { label: value },
-      });
-    } else {
-      setSymptomSeverityModalData({
-        open: true,
-        symptom: symptom.data.id,
-        symptomData: { label: symptom.data.symptomes },
-        severityData: symptomSeverityData[symptom.data.id],
-      });
-    }
-  };
+    const handleTagClick = (symptom, isSelected, value) => {
+      if (!isSelected) {
+        onSymptomSelect(value, symptom);
+        setSymptomSeverityModalData({
+          open: true,
+          symptom: symptom.data.id,
+          symptomData: { label: value },
+        });
+      } else {
+        setSymptomSeverityModalData({
+          open: true,
+          symptom: symptom.data.id,
+          symptomData: { label: symptom.data.symptomes },
+          severityData: symptomSeverityData[symptom.data.id],
+        });
+      }
+    };
 
-  const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
-    const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-    const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
-
-    return (
-      <Tag
-        key={`most-${symptom.data.id}`}
-        className="m-1 th-pointer"
-        style={{ cursor: "pointer", fontSize: "16px" }}
-        color={!isSelected ? getRandomColor(index) : ""}
-        onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
-      >
-        {symptom.value} {severityText}
-      </Tag>
-    );
-  });
-
-  const selectedOnlyTags = selectedSymptoms
-    .filter(symptom => !idsInMostUsed.has(symptom.id))
-    .map((symptom, index) => {
-      const severityText = getSeverityText(symptomSeverityData[symptom.id]);
+    const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
+      const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
+      const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
 
       return (
         <Tag
-          key={`selected-${symptom.id}`}
-          color=""
-          closable
+          key={`most-${symptom.data.id}`}
+          className="m-1 th-pointer"
           style={{ cursor: "pointer", fontSize: "16px" }}
-          onClick={() => {
-            setSymptomSeverityModalData({
-              open: true,
-              symptom: symptom.id,
-              symptomData: { label: symptom.symptomes },
-              severityData: symptomSeverityData[symptom.id],
-            });
-          }}
-          onClose={() => {
-            handleRemoveSymptoms(symptom.id);
-            setPrefilledObservations(
-              prefilledObservations?.filter(
-                (e) => e?.data?.symptomes_fk !== symptom.id
-              )
-            );
-            setPrefilledDiagnosis(
-              prefilledDiagnosis?.filter(
-                (e) => e?.data?.symptomes_fk !== symptom.id
-              )
-            );
-          }}
+          color={!isSelected ? getRandomColor(index) : ""}
+          onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
         >
-          {symptom.symptomes} {severityText}
+          {symptom.value} {severityText}
         </Tag>
       );
     });
 
-  return [...mostUsedTags, ...selectedOnlyTags];
-}, [
-  mostUsedSymptoms,
-  selectedSymptoms,
-  symptomSeverityData,
-  onSymptomSelect,
-  handleRemoveSymptoms,
-  setPrefilledObservations,
-  setPrefilledDiagnosis,
-  setSymptomSeverityModalData
-]);
+    const selectedOnlyTags = selectedSymptoms
+      .filter(symptom => !idsInMostUsed.has(symptom.id))
+      .map((symptom, index) => {
+        const severityText = getSeverityText(symptomSeverityData[symptom.id]);
+
+        return (
+          <Tag
+            key={`selected-${symptom.id}`}
+            color=""
+            closable
+            style={{ cursor: "pointer", fontSize: "16px" }}
+            onClick={() => {
+              setSymptomSeverityModalData({
+                open: true,
+                symptom: symptom.id,
+                symptomData: { label: symptom.symptomes },
+                severityData: symptomSeverityData[symptom.id],
+              });
+            }}
+            onClose={() => {
+              handleRemoveSymptoms(symptom.id);
+              setPrefilledObservations(
+                prefilledObservations?.filter(
+                  (e) => e?.data?.symptomes_fk !== symptom.id
+                )
+              );
+              setPrefilledDiagnosis(
+                prefilledDiagnosis?.filter(
+                  (e) => e?.data?.symptomes_fk !== symptom.id
+                )
+              );
+            }}
+          >
+            {symptom.symptomes} {severityText}
+          </Tag>
+        );
+      });
+
+    return [...mostUsedTags, ...selectedOnlyTags];
+  }, [
+    mostUsedSymptoms,
+    selectedSymptoms,
+    symptomSeverityData,
+    onSymptomSelect,
+    handleRemoveSymptoms,
+    setPrefilledObservations,
+    setPrefilledDiagnosis,
+    setSymptomSeverityModalData
+  ]);
 
 
   const renderObservationTags = useCallback(() => {
@@ -2242,20 +2236,20 @@ const renderSymptomTags = useCallback(() => {
     );
 
     const filteredObservations = observations.filter(
-      (observation) => 
-        !idsToExclude.has(observation) && 
+      (observation) =>
+        !idsToExclude.has(observation) &&
         !observationSuggestionsSet.has(observation)
     );
 
     // Map the filtered observations to Tag components
-    const result =  filteredObservations
-     .map((each, index) => (
+    const result = filteredObservations
+      .map((each, index) => (
         <Tag
           key={index + each}
           color={""}
           className="th-pointer"
           style={{ cursor: "pointer", fontSize: "16px" }}
-          onClick={(e) =>{
+          onClick={(e) => {
             e.preventDefault(); // prevents click bubbling to `onClose`
             const valueToRemove = each?.value || each;
             setObservations(observations.filter(
@@ -2344,8 +2338,8 @@ const renderSymptomTags = useCallback(() => {
         !idsToExclude.has(each?.symptomes) &&
         !diagnosisSuggestionsSet.has(each?.symptomes)
     );
-    
-    const result =  filteredDiagnosis?.map((each, index) => (
+
+    const result = filteredDiagnosis?.map((each, index) => (
       <Tag
         key={index + each}
         className="th-pointer"
@@ -2353,9 +2347,9 @@ const renderSymptomTags = useCallback(() => {
         color={""}
         onClick={(e) => {
           e.preventDefault(); // prevents click bubbling to `onClose`
-          if(selectedDiagnosis?.some(
+          if (selectedDiagnosis?.some(
             (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
-          )){
+          )) {
             setSelectedDiagnosis(
               selectedDiagnosis.filter(
                 (item) =>
@@ -2363,7 +2357,7 @@ const renderSymptomTags = useCallback(() => {
                   item?.value !== each?.value
               )
             );
-          } else{
+          } else {
             handleRemoveDiagnosis(each?.id)
           }
         }}
@@ -2467,12 +2461,12 @@ const renderSymptomTags = useCallback(() => {
       </Tag>
     ));
   }, [labTest, mostUsedLabTests]);
-      
+
   const isAllStepValid = () => {
     // Use our section-based validation for all sections
     return (
-      validateSection('clinic-notes') && 
-      validateSection('medicines') && 
+      validateSection('clinic-notes') &&
+      validateSection('medicines') &&
       validateSection('follow-up')
     );
   };
@@ -2534,7 +2528,7 @@ const renderSymptomTags = useCallback(() => {
   // check the prescription is valid
   const isPrescriptionValid = () => {
     let res = true;
-    
+
     // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
     const completeInvestigations = investigations.filter(inv => {
@@ -2545,20 +2539,20 @@ const renderSymptomTags = useCallback(() => {
     if (incompleteInvestigations.length > 0) {
       console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
       console.log(`✅ Preview: Found ${completeInvestigations.length} complete investigation rows - these will be shown`);
-      
+
       // Show info message but continue with preview
       message.info(
         `Some investigations are incomplete`,
         4
       );
     }
-    
+
     // if medicines are empty then alert the user and ask if the user still wants to proceed
     if (prescription.length === 0) {
       message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
       res = false;
     }
-    else{
+    else {
       // check if all medicines have their dosage, frequency, instruction and duration filled
       for (let i = 0; i < prescription.length; i++) {
         const med = prescription[i];
@@ -2589,42 +2583,39 @@ const renderSymptomTags = useCallback(() => {
           investigations={(() => {
             // First ensure we have an array
             const invArray = Array.isArray(investigations) ? investigations : [];
-            
+
             // Filter to only include COMPLETE investigations (all 4 fields filled)
             const completeInvestigations = invArray.filter(inv => {
-              return inv && 
-                typeof inv === 'object' && 
+              return inv &&
+                typeof inv === 'object' &&
                 inv.parameter && inv.parameter.trim() !== '' &&
                 inv.result && inv.result.trim() !== '' &&
                 inv.unit && inv.unit.trim() !== '' &&
                 inv.ref_range && inv.ref_range.trim() !== '';
             });
-            
+
             return completeInvestigations;
           })()}
           observation={observations}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
           symptoms={selectedSymptoms?.map((each) => {
             const severityData = symptomSeverityData[each?.id];
-            return `${each?.symptomes || ""} ${
-              severityData
-                ? `(${
-                    severityData?.facing_since
-                      ? `Suffering since ${severityData.facing_since} days`
-                      : ""
-                  }${severityData?.note ? `, ${severityData.note}` : ""}${
-                    severityData?.severity ? `, ${severityData.severity}` : ""
-                  })`
+            return `${each?.symptomes || ""} ${severityData
+              ? `(${severityData?.facing_since
+                ? `Suffering since ${severityData.facing_since} days`
                 : ""
-            }`;
+              }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
+              })`
+              : ""
+              }`;
           })}
           revisit={
-            selectedFollowUp ? 
-            `${selectedFollowUp != -1 ? 
+            selectedFollowUp ?
+              `${selectedFollowUp != -1 ?
                 `After ${selectedFollowUp} days`
                 : `On ${selectedDate?.format("DD MMM YYYY")}`
               }` :
-            "No Follow Up"
+              "No Follow Up"
           }
           settings={settings}
           followupNote={followupNote}
@@ -2923,18 +2914,18 @@ const renderSymptomTags = useCallback(() => {
             {/* Sidebar navigation */}
             <div className="pr-2 sidebar-nav-container">
               <div className="sidebar-nav">
-                <div 
+                <div
                   className={`sidebar-nav-item ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('clinic-notes')}
                 >
                   <p><i className="fas fa-notes-medical sidebar-nav-icon"></i></p>
                   <p>Clinic Notes</p>
                 </div>
-                
+
                 {/* Clinic Notes Subsections */}
                 <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'observation'].includes(activeSection) ? 'expanded' : ''}`}>
-                  {getEmrSetting('symptoms', 'show') && 
-                    <div 
+                  {getEmrSetting('symptoms', 'show') &&
+                    <div
                       className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
                       onClick={() => scrollToSection('clinic-notes', 'complaints')}
                     >
@@ -2943,154 +2934,154 @@ const renderSymptomTags = useCallback(() => {
                     </div>
                   }
                   {getEmrSetting('observations', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'observation' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'observation')}
-                  >
-                    <i className="fas fa-eye sidebar-nav-child-icon"></i>
-                    Observation
-                  </div>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'observation' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('clinic-notes', 'observation')}
+                    >
+                      <i className="fas fa-eye sidebar-nav-child-icon"></i>
+                      Observation
+                    </div>
                   )}
                   {getEmrSetting('diagnosis', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'diagnosis')}
-                  >
-                    <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
-                    Diagnosis
-                  </div>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('clinic-notes', 'diagnosis')}
+                    >
+                      <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
+                      Diagnosis
+                    </div>
                   )}
-                  
+
                   {getEmrSetting('summary', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('clinic-notes', 'summary')}
-                  >
-                    <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
-                    Summary
-                  </div>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('clinic-notes', 'summary')}
+                    >
+                      <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
+                      Summary
+                    </div>
                   )}
                 </div>
-                
+
                 {getEmrSetting('medicines', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('medicines')}
-                >
-                  <i className="fas fa-pills sidebar-nav-icon"></i>
-                  Medicines
-                  {prescription.some(med => isMedicineIncomplete(med)) && (
-                    <i 
-                      className="fas fa-exclamation-triangle" 
-                      style={{ 
-                        color: '#f39c12', 
-                        fontSize: '12px', 
-                        marginLeft: '8px',
-                        animation: 'pulse 2s infinite'
-                      }}
-                      title="Some medicines are incomplete"
-                    ></i>
-                  )}
-                </div>
+                  <div
+                    className={`sidebar-nav-item ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'active' : ''}`}
+                    onClick={() => scrollToSection('medicines')}
+                  >
+                    <i className="fas fa-pills sidebar-nav-icon"></i>
+                    Medicines
+                    {prescription.some(med => isMedicineIncomplete(med)) && (
+                      <i
+                        className="fas fa-exclamation-triangle"
+                        style={{
+                          color: '#f39c12',
+                          fontSize: '12px',
+                          marginLeft: '8px',
+                          animation: 'pulse 2s infinite'
+                        }}
+                        title="Some medicines are incomplete"
+                      ></i>
+                    )}
+                  </div>
                 )}
-                
+
                 {/* Medicines Subsections */}
                 {getEmrSetting('medicines', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'medicine-list' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('medicines', 'medicine-list')}
-                  >
-                    <i className="fas fa-list-ul sidebar-nav-child-icon"></i>
-                    Medicine List
+                  <div className={`sidebar-nav-child-container ${activeSection === 'medicines' || ['medicine-list', 'medicine-notes'].includes(activeSection) ? 'expanded' : ''}`}>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'medicine-list' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('medicines', 'medicine-list')}
+                    >
+                      <i className="fas fa-list-ul sidebar-nav-child-icon"></i>
+                      Medicine List
+                    </div>
                   </div>
-                </div>
                 )}
-                
+
                 {getEmrSetting('diagnostics', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'investigations' ? 'active' : ''}`}
-                  onClick={() => scrollToSection('investigations')}
-                >
-                  <i className="fas fa-flask sidebar-nav-icon"></i>
-                  Investigation
-                  {investigations.some(inv => isInvestigationIncomplete(inv)) && (
-                    <i 
-                      className="fas fa-exclamation-triangle" 
-                      style={{ 
-                        color: '#f39c12', 
-                        fontSize: '12px', 
-                        marginLeft: '8px',
-                        animation: 'pulse 2s infinite'
-                      }}
-                      title="Some investigations are incomplete"
-                    ></i>
-                  )}
-                </div>
+                  <div
+                    className={`sidebar-nav-item ${activeSection === 'investigations' ? 'active' : ''}`}
+                    onClick={() => scrollToSection('investigations')}
+                  >
+                    <i className="fas fa-flask sidebar-nav-icon"></i>
+                    Investigation
+                    {investigations.some(inv => isInvestigationIncomplete(inv)) && (
+                      <i
+                        className="fas fa-exclamation-triangle"
+                        style={{
+                          color: '#f39c12',
+                          fontSize: '12px',
+                          marginLeft: '8px',
+                          animation: 'pulse 2s infinite'
+                        }}
+                        title="Some investigations are incomplete"
+                      ></i>
+                    )}
+                  </div>
                 )}
-                
+
                 {getEmrSetting('next_follow_up', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('follow-up')}
-                >
-                  <i className="fas fa-calendar-check sidebar-nav-icon"></i>
-                  Follow Up
-                </div>
+                  <div
+                    className={`sidebar-nav-item ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'active' : ''}`}
+                    onClick={() => scrollToSection('follow-up')}
+                  >
+                    <i className="fas fa-calendar-check sidebar-nav-icon"></i>
+                    Follow Up
+                  </div>
                 )}
-                
+
                 {/* Follow Up Subsections */}
                 {getEmrSetting('next_follow_up', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'followup-date' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'followup-date')}
-                  >
-                    <i className="fas fa-calendar-day sidebar-nav-child-icon"></i>
-                    Next Visit Date
+                  <div className={`sidebar-nav-child-container ${activeSection === 'follow-up' || ['followup-date', 'advice', 'instructions'].includes(activeSection) ? 'expanded' : ''}`}>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'followup-date' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('follow-up', 'followup-date')}
+                    >
+                      <i className="fas fa-calendar-day sidebar-nav-child-icon"></i>
+                      Next Visit Date
+                    </div>
+                    {getEmrSetting('advice', 'show') && (
+                      <div
+                        className={`sidebar-nav-child-item ${activeSection === 'advice' ? 'active' : ''}`}
+                        onClick={() => scrollToSection('follow-up', 'advice')}
+                      >
+                        <i className="fas fa-comment-medical sidebar-nav-child-icon"></i>
+                        Advice
+                      </div>
+                    )}
+                    {getEmrSetting('instructions', 'show') && (
+                      <div
+                        className={`sidebar-nav-child-item ${activeSection === 'instructions' ? 'active' : ''}`}
+                        onClick={() => scrollToSection('follow-up', 'instructions')}
+                      >
+                        <i className="fas fa-clipboard-list sidebar-nav-child-icon"></i>
+                        Instructions
+                      </div>
+                    )}
                   </div>
-                  {getEmrSetting('advice', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'advice' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'advice')}
-                  >
-                    <i className="fas fa-comment-medical sidebar-nav-child-icon"></i>
-                    Advice
-                  </div>
-                  )}
-                  {getEmrSetting('instructions', 'show') && (
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'instructions' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('follow-up', 'instructions')}
-                  >
-                    <i className="fas fa-clipboard-list sidebar-nav-child-icon"></i>
-                    Instructions
-                  </div>
-                  )}
-                </div>
                 )}
-                
+
                 {getEmrSetting('diagnostics', 'show') && (
-                <div 
-                  className={`sidebar-nav-item ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'active' : ''}`}
-                  onClick={() => scrollToSection('diagnostic')}
-                >
-                  <i className="fas fa-vial sidebar-nav-icon"></i>
-                  Diagnostic
-                </div>
+                  <div
+                    className={`sidebar-nav-item ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'active' : ''}`}
+                    onClick={() => scrollToSection('diagnostic')}
+                  >
+                    <i className="fas fa-vial sidebar-nav-icon"></i>
+                    Diagnostic
+                  </div>
                 )}
-                
+
                 {/* Diagnostic Subsections */}
                 {getEmrSetting('diagnostics', 'show') && (
-                <div className={`sidebar-nav-child-container ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'expanded' : ''}`}>
-                  <div 
-                    className={`sidebar-nav-child-item ${activeSection === 'diagnostic-tests' ? 'active' : ''}`}
-                    onClick={() => scrollToSection('diagnostic', 'diagnostic-tests')}
-                  >
-                    <i className="fas fa-microscope sidebar-nav-child-icon"></i>
-                    Medical Tests
+                  <div className={`sidebar-nav-child-container ${activeSection === 'diagnostic' || ['diagnostic-tests'].includes(activeSection) ? 'expanded' : ''}`}>
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'diagnostic-tests' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('diagnostic', 'diagnostic-tests')}
+                    >
+                      <i className="fas fa-microscope sidebar-nav-child-icon"></i>
+                      Medical Tests
+                    </div>
                   </div>
-                </div>
                 )}
                 <div className="mt-4">
                   <Button
@@ -3104,777 +3095,774 @@ const renderSymptomTags = useCallback(() => {
                 </div>
               </div>
             </div>
-            
+
             {/* Scrollable content */}
             <div className="scrollable-content-container">
-              <div 
-                ref={scrollContainerRef} 
+              <div
+                ref={scrollContainerRef}
                 className="scroll-spy-container"
               >
                 {/* Clinic Notes Section */}
                 <div id="clinic-notes" ref={clinicNotesRef} className="section-container">
                   <h4 className="section-title">Clinic Notes</h4>
-                  
+
                   {/* Complaint / Symptoms */}
                   {getEmrSetting('symptoms', 'show') && (
-                  <div 
-                    ref={complaintsRef} 
-                    id="complaints" 
-                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
-                  >
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center"
-                      onClick={() => toggleSubSection('complaints')}
-                      style={{ cursor: 'pointer' }}
+                    <div
+                      ref={complaintsRef}
+                      id="complaints"
+                      className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
                     >
-                      <SectionHeader
-                        title={"Complaint / Symptoms"}
-                        icon={<i className="fas fa-cog"></i>}
-                        iconBgColor={"#7698D6"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'complaints' ? 
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {selectedSymptoms.map((each, index) => {
-                          const severityData = symptomSeverityData[each?.id];
-                          return (
-                            <Tag
-                              key={index + each?.id}
-                              color={""}
-                              className="th-pointer my-1"
-                              closable
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              onClick={() => {
-                                setSymptomSeverityModalData({
-                                  open: true,
-                                  symptom: each?.id,
-                                  symptomData: {
-                                    label: each?.symptomes,
-                                  },
-                                  severityData: {
-                                    note: severityData?.note,
-                                    facing_since:
-                                      severityData?.facing_since,
-                                    severity: severityData?.severity,
-                                  },
-                                });
-                              }}
-                              onClose={() => {
-                                handleRemoveSymptoms(each?.id);
-                                setPrefilledObservations(
-                                  prefilledObservations?.filter(
-                                    (e) =>
-                                      e?.data?.symptomes_fk !==
-                                      each?.id
-                                  )
-                                );
-                                setPrefilledDiagnosis(
-                                  prefilledDiagnosis?.filter(
-                                    (e) =>
-                                      e?.data?.symptomes_fk !==
-                                      each?.id
-                                  )
-                                );
-                              }}
-                            >
-                              {each?.symptomes}{" "}
-                              {severityData &&
-                                `(${
-                                  severityData?.facing_since &&
-                                  `Suffering since ${severityData.facing_since} days`
-                                } ${
-                                  severityData?.note &&
-                                  ` | Note : ${severityData.note} `
-                                } ${
-                                  severityData?.severity &&
-                                  ` | Severity : ${severityData.severity} `
-                                }  )`}
-                            </Tag>
-                          );
-                        }
-                        )}
-                      </div>
-                    </>
-                    :
-                    <>
-                      {/* Open View */}
-                      <div>
-                        <AutoComplete
-                          className="w-100 my-2"
-                          value={symptomFieldValue}
-                          options={symptomOptions}
-                          style={{ width: 200 }}
-                          onSelect={onSymptomSelect}
-                          placeholder={
-                            <div>
-                              <SearchOutlined /> Search Symptoms...
-                            </div>
-                          }
-                          onChange={(newValue) => {
-                            setSymptomFieldValue(newValue);
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center"
+                        onClick={() => toggleSubSection('complaints')}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <SectionHeader
+                          title={"Complaint / Symptoms"}
+                          icon={<i className="fas fa-cog"></i>}
+                          iconBgColor={"#7698D6"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
                           }}
-                          size="large"
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              !symptomLoading &&
-                              symptomFieldValue &&
-                              symptomFieldValue?.length > 3
-                            ) {
-                              handleAddSymptom(
-                                "Symptom",
-                                symptomFieldValue
+                        />
+                      </div>
+                      {activeSubSection !== 'complaints' ?
+                        <>
+                          {/* Closed View */}
+                          <div className="d-flex gap-3 flex-wrap">
+                            {selectedSymptoms.map((each, index) => {
+                              const severityData = symptomSeverityData[each?.id];
+                              return (
+                                <Tag
+                                  key={index + each?.id}
+                                  color={""}
+                                  className="th-pointer my-1"
+                                  closable
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  onClick={() => {
+                                    setSymptomSeverityModalData({
+                                      open: true,
+                                      symptom: each?.id,
+                                      symptomData: {
+                                        label: each?.symptomes,
+                                      },
+                                      severityData: {
+                                        note: severityData?.note,
+                                        facing_since:
+                                          severityData?.facing_since,
+                                        severity: severityData?.severity,
+                                      },
+                                    });
+                                  }}
+                                  onClose={() => {
+                                    handleRemoveSymptoms(each?.id);
+                                    setPrefilledObservations(
+                                      prefilledObservations?.filter(
+                                        (e) =>
+                                          e?.data?.symptomes_fk !==
+                                          each?.id
+                                      )
+                                    );
+                                    setPrefilledDiagnosis(
+                                      prefilledDiagnosis?.filter(
+                                        (e) =>
+                                          e?.data?.symptomes_fk !==
+                                          each?.id
+                                      )
+                                    );
+                                  }}
+                                >
+                                  {each?.symptomes}{" "}
+                                  {severityData &&
+                                    `(${severityData?.facing_since &&
+                                    `Suffering since ${severityData.facing_since} days`
+                                    } ${severityData?.note &&
+                                    ` | Note : ${severityData.note} `
+                                    } ${severityData?.severity &&
+                                    ` | Severity : ${severityData.severity} `
+                                    }  )`}
+                                </Tag>
                               );
                             }
-                          }}
-                          suffixIcon={
-                            symptomLoading ? (
-                              <Spin />
-                            ) : symptomFieldValue &&
-                              symptomFieldValue?.length > 3 ? (
-                              <div
-                                onClick={() => {
+                            )}
+                          </div>
+                        </>
+                        :
+                        <>
+                          {/* Open View */}
+                          <div>
+                            <AutoComplete
+                              className="w-100 my-2"
+                              value={symptomFieldValue}
+                              options={symptomOptions}
+                              style={{ width: 200 }}
+                              onSelect={onSymptomSelect}
+                              placeholder={
+                                <div>
+                                  <SearchOutlined /> Search Symptoms...
+                                </div>
+                              }
+                              onChange={(newValue) => {
+                                setSymptomFieldValue(newValue);
+                              }}
+                              size="large"
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  !symptomLoading &&
+                                  symptomFieldValue &&
+                                  symptomFieldValue?.length > 3
+                                ) {
                                   handleAddSymptom(
                                     "Symptom",
                                     symptomFieldValue
                                   );
-                                }}
-                                style={{ pointerEvents: "auto" }}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined />
-                              </div>
-                            ) : (
-                              ""
-                            )
-                          }
-                        />
-                      </div>
-                      <div className="d-flex gap-3 flex-wrap">
-                        {renderSymptomTags()}
-                      </div>
-                    </>
-                    }
-                  </div>
-                  )}
-                  
-                  {/* Observation */}
-                  {getEmrSetting('observations', 'show') && (
-                  <div ref={observationRef} id="observation" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('observation')}
-                    >
-                      <SectionHeader
-                        title={"Observation"}
-                        icon={<i className="fas fa-binoculars"></i>}
-                        iconBgColor={"#F0B400"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'observation' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {observations?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            className="th-pointer my-1"
-                            style={{cursor:"pointer", fontSize: "16px" }}
-                            closable={observations?.some(
-                              (item) => item == each || item?.value === each
-                            )}
-                            onClose={(e) => {
-                              e.preventDefault(); // prevents click bubbling to `onClick`
-                              const valueToRemove = each?.value || each;
-                              setObservations(
-                                observations.filter(
-                                  (item) =>
-                                    item !== valueToRemove && item?.value !== valueToRemove
-                                )
-                              );
-                            }}
-                            color={
-                              !observations?.some(
-                                (item) =>
-                                  item == each?.value || item === each
-                              )
-                                ? getRandomColor(index)
-                                : ""
-                            }
-                            onClick={() => {
-                              if (
-                                !observations?.some(
-                                  (item) =>
-                                    item == each?.value ||
-                                    item === each
-                                )
-                              )
-                                setObservations([...observations, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </>
-                    :
-                    <>
-                      {/* Open View */}
-                      <div>
-                        <Input
-                          size="large"
-                          onChange={(e) => {
-                            setObservationField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              observationField?.length > 0
-                            ) {
-                              saveObservation(e);
-                            }
-                          }}
-                          value={observationField}
-                          placeholder="Write Observation here..."
-                          suffix={
-                            <Button
-                              type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
-                              size="small"
-                              onClick={saveObservation}
-                              hidden={observationField?.length == 0}
-                              style={{ pointerEvents: "auto" }}
-                            >
-                              Save
-                            </Button>
-                          }
-                        />
-                        <div className="th-12">
-                          Press enter to save!
-                        </div>
-                        <div className="d-flex gap-3 flex-wrap">
-                          {renderObservationTags()}
-                          {observationTagList?.map((each, index) => (
-                            <Tag
-                              key={index + each}
-                              className="mt-1 th-pointer"
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              color={
-                                !observations?.some(
-                                  (item) =>
-                                    item == each?.value || item === each
-                                )
-                                  ? "blue"
-                                  : ""
-                              }
-                              onClick={() => {
-                                if (
-                                  !observations?.some(
-                                    (item) =>
-                                      item == each?.value ||
-                                      item === each
-                                  )
-                                ){
-                                  setObservations([
-                                    ...observations,
-                                    each,
-                                  ]);
-                                } else {
-                                  const valueToRemove = each?.value || each;
-                                  setObservations(observations.filter(
-                                    (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                  ));
                                 }
                               }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
-                          {renderObservationSuggestionTags()}
-                        </div>
-                      </div>
-                    </>
-                    }
-                  </div>
+                              suffixIcon={
+                                symptomLoading ? (
+                                  <Spin />
+                                ) : symptomFieldValue &&
+                                  symptomFieldValue?.length > 3 ? (
+                                  <div
+                                    onClick={() => {
+                                      handleAddSymptom(
+                                        "Symptom",
+                                        symptomFieldValue
+                                      );
+                                    }}
+                                    style={{ pointerEvents: "auto" }}
+                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                  >
+                                    <EnterOutlined />
+                                  </div>
+                                ) : (
+                                  ""
+                                )
+                              }
+                            />
+                          </div>
+                          <div className="d-flex gap-3 flex-wrap">
+                            {renderSymptomTags()}
+                          </div>
+                        </>
+                      }
+                    </div>
                   )}
-                  
+
+                  {/* Observation */}
+                  {getEmrSetting('observations', 'show') && (
+                    <div ref={observationRef} id="observation" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center "
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => toggleSubSection('observation')}
+                      >
+                        <SectionHeader
+                          title={"Observation"}
+                          icon={<i className="fas fa-binoculars"></i>}
+                          iconBgColor={"#F0B400"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
+                      </div>
+                      {activeSubSection !== 'observation' ?
+                        <>
+                          {/* Closed View */}
+                          <div className="d-flex gap-3 flex-wrap">
+                            {observations?.map((each, index) => (
+                              <Tag
+                                key={index + each}
+                                className="th-pointer my-1"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable={observations?.some(
+                                  (item) => item == each || item?.value === each
+                                )}
+                                onClose={(e) => {
+                                  e.preventDefault(); // prevents click bubbling to `onClick`
+                                  const valueToRemove = each?.value || each;
+                                  setObservations(
+                                    observations.filter(
+                                      (item) =>
+                                        item !== valueToRemove && item?.value !== valueToRemove
+                                    )
+                                  );
+                                }}
+                                color={
+                                  !observations?.some(
+                                    (item) =>
+                                      item == each?.value || item === each
+                                  )
+                                    ? getRandomColor(index)
+                                    : ""
+                                }
+                                onClick={() => {
+                                  if (
+                                    !observations?.some(
+                                      (item) =>
+                                        item == each?.value ||
+                                        item === each
+                                    )
+                                  )
+                                    setObservations([...observations, each]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                        </>
+                        :
+                        <>
+                          {/* Open View */}
+                          <div>
+                            <Input
+                              size="large"
+                              onChange={(e) => {
+                                setObservationField(e.target.value);
+                              }}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  observationField?.length > 0
+                                ) {
+                                  saveObservation(e);
+                                }
+                              }}
+                              value={observationField}
+                              placeholder="Write Observation here..."
+                              suffix={
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12"
+                                  size="small"
+                                  onClick={saveObservation}
+                                  hidden={observationField?.length == 0}
+                                  style={{ pointerEvents: "auto" }}
+                                >
+                                  Save
+                                </Button>
+                              }
+                            />
+                            <div className="th-12">
+                              Press enter to save!
+                            </div>
+                            <div className="d-flex gap-3 flex-wrap">
+                              {renderObservationTags()}
+                              {observationTagList?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="mt-1 th-pointer"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  color={
+                                    !observations?.some(
+                                      (item) =>
+                                        item == each?.value || item === each
+                                    )
+                                      ? "blue"
+                                      : ""
+                                  }
+                                  onClick={() => {
+                                    if (
+                                      !observations?.some(
+                                        (item) =>
+                                          item == each?.value ||
+                                          item === each
+                                      )
+                                    ) {
+                                      setObservations([
+                                        ...observations,
+                                        each,
+                                      ]);
+                                    } else {
+                                      const valueToRemove = each?.value || each;
+                                      setObservations(observations.filter(
+                                        (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                      ));
+                                    }
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                              {renderObservationSuggestionTags()}
+                            </div>
+                          </div>
+                        </>
+                      }
+                    </div>
+                  )}
+
                   {/* Diagnosis */}
                   {getEmrSetting('diagnosis', 'show') && (
-                  <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('diagnosis')}
-                    >
-                      <SectionHeader
-                        title={"Diagnosis"}
-                        icon={<i className="fas fa-stethoscope"></i>}
-                        iconBgColor={"#908BD2"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'diagnosis' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {selectedDiagnosis?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            className="th-pointer my-1"
-                            style={{cursor:"pointer", fontSize: "16px" }}
-                            closable={selectedDiagnosis?.some(
-                              (item) => item == each || item?.value === each
-                            )}
-                            onClose={(e) => {
-                              e.preventDefault();
-                              const valueToRemove = each?.value;
-                              setSelectedDiagnosis(
-                                selectedDiagnosis.filter(
-                                  (item) =>
-                                    item?.symptomes !== valueToRemove &&
-                                    item?.value !== valueToRemove
-                                )
-                              );
-                            }}
-                            color={
-                              !selectedDiagnosis?.some(
-                                (item) =>
-                                  item == each?.value || item === each
-                              )
-                                ? getRandomColor(index)
-                                : ""
-                            }
-                            onClick={() => {
-                              if (
-                                !selectedDiagnosis?.some(
-                                  (item) =>
-                                    item == each?.value ||
-                                    item === each
-                                )
-                              )
-                                setSelectedDiagnosis([...selectedDiagnosis, each]);
-                            }}
-                          >
-                            {each.value ? each?.value : each?.symptomes}
-                          </Tag>
-                        ))}
-                          
+                    <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center "
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => toggleSubSection('diagnosis')}
+                      >
+                        <SectionHeader
+                          title={"Diagnosis"}
+                          icon={<i className="fas fa-stethoscope"></i>}
+                          iconBgColor={"#908BD2"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
                       </div>
-                    </>
-                    :
-                    <>
-                      <div>
-                        <AutoComplete
-                          size="large"
-                          className="w-100 my-2"
-                          value={diagnosisField}
-                          options={diagnosisOptions}
-                          style={{ width: 200 }}
-                          onSelect={(e, value) => {
-                            onDiagnosisSelect(value?.data);
-                          }}
-                          placeholder={
-                            <div>
-                              <SearchOutlined /> Search Diagnosis...
-                            </div>
-                          }
-                          onChange={(newValue) => {
-                            setDiagnosisField(newValue);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              !diagnosisLoading &&
-                              diagnosisField &&
-                              diagnosisField?.length > 3
-                            ) {
-                              handleAddSymptom(
-                                "Diagnosis",
-                                diagnosisField
-                              );
-                            }
-                          }}
-                          suffixIcon={
-                            diagnosisLoading ? (
-                              <Spin />
-                            ) : diagnosisField &&
-                              diagnosisField?.length > 3 ? (
-                              <div
+                      {activeSubSection !== 'diagnosis' ?
+                        <>
+                          {/* Closed View */}
+                          <div className="d-flex gap-3 flex-wrap">
+                            {selectedDiagnosis?.map((each, index) => (
+                              <Tag
+                                key={index + each}
+                                className="th-pointer my-1"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable={selectedDiagnosis?.some(
+                                  (item) => item == each || item?.value === each
+                                )}
+                                onClose={(e) => {
+                                  e.preventDefault();
+                                  const valueToRemove = each?.value;
+                                  setSelectedDiagnosis(
+                                    selectedDiagnosis.filter(
+                                      (item) =>
+                                        item?.symptomes !== valueToRemove &&
+                                        item?.value !== valueToRemove
+                                    )
+                                  );
+                                }}
+                                color={
+                                  !selectedDiagnosis?.some(
+                                    (item) =>
+                                      item == each?.value || item === each
+                                  )
+                                    ? getRandomColor(index)
+                                    : ""
+                                }
                                 onClick={() => {
+                                  if (
+                                    !selectedDiagnosis?.some(
+                                      (item) =>
+                                        item == each?.value ||
+                                        item === each
+                                    )
+                                  )
+                                    setSelectedDiagnosis([...selectedDiagnosis, each]);
+                                }}
+                              >
+                                {each.value ? each?.value : each?.symptomes}
+                              </Tag>
+                            ))}
+
+                          </div>
+                        </>
+                        :
+                        <>
+                          <div>
+                            <AutoComplete
+                              size="large"
+                              className="w-100 my-2"
+                              value={diagnosisField}
+                              options={diagnosisOptions}
+                              style={{ width: 200 }}
+                              onSelect={(e, value) => {
+                                onDiagnosisSelect(value?.data);
+                              }}
+                              placeholder={
+                                <div>
+                                  <SearchOutlined /> Search Diagnosis...
+                                </div>
+                              }
+                              onChange={(newValue) => {
+                                setDiagnosisField(newValue);
+                              }}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  !diagnosisLoading &&
+                                  diagnosisField &&
+                                  diagnosisField?.length > 3
+                                ) {
                                   handleAddSymptom(
                                     "Diagnosis",
                                     diagnosisField
                                   );
-                                }}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined />
-                              </div>
-                            ) : (
-                              ""
-                            )
-                          }
-                        />
-                        <div className="d-flex flex-wrap gap-3">
-                          {renderDiagnosisTags()}
-                          {renderDiagnosisSuggestionTags()}
-                        </div>
-                      </div>
-                    </>
-                    }
-                  </div>
+                                }
+                              }}
+                              suffixIcon={
+                                diagnosisLoading ? (
+                                  <Spin />
+                                ) : diagnosisField &&
+                                  diagnosisField?.length > 3 ? (
+                                  <div
+                                    onClick={() => {
+                                      handleAddSymptom(
+                                        "Diagnosis",
+                                        diagnosisField
+                                      );
+                                    }}
+                                    className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                  >
+                                    <EnterOutlined />
+                                  </div>
+                                ) : (
+                                  ""
+                                )
+                              }
+                            />
+                            <div className="d-flex flex-wrap gap-3">
+                              {renderDiagnosisTags()}
+                              {renderDiagnosisSuggestionTags()}
+                            </div>
+                          </div>
+                        </>
+                      }
+                    </div>
                   )}
-                  
+
                   {/* Summary */}
                   {getEmrSetting('summary', 'show') && (
-                  <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('summary')}
-                    >
-                      <SectionHeader
-                        title={"Summary"}
-                        icon={<i className="fas fa-notes-medical"></i>}
-                        iconBgColor={"#CBB268"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "summary" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'summary' ?
-                    <>
-                      {/* Closed View */}
-                      <div className="d-flex gap-3 flex-wrap">
-                        {summaries?.map((each, index) => (
-                          <Tag
-                            key={index + each}
-                            color={""}
-                            className="my-1"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = summaries;
-                              arr.splice(index, 1);
-                              setSummaries([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                    </>
-                    :
-                    <>
-                      <div>
-                        <Input
-                          onChange={(e) => {
-                            setSummaryField(e.target.value);
-                          }}
-                          size="large"
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              summaryField?.length > 0
-                            ) {
-                              saveSummary(e);
-                            }
-                          }}
-                          value={summaryField}
-                          placeholder="Write Summary here..."
-                          suffix={
-                            <Button
-                              type="primary"
-                              icon={<EnterOutlined />}
-                              className="th-12"
-                              size="small"
-                              onClick={saveSummary}
-                              hidden={summaryField?.length == 0}
-                            >
-                              Save
-                            </Button>
-                          }
+                    <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center "
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => toggleSubSection('summary')}
+                      >
+                        <SectionHeader
+                          title={"Summary"}
+                          icon={<i className="fas fa-notes-medical"></i>}
+                          iconBgColor={"#CBB268"}
+                          iconColor={"#fff"}
                         />
-                        <div className="th-12">
-                          Press enter to save!
-                        </div>
-                        {summaries?.map((each, index) => (
-                            <Tag
-                              key={index}
-                              color={getRandomColor(index)}
-                              style={{ cursor: "pointer", fontSize: "16px" }}
-                              closable
-                              onClose={() => {
-                                let arr = summaries;
-                                arr.splice(index, 1);
-                                setSummaries([...arr]);
-                              }}
-                            >
-                              {each}
-                            </Tag>
-                          ))}
-                        {summaryTagList?.map((each) => (
-                          <Tag
-                            color="blue"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            className="mt-1"
-                            onClick={() => {
-                              setSummaries([...summaries, each]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "summary" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
                       </div>
-                    </>
-                    }
-                  </div>
+                      {activeSubSection !== 'summary' ?
+                        <>
+                          {/* Closed View */}
+                          <div className="d-flex gap-3 flex-wrap">
+                            {summaries?.map((each, index) => (
+                              <Tag
+                                key={index + each}
+                                color={""}
+                                className="my-1"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable
+                                onClose={() => {
+                                  let arr = summaries;
+                                  arr.splice(index, 1);
+                                  setSummaries([...arr]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                        </>
+                        :
+                        <>
+                          <div>
+                            <Input
+                              onChange={(e) => {
+                                setSummaryField(e.target.value);
+                              }}
+                              size="large"
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  summaryField?.length > 0
+                                ) {
+                                  saveSummary(e);
+                                }
+                              }}
+                              value={summaryField}
+                              placeholder="Write Summary here..."
+                              suffix={
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12"
+                                  size="small"
+                                  onClick={saveSummary}
+                                  hidden={summaryField?.length == 0}
+                                >
+                                  Save
+                                </Button>
+                              }
+                            />
+                            <div className="th-12">
+                              Press enter to save!
+                            </div>
+                            {summaries?.map((each, index) => (
+                              <Tag
+                                key={index}
+                                color={getRandomColor(index)}
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable
+                                onClose={() => {
+                                  let arr = summaries;
+                                  arr.splice(index, 1);
+                                  setSummaries([...arr]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                            {summaryTagList?.map((each) => (
+                              <Tag
+                                color="blue"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                className="mt-1"
+                                onClick={() => {
+                                  setSummaries([...summaries, each]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                        </>
+                      }
+                    </div>
                   )}
                 </div>
 
                 {/* Medicines Section */}
                 {getEmrSetting('medicines', 'show') && (
-                <div id="medicines" ref={medicinesRef} className="section-container">
-                  <h4 className="section-title">Medicines</h4>
-                  <div 
-                    ref={medicineListRef} 
-                    id="medicine-list" 
-                    className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
-                    style={{
-                      ...(prescription.some(med => isMedicineIncomplete(med)) ? {
-                        border: '2px solid #ff4d4f',
-                        borderRadius: '10px',
-                        boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)'
-                      } : {})
-                    }}
-                  >
-                    <div 
-                      className="d-flex justify-content-between "
-                      onClick={() => toggleSubSection('medicine-list')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Medicines"}
-                        icon={<i className="fas fa-pills"></i>}
-                        iconBgColor={"#D43B15"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined 
-                        className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
+                  <div id="medicines" ref={medicinesRef} className="section-container">
+                    <h4 className="section-title">Medicines</h4>
                     <div
+                      ref={medicineListRef}
+                      id="medicine-list"
+                      className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
                       style={{
-                        overflowX: "auto",
+                        ...(prescription.some(med => isMedicineIncomplete(med)) ? {
+                          border: '2px solid #ff4d4f',
+                          borderRadius: '10px',
+                          boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)'
+                        } : {})
                       }}
                     >
-                      {activeSubSection === 'medicine-list' ? (
-                      <>
-                      {/* Open View */}
                       <div
-                        className={`my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
+                        className="d-flex justify-content-between "
+                        onClick={() => toggleSubSection('medicine-list')}
+                        style={{ cursor: 'pointer' }}
                       >
-                        {preLoadedPresMedicineList?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            className="my-1"
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            color={getRandomColor(index)}
-                            onClick={() => {
-                              onMedicineSelect(each?.value, each);
-                            }}
-                          >
-                            {each?.data?.product_name}
-                          </Tag>
-                        ))}
+                        <SectionHeader
+                          title={"Medicines"}
+                          icon={<i className="fas fa-pills"></i>}
+                          iconBgColor={"#D43B15"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
                       </div>
-                      
-                        <div
-                          className="d-flex justify-content-end"
-                          style={{ gap: 2 }}
-                        >
-                          {prescription.length > 0 && (
-                            <div className="">
+                      <div
+                        style={{
+                          overflowX: "auto",
+                        }}
+                      >
+                        {activeSubSection === 'medicine-list' ? (
+                          <>
+                            {/* Open View */}
+                            <div
+                              className={`my-2 rounded`}
+                              style={{ flexWrap: "wrap" }}
+                            >
+                              {preLoadedPresMedicineList?.map((each, index) => (
+                                <Tag
+                                  key={each + index}
+                                  className="my-1"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  color={getRandomColor(index)}
+                                  onClick={() => {
+                                    onMedicineSelect(each?.value, each);
+                                  }}
+                                >
+                                  {each?.data?.product_name}
+                                </Tag>
+                              ))}
+                            </div>
+
+                            <div
+                              className="d-flex justify-content-end"
+                              style={{ gap: 2 }}
+                            >
+                              {prescription.length > 0 && (
+                                <div className="">
+                                  <Tag
+                                    onClick={() => {
+                                      setMedicineNameModal(true);
+                                    }}
+                                    color="red"
+                                    className="th-14 py-1 th-br-5 th-pointer"
+                                    icon={<PlusOutlined />}
+                                  >
+                                    Group Selected Medicines
+                                  </Tag>
+                                </div>
+                              )}
                               <Tag
                                 onClick={() => {
-                                  setMedicineNameModal(true);
+                                  setShowMedicineGroup(true);
                                 }}
-                                color="red"
-                                className="th-14 py-1 th-br-5 th-pointer"
-                                icon={<PlusOutlined />}
+                                className="py-1 th-14 th-pointer"
+                                icon={<i className="fas fa-tablets pr-2"></i>}
                               >
-                                Group Selected Medicines
+                                Select Medicine Group
                               </Tag>
                             </div>
-                          )}
-                          <Tag
-                            onClick={() => {
-                              setShowMedicineGroup(true);
-                            }}
-                            className="py-1 th-14 th-pointer"
-                            icon={<i className="fas fa-tablets pr-2"></i>}
-                          >
-                            Select Medicine Group
-                          </Tag>
-                        </div>
-                        </>
-                      ) : null}
-                      {prescription?.length > 0 && (
-                        <DragDropContext onDragEnd={handleOnDragEnd}>
-                          <Droppable droppableId="prescriptionTable">
-                            {(provided) => (
-                              <table
-                                className="w-100 mt-2"
-                                style={{
-                                  width: "100%",
-                                  whiteSpace: "nowrap",
-                                }}
-                                {...provided.droppableProps}
-                                ref={provided.innerRef}
-                              >
-                                <MedicineTableHeader
-                                  setPrescription={setPrescription}
-                                  prescription={prescription}
-                                  setRefreshMedicineCounter={
-                                    setRefreshMedicineCounter
-                                  }
-                                />
-                                <tbody>
-                                  {prescription?.map((each, index) => (
-                                    <Draggable
-                                      key={index}
-                                      draggableId={`${index}`}
-                                      index={index}
-                                    >
-                                      {(provided) => (
-                                        <MedicineMetrics
-                                          setPrescription={setPrescription}
-                                          prescription={prescription}
-                                          key={index}
-                                          medicine={each}
-                                          index={index}
-                                          handleRemovePrescrip={
-                                            handleRemovePrescrip
-                                          }
-                                          refreshMedicineCounter={
-                                            refreshMedicineCounter
-                                          }
-                                          focusOnMedicineSearch= {()=> medicineSearchRef.current?.focus()}
-                                          providedProps={provided}
-                                        />
-                                      )}
-                                    </Draggable>
-                                  ))}
-                                </tbody>
-                              </table>
-                            )}
-                          </Droppable>
-                        </DragDropContext>
-                      )}
-                      {activeSubSection === 'medicine-list' ? 
-                        <>
-                          <AutoComplete
-                            ref={medicineSearchRef}
-                            className="w-100 my-2"
-                            options={medicineOptions}
-                            style={{ width: 200 }}
-                            onSelect={onMedicineSelect}
-                            placeholder="Search Drug... (Press Tab or → to autocomplete)"
-                            backfill={true}
-                            value={medicineSerchValue}
-                            defaultActiveFirstOption={true}
-                            onChange={(newValue) => {
-                              setMedicineSerchValue(newValue);
-                              setValue(newValue.trim());
-                              // Update first suggestion when search results change
-                              if (medicineOptions && medicineOptions.length > 0) {
-                                setFirstSuggestion(medicineOptions[0]);
-                              } else {
-                                setFirstSuggestion(null);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                e.preventDefault();
-                                const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                  setValue(suggestionText);
-                                  setMedicineSerchValue(suggestionText);
-                                  // Don't auto-select, just fill the input
-                                }
-                              }
-                            }}
-                            onKeyPress={(e) => {
-                              if (
-                                e.key === "Enter" &&
-                                value.length > 0 &&
-                                medicineOptions.length === 0
-                              ) {
-                                setOpenDrawer(true);
-                                addNewDrugForm.setFieldValue("product_name", value);
-                                setMedicineSerchValue("");
-                              }
-                            }}
-                            suffixIcon={
-                              medicineSearching ? (
-                                <Spin />
-                              ) : (
-                                <Button
-                                  type="primary"
-                                  size="small"
-                                  hidden={
-                                    medicineOptions.length !== 0 || value.length === 0
-                                  }
-                                  onClick={() => {
-                                    setOpenDrawer(true);
-                                    addNewDrugForm.setFieldValue("product_name", value);
-                                    setMedicineSerchValue("");
+                          </>
+                        ) : null}
+                        {prescription?.length > 0 && (
+                          <DragDropContext onDragEnd={handleOnDragEnd}>
+                            <Droppable droppableId="prescriptionTable">
+                              {(provided) => (
+                                <table
+                                  className="w-100 mt-2"
+                                  style={{
+                                    width: "100%",
+                                    whiteSpace: "nowrap",
                                   }}
-                                  style={{ pointerEvents: "auto" }}
+                                  {...provided.droppableProps}
+                                  ref={provided.innerRef}
                                 >
-                                  Save
-                                </Button>
-                              )
-                            }
-                          >
-                            {/* <Input
+                                  <MedicineTableHeader
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    setRefreshMedicineCounter={
+                                      setRefreshMedicineCounter
+                                    }
+                                  />
+                                  <tbody>
+                                    {prescription?.map((each, index) => (
+                                      <Draggable
+                                        key={index}
+                                        draggableId={`${index}`}
+                                        index={index}
+                                      >
+                                        {(provided) => (
+                                          <MedicineMetrics
+                                            setPrescription={setPrescription}
+                                            prescription={prescription}
+                                            key={index}
+                                            medicine={each}
+                                            index={index}
+                                            handleRemovePrescrip={
+                                              handleRemovePrescrip
+                                            }
+                                            refreshMedicineCounter={
+                                              refreshMedicineCounter
+                                            }
+                                            focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                            providedProps={provided}
+                                          />
+                                        )}
+                                      </Draggable>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )}
+                            </Droppable>
+                          </DragDropContext>
+                        )}
+                        {activeSubSection === 'medicine-list' ?
+                          <>
+                            <AutoComplete
+                              ref={medicineSearchRef}
+                              className="w-100 my-2"
+                              options={medicineOptions}
+                              style={{ width: 200 }}
+                              onSelect={onMedicineSelect}
+                              placeholder="Search Drug... (Press Tab or → to autocomplete)"
+                              backfill={true}
+                              value={medicineSerchValue}
+                              defaultActiveFirstOption={true}
+                              onChange={(newValue) => {
+                                setMedicineSerchValue(newValue);
+                                setValue(newValue.trim());
+                                // Update first suggestion when search results change
+                                if (medicineOptions && medicineOptions.length > 0) {
+                                  setFirstSuggestion(medicineOptions[0]);
+                                } else {
+                                  setFirstSuggestion(null);
+                                }
+                              }}
+                              onKeyDown={(e) => {
+                                if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                  e.preventDefault();
+                                  const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                  if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                    setValue(suggestionText);
+                                    setMedicineSerchValue(suggestionText);
+                                    // Don't auto-select, just fill the input
+                                  }
+                                }
+                              }}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  value.length > 0 &&
+                                  medicineOptions.length === 0
+                                ) {
+                                  setOpenDrawer(true);
+                                  addNewDrugForm.setFieldValue("product_name", value);
+                                  setMedicineSerchValue("");
+                                }
+                              }}
+                              suffixIcon={
+                                medicineSearching ? (
+                                  <Spin />
+                                ) : (
+                                  <Button
+                                    type="primary"
+                                    size="small"
+                                    hidden={
+                                      medicineOptions.length !== 0 || value.length === 0
+                                    }
+                                    onClick={() => {
+                                      setOpenDrawer(true);
+                                      addNewDrugForm.setFieldValue("product_name", value);
+                                      setMedicineSerchValue("");
+                                    }}
+                                    style={{ pointerEvents: "auto" }}
+                                  >
+                                    Save
+                                  </Button>
+                                )
+                              }
+                            >
+                              {/* <Input
                               value={value}
                               onChange={(e) => setValue(e.target.value)}
                               suffix={
@@ -3888,677 +3876,677 @@ const renderSymptomTags = useCallback(() => {
                                 ) : null
                               }
                             /> */}
-                          </AutoComplete>
+                            </AutoComplete>
 
-                          {medicinalNote.show ? (
-                            <TextArea
-                              allowClear={{
-                                clearIcon: (
-                                  <CloseCircleFilled
-                                    onClick={() => {
-                                      setMedicinalNote({
-                                        show: false,
-                                        note: "",
-                                      });
-                                    }}
-                                  />
-                                ),
-                              }}
-                              value={medicinalNote.note}
-                              onChange={(e) =>
-                                setMedicinalNote((prev) => ({
-                                  ...prev,
-                                  note: e.target.value,
-                                }))
-                              }
-                              placeholder="Medicinal Note"
-                            />
-                          ) : (
-                            <Tag
-                              onClick={() => {
-                                setMedicinalNote({
-                                  show: true,
-                                  note: medicinalNote.note || "",
-                                });
-                              }}
-                              color="purple"
-                              className="th-14 py-1 th-br-5 th-pointer"
-                              icon={<i className="far fa-file pr-2"></i>}
+                            {medicinalNote.show ? (
+                              <TextArea
+                                allowClear={{
+                                  clearIcon: (
+                                    <CloseCircleFilled
+                                      onClick={() => {
+                                        setMedicinalNote({
+                                          show: false,
+                                          note: "",
+                                        });
+                                      }}
+                                    />
+                                  ),
+                                }}
+                                value={medicinalNote.note}
+                                onChange={(e) =>
+                                  setMedicinalNote((prev) => ({
+                                    ...prev,
+                                    note: e.target.value,
+                                  }))
+                                }
+                                placeholder="Medicinal Note"
+                              />
+                            ) : (
+                              <Tag
+                                onClick={() => {
+                                  setMedicinalNote({
+                                    show: true,
+                                    note: medicinalNote.note || "",
+                                  });
+                                }}
+                                color="purple"
+                                className="th-14 py-1 th-br-5 th-pointer"
+                                icon={<i className="far fa-file pr-2"></i>}
+                              >
+                                Add Notes
+                              </Tag>
+                            )}
+                          </>
+                          :
+                          <>
+                            <p>Medical Note: {medicinalNote.note === "" ? "NA" : medicinalNote.note}</p>
+                            <div
+                              className="d-flex justify-content-center align-items-center py-5"
+                              onClick={() => toggleSubSection('medicine-list')}
+                              style={{ cursor: 'pointer' }}
                             >
-                              Add Notes
-                            </Tag>
-                          )}
-                      </> 
-                      :
-                      <>
-                        <p>Medical Note: {medicinalNote.note === "" ? "NA": medicinalNote.note}</p>
-                        <div 
-                          className="d-flex justify-content-center align-items-center py-5"
-                          onClick={() => toggleSubSection('medicine-list')}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <h5 className="text-muted">Click to add medicines</h5>
-                        </div>
-                      </>
-                      }
+                              <h5 className="text-muted">Click to add medicines</h5>
+                            </div>
+                          </>
+                        }
+                      </div>
                     </div>
                   </div>
-                </div>
                 )}
 
                 {/* Investigation Section */}
                 {getEmrSetting('diagnostics', 'show') && (
-                <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
-                  <div 
-                    className="d-flex mb-1 justify-content-between align-items-center"
-                    onClick={() => toggleSubSection('investigations')}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <SectionHeader
-                      title={"Investigation"}
-                      icon={<i className="fas fa-flask"></i>}
-                      iconBgColor={"#7C3AED"}
-                      iconColor={"#fff"}
-                    />
-                    <DownOutlined
-                      className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
-                      style={{
-                        fontSize: "16px",
-                        marginRight: "8px",
-                      }}
-                    />
-                  </div>
-
-                  {activeSubSection !== 'investigations' ? (
-                    <>
-                    {/* Closed View */}
-                    <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {investigations.filter(inv => {
-                        // Only show complete investigations (parameter, result, unit all filled)
-                        return inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
-                      }).map((inv, index) => {
-                        // Build display text with parameter, unit, and ref_range
-                        let displayText = capitalizeFirstLetter(inv.parameter);
-                        if (inv.unit && inv.unit.trim()) {
-                          displayText += ` (${inv.unit.trim()})`;
-                        }
-                        if (inv.ref_range && inv.ref_range.trim()) {
-                          displayText += ` [${inv.ref_range.trim()}]`;
-                        }
-                        
-                        return (
-                          <Tooltip key={inv.id} title={`${capitalizeFirstLetter(inv.parameter)}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
-                            <Tag
-                              color="purple"
-                              style={{ cursor: "pointer", fontSize: "14px" }}
-                              onClick={() => toggleSubSection('investigations')}
-                            >
-                              {displayText}
-                            </Tag>
-                          </Tooltip>
-                        );
-                      })}
+                  <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+                    <div
+                      className="d-flex mb-1 justify-content-between align-items-center"
+                      onClick={() => toggleSubSection('investigations')}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <SectionHeader
+                        title={"Investigation"}
+                        icon={<i className="fas fa-flask"></i>}
+                        iconBgColor={"#7C3AED"}
+                        iconColor={"#fff"}
+                      />
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
+                      />
                     </div>
-                    </>
-                  ) : (
-                    <>
-                    {/* Open View */}
-                    {investigations.map((investigation, index) => {
-                      const isIncomplete = isInvestigationIncomplete(investigation);
-                      const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
-                      const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
-                      
-                      return (
-                        <div key={investigation.id} className="mb-3">
-                          {!hasAnyValue ? (
-                            // Show simple red-bordered input box when empty
-                            <div className="row align-items-center">
-                              <div className="col-md-10">
-                                <AutoComplete
-                                  value={investigation.parameter}
-                                  options={investigationOptions}
-                                  onSearch={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                    if (value.length >= 2) {
-                                      searchInvestigationTemplates(value);
-                                    }
-                                  }}
-                                  onSelect={(value, option) => {
-                                    handleInvestigationSelect(investigation.id, option);
-                                  }}
-                                  onChange={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Enter investigation parameter..."
-                                  size="large"
-                                  className="w-100"
-                                  style={{ 
-                                    border: '2px solid #ffb3b3',
-                                    borderRadius: '6px',
-                                    boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)'
-                                  }}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                {investigations.length > 1 && (
-                                  <Button
-                                    type="text"
-                                    danger
-                                    icon={<i className="fas fa-times"></i>}
-                                    onClick={() => removeInvestigation(investigation.id)}
-                                    size="large"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          ) : (
-                            // Show full row when user has entered any value
-                            <div className="row align-items-center">
-                              <div className="col-md-3">
-                                <AutoComplete
-                                  value={investigation.parameter}
-                                  options={investigationOptions}
-                                  onSearch={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                    if (value.length >= 2) {
-                                      searchInvestigationTemplates(value);
-                                    }
-                                  }}
-                                  onSelect={(value, option) => {
-                                    handleInvestigationSelect(investigation.id, option);
-                                  }}
-                                  onChange={(value) => {
-                                    updateInvestigation(investigation.id, 'parameter', value);
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Parameter"
-                                  size="large"
-                                  className="w-100"
-                                  style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                <Input
-                                  value={investigation.result}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Result"
-                                  size="large"
-                                  style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                <Input
-                                  value={investigation.unit}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Unit"
-                                  size="large"
-                                  style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-3">
-                                <Input
-                                  value={investigation.ref_range}
-                                  onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleInvestigationEnterKey(investigation.id);
-                                    }
-                                  }}
-                                  placeholder="Reference Range"
-                                  size="large"
-                                  style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
-                                />
-                              </div>
-                              <div className="col-md-2">
-                                {investigations.length > 1 && (
-                                  <Button
-                                    type="text"
-                                    danger
-                                    icon={<i className="fas fa-times"></i>}
-                                    onClick={() => removeInvestigation(investigation.id)}
-                                    size="large"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          )}
+
+                    {activeSubSection !== 'investigations' ? (
+                      <>
+                        {/* Closed View */}
+                        <div className="mt-2 d-flex gap-3 flex-wrap">
+                          {investigations.filter(inv => {
+                            // Only show complete investigations (parameter, result, unit all filled)
+                            return inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
+                          }).map((inv, index) => {
+                            // Build display text with parameter, unit, and ref_range
+                            let displayText = capitalizeFirstLetter(inv.parameter);
+                            if (inv.unit && inv.unit.trim()) {
+                              displayText += ` (${inv.unit.trim()})`;
+                            }
+                            if (inv.ref_range && inv.ref_range.trim()) {
+                              displayText += ` [${inv.ref_range.trim()}]`;
+                            }
+
+                            return (
+                              <Tooltip key={inv.id} title={`${capitalizeFirstLetter(inv.parameter)}: ${inv.result} ${inv.unit} (${inv.ref_range})`}>
+                                <Tag
+                                  color="purple"
+                                  style={{ cursor: "pointer", fontSize: "14px" }}
+                                  onClick={() => toggleSubSection('investigations')}
+                                >
+                                  {displayText}
+                                </Tag>
+                              </Tooltip>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                    
-                    {/* Warning for incomplete investigations */}
-                    {investigations.some(inv => isInvestigationIncomplete(inv)) && (
-                      <div className="mt-2 mb-3">
-                        <div className="alert alert-warning d-flex align-items-center" style={{ 
-                          backgroundColor: '#fff3cd', 
-                          borderColor: '#ffeaa7', 
-                          color: '#856404',
-                          fontSize: '14px',
-                          padding: '8px 12px'
-                        }}>
-                          <i className="fas fa-exclamation-triangle me-2" style={{ color: '#f39c12' }}></i>
-                          <span>Please complete all fields for each investigation row (Parameter, Result, Unit, Reference Range)</span>
-                        </div>
-                      </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Open View */}
+                        {investigations.map((investigation, index) => {
+                          const isIncomplete = isInvestigationIncomplete(investigation);
+                          const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
+                          const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
+
+                          return (
+                            <div key={investigation.id} className="mb-3">
+                              {!hasAnyValue ? (
+                                // Show simple red-bordered input box when empty
+                                <div className="row align-items-center">
+                                  <div className="col-md-10">
+                                    <AutoComplete
+                                      value={investigation.parameter}
+                                      options={investigationOptions}
+                                      onSearch={(value) => {
+                                        updateInvestigation(investigation.id, 'parameter', value);
+                                        if (value.length >= 2) {
+                                          searchInvestigationTemplates(value);
+                                        }
+                                      }}
+                                      onSelect={(value, option) => {
+                                        handleInvestigationSelect(investigation.id, option);
+                                      }}
+                                      onChange={(value) => {
+                                        updateInvestigation(investigation.id, 'parameter', value);
+                                      }}
+                                      onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleInvestigationEnterKey(investigation.id);
+                                        }
+                                      }}
+                                      placeholder="Enter investigation parameter..."
+                                      size="large"
+                                      className="w-100"
+                                      style={{
+                                        border: '2px solid #ffb3b3',
+                                        borderRadius: '6px',
+                                        boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)'
+                                      }}
+                                    />
+                                  </div>
+                                  <div className="col-md-2">
+                                    {investigations.length > 1 && (
+                                      <Button
+                                        type="text"
+                                        danger
+                                        icon={<i className="fas fa-times"></i>}
+                                        onClick={() => removeInvestigation(investigation.id)}
+                                        size="large"
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                              ) : (
+                                // Show full row when user has entered any value
+                                <div className="row align-items-center">
+                                  <div className="col-md-3">
+                                    <AutoComplete
+                                      value={investigation.parameter}
+                                      options={investigationOptions}
+                                      onSearch={(value) => {
+                                        updateInvestigation(investigation.id, 'parameter', value);
+                                        if (value.length >= 2) {
+                                          searchInvestigationTemplates(value);
+                                        }
+                                      }}
+                                      onSelect={(value, option) => {
+                                        handleInvestigationSelect(investigation.id, option);
+                                      }}
+                                      onChange={(value) => {
+                                        updateInvestigation(investigation.id, 'parameter', value);
+                                      }}
+                                      onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleInvestigationEnterKey(investigation.id);
+                                        }
+                                      }}
+                                      placeholder="Parameter"
+                                      size="large"
+                                      className="w-100"
+                                      style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
+                                    />
+                                  </div>
+                                  <div className="col-md-2">
+                                    <Input
+                                      value={investigation.result}
+                                      onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+                                      onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleInvestigationEnterKey(investigation.id);
+                                        }
+                                      }}
+                                      placeholder="Result"
+                                      size="large"
+                                      style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
+                                    />
+                                  </div>
+                                  <div className="col-md-2">
+                                    <Input
+                                      value={investigation.unit}
+                                      onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
+                                      onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleInvestigationEnterKey(investigation.id);
+                                        }
+                                      }}
+                                      placeholder="Unit"
+                                      size="large"
+                                      style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
+                                    />
+                                  </div>
+                                  <div className="col-md-3">
+                                    <Input
+                                      value={investigation.ref_range}
+                                      onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+                                      onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleInvestigationEnterKey(investigation.id);
+                                        }
+                                      }}
+                                      placeholder="Reference Range"
+                                      size="large"
+                                      style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
+                                    />
+                                  </div>
+                                  <div className="col-md-2">
+                                    {investigations.length > 1 && (
+                                      <Button
+                                        type="text"
+                                        danger
+                                        icon={<i className="fas fa-times"></i>}
+                                        onClick={() => removeInvestigation(investigation.id)}
+                                        size="large"
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {/* Warning for incomplete investigations */}
+                        {investigations.some(inv => isInvestigationIncomplete(inv)) && (
+                          <div className="mt-2 mb-3">
+                            <div className="alert alert-warning d-flex align-items-center" style={{
+                              backgroundColor: '#fff3cd',
+                              borderColor: '#ffeaa7',
+                              color: '#856404',
+                              fontSize: '14px',
+                              padding: '8px 12px'
+                            }}>
+                              <i className="fas fa-exclamation-triangle me-2" style={{ color: '#f39c12' }}></i>
+                              <span>Please complete all fields for each investigation row (Parameter, Result, Unit, Reference Range)</span>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
-                    </>
-                  )}
-                </div>
+                  </div>
                 )}
 
                 {/* Follow Up Section */}
                 {getEmrSetting('next_follow_up', 'show') && (
-                <div id="follow-up" ref={followUpRef} className="section-container">
-                  <h4 className="section-title">Follow Up</h4>
-                  <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex justify-content-between "
-                      onClick={() => toggleSubSection('follow-up-date')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Next follow up"}
-                        icon={<i className="fas fa-calendar-check"></i>}
-                        iconBgColor={"#2563EB"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    {activeSubSection !== 'follow-up-date' ? 
-                    <div onClick={() => toggleSubSection('follow-up-date')} style={{cursor: "pointer"}}>
-                      <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
-                      <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-                    </div>
-                    :
-                    <>
-                      <p className="mb-2 mt-2 th-12"> .
-                        <InfoCircleOutlined /> Select one from the below
-                        options
-                      </p>
+                  <div id="follow-up" ref={followUpRef} className="section-container">
+                    <h4 className="section-title">Follow Up</h4>
+                    <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
-                        onClick={(e) => {
-                          //USING EVENT DELEGATION
-                          if (e?.target?.attributes["1"]?.value) {
-                            handleSelectFollowUp(
-                              e?.target?.attributes["1"]?.value
-                            );
-                          }
-                        }}
-                        className="date-filters d-flex flex-wrap align-items-between "
+                        className="d-flex justify-content-between "
+                        onClick={() => toggleSubSection('follow-up-date')}
+                        style={{ cursor: 'pointer' }}
                       >
-                        {followupOptions?.map(({ label, value }) => (
-                          <div
-                            className={
-                              selectedFollowUp == value
-                                ? "date-filters__button-selected"
-                                : "date-filters__button bg-white"
-                            }
-                            key={value}
-                          >
-                            <div
-                              className="date-filters__button__content d-flex align-items-center"
-                              style={{ cursor: 'pointer', fontSize: '16px' }} 
-                              value={value}
-                            >
-                              {value == -1
-                                ? selectedDate
-                                  ? `${dayjs(selectedDate).format(
-                                      "DD MMM YY"
-                                    )}`
-                                  : label
-                                : label}{" "}
-                              {value == -1 && (
-                                <i className="mx-2 fas fa-calendar-week"></i>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2">
-                        <TextArea
-                          onChange={(e) => {
-                            setFollowupNote(e.target.value);
-                          }}
-                          value={followupNote}
-                          placeholder="Follow Up Note"
-                          rows={3}
-                          size="large"
+                        <SectionHeader
+                          title={"Next follow up"}
+                          icon={<i className="fas fa-calendar-check"></i>}
+                          iconBgColor={"#2563EB"}
+                          iconColor={"#fff"}
                         />
-                      </div>
-                    </>
-                    }
-                  </div>
-
-                  {/* Advice */}
-                  {getEmrSetting('advice', 'show') && (
-                  <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('advice')}
-                    >
-                      <SectionHeader
-                        title={"Advice"}
-                        icon={<i className="fas fa-comment-medical"></i>}
-                        iconBgColor={"#15803D"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <div
-                        className={`my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {advice?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            color={""}
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = advice;
-                              arr.splice(index, 1);
-                              setAdvice([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                      {activeSubSection === 'advice' && 
-                      <>
-                      <Input
-                        onChange={(e) => {
-                          setAdviceField(e.target.value);
-                        }}
-                        size="large"
-                        onKeyPress={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            adviceField?.length > 0
-                          ) {
-                            saveAdvice(e);
-                          }
-                        }}
-                        value={adviceField}
-                        placeholder="Write Advice here..."
-                        suffix={
-                          <Button
-                            type="primary"
-                            icon={<EnterOutlined />}
-                            className="th-12"
-                            size="small"
-                            onClick={saveAdvice}
-                            hidden={adviceField?.length == 0}
-                          >
-                            Save
-                          </Button>
-                        }
-                      />
-                      <div className="th-12">Press enter to save!</div>
-
-                      {adviceTagList?.map((each) => (
-                        <Tag
-                          color="blue"
-                          style={{ cursor: "pointer", fontSize: "16px" }}
-                          className="mt-1"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setAdvice([...advice, each]);
-                          }}
-                        >
-                          {each}
-                        </Tag>
-                      ))}
-                      </>
-                      }
-                    </div>
-                  </div>
-                  )}
-
-                  {/* Instructions */}
-                  {getEmrSetting('instructions', 'show') && (
-                  <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center "
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => toggleSubSection('instructions')}
-                    >
-                      <SectionHeader
-                        title={"Instructions"}
-                        icon={<i className="far fa-clipboard"></i>}
-                        iconBgColor={"#8B5CF6"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <div
-                        className={`  my-2 rounded`}
-                        style={{ flexWrap: "wrap" }}
-                      >
-                        {instruction?.map((each, index) => (
-                          <Tag
-                            key={each + index}
-                            color={""}
-                            style={{ cursor: "pointer", fontSize: "16px" }}
-                            closable
-                            onClose={() => {
-                              let arr = instruction;
-                              arr.splice(index, 1);
-                              setInstruction([...arr]);
-                            }}
-                          >
-                            {each}
-                          </Tag>
-                        ))}
-                      </div>
-                      {activeSubSection === 'instructions' &&
-                      <>
-                      <div className="position-relative">
-                        <TextArea
-                          size="large"
-                          rows={4}
-                          onChange={(e) => {
-                            setInstructionField(e.target.value);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              instructionField?.length > 0
-                            ) {
-                              saveInstruction(e);
-                            }
-                          }}
-                          value={instructionField}
-                          placeholder="Write Instruction here..."
-                        />
-                        <Button
-                          type="primary"
-                          icon={<EnterOutlined />}
-                          className="th-12 position-absolute"
-                          size="small"
-                          onClick={saveInstruction}
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
                           style={{
-                            top: "10px",
-                            right: "11px",
+                            fontSize: "16px",
+                            marginRight: "8px",
                           }}
-                          hidden={instructionField?.length == 0}
-                        >
-                          Save
-                        </Button>
+                        />
                       </div>
-                      <div className="th-12">Press enter to save!</div>
-
-                      {instructionTagList?.map((each) => (
-                        <Tag
-                          color="blue"
-                          style={{ cursor: "pointer", fontSize: "16px" }}
-                          onClick={() => {
-                            setInstruction([...instruction, each]);
-                          }}
-                        >
-                          {each}
-                        </Tag>
-                      ))}
-                      </>
+                      {activeSubSection !== 'follow-up-date' ?
+                        <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
+                          <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
+                          <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
+                        </div>
+                        :
+                        <>
+                          <p className="mb-2 mt-2 th-12"> .
+                            <InfoCircleOutlined /> Select one from the below
+                            options
+                          </p>
+                          <div
+                            onClick={(e) => {
+                              //USING EVENT DELEGATION
+                              if (e?.target?.attributes["1"]?.value) {
+                                handleSelectFollowUp(
+                                  e?.target?.attributes["1"]?.value
+                                );
+                              }
+                            }}
+                            className="date-filters d-flex flex-wrap align-items-between "
+                          >
+                            {followupOptions?.map(({ label, value }) => (
+                              <div
+                                className={
+                                  selectedFollowUp == value
+                                    ? "date-filters__button-selected"
+                                    : "date-filters__button bg-white"
+                                }
+                                key={value}
+                              >
+                                <div
+                                  className="date-filters__button__content d-flex align-items-center"
+                                  style={{ cursor: 'pointer', fontSize: '16px' }}
+                                  value={value}
+                                >
+                                  {value == -1
+                                    ? selectedDate
+                                      ? `${dayjs(selectedDate).format(
+                                        "DD MMM YY"
+                                      )}`
+                                      : label
+                                    : label}{" "}
+                                  {value == -1 && (
+                                    <i className="mx-2 fas fa-calendar-week"></i>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-2">
+                            <TextArea
+                              onChange={(e) => {
+                                setFollowupNote(e.target.value);
+                              }}
+                              value={followupNote}
+                              placeholder="Follow Up Note"
+                              rows={3}
+                              size="large"
+                            />
+                          </div>
+                        </>
                       }
                     </div>
+
+                    {/* Advice */}
+                    {getEmrSetting('advice', 'show') && (
+                      <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                        <div
+                          className="d-flex mb-1 justify-content-between align-items-center "
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => toggleSubSection('advice')}
+                        >
+                          <SectionHeader
+                            title={"Advice"}
+                            icon={<i className="fas fa-comment-medical"></i>}
+                            iconBgColor={"#15803D"}
+                            iconColor={"#fff"}
+                          />
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
+                            style={{
+                              fontSize: "16px",
+                              marginRight: "8px",
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <div
+                            className={`my-2 rounded`}
+                            style={{ flexWrap: "wrap" }}
+                          >
+                            {advice?.map((each, index) => (
+                              <Tag
+                                key={each + index}
+                                color={""}
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable
+                                onClose={() => {
+                                  let arr = advice;
+                                  arr.splice(index, 1);
+                                  setAdvice([...arr]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                          {activeSubSection === 'advice' &&
+                            <>
+                              <Input
+                                onChange={(e) => {
+                                  setAdviceField(e.target.value);
+                                }}
+                                size="large"
+                                onKeyPress={(e) => {
+                                  if (
+                                    e.key === "Enter" &&
+                                    adviceField?.length > 0
+                                  ) {
+                                    saveAdvice(e);
+                                  }
+                                }}
+                                value={adviceField}
+                                placeholder="Write Advice here..."
+                                suffix={
+                                  <Button
+                                    type="primary"
+                                    icon={<EnterOutlined />}
+                                    className="th-12"
+                                    size="small"
+                                    onClick={saveAdvice}
+                                    hidden={adviceField?.length == 0}
+                                  >
+                                    Save
+                                  </Button>
+                                }
+                              />
+                              <div className="th-12">Press enter to save!</div>
+
+                              {adviceTagList?.map((each) => (
+                                <Tag
+                                  color="blue"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  className="mt-1"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setAdvice([...advice, each]);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </>
+                          }
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Instructions */}
+                    {getEmrSetting('instructions', 'show') && (
+                      <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                        <div
+                          className="d-flex mb-1 justify-content-between align-items-center "
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => toggleSubSection('instructions')}
+                        >
+                          <SectionHeader
+                            title={"Instructions"}
+                            icon={<i className="far fa-clipboard"></i>}
+                            iconBgColor={"#8B5CF6"}
+                            iconColor={"#fff"}
+                          />
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
+                            style={{
+                              fontSize: "16px",
+                              marginRight: "8px",
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <div
+                            className={`  my-2 rounded`}
+                            style={{ flexWrap: "wrap" }}
+                          >
+                            {instruction?.map((each, index) => (
+                              <Tag
+                                key={each + index}
+                                color={""}
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                closable
+                                onClose={() => {
+                                  let arr = instruction;
+                                  arr.splice(index, 1);
+                                  setInstruction([...arr]);
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                          {activeSubSection === 'instructions' &&
+                            <>
+                              <div className="position-relative">
+                                <TextArea
+                                  size="large"
+                                  rows={4}
+                                  onChange={(e) => {
+                                    setInstructionField(e.target.value);
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (
+                                      e.key === "Enter" &&
+                                      instructionField?.length > 0
+                                    ) {
+                                      saveInstruction(e);
+                                    }
+                                  }}
+                                  value={instructionField}
+                                  placeholder="Write Instruction here..."
+                                />
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  className="th-12 position-absolute"
+                                  size="small"
+                                  onClick={saveInstruction}
+                                  style={{
+                                    top: "10px",
+                                    right: "11px",
+                                  }}
+                                  hidden={instructionField?.length == 0}
+                                >
+                                  Save
+                                </Button>
+                              </div>
+                              <div className="th-12">Press enter to save!</div>
+
+                              {instructionTagList?.map((each) => (
+                                <Tag
+                                  color="blue"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  onClick={() => {
+                                    setInstruction([...instruction, each]);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </>
+                          }
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  )}
-                </div>
                 )}
 
                 {/* Diagnostic Section */}
                 {getEmrSetting('diagnostics', 'show') && (
-                <div id="diagnostic" ref={diagnosticRef} className="section-container">
-                  <h4 className="section-title">Diagnostic</h4>
-                  <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                    <div 
-                      className="d-flex mb-1 justify-content-between align-items-center"
-                      onClick={() => toggleSubSection('diagnostic-tests')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Diagnostics"}
-                        icon={<i className="fas fa-vial"></i>}
-                        iconBgColor={"#0369A1"}
-                        iconColor={"#fff"}
-                      />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
-                    </div>
-
-                    {activeSubSection !== 'diagnostic-tests' ?
-                    <>
-                    {/*  Closed View */}
-                    <div className="mt-2 d-flex gap-3 flex-wrap">
-                      {labTest?.map((each, index) => (
-                        <Tooltip title={each?.synonyms}>
-                          <Tag
-                            color={""}
-                            style={{ cursor: 'pointer', fontSize: '16px' }}
-                            key={each?.id}
-                            closable
-                            onClose={() => {
-                              handleRemoveLabTest(each?.id);
-                            }}
-                          >
-                            {each?.name}
-                          </Tag>
-                        </Tooltip>
-                      ))}
-                    </div>
-                    </>
-                    :
-                    <>
-                    {/* Open View */}
-                    {activeSubSection === 'diagnostic-tests' && 
-                      <>
-                      <AutoComplete
-                        className="w-100 my-2"
-                        value={labTestFieldValue}
-                        options={labTestOptions}
-                        style={{ width: 200 }}
-                        size="large"
-                        onSelect={(e, val) => {
-                          onLabTestSelect(val?.data);
-                        }}
-                        placeholder="Search Labtest Name..."
-                        onChange={(newValue) => {
-                          setLabTestFieldValue(newValue);
-                        }}
-                      />
-                      <div>
-                        {mostUsedLabTests?.map((each) => {
-                          let selected =
-                            labTest?.filter((e) => e.id === each?.data?.id)
-                              ?.length > 0;
-                          return (
-                            <Tooltip title={each?.data?.synonyms}>
-                              <Tag
-                                className="m-1 "
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                color={selected ? "" : "blue"}
-                                value={each?.data?.name}
-                                onClick={() => {
-                                  if (!selected)
-                                    onLabTestSelect(each?.data);
-                                  else
-                                    handleRemoveLabTest(each?.data?.id);
-                                }}
-                              >
-                                {each?.data?.name}
-                              </Tag>
-                            </Tooltip>
-                          );
-                        })}
-                        {renderLabTestTags()}
+                  <div id="diagnostic" ref={diagnosticRef} className="section-container">
+                    <h4 className="section-title">Diagnostic</h4>
+                    <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center"
+                        onClick={() => toggleSubSection('diagnostic-tests')}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <SectionHeader
+                          title={"Diagnostics"}
+                          icon={<i className="fas fa-vial"></i>}
+                          iconBgColor={"#0369A1"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
                       </div>
-                      </>
-                    }
-                    </>
-                    }  
+
+                      {activeSubSection !== 'diagnostic-tests' ?
+                        <>
+                          {/*  Closed View */}
+                          <div className="mt-2 d-flex gap-3 flex-wrap">
+                            {labTest?.map((each, index) => (
+                              <Tooltip title={each?.synonyms}>
+                                <Tag
+                                  color={""}
+                                  style={{ cursor: 'pointer', fontSize: '16px' }}
+                                  key={each?.id}
+                                  closable
+                                  onClose={() => {
+                                    handleRemoveLabTest(each?.id);
+                                  }}
+                                >
+                                  {each?.name}
+                                </Tag>
+                              </Tooltip>
+                            ))}
+                          </div>
+                        </>
+                        :
+                        <>
+                          {/* Open View */}
+                          {activeSubSection === 'diagnostic-tests' &&
+                            <>
+                              <AutoComplete
+                                className="w-100 my-2"
+                                value={labTestFieldValue}
+                                options={labTestOptions}
+                                style={{ width: 200 }}
+                                size="large"
+                                onSelect={(e, val) => {
+                                  onLabTestSelect(val?.data);
+                                }}
+                                placeholder="Search Labtest Name..."
+                                onChange={(newValue) => {
+                                  setLabTestFieldValue(newValue);
+                                }}
+                              />
+                              <div>
+                                {mostUsedLabTests?.map((each) => {
+                                  let selected =
+                                    labTest?.filter((e) => e.id === each?.data?.id)
+                                      ?.length > 0;
+                                  return (
+                                    <Tooltip title={each?.data?.synonyms}>
+                                      <Tag
+                                        className="m-1 "
+                                        style={{ cursor: "pointer", fontSize: "16px" }}
+                                        color={selected ? "" : "blue"}
+                                        value={each?.data?.name}
+                                        onClick={() => {
+                                          if (!selected)
+                                            onLabTestSelect(each?.data);
+                                          else
+                                            handleRemoveLabTest(each?.data?.id);
+                                        }}
+                                      >
+                                        {each?.data?.name}
+                                      </Tag>
+                                    </Tooltip>
+                                  );
+                                })}
+                                {renderLabTestTags()}
+                              </div>
+                            </>
+                          }
+                        </>
+                      }
+                    </div>
                   </div>
-                </div>
                 )}
 
 
                 {/* Empty box */}
                 <div style={{ height: "60vh" }}>
                   <div className="mt-4">
-                  <Button
-                    onClick={handleSubmit}
-                    type="primary"
-                    icon={<SendOutlined />}
-                    block
-                  >
-                    Preview & Submit
-                  </Button>
-                </div>
+                    <Button
+                      onClick={handleSubmit}
+                      type="primary"
+                      icon={<SendOutlined />}
+                      block
+                    >
+                      Preview & Submit
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4636,8 +4624,8 @@ const renderSymptomTags = useCallback(() => {
         open={openDrawer}
         maskClosable={false}
         footer={[
-          <Button 
-            className="mr-2" 
+          <Button
+            className="mr-2"
             onClick={onAddNewDrugDrawerClose}
           >
             Cancel
@@ -5055,7 +5043,7 @@ const renderSymptomTags = useCallback(() => {
         </Form>
       </Modal>
 
-      
+
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}
@@ -5099,8 +5087,8 @@ const renderSymptomTags = useCallback(() => {
           open={paymentModal}
           onClose={() => setPaymentModal(false)}
           appointment={JSON.parse(sessionStorage.getItem("appointmentDetails")) || location?.state?.appointmentDetails}
-          successCallBack={() => {}}
-          // showAppointmentType={details?.is_clinic_booking}
+          successCallBack={() => { }}
+        // showAppointmentType={details?.is_clinic_booking}
         />
       )}
       <PostPrescriptionGenerationModal
@@ -5122,7 +5110,7 @@ const renderSymptomTags = useCallback(() => {
           }));
         }}
         setSymptomSeverityData={setSymptomSeverityData}
-        onDeleteSymptom={()=>{
+        onDeleteSymptom={() => {
           handleRemoveSymptoms(
             symptomSeverityModalData?.symptom
           );
