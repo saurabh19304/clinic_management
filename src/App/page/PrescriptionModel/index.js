@@ -1133,7 +1133,7 @@ function PrescriptionModel() {
       }));
 
     if (newInvestigations.length === 0) {
-      console.log('ℹ️ No new investigations to save');
+      console.log('No new investigations to save');
       return;
     }
 
@@ -1151,11 +1151,11 @@ function PrescriptionModel() {
         }
       );
 
-      console.log('✅ Successfully saved new investigations:', response.data);
+      console.log('Successfully saved new investigations:', response.data);
       await loadAllInvestigationTemplates(); // Refresh the list
       return response.data;
     } catch (error) {
-      console.error('❌ Failed to save investigations:', {
+      console.error('Failed to save investigations:', {
         status: error.response?.status,
         data: error.response?.data,
         message: error.message
@@ -1168,8 +1168,8 @@ function PrescriptionModel() {
     // Validate investigations before submission
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
-      console.log(`⚠️ Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      console.log(`✅ Found ${completeInvestigations.length} complete investigation rows - these will be submitted`);
+      console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      console.log(`Found ${incompleteInvestigations.length} complete investigation rows - these will be submitted`);
 
       // Show info message but continue with submission
       message.info(
@@ -2501,7 +2501,7 @@ function PrescriptionModel() {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      console.log(`✅ Preview: Found ${completeInvestigations.length} complete investigation rows - these will be shown`);
+      console.log(`✅ Preview: Found ${incompleteInvestigations.length} complete investigation rows - these will be shown`);
 
       // Show info message but continue with preview
       message.info(
