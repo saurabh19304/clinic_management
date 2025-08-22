@@ -840,12 +840,28 @@ function PatientDetails({
                             style={{ width: 120 }}
                             ellipsis={{
                               tooltip: {
-                                title: each?.file?.split("/")?.pop(),
+                                title: (() => {
+                                  if (typeof each?.file === 'string') {
+                                    return each.file.split("/").pop();
+                                  } else if (each?.file && typeof each.file === 'object') {
+                                    return each.file.name || each.file.filename || 'File object';
+                                  } else {
+                                    return 'No file';
+                                  }
+                                })(),
                               },
                             }}
                             className="m-0 th-fw-400 th-12 "
                           >
-                            {each?.file?.split("/")?.pop()}
+                            {(() => {
+                              if (typeof each?.file === 'string') {
+                                return each.file.split("/").pop();
+                              } else if (each?.file && typeof each.file === 'object') {
+                                return each.file.name || each.file.filename || 'File object';
+                              } else {
+                                return 'No file';
+                              }
+                            })()}
                           </Typography.Paragraph>
                         </div>
                         <Space className=" " align="center">
@@ -853,15 +869,27 @@ function PatientDetails({
                           <>
                             <Tag
                               onClick={() => {
-                                if (isPdfLink(each?.file)) {
-                                  let link = document.createElement("a");
-                                  link.href = each?.file;
-                                  link.target = "_blank";
-                                  link.click();
-                                  link.remove();
+                                let fileUrl = null;
+                                
+                                if (typeof each?.file === 'string') {
+                                  fileUrl = each.file;
+                                } else if (each?.file && typeof each.file === 'object') {
+                                  fileUrl = each.file.url || each.file.src || each.file.path || each.file.href;
+                                }
+                                
+                                if (fileUrl) {
+                                  if (isPdfLink(fileUrl)) {
+                                    let link = document.createElement("a");
+                                    link.href = fileUrl;
+                                    link.target = "_blank";
+                                    link.click();
+                                    link.remove();
+                                  } else {
+                                    setImage(fileUrl);
+                                    setVisible(true);
+                                  }
                                 } else {
-                                  setImage(each?.file);
-                                  setVisible(true);
+                                  console.warn('No valid file URL found:', each?.file);
                                 }
                               }}
                               color="blue"
