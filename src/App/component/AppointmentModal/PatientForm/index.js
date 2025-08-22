@@ -243,6 +243,7 @@ export default function PatientForm({
                 <Form.Item
                   name={"first_name"}
                   label={"First Name"}
+                  normalize={(value) => value?.toUpperCase()}
                   rules={[
                     { required: true, message: "First name is required!" },
                     {
@@ -259,6 +260,7 @@ export default function PatientForm({
                 <Form.Item
                   name={"middle_name"}
                   label={"Middle Name"}
+                  normalize={(value) => value?.toUpperCase()}
                   rules={[
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
@@ -273,6 +275,7 @@ export default function PatientForm({
                 <Form.Item
                   name={"last_name"}
                   label={"Last Name"}
+                  normalize={(value) => value?.toUpperCase()}
                   rules={[
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,

@@ -162,11 +162,11 @@ function PatientDetails({
   // Format investigations data for the trends table
   const formatInvestigationsData = (prescriptions) => {
     const formattedData = {};
-    
+
     prescriptions?.forEach(prescription => {
       const date = prescription.created_at || prescription.date;
       if (!date) return;
-      
+
       if (prescription.prescription?.investigations?.length > 0) {
         formattedData[date] = prescription.prescription.investigations.map(inv => ({
           parameter: capitalizeFirstLetter(inv.parameter || 'Unknown'),
@@ -176,7 +176,7 @@ function PatientDetails({
         }));
       }
     });
-    
+
     return formattedData;
   };
 
@@ -376,7 +376,7 @@ function PatientDetails({
       }}
     >
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative"
-        style={{width: "100%"}}
+        style={{ width: "100%" }}
       >
         <div className="position-absolute details_card__edit">
           <Button
@@ -840,28 +840,16 @@ function PatientDetails({
                             style={{ width: 120 }}
                             ellipsis={{
                               tooltip: {
-                                title: (() => {
-                                  if (typeof each?.file === 'string') {
-                                    return each.file.split("/").pop();
-                                  } else if (each?.file && typeof each.file === 'object') {
-                                    return each.file.name || each.file.filename || 'File object';
-                                  } else {
-                                    return 'No file';
-                                  }
-                                })(),
+                                title: each?.file && typeof each.file === 'string'
+                                  ? each.file.split("/").pop()
+                                  : 'No file name',
                               },
                             }}
                             className="m-0 th-fw-400 th-12 "
                           >
-                            {(() => {
-                              if (typeof each?.file === 'string') {
-                                return each.file.split("/").pop();
-                              } else if (each?.file && typeof each.file === 'object') {
-                                return each.file.name || each.file.filename || 'File object';
-                              } else {
-                                return 'No file';
-                              }
-                            })()}
+                            {each?.file && typeof each.file === 'string'
+                              ? each.file.split("/").pop()
+                              : 'No file name'}
                           </Typography.Paragraph>
                         </div>
                         <Space className=" " align="center">
@@ -982,18 +970,18 @@ function PatientDetails({
           />
         </div>
       </div>
-    <VitalModal
-  open={vitalModal}
-  onClose={() => {
-    setVitalModal(false);
-  }}
-  patient={details?.patient}
-  afterSubmitCallback={fetchVitals}
-  extraFileList={extraFileList}
-  extraFileId={extraFileId}
-  fetchExtraFiles={fetchExtraFiles}
-  fileHistory={fileHistory} // Add this prop
-/>
+      <VitalModal
+        open={vitalModal}
+        onClose={() => {
+          setVitalModal(false);
+        }}
+        patient={details?.patient}
+        afterSubmitCallback={fetchVitals}
+        extraFileList={extraFileList}
+        extraFileId={extraFileId}
+        fetchExtraFiles={fetchExtraFiles}
+        fileHistory={fileHistory} // Add this prop
+      />
       <TemplateDrawer
         onClose={() => {
           setTemplateDrawer(false);
@@ -1037,7 +1025,7 @@ function PatientDetails({
             name={"title"}
             rules={[{ required: true, message: "Template name is required!" }]}
           >
-            <Input className="w-100 mt-2" placeholder="Template Name" />
+            <Input className="w-100 mt-2" placeholder="Name of the Complaint, Symptoms, Disease, Disorder" />
           </Form.Item>
         </Form>
         <div className="details_card p-2 mt-3 th-br-8">
