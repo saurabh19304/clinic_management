@@ -739,7 +739,7 @@ function VitalModal({
             <h6>Upload Electronic Health Records</h6>
             <Text type="secondary">
               Upload patient's medical documents, reports, prescriptions, etc.
-              Supported formats: PDF, JPG, PNG, DOC, DOCX, TXT
+              Supported formats: PDF, JPG, PNG
             </Text>
           </div>
           
