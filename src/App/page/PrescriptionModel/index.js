@@ -1321,7 +1321,7 @@ function PrescriptionModel() {
     try {
       console.log('📤 Submitting prescription with POST request...');
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
-      console.log('✅ Prescription POST request successful:', res.status);
+      console.log('Prescription POST request successful:', res.status);
       message.success("Prescription Created Successfully!");
       try {
         await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
@@ -2501,7 +2501,7 @@ function PrescriptionModel() {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      console.log(`✅ Preview: Found ${incompleteInvestigations.length} complete investigation rows - these will be shown`);
+      console.log(`Preview: Found ${incompleteInvestigations.length} complete investigation rows - these will be shown`);
 
       // Show info message but continue with preview
       message.info(
