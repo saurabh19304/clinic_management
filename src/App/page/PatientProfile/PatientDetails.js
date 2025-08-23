@@ -711,7 +711,7 @@ function PatientDetails({
                   className="th-14 py-1 th-br-5 th-pointer"
                   color="geekblue"
                   onClick={() => {
-                    if (!details?.is_paid) {
+                    if (false) {
                       setPaymentModal(true);
                       setSkipOption({
                         skip: true,
