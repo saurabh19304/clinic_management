@@ -734,7 +734,7 @@ function PatientDetails({
                 color="volcano"
                 icon={<FilePdfOutlined />}
                 onClick={() => {
-                  if (!details?.is_paid) {
+                  if (false) {
                     setPaymentModal(true);
                     setSkipOption({
                       skip: true,
