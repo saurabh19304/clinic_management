@@ -18,26 +18,34 @@ import "slick-carousel/slick/slick-theme.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import { YoutubeFilled } from "@ant-design/icons";
 import Logo from "../../assest/images/welldone.png"
+
 const LoginPage = () => {
   const authValue = useAuth();
   const { loginHandler, loginLoading, otpHandler } = authValue;
   const [loading, setLoading] = useState(false);
+  
   // Login OTP states
   const [loginOTP, setLoginOTP] = useState(false);
   const [loginOTPReceived, setLoginOTPReceived] = useState(false);
   const [loginContact, setLoginContact] = useState("");
+  const [loginForm] = Form.useForm();
 
   // Registration states
   const [register, setRegister] = useState(false);
   const [registrationStep, setRegistrationStep] = useState(1); // 1: Initial form, 2: OTP verification, 3: Password creation
   const [registerForm] = Form.useForm();
 
-  // User existence validation states
+  // User existence validation states for registration
   const [userExistsCheckLoading, setUserExistsCheckLoading] = useState(false);
   const [userExists, setUserExists] = useState(false);
   const [contactChecked, setContactChecked] = useState("");
   const [contactToCheck, setContactToCheck] = useState("");
   const checkUserTimeoutRef = useRef(null);
+
+  // User existence validation states for login
+  const [loginUserCheckLoading, setLoginUserCheckLoading] = useState(false);
+  const [loginContactToCheck, setLoginContactToCheck] = useState("");
+  const checkLoginUserTimeoutRef = useRef(null);
 
   // Timer states
   const [seconds, setSeconds] = useState(300);
@@ -75,7 +83,7 @@ const LoginPage = () => {
     };
   }, [isActive, seconds]);
 
-  // Debounced user existence check effect
+  // Debounced user existence check effect for registration
   useEffect(() => {
     if (contactToCheck && register && registrationStep === 1) {
       // Clear previous timeout
@@ -96,6 +104,27 @@ const LoginPage = () => {
     };
   }, [contactToCheck, register, registrationStep]);
 
+  // Debounced user existence check effect for login
+  useEffect(() => {
+    if (loginContactToCheck && !register && !loginOTP) {
+      // Clear previous timeout
+      if (checkLoginUserTimeoutRef.current) {
+        clearTimeout(checkLoginUserTimeoutRef.current);
+      }
+      
+      // Set new timeout for debounced check
+      checkLoginUserTimeoutRef.current = setTimeout(() => {
+        checkLoginUserExists(loginContactToCheck);
+      }, 500); // 500ms delay
+    }
+
+    return () => {
+      if (checkLoginUserTimeoutRef.current) {
+        clearTimeout(checkLoginUserTimeoutRef.current);
+      }
+    };
+  }, [loginContactToCheck, register, loginOTP]);
+
   // Format time
   const formatTime = () => {
     const minutes = Math.floor(seconds / 60);
@@ -114,23 +143,24 @@ const LoginPage = () => {
 
   const checkPhoneNumber = (contact) => {
     if(contact && contact.length === 10 && /^\d{10}$/.test(contact)){
+      console.log("Contact is: ", contact)
       return true;
     }
     message.error("Please enter a valid 10-digit contact number.");
     return false;
   }
 
-  // Check if user exists with given contact number
+  // Check if user exists with given contact number for registration
   const checkUserExists = (contact) => {
     if (checkPhoneNumber(contact)) {
       setUserExistsCheckLoading(true);
       setContactChecked(contact);
       
       axios
-        .get(`apiV1/check-user-by-contact/?contact=${contact}`)
+        .get(`/apiV1/user/?contact=${contact}`)
         .then((res) => {
-          // If we get a successful response, user exists
-          if (res.data?.exists) {
+          // If we get a successful response with data, user exists
+          if (res.data && res.data.length > 0) {
             setUserExists(true);
             message.error("User already exists with this contact number. Please login instead.");
           } else {
@@ -142,8 +172,7 @@ const LoginPage = () => {
           if (err.response?.status === 404) {
             setUserExists(false);
           } else {
-            setUserExists(true);
-            message.error("User already exists with this contact number. Please login instead.");
+            setUserExists(false);
           }
         })
         .finally(() => {
@@ -153,6 +182,66 @@ const LoginPage = () => {
       setUserExists(false);
       setContactChecked("");
     }
+  };
+
+  // Check if user exists with given contact number for login
+  const checkLoginUserExists = (contact) => {
+    if (contact.length === 10 && /^\d{10}$/.test(contact)) {
+      setLoginUserCheckLoading(true);
+      
+      axios
+        .get(`/apiV1/user/?contact=${contact}`)
+        .then((res) => {
+          // If we get a successful response with data, user exists - stay on login
+          console.log(res.status === 200);
+          if (res.status === 200) {
+            console.log("User exists, staying on login form");
+          } else {
+            // User doesn't exist, switch to registration
+            switchToRegisterWithContact(contact);
+          }
+        })
+        .catch((err) => {
+          // If we get 404 or error, user doesn't exist - switch to registration
+          if (err.response?.status === 404 || err.response?.status === 400) {
+            switchToRegisterWithContact(contact);
+          } else {
+            console.log("API error, staying on login form");
+          }
+        })
+        .finally(() => {
+          setLoginUserCheckLoading(false);
+        });
+    }
+  };
+
+  // Switch to registration with pre-filled contact
+  const switchToRegisterWithContact = (contact) => {
+    setRegister(true);
+    setLoginOTP(false);
+    setLoginOTPReceived(false);
+    setUserExists(false);
+    setContactChecked("");
+    setContactToCheck("");
+    setUserExistsCheckLoading(false);
+    
+    // Pre-fill the contact in registration form
+    registerForm.setFieldsValue({ contact: contact });
+    
+    // Clear timers
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
+    if (checkUserTimeoutRef.current) {
+      clearTimeout(checkUserTimeoutRef.current);
+    }
+    if (checkLoginUserTimeoutRef.current) {
+      clearTimeout(checkLoginUserTimeoutRef.current);
+    }
+    setSeconds(300);
+    setIsActive(false);
+    
+    message.info("Contact number not registered. Please complete your registration.");
   };
 
   // Handle contact field change during registration
@@ -165,6 +254,15 @@ const LoginPage = () => {
       
       // Set contact to check (this will trigger the debounced useEffect)
       setContactToCheck(contact);
+    }
+  };
+
+  // Handle contact field change during login
+  const handleLoginContactChange = (e) => {
+    const contact = e.target.value;
+    if (!register && !loginOTP) {
+      // Set contact to check (this will trigger the debounced useEffect)
+      setLoginContactToCheck(contact);
     }
   };
 
@@ -339,11 +437,16 @@ const LoginPage = () => {
     setContactChecked("");
     setContactToCheck("");
     setUserExistsCheckLoading(false);
+    setLoginContactToCheck("");
+    setLoginUserCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
     }
     if (checkUserTimeoutRef.current) {
       clearTimeout(checkUserTimeoutRef.current);
+    }
+    if (checkLoginUserTimeoutRef.current) {
+      clearTimeout(checkLoginUserTimeoutRef.current);
     }
     setSeconds(300);
     setIsActive(false);
@@ -358,11 +461,16 @@ const LoginPage = () => {
     setContactChecked("");
     setContactToCheck("");
     setUserExistsCheckLoading(false);
+    setLoginContactToCheck("");
+    setLoginUserCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
     }
     if (checkUserTimeoutRef.current) {
       clearTimeout(checkUserTimeoutRef.current);
+    }
+    if (checkLoginUserTimeoutRef.current) {
+      clearTimeout(checkLoginUserTimeoutRef.current);
     }
     setSeconds(300);
     setIsActive(false);
@@ -431,6 +539,7 @@ const LoginPage = () => {
                 {!loginOTP ? "Login with password" : "Login with OTP"}
               </p>
               <Form
+                form={loginForm}
                 name="loginForm"
                 initialValues={{ remember: true }}
                 onFinish={handleLoginSubmit}
@@ -448,7 +557,11 @@ const LoginPage = () => {
                     },
                   ]}
                 >
-                  <Input disabled={loginOTPReceived} />
+                  <Input 
+                    disabled={loginOTPReceived} 
+                    onChange={handleLoginContactChange}
+                    suffix={loginUserCheckLoading ? <span>Checking...</span> : null}
+                  />
                 </Form.Item>
 
                 {!loginOTP ? (

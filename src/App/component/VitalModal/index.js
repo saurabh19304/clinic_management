@@ -104,7 +104,12 @@ function VitalModal({
             high_bp: res.data?.high_bp,
             low_bp: res.data?.low_bp,
             bp_position: res.data?.bp_position,
+            head_circumference: res.data?.head_circumference,
+            waist: res.data?.waist,
+            hip: res.data?.hip,
+            bsa: res.data?.bsa,
             temperature: res.data?.temperature,
+            temperature_method: res.data?.temperature_method,
             pulse: res.data?.pulse,
             respiratory_rate: res.data?.respiratory_rate,
             height: res.data?.height,
@@ -588,6 +593,21 @@ function VitalModal({
                 </Form.Item>
               </div>
               <div className="col-md-6">
+                <Form.Item
+                  label={"Body Tempeature Method"}
+                  initialValue="axillary"
+                  name="temperature_method"
+                >
+                  <Select className="w-100" defaultValue={"axillary"}>
+                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
+                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
+                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
+                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
+                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
                 <Form.Item label={"Height"} name="height">
                   <InputNumber className="w-100" />
                 </Form.Item>
@@ -659,6 +679,86 @@ function VitalModal({
                     <Select.Option value="ab+">AB+</Select.Option>
                     <Select.Option value="ab-">AB-</Select.Option>
                   </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Head Circumference"
+                  name={"head_circumference"}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && (value < 15 || value > 200)) {
+                          return Promise.reject(
+                            "Head Circumference should be between 15 & 300"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Waist"
+                  name="waist"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && value > 700) {
+                          return Promise.reject(
+                            "Waist cannot be greater than 700"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="Hip"
+                  name="hip"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && value > 700) {
+                          return Promise.reject(
+                            "Hip cannot be greater than 700"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label="BSA"
+                  name="bsa"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && value > 700) {
+                          return Promise.reject(
+                            "BSA cannot be greater than 700"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber className="w-100" />
                 </Form.Item>
               </div>
               <div className="col-md-6">

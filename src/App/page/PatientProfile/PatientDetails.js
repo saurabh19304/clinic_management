@@ -12,6 +12,7 @@ import {
   UploadOutlined,
   UserOutlined,
   YoutubeFilled,
+  DeleteOutlined
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -53,6 +54,7 @@ import calculateAge from "../../utils/calculateAge";
 import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
+
 function PatientDetails({
   details,
   fetchQueue,
@@ -76,6 +78,7 @@ function PatientDetails({
       delayedBy = Math.abs(diffBetweenAppointments);
     }
   }
+  
   const [vitalModal, setVitalModal] = useState();
   const [image, setImage] = useState();
   const [visible, setVisible] = useState(false);
@@ -96,6 +99,10 @@ function PatientDetails({
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
+  
+  // New state to track viewed files
+  const [viewedFiles, setViewedFiles] = useState(new Set());
+  
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
@@ -106,6 +113,28 @@ function PatientDetails({
       setVitals();
     };
   }, [details]);
+
+  // Helper function to generate unique file identifier
+  const getFileIdentifier = (file, index) => {
+    if (typeof file?.file === 'string') {
+      return `${file.file}_${file.date || index}`;
+    } else if (file?.file && typeof file.file === 'object') {
+      const url = file.file.url || file.file.src || file.file.path || file.file.href;
+      return `${url}_${file.date || index}`;
+    }
+    return `file_${index}`;
+  };
+
+  // Helper function to mark file as viewed
+  const markFileAsViewed = (fileIdentifier) => {
+    setViewedFiles(prev => new Set([...prev, fileIdentifier]));
+  };
+
+  // Helper function to check if file has been viewed
+  const isFileViewed = (fileIdentifier) => {
+    return viewedFiles.has(fileIdentifier);
+  };
+
   function fetchVitals() {
     setVitalLoading(true);
     axios
@@ -219,6 +248,7 @@ function PatientDetails({
         setTemplateLoading(false);
       });
   }
+
   function handleRepeatLastCase() {
     let lastPrescription = prescriptionHistory[0]?.prescription;
 
@@ -332,6 +362,7 @@ function PatientDetails({
         });
     }
   };
+
   const handleCloseAppointment = () => {
     setShiftLoading(true);
     const formValues = {
@@ -351,6 +382,7 @@ function PatientDetails({
         setShiftLoading(false);
       });
   };
+
   let scaleStep = 1;
   const [form] = useForm();
   const isToday = dayjs(details?.appointment_date).isSame(now(), "day");
@@ -832,84 +864,106 @@ function PatientDetails({
             <div className="mt-5">
               {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
                 <>
-                  {[...fileHistory, ...extraFileList]?.map((each) => (
-                    <>
-                      <div className="p-2 d-flex justify-content-between align-items-center ">
-                        <div>
-                          <Typography.Paragraph
-                            style={{ width: 120 }}
-                            ellipsis={{
-                              tooltip: {
-                                title: each?.file && typeof each.file === 'string'
-                                  ? each.file.split("/").pop()
-                                  : 'No file name',
-                              },
-                            }}
-                            className="m-0 th-fw-400 th-12 "
-                          >
-                            {each?.file && typeof each.file === 'string'
-                              ? each.file.split("/").pop()
-                              : 'No file name'}
-                          </Typography.Paragraph>
-                        </div>
-                        <Space className=" " align="center">
-                          <p className="th-12 m-0 mx-2">{each?.date}</p>
-                          <>
-                            <Tag
-                              onClick={() => {
-                                let fileUrl = null;
-                                
-                                if (typeof each?.file === 'string') {
-                                  fileUrl = each.file;
-                                } else if (each?.file && typeof each.file === 'object') {
-                                  fileUrl = each.file.url || each.file.src || each.file.path || each.file.href;
-                                }
-                                
-                                if (fileUrl) {
-                                  if (isPdfLink(fileUrl)) {
-                                    let link = document.createElement("a");
-                                    link.href = fileUrl;
-                                    link.target = "_blank";
-                                    link.click();
-                                    link.remove();
-                                  } else {
-                                    setImage(fileUrl);
-                                    setVisible(true);
-                                  }
-                                } else {
-                                  console.warn('No valid file URL found:', each?.file);
-                                }
+                  {[...fileHistory, ...extraFileList]?.map((each, index) => {
+                    const fileIdentifier = getFileIdentifier(each, index);
+                    const isViewed = isFileViewed(fileIdentifier);
+                    
+                    return (
+                      <React.Fragment key={fileIdentifier}>
+                        <div className="p-2 d-flex justify-content-between align-items-center ">
+                          <div>
+                            <Typography.Paragraph
+                              style={{ 
+                                width: 120,
+                                fontWeight: isViewed ? 'normal' : 'bold',
+                                color: isViewed ? '#666' : '#000'
                               }}
-                              color="blue"
-                              icon={<EyeOutlined />}
-                              className="th-12 th-pointer m-0"
-                            >
-                              View
-                            </Tag>
-                            <Image
-                              style={{
-                                display: "none",
-                              }}
-                              src={image}
-                              preview={{
-                                visible,
-                                scaleStep,
-                                src: image,
-                                onVisibleChange: (value) => {
-                                  setVisible(value);
-                                  if (!value) {
-                                    setImage(null);
-                                  }
+                              ellipsis={{
+                                tooltip: {
+                                  title: each?.file && typeof each.file === 'string'
+                                    ? each.file.split("/").pop()
+                                    : 'No file name',
                                 },
                               }}
-                            />
-                          </>
-                          {/* )} */}
-                        </Space>
-                      </div>
-                      <hr className="m-0 " />
-                    </>
-                  ))}
+                              className="m-0 th-fw-400 th-12 "
+                            >
+                              {each?.file && typeof each.file === 'string'
+                                ? each.file.split("/").pop()
+                                : 'No file name'}
+                            </Typography.Paragraph>
+                          </div>
+                          <Space className=" " align="center">
+                            <p className="th-12 m-0 mx-2">{each?.date}</p>
+                            <>
+                              <Tag
+                                onClick={() => {
+                                  let fileUrl = null;
+                                  
+                                  if (typeof each?.file === 'string') {
+                                    fileUrl = each.file;
+                                  } else if (each?.file && typeof each.file === 'object') {
+                                    fileUrl = each.file.url || each.file.src || each.file.path || each.file.href;
+                                  }
+                                  
+                                  if (fileUrl) {
+                                    // Mark file as viewed when clicked
+                                    markFileAsViewed(fileIdentifier);
+                                    
+                                    if (isPdfLink(fileUrl)) {
+                                      let link = document.createElement("a");
+                                      link.href = fileUrl;
+                                      link.target = "_blank";
+                                      link.click();
+                                      link.remove();
+                                    } else {
+                                      setImage(fileUrl);
+                                      setVisible(true);
+                                    }
+                                  } else {
+                                    console.warn('No valid file URL found:', each?.file);
+                                  }
+                                }}
+                                color="blue"
+                                icon={<EyeOutlined />}
+                                className="th-12 th-pointer m-0"
+                              >
+                                View
+                              </Tag>
+                              {/* <Tag
+                                onClick={() => {
+                                  // Handle delete functionality here
+                                  console.log('Delete file:', fileIdentifier);
+                                  // You can add your delete logic here
+                                }}
+                                color="red"
+                                icon={<DeleteOutlined />}
+                                className="th-12 th-pointer m-0"
+                              >
+                              </Tag> */}
+                              <Image
+                                style={{
+                                  display: "none",
+                                }}
+                                src={image}
+                                preview={{
+                                  visible,
+                                  scaleStep,
+                                  src: image,
+                                  onVisibleChange: (value) => {
+                                    setVisible(value);
+                                    if (!value) {
+                                      setImage(null);
+                                    }
+                                  },
+                                }}
+                              />
+                            </>
+                          </Space>
+                        </div>
+                        <hr className="m-0 " />
+                      </React.Fragment>
+                    );
+                  })}
                 </>
               ) : (
                 <Empty className="mt-2" description="No files" />
@@ -980,7 +1034,7 @@ function PatientDetails({
         extraFileList={extraFileList}
         extraFileId={extraFileId}
         fetchExtraFiles={fetchExtraFiles}
-        fileHistory={fileHistory} // Add this prop
+        fileHistory={fileHistory}
       />
       <TemplateDrawer
         onClose={() => {
