@@ -1,4 +1,4 @@
-import PrescriptionPreview from "./PrescriptionPreview";
+import PrescriptionPreview from "./PrescriptionPreview/index";
 import ReactDOMServer from "react-dom/server";
 export default function getPrescriptionBody({
   appointment_number,
@@ -21,6 +21,7 @@ export default function getPrescriptionBody({
       clinicDetails={selectedBranchDetails}
       instruction={prescriptionDetails?.instruction}
       tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+      investigations={prescriptionDetails?.investigations || []}
       revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
       advice={prescriptionDetails?.advice}
       observation={prescriptionDetails?.observation}

@@ -50,6 +50,7 @@ function PrescriptionViewStep({
   referredDoctor,
   setReferredDoctor,
   medicinalNote,
+  investigations = [],
 }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -78,7 +79,7 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        console.log(err);
+        // Translation error - silently continue with original data
       });
 
     getTranslatedInstruction(
@@ -92,7 +93,7 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        console.log(err);
+        // Translation error - silently continue with original data
       });
 
     // getTranslatedAdvice(translatedData.advice, config?.language ?? "en")
@@ -164,6 +165,7 @@ function PrescriptionViewStep({
                 (each) => each?.length > 0
               )}
               tests={tests}
+              investigations={investigations}
               observation={observation}
               symptoms={symptoms}
               revisit={revisit}

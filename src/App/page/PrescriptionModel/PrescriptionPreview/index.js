@@ -1,8 +1,10 @@
+import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
 import calculateAge from "../../../utils/calculateAge";
 import { mapPatientPrefix } from "../../../utils/constants";
+import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -33,7 +35,13 @@ function PrescriptionPreview({
   followupNote,
   isPrint = false,
   medicinalNote,
+  investigations = [],
 }) {
+  // Helper function to capitalize first letter
+  const capitalizeFirstLetter = (str) => {
+    if (!str) return str;
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
   let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
   let tableFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -52,7 +60,31 @@ function PrescriptionPreview({
     ) {
       return null;
     }
-    return `${key?.split("_")?.join(" ")} - ${vitalSigns[key]}`;
+    
+    // Special formatting for specific vitals
+    if (key === "spo2") {
+      return `SpO2 : ${vitalSigns[key]}%`;
+    }
+    if (key === "temperature") {
+      return `Temperature : ${vitalSigns[key]}°F`;
+    }
+    if (key === "pulse") {
+      return `Pulse : ${vitalSigns[key]} bpm`;
+    }
+    if (key === "respiratory_rate") {
+      return `Respiratory Rate : ${vitalSigns[key]} breaths/min`;
+    }
+    if (key === "glucose_level") {
+      return `Blood Glucose : ${vitalSigns[key]} mg/dL`;
+    }
+    if (key === "menstrual") {
+      return `Menstrual Cycle : ${vitalSigns[key]}`;
+    }
+    if (key === "blood_group") {
+      return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
+    }
+    
+    return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     vitals.push(
@@ -62,6 +94,20 @@ function PrescriptionPreview({
   if (vitalSigns?.height) {
     vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit}`);
   }
+  
+  // Calculate and add BMI if both weight and height are present
+  const currentWeight = vitalSigns?.weight || patient?.weight;
+  const currentHeight = vitalSigns?.height;
+  const heightUnit = vitalSigns?.height_unit || 'feet';
+  
+  if (currentWeight && currentHeight) {
+    const bmiValue = calculateBMI(currentWeight, currentHeight, heightUnit);
+    if (bmiValue) {
+      const classification = getBMIClassification(bmiValue);
+      vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
+    }
+  }
+  
   vitals = vitals?.filter((vital) => vital);
 
   const watermarkStyle = {
@@ -627,6 +673,48 @@ function PrescriptionPreview({
                   </span>{" "}
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                     {tests?.join(", ")}
+                  </span>
+                </div>
+              </>
+            )}
+            {/* Show investigations section only for investigations */}
+            {investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 && (
+              <>
+                <div style={blackLineStyle}></div>
+                <div
+                  style={{
+                    paddingLeft: "5px",
+                    marginTop: "-5px",
+                    marginBottom: "-5px",
+                  }}
+                >
+                  <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                    Investigation -
+                  </span>{" "}
+                  <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                    {investigations
+                      ?.filter(inv => inv.parameter && inv.parameter.trim())
+                      ?.map(inv => {
+                        let result = '';
+                        if (inv.parameter && inv.parameter.trim()) {
+                          result = capitalizeFirstLetter(inv.parameter.trim());
+                          
+                          // Add result if available
+                          if (inv.result && inv.result.trim()) {
+                            result += `-${inv.result.trim()}`;
+                          }
+                          
+                          // Add unit if available
+                          if (inv.unit && inv.unit.trim()) {
+                            result += ` ${inv.unit.trim()}`;
+                          }
+                          
+                          // Reference range excluded from display
+                        }
+                        return result;
+                      })
+                      ?.filter(item => item && item.length > 0)
+                      ?.join(", ")}
                   </span>
                 </div>
               </>

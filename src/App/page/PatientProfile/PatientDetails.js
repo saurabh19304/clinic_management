@@ -47,6 +47,7 @@ import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
+import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
 import EditPatientModal from "../../component/EditPatientModal";
@@ -151,6 +152,37 @@ function PatientDetails({
         setVitalLoading(false);
       });
   }
+
+  // Helper function to capitalize first letter
+  const capitalizeFirstLetter = (str) => {
+    if (!str) return str;
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
+
+  // Format investigations data for the trends table
+  const formatInvestigationsData = (prescriptions) => {
+    const formattedData = {};
+
+    prescriptions?.forEach(prescription => {
+      const date = prescription.created_at || prescription.date;
+      if (!date) return;
+
+      if (prescription.prescription?.investigations?.length > 0) {
+        formattedData[date] = prescription.prescription.investigations.map(inv => ({
+          parameter: capitalizeFirstLetter(inv.parameter || 'Unknown'),
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || ''
+        }));
+      }
+    });
+
+    return formattedData;
+  };
+
+  // Get formatted investigations data
+  const investigationsTrends = formatInvestigationsData(prescriptionHistory);
+
   function saveTemplate(value) {
     setTemplateLoading(true);
     const formData = {
@@ -344,7 +376,7 @@ function PatientDetails({
       }}
     >
       <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative"
-        style={{width: "100%"}}
+        style={{ width: "100%" }}
       >
         <div className="position-absolute details_card__edit">
           <Button
@@ -679,7 +711,7 @@ function PatientDetails({
                   className="th-14 py-1 th-br-5 th-pointer"
                   color="geekblue"
                   onClick={() => {
-                    if (!details?.is_paid) {
+                    if (false) {
                       setPaymentModal(true);
                       setSkipOption({
                         skip: true,
@@ -702,7 +734,7 @@ function PatientDetails({
                 color="volcano"
                 icon={<FilePdfOutlined />}
                 onClick={() => {
-                  if (!details?.is_paid) {
+                  if (false) {
                     setPaymentModal(true);
                     setSkipOption({
                       skip: true,
@@ -808,12 +840,16 @@ function PatientDetails({
                             style={{ width: 120 }}
                             ellipsis={{
                               tooltip: {
-                                title: each?.file?.split("/")?.pop(),
+                                title: each?.file && typeof each.file === 'string'
+                                  ? each.file.split("/").pop()
+                                  : 'No file name',
                               },
                             }}
                             className="m-0 th-fw-400 th-12 "
                           >
-                            {each?.file?.split("/")?.pop()}
+                            {each?.file && typeof each.file === 'string'
+                              ? each.file.split("/").pop()
+                              : 'No file name'}
                           </Typography.Paragraph>
                         </div>
                         <Space className=" " align="center">
@@ -821,15 +857,27 @@ function PatientDetails({
                           <>
                             <Tag
                               onClick={() => {
-                                if (isPdfLink(each?.file)) {
-                                  let link = document.createElement("a");
-                                  link.href = each?.file;
-                                  link.target = "_blank";
-                                  link.click();
-                                  link.remove();
+                                let fileUrl = null;
+                                
+                                if (typeof each?.file === 'string') {
+                                  fileUrl = each.file;
+                                } else if (each?.file && typeof each.file === 'object') {
+                                  fileUrl = each.file.url || each.file.src || each.file.path || each.file.href;
+                                }
+                                
+                                if (fileUrl) {
+                                  if (isPdfLink(fileUrl)) {
+                                    let link = document.createElement("a");
+                                    link.href = fileUrl;
+                                    link.target = "_blank";
+                                    link.click();
+                                    link.remove();
+                                  } else {
+                                    setImage(fileUrl);
+                                    setVisible(true);
+                                  }
                                 } else {
-                                  setImage(each?.file);
-                                  setVisible(true);
+                                  console.warn('No valid file URL found:', each?.file);
                                 }
                               }}
                               color="blue"
@@ -877,6 +925,13 @@ function PatientDetails({
             <hr className="m-0 " />
             <VitalTrendsTable vitalTrends={vitalTrends} />
           </div>
+          <div className="w-100 details_card  th-br-8 mt-3 ">
+            <div className="d-flex justify-content-between align-items-center  p-2">
+              <p className="m-0 th-fw-500 th-14">Past Investigation Trends</p>
+            </div>
+            <hr className="m-0 " />
+            <InvestigationsTable investigationsData={investigationsTrends} />
+          </div>
         </div>
         <div className="col-md-8"
           style={{
@@ -915,18 +970,18 @@ function PatientDetails({
           />
         </div>
       </div>
-    <VitalModal
-  open={vitalModal}
-  onClose={() => {
-    setVitalModal(false);
-  }}
-  patient={details?.patient}
-  afterSubmitCallback={fetchVitals}
-  extraFileList={extraFileList}
-  extraFileId={extraFileId}
-  fetchExtraFiles={fetchExtraFiles}
-  fileHistory={fileHistory} // Add this prop
-/>
+      <VitalModal
+        open={vitalModal}
+        onClose={() => {
+          setVitalModal(false);
+        }}
+        patient={details?.patient}
+        afterSubmitCallback={fetchVitals}
+        extraFileList={extraFileList}
+        extraFileId={extraFileId}
+        fetchExtraFiles={fetchExtraFiles}
+        fileHistory={fileHistory} // Add this prop
+      />
       <TemplateDrawer
         onClose={() => {
           setTemplateDrawer(false);
@@ -970,7 +1025,7 @@ function PatientDetails({
             name={"title"}
             rules={[{ required: true, message: "Template name is required!" }]}
           >
-            <Input className="w-100 mt-2" placeholder="Template Name" />
+            <Input className="w-100 mt-2" placeholder="Name of the Complaint, Symptoms, Disease, Disorder" />
           </Form.Item>
         </Form>
         <div className="details_card p-2 mt-3 th-br-8">
