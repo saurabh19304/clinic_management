@@ -821,10 +821,12 @@ function PauseEqueue() {
           <Button
             type="primary"
             onClick={() => {
-              setEqueueTvModal(true);
+              navigate("/equeue");
+              // setEqueueTvModal(true);
             }}
           >
-            View on <i className="mx-2 fas fa-tv"></i>
+            Manage Equeue <i className="fas fa-cog mr-2"></i>
+            {/* View on <i className="mx-2 fas fa-tv"></i> */}
           </Button>
         </MyDesktop>
       </div>
