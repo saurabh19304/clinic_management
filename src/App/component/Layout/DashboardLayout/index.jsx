@@ -11,6 +11,7 @@ import EqueueModal from "./EqueueModal";
 import { useData } from "../../../../context/data-context";
 import MyDesktop from "../../UtilComponents/MyDesktop";
 import MyMobile from "../../UtilComponents/MyMobile";
+import NotificationBell from "../../../UtilComponents/NotificationBell";
 
 const { Content } = Layout;
 function ChatwootScript() {
