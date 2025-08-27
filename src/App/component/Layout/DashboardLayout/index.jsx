@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Breadcrumb, FloatButton, Layout, Modal, theme } from "antd";
+import { Layout, theme } from "antd";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
-import Footer from "./Footer";
-import { CalendarOutlined } from "@ant-design/icons";
+// import Footer from "./Footer";
+// import { CalendarOutlined } from "@ant-design/icons";
 import AppointmentModal from "../../AppointmentModal";
 import { useAuth } from "../../../../context/auth-context";
 import { Outlet, useLocation } from "react-router-dom";
@@ -11,7 +11,7 @@ import EqueueModal from "./EqueueModal";
 import { useData } from "../../../../context/data-context";
 import MyDesktop from "../../UtilComponents/MyDesktop";
 import MyMobile from "../../UtilComponents/MyMobile";
-import NotificationBell from "../../../UtilComponents/NotificationBell";
+// import NotificationBell from "../../../UtilComponents/NotificationBell";
 
 const { Content } = Layout;
 function ChatwootScript() {
@@ -63,7 +63,7 @@ function ChatwootScript() {
 
 const DashboardLayout = ({ children, visible }) => {
   const authData = useAuth();
-  const currUserData = authData?.currUser;
+  // const currUserData = authData?.currUser;
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { openAppointmentModal } = storedData;
