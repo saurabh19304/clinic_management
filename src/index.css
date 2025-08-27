@@ -105,3 +105,60 @@ code {
   margin-left: 10px;
   animation: blinker 1.5s linear infinite;
 }
+
+/* Notifications dropdown */
+.notif-tabs {
+  display: flex;
+  gap: 16px;
+  font-weight: 600;
+}
+.notif-tabs .active {
+  position: relative;
+}
+.notif-tabs .active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 2px;
+  background: #2F54EB;
+  border-radius: 2px;
+}
+.notif-tabs .inactive {
+  color: #98A2B3;
+  font-weight: 500;
+}
+
+.notif-card {
+  border: 1px solid #DFE3EB !important;
+  border-radius: 12px !important;
+  margin: 8px 12px;
+  background: #fff;
+}
+.notif-card:hover {
+  border-color: #B6C2D5 !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #111827;
+}
+.notif-body {
+  color: #475467;
+}
+.notif-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notif-link-btn {
+  border-radius: 8px !important;
+}
+.notif-meta {
+  color: #98A2B3;
+}
