@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Badge, Dropdown, Avatar, List, Button, Spin, Empty, Tooltip } from 'antd';
-import { BellOutlined, FileTextOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
+import { BellOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { fetchNotifications, deleteNotification } from '../../services/notifications';
 import { useData } from '../../../context/data-context';
 import { useAuth } from '../../../context/auth-context';
 
-const POLL_MS = 15000; // 15s
+const POLL_MS = 5000; // 5s, more real-time
 
 function useBranchId() {
   const data = useData();
@@ -71,7 +71,7 @@ const NotificationBell = () => {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
+  // dropdown open state not needed for logic; relying on default behavior
   const lastIdsRef = useRef(new Set());
   const [notifPermission, setNotifPermission] = useState(
     typeof Notification !== 'undefined' ? Notification.permission : 'default'
@@ -218,15 +218,20 @@ const NotificationBell = () => {
     try {
       if (n?.id) await deleteNotification({ branch, id: n.id });
     } catch (_) {}
-    // try to resolve a destination
-    const filename = resolvePrescriptionFilename(n);
-    if (filename) {
-      navigate(`/prescription/${filename}`);
-    } else if (n?.ehr_id) {
-      navigate('/patient-electronic-health-record', { state: { ehrId: n.ehr_id } });
+    // try to resolve a destination: prefer direct AWS file link
+    const firstFile = Array.isArray(n?.files) && n.files.length ? (n.files[0]?.file || n.files[0]?.url) : null;
+    if (firstFile) {
+      try { window.open(firstFile, '_blank', 'noopener,noreferrer'); } catch (_) {}
     } else {
-      // fallback to EHR list page
-      navigate('/patient-electronic-health-record');
+      const filename = resolvePrescriptionFilename(n);
+      if (filename) {
+        navigate(`/prescription/${filename}`);
+      } else if (n?.ehr_id) {
+        navigate('/patient-electronic-health-record', { state: { ehrId: n.ehr_id } });
+      } else {
+        // fallback to EHR list page
+        navigate('/patient-electronic-health-record');
+      }
     }
     // refresh list after action
     load();
@@ -242,7 +247,7 @@ const NotificationBell = () => {
     load();
   };
 
-  const menuRender = useMemo(() => (
+  const renderMenu = () => (
     <div style={{ width: 360, maxWidth: '90vw' }}>
       <div className="d-flex justify-content-between align-items-center" style={{ padding: '8px 12px' }}>
         <div className="notif-tabs">
@@ -300,7 +305,7 @@ const NotificationBell = () => {
                       className="notif-link-btn"
                       onClick={(e) => { e.stopPropagation(); onClickItem(n); }}
                     >
-                      View EHR
+                      View EHR <LinkOutlined />
                     </Button>
                     <span className="notif-meta">{n?.created_at ? new Date(n.created_at).toLocaleString() : ''}</span>
                   </div>
@@ -313,14 +318,13 @@ const NotificationBell = () => {
         )}
       </div>
     </div>
-  ), [items, loading]);
+  );
 
   return (
     <Dropdown
       placement="bottomRight"
-      dropdownRender={() => menuRender}
+      dropdownRender={renderMenu}
       trigger={["click"]}
-      onOpenChange={setOpen}
     >
       <Badge count={unreadCount} size="small" overflowCount={99}>
         <Avatar size={35} style={{ backgroundColor: '#01549A' }} icon={<BellOutlined />} />
