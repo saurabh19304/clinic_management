@@ -1,22 +1,13 @@
 import React, { useEffect, useState } from "react";
-import {
-  CalendarOutlined,
-  FilterOutlined,
-  LogoutOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  UserOutlined,
-  IdcardOutlined,
-  QuestionCircleOutlined
-
-} from "@ant-design/icons";
+import { CalendarOutlined, FilterOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import { Layout, Button, Avatar, Space, Drawer, Flex } from "antd";
 import { useAuth } from "../../../../../context/auth-context";
 import ABHALogo from "../../../../assest/abhalogos/ABHA_Logo.jpg"
 import Branch from "./Branch";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 import { useSubscriptionData } from "../../../../../context/subscription-data-context";
+import NotificationBell from "../../../UtilComponents/NotificationBell";
 const { Header } = Layout;
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style }) => {
@@ -48,31 +39,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
     const minutes = date.getMinutes().toString().padStart(2, "0");
     const seconds = date.getSeconds().toString().padStart(2, "0");
     const ampm = date.getHours() >= 12 ? "PM" : "AM";
-
-    const day = date.getDate();
-    const monthNames = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    const month = monthNames[date.getMonth()];
-    const year = date.getFullYear();
-
-    const dayWithSuffix =
-      day +
-      (["th", "st", "nd", "rd"][
-        day % 10 > 3 || Math.floor((day % 100) / 10) === 1 ? 0 : day % 10
-      ] || "th");
-    // Date: ${dayWithSuffix} ${month} ${year} - Time:
     return `${hours}:${minutes}:${seconds} ${ampm}`;
   };
 
@@ -106,6 +72,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
             </div>
           </div>
           <Space>
+            <NotificationBell />
             {currUserData?.roles?.id !== 1 && (
               <>
                 <div className="d-none d-md-block">
