@@ -5,6 +5,8 @@ import {
   EditOutlined,
   UserOutlined,
   UploadOutlined,
+  FileOutlined,
+  EyeOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -19,6 +21,9 @@ import {
   Tooltip,
   message,
   Tabs,
+  Upload,
+  List,
+  Typography,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
@@ -34,6 +39,9 @@ import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import FileUploadModal from "../../page/PatientProfile/FileUploadModal";
 import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
+
+const { Dragger } = Upload;
+const { Text } = Typography;
 
 function VitalModal({
   open,
@@ -58,6 +66,7 @@ function VitalModal({
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("1");
   const [bmi, setBmi] = useState(null);
+  const [uploadFileList, setUploadFileList] = useState([]);
 
   useEffect(() => {
     if (open) {
@@ -66,6 +75,7 @@ function VitalModal({
     return () => {
       form.resetFields();
       setBmi(null);
+      setUploadFileList([]);
     };
   }, [open]);
 
@@ -93,6 +103,7 @@ function VitalModal({
             weight: res.data?.weight,
             high_bp: res.data?.high_bp,
             low_bp: res.data?.low_bp,
+            bp_position: res.data?.bp_position,
             temperature: res.data?.temperature,
             pulse: res.data?.pulse,
             respiratory_rate: res.data?.respiratory_rate,
@@ -119,7 +130,7 @@ function VitalModal({
             const calculatedBMI = calculateBMI(
               res.data.weight, 
               res.data.height, 
-              res.data.height_unit || 'feet'
+              res.data.height_unit || 'ft'
             );
             setBmi(calculatedBMI);
           }
@@ -156,6 +167,50 @@ function VitalModal({
         setVitalSubmitLoading(false);
       });
   }
+
+  const handleDirectFileUpload = async (files) => {
+    setFileUploadLoading(true);
+    
+    try {
+      // First upload files to AWS
+      const uploadPromises = files.map((file) => {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("folder", "prescription");
+        
+        return axios.post("apiV1/upload-to-aws/", formData);
+      });
+
+      const uploadResponses = await Promise.all(uploadPromises);
+      const uploadedFiles = uploadResponses.map((response, index) => ({
+        file: response.data,
+        date: format("YYYY-MM-DD"),
+      }));
+
+      // Then submit to EHR endpoint
+      const ehrFormData = { files: [...uploadedFiles, ...(extraFileList ?? [])] };
+
+      if (extraFileList?.length > 0) {
+        await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, ehrFormData);
+      } else {
+        ehrFormData.patient = patient;
+        await axios.post(`/apiV1/electronics-health-record/`, ehrFormData);
+      }
+
+      message.success("Files uploaded successfully!");
+      setUploadFileList([]);
+      if (fetchExtraFiles) {
+        fetchExtraFiles();
+      }
+    } catch (err) {
+      console.error("Error uploading files:", err);
+      message.error(
+        err?.response?.data?.patient?.[0] ?? err?.response?.data?.message ?? "Something went wrong!"
+      );
+    } finally {
+      setFileUploadLoading(false);
+    }
+  };
 
   const handleSubmitFiles = (files) => {
     setFileUploadLoading(true);
@@ -306,6 +361,62 @@ function VitalModal({
     }
   };
 
+  // Handle file upload props
+  const uploadProps = {
+    name: 'file',
+    multiple: true,
+    fileList: uploadFileList,
+    beforeUpload: (file) => {
+      // Validate file size (same as in FileUploadModal)
+      if (file.size > 2 * 1024 * 1024) {
+        message.error("Enter file with size less than 2MB");
+        return false;
+      }
+      
+      // Add file to list but don't auto upload
+      setUploadFileList(prev => [...prev, file]);
+      return false; // Prevent auto upload
+    },
+    onRemove: (file) => {
+      setUploadFileList(prev => prev.filter(item => item.uid !== file.uid));
+    },
+    accept: ".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt",
+    showUploadList: {
+      showPreviewIcon: true,
+      showDownloadIcon: false,
+      showRemoveIcon: true,
+    },
+    onPreview: async (file) => {
+      // Handle file preview
+      if (file.url || file.preview) {
+        window.open(file.url || file.preview);
+        return;
+      }
+      
+      // Create preview for local files
+      if (file.originFileObj) {
+        try {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const previewUrl = reader.result;
+            window.open(previewUrl);
+          };
+          reader.readAsDataURL(file.originFileObj);
+        } catch (error) {
+          message.error("Could not preview file");
+        }
+      }
+    }
+  };
+
+  const handleUploadFiles = () => {
+    if (uploadFileList.length === 0) {
+      message.warning("Please select files to upload");
+      return;
+    }
+    handleDirectFileUpload(uploadFileList);
+  };
+
   const {
     prefix = "",
     first_name = "",
@@ -420,6 +531,18 @@ function VitalModal({
               </div>
               <div className="col-md-6">
                 <Form.Item
+                  label={"BP Measurement Position"}
+                  initialValue="sitting"
+                  name="bp_position"
+                >
+                  <Select className="w-100" defaultValue={"sitting"}>
+                    <Select.Option value="sitting">Sitting</Select.Option>
+                    <Select.Option value="standing">Standing</Select.Option>
+                  </Select>
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
                   label="Diastolic BP"
                   name={"high_bp"}
                   rules={[
@@ -472,11 +595,11 @@ function VitalModal({
               <div className="col-md-6">
                 <Form.Item
                   label={"Height Unit"}
-                  initialValue="feet"
+                  initialValue="ft"
                   name="height_unit"
                 >
-                  <Select className="w-100" defaultValue={"feet"}>
-                    <Select.Option value="feet">feet</Select.Option>
+                  <Select className="w-100" defaultValue={"ft"}>
+                    <Select.Option value="ft">feet</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
                   </Select>
@@ -612,23 +735,73 @@ function VitalModal({
           }}
           className="p-3"
         >
-          {/* Add your EHR upload content here */}
-          <div className="text-center">
-            <p>Upload EHR content will go here</p>
-            <Button 
-              type="primary" 
-              icon={<UploadOutlined />}
-              onClick={() => setFileUploadModal(true)}
-            >
-              Upload Files
-            </Button>
+          <div className="mb-3">
+            <h6>Upload Electronic Health Records</h6>
+            <Text type="secondary">
+              Upload patient's medical documents, reports, prescriptions, etc.
+              Supported formats: PDF, JPG, PNG
+            </Text>
           </div>
           
-          {/* You can add file history display here */}
+          <Dragger {...uploadProps} className="mb-3">
+            <p className="ant-upload-drag-icon">
+              <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
+            </p>
+            <p className="ant-upload-text">
+              Click or drag files to this area to upload
+            </p>
+            <p className="ant-upload-hint">
+              Support for single or bulk upload. You can select multiple files at once.
+            </p>
+          </Dragger>
+
+          {uploadFileList.length > 0 && (
+            <div className="mb-3">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <Text strong>Selected Files ({uploadFileList.length})</Text>
+                <Space>
+                  <Button 
+                    onClick={() => setUploadFileList([])}
+                  >
+                    Clear All
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          )}
+          
+          {/* File History Display */}
           {fileHistory?.length > 0 && (
-            <div className="mt-3">
-              <h6>File History:</h6>
-              {/* Display your file history here */}
+            <div className="mt-4">
+              <h6>Previously Uploaded Files:</h6>
+              <List
+                size="small"
+                dataSource={fileHistory}
+                renderItem={(item, index) => (
+                  <List.Item
+                    actions={[
+                      <Button 
+                        type="text" 
+                        icon={<EyeOutlined />} 
+                        onClick={() => {
+                          // Handle file view
+                          if (item.file_url) {
+                            window.open(item.file_url, '_blank');
+                          }
+                        }}
+                      >
+                        View
+                      </Button>
+                    ]}
+                  >
+                    <List.Item.Meta
+                      avatar={<FileOutlined />}
+                      title={item.file_name || `File ${index + 1}`}
+                      description={`Uploaded on: ${item.date || 'Unknown date'}`}
+                    />
+                  </List.Item>
+                )}
+              />
             </div>
           )}
         </div>
@@ -643,6 +816,9 @@ function VitalModal({
         danger
         onClick={() => {
           form.resetFields();
+          if (activeTab === "2") {
+            setUploadFileList([]);
+          }
         }}
         icon={<DeleteOutlined />}
         key="clear"
@@ -680,18 +856,19 @@ function VitalModal({
           Submit
         </Button>,
       ];
-    } else {
-      // EHR tab buttons
+    } else if (activeTab === "2") {
       return [
-        <Button
-          onClick={() => setFileUploadModal(true)}
-          icon={<UploadOutlined />}
-          type="primary"
-          key="upload-ehr"
-        >
-          Upload Files
-        </Button>,
         ...baseButtons,
+        <Button
+          type="primary"
+          loading={fileUploadLoading}
+          disabled={uploadFileList.length === 0}
+          onClick={handleUploadFiles}
+          icon={<UploadOutlined />}
+          key="upload"
+        >
+          Upload Files ({uploadFileList.length})
+        </Button>,
       ];
     }
   };

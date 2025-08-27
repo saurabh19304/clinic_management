@@ -18,7 +18,13 @@ const VitalsTrendTable = ({ vitalTrends }) => {
     })),
   ];
 
-  const data = [
+  const hasData = (rowData) => {
+    return Object.keys(vitalTrends).some((date) => {
+      return rowData[date] && rowData[date] !== "NA";
+    });
+  };
+
+  const allRows = [
     {
       key: "weight",
       vital: "Weight",
@@ -118,6 +124,8 @@ const VitalsTrendTable = ({ vitalTrends }) => {
       }, {}),
     },
   ];
+
+  const data = allRows.filter(row => hasData(row));
 
   return Object.keys(vitalTrends)?.length > 0 ? (
     <div className="" style={{ maxWidth: "", overflowX: "scroll" }}>
