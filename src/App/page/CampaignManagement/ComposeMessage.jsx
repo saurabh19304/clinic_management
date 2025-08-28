@@ -186,7 +186,7 @@ const ComposeMessage = () => {
             prefix={<SearchOutlined />}
             style={{ width: "220px" }}
           />
-          {/* <Select
+          <Select
             placeholder="All Categories"
             style={{ width: "160px" }}
             defaultValue="All Categories"
@@ -201,7 +201,7 @@ const ComposeMessage = () => {
             <Option value="all">All Status</Option>
             <Option value="open">Open</Option>
             <Option value="closed">Closed</Option>
-          </Select> */}
+          </Select>
         </Space>
       </div>
 
