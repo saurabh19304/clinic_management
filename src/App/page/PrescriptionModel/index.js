@@ -311,7 +311,7 @@ function PrescriptionModel() {
     pulse: "",
     respiratory_rate: "",
     height: "",
-    height_unit: "feet",
+    height_unit: "ft",
     menstrual: "",
     glucose_level: "",
     blood_group: "",
@@ -319,6 +319,11 @@ function PrescriptionModel() {
     medical_history: "",
     allergy: "",
     spo2: "",
+    head_circumference: "",
+    waist:"",
+    hip:"",
+    bsa:"",
+    temperature_method:""
   });
   const [medicineTemplates, setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
@@ -569,7 +574,7 @@ function PrescriptionModel() {
         pulse: res.data?.pulse,
         respiratory_rate: res.data?.respiratory_rate,
         height: res.data?.height,
-        height_unit: res.data?.height_unit || "feet",
+        height_unit: res.data?.height_unit || "ft",
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
@@ -577,6 +582,11 @@ function PrescriptionModel() {
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
         spo2: res.data?.spo2 ?? null,
+        head_circumference: res.data?.head_circumference ?? null,
+        waist : res.data.waist ?? null,
+        hip: res.data.hip ?? null,
+        bsa: res.data.bsa ?? null,
+        temperature_method : res.data.temperature_method ?? null
       });
     });
   }
@@ -4890,11 +4900,11 @@ function PrescriptionModel() {
             <div className="col-md-6">
               <Form.Item
                 label={"Height Unit"}
-                initialValue="feet"
+                initialValue="ft"
                 name="height_unit"
               >
-                <Select className="w-100" defaultValue={"feet"} defaultActiveFirstOption={true}>
-                  <Select.Option value="feet">feet</Select.Option>
+                <Select className="w-100" defaultValue={"ft"} defaultActiveFirstOption={true}>
+                  <Select.Option value="ft">feet</Select.Option>
                   <Select.Option value="cm">cm</Select.Option>
                   <Select.Option value="m">m</Select.Option>
                 </Select>

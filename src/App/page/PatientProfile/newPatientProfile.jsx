@@ -266,6 +266,7 @@ function PatientProfile() {
     axios
       .get(`apiV1/patient-trends/`, { params: { ...params } })
       .then((res) => {
+        console.log("Response from apiV1/patient-trends/", res);
         let data = res.data;
         let files = [];
         let vitals = {};

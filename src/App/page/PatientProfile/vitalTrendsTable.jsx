@@ -123,6 +123,37 @@ const VitalsTrendTable = ({ vitalTrends }) => {
         return acc;
       }, {}),
     },
+    {
+      key: "waist",
+      vital: "Waist",
+      ...Object.keys(vitalTrends).reduce((acc, date) => {
+        acc[date] = vitalTrends[date]?.waist
+          ? `${vitalTrends[date]?.waist} cm`
+          : "NA";
+        return acc;
+      }, {}),
+    },
+    {
+      key: "hip",
+      vital: "Hip",
+      ...Object.keys(vitalTrends).reduce((acc, date) => {
+        acc[date] = vitalTrends[date]?.hip
+          ? `${vitalTrends[date]?.hip} cm`
+          : "NA";
+        return acc;
+      }, {}),
+    },
+    {
+      key: "bsa",
+      vital: "BSA",
+      ...Object.keys(vitalTrends).reduce((acc, date) => {
+        acc[date] = vitalTrends[date]?.bsa
+          ? `${vitalTrends[date]?.bsa} m2`
+          : "NA";
+        return acc;
+      }, {}),
+    },
+
   ];
 
   const data = allRows.filter(row => hasData(row));
