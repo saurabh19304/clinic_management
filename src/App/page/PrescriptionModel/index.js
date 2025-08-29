@@ -4152,7 +4152,7 @@ function PrescriptionModel() {
                       </div>
                       {activeSubSection !== 'follow-up-date' ?
                         <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-                          <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
+                          <p>Follow Up After: {selectedFollowUp === -1 ? selectedDate : selectedFollowUp} days</p>
                           <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
                         </div>
                         :
@@ -4161,44 +4161,43 @@ function PrescriptionModel() {
                             <InfoCircleOutlined /> Select one from the below
                             options
                           </p>
-                          <div
-                            onClick={(e) => {
-                              //USING EVENT DELEGATION
-                              if (e?.target?.attributes["1"]?.value) {
-                                handleSelectFollowUp(
-                                  e?.target?.attributes["1"]?.value
-                                );
-                              }
-                            }}
-                            className="date-filters d-flex flex-wrap align-items-between "
-                          >
-                            {followupOptions?.map(({ label, value }) => (
-                              <div
-                                className={
-                                  selectedFollowUp == value
-                                    ? "date-filters__button-selected"
-                                    : "date-filters__button bg-white"
+                            <div
+                              onClick={(e) => {
+                                //USING EVENT DELEGATION
+                                if (e?.target?.attributes["1"]?.value) {
+                                  handleSelectFollowUp(
+                                    e?.target?.attributes["1"]?.value
+                                  );
                                 }
-                                key={value}
-                              >
-                                <div
-                                  className="date-filters__button__content d-flex align-items-center"
-                                  style={{ cursor: 'pointer', fontSize: '16px' }}
-                                  value={value}
-                                >
-                                  {value == -1
-                                    ? selectedDate
-                                      ? `${dayjs(selectedDate).format(
-                                        "DD MMM YY"
-                                      )}`
-                                      : label
-                                    : label}{" "}
-                                  {value == -1 && (
-                                    <i className="mx-2 fas fa-calendar-week"></i>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
+                              }}
+                              className="date-filters d-flex flex-wrap align-items-between "
+                            >
+                              {
+                                followupOptions?.map(({ label, value }) => (
+                                  <div
+                                    className={
+                                      selectedFollowUp == value
+                                        ? "date-filters__button-selected"
+                                        : "date-filters__button bg-white"
+                                    }
+                                    key={value}
+                                  >
+                                    <div
+                                      className="date-filters__button__content d-flex align-items-center"
+                                      style={{ cursor: "pointer", fontSize: "16px" }}
+                                      value={value}
+                                    >
+                                      {value == -1
+                                        ? selectedDate
+                                          ? `${dayjs(selectedDate).format("DD MMM YY")}`
+                                          : label
+                                        : label}{" "}
+                                      {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
+                                    </div>
+                                  </div>
+                                ))
+                              }
+
                           </div>
                           <div className="mt-2">
                             <TextArea

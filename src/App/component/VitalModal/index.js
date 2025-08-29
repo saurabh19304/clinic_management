@@ -67,6 +67,7 @@ function VitalModal({
   const [activeTab, setActiveTab] = useState("1");
   const [bmi, setBmi] = useState(null);
   const [uploadFileList, setUploadFileList] = useState([]);
+  const [tempUnit, setTempUnit] = useState("°F");
 
   useEffect(() => {
     if (open) {
@@ -110,6 +111,7 @@ function VitalModal({
             bsa: res.data?.bsa,
             temperature: res.data?.temperature,
             temperature_method: res.data?.temperature_method,
+            temperature_unit: res.data?.temperature_unit,
             pulse: res.data?.pulse,
             respiratory_rate: res.data?.respiratory_rate,
             height: res.data?.height,
@@ -568,8 +570,34 @@ function VitalModal({
               </div>
 
               <div className="col-md-6">
-                <Form.Item name={"temperature"} label="Body Temperature(°F)">
+                <Form.Item name={"temperature"} label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}>
                   <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                  <Form.Item 
+                  name={"temperature_unit"} 
+                  label="Temperature Unit">
+                    <Select className="w-100" defaultValue={"°F"}
+                    onChange={(value) => setTempUnit(value)}>
+                    <Select.Option value="°F">Fahrenheit</Select.Option>
+                    <Select.Option value="°C">Celsius</Select.Option>
+                  </Select>
+                  </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label={"Body Tempeature Method"}
+                  initialValue="axillary"
+                  name="temperature_method"
+                >
+                  <Select className="w-100" defaultValue={"axillary"}>
+                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
+                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
+                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
+                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
+                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
+                  </Select>
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -590,21 +618,6 @@ function VitalModal({
                   ]}
                 >
                   <InputNumber className="w-100" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"Body Tempeature Method"}
-                  initialValue="axillary"
-                  name="temperature_method"
-                >
-                  <Select className="w-100" defaultValue={"axillary"}>
-                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
-                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
-                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
-                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
-                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
-                  </Select>
                 </Form.Item>
               </div>
               <div className="col-md-6">
