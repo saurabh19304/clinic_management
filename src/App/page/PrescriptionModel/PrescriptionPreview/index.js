@@ -83,6 +83,15 @@ function PrescriptionPreview({
     if (key === "blood_group") {
       return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
     }
+    if(key === "bsa"){
+      return `Bsa : ${vitalSigns[key]} cm`
+    }
+    if(key === "hip"){
+      return `Hip : ${vitalSigns[key]} cm`
+    }
+    if(key === "waist"){
+      return `Waist : ${vitalSigns[key]} cm`
+    }
     
     return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });

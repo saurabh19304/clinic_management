@@ -53,6 +53,7 @@ function MiniOnboardingModal({
     district: "",
     city: "",
     pincode: "",
+    preferred_language: "",
   });
   useEffect(() => {
     fetchRegistrationAuthority();
@@ -572,6 +573,23 @@ function MiniOnboardingModal({
                     />
                   </Form.Item>
                 </Col>
+                <Col xs={12}>
+                  <Form.Item
+                    className="w-100 mr-1"
+                    label="Select Language"
+                    name="preferred_language"
+                    extra="All the messages will sent by Welldone in this language.">
+                    <Select placeholder="language">
+                      <Select.Option value="hi">Hindi
+                      </Select.Option>
+                      <Select.Option value="en">English
+                      </Select.Option>
+                      <Select.Option value="mr">Marathi
+                      </Select.Option>
+                    </Select>
+
+                  </Form.Item>
+                </Col>
               </Row>
             </Form>
             <div className="my-2">
@@ -887,6 +905,23 @@ function MiniOnboardingModal({
                   />
                 </Form.Item>
               </div>
+              <div  className="d-flex justify-content-left">
+                    <Form.Item
+                    className="w-100"
+                    label="Select Language"
+                    name="preferred_language"
+                    extra="All the messages will sent by Welldone in this language.">
+                    <Select placeholder="language">
+                      <Select.Option value="hi">Hindi
+                      </Select.Option>
+                      <Select.Option value="en">English
+                      </Select.Option>
+                      <Select.Option value="mr">Marathi
+                      </Select.Option>
+                    </Select>
+
+                  </Form.Item>
+              </div>
             </Form>
             {getBranchPreview()}
           </div>
@@ -1020,6 +1055,23 @@ function MiniOnboardingModal({
                   />
                 </Form.Item>
               </div>
+              <div  className="d-flex justify-content-left">
+                    <Form.Item
+                    className="w-100"
+                    label="Select Language"
+                    name="preferred_language"
+                    extra="All the messages will sent by Welldone in this language.">
+                    <Select placeholder="language">
+                      <Select.Option value="hi">Hindi
+                      </Select.Option>
+                      <Select.Option value="en">English
+                      </Select.Option>
+                      <Select.Option value="mr">Marathi
+                      </Select.Option>
+                    </Select>
+
+                  </Form.Item>
+              </div>
             </Form>
             {getBranchPreview()}
           </div>
@@ -1072,6 +1124,7 @@ function MiniOnboardingModal({
             district: "",
             city: "",
             pincode: "",
+            preferred_language: "",
           });
         })
         .catch((err) => {
@@ -1091,6 +1144,7 @@ function MiniOnboardingModal({
         registration_no: values?.registration_no,
         first_time_charge: values?.first_time_charge,
         returning_charge: values?.returning_charge,
+        preferred_language: values?.preferred_language,
       };
       let clinicValues = {
         establishment_name: values?.establishment_name,
@@ -1101,6 +1155,7 @@ function MiniOnboardingModal({
         district: values?.district,
         city: values?.city,
         pincode: values?.pincode,
+        preferred_language: values?.preferred_language,
         roles: 7,
       };
       axios
@@ -1121,6 +1176,7 @@ function MiniOnboardingModal({
                 district: "",
                 city: "",
                 pincode: "",
+                preferred_language: "",
               });
             })
             .catch((err) => {
@@ -1175,6 +1231,7 @@ function MiniOnboardingModal({
                 district: "",
                 city: "",
                 pincode: "",
+                preferred_language: "",
               });
             }}
           />

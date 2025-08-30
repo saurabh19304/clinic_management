@@ -47,7 +47,7 @@ import VitalModal from "../../component/VitalModal";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
-import VitalTrendsTable from "./vitalTrendsTable";
+import VitalsTrendTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
@@ -977,7 +977,7 @@ function PatientDetails({
               <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
             </div>
             <hr className="m-0 " />
-            <VitalTrendsTable vitalTrends={vitalTrends} />
+            <VitalsTrendTable vitalTrends={vitalTrends} />
           </div>
           <div className="w-100 details_card  th-br-8 mt-3 ">
             <div className="d-flex justify-content-between align-items-center  p-2">
