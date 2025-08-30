@@ -34,33 +34,9 @@ function PatientCard({ details, onClick, selected, collapsed }) {
       onClick={(e) => {
         e.preventDefault();
         if (cancelled) return;
+        // Drafted: just select and stay on Patient Profile
         if (isDraft) {
-          const patientState = {
-            appointment_id: details?.id,
-            appointment_number: details?.appointment_number,
-            id: details?.patient,
-            first_name: details?.patient__first_name,
-            last_name: details?.patient__last_name,
-            middle_name: details?.patient__middle_name,
-            gender: details?.patient__gender,
-            age: details?.patient__age,
-            dob: details?.dob,
-            blood_group: details?.patient__blood_group,
-            weight: details?.patient__weight,
-            high_bp: details?.patient__high_bp,
-            low_bp: details?.patient__low_bp,
-            temperature: details?.patient__temperature,
-            pulse: details?.patient__pulse,
-            respiratory_rate: details?.patient__respiratory_rate,
-            height: details?.patient__height,
-            height_unit: details?.patient__height_unit,
-            menstrual: details?.patient__menstrual,
-            glucose_level: details?.patient__glucose_level,
-            allergy: details?.patient__allergy,
-            medical_history: details?.patient__medical_history,
-            referred_by: details?.patient__referred_by,
-          };
-          navigate(`/prescription`, { state: { patient: patientState, fromQueue: true, hasDraft: true } });
+          onClick();
           return;
         }
         onClick();
@@ -103,3 +79,4 @@ function PatientCard({ details, onClick, selected, collapsed }) {
 }
 
 export default PatientCard;
+
