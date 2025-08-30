@@ -703,54 +703,40 @@ function PatientDetails({
       <Space className="mt-1" wrap>
         {isToday && (
           <>
-            {((details?.has_prescription_draft) || (details?.has_draft)) ? (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="success"
-                icon={<PlusCircleOutlined />}
-                onClick={(e) => {
-                  // Draft exists: stay on Patient Profile instead of navigating to prescription
-                  e.preventDefault();
-                }}
-              >
-                Open Draft
-              </Tag>
-            ) : (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="blue-inverse"
-                icon={<PlusCircleOutlined />}
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (!details?.is_paid) {
-                    setPaymentModal(true);
-                    setSkipOption({
-                      skip: true,
-                      skipCallback: () => {
-                        if (settings?.prescription_type === "analog") {
-                          handleCanvas({
-                            analogImage: settings?.analogImage,
-                            analogDetails: settings?.analogDetails,
-                          });
-                        } else handleNewCase();
-                      },
+            <Tag
+              className="th-14 py-1 th-br-5 th-pointer"
+              color={((details?.has_prescription_draft) || (details?.has_draft)) ? "success" : "blue-inverse"}
+              icon={<PlusCircleOutlined />}
+              onClick={(e) => {
+                e.preventDefault();
+                if (!details?.is_paid) {
+                  setPaymentModal(true);
+                  setSkipOption({
+                    skip: true,
+                    skipCallback: () => {
+                      if (settings?.prescription_type === "analog") {
+                        handleCanvas({
+                          analogImage: settings?.analogImage,
+                          analogDetails: settings?.analogDetails,
+                        });
+                      } else handleNewCase();
+                    },
+                  });
+                  return notification.error({
+                    message: "Please pay to proceed!",
+                  });
+                } else {
+                  if (settings?.prescription_type === "analog") {
+                    handleCanvas({
+                      analogImage: settings?.analogImage,
+                      analogDetails: settings?.analogDetails,
                     });
-                    return notification.error({
-                      message: "Please pay to proceed!",
-                    });
-                  } else {
-                    if (settings?.prescription_type === "analog") {
-                      handleCanvas({
-                        analogImage: settings?.analogImage,
-                        analogDetails: settings?.analogDetails,
-                      });
-                    } else handleNewCase();
-                  }
-                }}
-              >
-                New Case Study
-              </Tag>
-            )}
+                  } else handleNewCase();
+                }
+              }}
+            >
+              {((details?.has_prescription_draft) || (details?.has_draft)) ? "Open Draft" : "New Case Study"}
+            </Tag>
             {prescriptionHistory?.length > 0 &&
               settings?.prescription_type !== "analog" && (
                 <Tag
