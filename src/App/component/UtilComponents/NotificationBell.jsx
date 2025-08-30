@@ -54,6 +54,9 @@ const NotificationBell = () => {
   const navigate = useNavigate();
   const branch = data?.dataState?.selectedBranch || auth?.currUser?.current_branch?.id;
   const pollRef = useRef(null);
+  const lastIdsRef = useRef(new Set());
+  const lastSignatureRef = useRef("");
+  const audioPrimedRef = useRef(false);
 
   const unreadCount = unread.length;
 
@@ -66,8 +69,34 @@ const NotificationBell = () => {
         new Notification("Desktop notifications enabled", {
           body: "You will now receive alerts here.",
         });
+      } else {
+        // Open browser settings page to help the user enable notifications/sound
+        openBrowserNotificationSettings();
       }
     } catch (_) {}
+  };
+
+  const openBrowserNotificationSettings = () => {
+    const ua = navigator.userAgent || "";
+    const isEdge = ua.includes("Edg/");
+    const isChrome = ua.includes("Chrome/") && !isEdge;
+    const isFirefox = ua.includes("Firefox/");
+    // Safari cannot be auto-opened; guide with a help page
+    const targets = [];
+    if (isEdge) {
+      targets.push("edge://settings/content/notifications");
+      targets.push("edge://settings/content/sound");
+    } else if (isChrome) {
+      targets.push("chrome://settings/content/notifications");
+      targets.push("chrome://settings/content/sound");
+    } else if (isFirefox) {
+      targets.push("about:preferences#privacy");
+    } else {
+      targets.push("https://support.google.com/chrome/answer/3220216?hl=en");
+    }
+    for (const t of targets) {
+      try { window.open(t, "_blank"); } catch (_) {}
+    }
   };
 
   // Try to extract a useful filename from a string/URL
@@ -176,6 +205,29 @@ const NotificationBell = () => {
       // If API provides is_read, split; otherwise treat all as unread
       const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined) : [];
       setUnread(unreadItems);
+
+      // Detect new arrivals to trigger sound only on fresh EHR uploads
+      const ids = unreadItems.map((n) => String(n?.id)).filter(Boolean);
+      const incomingIds = new Set(ids);
+      const latestTs = unreadItems.reduce((m, n) => {
+        const t = n?.created_at ? new Date(n.created_at).getTime() : 0;
+        return Math.max(m, t);
+      }, 0);
+      const signature = `${ids.join(',')}#${latestTs}`;
+
+      const hadIds = lastIdsRef.current;
+      const hasNewId = ids.some((id) => !hadIds.has(id));
+
+      if (hasNewId) {
+        const newItems = unreadItems.filter((n) => !hadIds.has(String(n?.id)));
+        const hasNewEhrUpload = newItems.some((n) => String(n?.event_type) === "EHR_UPLOAD");
+        if (hasNewEhrUpload) {
+          playBeep();
+        }
+      }
+
+      lastIdsRef.current = incomingIds;
+      lastSignatureRef.current = signature;
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn("notifications fetch error", e);
@@ -188,11 +240,66 @@ const NotificationBell = () => {
     load();
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(load, 10000);
+    // Prime audio on first user interaction to allow WebAudio playback
+    const prime = () => {
+      audioPrimedRef.current = true;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          if (!window.__notifCtx || window.__notifCtx.state === 'closed') {
+            window.__notifCtx = new Ctx();
+          }
+          window.__notifCtx.resume?.();
+        }
+      } catch (_) {}
+      document.removeEventListener('click', prime);
+      document.removeEventListener('keydown', prime);
+      document.removeEventListener('touchstart', prime);
+    };
+    document.addEventListener('click', prime, { once: true });
+    document.addEventListener('keydown', prime, { once: true });
+    document.addEventListener('touchstart', prime, { once: true });
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
+      document.removeEventListener('click', prime);
+      document.removeEventListener('keydown', prime);
+      document.removeEventListener('touchstart', prime);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branch]);
+
+  const playBeep = () => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = (window.__notifCtx && window.__notifCtx.state !== 'closed') ? window.__notifCtx : new Ctx();
+      window.__notifCtx = ctx;
+      const g = ctx.createGain();
+      g.connect(ctx.destination);
+      const now = ctx.currentTime;
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.5, now + 0.02);
+
+      // Pleasant triad-like chime
+      const freqs = [880, 1320, 1760];
+      const oscs = freqs.map((f, i) => {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + i * 0.02);
+        o.connect(g);
+        o.start(now + i * 0.02);
+        o.stop(now + 0.5 + i * 0.02);
+        return o;
+      });
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+    } catch (_) {
+      try {
+        const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAAAgICAf39/AAAAf39/ICAgf4CAgICAf39/AAAAf39/ICAgf4CAgICAf39/AAAA');
+        a.volume = 1.0;
+        a.play().catch(() => {});
+      } catch (_) {}
+    }
+  };
 
   const renderList = (data, isUnread = true) =>
     loading ? (
