@@ -47,7 +47,7 @@ import VitalModal from "../../component/VitalModal";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import SkeletonInput from "antd/es/skeleton/Input";
 import PaymentModal from "../../component/PaymentModal";
-import VitalsTrendTable from "./vitalTrendsTable";
+import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
 import calculateAge from "../../utils/calculateAge";
@@ -703,40 +703,54 @@ function PatientDetails({
       <Space className="mt-1" wrap>
         {isToday && (
           <>
-            <Tag
-              className="th-14 py-1 th-br-5 th-pointer"
-              color="blue-inverse"
-              icon={<PlusCircleOutlined />}
-              onClick={(e) => {
-                e.preventDefault();
-                if (!details?.is_paid) {
-                  setPaymentModal(true);
-                  setSkipOption({
-                    skip: true,
-                    skipCallback: () => {
-                      if (settings?.prescription_type === "analog") {
-                        handleCanvas({
-                          analogImage: settings?.analogImage,
-                          analogDetails: settings?.analogDetails,
-                        });
-                      } else handleNewCase();
-                    },
-                  });
-                  return notification.error({
-                    message: "Please pay to proceed!",
-                  });
-                } else {
-                  if (settings?.prescription_type === "analog") {
-                    handleCanvas({
-                      analogImage: settings?.analogImage,
-                      analogDetails: settings?.analogDetails,
+            {((details?.has_prescription_draft) || (details?.has_draft)) ? (
+              <Tag
+                className="th-14 py-1 th-br-5 th-pointer"
+                color="success"
+                icon={<PlusCircleOutlined />}
+                onClick={(e) => {
+                  // Draft exists: stay on Patient Profile instead of navigating to prescription
+                  e.preventDefault();
+                }}
+              >
+                Open Draft
+              </Tag>
+            ) : (
+              <Tag
+                className="th-14 py-1 th-br-5 th-pointer"
+                color="blue-inverse"
+                icon={<PlusCircleOutlined />}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!details?.is_paid) {
+                    setPaymentModal(true);
+                    setSkipOption({
+                      skip: true,
+                      skipCallback: () => {
+                        if (settings?.prescription_type === "analog") {
+                          handleCanvas({
+                            analogImage: settings?.analogImage,
+                            analogDetails: settings?.analogDetails,
+                          });
+                        } else handleNewCase();
+                      },
                     });
-                  } else handleNewCase();
-                }
-              }}
-            >
-              New Case Study
-            </Tag>
+                    return notification.error({
+                      message: "Please pay to proceed!",
+                    });
+                  } else {
+                    if (settings?.prescription_type === "analog") {
+                      handleCanvas({
+                        analogImage: settings?.analogImage,
+                        analogDetails: settings?.analogDetails,
+                      });
+                    } else handleNewCase();
+                  }
+                }}
+              >
+                New Case Study
+              </Tag>
+            )}
             {prescriptionHistory?.length > 0 &&
               settings?.prescription_type !== "analog" && (
                 <Tag
@@ -977,7 +991,7 @@ function PatientDetails({
               <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
             </div>
             <hr className="m-0 " />
-            <VitalsTrendTable vitalTrends={vitalTrends} />
+            <VitalTrendsTable vitalTrends={vitalTrends} />
           </div>
           <div className="w-100 details_card  th-br-8 mt-3 ">
             <div className="d-flex justify-content-between align-items-center  p-2">
