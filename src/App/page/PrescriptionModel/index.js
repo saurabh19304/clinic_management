@@ -89,6 +89,7 @@ import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
+import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 
 // import Webcam from "react-webcam";
 
@@ -97,6 +98,8 @@ function PrescriptionModel() {
   const [addNewDrugForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
   const [vitalsForm] = Form.useForm();
+  // Ref to avoid TDZ when building payload before state is declared
+  const investigationsStateRef = useRef([]);
 
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const navigate = useNavigate();
@@ -137,6 +140,7 @@ function PrescriptionModel() {
 
   // Ref for scroll container
   const scrollContainerRef = useRef(null);
+
 
   // Section refs
   const clinicNotesRef = useRef(null);
@@ -311,7 +315,7 @@ function PrescriptionModel() {
     pulse: "",
     respiratory_rate: "",
     height: "",
-    height_unit: "ft",
+    height_unit: "feet",
     menstrual: "",
     glucose_level: "",
     blood_group: "",
@@ -319,11 +323,6 @@ function PrescriptionModel() {
     medical_history: "",
     allergy: "",
     spo2: "",
-    head_circumference: "",
-    waist:"",
-    hip:"",
-    bsa:"",
-    temperature_method:""
   });
   const [medicineTemplates, setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
@@ -356,6 +355,7 @@ function PrescriptionModel() {
   const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
   const [diagnosisFile, setDiagnosisFile] = useState([]);
+  const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
 
   const [prescription, setPrescription] = useState([]);
   const [prescriptionIds, setPrescriptionIds] = useState([]);
@@ -385,6 +385,410 @@ function PrescriptionModel() {
   const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
 
+  // Follow-up state (must be declared before buildDraftPayload uses them)
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedFollowUp, setSelectedFollowUp] = useState(null);
+  const [days, setDays] = useState(7);
+  const [followupNote, setFollowupNote] = useState("");
+
+  // ---------------- Draft state & helpers ----------------
+  // Lightweight flags for draft lifecycle
+  const [isDirty, setIsDirty] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [hasRemoteDraft, setHasRemoteDraft] = useState(false);
+
+  const doctorId = dataValue?.dataState?.selectedDoctor;
+  const patientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
+
+  const todayKey = dayjs().format('YYYY-MM-DD');
+  const draftStorageKey = doctorId && patientId
+    ? `prescription_draft_${doctorId}_${patientId}_${todayKey}`
+    : null;
+
+  // Build payload matching backend shape
+  const buildDraftPayload = useCallback(() => {
+    try {
+      const medicineIdsFromState = Array.isArray(prescriptionIds) && prescriptionIds.length
+        ? prescriptionIds.filter(Boolean)
+        : (Array.isArray(prescription) ? prescription.map(m => m?.id).filter(Boolean) : []);
+
+      const nextFollowUpStr = (typeof days === 'number' && days > 0)
+        ? `After ${days} days`
+        : (selectedDate ? `On ${dayjs(selectedDate).format("DD MMM YYYY")}` : '');
+
+      const payload = {
+        doctor: doctorId,
+        patient: patientId,
+        // Include appointment context for backend linkage
+        appointment: patient?.appointment_id,
+        appointment_number: patient?.appointment_number,
+        // Medicines
+        medicine: medicineIdsFromState,
+        prescription_ids: medicineIdsFromState, // mirror for frontend
+        // Backend-expectation: medicine_json is an array of lightweight rows
+        medicine_json: (Array.isArray(prescription)
+          ? prescription.map(m => ({
+              name: m?.drug_name || m?.product_name || '',
+              composition_name: m?.composition_name || '',
+              duration: `${m?.durationNumber ?? ''} ${m?.duration ?? ''}`.trim()
+            }))
+          : []),
+        // Compatibility: also send full medicine rows at top level aliases some backends expect
+        medicine_details: (Array.isArray(prescription) ? prescription : []),
+        medicine_data: (Array.isArray(prescription) ? prescription : []),
+        // Symptoms & Diagnosis
+        symptoms: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
+        diagnosis: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
+        // Frontend mirrors (objects) to hydrate labels without extra lookups
+        symptoms_data: (selectedSymptoms || []),
+        diagnosis_data: (selectedDiagnosis || []),
+        observation: [],
+        observation_str: [observations || []],
+        summary: (summaries || []).join(" "),
+        // Lab tests
+        lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
+        lab_test_data: (labTest || []),
+        // Advice & Instructions
+        advice: (advice || []).join(", "),
+        advice_list: (advice || []),
+        instruction: (instruction || []).join(", "),
+        instruction_list: (instruction || []),
+        // Follow up fields
+        next_follow_up: nextFollowUpStr,
+        followup_note: followupNote || '',
+        // Persist investigations (only rows with a parameter) - backend may expect 'investigation' or other alias
+        investigation: (investigationsStateRef.current || [])
+          .filter(inv => inv?.parameter && inv.parameter.trim())
+          .map(inv => ({
+            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+            result: inv.result || '',
+            unit: inv.unit || '',
+            ref_range: inv.ref_range || ''
+          })),
+        investigations: (investigationsStateRef.current || [])
+          .filter(inv => inv?.parameter && inv.parameter.trim())
+          .map(inv => ({
+            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+            result: inv.result || '',
+            unit: inv.unit || '',
+            ref_range: inv.ref_range || ''
+          })),
+        investigation_json: (investigationsStateRef.current || [])
+          .filter(inv => inv?.parameter && inv.parameter.trim())
+          .map(inv => ({
+            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+            result: inv.result || '',
+            unit: inv.unit || '',
+            ref_range: inv.ref_range || ''
+          })),
+        // Frontend mirror for investigations to hydrate as-is
+        investigations_data: (investigationsStateRef.current || []),
+      };
+      console.debug('[Draft] buildDraftPayload', payload);
+      return payload;
+    } catch (e) {
+      console.warn('Failed to build draft payload', e);
+      return null;
+    }
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote]);
+
+  // Hydrate UI state from a draft object (best-effort)
+  const hydrateFromDraft = useCallback((draft) => {
+    if (!draft) return;
+    try {
+      console.info('[Draft] hydrateFromDraft -> incoming draft', draft);
+      // Medicines (prefer full rows if present: medicine_json.details, medicine_details, medicine_data; then IDs)
+      const details = (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length)
+        ? draft.medicine_json.details
+        : (Array.isArray(draft.medicine_details) && draft.medicine_details.length)
+          ? draft.medicine_details
+          : (Array.isArray(draft.medicine_data) && draft.medicine_data.length)
+            ? draft.medicine_data
+            : null;
+      if (Array.isArray(details)) {
+        // Prefer exact restore of prescription rows
+        setPrescription(details.map(m => ({
+          // Support both our client row shape and backend medicine_data shape
+          id: m?.id ?? null,
+          drug_name: m?.drug_name ?? m?.product_name ?? '',
+          type: m?.type ?? m?.drug_form ?? '',
+          composition_name: m?.composition_name ?? '',
+          number_of_tablets: m?.number_of_tablets ?? null,
+          frequency: m?.frequency ?? m?.additional?.frequency ?? '',
+          frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
+          Intake: m?.Intake ?? m?.additional?.Intake ?? '',
+          Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
+          durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
+          duration: m?.duration ?? m?.additional?.duration ?? '',
+          new_dosage: m?.new_dosage ?? '',
+          new_route: m?.new_route ?? '',
+          new_route_type: m?.new_route_type ?? '',
+          new_route_sub_type: m?.new_route_sub_type ?? '',
+          new_instruction: m?.new_instruction ?? '',
+          route_of_administration: m?.route_of_administration ?? '',
+          route_obj: m?.route_obj ?? ''
+        })));
+        // Also set IDs for any logic relying on them
+        setPrescriptionIds(details.map(m => m?.id).filter(Boolean));
+        console.info(`[Draft] hydrateFromDraft -> restored ${details.length} medicine rows`);
+      } else if (Array.isArray(draft.medicine)) {
+        // Fallback: only IDs available
+        setPrescriptionIds(draft.medicine);
+        console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
+      }
+      if (draft.medicine_json?.notes !== undefined) {
+        setMedicinalNote(prev => ({ ...prev, note: draft.medicine_json?.notes || "" }));
+      }
+
+      // Symptoms and diagnosis: backend sends ids; keep existing catalogs; only set ids arrays where possible
+      if (Array.isArray(draft.symptoms)) {
+        const existing = (selectedSymptoms || []);
+        const merged = draft.symptoms.map(id => existing.find(e => e?.id === id) || { id });
+        setSelectedSymptoms(merged);
+      }
+      if (Array.isArray(draft.diagnosis)) {
+        const existing = (selectedDiagnosis || []);
+        const merged = draft.diagnosis.map(id => existing.find(e => e?.id === id) || { id });
+        setSelectedDiagnosis(merged);
+      }
+
+      // Observation and summary
+      if (Array.isArray(draft.observation_str)) {
+        const flat = draft.observation_str.flat().filter(Boolean);
+        setObservations(flat);
+      }
+      if (typeof draft.summary === 'string') {
+        const parts = draft.summary?.length ? [draft.summary] : [];
+        setSummaries(parts);
+      }
+
+      // Lab tests
+      if (Array.isArray(draft.lab_test)) {
+        const existing = (labTest || []);
+        const merged = draft.lab_test.map(id => existing.find(e => e?.id === id) || { id, name: '' });
+        setLabTest(merged);
+      }
+
+      // Advice & Instructions (stored as comma-separated strings)
+      if (typeof draft.advice === 'string') {
+        setAdvice(draft.advice ? draft.advice.split(',').map(s => s.trim()).filter(Boolean) : []);
+      }
+      if (typeof draft.instruction === 'string') {
+        setInstruction(draft.instruction ? draft.instruction.split(',').map(s => s.trim()).filter(Boolean) : []);
+      }
+
+      // Follow up: accept multiple keys for compatibility
+      const followUpStr = [draft.next_follow_up, draft.next_followup, draft.followup, draft.follow_up]
+        .find(v => typeof v === 'string' && v.length);
+      if (followUpStr) {
+        const afterMatch = followUpStr.match(/^After\s+(\d+)\s+days$/i);
+        const onMatch = followUpStr.match(/^On\s+(.+)$/i);
+        if (afterMatch) {
+          const d = parseInt(afterMatch[1], 10);
+          if (!isNaN(d)) {
+            setDays(d);
+          }
+        } else if (onMatch) {
+          const parsed = dayjs(onMatch[1]);
+          if (parsed.isValid()) {
+            setSelectedDate(parsed);
+            setSelectedFollowUp(-1); // custom date selection
+          }
+        }
+      }
+      const noteStr = typeof draft.followup_note === 'string' ? draft.followup_note
+        : (typeof draft.follow_up_note === 'string' ? draft.follow_up_note : null);
+      if (noteStr !== null) setFollowupNote(noteStr);
+
+      // Investigations (prefer 'investigation' from backend; fallback to 'investigations' if present)
+      const invArray = Array.isArray(draft.investigation)
+        ? draft.investigation
+        : (Array.isArray(draft.investigations) ? draft.investigations : null);
+      if (Array.isArray(invArray)) {
+        if (!Array.isArray(draft.investigation) && Array.isArray(draft.investigations)) {
+          console.info('[Draft] hydrateFromDraft -> using legacy key \'investigations\'');
+        }
+        const restored = invArray.map(item => ({
+          id: Date.now() + Math.random(),
+          parameter: item.parameter || '',
+          result: item.result || '',
+          unit: item.unit || '',
+          ref_range: item.ref_range || '',
+          isNewParameter: false,
+          backendId: null
+        }));
+        // Ensure there is one empty row at the end for UX
+        restored.push({
+          id: Date.now() + Math.random(),
+          parameter: '',
+          result: '',
+          unit: '',
+          ref_range: '',
+          isNewParameter: true,
+          backendId: null
+        });
+        setInvestigations(restored);
+      }
+    } catch (e) {
+      console.warn('Failed to hydrate from draft', e);
+    }
+  }, [labTest, selectedDiagnosis, selectedSymptoms]);
+
+  // Load draft from backend or localStorage on mount/patient change
+  const load = async () => {
+    if (!doctorId || !patientId) return;
+
+    // Try backend first
+    try {
+      const res = await getPrescriptionDraft(doctorId, patientId);
+      if (Array.isArray(res) ? res.length : res) {
+        const draft = Array.isArray(res) ? res[0] : res;
+        console.info('[Draft] load -> backend draft found', draft);
+        hydrateFromDraft(draft);
+        setHasRemoteDraft(true);
+        setDraftLoaded(true);
+        return;
+      }
+    } catch (e) {
+      // ignore
+    }
+
+    // Fallback to localStorage
+    if (draftStorageKey) {
+      try {
+        const raw = localStorage.getItem(draftStorageKey);
+        if (raw) {
+          const localDraft = JSON.parse(raw);
+          console.info('[Draft] load -> local draft found', localDraft);
+          hydrateFromDraft(localDraft);
+          setDraftLoaded(true);
+        }
+      } catch { /* noop */ }
+    }
+  };
+
+  useEffect(() => {
+    if (doctorId && patientId) {
+      load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doctorId, patientId]);
+
+  // Mark dirty when key inputs change
+  useEffect(() => {
+    if (!draftLoaded) return;
+    setIsDirty(true);
+  }, [draftLoaded, selectedSymptoms, selectedDiagnosis, observations, summaries, labTest, advice, instruction, prescription, prescriptionIds, medicinalNote]);
+
+  // Save draft (POST/PUT) with offline fallback
+  const saveDraft = useCallback(async () => {
+    const payload = buildDraftPayload();
+    if (!payload?.doctor || !payload?.patient) {
+      message.warning('Cannot save draft: missing doctor/patient');
+      return { ok: false };
+    }
+
+    // Cache locally (offline support)
+    if (draftStorageKey) {
+      try { localStorage.setItem(draftStorageKey, JSON.stringify(payload)); } catch {}
+    }
+
+    if (!navigator.onLine) {
+      message.info('Offline: Draft saved locally');
+      console.info('[Draft] save (offline) -> payload cached locally', payload);
+      return { ok: true, offline: true };
+    }
+
+    try {
+      console.info('[Draft] save -> sending payload', payload);
+      let responseData;
+      if (hasRemoteDraft) {
+        responseData = await updatePrescriptionDraft(payload.doctor, payload.patient, payload);
+      } else {
+        responseData = await createPrescriptionDraft(payload);
+        setHasRemoteDraft(true);
+      }
+      message.success('Draft saved');
+      console.info('[Draft] save -> success', responseData);
+      // Mark as not dirty right after a successful draft save
+      setIsDirty(false);
+      return { ok: true };
+    } catch (e) {
+      message.error('Failed to save draft');
+      console.error('[Draft] save -> error', e);
+      return { ok: false, error: e };
+    }
+  }, [buildDraftPayload, draftStorageKey, hasRemoteDraft]);
+
+  // Debounced autosave whenever the form becomes dirty
+  useEffect(() => {
+    if (!isDirty) return;
+    const timer = setTimeout(async () => {
+      console.info('[Draft][autosave] triggered');
+      const res = await saveDraft();
+      console.info('[Draft][autosave] result', res);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [isDirty, saveDraft]);
+
+  // Best-effort save on refresh/close using sendBeacon
+  useEffect(() => {
+    const handler = (e) => {
+      if (!isDirty || suppressBeforeUnload.current) return;
+      const payload = buildDraftPayload();
+      if (!payload?.doctor || !payload?.patient) return;
+      try {
+        // Persist locally regardless
+        if (draftStorageKey) {
+          localStorage.setItem(draftStorageKey, JSON.stringify(payload));
+        }
+      } catch {}
+      try {
+        const DRAFT_BASE_URL = 'https://apidemo.welldonehealth.in/apiV1/prescription-draft/';
+        const apptParam = payload.appointment ? `&appointment=${encodeURIComponent(payload.appointment)}` : '';
+        const apptNumParam = payload.appointment_number ? `&appointment_number=${encodeURIComponent(payload.appointment_number)}` : '';
+        const url = `${DRAFT_BASE_URL}?doctor=${encodeURIComponent(payload.doctor)}&patient=${encodeURIComponent(payload.patient)}${apptParam}${apptNumParam}`;
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        console.info('[Draft][beforeunload] sendBeacon ->', { url, payload });
+        navigator.sendBeacon(url, blob);
+      } catch {}
+
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isDirty, buildDraftPayload, draftStorageKey]);
+
+  // After successful final submit, clear local draft cache
+  const clearLocalDraft = useCallback(() => {
+    if (draftStorageKey) {
+      try { localStorage.removeItem(draftStorageKey); } catch {}
+    }
+    setHasRemoteDraft(false);
+    setIsDirty(false);
+  }, [draftStorageKey]);
+
+  // Manual save (UI) lock and handler
+  const [savingDraft, setSavingDraft] = useState(false);
+  const savingDraftRef = useRef(false);
+  const suppressBeforeUnload = useRef(false);
+  const handleSaveDraftClick = useCallback(async () => {
+    if (savingDraftRef.current) return;
+    savingDraftRef.current = true;
+    setSavingDraft(true);
+    try {
+      await saveDraft();
+    } finally {
+      savingDraftRef.current = false;
+      setSavingDraft(false);
+    }
+  }, [saveDraft]);
+
+  // Suppress AlertOnBackRefresh when other confirms are open (e.g., Popconfirm)
+  const [suppressBackPrompt, setSuppressBackPrompt] = useState(false);
+
   // Investigation System State
   const [investigations, setInvestigations] = useState([{
     id: Date.now(),
@@ -395,6 +799,13 @@ function PrescriptionModel() {
     isNewParameter: true,
     backendId: null
   }]);
+
+  // Keep ref in sync and mark dirty when investigations change
+  useEffect(() => {
+    investigationsStateRef.current = investigations;
+    if (!draftLoaded) return;
+    setIsDirty(true);
+  }, [investigations, draftLoaded]);
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
   const [investigationOptions, setInvestigationOptions] = useState([]);
 
@@ -427,19 +838,7 @@ function PrescriptionModel() {
       severity: "",
     },
   });
-  useEffect(() => {
-    const handleBackNavigation = (event) => {
-      // Detect the browser back button press
-      alert("Are you sure? All changes will be lost!");
-      // Your logic when back button is pressed goes here
-    };
-
-    window.addEventListener("popstate", handleBackNavigation);
-
-    return () => {
-      window.removeEventListener("popstate", handleBackNavigation);
-    };
-  }, []);
+  // Removed ad-hoc popstate alert handler to avoid conflicts with AlertOnBackRefresh
 
   useEffect(() => {
     const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
@@ -574,7 +973,7 @@ function PrescriptionModel() {
         pulse: res.data?.pulse,
         respiratory_rate: res.data?.respiratory_rate,
         height: res.data?.height,
-        height_unit: res.data?.height_unit || "ft",
+        height_unit: res.data?.height_unit || "feet",
         menstrual: res.data?.menstrual,
         glucose_level: res.data?.glucose_level,
         blood_group: res.data?.blood_group,
@@ -582,21 +981,16 @@ function PrescriptionModel() {
         medical_history: res.data?.medical_history ?? null,
         allergy: res.data?.allergy ?? null,
         spo2: res.data?.spo2 ?? null,
-        head_circumference: res.data?.head_circumference ?? null,
-        waist : res.data.waist ?? null,
-        hip: res.data.hip ?? null,
-        bsa: res.data.bsa ?? null,
-        temperature_method : res.data.temperature_method ?? null
       });
     });
   }
-  const [selectedDate, setSelectedDate] = useState(null);
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (value?.length > 2) {
         handleSearch(value);
       }
     }, 300);
+
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
   }, [value]);
 
@@ -850,7 +1244,6 @@ function PrescriptionModel() {
       });
   };
 
-  const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
   const onDiagnosisSelect = (selectedValue) => {
     if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
       setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
@@ -895,11 +1288,8 @@ function PrescriptionModel() {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   };
 
-  const [selectedFollowUp, setSelectedFollowUp] = useState(null);
-  const [days, setDays] = useState(7);
   const [fileLoading, setFileLoading] = useState(false);
   const [followUpDateModal, setFollowUpDateModal] = useState(false);
-  const [followupNote, setFollowupNote] = useState("");
   const props = {
     name: "file",
     customRequest: (props) => {
@@ -2868,11 +3258,26 @@ function PrescriptionModel() {
               >
                 EMR Settings
               </Button>
+              <Button
+                className="mt-2"
+                onClick={handleSaveDraftClick}
+                loading={savingDraft}
+              >
+                Save Draft
+              </Button>
               <Popconfirm
-                title="Are you sure you want to exit this page?"
-                okText="Yes"
-                onConfirm={() => {
-                  navigate(`/patient-profile`);
+                title="Save changes as draft before exiting?"
+                okText="Yes, Save Draft"
+                cancelText="No"
+                onOpenChange={(open) => setSuppressBackPrompt(open)}
+                onConfirm={async () => {
+                  try {
+                    await saveDraft();
+                  } finally {
+                    // Prevent native beforeunload prompt during intentional navigation
+                    suppressBeforeUnload.current = true;
+                    navigate(`/patient-profile`);
+                  }
                 }}
               >
                 <Button className="mt-2" icon={<LogoutOutlined />} danger>
@@ -4152,7 +4557,7 @@ function PrescriptionModel() {
                       </div>
                       {activeSubSection !== 'follow-up-date' ?
                         <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-                          <p>Follow Up After: {selectedFollowUp === -1 ? selectedDate : selectedFollowUp} days</p>
+                          <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : selectedFollowUp} days</p>
                           <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
                         </div>
                         :
@@ -4161,43 +4566,44 @@ function PrescriptionModel() {
                             <InfoCircleOutlined /> Select one from the below
                             options
                           </p>
-                            <div
-                              onClick={(e) => {
-                                //USING EVENT DELEGATION
-                                if (e?.target?.attributes["1"]?.value) {
-                                  handleSelectFollowUp(
-                                    e?.target?.attributes["1"]?.value
-                                  );
-                                }
-                              }}
-                              className="date-filters d-flex flex-wrap align-items-between "
-                            >
-                              {
-                                followupOptions?.map(({ label, value }) => (
-                                  <div
-                                    className={
-                                      selectedFollowUp == value
-                                        ? "date-filters__button-selected"
-                                        : "date-filters__button bg-white"
-                                    }
-                                    key={value}
-                                  >
-                                    <div
-                                      className="date-filters__button__content d-flex align-items-center"
-                                      style={{ cursor: "pointer", fontSize: "16px" }}
-                                      value={value}
-                                    >
-                                      {value == -1
-                                        ? selectedDate
-                                          ? `${dayjs(selectedDate).format("DD MMM YY")}`
-                                          : label
-                                        : label}{" "}
-                                      {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
-                                    </div>
-                                  </div>
-                                ))
+                          <div
+                            onClick={(e) => {
+                              //USING EVENT DELEGATION
+                              if (e?.target?.attributes["1"]?.value) {
+                                handleSelectFollowUp(
+                                  e?.target?.attributes["1"]?.value
+                                );
                               }
-
+                            }}
+                            className="date-filters d-flex flex-wrap align-items-between "
+                          >
+                            {followupOptions?.map(({ label, value }) => (
+                              <div
+                                className={
+                                  selectedFollowUp == value
+                                    ? "date-filters__button-selected"
+                                    : "date-filters__button bg-white"
+                                }
+                                key={value}
+                              >
+                                <div
+                                  className="date-filters__button__content d-flex align-items-center"
+                                  style={{ cursor: 'pointer', fontSize: '16px' }}
+                                  value={value}
+                                >
+                                  {value == -1
+                                    ? selectedDate
+                                      ? `${dayjs(selectedDate).format(
+                                        "DD MMM YY"
+                                      )}`
+                                      : label
+                                    : label}{" "}
+                                  {value == -1 && (
+                                    <i className="mx-2 fas fa-calendar-week"></i>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
                           </div>
                           <div className="mt-2">
                             <TextArea
@@ -4899,11 +5305,11 @@ function PrescriptionModel() {
             <div className="col-md-6">
               <Form.Item
                 label={"Height Unit"}
-                initialValue="ft"
+                initialValue="feet"
                 name="height_unit"
               >
-                <Select className="w-100" defaultValue={"ft"} defaultActiveFirstOption={true}>
-                  <Select.Option value="ft">feet</Select.Option>
+                <Select className="w-100" defaultValue={"feet"} defaultActiveFirstOption={true}>
+                  <Select.Option value="feet">feet</Select.Option>
                   <Select.Option value="cm">cm</Select.Option>
                   <Select.Option value="m">m</Select.Option>
                 </Select>
@@ -5162,7 +5568,26 @@ function PrescriptionModel() {
           selectedMedicineGroups={selectedMedicineGroup}
         />
       )}
-      <AlertOnBackRefresh />
+      <AlertOnBackRefresh
+        shouldPrompt={() => isDirty && !suppressBackPrompt}
+        onConfirm={saveDraft}
+        confirmLabel="Yes, save & leave"
+        cancelLabel="Stay"
+        title="Leave this page?"
+        description="Unsaved changes will be lost. Save as draft before leaving?"
+        suppressed={suppressBackPrompt}
+        navigateImpl={() => {
+          // Always navigate to Patient Profile after confirming save
+          suppressBeforeUnload.current = true;
+          return navigate('/patient-profile', {
+            state: {
+              selectedTab: 'Queue',
+              patientId: patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id,
+            }
+          });
+        }}
+      />
+
     </div>
   );
 }
