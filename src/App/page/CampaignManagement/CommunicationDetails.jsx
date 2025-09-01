@@ -115,135 +115,30 @@ const CommunicationDetails = () => {
       </Card>
 
       <Spin spinning={isLoading}>
-        <Row gutter={[8, 0]} style={{ margin: 0 }}>
-          {/* Form on the left side */}
-          <Col xs={24} md={12}>
+        {/* Centered container */}
+        <div style={{ maxWidth: 820, margin: "0 auto", padding: "0 12px" }}>
+          {/* Notice above card, aligned to the right within centered column */}
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
             <Card
               styles={{
-                body: { padding: 0 }
-              }}
-              style={{ border: "1px solid rgba(218, 218, 218, 1)" }}
-            >
-              <Form form={form} layout="vertical" onFinish={handleSave}>
-                <div style={{ padding: "12px 16px" }}>
-                  {/* Contact Number */}
-                  <Form.Item
-                    label="Contact Number"
-                    name="contactNumber"
-                    rules={[
-                      {
-                        required: true,
-                        message: "Please enter your contact number",
-                      },
-                      { max: 15, message: "Maximum 15 characters allowed" },
-                    ]}
-                    extra={<span style={{ fontSize: 12 }}>Maximum 15 characters & represented as [Contact number].</span>}
-                    style={{ marginBottom: 12 }}
-                  >
-                    <Input placeholder="+91-XXXXXXXXXX" />
-                  </Form.Item>
-
-                  {/* Email Address */}
-                  <Form.Item
-                    label="Email Address"
-                    name="email"
-                    rules={[
-                      { type: "email", message: "Enter a valid email address" },
-                      { required: true, message: "Please enter your email" },
-                    ]}
-                    extra={<span style={{ fontSize: 12 }}>All replies by Patients for emails will be sent to this address</span>}
-                    style={{ marginBottom: 12 }}
-                  >
-                    <Input placeholder="Email Address" />
-                  </Form.Item>
-
-                  {/* Two Select fields side by side */}
-                  <Row gutter={16}>
-                    <Col span={12}>
-                      <Form.Item
-                        label="SMS Language"
-                        name="smsLanguage"
-                        initialValue="en"
-                        extra={<span style={{ fontSize: 12 }}>SMS to Patients will be sent in this Language</span>}
-                        style={{ marginBottom: 12 }}
-                      >
-                        <Select>
-                          <Select.Option value="hi">Hindi</Select.Option>
-                          <Select.Option value="en">English</Select.Option>
-                          <Select.Option value="mr">Marathi</Select.Option>
-                          <Select.Option value="bn">Bengali</Select.Option>
-                          <Select.Option value="kn">Kannada</Select.Option>
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                    <Col span={12}>
-                      <Form.Item
-                        label="WhatsApp Language"
-                        name="whatsappLanguage"
-                        initialValue="en"
-                        extra={<span style={{ fontSize: 12 }}>WhatsApp to Patients will be sent in this Language</span>}
-                        style={{ marginBottom: 12 }}
-                      >
-                        <Select>
-                          <Select.Option value="hi">Hindi</Select.Option>
-                          <Select.Option value="en">English</Select.Option>
-                          <Select.Option value="mr">Marathi</Select.Option>
-                          <Select.Option value="bn">Bengali</Select.Option>
-                          <Select.Option value="kn">Kannada</Select.Option>
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                </div>
-
-                <Space
-                  style={{
-                    width: "100%",
-                    padding: "8px 16px",
-                    borderTop: "1px solid rgba(202, 202, 202, 1)",
-                    justifyContent: "space-between",
-                  }}
-                  align="middle"
-                >
-                  <Text type="success" italic style={{ fontSize: 12 }}>
-                    For patient communication
-                  </Text>
-                  <Button type="primary" htmlType="submit" loading={isSaving} size="middle">
-                    Save
-                  </Button>
-                </Space>
-              </Form>
-            </Card>
-          </Col>
-
-          {/* Warning card on the right side */}
-          <Col xs={24} md={12}>
-            <Card
-              styles={{
-                body:{
+                body: {
                   background: "rgba(255, 251, 229, 1)",
                   padding: 16,
-                  height: "100%"
                 }
               }}
+              style={{ width: "100%" }}
             >
-              <Space
-                direction="vertical"
-                size={16}
-                style={{ width: "100%" }}
-              >
+              <Space direction="vertical" size={16} style={{ width: "100%" }}>
                 <Space size={8} align="start">
                   <WarningOutlined style={{ color: "#ff4d4f", fontSize: 24, marginTop: 3 }} />
                   <div>
                     <Text strong style={{ fontSize: 16 }}>TRAI Compliance Notice</Text>
                   </div>
                 </Space>
-
                 <p style={{ margin: 0, fontSize: 14, lineHeight: "1.6" }}>
                   SMS with custom texts have been disabled in accordance with certain TRAI guidelines.
                   To ensure compliance with TRAI regulations, you can customize the text using only the options provided.
                 </p>
-
                 <div style={{ marginTop: 'auto' }}>
                   <p style={{ fontSize: 14, fontStyle: "italic" }}>
                     For any questions regarding compliance requirements, please contact our support team.
@@ -251,8 +146,106 @@ const CommunicationDetails = () => {
                 </div>
               </Space>
             </Card>
-          </Col>
-        </Row>
+          </div>
+
+          {/* Centered form card */}
+          <Card
+            styles={{
+              body: { padding: 0 }
+            }}
+            style={{ border: "1px solid rgba(218, 218, 218, 1)" }}
+          >
+            <Form form={form} layout="vertical" onFinish={handleSave}>
+              <div style={{ padding: "12px 16px" }}>
+                {/* Contact Number */}
+                <Form.Item
+                  label="Contact Number"
+                  name="contactNumber"
+                  rules={[
+                    {
+                      required: true,
+                      message: "Please enter your contact number",
+                    },
+                    { max: 15, message: "Maximum 15 characters allowed" },
+                  ]}
+                  extra={<span style={{ fontSize: 12 }}>Maximum 15 characters & represented as [Contact number].</span>}
+                  style={{ marginBottom: 12 }}
+                >
+                  <Input placeholder="+91-XXXXXXXXXX" />
+                </Form.Item>
+
+                {/* Email Address */}
+                <Form.Item
+                  label="Email Address"
+                  name="email"
+                  rules={[
+                    { type: "email", message: "Enter a valid email address" },
+                    { required: true, message: "Please enter your email" },
+                  ]}
+                  extra={<span style={{ fontSize: 12 }}>All replies by Patients for emails will be sent to this address</span>}
+                  style={{ marginBottom: 12 }}
+                >
+                  <Input placeholder="Email Address" />
+                </Form.Item>
+
+                {/* Two Select fields side by side */}
+                <Row gutter={16}>
+                  <Col span={12}>
+                    <Form.Item
+                      label="SMS Language"
+                      name="smsLanguage"
+                      initialValue="en"
+                      extra={<span style={{ fontSize: 12 }}>SMS to Patients will be sent in this Language</span>}
+                      style={{ marginBottom: 12 }}
+                    >
+                      <Select>
+                        <Select.Option value="hi">Hindi</Select.Option>
+                        <Select.Option value="en">English</Select.Option>
+                        <Select.Option value="mr">Marathi</Select.Option>
+                        <Select.Option value="bn">Bengali</Select.Option>
+                        <Select.Option value="kn">Kannada</Select.Option>
+                      </Select>
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item
+                      label="WhatsApp Language"
+                      name="whatsappLanguage"
+                      initialValue="en"
+                      extra={<span style={{ fontSize: 12 }}>WhatsApp to Patients will be sent in this Language</span>}
+                      style={{ marginBottom: 12 }}
+                    >
+                      <Select>
+                        <Select.Option value="hi">Hindi</Select.Option>
+                        <Select.Option value="en">English</Select.Option>
+                        <Select.Option value="mr">Marathi</Select.Option>
+                        <Select.Option value="bn">Bengali</Select.Option>
+                        <Select.Option value="kn">Kannada</Select.Option>
+                      </Select>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </div>
+
+              <Space
+                style={{
+                  width: "100%",
+                  padding: "8px 16px",
+                  borderTop: "1px solid rgba(202, 202, 202, 1)",
+                  justifyContent: "space-between",
+                }}
+                align="middle"
+              >
+                <Text type="success" italic style={{ fontSize: 12 }}>
+                  For patient communication
+                </Text>
+                <Button type="primary" htmlType="submit" loading={isSaving} size="middle">
+                  Save
+                </Button>
+              </Space>
+            </Form>
+          </Card>
+        </div>
       </Spin>
     </div>
   );
