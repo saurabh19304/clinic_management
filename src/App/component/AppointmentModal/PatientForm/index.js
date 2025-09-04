@@ -325,6 +325,14 @@ export default function PatientForm({
                     maxLength={10}
                     className="w-100"
                     placeholder="Whatsapp number"
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    onChange={(e) => {
+                      // Allow only digits
+                      const value = e.target.value.replace(/\D/g, "");
+                      formRef.setFieldsValue({ contact: value });
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -453,8 +461,8 @@ export default function PatientForm({
                   formRef.resetFields();
                   setSelectedImage(null);
                   setAvatar(null);
-                  setMedicalHistory([]);
-                  setSelectedCity("");
+                      setMedicalHistory([]);
+                      setSelectedCity("");
                 }
               }}
               type="default"
@@ -484,8 +492,13 @@ export default function PatientForm({
                 maxLength={10}
                 value={searchContact}
                 onChange={(e) => {
-                  setSearchContact(e.target.value);
+                  // Allow only digits
+                  const value = e.target.value.replace(/\D/g, "");
+                  setSearchContact(value);
                 }}
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
               />
             </Col>
             {searchContact?.length === 10 && (

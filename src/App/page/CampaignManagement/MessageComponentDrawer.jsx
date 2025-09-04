@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import {
   Drawer,
@@ -31,7 +32,7 @@ import { Calendar, Clock, MapPin } from 'lucide-react';
 import { now, startOfDay } from "../../utils/timeProvider";
 const { Text } = Typography;
 
-const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
+const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemplate }) => {
   const [form] = Form.useForm();
   const scheduleType = Form.useWatch("schedule_type", form);
   const lastVisit = Form.useWatch("last_visit", form);
@@ -51,7 +52,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
-
 
   useEffect(() => {
     if (selectedCampaign) {
@@ -77,7 +77,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       setFilledTemplate(updatedTemplate);
     }
   }, [selectedCampaign]);
-
 
   // Update the live preview of the template based on form values.
   const updateTemplate = (values) => {
@@ -148,57 +147,43 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
   };
 
   // API call on save
-  const handleFormSubmit = (values) => {
-    // Build the input values array
-    let inputValues = [];
-    if (selectedCampaign && selectedCampaign?.input_fields) {
-      selectedCampaign?.input_fields?.forEach((field) => {
-        let value = values[field.key];
-        if (value === undefined || value === null) {
-          inputValues.push(null);
-        } else {
-          if (field.type === "date") {
-            inputValues.push(dayjs(value).format("DD-MM-YYYY"));
-          } else if (field.type === "date_range" && Array.isArray(value)) {
-            const [startDate, endDate] = value;
-            inputValues.push(dayjs(startDate).format("DD-MM-YYYY"));
-            inputValues.push(dayjs(endDate).format("DD-MM-YYYY"));
-          } else {
-            inputValues.push(value);
-          }
-        }
+  const handleFormSubmit = async (values) => {
+    if (!selectedCampaign) return;
+    
+    // Build the input_fields array for the PATCH request
+    const inputFields = selectedCampaign.input_fields.map(field => {
+      let value = values[field.key];
+      
+      // Convert values to appropriate format
+      if (field.type === "bool") {
+        value = Boolean(value);
+      } else if (field.type === "number") {
+        value = Number(value);
+      } else if (field.type === "date") {
+        value = dayjs(value).format("DD-MM-YYYY");
+      } else if (field.type === "date_range" && Array.isArray(value)) {
+        const [startDate, endDate] = value;
+        value = `${dayjs(startDate).format("DD-MM-YYYY")} to ${dayjs(endDate).format("DD-MM-YYYY")}`;
+      }
+      
+      return {
+        key: field.key,
+        type: field.type,
+        value: value || null
+      };
+    });
+
+    // Call the onSaveTemplate function passed from parent
+    if (onSaveTemplate) {
+      const success = await onSaveTemplate(selectedCampaign.id, {
+        input_fields: inputFields
       });
-    }
-
-    const formValues = {
-      input_value: inputValues,
-      final_template: filledTemplate,
-      categories: selectedCampaign?.tags,
-      message_template: selectedCampaign?.id,
-      schedule_type: values?.schedule_type,
-      last_visit: dayjs(values?.last_visit).format("YYYY-MM-DD"),
-      patient_gender: values?.gender,
-      age: values?.age,
-    };
-
-    if (values?.schedule_type === "scheduled") {
-      formValues.scheduled_date = dayjs(values?.scheduled_date).format(
-        "YYYY-MM-DD"
-      );
-    }
-
-    // Call the API endpoint
-    axios
-      .post(`/apiV1/branch-message-campaign/`, formValues)
-      .then((response) => {
-        message.success("Changes made successfully!");
-        form.resetFields();
-        setSearchParams({ tab: 3 });
+      
+      if (success) {
+        message.success("Template settings saved successfully!");
         onClose();
-      })
-      .catch((error) => {
-        console.error("Error calling API:", error);
-      });
+      }
+    }
   };
 
   const fetchPatientCount = async ({ gender, age, lastVisit }) => {
@@ -230,12 +215,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
       console.error("Error fetching patient count:", error);
     }
   };
-
-  // useEffect(() => {
-  //   if (selectedCampaign) {
-  //     setFilledTemplate(selectedCampaign.template);
-  //   }
-  // }, [selectedCampaign]);
 
   useEffect(() => {
     fetchPatientCount({ lastVisit, gender, age });
@@ -296,12 +275,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                     style={{ marginBottom: "8px" }}
                     rules={[
                       {
-                        required: true,
+                        required: field.type !== "bool", // Boolean fields are optional
                         message: `${formatFieldKey(field.key)} is required`,
                       },
                     ]}
                   >
-                    {field.type === "char" ? (
+                    {field.type === "text" || field.type === "char" ? (
                       <Input placeholder={formatFieldKey(field.key)} />
                     ) : field.type === "date" ? (
                       <DatePicker
@@ -317,6 +296,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                           current && current < startOfDay()
                         }
                       />
+                    ) : field.type === "time" ? (
+                      <TimePicker style={{ width: "100%" }} />
+                    ) : field.type === "time_range" ? (
+                      <TimePicker.RangePicker style={{ width: "100%" }} />
+                    ) : field.type === "number" ? (
+                      <InputNumber 
+                        placeholder={formatFieldKey(field.key)} 
+                        style={{ width: "100%" }}
+                      />
+                    ) : field.type === "bool" ? (
+                      <Select placeholder="Select option">
+                        <Select.Option value={true}>Yes</Select.Option>
+                        <Select.Option value={false}>No</Select.Option>
+                      </Select>
                     ) : (
                       <Input placeholder={field.key} />
                     )}
@@ -325,7 +318,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               </div>
             )}
             <div className="th-bg-yellow-1 px-2 py-2 th-br-10 mt-3 border">
-              <Form.Item
+              {/* <Form.Item
                 style={{ marginBottom: "8px" }}
                 label="Last Visit"
                 name={"last_visit"}
@@ -352,7 +345,37 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
                 rules={[{ required: false, message: "This field is required!" }]}
               >
                 <InputNumber className="w-100" placeholder="Select Age" />
-              </Form.Item>
+              </Form.Item> */}
+              <Form.Item
+  style={{ marginBottom: "8px" }}
+  label="Last Visit"
+  name={"last_visit"}
+  rules={[{ required: false }]}
+>
+  <DatePicker className="w-100" />
+</Form.Item>
+
+<Form.Item
+  name={"gender"}
+  style={{ marginBottom: "8px" }}
+  label="Send to"
+  rules={[{ required: false }]}
+>
+  <Select placeholder="Send to" allowClear>
+    <Select.Option value="male">Male</Select.Option>
+    <Select.Option value="female">Female</Select.Option>
+    <Select.Option value="all">All</Select.Option>
+  </Select>
+</Form.Item>
+                
+<Form.Item
+  style={{ marginBottom: "8px" }}
+  label="Age"
+  name={"age"}
+  rules={[{ required: false }]}
+>
+  <InputNumber className="w-100" placeholder="Select Age" min={0} max={120} />
+</Form.Item>
               <Form.Item
                 style={{ marginBottom: "8px" }}
                 label="Schedule Campaign"
@@ -532,9 +555,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign }) => {
               </div>
 
             </div>
-
-
-
 
           </Radio.Group>
         </Space>

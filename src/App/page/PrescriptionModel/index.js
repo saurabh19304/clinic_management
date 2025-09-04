@@ -5779,7 +5779,7 @@ function PrescriptionModel() {
             rules={[{ required: true, message: "Title is required" }]}
           >
             <Input 
-              placeholder="Save as" 
+              placeholder="Name of the Complaint, Symptoms, Disease, Disorder" 
               className="w-100"
               onPressEnter={(e) => {
                 e.preventDefault();

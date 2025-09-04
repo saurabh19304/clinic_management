@@ -2,7 +2,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Card,
   Drawer,
   Dropdown,
   Empty,
@@ -20,8 +19,9 @@ import {
   Tag,
   Typography,
   message,
+  Card,
+  Divider,
 } from "antd";
-
 
 import axios from "axios";
 import React, { useState, useEffect } from "react";
@@ -35,22 +35,30 @@ import {
   PlusOutlined,
   RightOutlined,
   SettingOutlined,
+  SearchOutlined,
+  UserAddOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  IdcardOutlined,
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
 import dayjs from "dayjs";
 import { useAuth } from "../../../context/auth-context";
+
 const roles = {
   All: null,
   Doctor: 4,
   Staff: 6,
   Admin: 8,
 };
+
 const access = {
   4: "Patient Profile, OPD Register",
   6: "Appointment Confirmations, Daily Schedule",
   7: "Ownership + Patient Profile, OPD Register",
   8: "Ownership",
 };
+
 function ManageOffice() {
   const authData = useAuth();
   const currUserData = authData?.currUser;
@@ -62,9 +70,7 @@ function ManageOffice() {
   const [submitLoader, setSubmitLoader] = useState(false);
   const [openDocInfoDrawer, setOpenDocInfoDrawer] = useState(false);
   const [selectedDocDetails, setSelectedDocDetails] = useState(null);
-
   const [openReferModal, setOpenReferModal] = useState(false);
-
   const [activeTab, setActiveTab] = useState("All");
   const [contact, setContact] = useState(null);
   const [doctorList, setDoctorList] = useState(null);
@@ -73,7 +79,6 @@ function ManageOffice() {
   const [invitedDoctorList, setInvitedDoctorList] = useState(null);
   const [inviteRole, setInviteRole] = useState(null);
   const [revokeLoading, setRevokeLoading] = useState(false);
-
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -91,7 +96,6 @@ function ManageOffice() {
     setBranchLoading(true);
     axios
       .get(`apiV1/team/`, { params: { ...params } })
-
       .then((res) => {
         setTotalCount(res?.data?.count);
         setOfficeMembers(res.data?.results);
@@ -116,32 +120,33 @@ function ManageOffice() {
           <div className="d-flex align-items-center">
             <Badge
               dot
-              color={details?.is_active ? "green" : "red"} // to be set using websockets for online offline status
+              color={details?.is_active ? "green" : "red"}
               offset={[-8, 26]}
             >
-              <Avatar className="mx-1">
+              <Avatar className="mx-1" style={{ backgroundColor: '#7265e6' }}>
                 {[
                   name?.split(" ")[0]?.substring(0, 1) ?? "",
                   name?.split(" ")[1]?.substring(0, 1) ?? "",
                 ]?.join("")}
               </Avatar>
             </Badge>
-            <p className="m-0 pr-2">{name}</p>
+            <div className="ml-2">
+              <p className="m-0 th-16 th-fw-600">{name}</p>
+              <p className="m-0 th-12 text-muted">{details?.user?.email}</p>
+            </div>
             <Tag
-              color={
-                details?.is_active
-                  ? "green-inverse"
-                  : "red-inverse"
-              }
+              color={details?.is_active ? "green" : "red"}
+              className="ml-2"
+              style={{ borderRadius: '12px' }}
             >
-              {details?.is_active ? "A" : "Ina"}ctive
+              {details?.is_active ? "Active" : "Inactive"}
             </Tag>
           </div>
         );
       },
     },
     {
-      title: "Access Type",
+      title: "Role",
       key: "access_type",
       render: (data) => {
         let accessList = data?.roles_name?.split("_");
@@ -150,31 +155,32 @@ function ManageOffice() {
             ? [accessList[2], accessList[1]]?.join(" + ")
             : accessList?.pop();
 
-        return <span className="th-12">{accessString ?? "N/A"}</span>;
+        return <span className="th-12 th-fw-500">{accessString ?? "N/A"}</span>;
       },
     },
     {
-      title: "Access",
+      title: "Permissions",
       key: "access",
       render: (data) => {
         let accessList = access[data?.roles];
-        return <span className="">{accessList ?? "N/A"}</span>;
+        return <span className="text-muted">{accessList ?? "N/A"}</span>;
       },
     },
     {
       title: "Action",
       key: "",
+      width: 100,
       render: (record) => (
         <Button
-          className="d-flex  align-items-center"
+          className="d-flex align-items-center"
           onClick={() => {
             setSelectedDocDetails(record);
             setOpenDocInfoDrawer(true);
           }}
           type="text"
+          icon={<SettingOutlined />}
         >
-          {/* Click */}
-          <SettingOutlined />
+          Manage
         </Button>
       ),
     },
@@ -185,6 +191,7 @@ function ManageOffice() {
   const [invitaionPage, setInvitationPage] = useState(1);
   const [invitaionPageSize, setInvitaionPageSize] = useState(5);
   const [invitationActiveTab, setInvitationActiveTab] = useState(1);
+  
   useEffect(() => {
     if (openStatusModal) {
       invitationStatus({
@@ -206,7 +213,6 @@ function ManageOffice() {
       .get(`apiV1/check-user/?branch=${storedData.selectedBranch}`, {
         params: { ...params },
       })
-
       .then((res) => {
         setInvitedDoctorList(res.data?.results);
         setInvitationCount(res?.data?.count);
@@ -224,7 +230,6 @@ function ManageOffice() {
     setSearchLoading(true);
     axios
       .get(`apiV1/check-user/?contact=${contact_no}`)
-
       .then((res) => {
         if (res?.data?.length === 0) {
           message.info("No contacts found! Add a new contact");
@@ -278,7 +283,6 @@ function ManageOffice() {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
-        // setBranchLoading(false);
         setSubmitLoader(false);
       });
   };
@@ -390,79 +394,122 @@ function ManageOffice() {
     return accessString;
   };
 
+  // CSS styles for the invite form grid
+  const inviteFormStyles = {
+    inviteFormGrid: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '16px',
+    },
+    fullWidthField: {
+      gridColumn: '1 / span 2',
+    },
+    searchSection: {
+      backgroundColor: '#f5f7fa',
+      borderRadius: '8px',
+      padding: '16px',
+      marginBottom: '20px'
+    },
+    roleCard: {
+      border: '1px solid #d9d9d9',
+      borderRadius: '8px',
+      padding: '12px',
+      marginBottom: '16px',
+      cursor: 'pointer',
+      transition: 'all 0.3s ease'
+    },
+    roleCardSelected: {
+      border: '2px solid #1890ff',
+      backgroundColor: '#e6f7ff'
+    },
+    userCard: {
+      border: '1px solid #e8e8e8',
+      borderRadius: '8px',
+      padding: '12px',
+      marginBottom: '12px',
+      cursor: 'pointer',
+      transition: 'all 0.2s ease'
+    },
+    userCardHover: {
+      boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+      borderColor: '#1890ff'
+    }
+  };
+
   return (
     <>
-      <div>
-        <div className="th-16  th-fw-500">Doctor/Staff List</div>
-        <Tabs>
-          <TabPane tab="Manage Staff">
-            <div className="d-flex justify-content-between align-items-center flex-wrap">
-              <Segmented
-                value={activeTab}
-                onChange={(value) => {
-                  setActiveTab(value);
-                  setPage(1);
-                  fetchofficeMembers({
-                    page: 1,
-                    pageSize: pageSize,
-                    branch: storedData?.selectedBranch,
-                    roles: roles[value],
-                  });
-                }}
-                options={["All", "Doctor", "Staff", "Admin"]}
-              />
-              <Space>
-                <Button
-                  className="th-pointer mx-1 my-0 text-primary"
-                  onClick={() => setOpenStatusModal(true)}
-                  size="small"
-                  type="text"
-                >
-                  Invitation Status
-                </Button>
-                <Button
-                  size="small"
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  onClick={() => setOpenReferModal(true)}
-                >
-                  Invite
-                </Button>
-              </Space>
-            </div>
-            <Table
-              className="mt-2"
-              showHeader
-              columns={columns}
-              loading={branchLoading}
-              dataSource={officeMembers}
-              pagination={{
+      <Card 
+        title="Team Management" 
+        extra={
+          <Space>
+            <Button
+              className="th-pointer"
+              onClick={() => setOpenStatusModal(true)}
+              icon={<MailOutlined />}
+            >
+              Invitation Status
+            </Button>
+            <Button
+              type="primary"
+              icon={<UserAddOutlined />}
+              onClick={() => setOpenReferModal(true)}
+            >
+              Invite Member
+            </Button>
+          </Space>
+        }
+        style={{ borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
+      >
+        <div className="mb-3">
+          <Segmented
+            value={activeTab}
+            onChange={(value) => {
+              setActiveTab(value);
+              setPage(1);
+              fetchofficeMembers({
+                page: 1,
                 pageSize: pageSize,
-                total: totalCount,
-                onChange: (newPage, newPageSize) => {
-                  setPage(newPage);
-                  setPageSize(newPageSize);
-                },
-              }}
-            />
-          </TabPane>
-        </Tabs>
-      </div>
+                branch: storedData?.selectedBranch,
+                roles: roles[value],
+              });
+            }}
+            options={["All", "Doctor", "Staff", "Admin"]}
+            style={{ backgroundColor: '#f5f7fa', padding: '4px' }}
+          />
+        </div>
+        
+        <Table
+          showHeader
+          columns={columns}
+          loading={branchLoading}
+          dataSource={officeMembers}
+          pagination={{
+            pageSize: pageSize,
+            total: totalCount,
+            onChange: (newPage, newPageSize) => {
+              setPage(newPage);
+              setPageSize(newPageSize);
+            },
+          }}
+          style={{ borderRadius: '8px', overflow: 'hidden' }}
+        />
+      </Card>
 
-      {/* Doctor Info */}
+      {/* Doctor Info Drawer */}
       {openDocInfoDrawer && (
         <Drawer
           open={openDocInfoDrawer}
           onClose={handleCloseDrawer}
           width="500"
-          closeIcon={null}
+          closeIcon={<CloseOutlined />}
+          title="Member Details"
         >
           <Row justify={"space-between"} align={"top"}>
             <Space align="start">
               {selectedDocDetails?.user?.avatar ? (
-                <Avatar size={50} src={selectedDocDetails?.user?.avatar} />
+                <Avatar size={64} src={selectedDocDetails?.user?.avatar} />
               ) : (
-                <Avatar size={50}>
+                <Avatar size={64} style={{ backgroundColor: '#7265e6', fontSize: '20px' }}>
                   {[
                     selectedDocDetails?.registration?.name
                       ?.split(" ")[0]
@@ -475,21 +522,21 @@ function ManageOffice() {
               )}
               <div className="">
                 <Space>
-                  <p className="m-0 th-16">
+                  <p className="m-0 th-16 th-fw-600">
                     {selectedDocDetails?.registration?.name}
                   </p>
                   <Tag
                     color={
                       selectedDocDetails?.is_active
-                        ? "green-inverse"
-                        : "red-inverse"
+                        ? "green"
+                        : "red"
                     }
                   >
-                    {selectedDocDetails?.is_active ? "A" : "Ina"}ctive
+                    {selectedDocDetails?.is_active ? "Active" : "Inactive"}
                   </Tag>
                 </Space>
-                <p className="th-12">
-                  Role : {getRoles(selectedDocDetails?.roles_name) ?? "N/A"}
+                <p className="th-12 text-muted">
+                  Role: {getRoles(selectedDocDetails?.roles_name) ?? "N/A"}
                 </p>
               </div>
             </Space>
@@ -542,57 +589,59 @@ function ManageOffice() {
                   }}
                   trigger={["click"]}
                 >
-                  <Tag icon={<DownOutlined />}>More</Tag>
+                  <Button icon={<DownOutlined />} type="text">Actions</Button>
                 </Dropdown>
-                <CloseOutlined
-                  className="th-pointer"
-                  onClick={handleCloseDrawer}
-                />
               </Space>
             )}
           </Row>
+          
+          <Divider />
+          
           <Tabs tabBarGutter={16} className="h-100">
-            <TabPane tab="More Details" key="1">
-              <div>
-                <p>
-                  <b>Contact :-</b> {selectedDocDetails?.user?.contact}
-                </p>
-                <p>
-                  <b>Email :-</b> {selectedDocDetails?.user?.email}
-                </p>
-                <p>
-                  <b>Experience :-</b>{" "}
-                  {selectedDocDetails?.registration?.total_experience ?? "N/A"}
-                </p>
-                <p>
-                  <b>Speciality :-</b>{" "}
-                  {selectedDocDetails?.registration?.practice_specialty ??
-                    "N/A"}
-                </p>
-                <p>
-                  <b>Qualification :-</b>{" "}
-                  {selectedDocDetails?.registration?.qualification ?? "N/A"}
-                </p>
-                <p>
-                  <b>Registration Authority :- </b>
-
-                  {selectedDocDetails?.registration?.registration_authority ??
-                    "N/A"}
-                </p>
-                <p>
-                  <b>Registration No. :-</b>{" "}
-                  {selectedDocDetails?.registration?.registration_no ?? "N/A"}
-                </p>
+            <TabPane tab="Details" key="1">
+              <div className="detail-list">
+                <div className="detail-item">
+                  <span className="detail-label">Contact:</span>
+                  <span className="detail-value">{selectedDocDetails?.user?.contact || "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Email:</span>
+                  <span className="detail-value">{selectedDocDetails?.user?.email || "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Experience:</span>
+                  <span className="detail-value">{selectedDocDetails?.registration?.total_experience ?? "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Speciality:</span>
+                  <span className="detail-value">{selectedDocDetails?.registration?.practice_specialty ?? "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Qualification:</span>
+                  <span className="detail-value">{selectedDocDetails?.registration?.qualification ?? "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Registration Authority:</span>
+                  <span className="detail-value">{selectedDocDetails?.registration?.registration_authority ?? "N/A"}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Registration No:</span>
+                  <span className="detail-value">{selectedDocDetails?.registration?.registration_no ?? "N/A"}</span>
+                </div>
               </div>
             </TabPane>
-            {/* <TabPane tab="Recent Activities" key="2"></TabPane> */}
           </Tabs>
         </Drawer>
       )}
 
-      {/* Refer  Modal*/}
+      {/* Invite Modal */}
       <Modal
-        title={`Invite`}
+        title={
+          <div className="d-flex align-items-center">
+            <UserAddOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
+            <span>Invite Team Member</span>
+          </div>
+        }
         open={openReferModal}
         footer={null}
         maskClosable={false}
@@ -603,203 +652,262 @@ function ManageOffice() {
           setInviteRole(null);
           referForm.resetFields();
         }}
+        width={700}
+        style={{ top: 20 }}
       >
-        <div>
-          {(!doctorList || doctorList?.length > 0) && (
-            <div className="d-flex justify-content-center align-items-center">
-              <Input
-                placeholder="Search by contact or email"
-                className="w-100 mx-1"
-                value={contact}
-                onKeyDown={(e) => {
-                  if (e.key == "Enter") {
-                    numberCheck(e.target.value);
-                  }
-                }}
-                onChange={(e) => setContact(e.target.value)}
-              />
-              <Button
-                loading={searchLoading}
-                type="primary"
-                onClick={() => numberCheck(contact)}
-              >
-                Check
-              </Button>
-            </div>
-          )}
-          <div className="d-flex justify-content-end my-1"></div>
-          {doctorList ? (
-            doctorList?.length == 0 ? (
-              <Form
-                form={referForm}
-                name="referForm"
-                initialValues={{ remember: true }}
-                onFinish={(values) => {
-                  referDocAndStaff(values, true);
-                }}
-                autoComplete="off"
-                layout="vertical"
-                size="small"
-              >
-                <div className="row">
-                  <div className="col-md-12">
+        <div style={inviteFormStyles.searchSection}>
+          <div className="d-flex justify-content-center align-items-center">
+            <Input
+              placeholder="Search by contact number or email"
+              className="w-100"
+              value={contact}
+              prefix={<PhoneOutlined style={{ color: '#bfbfbf' }} />}
+              onKeyDown={(e) => {
+                if (e.key == "Enter") {
+                  numberCheck(e.target.value);
+                }
+              }}
+              onChange={(e) => setContact(e.target.value)}
+              style={{ padding: '10px 12px', borderRadius: '6px' }}
+            />
+            <Button
+              loading={searchLoading}
+              type="primary"
+              onClick={() => numberCheck(contact)}
+              icon={<SearchOutlined />}
+              style={{ marginLeft: '8px', borderRadius: '6px' }}
+            >
+              Search
+            </Button>
+          </div>
+        </div>
+        
+        {doctorList ? (
+          doctorList?.length == 0 ? (
+            <Form
+              form={referForm}
+              name="referForm"
+              initialValues={{ remember: true }}
+              onFinish={(values) => {
+                referDocAndStaff(values, true);
+              }}
+              autoComplete="off"
+              layout="vertical"
+              size="middle"
+            >
+              <div className="mb-3">
+                <label className="th-fw-500">Select Role</label>
+                <div className="d-flex gap-3 mt-2">
+                  {['Doctor', 'Staff', 'Admin'].map(role => (
+                    <div 
+                      key={role}
+                      style={{
+                        ...inviteFormStyles.roleCard,
+                        ...(inviteRole === role ? inviteFormStyles.roleCardSelected : {})
+                      }}
+                      onClick={() => setInviteRole(role)}
+                    >
+                      <div className="text-center">
+                        <div style={{ fontSize: '24px', marginBottom: '8px', color: inviteRole === role ? '#1890ff' : '#595959' }}>
+                          {role === 'Doctor' ? <IdcardOutlined /> : 
+                           role === 'Staff' ? <UserAddOutlined /> : <SettingOutlined />}
+                        </div>
+                        <div className="th-fw-500">{role}</div>
+                        <div className="th-12 text-muted mt-1">
+                          {role === 'Doctor' ? 'Medical professionals' : 
+                           role === 'Staff' ? 'Office and support staff' : 'Administrative access'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {inviteRole && (
+                <>
+                  <Divider />
+                  
+                  <div style={inviteFormStyles.inviteFormGrid}>
                     <Form.Item
-                      label={`Role`}
-                      name="role_name"
-
+                      initialValue={contact}
+                      label="Contact Number"
+                      name="contact"
+                      rules={[
+                        { required: true },
+                        {
+                          validator(_, value) {
+                            if (value && value?.length !== 10) {
+                              return Promise.reject(
+                                "Invalid contact number!"
+                              );
+                            }
+                            if (!value) {
+                              return Promise.reject(
+                                "Enter contact number!"
+                              );
+                            }
+                            return Promise.resolve();
+                          },
+                        },
+                      ]}
+                    >
+                      <Input 
+                        prefix={<PhoneOutlined style={{ color: '#bfbfbf' }} />}
+                        style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                        maxLength={10} 
+                        placeholder="10-digit contact number" 
+                      />
+                    </Form.Item>
+                    
+                    <Form.Item
+                      label="Email Address"
+                      name="email"
+                      rules={[
+                        {
+                          required: inviteRole == "Doctor",
+                          message: "Please input your Email!",
+                        },
+                      ]}
+                    >
+                      <Input 
+                        prefix={<MailOutlined style={{ color: '#bfbfbf' }} />}
+                        style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                        placeholder="Email address" 
+                      />
+                    </Form.Item>
+                    
+                    <Form.Item
+                      label="First Name"
+                      name="first_name"
                       rules={[{ required: true, message: "Required!" }]}
                     >
-                      <Select
-                        onChange={(e) => {
-                          setInviteRole(e);
-                        }}
-
-                        placeholder="Select role"
-                      >
-                        <Select.Option value="Doctor">Doctor</Select.Option>
-                        <Select.Option value="Staff">Staff</Select.Option>
-                        <Select.Option value="Admin">Admin</Select.Option>
-                      </Select>
+                      <Input 
+                        style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                        placeholder="First name" 
+                      />
                     </Form.Item>
+                    
+                    <Form.Item
+                      label="Middle Name"
+                      name="middle_name"
+                    >
+                      <Input 
+                        style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                        placeholder="Middle name" 
+                      />
+                    </Form.Item>
+                    
+                    <Form.Item
+                      label="Last Name"
+                      name="last_name"
+                      rules={[{ required: true, message: "Required!" }]}
+                    >
+                      <Input 
+                        style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                        placeholder="Last name" 
+                      />
+                    </Form.Item>
+                    
+                    {inviteRole == "Doctor" && (
+                      <Form.Item
+                        label="Registration Number"
+                        name="registration_no"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please input your Registration Number!",
+                          },
+                        ]}
+                      >
+                        <Input 
+                          prefix={<IdcardOutlined style={{ color: '#bfbfbf' }} />}
+                          style={{ padding: "10px 12px", borderRadius: '6px' }} 
+                          placeholder="Medical registration number" 
+                        />
+                      </Form.Item>
+                    )}
+                    
+                    <div style={inviteFormStyles.fullWidthField}>
+                      <Form.Item 
+                        label="Access Level" 
+                        name={"role"} 
+                        required
+                      >
+                        {inviteRole == "Doctor" ? (
+                          <Radio.Group defaultValue={4}>
+                            <Radio value={7}>Administrator (Full access)</Radio>
+                            <Radio value={4}>Doctor (Clinical access)</Radio>
+                          </Radio.Group>
+                        ) : (
+                          <Radio.Group defaultValue={6}>
+                            <Radio value={6}>Reception (Limited access)</Radio>
+                          </Radio.Group>
+                        )}
+                      </Form.Item>
+                    </div>
                   </div>
-                  {inviteRole && (
-                    <>
-                      <div className="col-md-6">
-                        <Form.Item
-                          initialValue={contact}
-                          label={`${inviteRole}'s Contact`}
-
-                          name="contact"
-                          rules={[
-                            { required: true },
-                            {
-                              validator(_, value) {
-                                if (value && value?.length !== 10) {
-                                  return Promise.reject(
-                                    "Invalid contact number!"
-                                  );
-                                }
-                                if (!value) {
-                                  return Promise.reject(
-                                    "Enter contact number!"
-                                  );
-                                }
-                                return Promise.resolve();
-                              },
-                            },
-                          ]}
-                        >
-                          <Input style={{ padding: "5px 7px" }} maxLength={10} placeholder="Enter Contact" />
-                        </Form.Item>
-                      </div>
-                      <div className="col-md-6">
-                        <Form.Item
-                          label={`${inviteRole}'s First Name`}
-                          name="first_name"
-                          rules={[{ required: true, message: "Required!" }]}
-                        >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
-                        </Form.Item>
-                      </div>
-                      <div className="col-md-6">
-                        <Form.Item
-                          label={`${inviteRole}'s Middle Name`}
-                          name="middle_name"
-                        >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
-                        </Form.Item>
-                      </div>
-                      <div className="col-md-6">
-                        <Form.Item
-                          label={`${inviteRole}'s Last Name`}
-                          name="last_name"
-                          rules={[{ required: true, message: "Required!" }]}
-                        >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter Name" />
-                        </Form.Item>
-                      </div>
-                      <div className="col-md-6">
-                        <Form.Item
-                          label="Email ID"
-                          name="email"
-                          rules={[
-                            {
-                              required: inviteRole == "Doctor" ,
-                              message: "Please input your Email!",
-                            },
-                          ]}
-                        >
-                          <Input style={{ padding: "5px 7px" }} placeholder="Enter your Email ID" />
-                        </Form.Item>
-                      </div>
-                      {inviteRole == "Doctor" && (
-                        <div className="col-md-6">
-                          <Form.Item
-                            label="Registration Number"
-                            name="registration_no"
-                            rules={[
-                              {
-                                required: true,
-                                message:
-                                  "Please input your Registration Number!",
-                              },
-                            ]}
-                          >
-                            <Input style={{ padding: "5px 7px" }} placeholder="Enter your Registration Number" />
-                          </Form.Item>
-                        </div>
-                      )}
-                      <div className="col-md-6">
-                        <Form.Item label="Type of Login" name={"role"} required>
-                          {inviteRole == "Doctor" ? (
-                            <Radio.Group defaultValue={true}>
-                              <Radio value={7}>Adminstrator ( Admin )</Radio>
-                              <Radio value={4}>Doctor</Radio>
-                            </Radio.Group>
-                          ) : (
-                            <Radio.Group defaultValue={true}>
-                              <Radio value={6}>Reception</Radio>
-                            </Radio.Group>
-                          )}
-                        </Form.Item>
-                      </div>
-                    </>
-                  )}
-                </div>
-                <div className="d-flex justify-content-end">
-                  <Form.Item>
+                  
+                  <Divider />
+                  
+                  <div className="d-flex justify-content-end">
                     <Button
-                      size="middle"
+                      onClick={() => {
+                        setOpenReferModal(false);
+                        setDoctorList(null);
+                        setContact(null);
+                        setInviteRole(null);
+                        referForm.resetFields();
+                      }}
+                      style={{ marginRight: '12px', borderRadius: '6px' }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
                       type="primary"
                       htmlType="submit"
-                      className="w-100"
                       loading={submitLoader}
+                      style={{ borderRadius: '6px' }}
                     >
-                      Add {inviteRole}
+                      Send Invitation
                     </Button>
-                  </Form.Item>
-                </div>
-              </Form>
-            ) : (
-              <div className="d-flex th-pointer flex-wrap">
+                  </div>
+                </>
+              )}
+            </Form>
+          ) : (
+            <div className="d-flex flex-column">
+              <div className="mb-3">
+                <label className="th-fw-500">Select Role for Invitation</label>
                 <Select
-                  className="my-2 mb-3 w-100"
+                  className="w-100 mt-2"
                   onChange={(e) => {
                     setInviteRole(e);
                   }}
                   value={inviteRole}
-                  placeholder="Select role*"
+                  placeholder="Choose role"
+                  style={{ borderRadius: '6px' }}
                 >
                   <Select.Option value="Doctor">Doctor</Select.Option>
                   <Select.Option value="Staff">Staff</Select.Option>
+                  <Select.Option value="Admin">Admin</Select.Option>
                 </Select>
+              </div>
+              
+              <div className="mt-3">
+                <label className="th-fw-500">Select User to Invite</label>
                 {doctorList?.map((each) => (
                   <div
-                    className="d-flex justify-content-between align-items-center  p-2 border th-br-6 w-100"
                     key={each?.id}
+                    style={inviteFormStyles.userCard}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#f9f9f9';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'white';
+                    }}
                     onClick={() => {
                       if (!inviteRole) {
-                        return message.error("Select Role!");
+                        return message.error("Please select a role first!");
                       }
                       referDocAndStaff(
                         {
@@ -810,41 +918,50 @@ function ManageOffice() {
                       );
                     }}
                   >
-                    <Space>
-                      <Avatar>{each?.name?.substring(0, 1)}</Avatar>
-                      <div className="">
-                        <Typography>{each?.name}</Typography>
-                        <Typography className="th-grey th-12">
-                          {each?.email} ({each?.contact})
-                        </Typography>
-                      </div>
-                    </Space>
-                    <Button
-                      shape="circle"
-                      // type="primary"
-                      size="small"
-                      icon={<RightOutlined />}
-                    />
+                    <div className="d-flex justify-content-between align-items-center">
+                      <Space>
+                        <Avatar size={40} style={{ backgroundColor: '#7265e6' }}>
+                          {each?.name?.substring(0, 1)}
+                        </Avatar>
+                        <div className="">
+                          <Typography className="th-fw-500">{each?.name}</Typography>
+                          <Typography className="th-12 text-muted">
+                            {each?.email} • {each?.contact}
+                          </Typography>
+                        </div>
+                      </Space>
+                      <Button
+                        type="primary"
+                        size="small"
+                        icon={<RightOutlined />}
+                        style={{ borderRadius: '6px' }}
+                      >
+                        Invite
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
-            )
-          ) : (
-            <Empty description={`Refer ${activeTab}`} />
-          )}
-        </div>
+            </div>
+          )
+        ) : (
+          <Empty 
+            description="Search for users to invite" 
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+          />
+        )}
       </Modal>
 
-      {/* Invitations Status */}
-
+      {/* Invitations Status Modal */}
       <Modal
-        title="Invitations"
+        title="Invitation Status"
         open={openStatusModal}
         footer={null}
         onCancel={() => {
           setOpenStatusModal(false);
         }}
-        width={window.innerWidth > 900 ? 900 : window.innerWidth - 10}
+        width={900}
+        style={{ top: 20 }}
       >
         <Tabs
           onChange={(key) => {
@@ -870,21 +987,22 @@ function ManageOffice() {
                   render: (record) =>
                     record?.status ? (
                       <Space>
-                        <Tag
-                          className="th-pointer"
-                          color="purple"
+                        <Button
+                          size="small"
                           onClick={() => resendInvite(record?.id)}
+                          icon={<MailOutlined />}
                         >
                           Resend
-                        </Tag>
+                        </Button>
                         <Popconfirm
-                          title="Are you sure?"
+                          title="Are you sure you want to revoke this invitation?"
                           okText="Yes"
+                          cancelText="No"
                           onConfirm={() => revokeOffer(record?.id)}
                         >
-                          <Tag className="th-pointer" color="error">
+                          <Button size="small" danger icon={<CloseOutlined />}>
                             Revoke
-                          </Tag>
+                          </Button>
                         </Popconfirm>
                       </Space>
                     ) : (
@@ -899,11 +1017,7 @@ function ManageOffice() {
                 defaultPageSize: 5,
                 total: invitationCount,
                 onChange: (current) => {
-                  // setPage({ page: current });
                   setInvitationPage(current);
-                  // fetchStatementData({
-                  //   page: current,
-                  // });
                 },
               }}
               scroll={{ x: "max-scroll", y: 300 }}
@@ -943,6 +1057,35 @@ function ManageOffice() {
           </TabPane>
         </Tabs>
       </Modal>
+
+      <style jsx>{`
+        .detail-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .detail-item {
+          display: flex;
+          justify-content: space-between;
+          padding: 8px 0;
+          border-bottom: 1px solid #f0f0f0;
+        }
+        .detail-label {
+          font-weight: 500;
+          color: #595959;
+        }
+        .detail-value {
+          color: #262626;
+        }
+        @media (max-width: 768px) {
+          .invite-form-grid {
+            grid-template-columns: 1fr;
+          }
+          .full-width-field {
+            grid-column: 1;
+          }
+        }
+      `}</style>
     </>
   );
 }

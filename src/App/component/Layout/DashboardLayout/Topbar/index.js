@@ -16,15 +16,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
   const {subscription, getSubscriptionRemainingDays, isSubscriptionActive} = useSubscriptionData();
   const [filterOpen, setFilterOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(timeProvider.now().toDate());
   const navigate = useNavigate();
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(timeProvider.now().toDate());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   const calculateSubscriptionRemainingTime= () => {
     const remainingTime = getSubscriptionRemainingDays();
@@ -32,14 +24,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
       return "Data not available";
     }
     return remainingTime > 0 ? `${remainingTime} days reamining` : `Expired! ${-remainingTime} days ago`;
-  };
-
-  const formatTime = (date) => {
-    const hours = date.getHours() % 12 || 12;
-    const minutes = date.getMinutes().toString().padStart(2, "0");
-    const seconds = date.getSeconds().toString().padStart(2, "0");
-    const ampm = date.getHours() >= 12 ? "PM" : "AM";
-    return `${hours}:${minutes}:${seconds} ${ampm}`;
   };
 
   return (
@@ -63,14 +47,6 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
           }}
         />
         <div className="d-flex align-items-center">
-          <div
-            className="th-12"
-            style={{ marginRight: "16px", fontWeight: 500 }}
-          >
-            <div>
-              <b style={{ display: window.innerWidth < 400 ? "none" : "inline", }} >{formatTime(currentTime)}</b>
-            </div>
-          </div>
           <Space>
             <NotificationBell />
             {currUserData?.roles?.id !== 1 && (

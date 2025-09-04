@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -9,6 +10,7 @@ import {
   Select,
   Spin,
   Pagination,
+  message,
 } from "antd";
 import { RightOutlined, SearchOutlined } from "@ant-design/icons";
 import axios from "axios";
@@ -24,26 +26,34 @@ const ComposeMessage = () => {
   const [loading, setLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState(() => {
     const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings"));
-    return campaignSettings?.whatsapp_language || "English";
+    return campaignSettings?.whatsapp_language || "en";
   });
 
-  // Pagination states
+  
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
-    const LANGUAGE_CHOICES = {
-      hi: 'Hindi',
-      en: 'English',
-      mr: 'Marathi',
-      bn: 'Bengali',
-      kn: 'Kannada',
-    }
-  
+  const LANGUAGE_CHOICES = {
+    hi: 'Hindi',
+    en: 'English',
+    mr: 'Marathi',
+    bn: 'Bengali',
+    kn: 'Kannada',
+  }
+
+    const LANGUAGE_CODE_MAP = {
+    hi: 'hin',      
+    en: 'eng',      
+    mr: 'mar',      
+    bn: 'ben',   
+    kn: 'kan',     
+  };
+
   useEffect(() => {
     const handleLanguageChange = () => {
       const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings"));
-      setSelectedLanguage(campaignSettings?.whatsapp_language || "English");
+      setSelectedLanguage(campaignSettings?.whatsapp_language || "en");
     };
 
     window.addEventListener("whatsapp_language_change", handleLanguageChange);
@@ -53,14 +63,17 @@ const ComposeMessage = () => {
     };
   }, []);
   
-  // Fetch message templates on component mount and when currentPage changes
+  // Fetch message templates on component mount and when currentPage or language changes
   useEffect(() => {
     const fetchTemplates = async () => {
       setLoading(true);
-      const campaignSettings = JSON.parse(localStorage?.getItem("campaignSettings"));
+      
+      // Get the language name for API
+      const apiLanguage = LANGUAGE_CODE_MAP[selectedLanguage] || "English";
+      
       try {
         const response = await axios.get(
-          `/apiV1/message-template/?page=${currentPage}&language=${LANGUAGE_CHOICES[campaignSettings?.whatsapp_language] || "English"}`
+          `/apiV1/message-template/?page=${currentPage}&language=${apiLanguage}`
         );
         // Assuming the API returns an object with pagination info and a "results" array.
         setTemplates(response.data.results);
@@ -68,13 +81,14 @@ const ComposeMessage = () => {
         setPageSize(response.data.limit);
       } catch (error) {
         console.error("Error fetching templates:", error);
+        message.error("Failed to load templates");
       } finally {
         setLoading(false);
       }
     };
 
     fetchTemplates();
-  }, [currentPage,selectedLanguage]);
+  }, [currentPage, selectedLanguage]);
 
   // Handle page change
   const handlePageChange = (page) => {
@@ -111,8 +125,54 @@ const ComposeMessage = () => {
             : template
         )
       );
+      
+      message.success("Campaign reopened successfully");
     } catch (error) {
       console.error("Error reopening campaign:", error);
+      message.error("Failed to reopen campaign");
+    }
+  };
+
+  // Function to save template settings (to be called from the drawer component)
+  const saveTemplateSettings = async (templateId, settings) => {
+    try {
+      // Get doctor and branch from localStorage or context
+      const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings"));
+      const doctorId = campaignSettings?.doctor_id;
+      const branchId = campaignSettings?.branch_id;
+      
+      if (!doctorId || !branchId) {
+        message.error("Doctor or branch information not found");
+        return false;
+      }
+      
+      const payload = {
+        doctor: doctorId,
+        branch: branchId,
+        input_fields: settings.input_fields || []
+      };
+      
+      const response = await axios.patch(
+        `/apiV1/update-message-template/${templateId}/`,
+        payload
+      );
+      
+      message.success("Template settings saved successfully");
+      
+      // Update the template in the local state if needed
+      setTemplates(prevTemplates => 
+        prevTemplates.map(template => 
+          template.id === templateId 
+            ? { ...template, ...response.data } 
+            : template
+        )
+      );
+      
+      return true;
+    } catch (error) {
+      console.error("Error saving template settings:", error);
+      message.error("Failed to save template settings");
+      return false;
     }
   };
 
@@ -355,6 +415,7 @@ const ComposeMessage = () => {
         visible={drawerVisible}
         onClose={closeDrawer}
         selectedCampaign={selectedTemplate}
+        onSaveTemplate={saveTemplateSettings}
       />
     </Card>
   );

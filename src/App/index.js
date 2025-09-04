@@ -443,7 +443,15 @@ const routes = [
     exact: true,
     Component: lazy(() => import("./page/ManageDevices/ManageDevices")),
     roles: [4, 7],
+  },
+
+  {
+    path: "/Feedback",
+    exact: true,
+    Component: lazy(() => import("./page/FeedbackManager")),
+    roles: [4, 7],
   }
+
 ];
 
 function App() {

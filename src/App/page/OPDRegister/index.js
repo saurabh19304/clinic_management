@@ -2,6 +2,7 @@ import {
   CalendarFilled,
   DownloadOutlined,
   SearchOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -19,6 +20,7 @@ import {
   Table,
   Tooltip,
   message,
+  AutoComplete,
 } from "antd";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -32,6 +34,7 @@ import generateQR from "../../utils/generateQr";
 import generateInvoiceNo from "../../utils/generateInvoiceNo";
 import { useForm } from "antd/es/form/Form";
 import calculateAge from "../../utils/calculateAge";
+
 const dateOptions = [
   {
     value: "today",
@@ -54,6 +57,7 @@ const dateOptions = [
     label: "Custom Range",
   },
 ];
+
 const appointmentTypeOptions = {
   Open: {
     is_accepted: false,
@@ -68,6 +72,7 @@ const appointmentTypeOptions = {
     is_cancelled: true,
   },
 };
+
 function OPDRegister() {
   const dataValue = useData();
   const [isBilled, setIsBilled] = useState(true);
@@ -75,7 +80,7 @@ function OPDRegister() {
   const [dateRange, setDateRange] = useState([now(), now()]);
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
-  const [contactSearch, setContactSearch] = useState(null);
+  const [searchValue, setSearchValue] = useState("");
   const [loading, setLoading] = useState([]);
   const [downloading, setDowloading] = useState(false);
   const [page, setPage] = useState(1);
@@ -99,6 +104,7 @@ function OPDRegister() {
   });
   const [cancelForm] = useForm();
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
+
   const fetchDoctors = (params = {}) => {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
@@ -113,13 +119,14 @@ function OPDRegister() {
   useEffect(() => {
     fetchDoctors({ roles: "4,6,7" });
   }, []);
+
   useEffect(() => {
     fetchRegisterData({
       page: page,
       date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
       date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-      search: contactSearch,
-      // ...appointmentTypeOptions[selectedAppointmentType],
+      search: searchValue,
+      name_search: searchValue,
       appointment_type: selectedAppointmentType,
       is_clinic_booking: isClinicBooking,
       branch: selectedBranch,
@@ -131,6 +138,7 @@ function OPDRegister() {
     selectedAppointmentType,
     isClinicBooking,
     selectedDoctor,
+    searchValue,
   ]);
 
   function fetchRegisterData(params = {}) {
@@ -144,6 +152,7 @@ function OPDRegister() {
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
   }
+
   function handleDateOptionChange(newOption) {
     setDateOption(newOption);
     switch (newOption) {
@@ -164,45 +173,52 @@ function OPDRegister() {
         break;
     }
   }
+
   function handleAppointmentSource(event) {
     setIsClinicBooking(event == "Patient-to-clinic");
   }
+
   function handleAppointmentTypeChange(event) {
     setSelectedAppointmentType(event);
   }
 
   function handleSearch(value) {
     setPage(1);
+    setSearchValue(value);
     fetchRegisterData({
       date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
       date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
       branch: selectedBranch,
-      // payment_method: paymentMethod,
       search: value,
+      name_search: value,
+      page: 1,
+    });
+  }
+
+  function clearSearch() {
+    setSearchValue("");
+    setPage(1);
+    fetchRegisterData({
+      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
+      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
+      branch: selectedBranch,
       page: 1,
     });
   }
 
   function transformData(inputData) {
     return inputData.map((item, index) => {
-      // Calculate values
       const unitCost = parseFloat(item?.charge);
       const discountAmount = parseFloat(item?.discount) || 0;
       const gstPercentage = item.gst__percentage || 0;
-
-      // Calculate net amount (before GST)
       const netAmount = unitCost - discountAmount;
-
-      // Calculate GST amount
       const gstAmount = (netAmount * gstPercentage) / 100;
-
-      // Calculate total amount
       const totalAmount = netAmount + gstAmount;
 
       return {
         serialNo: index + 1,
         description: item?.service,
-        qty: 1, // Assuming quantity is always 1
+        qty: 1,
         perUnitCost: unitCost?.toFixed(2),
         dicount: discountAmount?.toFixed(2),
         netAmount: netAmount?.toFixed(2),
@@ -222,13 +238,12 @@ function OPDRegister() {
       loading: true,
       id: data?.id,
     }));
+    
     axios
       .get(`/apiV1/service-history/`, { params: { ...params } })
       .then(async (res) => {
         const servicesPaid = transformData(res?.data);
-
         const invoiceNo = generateInvoiceNo();
-
         const details = {
           appointmentDetails: {
             appointmentNumber: data?.appointment_number,
@@ -255,25 +270,17 @@ function OPDRegister() {
           invoiceNo: invoiceNo,
           invoiceDate: format("YYYY-MM-DD"),
         };
-        // Generate QR code
+        
         const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
         const qrCodeDataUrl = await generateQR(qrLink);
-
         const pdfBlob = generateInvoice(details, qrCodeDataUrl);
-        // Create a URL for the blob
         const blobUrl = URL.createObjectURL(pdfBlob);
-
-        // Create a temporary anchor element
         const downloadLink = document.createElement("a");
         downloadLink.href = blobUrl;
         downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
-
-        // Append the anchor to the body, click it, and remove it
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
-
-        // Release the blob URL
         URL.revokeObjectURL(blobUrl);
         message.success("Invoice will be downloaded!");
       })
@@ -295,6 +302,7 @@ function OPDRegister() {
       is_prescription_generated: true,
       is_accepted: true,
     };
+    
     axios
       .put(`/apiV1/appointment/${data?.id}/`, formValues)
       .then(() => {
@@ -303,7 +311,7 @@ function OPDRegister() {
           page: page,
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
           date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-          search: contactSearch,
+          search: searchValue,
           appointment_type: selectedAppointmentType,
           is_clinic_booking: isClinicBooking,
           branch: selectedBranch,
@@ -325,6 +333,7 @@ function OPDRegister() {
       loading: true,
       id: formValues?.appointment,
     });
+    
     axios
       .post(`/apiV1/clinic-cancel-appointment/`, formValues)
       .then(() => {
@@ -333,7 +342,7 @@ function OPDRegister() {
           page: page,
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
           date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-          search: contactSearch,
+          search: searchValue,
           appointment_type: selectedAppointmentType,
           is_clinic_booking: isClinicBooking,
           branch: selectedBranch,
@@ -379,7 +388,6 @@ function OPDRegister() {
         </span>
       ),
     },
-
     {
       title: "Appointment Date",
       key: "appointment_date",
@@ -388,20 +396,6 @@ function OPDRegister() {
         <span className="">{dayjs(date)?.format("DD MMM YYYY")}</span>
       ),
     },
-    // {
-    //   title: "Professional Services Provided",
-    //   key: "services_opted",
-    //   dataIndex: "services_opted",
-    //   render: (text) => (
-    //     <span className="text-capitalize">
-    //       {text?.includes("[")
-    //         ? JSON.parse(text)
-    //             ?.map((e) => e?.service)
-    //             ?.join(",")
-    //         : text ?? "N/A"}
-    //     </span>
-    //   ),
-    // },
     {
       title: "Appointment Type",
       key: "is_first_visit",
@@ -411,7 +405,6 @@ function OPDRegister() {
         </span>
       ),
     },
-
     {
       title: "Paid Amount",
       key: "paid_amount",
@@ -422,6 +415,7 @@ function OPDRegister() {
       ),
     },
   ];
+
   if (selectedAppointmentType == "Open") {
     columns.push({
       title: "Action",
@@ -528,6 +522,7 @@ function OPDRegister() {
         ),
     });
   }
+
   if (selectedAppointmentType == "Completed") {
     columns.push({
       title: "Action",
@@ -542,15 +537,11 @@ function OPDRegister() {
           >
             Invoice
           </Button>
-          {/* <a href={data?.prescription} target="_blank">
-            <Button icon={<DownloadOutlined />} size="small">
-              Prescription
-            </Button>
-          </a> */}
         </Space>
       ),
     });
   }
+
   if (selectedAppointmentType == "Cancelled") {
     columns.push({
       title: "Status",
@@ -563,18 +554,14 @@ function OPDRegister() {
       ),
     });
   }
+
   const [selectedMonth, setSelectedMonth] = useState(now());
 
   const handleMonthChange = (value) => {
     setSelectedMonth(value);
     const dateInstance = dayjs(value);
-    // Get the month (0-indexed) from the dayjs instance
     const month = dateInstance.month();
-
-    // Get the first day of the month
     const firstDayOfMonth = dateInstance.startOf("month").format("YYYY-MM-DD");
-
-    // Get the last day of the month
     const lastDayOfMonth = dateInstance.endOf("month").format("YYYY-MM-DD");
 
     downloadReport({
@@ -616,28 +603,9 @@ function OPDRegister() {
     <React.Fragment>
       <div className="d-flex justify-content-between align-items-center">
         <div className="th-16  th-fw-500">OPD Register</div>
-        {/* <Switch
-          checkedChildren="Billed"
-          unCheckedChildren="Unbilled"
-          size="large"
-          checked={isBilled}
-          onChange={(val) => {
-            setIsBilled(val);
-            setPage(1);
-            fetchRegisterData({
-              page: 1,
-              date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-              date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-              search: contactSearch,
-              ...appointmentTypeOptions[selectedAppointmentType],
-              is_clinic_booking: isClinicBooking,
-              branch: selectedBranch,
-              is_billed: val,
-            });
-          }}
-        /> */}
       </div>
       <hr className="mt-2 mb-3" />
+      
       <div className="d-flex flex-wrap justify-content-between align-items-center my-2">
         <Space className="">
           <Select
@@ -661,6 +629,7 @@ function OPDRegister() {
             />
           )}
         </Space>
+        
         <Space align="center">
           <Button
             onClick={() => {
@@ -671,29 +640,33 @@ function OPDRegister() {
           >
             Form 3C
           </Button>
+          
+          {/* Combined Search Bar */}
           <Input
             allowClear
-            onChange={(e) => {
-              setContactSearch(e.target.value);
-            }}
-            value={contactSearch}
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
             onKeyPress={(e) => {
               if (e.key == "Enter") {
                 handleSearch(e.target.value);
               }
             }}
-            maxLength={10}
-            minLength={10}
-            placeholder="Search by contact/appointment number"
+            placeholder="Search by contact, appointment number, or patient name"
             suffix={
               <SearchOutlined
                 className="th-pointer"
                 onClick={() => {
-                  handleSearch(contactSearch);
+                  handleSearch(searchValue);
                 }}
               />
             }
+            style={{ width: 300 }}
           />
+          
+          {/* Clear Search Button */}
+          <Button onClick={clearSearch}>
+            Clear
+          </Button>
         </Space>
       </div>
 
@@ -745,6 +718,7 @@ function OPDRegister() {
           },
         }}
       />
+      
       <Modal
         open={form3CModal}
         onCancel={() => {
@@ -759,6 +733,7 @@ function OPDRegister() {
           onChange={handleMonthChange}
         />
       </Modal>
+      
       <CancelAppointmentModal
         open={cancelModal}
         onClose={handleCloseCancelModal}
@@ -768,7 +743,7 @@ function OPDRegister() {
             page: page,
             date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
             date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-            search: contactSearch,
+            search: searchValue,
             appointment_type: selectedAppointmentType,
             is_clinic_booking: isClinicBooking,
             branch: selectedBranch,
