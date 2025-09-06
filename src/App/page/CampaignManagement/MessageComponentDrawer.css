@@ -1,3 +1,4 @@
+
 .message-card {
     max-width: 20rem;
     margin: 0 1rem;
@@ -181,4 +182,124 @@
         max-width: 100%;
         margin: 0 10px;
     }
+}
+
+
+
+/* MessageComponentDrawer.css */
+
+.whatsapp-preview-container {
+  margin: 12px 0;
+  padding: 12px;
+  background-color: #F0F2F5;
+  border-radius: 8px;
+}
+
+.whatsapp-message {
+  max-width: 100%;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.message-header {
+  padding: 12px 16px;
+  background-color: #F8F9FA;
+  border-bottom: 1px solid #E9ECEF;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.message-title {
+  font-weight: 600;
+  color: #1F2937;
+}
+
+.message-time {
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.message-content {
+  padding: 16px;
+  line-height: 1.6;
+  color: #1F2937;
+}
+
+.message-content p {
+  margin-bottom: 12px;
+}
+
+.highlight {
+  background-color: #EFF6FF;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #1E40AF;
+  font-weight: 500;
+}
+
+.appointment-details {
+  margin: 16px 0;
+  padding: 12px;
+  background-color: #F8FAFC;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.detail-item:last-child {
+  margin-bottom: 0;
+}
+
+.detail-item .anticon {
+  color: #3B82F6;
+}
+
+.signature {
+  margin-top: 16px;
+  font-style: italic;
+  color: #6B7280;
+}
+
+.sms-preview-container {
+  margin: 12px 0;
+  padding: 12px;
+  background-color: #F8FAFC;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+}
+
+.sms-message {
+  background-color: white;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #E5E7EB;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+  .whatsapp-preview-container,
+  .sms-preview-container {
+    margin: 8px 0;
+    padding: 8px;
+  }
+  
+  .message-content {
+    padding: 12px;
+  }
+  
+  .appointment-details {
+    padding: 8px;
+  }
 }
