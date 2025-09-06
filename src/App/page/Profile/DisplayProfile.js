@@ -12,6 +12,8 @@ import {
   Radio,
   message,
   Modal,
+  Avatar,
+  Space,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import { BulbOutlined, PlusOutlined, ToTopOutlined } from "@ant-design/icons";
@@ -26,7 +28,7 @@ const DisplayProfile = () => {
   const [id] = useState(JSON.parse(localStorage.getItem("selectedDoctor")));
   const [addressForm] = Form.useForm();
   const navigate = useNavigate();
-  const { Title } = Typography;
+  const { Title, Text } = Typography;
   const [loading, setLoading] = useState(false);
   const [pictureLoading, setPictureLoading] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
@@ -36,6 +38,7 @@ const DisplayProfile = () => {
   const [isNewAddress, setIsNewAddress] = useState(false);
   const [professionList, setProfessionList] = useState([]);
   const [profilePicture, setProfilePicture] = useState();
+  const [doctorData, setDoctorData] = useState(null);
   const authData = useAuth();
   const { refetchCurrentUser } = authData;
 
@@ -152,6 +155,7 @@ const DisplayProfile = () => {
 
           prefillFormData(profileData);
           setPrefillData(true);
+          setDoctorData(profileData);
 
           const currentAddress = sortedAddresses.find(
             (addr) => addr.is_current
@@ -303,6 +307,22 @@ const DisplayProfile = () => {
       {each?.profession}
     </option>
   ));
+  
+  // Function to get the full doctor name
+  const getDoctorName = () => {
+    if (!doctorData) return "Doctor Profile";
+    
+    const { suffix, first_name, middle_name, last_name } = doctorData;
+    const nameParts = [];
+    
+    if (suffix) nameParts.push(suffix.charAt(0).toUpperCase() + suffix.slice(1));
+    if (first_name) nameParts.push(first_name);
+    if (middle_name) nameParts.push(middle_name);
+    if (last_name) nameParts.push(last_name);
+    
+    return nameParts.join(" ");
+  };
+
   return (
     <>
       <Row
@@ -310,12 +330,38 @@ const DisplayProfile = () => {
           display: "flex",
           justifyContent: "space-between",
           padding: "10px",
+          alignItems: "center",
         }}
       >
         <Col className="d-flex align-items-center">
-          <Title level={3} className="ml-2">
-            Doctor Profile
-          </Title>
+          <Space size="middle">
+            {doctorData?.profile_picture ? (
+              <Avatar 
+                size={64} 
+                src={doctorData.profile_picture} 
+                style={{ border: "2px solid #f0f0f0" }}
+              />
+            ) : (
+              <Avatar 
+                size={64} 
+                style={{ 
+                  backgroundColor: '#1890ff', 
+                  border: "2px solid #f0f0f0",
+                  fontSize: "24px"
+                }}
+              >
+                {doctorData?.first_name?.[0]?.toUpperCase() || 'D'}
+              </Avatar>
+            )}
+            <div>
+              <Title level={3} style={{ margin: 0 }}>
+                {getDoctorName()}
+              </Title>
+              {doctorData?.profession_name && (
+                <Text type="secondary">{doctorData.profession_name}</Text>
+              )}
+            </div>
+          </Space>
         </Col>
         <Col>
           <Button

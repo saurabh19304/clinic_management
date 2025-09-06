@@ -12,6 +12,7 @@ import {
   LeftOutlined,
   WalletFilled,
   FormOutlined,
+  MessageOutlined,
 } from "@ant-design/icons";
 import { Hospital, LucideTablet, Tablet } from "lucide-react";
 import { FaUsersGear } from "react-icons/fa6";
@@ -137,6 +138,13 @@ export const menu = [
     roles: [7, 8],
     key: 12,
     route: "/campaign",
+  },
+  {
+    icon: <MessageOutlined/>,
+    label: "Feedback Manager",
+    roles: [7, 8],
+    key: 13,
+    route: "/Feedback",
   },
   {
     icon: <SettingOutlined />,

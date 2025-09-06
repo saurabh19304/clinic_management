@@ -30,6 +30,7 @@ import MyDesktop from "../UtilComponents/MyDesktop";
 import axios from "axios";
 import TabPane from "antd/es/tabs/TabPane";
 import { useNavigate } from "react-router-dom";
+
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
@@ -76,6 +77,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setPatientSearchList([]);
     setPatientSearchLoading(false);
   };
+  
   const handleSearchPatient = (params = {}) => {
     if (search?.length > 0) {
       setPatientLoading(true);
@@ -108,6 +110,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
+  
   const [doctorLoading, setDoctorLoading] = useState({ show: false, id: null });
   
   const handleSelectDoctor = (doctor) => {
@@ -280,6 +283,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         return null;
     }
   };
+  
   return (
     <React.Fragment>
       <div className="">

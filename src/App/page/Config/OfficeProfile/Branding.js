@@ -1,10 +1,24 @@
+
 import React, { useEffect, useState } from "react";
 import {
   ArrowLeftOutlined,
   LinkOutlined,
   ToTopOutlined,
+  DesktopOutlined,
+  MobileOutlined,
 } from "@ant-design/icons";
-import { Tag, Form, Button, Card, Col, Row, Typography, Input, message } from "antd";
+import {
+  Tag,
+  Form,
+  Button,
+  Card,
+  Col,
+  Row,
+  Typography,
+  Input,
+  message,
+  Tabs,
+} from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -17,7 +31,8 @@ const Branding = () => {
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
-  const [bannerImageFile, setBannerImageFile] = useState(null);
+  const [desktopBannerFile, setDesktopBannerFile] = useState(null);
+  const [mobileBannerFile, setMobileBannerFile] = useState(null);
   const [id, setId] = useState();
 
   useEffect(() => {
@@ -44,10 +59,10 @@ const Branding = () => {
   };
 
   const prefillFormData = (data) => {
-    setBannerImageFile(data?.banner_image);
+    setDesktopBannerFile(data?.desktop_banner_image);
+    setMobileBannerFile(data?.mobile_banner_image);
     setLogoFile(data?.page_logo);
     form.setFieldsValue({ tagline: data?.tagline });
-
   };
 
   const handleSubmit = () => {
@@ -60,16 +75,30 @@ const Branding = () => {
       formData.append("page_logo", "");
     }
 
-    if (bannerImageFile instanceof File) {
-      formData.append("banner_image", bannerImageFile, bannerImageFile.name);
-    } else if (bannerImageFile === null) {
-      formData.append("banner_image", "");
+    if (desktopBannerFile instanceof File) {
+      formData.append(
+        "desktop_banner_image",
+        desktopBannerFile,
+        desktopBannerFile.name
+      );
+    } else if (desktopBannerFile === null) {
+      formData.append("desktop_banner_image", "");
+    }
+
+    if (mobileBannerFile instanceof File) {
+      formData.append(
+        "mobile_banner_image",
+        mobileBannerFile,
+        mobileBannerFile.name
+      );
+    } else if (mobileBannerFile === null) {
+      formData.append("mobile_banner_image", "");
     }
 
     if (tagline) {
       formData.append("tagline", tagline);
     } else {
-      formData.append("tagline", '');
+      formData.append("tagline", "");
     }
 
     setSubmitLoading(true);
@@ -82,10 +111,11 @@ const Branding = () => {
       .then((res) => {
         getPageSetUpData();
         message.success("Successfully Submitted");
-        navigate('/config/office-profile', { state: "3" });
+        navigate("/config/office-profile", { state: "3" });
       })
       .catch((error) => {
         console.error("Error submitting form:", error);
+        message.error("Error submitting form");
       })
       .finally(() => {
         setSubmitLoading(false);
@@ -103,7 +133,7 @@ const Branding = () => {
             className="ml-4 my-2"
             type={"primary"}
             onClick={() => {
-              navigate('/config/office-profile', { state: "3" });
+              navigate("/config/office-profile", { state: "3" });
             }}
           >
             <ArrowLeftOutlined />
@@ -148,30 +178,82 @@ const Branding = () => {
             <Col xs={24} sm={24} md={24} lg={12} xl={12}>
               <Card
                 className="p-2 bg-light-subtle"
-                title="Banner Image"
+                title="Banner Images"
                 style={{ textAlign: "center" }}
               >
-                <Form.Item
-                  name="banner_image"
-                  valuePropName="fileList"
-                  extra="This image will appear across the top of your Practice Profile."
-                >
-                  <UploadImage
-                    showDescription={false}
-                    style={{
-                      maxWidth: "350px",
-                      height: "300px",
-                      margin: "auto",
-                      padding: "auto",
-                    }}
-                    value={bannerImageFile}
-                    handleDeleteImage={() => {
-                      setBannerImageFile(null);
-                    }}
-                    suffix={<ToTopOutlined />}
-                    onChange={(e) => setBannerImageFile(e.target.files[0])}
-                  />
-                </Form.Item>
+                <Tabs
+                  defaultActiveKey="desktop"
+                  items={[
+                    {
+                      key: "desktop",
+                      label: (
+                        <span>
+                          <DesktopOutlined />
+                          Desktop
+                        </span>
+                      ),
+                      children: (
+                        <Form.Item
+                          name="desktop_banner_image"
+                          valuePropName="fileList"
+                          extra="This image will appear across the top of your Practice Profile on desktop devices."
+                        >
+                          <UploadImage
+                            showDescription={false}
+                            style={{
+                              maxWidth: "350px",
+                              height: "300px",
+                              margin: "auto",
+                              padding: "auto",
+                            }}
+                            value={desktopBannerFile}
+                            handleDeleteImage={() => {
+                              setDesktopBannerFile(null);
+                            }}
+                            suffix={<ToTopOutlined />}
+                            onChange={(e) =>
+                              setDesktopBannerFile(e.target.files[0])
+                            }
+                          />
+                        </Form.Item>
+                      ),
+                    },
+                    {
+                      key: "mobile",
+                      label: (
+                        <span>
+                          <MobileOutlined />
+                          Mobile
+                        </span>
+                      ),
+                      children: (
+                        <Form.Item
+                          name="mobile_banner_image"
+                          valuePropName="fileList"
+                          extra="This image will appear across the top of your Practice Profile on mobile devices."
+                        >
+                          <UploadImage
+                            showDescription={false}
+                            style={{
+                              maxWidth: "350px",
+                              height: "300px",
+                              margin: "auto",
+                              padding: "auto",
+                            }}
+                            value={mobileBannerFile}
+                            handleDeleteImage={() => {
+                              setMobileBannerFile(null);
+                            }}
+                            suffix={<ToTopOutlined />}
+                            onChange={(e) =>
+                              setMobileBannerFile(e.target.files[0])
+                            }
+                          />
+                        </Form.Item>
+                      ),
+                    },
+                  ]}
+                />
               </Card>
             </Col>
             <Col xs={24} sm={24} md={12} lg={12} xl={12} className="m-2">

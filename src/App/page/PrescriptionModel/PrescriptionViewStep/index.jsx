@@ -237,7 +237,7 @@ function PrescriptionViewStep({
             label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
           >
-            <Input placeholder="Save as" className="w-100" />
+            <Input placeholder="Name of the Complaint, Symptoms, Disease, Disorder" className="w-100" />
           </Form.Item>
         </Form>
       </Modal>

@@ -27,6 +27,7 @@ import { saveAs } from "file-saver";
 import { debounce } from "lodash";
 import { doc } from "prettier";
 import clinicLogo from "../../assest/images/Clinic_avatar.png";
+
 function Billing() {
   const dataValue = useData();
   const [billingList, setBillingList] = useState([]);
@@ -396,41 +397,42 @@ function Billing() {
   };
 
   useEffect(() => {
-    const findAllData = async () => {
-      if (totalPages === 0) return; // Don't run if totalPages is not set yet
+  const findAllData = async () => {
+    if (totalPages === 0) return;
 
-      let completeBilling = await findCompleteBillingList();
+    let completeBilling = await findCompleteBillingList();
+    setCompleteBillingList(completeBilling);
 
-      setCompleteBillingList(completeBilling);
-
-      // Calculate doctor amounts
-      const doctorAmountMap = {};
-      completeBilling.forEach((item) => {
-        if (item.doctor_name) {
-          if (!doctorAmountMap[item.doctor_name]) {
-            doctorAmountMap[item.doctor_name] = 0;
-          }
-          doctorAmountMap[item.doctor_name] += item.amount;
+    // Calculate doctor amounts
+    const doctorAmountMap = {};
+    completeBilling.forEach((item) => {
+      if (item.doctor_name) {
+        if (!doctorAmountMap[item.doctor_name]) {
+          doctorAmountMap[item.doctor_name] = 0;
         }
-      });
-      setDoctorAmount(doctorAmountMap);
-
-      // Find selected doctor name
-      for (let i = 0; i < doctors?.length; i++) {
-        if (doctors[i]?.registration?.doctor === selectedDoctor) {
-          setSelectedDoctorName(doctors[i]?.registration?.name);
-          break;
-        }
+        // Subtract refunds from doctor amounts
+        doctorAmountMap[item.doctor_name] += item.is_refund ? -item.amount : item.amount;
       }
+    });
+    setDoctorAmount(doctorAmountMap);
 
-      // Calculate payment methods
-      let cash = 0;
-      let gpay = 0;
-      let card = 0;
-      let phonepe = 0;
+    // Find selected doctor name
+    for (let i = 0; i < doctors?.length; i++) {
+      if (doctors[i]?.registration?.doctor === selectedDoctor) {
+        setSelectedDoctorName(doctors[i]?.registration?.name);
+        break;
+      }
+    }
 
-      completeBilling.forEach((item) => {
-        // Handle JSON string payment instruments
+    // Calculate payment methods - PROPERLY HANDLE REFUNDS
+    let cash = 0;
+    let gpay = 0;
+    let card = 0;
+    let phonepe = 0;
+
+    // First pass: Calculate all payments (non-refunds)
+    completeBilling.forEach((item) => {
+      if (!item.is_refund) {
         let paymentMethod = item.payment_instrument;
 
         // If it's a JSON string, parse it
@@ -447,44 +449,88 @@ function Billing() {
           }
         }
 
-        // Only count non-refund transactions for payment method totals
-        if (!item.is_refund) {
-          switch (paymentMethod) {
-            case "cash":
-              cash += item.amount;
-              break;
-            case "gpay":
-              gpay += item.amount;
-              break;
-            case "card":
-              card += item.amount;
-              break;
-            case "phonepe":
-              phonepe += item.amount;
-              break;
+        switch (paymentMethod) {
+          case "cash":
+            cash += item.amount;
+            break;
+          case "gpay":
+            gpay += item.amount;
+            break;
+          case "card":
+            card += item.amount;
+            break;
+          case "phonepe":
+            phonepe += item.amount;
+            break;
+          default:
+            if (paymentMethod) {
+              console.log("Unknown payment method:", paymentMethod);
+            }
+            break;
+        }
+      }
+    });
+
+    // Second pass: Subtract refunds from their respective payment methods
+    completeBilling.forEach((item) => {
+      if (item.is_refund) {
+        let refundPaymentMethod = item.payment_instrument;
+
+        // If it's a JSON string, parse it
+        if (refundPaymentMethod && typeof refundPaymentMethod === 'string') {
+          try {
+            const parsed = JSON.parse(refundPaymentMethod.replace(/'/g, '"'));
+            if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
+              refundPaymentMethod = Object.values(parsed)[0].toLowerCase();
+            } else {
+              refundPaymentMethod = refundPaymentMethod.toLowerCase();
+            }
+          } catch (error) {
+            refundPaymentMethod = refundPaymentMethod.toLowerCase();
           }
         }
-      });
 
-      setCashCounter(cash);
-      setCardPayment(card);
-      setPhonePePayment(phonepe);
-      setGpayPayment(gpay);
-    };
+        switch (refundPaymentMethod) {
+          case "cash":
+            cash -= item.amount;
+            break;
+          case "gpay":
+            gpay -= item.amount;
+            break;
+          case "card":
+            card -= item.amount;
+            break;
+          case "phonepe":
+            phonepe -= item.amount;
+            break;
+          default:
+            if (refundPaymentMethod) {
+              console.log("Unknown refund payment method:", refundPaymentMethod);
+            }
+            break;
+        }
+      }
+    });
 
-    findAllData();
-  }, [
-    totalPages,
-    selectedBranch,
-    selectedDoctor,
-    dateRange,
-    paymentMethod,
-    isClinic,
-    paymentType,
-    paymentStatus,
-    debouncedAppointmentNo,
-    doctors
-  ]);
+    setCashCounter(Math.max(0, cash)); // Ensure no negative values
+    setCardPayment(Math.max(0, card));
+    setPhonePePayment(Math.max(0, phonepe));
+    setGpayPayment(Math.max(0, gpay));
+  };
+
+  findAllData();
+}, [
+  totalPages,
+  selectedBranch,
+  selectedDoctor,
+  dateRange,
+  paymentMethod,
+  isClinic,
+  paymentType,
+  paymentStatus,
+  debouncedAppointmentNo,
+  doctors
+]);
 
   const downloadPDF = async () => {
     if (completeBillingList.length === 0) {
@@ -711,17 +757,6 @@ function Billing() {
                 options={["All", "Cash", "Card", "PhonePe", "Gpay"]}
                 onChange={(e) => setPaymentMethod(e.toLowerCase())}
               />
-              {/* <Select
-                onChange={(e) => setPaymentMethod(e)}
-                value={paymentMethod}
-                style={{ width: "100%" }}
-                placeholder="Select Payment Method"
-                allowClear
-              >
-                <Select.Option value={null}>All</Select.Option>
-                <Select.Option value="cash">Cash</Select.Option>
-                <Select.Option value="online">Online</Select.Option>
-              </Select> */}
             </Form.Item>
           </Col>
 
@@ -753,40 +788,6 @@ function Billing() {
               />
             </Form.Item>
           </Col>
-          {/* <div className="my-3">
-        <Space size={"large"} wrap>
-          
-         
-          <Tooltip title={selectedOrigin}>
-            
-          </Tooltip>
-        </Space>
-      </div> */}
-
-          {/* <Col xs={24} sm={12} md={6}>
-          <Button
-            type="primary"
-            icon={<FileExcelOutlined />}
-            loading={downloadLoading}
-            onClick={() =>
-              downloadReport({
-                branch: selectedBranch,
-                doctor: selectedDoctor,
-                date_gte: dateRange
-                  ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-                  : null,
-                date_lte: dateRange
-                  ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-                  : null,
-                payment_method: paymentMethod,
-                appointment_no: debouncedAppointmentNo,
-              })
-            }
-            style={{ width: "100%" }}
-          >
-            Download Report
-          </Button>
-        </Col> */}
         </Row>
       </Form>
 
@@ -819,20 +820,6 @@ function Billing() {
             )}
           </Card>
         </Col>
-        {/* <Col xs={24} sm={12} md={6}>
-          <Card style={{ textAlign: "center" }}>
-            {loading ? (
-              <Spin />
-            ) : (
-              <Statistic
-                title="Cash Transaction Amount"
-                value={totalCashPaymentAmount ?? 0}
-                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                prefix="₹"
-              />
-            )}
-          </Card>
-        </Col> */}
         <Col xs={24} sm={12} md={6}>
           <Card style={{ textAlign: "center" }}>
             {loading ? (

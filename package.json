@@ -1,5 +1,5 @@
 {
-  "name": "WellDoneClinicDashboard",
+  "name": "welldone-clinic-dashboard",
   "version": "0.1.01",
   "private": true,
   "proxy": "https://apidemo.welldonehealth.in",
@@ -15,6 +15,7 @@
     "axios": "^1.4.0",
     "dayjs": "^1.11.9",
     "file-saver": "^2.0.5",
+    "framer-motion": "^12.23.12",
     "highcharts": "^11.2.0",
     "highcharts-react-official": "^3.2.1",
     "html2pdf.js": "^0.10.3",
@@ -36,7 +37,7 @@
     "react-paginate": "^8.3.0",
     "react-qr-code": "^2.0.13",
     "react-router-dom": "^6.11.2",
-    "react-scripts": "5.0.1",
+    "react-scripts": "^5.0.1",
     "react-slick": "^0.30.2",
     "react-transition-group": "^4.4.5",
     "sass": "^1.89.1",
