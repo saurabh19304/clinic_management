@@ -1,10 +1,21 @@
 import { useState, useEffect } from 'react';
-import { message, Typography, Row, Col, Spin, Switch, Space, InputNumber, Slider, Divider, Card, Select } from 'antd';
-import { SettingOutlined } from '@ant-design/icons';
+import { 
+  message, Typography, Row, Col, Spin, Switch, Space, 
+  InputNumber, Slider, Divider, Card, Select, Alert, Tooltip, 
+  Collapse, Badge, Tag
+} from 'antd';
+import { 
+  SettingOutlined, QuestionCircleOutlined, 
+  CheckCircleOutlined, MedicineBoxOutlined,
+  ExperimentOutlined, FileTextOutlined,
+  CalendarOutlined, MessageOutlined,
+  InfoCircleOutlined, DashboardOutlined
+} from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
 
 const { Title, Text } = Typography;
+const { Panel } = Collapse;
 
 const EMRSettings = () => {
   const { dataState } = useData();
@@ -24,6 +35,7 @@ const EMRSettings = () => {
         key: 'symptoms',
         label: 'Complaint/Symptoms',
         description: 'Configure symptoms settings in EMR',
+        icon: <InfoCircleOutlined />,
         properties: {
           show: {
             label: 'Show Symptoms',
@@ -47,6 +59,7 @@ const EMRSettings = () => {
         key: 'observations',
         label: 'Observations',
         description: 'Configure observations settings in EMR',
+        icon: <ExperimentOutlined />,
         properties: {
           show: {
             label: 'Show Observations',
@@ -60,6 +73,7 @@ const EMRSettings = () => {
         key: 'diagnosis',
         label: 'Diagnosis',
         description: 'Configure diagnosis settings in EMR',
+        icon: <DashboardOutlined />,
         properties: {
           show: {
             label: 'Show Diagnosis',
@@ -73,6 +87,7 @@ const EMRSettings = () => {
         key: "summary",
         label: "Summary",
         description: "Configure summary settings in EMR",
+        icon: <FileTextOutlined />,
         properties: {
           show: {
             label: "Show Summary",
@@ -89,6 +104,7 @@ const EMRSettings = () => {
         key: 'medicines',
         label: 'Medicines',
         description: 'Configure medicines/prescriptions settings',
+        icon: <MedicineBoxOutlined />,
         properties: {
           show: {
             label: 'Show Medicines',
@@ -96,26 +112,6 @@ const EMRSettings = () => {
             type: 'switch',
             defaultValue: true
           },
-          // showDosage: {
-          //   label: 'Show Dosage',
-          //   description: 'Display dosage information',
-          //   type: 'switch',
-          //   defaultValue: true
-          // },
-          // showDuration: {
-          //   label: 'Show Duration',
-          //   description: 'Display treatment duration',
-          //   type: 'switch',
-          //   defaultValue: true
-          // },
-          // maxMedicines: {
-          //   label: 'Max Medicines',
-          //   description: 'Maximum number of medicines allowed',
-          //   type: 'number',
-          //   min: 1,
-          //   max: 50,
-          //   defaultValue: 20
-          // }
         }
       },
     ],
@@ -125,6 +121,7 @@ const EMRSettings = () => {
         key: 'next_follow_up',
         label: 'Next Follow-Up',
         description: 'Configure next follow-up settings in EMR',
+        icon: <CalendarOutlined />,
         properties: {
           show: {
             label: 'Show Next Follow-Up',
@@ -138,6 +135,7 @@ const EMRSettings = () => {
         key: 'advice',
         label: 'Advice',
         description: 'Configure patient advice settings',
+        icon: <MessageOutlined />,
         properties: {
           show: {
             label: 'Show Advice',
@@ -151,6 +149,7 @@ const EMRSettings = () => {
         key: 'instructions',
         label: 'Instructions',
         description: 'Configure instructions settings in EMR',
+        icon: <InfoCircleOutlined />,
         properties: {
           show: {
             label: 'Show Instructions',
@@ -167,6 +166,7 @@ const EMRSettings = () => {
         key: 'diagnostics',
         label: 'Diagnostics',
         description: 'Configure diagnostics settings in EMR',
+        icon: <ExperimentOutlined />,
         properties: {
           show: {
             label: 'Show Diagnostics',
@@ -362,12 +362,17 @@ const EMRSettings = () => {
     switch (type) {
       case 'switch':
         return (
-          <Switch
-            checked={value}
-            loading={isLoading}
-            onChange={(checked) => handleInputChange(itemKey, propertyKey, checked, false)}
-            disabled={isLoading}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Switch
+              checked={value}
+              loading={isLoading}
+              onChange={(checked) => handleInputChange(itemKey, propertyKey, checked, false)}
+              disabled={isLoading}
+            />
+            <Tag color={value ? "green" : "red"}>
+              {value ? "Enabled" : "Disabled"}
+            </Tag>
+          </div>
         );
       
       case 'select':
@@ -457,73 +462,151 @@ const EMRSettings = () => {
   }, [debounceTimers]);
 
   return (
-    <div style={{ padding: '24px' }}>
-        <h1 style={{marginBottom: "8px", fontWeight: "bold"}}> <SettingOutlined /> EMR Settings</h1>
-        <hr />
-        {fetchLoading ? (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
-            <Spin size="large" />
-            <div style={{ marginTop: '16px' }}>
-                <Text>Loading current settings...</Text>
-            </div>
-            </div>
-        ) : (
-            <Space direction="vertical" size="large" style={{ width: '100%' }}>
-            {emrItemsConfig.map((row, rowIndex) => (
-                <Row gutter={[16, 16]} key={rowIndex}>
-                {row.map((item) => (
-                    <Col 
-                    key={item.key} 
-                    xs={24} 
-                    sm={24} 
-                    md={row.length === 1 ? 24 : row.length === 2 ? 12 : 8} 
-                    lg={row.length === 1 ? 24 : row.length === 2 ? 12 : 8}
-                    xl={row.length === 1 ? 24 : row.length === 2 ? 12 : 8}
-                    >
-                    <Card 
-                        title={
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <SettingOutlined style={{ color: '#1890ff' }} />
-                            <span>{item.label}</span>
-                        </div>
-                        }
-                        size="small"
-                        style={{ height: '100%' }}
-                    >
-                        <Text type="secondary" style={{ fontSize: '14px', display: 'block', marginBottom: '16px' }}>
-                        {item.description}
+    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '12px', 
+        marginBottom: '16px',
+        padding: '16px',
+        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+        borderRadius: '8px'
+      }}>
+        <div style={{
+          background: '#1890ff',
+          borderRadius: '50%',
+          width: '48px',
+          height: '48px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'white',
+          fontSize: '24px'
+        }}>
+          <SettingOutlined />
+        </div>
+        <div>
+          <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>EMR Settings</h1>
+          <Text style={{ color: '#595959' }}>
+            Customize your Electronic Medical Record experience
+          </Text>
+        </div>
+      </div>
+      
+      <Alert 
+        message="Settings are automatically saved as you make changes"
+        description="Your preferences will be applied to all EMR forms for this practice."
+        type="info"
+        showIcon
+        style={{ marginBottom: '24px' }}
+      />
+      
+      {fetchLoading ? (
+        <div style={{ 
+          textAlign: 'center', 
+          padding: '60px 20px',
+          background: '#fafafa',
+          borderRadius: '8px'
+        }}>
+          <Spin size="large" />
+          <div style={{ marginTop: '20px' }}>
+            <Text>Loading your current settings...</Text>
+          </div>
+        </div>
+      ) : (
+        <Collapse 
+          defaultActiveKey={emrItemsConfig.flat().map(item => item.key)}
+          expandIconPosition="end"
+          style={{ background: 'transparent' }}
+          bordered={false}
+        >
+          {emrItemsConfig.flat().map((item) => {
+            const isEnabled = settings[item.key]?.show !== false;
+            
+            return (
+              <Panel 
+                key={item.key}
+                header={
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ color: '#1890ff', fontSize: '18px' }}>
+                      {item.icon}
+                    </div>
+                    <div>
+                      <Text strong style={{ fontSize: '16px' }}>{item.label}</Text>
+                      <div>
+                        <Text type="secondary" style={{ fontSize: '13px' }}>
+                          {item.description}
                         </Text>
-                        
-                        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                        {Object.entries(item.properties).map(([propertyKey, propertyConfig], index) => (
-                            <div key={propertyKey}>
-                            {index > 0 && <Divider style={{ margin: '12px 0' }} />}
-                            <div style={{ marginBottom: '8px' }}>
-                                <Title level={5} style={{ margin: 0, marginBottom: '4px', fontSize: '14px' }}>
-                                {propertyConfig.label}
-                                </Title>
-                                <Text type="secondary" style={{ fontSize: '12px' }}>
-                                {propertyConfig.description}
-                                </Text>
-                            </div>
-                            <div style={{ 
-                                display: 'flex', 
-                                justifyContent: propertyConfig.type === 'switch' ? 'flex-end' : 'stretch',
-                                alignItems: ['switch'].includes(propertyConfig.type) ? 'center' : 'stretch'
-                            }}>
-                                {renderInputComponent(item.key, propertyKey, propertyConfig)}
-                            </div>
-                            </div>
-                        ))}
-                        </Space>
-                    </Card>
-                    </Col>
-                ))}
-                </Row>
-            ))}
-            </Space>
-        )}
+                      </div>
+                    </div>
+                  </div>
+                }
+                extra={
+                  <Badge 
+                    status={isEnabled ? "success" : "default"} 
+                    text={isEnabled ? "Enabled" : "Disabled"} 
+                  />
+                }
+                style={{
+                  marginBottom: '16px',
+                  borderRadius: '8px',
+                  border: '1px solid #d9d9d9',
+                  overflow: 'hidden'
+                }}
+              >
+                <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+                  {Object.entries(item.properties).map(([propertyKey, propertyConfig]) => (
+                    <div key={propertyKey} style={{ padding: '8px 0' }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'flex-start',
+                        marginBottom: '8px',
+                        gap: '16px'
+                      }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                            <Text strong>{propertyConfig.label}</Text>
+                            <Tooltip title={propertyConfig.description}>
+                              <QuestionCircleOutlined style={{ color: '#8c8c8c', fontSize: '14px' }} />
+                            </Tooltip>
+                          </div>
+                          <Text type="secondary" style={{ fontSize: '13px' }}>
+                            {propertyConfig.description}
+                          </Text>
+                        </div>
+                        <div style={{ minWidth: propertyConfig.type === 'switch' ? 'auto' : '200px' }}>
+                          {renderInputComponent(item.key, propertyKey, propertyConfig)}
+                        </div>
+                      </div>
+                      {propertyKey !== Object.keys(item.properties).slice(-1)[0] && (
+                        <Divider style={{ margin: '12px 0' }} />
+                      )}
+                    </div>
+                  ))}
+                </Space>
+              </Panel>
+            );
+          })}
+        </Collapse>
+      )}
 
+      <div style={{ 
+        marginTop: '32px', 
+        padding: '16px', 
+        backgroundColor: '#f9f9f9', 
+        borderRadius: '8px',
+        border: '1px dashed #d9d9d9'
+      }}>
+        <Title level={5} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <CheckCircleOutlined style={{ color: '#52c41a' }} />
+          Need help with these settings?
+        </Title>
+        <Text>
+          These settings control what sections appear in your Electronic Medical Records. 
+          Enable or disable sections based on your practice needs. Changes take effect immediately.
+        </Text>
+      </div>
     </div>
   );
 };

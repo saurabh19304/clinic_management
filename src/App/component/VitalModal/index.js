@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -67,6 +67,8 @@ function VitalModal({
   const [activeTab, setActiveTab] = useState("1");
   const [bmi, setBmi] = useState(null);
   const [uploadFileList, setUploadFileList] = useState([]);
+  const [tempUnit, setTempUnit] = useState("°F");
+  const scrollContainerRef = useRef(null);
 
   useEffect(() => {
     if (open) {
@@ -78,6 +80,54 @@ function VitalModal({
       setUploadFileList([]);
     };
   }, [open]);
+
+  // Add keyboard event listener for scrolling
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Only handle keys if the vital tab is active and modal is open
+      if (activeTab !== "1" || !open) return;
+      
+      const scrollContainer = scrollContainerRef.current;
+      if (!scrollContainer) return;
+      
+      const scrollAmount = 100; // Base scroll amount in pixels
+      const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
+      
+      switch(e.key) {
+        case 'ArrowDown':
+          e.preventDefault();
+          scrollContainer.scrollBy({ top: scrollAmount, behavior: 'smooth' });
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          scrollContainer.scrollBy({ top: -scrollAmount, behavior: 'smooth' });
+          break;
+        case 'PageDown':
+          e.preventDefault();
+          scrollContainer.scrollBy({ top: clientHeight * 0.9, behavior: 'smooth' });
+          break;
+        case 'PageUp':
+          e.preventDefault();
+          scrollContainer.scrollBy({ top: -clientHeight * 0.9, behavior: 'smooth' });
+          break;
+        case 'Home':
+          e.preventDefault();
+          scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+          break;
+        case 'End':
+          e.preventDefault();
+          scrollContainer.scrollTo({ top: scrollHeight, behavior: 'smooth' });
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeTab, open]);
 
   // Watch for changes in weight, height, or height_unit
   const weight = Form.useWatch('weight', form);
@@ -110,6 +160,7 @@ function VitalModal({
             bsa: res.data?.bsa,
             temperature: res.data?.temperature,
             temperature_method: res.data?.temperature_method,
+            temperature_unit: res.data?.temperature_unit,
             pulse: res.data?.pulse,
             respiratory_rate: res.data?.respiratory_rate,
             height: res.data?.height,
@@ -135,7 +186,7 @@ function VitalModal({
             const calculatedBMI = calculateBMI(
               res.data.weight, 
               res.data.height, 
-              res.data.height_unit || 'feet'
+              res.data.height_unit || 'ft'
             );
             setBmi(calculatedBMI);
           }
@@ -157,7 +208,7 @@ function VitalModal({
     axios
       .put(`apiV1/patient/${patient}/`, vitals)
       .then((response) => {
-        message.success("Vitals updated successfully!");
+        message.success("Details updated successfully!");
         if (afterSubmitCallback) {
           afterSubmitCallback();
         }
@@ -274,6 +325,15 @@ function VitalModal({
     try {
       // Get the current form data
       const formData = form.getFieldsValue();
+      
+      // Validate form before proceeding
+      try {
+        await form.validateFields(['weight', 'height']);
+      } catch (error) {
+        message.error("Please fix validation errors before generating the vitals slip");
+        return;
+      }
+      
       const patientData = {
         ...formData,
         name: [
@@ -323,6 +383,15 @@ function VitalModal({
     try {
       // Get the current form data
       const formData = form.getFieldsValue();
+      
+      // Validate form before proceeding
+      try {
+        await form.validateFields(['weight', 'height']);
+      } catch (error) {
+        message.error("Please fix validation errors before generating the writing pad");
+        return;
+      }
+      
       const patientData = {
         ...formData,
         name: [
@@ -465,11 +534,13 @@ function VitalModal({
             </div>
           ) : (
             <div
+              ref={scrollContainerRef}
               style={{
                 maxHeight: "300px",
                 overflowY: "scroll",
               }}
               className="row align-items-center mt-3"
+              tabIndex={0} // Make the container focusable for better keyboard navigation
             >
               <div className="col-md-12">
                 <p className=" th-16 th-fw-500">Primary Sign</p>
@@ -486,12 +557,20 @@ function VitalModal({
                             "Weight cannot be greater than 700"
                           );
                         }
+                        if (value && value < 0) {
+                          return Promise.reject(
+                            "Please enter a valid positive number"
+                          );
+                        }
                         return Promise.resolve();
                       },
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber 
+                    className="w-100" 
+                    min={0}
+                  />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -568,8 +647,34 @@ function VitalModal({
               </div>
 
               <div className="col-md-6">
-                <Form.Item name={"temperature"} label="Body Temperature(°F)">
+                <Form.Item name={"temperature"} label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}>
                   <InputNumber className="w-100" />
+                </Form.Item>
+              </div>
+              <div className="col-md-6">
+                  <Form.Item 
+                  name={"temperature_unit"} 
+                  label="Temperature Unit">
+                    <Select className="w-100" defaultValue={"°F"}
+                    onChange={(value) => setTempUnit(value)}>
+                    <Select.Option value="°F">Fahrenheit</Select.Option>
+                    <Select.Option value="°C">Celsius</Select.Option>
+                  </Select>
+                  </Form.Item>
+              </div>
+              <div className="col-md-6">
+                <Form.Item
+                  label={"Body Tempeature Method"}
+                  initialValue="axillary"
+                  name="temperature_method"
+                >
+                  <Select className="w-100" defaultValue={"axillary"}>
+                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
+                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
+                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
+                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
+                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
+                  </Select>
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -593,29 +698,32 @@ function VitalModal({
                 </Form.Item>
               </div>
               <div className="col-md-6">
-                <Form.Item
-                  label={"Body Tempeature Method"}
-                  initialValue="axillary"
-                  name="temperature_method"
+                <Form.Item 
+                  label={"Height"} 
+                  name="height"
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value && value < 0) {
+                          return Promise.reject(
+                            "Please enter a valid positive number"
+                          );
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
                 >
-                  <Select className="w-100" defaultValue={"axillary"}>
-                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
-                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
-                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
-                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
-                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item label={"Height"} name="height">
-                  <InputNumber className="w-100" />
+                  <InputNumber 
+                    className="w-100" 
+                    min={0}
+                  />
                 </Form.Item>
               </div>
               <div className="col-md-6">
                 <Form.Item
                   label={"Height Unit"}
-                  initialValue="feet"
+                  initialValue="ft"
                   name="height_unit"
                 >
                   <Select className="w-100" defaultValue={"ft"}>
@@ -713,6 +821,11 @@ function VitalModal({
                             "Waist cannot be greater than 700"
                           );
                         }
+                        if (value && value < 0) {
+                          return Promise.reject(
+                            "Please enter a valid positive number"
+                          );
+                        }
                         return Promise.resolve();
                       },
                     },
@@ -733,6 +846,11 @@ function VitalModal({
                             "Hip cannot be greater than 700"
                           );
                         }
+                        if (value && value < 0) {
+                          return Promise.reject(
+                            "Please enter a valid positive number"
+                          );
+                        }
                         return Promise.resolve();
                       },
                     },
@@ -751,6 +869,11 @@ function VitalModal({
                         if (value && value > 700) {
                           return Promise.reject(
                             "BSA cannot be greater than 700"
+                          );
+                        }
+                        if (value && value < 0) {
+                          return Promise.reject(
+                            "Please enter a valid positive number"
                           );
                         }
                         return Promise.resolve();
@@ -1035,6 +1158,13 @@ function VitalModal({
           items={tabItems}
           size="large"
         />
+        
+        {/* Keyboard navigation hint */}
+        {activeTab === "1" && (
+          <div style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>
+            <span>Keyboard navigation: ↑↓ Arrow Keys, Page Up/Down, Home/End</span>
+          </div>
+        )}
       </Modal>
 
       {fileUploadModal && (
