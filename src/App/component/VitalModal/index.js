@@ -615,7 +615,7 @@ function VitalModal({
               <div className="col-md-6">
                 <Form.Item
                   label={"Height Unit"}
-                  initialValue="ft"
+                  initialValue="feet"
                   name="height_unit"
                 >
                   <Select className="w-100" defaultValue={"ft"}>
