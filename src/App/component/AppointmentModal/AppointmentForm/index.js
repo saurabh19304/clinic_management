@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -32,7 +33,6 @@ export default function AppointmentForm({
   contact,
   selectedDoctor,
 }) {
-  const formRef = useRef();
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const [loading, setLoading] = useState(false);
@@ -48,6 +48,7 @@ export default function AppointmentForm({
   const [showAll, setShowAll] = useState(false);
   const [returningExpired, setReturningExpired] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
+  const [form] = Form.useForm();
 
   useEffect(() => {
     if (selectedDoctor) {
@@ -64,6 +65,7 @@ export default function AppointmentForm({
       });
     }
   }, [selectedDoctor]);
+  
   const fetchEqueueInfo = (params = {}) => {
     setEqueueLoading(true);
     axios
@@ -87,7 +89,33 @@ export default function AppointmentForm({
       });
   };
 
+  const formatExpectedTime = (expectedTime, date) => {
+    const time = dayjs(expectedTime, "HH:mm:ss");
+    const appointmentDate = dayjs(date);
+    const isToday = isSame(appointmentDate, "day");
+    
+    // Check if time is within reasonable clinic hours (8 AM to 8 PM)
+    if (time.hour() < 8 || time.hour() >= 20) {
+      // Adjust to clinic working hours (9 AM to 7 PM)
+      const clinicStartTime = dayjs().set('hour', 9).set('minute', 0);
+      const adjustedTime = clinicStartTime.add(time.minute(), 'minute');
+      return adjustedTime.format("hh:mm A");
+    }
+    
+    if (isToday && isAfter(time)) {
+      return format("hh:mm A");
+    }
+    
+    return time.format("hh:mm A");
+  };
+
   const onSubmit = (values) => {
+    // Additional validation for e-queue selection
+    if (equeueData?.length > 0 && !selectedEqueue) {
+      message.error("Please select an e-queue!");
+      return;
+    }
+    
     setLoading(true);
     let payload = {
       doctor: selectedDoctor?.registration?.doctor,
@@ -111,7 +139,7 @@ export default function AppointmentForm({
       .post(`apiV1/appointment/`, payload)
       .then(() => {
         message.success("Appointment Booked Successfully!");
-        formRef.current.resetFields();
+        form.resetFields();
         closeModal();
         const newAppointmentCounter = appointmentCounter + 1;
         dataValue.dispatch({
@@ -130,7 +158,9 @@ export default function AppointmentForm({
         setLoading(false);
       });
   };
+  
   const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
+  
   return (
     <React.Fragment>
       <Row
@@ -173,7 +203,7 @@ export default function AppointmentForm({
       )}
       <Form
         onFinish={onSubmit}
-        ref={formRef}
+        form={form}
         id="appointmentForm"
         layout="vertical"
         className="mt-4"
@@ -181,26 +211,20 @@ export default function AppointmentForm({
         <Row gutter={24}>
           <Col md={12}>
             <Form.Item
-              label="What’s The Reason for Your Visit?"
+              label="What's The Reason for Your Visit?"
               name="other_reason"
-              rules={[{ message: "Reason is required!" }]}
+              rules={[{ required: true, message: "Reason is required!" }]}
             >
-              {/* <Select placeholder="Reason for visit" className="w-100">
-                <Select.Option value="general_consultation">
-                  General Consultation
-                </Select.Option>
-                <Select.Option value="follow_up">Follow Up</Select.Option>
-              </Select> */}
               <Input placeholder="Enter reason" className="w-100" />
             </Form.Item>
           </Col>
           <Col md={12}>
             <Form.Item
               label="Have the patient seen these Doctors?"
-              name={"reason"}
-              required
+              name="reason"
+              rules={[{ required: true, message: "Please select an option!" }]}
             >
-              <Radio.Group defaultValue={true}>
+              <Radio.Group>
                 <Radio value={"general_consultation"}>First Time</Radio>
                 <Radio value={"follow_up"}>Returning</Radio>
               </Radio.Group>
@@ -268,16 +292,7 @@ export default function AppointmentForm({
                               <div className="ml-2" style={{width: "50%"}}>
                                 <div className="th-fw-400">Waiting Number</div>
                                 <div className="th-18 th-primary th-fw-500">
-                                  {}
-                                  {isToday &&
-                                  isAfter(
-                                    dayjs(item?.expected_time, "HH:mm:ss")
-                                  )
-                                    ? format("hh:mm A")
-                                    : dayjs(
-                                        item?.expected_time,
-                                        "HH:mm:ss"
-                                      ).format("hh:mm A")}
+                                  {formatExpectedTime(item?.expected_time, item?.date)}
                                 </div>
                               </div>
                             </div>

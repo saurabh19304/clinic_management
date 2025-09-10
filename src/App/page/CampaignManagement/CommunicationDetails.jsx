@@ -252,3 +252,5 @@ const CommunicationDetails = () => {
 };
 
 export default CommunicationDetails;
+
+

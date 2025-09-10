@@ -617,7 +617,7 @@ function PatientProfile() {
               <div className="mt-4  text-center d-flex flex-column justify-content-between">
                 {!collapsed &&
                   <div className=" th-16">
-                    Call the patient into the cabin for consult and treatment.
+                    Call the patient into the cabin for consultation and treatment.
                   </div>
                 }
                 <img

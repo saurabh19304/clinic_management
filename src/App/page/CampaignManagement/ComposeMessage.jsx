@@ -528,21 +528,7 @@ const ComposeMessage = () => {
               Manage automated communications and campaigns with advanced features
             </p>
           </div>
-          <Button 
-            type="primary" 
-            size="large"
-            style={{ 
-              background: "rgba(255, 255, 255, 0.2)", 
-              border: "1px solid rgba(255, 255, 255, 0.3)",
-              borderRadius: "8px",
-              fontWeight: "600",
-              backdropFilter: "blur(10px)"
-            }}
-            onClick={() => setCreateAutomationModalVisible(true)}
-            icon={<PlusOutlined />}
-          >
-            Create Automation
-          </Button>
+        
         </div>
       </div>
 
@@ -891,120 +877,7 @@ const ComposeMessage = () => {
         onSaveTemplate={handleSaveTemplate}
       />
 
-      {/* Create Automation Modal */}
-      <Modal
-        title={
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <RobotOutlined style={{ color: "#3B82F6" }} />
-            <span>Create New Automation</span>
-          </div>
-        }
-        open={createAutomationModalVisible}
-        onCancel={() => setCreateAutomationModalVisible(false)}
-        footer={null}
-        width={600}
-        styles={{
-          body: { padding: "24px" }
-        }}
-      >
-        <Form
-          form={automationForm}
-          layout="vertical"
-          onFinish={handleCreateAutomation}
-        >
-          <Form.Item
-            name="template_name"
-            label="Template Name"
-            rules={[{ required: true, message: "Please enter a template name" }]}
-          >
-            <Input placeholder="Enter template name" />
-          </Form.Item>
-
-          <Form.Item
-            name="description"
-            label="Description"
-            rules={[{ required: true, message: "Please enter a description" }]}
-          >
-            <Input.TextArea rows={3} placeholder="Enter template description" />
-          </Form.Item>
-
-          <Form.Item
-            name="category"
-            label="Category"
-            rules={[{ required: true, message: "Please select a category" }]}
-          >
-            <Select placeholder="Select category">
-              <Option value="Mandatory">Mandatory</Option>
-              <Option value="Utility">Utility</Option>
-              <Option value="Automation">Automation</Option>
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            name="automation_level"
-            label="Automation Level"
-            rules={[{ required: true, message: "Please select automation level" }]}
-          >
-            <Select placeholder="Select automation level">
-              <Option value="Low">Low</Option>
-              <Option value="Medium">Medium</Option>
-              <Option value="High">High</Option>
-              <Option value="Very High">Very High</Option>
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            name="tags"
-            label="Tags"
-          >
-            <Select mode="tags" placeholder="Add tags" />
-          </Form.Item>
-
-          <Divider>Template Variables (Optional)</Divider>
-
-          <Form.List name="input_fields">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <Space key={key} style={{ display: "flex", marginBottom: 8 }} align="baseline">
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'key']}
-                      rules={[{ required: true, message: 'Missing key' }]}
-                    >
-                      <Input placeholder="Variable key" />
-                    </Form.Item>
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'type']}
-                      rules={[{ required: true, message: 'Missing type' }]}
-                    >
-                      <Select placeholder="Type" style={{ width: 120 }}>
-                        <Option value="text">Text</Option>
-                        <Option value="number">Number</Option>
-                        <Option value="date">Date</Option>
-                        <Option value="bool">Boolean</Option>
-                      </Select>
-                    </Form.Item>
-                    <CloseOutlined onClick={() => remove(name)} />
-                  </Space>
-                ))}
-                <Form.Item>
-                  <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
-                    Add Variable
-                  </Button>
-                </Form.Item>
-              </>
-            )}
-          </Form.List>
-
-          <Form.Item style={{ marginTop: "24px", marginBottom: 0 }}>
-            <Button type="primary" htmlType="submit" block size="large">
-              Create Automation
-            </Button>
-          </Form.Item>
-        </Form>
-      </Modal>
+      
 
       <style>
         {`
@@ -1023,6 +896,3 @@ const ComposeMessage = () => {
 };
 
 export default ComposeMessage;
-
-
-

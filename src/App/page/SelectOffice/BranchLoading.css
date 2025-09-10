@@ -1,0 +1,52 @@
+.branch-loading-container {
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background-color: #fafafa;
+}
+
+.branch-avatar-skeleton {
+  border-radius: 8px;
+}
+
+.branch-details-skeleton {
+  width: 100%;
+}
+
+.branch-name-skeleton .ant-skeleton-paragraph {
+  margin-bottom: 8px;
+}
+
+.branch-establishment-skeleton .ant-skeleton-paragraph {
+  margin-bottom: 8px;
+}
+
+.branch-address-skeleton .ant-skeleton-paragraph {
+  margin-bottom: 8px;
+}
+
+.branch-role-skeleton .ant-skeleton-paragraph {
+  margin-bottom: 0;
+}
+
+.branch-action-skeleton {
+  display: flex;
+  align-items: center;
+}
+
+.branch-button-skeleton {
+  border-radius: 6px;
+}
+
+/* Animation pulse effect */
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+.ant-skeleton-active .ant-skeleton-content .ant-skeleton-paragraph > li,
+.ant-skeleton-active .ant-skeleton-avatar,
+.ant-skeleton-active .ant-skeleton-button {
+  animation: pulse 1.5s ease-in-out infinite;
+}

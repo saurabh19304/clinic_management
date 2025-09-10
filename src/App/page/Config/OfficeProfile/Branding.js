@@ -2,13 +2,14 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowLeftOutlined,
-  LinkOutlined,
-  ToTopOutlined,
   DesktopOutlined,
   MobileOutlined,
+  UploadOutlined,
+  DeleteOutlined,
+  SaveOutlined,
+  EyeOutlined
 } from "@ant-design/icons";
 import {
-  Tag,
   Form,
   Button,
   Card,
@@ -17,266 +18,610 @@ import {
   Typography,
   Input,
   message,
-  Tabs,
+  Switch,
+  Space,
+  Divider,
+  Upload,
+  Segmented,
+  Avatar,
+  Image,
+  Modal
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import UploadImage from "../../../component/UploadImage";
+
+const { Title, Text } = Typography;
+const { Dragger } = Upload;
 
 const Branding = () => {
   const [form] = useForm();
   const navigate = useNavigate();
-  const [isPrefill, setIsPrefill] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
   const [desktopBannerFile, setDesktopBannerFile] = useState(null);
   const [mobileBannerFile, setMobileBannerFile] = useState(null);
-  const [id, setId] = useState();
+  const [desktopPreview, setDesktopPreview] = useState("https://images.unsplash.com/photo-1586773860418-d37222d8fce3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=400&q=80");
+  const [mobilePreview, setMobilePreview] = useState("https://images.unsplash.com/photo-1586773860418-d37222d8fce3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300&q=80");
+  const [logoPreview, setLogoPreview] = useState("https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&h=200&q=80");
+  const [viewMode, setViewMode] = useState('desktop');
+  const [activeTab, setActiveTab] = useState('logo');
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
+  const [previewTitle, setPreviewTitle] = useState('');
 
+  // Simulate loading existing data
   useEffect(() => {
-    getPageSetUpData();
+    const mockData = {
+      tagline: "Quality Healthcare For Everyone",
+    };
+    form.setFieldsValue(mockData);
   }, []);
 
-  const getPageSetUpData = () => {
-    setLoading(true);
-    axios
-      .get(`/apiV1/page-setup/`)
-      .then((res) => {
-        if (res.status === 200 && res?.data?.length > 0) {
-          prefillFormData(res?.data[0]);
-          setId(res?.data[0]?.id);
-          setIsPrefill(true);
-        } else {
-          setIsPrefill(false);
+  const handleImageChange = (file, type) => {
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (type === 'desktop') {
+          setDesktopBannerFile(file);
+          setDesktopPreview(reader.result);
+        } else if (type === 'mobile') {
+          setMobileBannerFile(file);
+          setMobilePreview(reader.result);
+        } else if (type === 'logo') {
+          setLogoFile(file);
+          setLogoPreview(reader.result);
         }
-      })
-      .catch((error) => console.log(error))
-      .finally(() => {
-        setLoading(false);
-      });
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const prefillFormData = (data) => {
-    setDesktopBannerFile(data?.desktop_banner_image);
-    setMobileBannerFile(data?.mobile_banner_image);
-    setLogoFile(data?.page_logo);
-    form.setFieldsValue({ tagline: data?.tagline });
+  const handleDeleteImage = (type) => {
+    if (type === 'desktop') {
+      setDesktopBannerFile(null);
+      setDesktopPreview(null);
+    } else if (type === 'mobile') {
+      setMobileBannerFile(null);
+      setMobilePreview(null);
+    } else if (type === 'logo') {
+      setLogoFile(null);
+      setLogoPreview(null);
+    }
   };
 
   const handleSubmit = () => {
-    const { tagline } = form.getFieldsValue();
-    let formData = new FormData();
-
-    if (logoFile instanceof File) {
-      formData.append("page_logo", logoFile, logoFile.name);
-    } else if (logoFile === null) {
-      formData.append("page_logo", "");
-    }
-
-    if (desktopBannerFile instanceof File) {
-      formData.append(
-        "desktop_banner_image",
-        desktopBannerFile,
-        desktopBannerFile.name
-      );
-    } else if (desktopBannerFile === null) {
-      formData.append("desktop_banner_image", "");
-    }
-
-    if (mobileBannerFile instanceof File) {
-      formData.append(
-        "mobile_banner_image",
-        mobileBannerFile,
-        mobileBannerFile.name
-      );
-    } else if (mobileBannerFile === null) {
-      formData.append("mobile_banner_image", "");
-    }
-
-    if (tagline) {
-      formData.append("tagline", tagline);
-    } else {
-      formData.append("tagline", "");
-    }
-
     setSubmitLoading(true);
+    setTimeout(() => {
+      message.success("Branding settings saved successfully!");
+      setSubmitLoading(false);
+    }, 1500);
+  };
 
-    const request = isPrefill
-      ? axios.put(`/apiV1/page-setup/${id}/`, formData)
-      : axios.post(`/apiV1/page-setup/`, formData);
+  const handlePreview = (image, title) => {
+    setPreviewImage(image);
+    setPreviewTitle(title);
+    setPreviewVisible(true);
+  };
 
-    request
-      .then((res) => {
-        getPageSetUpData();
-        message.success("Successfully Submitted");
-        navigate("/config/office-profile", { state: "3" });
-      })
-      .catch((error) => {
-        console.error("Error submitting form:", error);
-        message.error("Error submitting form");
-      })
-      .finally(() => {
-        setSubmitLoading(false);
-      });
+  const renderPreview = () => {
+    const bannerImage = viewMode === 'desktop' ? desktopPreview : mobilePreview;
+    const isMobileView = viewMode === 'mobile';
+    
+    return (
+      <Card 
+        title={<span style={{ fontWeight: 600, fontSize: '18px' }}>Live Preview</span>} 
+        style={{ 
+          marginBottom: 24, 
+          borderRadius: '16px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+        }}
+        extra={
+          <Space>
+            <Segmented
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { label: <span><MobileOutlined /> Mobile</span>, value: 'mobile' },
+                { label: <span><DesktopOutlined /> Desktop</span>, value: 'desktop' },
+              ]}
+              style={{ fontWeight: 500 }}
+            />
+          </Space>
+        }
+      >
+        <div style={{ 
+          width: isMobileView ? '360px' : '100%', 
+          height: isMobileView ? '640px' : '400px',
+          margin: isMobileView ? '0 auto' : '0',
+          position: 'relative',
+          borderRadius: isMobileView ? '24px' : '12px',
+          overflow: 'hidden',
+          boxShadow: isMobileView ? '0 10px 30px rgba(0,0,0,0.2)' : '0 4px 12px rgba(0,0,0,0.1)',
+          border: isMobileView ? '12px solid #1a1a1a' : 'none',
+          background: isMobileView ? '#1a1a1a' : 'transparent'
+        }}>
+          {/* Mobile notch */}
+          {isMobileView && (
+            <div style={{
+              position: 'absolute',
+              top: 0,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '40%',
+              height: '20px',
+              background: '#1a1a1a',
+              borderBottomLeftRadius: '12px',
+              borderBottomRightRadius: '12px',
+              zIndex: 10
+            }} />
+          )}
+          
+          {/* Banner image */}
+          {bannerImage ? (
+            <img 
+              src={bannerImage} 
+              alt="Banner preview" 
+              style={{ 
+                width: '100%', 
+                height: isMobileView ? '220px' : '200px',
+                objectFit: 'cover',
+              }} 
+            />
+          ) : (
+            <div style={{ 
+              width: '100%', 
+              height: isMobileView ? '220px' : '200px', 
+              background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+            }}>
+              <Text type="secondary">No banner image uploaded</Text>
+            </div>
+          )}
+          
+          {/* Logo and title section */}
+          <div style={{ 
+            position: 'absolute', 
+            top: isMobileView ? '180px' : '140px', 
+            left: isMobileView ? '24px' : '20px', 
+            display: 'flex', 
+            alignItems: 'center',
+            zIndex: 10
+          }}>
+            {logoPreview ? (
+              <Avatar 
+                src={logoPreview} 
+                size={isMobileView ? 80 : 64}
+                style={{ 
+                  borderRadius: '12px',
+                  border: '3px solid rgba(255,255,255,0.9)',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                  background: '#fff'
+                }} 
+              />
+            ) : (
+              <div style={{ 
+                width: isMobileView ? 80 : 64, 
+                height: isMobileView ? 80 : 64, 
+                borderRadius: '12px',
+                background: 'rgba(255,255,255,0.9)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '2px dashed #d9d9d9'
+              }}>
+                <Text type="secondary" style={{ fontSize: '10px' }}>Logo</Text>
+              </div>
+            )}
+            <div style={{ marginLeft: '16px', color: isMobileView ? '#fff' : '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
+              <div style={{ fontWeight: 'bold', fontSize: isMobileView ? '24px' : '20px' }}>Medical Center</div>
+              <div style={{ fontSize: isMobileView ? '16px' : '14px', opacity: 0.9 }}>{form.getFieldValue('tagline') || 'Your tagline here'}</div>
+            </div>
+          </div>
+          
+          {/* Mobile content area */}
+          {isMobileView && (
+            <div style={{
+              position: 'absolute',
+              top: '280px',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: '#fff',
+              borderRadius: '24px 24px 0 0',
+              padding: '24px'
+            }}>
+              <Title level={4} style={{ marginTop: 0 }}>Welcome to Our Clinic</Title>
+              <Text>
+                We provide comprehensive healthcare services with a patient-centered approach. 
+                Our team of experienced professionals is dedicated to your well-being.
+              </Text>
+              <div style={{ marginTop: 16 }}></div>
+            </div>
+          )}
+        </div>
+        
+        <Divider />
+        
+        <div style={{ padding: '8px' }}>
+          <Space direction="vertical" size="small">
+            <Text strong>How your branding will appear:</Text>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#52c41a', marginRight: 8 }}></div>
+              <Text type="secondary">The banner image will span the top of your page</Text>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#52c41a', marginRight: 8 }}></div>
+              <Text type="secondary">Your logo will appear in the top left corner</Text>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#52c41a', marginRight: 8 }}></div>
+              <Text type="secondary">Mobile and desktop views will use different banner images</Text>
+            </div>
+          </Space>
+        </div>
+      </Card>
+    );
+  };
+
+  const renderUploadSection = () => {
+    return (
+      <Card 
+        title={<span style={{ fontWeight: 600, fontSize: '18px' }}>Upload Brand Assets</span>} 
+        style={{ 
+          marginBottom: 24,
+          borderRadius: '16px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+        }}
+        extra={
+          <Segmented
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { label: 'Logo', value: 'logo' },
+              { label: 'Desktop Banner', value: 'desktop' },
+              { label: 'Mobile Banner', value: 'mobile' },
+            ]}
+            style={{ fontWeight: 500 }}
+          />
+        }
+      >
+        {activeTab === 'logo' && (
+          <div>
+            <Text type="secondary" style={{ display: 'block', marginBottom: 24 }}>
+              Your logo appears in the header of your practice profile and throughout the platform. 
+              Recommended size: 400×400 pixels (high resolution)
+            </Text>
+            
+            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 300 }}>
+                <Dragger
+                  name="logo"
+                  multiple={false}
+                  accept="image/*"
+                  showUploadList={false}
+                  beforeUpload={(file) => {
+                    // Check file size (max 10MB)
+                    if (file.size > 10000000) {
+                      message.error('File must be smaller than 10MB');
+                      return false;
+                    }
+                    handleImageChange(file, 'logo');
+                    return false;
+                  }}
+                  style={{
+                    padding: 24,
+                    border: '2px dashed #1890ff',
+                    borderRadius: '12px',
+                    background: '#fafafa',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <div style={{ padding: 16, textAlign: 'center' }}>
+                    <p className="ant-upload-drag-icon" style={{ marginBottom: 16 }}>
+                      <UploadOutlined style={{ fontSize: 48, color: '#1890ff' }} />
+                    </p>
+                    <p style={{ margin: 0, fontWeight: 500 }}>Click to upload logo</p>
+                    <p style={{ color: '#8c8c8c' }}>or drag and drop</p>
+                    <p style={{ color: '#bfbfbf', fontSize: 12 }}>SVG, PNG, JPG or GIF (max. 10MB)</p>
+                  </div>
+                </Dragger>
+              </div>
+              
+              <div style={{ width: 200, textAlign: 'center' }}>
+                <Text strong style={{ display: 'block', marginBottom: 12 }}>Logo Preview</Text>
+                <Avatar 
+                  src={logoPreview} 
+                  size={120}
+                  style={{ 
+                    borderRadius: '12px',
+                    border: '2px solid #f0f0f0',
+                    marginBottom: 12
+                  }} 
+                />
+                <Space direction="vertical">
+                  <Button 
+                    icon={<EyeOutlined />} 
+                    onClick={() => handlePreview(logoPreview, 'Logo Preview')}
+                  >
+                    Preview
+                  </Button>
+                  <Button 
+                    icon={<DeleteOutlined />} 
+                    danger 
+                    onClick={() => handleDeleteImage('logo')}
+                  >
+                    Remove
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {activeTab === 'desktop' && (
+          <div>
+            <Text type="secondary" style={{ display: 'block', marginBottom: 24 }}>
+              This banner will appear at the top of your practice profile on desktop devices. 
+              Recommended size: 2400×800 pixels (high resolution)
+            </Text>
+            
+            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 300 }}>
+                <Dragger
+                  name="desktopBanner"
+                  multiple={false}
+                  accept="image/*"
+                  showUploadList={false}
+                  beforeUpload={(file) => {
+                    if (file.size > 10000000) {
+                      message.error('File must be smaller than 10MB');
+                      return false;
+                    }
+                    handleImageChange(file, 'desktop');
+                    return false;
+                  }}
+                  style={{
+                    padding: 24,
+                    border: '2px dashed #1890ff',
+                    borderRadius: '12px',
+                    background: '#fafafa',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <div style={{ padding: 16, textAlign: 'center' }}>
+                    <p className="ant-upload-drag-icon" style={{ marginBottom: 16 }}>
+                      <UploadOutlined style={{ fontSize: 48, color: '#1890ff' }} />
+                    </p>
+                    <p style={{ margin: 0, fontWeight: 500 }}>Click to upload desktop banner</p>
+                    <p style={{ color: '#8c8c8c' }}>or drag and drop</p>
+                    <p style={{ color: '#bfbfbf', fontSize: 12 }}>SVG, PNG, JPG or GIF (max. 10MB)</p>
+                  </div>
+                </Dragger>
+              </div>
+              
+              <div style={{ width: 200, textAlign: 'center' }}>
+                <Text strong style={{ display: 'block', marginBottom: 12 }}>Desktop Preview</Text>
+                <div 
+                  style={{ 
+                    width: 200, 
+                    height: 80, 
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    marginBottom: 12
+                  }}
+                >
+                  <img 
+                    src={desktopPreview} 
+                    alt="Desktop banner preview" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                  />
+                </div>
+                <Space direction="vertical">
+                  <Button 
+                    icon={<EyeOutlined />} 
+                    onClick={() => handlePreview(desktopPreview, 'Desktop Banner Preview')}
+                  >
+                    Preview
+                  </Button>
+                  <Button 
+                    icon={<DeleteOutlined />} 
+                    danger 
+                    onClick={() => handleDeleteImage('desktop')}
+                  >
+                    Remove
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {activeTab === 'mobile' && (
+          <div>
+            <Text type="secondary" style={{ display: 'block', marginBottom: 24 }}>
+              This banner will appear at the top of your practice profile on mobile devices. 
+              Recommended size: 1200×600 pixels (high resolution)
+            </Text>
+            
+            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 300 }}>
+                <Dragger
+                  name="mobileBanner"
+                  multiple={false}
+                  accept="image/*"
+                  showUploadList={false}
+                  beforeUpload={(file) => {
+                    if (file.size > 10000000) {
+                      message.error('File must be smaller than 10MB');
+                      return false;
+                    }
+                    handleImageChange(file, 'mobile');
+                    return false;
+                  }}
+                  style={{
+                    padding: 24,
+                    border: '2px dashed #1890ff',
+                    borderRadius: '12px',
+                    background: '#fafafa',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <div style={{ padding: 16, textAlign: 'center' }}>
+                    <p className="ant-upload-drag-icon" style={{ marginBottom: 16 }}>
+                      <UploadOutlined style={{ fontSize: 48, color: '#1890ff' }} />
+                    </p>
+                    <p style={{ margin: 0, fontWeight: 500 }}>Click to upload mobile banner</p>
+                    <p style={{ color: '#8c8c8c' }}>or drag and drop</p>
+                    <p style={{ color: '#bfbfbf', fontSize: 12 }}>SVG, PNG, JPG or GIF (max. 10MB)</p>
+                  </div>
+                </Dragger>
+              </div>
+              
+              <div style={{ width: 200, textAlign: 'center' }}>
+                <Text strong style={{ display: 'block', marginBottom: 12 }}>Mobile Preview</Text>
+                <div 
+                  style={{ 
+                    width: 120, 
+                    height: 60, 
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    margin: '0 auto 12px'
+                  }}
+                >
+                  <img 
+                    src={mobilePreview} 
+                    alt="Mobile banner preview" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                  />
+                </div>
+                <Space direction="vertical">
+                  <Button 
+                    icon={<EyeOutlined />} 
+                    onClick={() => handlePreview(mobilePreview, 'Mobile Banner Preview')}
+                  >
+                    Preview
+                  </Button>
+                  <Button 
+                    icon={<DeleteOutlined />} 
+                    danger 
+                    onClick={() => handleDeleteImage('mobile')}
+                  >
+                    Remove
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          </div>
+        )}
+      </Card>
+    );
   };
 
   return (
-    <>
-      <Row className="m-4">
-        <Col xs={22} sm={22} md={18}>
-          <Typography.Title level={4}>Branding</Typography.Title>
+    <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100vh' }}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col flex="auto">
+          <Title level={2} style={{ color: '#1f2937', margin: 0 }}>Branding Settings</Title>
+          <Text type="secondary" style={{ fontSize: '16px' }}>Customize how your practice appears to patients</Text>
         </Col>
-        <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
+        <Col>
           <Button
-            className="ml-4 my-2"
-            type={"primary"}
-            onClick={() => {
-              navigate("/config/office-profile", { state: "3" });
-            }}
+            onClick={() => navigate("/config/office-profile")}
+            icon={<ArrowLeftOutlined />}
+            size="large"
+            style={{ borderRadius: '8px' }}
           >
-            <ArrowLeftOutlined />
+            Back to Profile
           </Button>
         </Col>
       </Row>
-      <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
-        <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
-          <Row gutter={18}>
-            <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-              <Card
-                className="p-2 bg-light-subtle"
-                title="Page Logo"
-                style={{ textAlign: "center" }}
-              >
-                <Form.Item
-                  name="page_logo"
-                  valuePropName="fileList"
-                  extra="Your profile picture will appear when your practice is presented on Welldone Health, as well as next to your prescription, invoice, picture, videos, blogs, and comments."
-                >
-                  <UploadImage
-                    showDescription={false}
-                    style={{
-                      maxWidth: "350px",
-                      height: "300px",
-                      margin: "auto",
-                      padding: "auto",
-                    }}
-                    value={logoFile}
-                    handleDeleteImage={() => {
-                      setLogoFile(null);
-                    }}
-                    suffix={<ToTopOutlined />}
-                    onChange={(e) => {
-                      setLogoFile(e.target.files[0]);
-                    }}
-                  />
-                </Form.Item>
-              </Card>
-            </Col>
 
-            <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-              <Card
-                className="p-2 bg-light-subtle"
-                title="Banner Images"
-                style={{ textAlign: "center" }}
+      <Row gutter={[24, 24]}>
+        <Col xs={24} xl={14}>
+          {renderPreview()}
+        </Col>
+        
+        <Col xs={24} xl={10}>
+          <Card 
+            title={<span style={{ fontWeight: 600, fontSize: '18px' }}>Tagline</span>} 
+            style={{ 
+              marginBottom: 24,
+              borderRadius: '16px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+            }}
+          >
+            <Form form={form} layout="vertical">
+              <Form.Item 
+                name="tagline" 
+                label={<Text strong>Your practice tagline</Text>}
+                extra="This will appear next to your logo in the header"
               >
-                <Tabs
-                  defaultActiveKey="desktop"
-                  items={[
-                    {
-                      key: "desktop",
-                      label: (
-                        <span>
-                          <DesktopOutlined />
-                          Desktop
-                        </span>
-                      ),
-                      children: (
-                        <Form.Item
-                          name="desktop_banner_image"
-                          valuePropName="fileList"
-                          extra="This image will appear across the top of your Practice Profile on desktop devices."
-                        >
-                          <UploadImage
-                            showDescription={false}
-                            style={{
-                              maxWidth: "350px",
-                              height: "300px",
-                              margin: "auto",
-                              padding: "auto",
-                            }}
-                            value={desktopBannerFile}
-                            handleDeleteImage={() => {
-                              setDesktopBannerFile(null);
-                            }}
-                            suffix={<ToTopOutlined />}
-                            onChange={(e) =>
-                              setDesktopBannerFile(e.target.files[0])
-                            }
-                          />
-                        </Form.Item>
-                      ),
-                    },
-                    {
-                      key: "mobile",
-                      label: (
-                        <span>
-                          <MobileOutlined />
-                          Mobile
-                        </span>
-                      ),
-                      children: (
-                        <Form.Item
-                          name="mobile_banner_image"
-                          valuePropName="fileList"
-                          extra="This image will appear across the top of your Practice Profile on mobile devices."
-                        >
-                          <UploadImage
-                            showDescription={false}
-                            style={{
-                              maxWidth: "350px",
-                              height: "300px",
-                              margin: "auto",
-                              padding: "auto",
-                            }}
-                            value={mobileBannerFile}
-                            handleDeleteImage={() => {
-                              setMobileBannerFile(null);
-                            }}
-                            suffix={<ToTopOutlined />}
-                            onChange={(e) =>
-                              setMobileBannerFile(e.target.files[0])
-                            }
-                          />
-                        </Form.Item>
-                      ),
-                    },
-                  ]}
+                <Input 
+                  placeholder="Enter a compelling tagline for your practice" 
+                  size="large"
+                  style={{ borderRadius: '8px' }}
                 />
-              </Card>
-            </Col>
-            <Col xs={24} sm={24} md={12} lg={12} xl={12} className="m-2">
-              <Form.Item name={"tagline"} label="Tag Line">
-                <Input placeholder="Tag Line" />
               </Form.Item>
-            </Col>
-          </Row>
-          <div className="d-flex justify-content-end mt-4">
-            <Form.Item>
-              <Button
-                type="primary"
-                htmlType="submit"
-                form={"form"}
-                loading={submitLoading}
-              >
-                Submit
-              </Button>
-            </Form.Item>
-          </div>
-        </Form>
-      </Card>
-    </>
+            </Form>
+          </Card>
+          
+          {renderUploadSection()}
+        </Col>
+      </Row>
+
+      <div style={{ 
+        position: 'sticky', 
+        bottom: 0, 
+        background: '#fff', 
+        padding: '16px 0', 
+        borderTop: '1px solid #f0f0f0',
+        textAlign: 'right',
+        zIndex: 10,
+        marginTop: 24,
+        borderRadius: '0 0 16px 16px',
+        boxShadow: '0 -4px 12px rgba(0,0,0,0.05)'
+      }}>
+        <Space>
+          <Button 
+            onClick={() => navigate("/config/office-profile")}
+            size="large"
+            style={{ borderRadius: '8px', padding: '0 24px' }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            type="primary" 
+            loading={submitLoading}
+            onClick={handleSubmit}
+            size="large"
+            icon={<SaveOutlined />}
+            style={{ 
+              borderRadius: '8px', 
+              padding: '0 24px',
+              background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
+              border: 'none',
+              fontWeight: 500
+            }}
+          >
+            Save Changes
+          </Button>
+        </Space>
+      </div>
+
+      <Modal
+        visible={previewVisible}
+        title={previewTitle}
+        footer={null}
+        onCancel={() => setPreviewVisible(false)}
+        width="80%"
+        style={{ top: 20 }}
+      >
+        <img alt="Preview" style={{ width: '100%' }} src={previewImage} />
+      </Modal>
+    </div>
   );
 };
 

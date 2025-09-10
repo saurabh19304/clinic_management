@@ -89,6 +89,12 @@ function Equeue() {
   };
 
   const editEqueue = (values) => {
+    // Validate appointment limit
+    if (values?.limit > 200) {
+      message.error("Appointment limit cannot exceed 200!");
+      return;
+    }
+    
     const formValues = {
       average_time: values?.average_time,
       doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
@@ -159,6 +165,7 @@ function Equeue() {
       title: "Date",
       key: "date",
       dataIndex: "date",
+      render: (date) => dayjs(date).format("DD MMM YYYY"),
     },
     {
       title: "Doctor",
@@ -169,6 +176,16 @@ function Equeue() {
       title: "Limit",
       key: "limit",
       dataIndex: "limit",
+      render: (limit, record) => (
+        <span>
+          {limit}
+          {limit >= 200 && (
+            <Tag color="red" style={{ marginLeft: '8px' }}>
+              Max Limit Reached
+            </Tag>
+          )}
+        </span>
+      ),
     },
 
     {
@@ -182,10 +199,30 @@ function Equeue() {
       key: "current_equeue",
       dataIndex: "current_equeue",
       width: "225px",
+      render: (current, record) => (
+        <span>
+          {current}
+          {current >= record.limit && (
+            <Tag color="red" style={{ marginLeft: '8px' }}>
+              Fully Booked
+            </Tag>
+          )}
+        </span>
+      ),
+    },
+    {
+      title: "Status",
+      key: "is_active",
+      dataIndex: "is_active",
+      render: (isActive) => (
+        <Tag color={isActive ? "green" : "red"}>
+          {isActive ? "Active" : "Paused"}
+        </Tag>
+      ),
     },
     {
       title: "Action",
-      key: "is_active",
+      key: "action",
       render: (record) => (
         <Space>
           <Switch
@@ -235,6 +272,7 @@ function Equeue() {
       ),
     },
   ];
+  
   return (
     <React.Fragment>
       <div className="my-3">
@@ -246,8 +284,8 @@ function Equeue() {
               onClick={() => {
                 setShowModal(true);
                 formRef.setFieldsValue({
-                  limit: lastEqueueData?.limit,
-                  average_time: lastEqueueData?.average_time,
+                  limit: lastEqueueData?.limit || 50,
+                  average_time: lastEqueueData?.average_time || 15,
                   doctor_visiting_time: dayjs(
                     lastEqueueData?.doctor_visiting_time ?? "10:00:00",
                     "HH:mm"
@@ -331,20 +369,30 @@ function Equeue() {
                 label={"Appointment Limit"}
                 rules={[
                   { required: true, message: "Enter appointment limit!" },
+                  {
+                    type: 'number',
+                    max: 200,
+                    message: 'Appointment limit cannot exceed 200!',
+                  },
                 ]}
               >
-                <InputNumber className="w-100" min={1} />
+                <InputNumber 
+                  className="w-100" 
+                  min={1} 
+                  max={200}
+                  placeholder="Max 200 appointments"
+                />
               </Form.Item>
             </Col>
             <Col md={24}>
               <Form.Item
                 name={"average_time"}
-                label={"Average Checkup Time"}
+                label={"Average Checkup Time (minutes)"}
                 rules={[
                   { required: true, message: "Enter average checkup time!" },
                 ]}
               >
-                <InputNumber className="w-100" min={1} />
+                <InputNumber className="w-100" min={1} max={60} />
               </Form.Item>
             </Col>
             <Col md={24}>
