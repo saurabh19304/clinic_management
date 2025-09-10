@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
-import { message, Typography, Row, Col, Spin, Switch, Space, InputNumber, Slider } from 'antd';
-import { SettingOutlined } from '@ant-design/icons';
+import { 
+  message, Typography, Row, Col, Spin, Switch, Space, 
+  InputNumber, Slider, Card, Alert, Tooltip, Tag, Divider 
+} from 'antd';
+import { 
+  SettingOutlined, QuestionCircleOutlined, 
+  CheckCircleOutlined, WhatsAppOutlined,
+  NotificationOutlined, ClockCircleOutlined,
+  UserAddOutlined, SafetyCertificateOutlined
+} from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
 
@@ -24,55 +32,64 @@ const OPDSettings = () => {
         key: 'mask_time_in_whatsapp',
         label: 'Mask Time in WhatsApp Message',
         description: 'Hide appointment time in WhatsApp messages when booking appointments',
-        type: 'switch'
+        type: 'switch',
+        icon: <WhatsAppOutlined />,
+        defaultValue: false
       },
-    //   {
-    //     key: 'enable_notifications',
-    //     label: 'Enable Notifications',
-    //     description: 'Receive notifications for new appointments and updates',
-    //     type: 'switch'
-    //   }
+      {
+        key: 'enable_notifications',
+        label: 'Enable Notifications',
+        description: 'Receive notifications for new appointments and updates',
+        type: 'switch',
+        icon: <NotificationOutlined />,
+        defaultValue: false
+      }
     ],
-    // // Row 2
-    // [
-    //   {
-    //     key: 'auto_confirm_appointments',
-    //     label: 'Auto Confirm Appointments',
-    //     description: 'Automatically confirm appointments without manual intervention',
-    //     type: 'switch'
-    //   },
-    //   {
-    //     key: 'max_appointments_per_day',
-    //     label: 'Max Appointments Per Day',
-    //     description: 'Maximum number of appointments allowed per day',
-    //     type: 'number',
-    //     min: 1,
-    //     max: 100,
-    //     defaultValue: 20
-    //   }
-    // ],
-    // // Row 3
-    // [
-    //   {
-    //     key: 'appointment_duration',
-    //     label: 'Default Appointment Duration (minutes)',
-    //     description: 'Default duration for each appointment slot',
-    //     type: 'range',
-    //     min: 5,
-    //     max: 120,
-    //     step: 5,
-    //     defaultValue: 15
-    //   },
-    //   {
-    //     key: 'buffer_time',
-    //     label: 'Buffer Time Between Appointments (minutes)',
-    //     description: 'Time gap between consecutive appointments',
-    //     type: 'number',
-    //     min: 0,
-    //     max: 60,
-    //     defaultValue: 5
-    //   }
-    // ]
+    // Row 2
+    [
+      {
+        key: 'auto_confirm_appointments',
+        label: 'Auto Confirm Appointments',
+        description: 'Automatically confirm appointments without manual intervention',
+        type: 'switch',
+        icon: <SafetyCertificateOutlined />,
+        defaultValue: false
+      },
+      {
+        key: 'max_appointments_per_day',
+        label: 'Max Appointments Per Day',
+        description: 'Maximum number of appointments allowed per day',
+        type: 'number',
+        icon: <UserAddOutlined />,
+        min: 1,
+        max: 100,
+        defaultValue: 20
+      }
+    ],
+    // Row 3
+    [
+      {
+        key: 'appointment_duration',
+        label: 'Default Appointment Duration',
+        description: 'Default duration for each appointment slot in minutes',
+        type: 'range',
+        icon: <ClockCircleOutlined />,
+        min: 5,
+        max: 120,
+        step: 5,
+        defaultValue: 15
+      },
+      {
+        key: 'buffer_time',
+        label: 'Buffer Time Between Appointments',
+        description: 'Time gap between consecutive appointments in minutes',
+        type: 'number',
+        icon: <ClockCircleOutlined />,
+        min: 0,
+        max: 60,
+        defaultValue: 5
+      }
+    ]
   ];
 
   // Fetch current settings
@@ -185,12 +202,17 @@ const OPDSettings = () => {
     switch (type) {
       case 'switch':
         return (
-          <Switch
-            checked={value}
-            loading={isLoading}
-            onChange={(checked) => handleInputChange(key, checked, false)}
-            disabled={isLoading}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Switch
+              checked={value}
+              loading={isLoading}
+              onChange={(checked) => handleInputChange(key, checked, false)}
+              disabled={isLoading}
+            />
+            <Tag color={value ? "green" : "red"}>
+              {value ? "Enabled" : "Disabled"}
+            </Tag>
+          </div>
         );
       
       case 'number':
@@ -203,6 +225,7 @@ const OPDSettings = () => {
               onChange={(newValue) => handleInputChange(key, newValue, true)}
               disabled={isLoading}
               style={{ width: '100%' }}
+              addonAfter={key.includes('time') ? 'mins' : key.includes('appointment') ? 'slots' : ''}
             />
             {hasPendingUpdate && (
               <div style={{ 
@@ -230,7 +253,7 @@ const OPDSettings = () => {
               tooltip={{ formatter: (val) => `${val} min` }}
             />
             <div style={{ textAlign: 'center', marginTop: '8px', fontSize: '12px', color: '#666' }}>
-              Current: {value} {type === 'range' && key.includes('duration') ? 'minutes' : ''}
+              Current: {value} minutes
               {hasPendingUpdate && (
                 <span style={{ color: '#1890ff', marginLeft: '8px', fontStyle: 'italic' }}>
                   (Saving in 1s...)
@@ -255,58 +278,133 @@ const OPDSettings = () => {
   }, [debounceTimers]);
 
   return (
-    <div style={{ padding: '24px' }}>
-        <h1 style={{marginBottom: "8px", fontWeight: "bold"}}> <SettingOutlined /> OPD Settings</h1>
-        <hr />
-        {fetchLoading ? (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
-            <Spin size="large" />
-            <div style={{ marginTop: '16px' }}>
-                <Text>Loading current settings...</Text>
-            </div>
-            </div>
-        ) : (
-            <Space direction="vertical" size="large" style={{ width: '100%' }}>
-            {switchesConfig.map((row, rowIndex) => (
-                <Row gutter={[16, 16]} key={rowIndex}>
-                {row.map((config) => (
-                    <Col 
-                    key={config.key} 
-                    xs={24} 
-                    sm={24} 
-                    md={row.length === 1 ? 24 : 12} 
-                    lg={row.length === 1 ? 24 : 12}
-                    >
-                    <div style={{ 
-                        padding: '16px',
-                        border: '1px solid #f0f0f0',
-                        borderRadius: '8px',
-                        backgroundColor: '#fafafa',
-                        height: '100%'
-                    }}>
-                        <div style={{ marginBottom: '12px' }}>
-                        <Title level={5} style={{ margin: 0, marginBottom: '4px' }}>
+    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '12px', 
+        marginBottom: '16px',
+        padding: '16px',
+        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+        borderRadius: '8px'
+      }}>
+        <div style={{
+          background: '#1890ff',
+          borderRadius: '50%',
+          width: '48px',
+          height: '48px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'white',
+          fontSize: '24px'
+        }}>
+          <SettingOutlined />
+        </div>
+        <div>
+          <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>OPD Settings</h1>
+          <Text style={{ color: '#595959' }}>
+            Configure your Outpatient Department preferences and workflows
+          </Text>
+        </div>
+      </div>
+      
+      <Alert 
+        message="Changes are saved automatically"
+        description="Your settings will be applied to all OPD operations for this practice."
+        type="info"
+        showIcon
+        style={{ marginBottom: '24px' }}
+      />
+      
+      {fetchLoading ? (
+        <div style={{ 
+          textAlign: 'center', 
+          padding: '60px 20px',
+          background: '#fafafa',
+          borderRadius: '8px'
+        }}>
+          <Spin size="large" />
+          <div style={{ marginTop: '20px' }}>
+            <Text>Loading your current settings...</Text>
+          </div>
+        </div>
+      ) : (
+        <Space direction="vertical" size="large" style={{ width: '100%' }}>
+          {switchesConfig.map((row, rowIndex) => (
+            <Row gutter={[16, 16]} key={rowIndex}>
+              {row.map((config) => (
+                <Col 
+                  key={config.key} 
+                  xs={24} 
+                  sm={24} 
+                  md={12} 
+                  lg={12}
+                >
+                  <Card 
+                    size="small"
+                    style={{ 
+                      height: '100%',
+                      borderRadius: '8px',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                    }}
+                    bodyStyle={{ padding: '16px' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                      <div style={{ 
+                        color: '#1890ff', 
+                        fontSize: '20px',
+                        padding: '8px',
+                        background: 'rgba(24, 144, 255, 0.1)',
+                        borderRadius: '6px'
+                      }}>
+                        {config.icon}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                          <Title level={5} style={{ margin: 0, fontSize: '16px' }}>
                             {config.label}
-                        </Title>
-                        <Text type="secondary" style={{ fontSize: '14px' }}>
-                            {config.description}
+                          </Title>
+                          <Tooltip title={config.description}>
+                            <QuestionCircleOutlined style={{ color: '#8c8c8c', fontSize: '14px' }} />
+                          </Tooltip>
+                        </div>
+                        <Text type="secondary" style={{ fontSize: '14px', display: 'block', marginBottom: '12px' }}>
+                          {config.description}
                         </Text>
-                        </div>
                         <div style={{ 
-                        display: 'flex', 
-                        justifyContent: config.type === 'switch' ? 'flex-end' : 'stretch',
-                        alignItems: config.type === 'switch' ? 'center' : 'stretch'
+                          display: 'flex', 
+                          justifyContent: config.type === 'switch' ? 'flex-start' : 'stretch',
+                          alignItems: config.type === 'switch' ? 'center' : 'stretch'
                         }}>
-                        {renderInputComponent(config)}
+                          {renderInputComponent(config)}
                         </div>
+                      </div>
                     </div>
-                    </Col>
-                ))}
-                </Row>
-            ))}
-            </Space>
-        )}
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          ))}
+        </Space>
+      )}
 
+      <div style={{ 
+        marginTop: '32px', 
+        padding: '16px', 
+        backgroundColor: '#f9f9f9', 
+        borderRadius: '8px',
+        border: '1px dashed #d9d9d9'
+      }}>
+        <Title level={5} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <CheckCircleOutlined style={{ color: '#52c41a' }} />
+          About OPD Settings
+        </Title>
+        <Text>
+          These settings control how your Outpatient Department operates. You can customize appointment management, 
+          notification preferences, and other workflow options to match your practice's needs.
+        </Text>
+      </div>
     </div>
   );
 };
