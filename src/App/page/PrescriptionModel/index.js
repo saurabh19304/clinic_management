@@ -1,3 +1,5 @@
+
+
 import {
   CalendarOutlined,
   CaretRightOutlined,
@@ -22,7 +24,8 @@ import {
   ArrowRightOutlined,
   RightCircleFilled,
   DownOutlined,
-  SettingOutlined
+  SettingOutlined,
+  RedoOutlined
 } from "@ant-design/icons";
 import {
   Input,
@@ -97,6 +100,7 @@ import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft 
 function PrescriptionModel() {
   const [form] = Form.useForm();
   const [addNewDrugForm] = Form.useForm();
+  const [addDiagnosticForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
   const [vitalsForm] = Form.useForm();
   // Ref to avoid TDZ when building payload before state is declared
@@ -139,6 +143,18 @@ function PrescriptionModel() {
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
   const [emrSettingsError, setEmrSettingsError] = useState(false);
 
+  // Branch timings and follow-up helpers
+  const [branchTimings, setBranchTimings] = useState(null);
+  const [closedWeekdays, setClosedWeekdays] = useState(new Set());
+  const [nextFollowUpDay, setNextFollowUpDay] = useState(null);
+
+  // Findings state (simple free-text tags similar to Observation)
+  const [findings, setFindings] = useState([]);
+  const [findingField, setFindingField] = useState("");
+  const [findingTagList, setFindingTagList] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("finding-taglist")) || []; } catch { return []; }
+  });
+
   // Ref for scroll container
   const scrollContainerRef = useRef(null);
 
@@ -154,6 +170,7 @@ function PrescriptionModel() {
   const complaintsRef = useRef(null);
   const summaryRef = useRef(null);
   const diagnosisRef = useRef(null);
+  const findingsRef = useRef(null);
   const observationRef = useRef(null);
 
   // Subsection refs for Medicines
@@ -175,6 +192,53 @@ function PrescriptionModel() {
     return emrSettings?.[section]?.[property] ?? defaultValue;
   };
 
+// Findings helpers (similar to Observations)
+const saveFinding = (e) => {
+  e.preventDefault();
+  const val = (findingField || '').trim();
+  if (!val) return;
+  const exists = (findings || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
+  if (exists) {
+    message.info('Finding already added');
+    setFindingField("");
+    return;
+  }
+  const next = [...findings, val];
+  setFindings(next);
+  const merged = [...next, ...((findingTagList || []))].map(s => (s || '').trim()).filter(Boolean);
+  const uniqueMerged = Array.from(new Set(merged));
+  localStorage.setItem("finding-taglist", JSON.stringify(uniqueMerged));
+  setFindingField("");
+};
+
+  // Fetch branch timings to determine closed days
+  useEffect(() => {
+    const branchId = dataValue?.dataState?.selectedBranch;
+    if (!branchId) {
+      setBranchTimings(null);
+      setClosedWeekdays(new Set());
+      return;
+    }
+    axios
+      .get('https://apidemo.welldonehealth.in/apiV1/timings/', { params: { branch: branchId } })
+      .then((res) => {
+        const first = Array.isArray(res?.data) ? res.data[0] : null;
+        setBranchTimings(first || null);
+        const setClosed = new Set();
+        const tjson = first?.timing_json || [];
+        for (const t of tjson) {
+          if (t?.day && t?.is_open === false) {
+            setClosed.add(String(t.day));
+          }
+        }
+        setClosedWeekdays(setClosed);
+      })
+      .catch(() => {
+        setBranchTimings(null);
+        setClosedWeekdays(new Set());
+      });
+  }, [dataValue?.dataState?.selectedBranch]);
+
   // Function to scroll to section
   const scrollToSection = (sectionId, subsectionId = null) => {
     setActiveSection(subsectionId || sectionId);
@@ -190,6 +254,7 @@ function PrescriptionModel() {
       'complaints': complaintsRef,
       'summary': summaryRef,
       'diagnosis': diagnosisRef,
+      'findings': findingsRef,
       'observation': observationRef,
       // Subsections under Medicines
       'medicine-list': medicineListRef,
@@ -348,6 +413,10 @@ function PrescriptionModel() {
   const [observations, setObservations] = useState([]);
   const [observationTagList, setObservationTagList] = useState([]);
   const [observationFile, setObservationFile] = useState([]);
+  // Observation suggestions
+  const [observationFrequent, setObservationFrequent] = useState([]);
+  const [observationSearchResults, setObservationSearchResults] = useState([]);
+  const [observationLoading, setObservationLoading] = useState(false);
 
   const [newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
@@ -395,13 +464,22 @@ function PrescriptionModel() {
       label: "",
     },
   });
-  // Toggle to enable/disable symptom severity popup
-  const [enableSymptomPopup, setEnableSymptomPopup] = useState(true);
+  // Toggle to enable/disable symptom severity popup (persisted)
+  const [enableSymptomPopup, setEnableSymptomPopup] = useState(() => {
+    try {
+      const v = localStorage.getItem('emr:enableSymptomPopup');
+      return v === null ? true : v === 'true';
+    } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('emr:enableSymptomPopup', String(enableSymptomPopup)); } catch {}
+  }, [enableSymptomPopup]);
 
   // Follow-up state (must be declared before buildDraftPayload uses them)
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
-  const [days, setDays] = useState(7);
+  // number of days for follow-up when a preset or date is chosen. Start undefined to avoid showing 7 by default
+  const [days, setDays] = useState(null);
   const [followupNote, setFollowupNote] = useState("");
 
   // ---------------- Draft state & helpers ----------------
@@ -459,22 +537,21 @@ function PrescriptionModel() {
         // Additional symptom fields for backend compatibility and draft restore
         symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
         symptom_file: (symptomFile || []),
-        // Human-readable with severity (used for preview/printing)
+        // Human-readable with severity (used for preview/printing) – only when enabled
         symptom_with_severity: (selectedSymptoms || []).map(each => {
+          const name = each?.symptomes || each?.label || each?.name || '';
+          if (!enableSymptomPopup) return name;
           const id = each?.id;
           const severityData = id != null ? symptomSeverityData?.[id] : undefined;
-          const name = each?.symptomes || each?.label || each?.name || '';
           if (!severityData) return name;
-          const sinceStr = severityData?.facing_since
-            ? `Suffering since ${severityData.facing_since} days`
-            : '';
+          const sinceStr = severityData?.facing_since ? `Suffering since ${severityData.facing_since} days` : '';
           const sev = severityData?.severity || '';
           const note = severityData?.note ? `Note: ${severityData.note}` : '';
           const parts = [sinceStr, sev, note].filter(Boolean).join(', ');
           return parts ? `${name} (${parts})` : name;
         }),
-        // Backend contract: send compact severity array too
-        symptoms_json: (selectedSymptoms || [])
+        // Backend contract: send compact severity array too (only when enabled)
+        symptoms_json: !enableSymptomPopup ? [] : (selectedSymptoms || [])
           .map(each => {
             const id = each?.id;
             if (!id) return null;
@@ -488,7 +565,7 @@ function PrescriptionModel() {
           })
           .filter(Boolean),
         // Keep full map as well for internal use/hydration
-        symptom_severity_data: symptomSeverityData || {},
+        symptom_severity_data: enableSymptomPopup ? (symptomSeverityData || {}) : {},
         diagnosis: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
         diagnosis_ids: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
         diagnosis_names: (selectedDiagnosis || []).map(e => e?.symptomes || e?.value || e?.name || e?.label || '').filter(Boolean),
@@ -503,6 +580,8 @@ function PrescriptionModel() {
         })).filter(s => s.id),
         observation: [],
         observation_str: [observations || []],
+        // New: findings key to persist simple findings row
+        findings: findings || [],
         summary: (summaries || []).join(" "),
         // Lab tests (and diagnostics alias for backend compatibility)
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
@@ -561,7 +640,7 @@ function PrescriptionModel() {
       console.warn('Failed to build draft payload', e);
       return null;
     }
-  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile]);
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, findings]);
 
   // Hydrate UI state from a draft object (best-effort)
   const hydrateFromDraft = useCallback((draft) => {
@@ -670,6 +749,11 @@ function PrescriptionModel() {
       if (typeof draft.summary === 'string') {
         const parts = draft.summary?.length ? [draft.summary] : [];
         setSummaries(parts);
+      }
+
+      // Findings
+      if (Array.isArray(draft.findings) && draft.findings.length) {
+        setFindings(draft.findings);
       }
 
       // Lab tests (support aliases diagnostics/diagnostics_data)
@@ -781,7 +865,7 @@ function PrescriptionModel() {
     } catch (e) {
       console.warn('Failed to hydrate from draft', e);
     }
-  }, [labTest, selectedDiagnosis, selectedSymptoms]);
+  }, [labTest, selectedDiagnosis, selectedSymptoms, findings]);
 
   // Load draft from backend or localStorage on mount/patient change
   const load = async () => {
@@ -841,6 +925,7 @@ function PrescriptionModel() {
     medicinalNote,
     symptomSeverityData,
     symptomFile,
+    findings,
     // ensure follow-up changes also mark draft dirty
     selectedFollowUp,
     selectedDate,
@@ -927,7 +1012,161 @@ function PrescriptionModel() {
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [isDirty, buildDraftPayload, draftStorageKey]);
+  }, [isDirty, buildDraftPayload, draftStorageKey, hasRemoteDraft]);
+
+  // Restore helpers: apply a specific section's data from a past prescription object
+  const applyRestoreSection = useCallback((section, prescription) => {
+    if (!prescription || !section) return;
+    try {
+      if (section === 'symptoms') {
+        // Prefer structured data; fallback to legacy shapes
+        const listA = Array.isArray(prescription?.symptoms_data) ? prescription.symptoms_data : [];
+        const listB = Array.isArray(prescription?.symptoms_params) ? prescription.symptoms_params : [];
+        const listC = Array.isArray(prescription?.symptoms)
+          ? (prescription.symptoms || []).map((name, idx) => ({ id: (prescription?.symptom_ids || [])[idx], symptoms: name }))
+          : [];
+        const source = listA.length ? listA : (listB.length ? listB : listC);
+        const mapped = (source || [])
+          .map((s) => ({ id: s?.id, symptomes: s?.symptoms || s?.name || s?.label }))
+          .filter((s) => s?.symptomes);
+        if (mapped.length) {
+          setSelectedSymptoms(mapped);
+          // Severity mapping
+          let sevMap = {};
+          if (Array.isArray(prescription?.symptoms_json)) {
+            prescription.symptoms_json.forEach((row) => {
+              if (!row || row.id == null) return;
+              sevMap[row.id] = {
+                note: row.note || '',
+                severity: row.severity || '',
+                facing_since: row.facing_since || ''
+              };
+            });
+          } else if (prescription?.symptom_severity_data && typeof prescription.symptom_severity_data === 'object') {
+            Object.entries(prescription.symptom_severity_data).forEach(([id, row]) => {
+              sevMap[id] = {
+                note: row?.note || '',
+                severity: row?.severity || '',
+                facing_since: row?.facing_since || ''
+              };
+            });
+          }
+          if (Object.keys(sevMap).length) setSymptomSeverityData(sevMap);
+        } else {
+          message.info('No symptoms found in last prescription');
+        }
+      } else if (section === 'observations') {
+        const flat = Array.isArray(prescription?.observation) ? prescription.observation : [];
+        const nested = Array.isArray(prescription?.observation_str) ? prescription.observation_str.flat() : [];
+        const obs = (flat?.length ? flat : nested)?.filter(Boolean) || [];
+        if (obs.length) {
+          setObservations(obs);
+        } else {
+          message.info('No observations in last prescription');
+        }
+      } else if (section === 'diagnosis') {
+        const listA = Array.isArray(prescription?.diagnosis_data) ? prescription.diagnosis_data : [];
+        const listB = Array.isArray(prescription?.diagnosis)
+          ? (prescription.diagnosis || []).map((name, idx) => ({ id: (prescription?.diagnosis_ids || [])[idx], symptoms: name }))
+          : [];
+        const source = listA.length ? listA : listB;
+        const mapped = (source || [])
+          .map((d) => ({ id: d?.id || null, symptomes: d?.symptoms || d?.name || d?.label || '' }))
+          .filter((d) => d?.symptomes);
+        if (mapped.length) {
+          setSelectedDiagnosis(mapped);
+        } else {
+          message.info('No diagnosis in last prescription');
+        }
+      } else if (section === 'medicines') {
+        const medsA = Array.isArray(prescription?.medicine_data) ? prescription.medicine_data : [];
+        const medsB = Array.isArray(prescription?.prescription) ? prescription.prescription : [];
+        const meds = medsA.length ? medsA : medsB;
+        if (meds.length) {
+          const ids = meds.map((m) => m?.id).filter(Boolean);
+          if (ids.length) setPrescriptionIds(ids);
+          const rows = meds.map((m) => ({
+            id: m?.id,
+            drug_name: m?.product_name || m?.drug_name,
+            type: m?.drug_form || m?.type,
+            composition_name: m?.composition_name || m?.composition || '',
+            // dosage frequency
+            frequency: m?.frequency ?? m?.frequency_obj?.id ?? m?.additional?.frequency,
+            frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
+            // instruction / intake
+            Intake: m?.Intake ?? m?.Intake_obj?.id ?? m?.additional?.Intake,
+            Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
+            // duration
+            durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
+            duration: m?.duration ?? m?.additional?.duration ?? '',
+            // optional new_* fields and route
+            new_dosage: m?.new_dosage ?? '',
+            new_route: m?.new_route ?? '',
+            new_route_type: m?.new_route_type ?? '',
+            new_route_sub_type: m?.new_route_sub_type ?? '',
+            new_instruction: m?.new_instruction ?? '',
+            route_of_administration: m?.route_of_administration ?? '',
+            route_obj: m?.route_obj ?? null,
+            number_of_tablets: m?.number_of_tablets ?? null,
+          }));
+          setPrescription(rows);
+        } else {
+          message.info('No medicines in last prescription');
+        }
+      } else if (section === 'investigations') {
+        const invA = Array.isArray(prescription?.investigation) ? prescription.investigation : [];
+        const invB = Array.isArray(prescription?.investigations) ? prescription.investigations : [];
+        const inv = invA.length ? invA : invB;
+        if (inv.length) {
+          const rows = inv.map((x) => ({ id: Date.now() + Math.random(), parameter: x?.parameter || x?.name || '', result: x?.result || '', unit: x?.unit || '' }));
+          setInvestigations(rows);
+        } else {
+          message.info('No investigations in last prescription');
+        }
+      } else if (section === 'advice') {
+        let list = [];
+        if (Array.isArray(prescription?.advice)) list = prescription.advice;
+        else if (typeof prescription?.advice === 'string') list = prescription.advice.split(',').map((s) => s.trim()).filter(Boolean);
+        if (list.length) setAdvice(list); else message.info('No advice in last prescription');
+      } else if (section === 'instruction') {
+        let list = [];
+        if (Array.isArray(prescription?.instruction)) list = prescription.instruction;
+        else if (typeof prescription?.instruction === 'string') list = prescription.instruction.split(',').map((s) => s.trim()).filter(Boolean);
+        if (list.length) setInstruction(list); else message.info('No instructions in last prescription');
+      } else if (section === 'followup') {
+        if (typeof prescription?.followup_note === 'string') setFollowupNote(prescription.followup_note);
+        const nextFU = [prescription?.next_follow_up, prescription?.revisit].find((v) => typeof v === 'string' && v.length);
+        if (nextFU) hydrateFromDraft({ next_follow_up: nextFU }); else message.info('No follow-up in last prescription');
+      }
+      if (draftLoaded) setIsDirty(true);
+      setTimeout(() => { try { saveDraft(); } catch {} }, 400);
+    } catch (e) { console.warn('applyRestoreSection failed', e); }
+  }, [draftLoaded, hydrateFromDraft, saveDraft]);
+
+  const restoreSectionFromHistory = useCallback(async (section) => {
+    if (!doctorId || !patientId) return;
+    try {
+      // 1) Prefer already-fetched in-memory history (Prescription History modal)
+      let candidate = null;
+      if (Array.isArray(history) && history.length > 1) {
+        // Use the second most recent (index 1)
+        candidate = history[1];
+      }
+      let pres = candidate?.prescription || candidate;
+      // 2) Fallback to API if not available
+      if (!pres) {
+        const res = await axios.get(`apiV1/prescription/`, { params: { doctor: doctorId, patient: patientId, page: 1 } });
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const item = list.length > 1 ? list[1] : null;
+        pres = item?.prescription || item;
+      }
+      if (pres) applyRestoreSection(section, pres);
+      else message.info('No previous prescription found (need at least 2 entries)');
+    } catch (e) {
+      console.warn('Failed to restore from history', e);
+      message.error('Unable to load last prescription');
+    }
+  }, [doctorId, patientId, history, applyRestoreSection]);
 
   // After successful final submit, clear local draft cache
   const clearLocalDraft = useCallback(() => {
@@ -974,10 +1213,91 @@ function PrescriptionModel() {
     if (!draftLoaded) return;
     setIsDirty(true);
   }, [investigations, draftLoaded]);
+
+  // Fetch frequent Observations for the doctor (used as default chips)
+  useEffect(() => {
+    const doctorIdForObs = dataValue?.dataState?.selectedDoctor;
+    if (!doctorIdForObs) return;
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { frequent: true, doctor_id: doctorIdForObs, is_observation: true } })
+      .then((res) => {
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const tags = list
+          .map((item) => item?.symptomes || item?.name || item?.label || item?.value)
+          .filter(Boolean);
+        setObservationFrequent(tags);
+      })
+      .catch(() => {})
+      .finally(() => {});
+  }, [dataValue?.dataState?.selectedDoctor]);
+
+  // Debounced Observation search against API when typing
+  useEffect(() => {
+    const doctorIdForObs = dataValue?.dataState?.selectedDoctor;
+    const q = (observationField || '').trim();
+    if (!doctorIdForObs || q.length < 2) {
+      setObservationSearchResults([]);
+      setObservationLoading(false);
+      return;
+    }
+    setObservationLoading(true);
+    const timer = setTimeout(() => {
+      axios
+        .get(`apiV1/symptomes-catlog/`, { params: { doctor_id: doctorIdForObs, is_observation: true, search: q } })
+        .then((res) => {
+          const list = Array.isArray(res?.data) ? res.data : [];
+          const opts = list
+            .map((item) => item?.symptomes || item?.name || item?.label || item?.value)
+            .filter(Boolean);
+          setObservationSearchResults(opts);
+        })
+        .catch(() => setObservationSearchResults([]))
+        .finally(() => setObservationLoading(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [observationField, dataValue?.dataState?.selectedDoctor]);
+
+  // When a specific follow-up date is picked, compute and store days difference for display/payload
+  useEffect(() => {
+    if (selectedFollowUp === -1 && selectedDate) {
+      try {
+        const diff = dayjs(selectedDate).startOf('day').diff(dayjs().startOf('day'), 'day');
+        setDays(Number.isFinite(diff) ? diff : null);
+      } catch {}
+    }
+  }, [selectedFollowUp, selectedDate]);
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
   const [investigationOptions, setInvestigationOptions] = useState([]);
 
   const [openDrawer, setOpenDrawer] = useState(false);
+  const [openDiagnosticDrawer, setOpenDiagnosticDrawer] = useState(false);
+
+  // Add Drug drawer search state
+  const [addDrugSearchValue, setAddDrugSearchValue] = useState("");
+  const [addDrugOptions, setAddDrugOptions] = useState([]);
+  const [addDrugLoading, setAddDrugLoading] = useState(false);
+  const [diagnosticCategoryOptions, setDiagnosticCategoryOptions] = useState([]);
+
+  const searchAddDrugCatalog = useCallback((query) => {
+    setAddDrugSearchValue(query);
+    const doctorIdForSearch = dataValue?.dataState?.selectedDoctor;
+    if (!doctorIdForSearch || !query || query.length < 2) {
+      setAddDrugOptions([]);
+      return;
+    }
+    setAddDrugLoading(true);
+    axios
+      .get(`apiV1/medicine-catlog/`, { params: { doctor_id: doctorIdForSearch, search: query } })
+      .then((res) => {
+        const opts = (res?.data || []).map((item) => ({
+          value: item?.product_name,
+          data: item,
+        }));
+        setAddDrugOptions(opts);
+      })
+      .catch(() => setAddDrugOptions([]))
+      .finally(() => setAddDrugLoading(false));
+  }, [dataValue?.dataState?.selectedDoctor]);
 
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
@@ -2394,183 +2714,188 @@ function PrescriptionModel() {
           <PrescriptionPreview
             patient={patient}
             doctor={dataValue?.dataState?.selectedDoctorDetails}
-            vitalSigns={prescription?.vital_sign}
+            vitalSigns={prescription?.vital_sign ?? patient}
             diagnosis={prescription?.diagnosis}
             summary={prescription?.summary}
             prescription={prescription?.prescription ?? []}
             clinicDetails={dataValue?.dataState?.selectedBranchDetails}
             instruction={prescription?.instruction}
-            tests={prescription?.lab_test?.map((e) => e?.name)}
+            tests={Array.isArray(prescription?.lab_test) ? prescription?.lab_test?.map((e) => e?.name) : []}
             investigations={prescription?.investigations || []}
+            findings={prescription?.findings || []}
             revisit={prescription?.next_follow_up || "No Follow Up"}
             advice={prescription?.advice}
             followupNote={prescription?.followup_note}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
+            observation={prescription?.observation}
+            symptoms={prescription?.symptoms}
             {...settings}
           />
         );
-      } else {
-        children = <span>No Data Found</span>;
-      }
-      obj.children = children;
-      arr.push(obj);
+    } else {
+      children = <span>No Data Found</span>;
     }
-    return arr;
-  };
+    obj.children = children;
+    arr.push(obj);
+  }
+  return arr;
+};
 
-  const fetchPrescriptionHistory = (params = {}) => {
-    axios
-      .get(`apiV1/prescription/`, { params: { ...params } })
-      .then((res) => {
-        if (res.data.length > 0) {
-          setHistory(res?.data);
-        } else {
-          setNoData(true);
-        }
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-      });
-  };
-
-  const addDrugHandler = (values) => {
-    const { selectedBranch } = dataValue?.dataState;
-    const formData = new FormData();
-    Object.keys(values)?.map((key, index) => {
-      if (values[key] === undefined) {
-        values[key] = null;
+const fetchPrescriptionHistory = (params = {}) => {
+  axios
+    .get(`apiV1/prescription/`, { params: { ...params } })
+    .then((res) => {
+      if (res.data.length > 0) {
+        setHistory(res?.data);
       } else {
-        if (key == "product_name" || key == "drug_form")
-          formData.append(key, values[key].toUpperCase());
-        else
-          formData.append(key, values[key]);
+        setNoData(true);
       }
+    })
+    .catch((err) => {
+      message.error(err?.response?.data?.message ?? "Something Went Wrong!");
     });
+};
 
-    // if (compId) {
-    //   formData.append("composition", compId);
-    // }
-    formData.append("branch", selectedBranch);
-    formData.append("doctor", selectedDoctor);
+const addDrugHandler = (values) => {
+  const { selectedBranch } = dataValue?.dataState;
+  const formData = new FormData();
+  Object.keys(values)?.map((key, index) => {
+    if (values[key] === undefined) {
+      values[key] = null;
+    } else {
+      if (key == "product_name" || key == "drug_form")
+        formData.append(key, values[key].toUpperCase());
+      else
+        formData.append(key, values[key]);
+    }
+  });
 
-    formData.append("status", true);
+  // if (compId) {
+  //   formData.append("composition", compId);
+  // }
+  formData.append("branch", selectedBranch);
+  formData.append("doctor", selectedDoctor);
 
-    axios
-      .post("apiV1/branch-medicine-catlog/", formData)
-      .then((res) => {
-        message.success("Drug added successfully!");
-        onMedicineSelect(res?.data?.product_name, {
-          value: res?.data?.product_name,
-          data: res?.data,
-        });
-        onAddNewDrugDrawerClose();
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      );
-  };
+  formData.append("status", true);
 
-  const onAddNewDrugDrawerClose = () => {
-    setOpenDrawer(false);
-    addNewDrugForm.resetFields();
-  };
-
-  // Validate a specific section of the form
-  const validateSection = (section) => {
-    // Get current form state
-    const formState = {
-      summaryField,
-      observationField,
-      diagnosisField,
-      symptomFieldValue,
-      prescription,
-      selectedDate,
-      selectedFollowUp,
-      days,
-      adviceField,
-      instructionField
-    };
-
-    // Use imported validation module
-    return validateSectionModule(section, formState);
-  };
-
-  // For backwards compatibility with older code
-  const validateStep = () => {
-    // Use imported validateAllSections function
-    const formState = {
-      summaryField,
-      observationField,
-      diagnosisField,
-      symptomFieldValue,
-      prescription,
-      selectedDate,
-      selectedFollowUp,
-      days,
-      adviceField,
-      instructionField
-    };
-
-    return validateAllSections(formState);
-  };
-
-  const handleAddSymptom = (source, symptomText = null) => {
-    let formData = new FormData();
-    formData.append("status", true);
-    formData.append("branch", dataValue?.dataState?.selectedBranch);
-    formData.append("symptomes", symptomText);
-    formData.append("is_diagnosis", source !== "Symptom");
-    axios
-      .post(`/apiV1/symptomes-catlog/`, formData)
-      .then((response) => {
-        message.success(`${source} added successfully!`);
-        setNewSymptom("");
-        setNewDiagnosis("");
-        if (source === "Symptom") {
-          onSymptomSelect(response?.data?.symptomes, { data: response?.data });
-        } else {
-          onDiagnosisSelect(response?.data, { data: response?.data });
-        }
-      })
-      .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
+  axios
+    .post("apiV1/branch-medicine-catlog/", formData)
+    .then((res) => {
+      message.success("Drug added successfully!");
+      onMedicineSelect(res?.data?.product_name, {
+        value: res?.data?.product_name,
+        data: res?.data,
       });
-  };
-  let observationSuggestions = _.groupBy(
-    prefilledObservations ?? [],
-    (e) => e.data.symptomes_fk
-  );
-  let diagnosisSuggestions = _.groupBy(
-    prefilledDiagnosis ?? [],
-    (e) => e.data.symptomes_fk
-  );
+      onAddNewDrugDrawerClose();
+    })
+    .catch((error) =>
+      message.error(error?.response?.data?.message ?? "Something went wrong!")
+    );
+};
 
-  function getMinimisedPrescription() {
-    return {
-      vital_sign: vitalSign,
-      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
-      summary: summaries,
-      prescription: prescription,
-      instruction: instruction,
-      lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit
-        // ref_range excluded from preview
-      })),
-      next_follow_up: days
-        ? `After ${days} days`
-        : `On ${selectedDate?.format("DD MMM YYYY")}`,
-      advice: advice,
-      observation: observations,
-      symptoms: selectedSymptoms?.map((each) => {
-        const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${severityData
-          ? `(${severityData?.facing_since
-            ? `Suffering since ${severityData.facing_since} days`
+const onAddNewDrugDrawerClose = () => {
+  setOpenDrawer(false);
+  addNewDrugForm.resetFields();
+};
+
+// Validate a specific section of the form
+const validateSection = (section) => {
+  // Get current form state
+  const formState = {
+    summaryField,
+    observationField,
+    diagnosisField,
+    symptomFieldValue,
+    prescription,
+    selectedDate,
+    selectedFollowUp,
+    days,
+    adviceField,
+    instructionField
+  };
+
+  // Use imported validation module
+  return validateSectionModule(section, formState);
+};
+
+// For backwards compatibility with older code
+const validateStep = () => {
+  // Use imported validateAllSections function
+  const formState = {
+    summaryField,
+    observationField,
+    diagnosisField,
+    symptomFieldValue,
+    prescription,
+    selectedDate,
+    selectedFollowUp,
+    days,
+    adviceField,
+    instructionField
+  };
+
+  return validateAllSections(formState);
+};
+
+const handleAddSymptom = (source, symptomText = null) => {
+  let formData = new FormData();
+  formData.append("status", true);
+  formData.append("branch", dataValue?.dataState?.selectedBranch);
+  formData.append("symptomes", symptomText);
+  formData.append("is_diagnosis", source !== "Symptom");
+  axios
+    .post(`/apiV1/symptomes-catlog/`, formData)
+    .then((response) => {
+      message.success(`${source} added successfully!`);
+      setNewSymptom("");
+      setNewDiagnosis("");
+      if (source === "Symptom") {
+        onSymptomSelect(response?.data?.symptomes, { data: response?.data });
+      } else {
+        onDiagnosisSelect(response?.data, { data: response?.data });
+      }
+    })
+    .catch((error) => {
+      message.error(
+        error?.response?.data?.message ?? "Something went wrong!"
+      );
+    });
+};
+
+let observationSuggestions = _.groupBy(
+  prefilledObservations ?? [],
+  (e) => e.data.symptomes_fk
+);
+let diagnosisSuggestions = _.groupBy(
+  prefilledDiagnosis ?? [],
+  (e) => e.data.symptomes_fk
+);
+
+function getMinimisedPrescription() {
+  return {
+    vital_sign: vitalSign,
+    diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
+    summary: summaries,
+    prescription: prescription,
+    instruction: instruction,
+    lab_test: labTest,
+    investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+      parameter: capitalizeFirstLetter(inv.parameter),
+      result: inv.result,
+      unit: inv.unit
+      // ref_range excluded from preview
+    })),
+    findings: findings,
+    next_follow_up: days
+      ? `After ${days} days`
+      : `On ${selectedDate?.format("DD MMM YYYY")}`,
+    advice: advice,
+    observation: observations,
+    symptoms: selectedSymptoms?.map((each) => {
+      const severityData = symptomSeverityData[each?.id];
+      return `${each?.symptomes || ""} ${severityData
+        ? `(${severityData?.facing_since
+          ? `Suffering since ${severityData.facing_since} days`
             : ""
           }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
           })`
@@ -2606,7 +2931,14 @@ function PrescriptionModel() {
   function handleSelectFollowUp(value) {
     setSelectedFollowUp(value);
     if (value == -1) {
+      // Date mode: open calendar and clear any previous preset days
       setFollowUpDateModal(true);
+      setDays(prev => prev); // keep until date picked
+    } else {
+      // Preset mode: set days directly from the value and clear any selected date
+      const num = Number(value);
+      setDays(Number.isFinite(num) ? num : null);
+      setSelectedDate(null);
     }
   }
 
@@ -2707,11 +3039,14 @@ function PrescriptionModel() {
     const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
 
     const getSeverityText = (data) => {
+      // Do not show severity when popup is disabled
+      if (!enableSymptomPopup) return "";
       if (!data) return "";
       const parts = [];
       if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
       if (data.note) parts.push(`Note : ${data.note}`);
       if (data.severity) parts.push(`Severity : ${data.severity}`);
+      if (parts.length === 0) return ""; // Avoid rendering empty parentheses
       return `(${parts.join(" | ")})`;
     };
 
@@ -2808,10 +3143,7 @@ function PrescriptionModel() {
 
   const renderObservationTags = useCallback(() => {
     // exclude observationTagList and observationSuggestions
-    const idsToExclude = new Set(
-      observationTagList.map(item => item)
-    );
-
+    const idsToExclude = new Set(observationTagList.map(item => item));
     const observationSuggestionsSet = new Set(
       Object.values(observationSuggestions).flatMap((items) =>
         items.map((item) => item.value)
@@ -2824,25 +3156,32 @@ function PrescriptionModel() {
         !observationSuggestionsSet.has(observation)
     );
 
-    // Map the filtered observations to Tag components
-    const result = filteredObservations
-      .map((each, index) => (
-        <Tag
-          key={index + each}
-          color={""}
-          className="th-pointer"
-          style={{ cursor: "pointer", fontSize: "16px" }}
-          onClick={(e) => {
-            e.preventDefault(); // prevents click bubbling to `onClose`
-            const valueToRemove = each?.value || each;
-            setObservations(observations.filter(
+    const result = filteredObservations.map((each, index) => (
+      <Tag
+        key={index + each}
+        className="th-pointer my-1"
+        style={{ cursor: "pointer", fontSize: "16px" }}
+        closable
+        color={
+          !observations?.some(
+            (item) => item == each?.value || item === each
+          )
+            ? getRandomColor(index)
+            : ""
+        }
+        onClose={(e) => {
+          e.preventDefault();
+          const valueToRemove = each?.value || each;
+          setObservations(
+            observations.filter(
               (item) => item !== valueToRemove && item?.value !== valueToRemove
-            ));
-          }}
-        >
-          {each}
-        </Tag>
-      ));
+            )
+          );
+        }}
+      >
+        {each}
+      </Tag>
+    ));
     return result;
   }, [observations, observationTagList, observationSuggestions]);
 
@@ -3706,13 +4045,12 @@ function PrescriptionModel() {
                           iconColor={"#fff"}
                         />
                         <div className="ms-auto d-flex align-items-center">
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
+                          <Tooltip title="Auto-fill previous Symptoms">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('symptoms'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
                           <span
                             className="d-flex align-items-center gap-2"
                             onClick={(e) => e.stopPropagation()}
@@ -3724,6 +4062,10 @@ function PrescriptionModel() {
                               onChange={(val) => setEnableSymptomPopup(val)}
                             />
                           </span>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
+                            style={{ fontSize: "16px", marginLeft: 8 }}
+                          />
                         </div>
                       </div>
                       {activeSubSection !== 'complaints' ?
@@ -3732,7 +4074,7 @@ function PrescriptionModel() {
                           <div className="d-flex gap-3 flex-wrap">
                             {selectedSymptoms.map((each, index) => {
                               const severityData = symptomSeverityData[each?.id] || {};
-                              const label = each?.symptomes || each?.label || each?.name || '';
+                              const label = each?.symptomes || each?.label || each?.name || each?.label || '';
                               return (
                                 <Tag
                                   key={`${each?.id || label}-${index}`}
@@ -3768,14 +4110,14 @@ function PrescriptionModel() {
                                     );
                                   }}
                                 >
-                                  {label}{" "}
-                                  {(
-                                    severityData?.facing_since ||
-                                    severityData?.note ||
-                                    severityData?.severity
-                                  ) && (
-                                    `(${severityData?.facing_since ? `Suffering since ${severityData.facing_since} days` : ''}${severityData?.note ? `${severityData?.facing_since ? ' | ' : ''}Note : ${severityData.note}` : ''}${severityData?.severity ? `${(severityData?.facing_since || severityData?.note) ? ' | ' : ''}Severity : ${severityData.severity}` : ''} )`
-                                  )}
+                                  {label}{
+                                    // Show severity text only when the feature is enabled and at least one field exists
+                                    enableSymptomPopup && (
+                                      (severityData?.facing_since || severityData?.note || severityData?.severity)
+                                    ) ? (
+                                      ` (${severityData?.facing_since ? `Suffering since ${severityData.facing_since} days` : ''}${severityData?.note ? `${severityData?.facing_since ? ' | ' : ''}Note : ${severityData.note}` : ''}${severityData?.severity ? `${(severityData?.facing_since || severityData?.note) ? ' | ' : ''}Severity : ${severityData.severity}` : ''})`
+                                    ) : ''
+                                  }
                                 </Tag>
                               );
                             })}
@@ -3836,6 +4178,58 @@ function PrescriptionModel() {
                               }
                             />
                           </div>
+                          {/* Selected symptoms (closable) */}
+                          <div className="d-flex gap-3 flex-wrap my-2">
+                            {selectedSymptoms.map((each, index) => {
+                              const severityData = symptomSeverityData[each?.id] || {};
+                              const label = each?.symptomes || each?.label || each?.name || '';
+                              return (
+                                <Tag
+                                  key={`open-${each?.id || label}-${index}`}
+                                  color={""}
+                                  className="th-pointer my-1"
+                                  closable
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  onClick={() => {
+                                    if (enableSymptomPopup) {
+                                      setSymptomSeverityModalData({
+                                        open: true,
+                                        symptom: each?.id,
+                                        symptomData: { label },
+                                        severityData: {
+                                          note: severityData?.note,
+                                          facing_since: severityData?.facing_since,
+                                          severity: severityData?.severity,
+                                        },
+                                      });
+                                    }
+                                  }}
+                                  onClose={() => {
+                                    handleRemoveSymptoms(each?.id);
+                                    setPrefilledObservations(
+                                      prefilledObservations?.filter(
+                                        (e) => e?.data?.symptomes_fk !== each?.id
+                                      )
+                                    );
+                                    setPrefilledDiagnosis(
+                                      prefilledDiagnosis?.filter(
+                                        (e) => e?.data?.symptomes_fk !== each?.id
+                                      )
+                                    );
+                                  }}
+                                >
+                                  {label}{
+                                    enableSymptomPopup && (
+                                      (severityData?.facing_since || severityData?.note || severityData?.severity)
+                                    ) ? (
+                                      ` (${severityData?.facing_since ? `Suffering since ${severityData.facing_since} days` : ''}${severityData?.note ? `${severityData?.facing_since ? ' | ' : ''}Note : ${severityData.note}` : ''}${severityData?.severity ? `${(severityData?.facing_since || severityData?.note) ? ' | ' : ''}Severity : ${severityData.severity}` : ''})`
+                                    ) : ''
+                                  }
+                                </Tag>
+                              );
+                            })}
+                          </div>
+                          {/* Suggestion chips */}
                           <div className="d-flex gap-3 flex-wrap">
                             {renderSymptomTags()}
                           </div>
@@ -3843,6 +4237,97 @@ function PrescriptionModel() {
                       }
                     </div>
                   )}
+
+                  {/* Observation */}
+                  {/* Findings (above Observation) */}
+                  <div ref={findingsRef} id="findings" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                    <div
+                      className="d-flex mb-1 justify-content-between align-items-center "
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => toggleSubSection('findings')}
+                    >
+                      <SectionHeader
+                        title={"Findings"}
+                        icon={<i className="fas fa-search"></i>}
+                        iconBgColor={"#9CA3AF"}
+                        iconColor={"#fff"}
+                      />
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "findings" ? "open" : ""}`}
+                        style={{ fontSize: "16px" }}
+                      />
+                    </div>
+                    {activeSubSection !== 'findings' ? (
+                      // Closed View
+                      <div className="d-flex gap-3 flex-wrap">
+                        {findings?.map((each, index) => (
+                          <Tag
+                            key={index + each}
+                            className="th-pointer my-1"
+                            style={{ cursor: "pointer", fontSize: "16px" }}
+                            closable
+                            onClose={(e) => {
+                              e.preventDefault();
+                              setFindings(findings.filter(item => item !== each));
+                            }}
+                            color={getRandomColor(index)}
+                          >
+                            {each}
+                          </Tag>
+                        ))}
+                      </div>
+                    ) : (
+                      // Open View
+                      <>
+                        <div>
+                          <Input
+                            size="large"
+                            onChange={(e) => setFindingField(e.target.value)}
+                            onKeyPress={(e) => {
+                              if (e.key === "Enter" && findingField?.length > 0) {
+                                saveFinding(e);
+                              }
+                            }}
+                            value={findingField}
+                            placeholder="Write Finding here..."
+                            suffix={
+                              <Button
+                                type="primary"
+                                icon={<EnterOutlined />}
+                                className="th-12"
+                                size="small"
+                                onClick={saveFinding}
+                                hidden={findingField?.length == 0}
+                                style={{ pointerEvents: "auto" }}
+                              >
+                                Save
+                              </Button>
+                            }
+                          />
+                          <div className="th-12">Press enter to save!</div>
+                          <div className="d-flex gap-3 flex-wrap">
+                            {findingTagList?.map((each, index) => (
+                              <Tag
+                                key={index + each}
+                                className="mt-1 th-pointer"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                color={!findings?.some(item => item === each) ? "blue" : ""}
+                                onClick={() => {
+                                  if (!findings?.some(item => item === each)) {
+                                    setFindings([...(findings || []), each]);
+                                  } else {
+                                    setFindings((findings || []).filter(item => item !== each));
+                                  }
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
 
                   {/* Observation */}
                   {getEmrSetting('observations', 'show') && (
@@ -3858,13 +4343,18 @@ function PrescriptionModel() {
                           iconBgColor={"#F0B400"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                          <Tooltip title="Auto-fill previous Observations">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('observations'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "observation" ? "open" : ""}`}
+                            style={{ fontSize: "16px" }}
+                          />
+                        </div>
                       </div>
                       {activeSubSection !== 'observation' ?
                         <>
@@ -3950,7 +4440,8 @@ function PrescriptionModel() {
                             </div>
                             <div className="d-flex gap-3 flex-wrap">
                               {renderObservationTags()}
-                              {observationTagList?.map((each, index) => (
+                              {/* Frequent observation chips from API */}
+                              {observationFrequent?.map((each, index) => (
                                 <Tag
                                   key={index + each}
                                   className="mt-1 th-pointer"
@@ -3961,6 +4452,80 @@ function PrescriptionModel() {
                                         item == each?.value || item === each
                                     )
                                       ? "blue"
+                                      : ""
+                                  }
+                                  onClick={() => {
+                                    if (
+                                      !observations?.some(
+                                        (item) =>
+                                          item == each?.value ||
+                                          item === each
+                                      )
+                                    ) {
+                                      setObservations([
+                                        ...observations,
+                                        each,
+                                      ]);
+                                    } else {
+                                      const valueToRemove = each?.value || each;
+                                      setObservations(observations.filter(
+                                        (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                      ));
+                                    }
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                              {/* Historical observation tag list from local storage */}
+                              {observationTagList?.map((each, index) => (
+                                <Tag
+                                  key={"hist-" + index + each}
+                                  className="mt-1 th-pointer"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  color={
+                                    !observations?.some(
+                                      (item) =>
+                                        item == each?.value || item === each
+                                    )
+                                      ? "blue"
+                                      : ""
+                                  }
+                                  onClick={() => {
+                                    if (
+                                      !observations?.some(
+                                        (item) =>
+                                          item == each?.value ||
+                                          item === each
+                                      )
+                                    ) {
+                                      setObservations([
+                                        ...observations,
+                                        each,
+                                      ]);
+                                    } else {
+                                      const valueToRemove = each?.value || each;
+                                      setObservations(observations.filter(
+                                        (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                      ));
+                                    }
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                              {/* Search results for observations */}
+                              {observationSearchResults?.map((each, index) => (
+                                <Tag
+                                  key={"srch-" + index + each}
+                                  className="mt-1 th-pointer"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  color={
+                                    !observations?.some(
+                                      (item) =>
+                                        item == each?.value || item === each
+                                    )
+                                      ? "geekblue"
                                       : ""
                                   }
                                   onClick={() => {
@@ -4008,13 +4573,18 @@ function PrescriptionModel() {
                           iconBgColor={"#908BD2"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                          <Tooltip title="Auto-fill previous Diagnosis">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('diagnosis'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
+                            style={{ fontSize: "16px" }}
+                          />
+                        </div>
                       </div>
                       {activeSubSection !== 'diagnosis' ?
                         <>
@@ -4255,13 +4825,18 @@ function PrescriptionModel() {
                           iconBgColor={"#D43B15"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                          <Tooltip title="Auto-fill previous Medicines">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('medicines'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "medicines" ? "open" : ""}`}
+                            style={{ fontSize: "16px" }}
+                          />
+                        </div>
                       </div>
                       <div
                         style={{
@@ -4538,13 +5113,19 @@ function PrescriptionModel() {
                         iconBgColor={"#7C3AED"}
                         iconColor={"#fff"}
                       />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
+                      <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                        <Tooltip title="Auto-fill previous Investigations">
+                          <RedoOutlined
+                            onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('investigations'); }}
+                            style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                          />
+                        </Tooltip>
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
+                          style={{ fontSize: "16px" }}
+                        />
+                      </div>
+                      
                     </div>
 
                     {activeSubSection !== 'investigations' ? (
@@ -4765,18 +5346,33 @@ function PrescriptionModel() {
                           iconBgColor={"#2563EB"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                          <Tooltip title="Auto-fill previous Follow-up">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('followup'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
+                            style={{ fontSize: "16px" }}
+                          />
+                        </div>
                       </div>
                       {activeSubSection !== 'follow-up-date' ?
                         <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-                          <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)}</p>
-
+                          <p>
+                            Follow Up After: {
+                              selectedFollowUp === -1
+                                ? (
+                                  selectedDate
+                                    ? `${dayjs(selectedDate).format("DD MMM YYYY")}${(typeof days === 'number') ? ` (${days} days)` : ''}`
+                                    : "NA"
+                                )
+                                : ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)
+                            }
+                          </p>
+                          <p>Next follow-up day: {nextFollowUpDay || (selectedDate ? dayjs(selectedDate).format('dddd') : 'NA')}</p>
                           <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
                         </div>
                         :
@@ -4843,7 +5439,7 @@ function PrescriptionModel() {
                     {getEmrSetting('advice', 'show') && (
                       <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                         <div
-                          className="d-flex mb-1 justify-content-between align-items-center "
+                          className="d-flex mb-1 justify-content-between align-items-center"
                           style={{ cursor: 'pointer' }}
                           onClick={() => toggleSubSection('advice')}
                         >
@@ -4853,13 +5449,18 @@ function PrescriptionModel() {
                             iconBgColor={"#15803D"}
                             iconColor={"#fff"}
                           />
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
+                          <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                            <Tooltip title="Auto-fill previous Advice">
+                              <RedoOutlined
+                                onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('advice'); }}
+                                style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                              />
+                            </Tooltip>
+                            <DownOutlined
+                              className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
+                              style={{ fontSize: "16px" }}
+                            />
+                          </div>
                         </div>
                         <div>
                           <div
@@ -4937,7 +5538,7 @@ function PrescriptionModel() {
                     {getEmrSetting('instructions', 'show') && (
                       <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                         <div
-                          className="d-flex mb-1 justify-content-between align-items-center "
+                          className="d-flex mb-1 justify-content-between align-items-center"
                           style={{ cursor: 'pointer' }}
                           onClick={() => toggleSubSection('instructions')}
                         >
@@ -4947,13 +5548,18 @@ function PrescriptionModel() {
                             iconBgColor={"#8B5CF6"}
                             iconColor={"#fff"}
                           />
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
+                          <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                            <Tooltip title="Auto-fill previous Instructions">
+                              <RedoOutlined
+                                onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('instruction'); }}
+                                style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                              />
+                            </Tooltip>
+                            <DownOutlined
+                              className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
+                              style={{ fontSize: "16px" }}
+                            />
+                          </div>
                         </div>
                         <div>
                           <div
@@ -5048,13 +5654,28 @@ function PrescriptionModel() {
                           iconBgColor={"#0369A1"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        <div className="ms-auto d-flex align-items-center" style={{ marginLeft: 'auto' }}>
+                          <Tooltip title="Redo from last Diagnostics">
+                            <RedoOutlined
+                              onClick={(e) => { e.stopPropagation(); restoreSectionFromHistory('diagnostics'); }}
+                              style={{ cursor: 'pointer', color: '#6b7280', fontSize: 14, marginRight: 8 }}
+                            />
+                          </Tooltip>
+                          <Tooltip title="Add a new Diagnostic to catalog">
+                            <Button
+                              size="small"
+                              type="primary"
+                              style={{ marginLeft: 8 }}
+                              onClick={(e) => { e.stopPropagation(); setOpenDiagnosticDrawer(true); }}
+                            >
+                              Add Diagnostic
+                            </Button>
+                          </Tooltip>
+                          <DownOutlined
+                            className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
+                            style={{ fontSize: "16px", marginLeft: 8 }}
+                          />
+                        </div>
                       </div>
 
                       {activeSubSection !== 'diagnostic-tests' ?
@@ -5108,6 +5729,22 @@ function PrescriptionModel() {
                                 }}
                               />
                               <div>
+                                {/* Selected diagnostics (closable) */}
+                                <div className="mb-2 d-flex gap-3 flex-wrap">
+                                  {(labTest || []).filter(e => (e?.name || '').trim().length > 0).map((each) => (
+                                    <Tooltip title={each?.synonyms}>
+                                      <Tag
+                                        color={""}
+                                        style={{ cursor: 'pointer', fontSize: '16px' }}
+                                        key={`open-diag-${each?.id}`}
+                                        closable
+                                        onClose={() => handleRemoveLabTest(each?.id)}
+                                      >
+                                        {each?.name}
+                                      </Tag>
+                                    </Tooltip>
+                                  ))}
+                                </div>
                                 {mostUsedLabTests?.map((each) => {
                                   let selected =
                                     labTest?.filter((e) => e.id === each?.data?.id)
@@ -5201,6 +5838,109 @@ function PrescriptionModel() {
           pagination={{ pageSize: 6 }}
         />
       </Modal>
+      {/* Diagnostics: Add new lab test drawer */}
+      <Drawer
+        title={"Add Diagnostic"}
+        closable={false}
+        onClose={() => setOpenDiagnosticDrawer(false)}
+        open={openDiagnosticDrawer}
+        maskClosable={false}
+        footer={[
+          <Button
+            className="mr-2"
+            onClick={() => setOpenDiagnosticDrawer(false)}
+          >
+            Cancel
+          </Button>,
+          <Button type="primary" htmlType="submit" form="addDiagnosticForm">
+            Submit
+          </Button>,
+        ]}
+      >
+        <Form
+          name="addDiagnosticForm"
+          id="addDiagnosticForm"
+          form={addDiagnosticForm}
+          onFinish={(values) => {
+            const payload = {
+              code: values.code || null,
+              name: values.name || '',
+              synonyms: values.synonyms || '',
+              price: values.price != null ? Number(values.price) : null,
+              mrp: values.mrp != null ? Number(values.mrp) : null,
+              service_option: values.service_option || 'HOME_COLLECTION_AND_WALKIN',
+              status: true,
+              category: values.category ?? null,
+              sub_category: values.sub_category ?? null,
+            };
+            axios.post('apiV1/lab-test-catlog/', payload)
+              .then((res) => {
+                message.success('Diagnostic added successfully!');
+                // Optimistically add the newly created diagnostic as a chip
+                const created = res?.data || {};
+                const chip = { id: created.id, name: created.name, synonyms: created.synonyms };
+                try {
+                  setLabTest((prev) => {
+                    const arr = Array.isArray(prev) ? prev : [];
+                    // avoid duplicates by id
+                    if (chip.id && arr.some((t) => t?.id === chip.id)) return arr;
+                    return [...arr, chip];
+                  });
+                } catch {}
+                setOpenDiagnosticDrawer(false);
+                addDiagnosticForm.resetFields();
+                // Refresh most used tests list
+                fetchMostUsedLabTests({ frequent: true, doctor_id: dataValue?.dataState?.selectedDoctor });
+              })
+              .catch(() => message.error('Failed to add diagnostic'));
+          }}
+          layout="vertical"
+        >
+          <Form.Item label="Code" name="code">
+            <Input placeholder="e.g., BC01002" />
+          </Form.Item>
+          <Form.Item label="Name" name="name" rules={[{ required: true, message: 'Please enter name' }]}>
+            <Input placeholder="e.g., Vitamin B12, Serum" />
+          </Form.Item>
+          <Form.Item label="Synonyms" name="synonyms">
+            <Input placeholder="Comma separated" />
+          </Form.Item>
+          <Form.Item label="Price" name="price">
+            <InputNumber className="w-100" min={0} />
+          </Form.Item>
+          <Form.Item label="MRP" name="mrp">
+            <InputNumber className="w-100" min={0} />
+          </Form.Item>
+          <Form.Item label="Service Option" name="service_option" initialValue="HOME_COLLECTION_AND_WALKIN">
+            <Select className="w-100">
+              <Select.Option value="HOME_COLLECTION_AND_WALKIN">HOME_COLLECTION_AND_WALKIN</Select.Option>
+              <Select.Option value="HOME_COLLECTION">HOME_COLLECTION</Select.Option>
+              <Select.Option value="WALKIN">WALKIN</Select.Option>
+            </Select>
+          </Form.Item>
+          <Form.Item label="Category" name="category">
+            <Select
+              showSearch
+              placeholder="Search Category..."
+              filterOption={false}
+              onSearch={(q) => {
+                const query = (q || '').trim();
+                if (!query || query.length < 2) return;
+                axios.get('apiV1/lab-test-category/', { params: { seach: query } })
+                  .then((res) => {
+                    const list = Array.isArray(res?.data) ? res.data : [];
+                    setDiagnosticCategoryOptions(list.map((c) => ({ value: c.id, label: `${c.category_name} (${c.category_code})` })));
+                  })
+                  .catch(() => setDiagnosticCategoryOptions([]));
+              }}
+              options={diagnosticCategoryOptions}
+            />
+          </Form.Item>
+          <Form.Item label="Sub Category" name="sub_category">
+            <Input placeholder="Optional sub-category id" />
+          </Form.Item>
+        </Form>
+      </Drawer>
       <Modal
         open={historyModal}
         onCancel={() => {
@@ -5254,7 +5994,33 @@ function PrescriptionModel() {
             name="product_name"
             rules={[{ required: true, message: "Please enter Product Name!" }]}
           >
-            <Input type="text" />
+            <AutoComplete
+              className="w-100"
+              options={addDrugOptions}
+              value={addDrugSearchValue}
+              onSearch={searchAddDrugCatalog}
+              onChange={(val) => setAddDrugSearchValue(val)}
+              onSelect={(val, opt) => {
+                try {
+                  const d = opt?.data || {};
+                  // Fill all known fields from backend payload
+                  addNewDrugForm.setFieldsValue({
+                    product_name: d?.product_name || val,
+                    manufacturer: d?.manufacturer || '',
+                    drug_form: d?.drug_form || d?.drug_form_name || '',
+                    composition_name: d?.composition_name || d?.composition || '',
+                    shedule: d?.composition__shedule || d?.shedule || '',
+                    therapeutic_class: d?.composition__therapeutic_class || d?.therapeutic_class || '',
+                    route_of_administration: d?.composition__route_of_administration || d?.route_of_administration || '',
+                    storage: d?.composition__storage || d?.storage || '',
+                    intake: d?.Intake || d?.intake || d?.additional?.Intake || '',
+                    prescription: d?.prescription || '',
+                  });
+                } catch {}
+              }}
+              placeholder="Search Product Name..."
+              notFoundContent={addDrugLoading ? 'Loading...' : null}
+            />
           </Form.Item>
           <Form.Item
             label="Manufacturer"
@@ -5674,9 +6440,34 @@ function PrescriptionModel() {
         footer={null}
       >
         <Calendar
+          disabledDate={(current) => {
+            if (!current) return false;
+            // Disable all past dates
+            const isPast = current.startOf('day').isBefore(dayjs().startOf('day'));
+            if (isPast) return true;
+            // Disable branch closed weekdays
+            if (!closedWeekdays || closedWeekdays.size === 0) return false;
+            const dayName = current.format('dddd');
+            return closedWeekdays.has(dayName);
+          }}
           onChange={(e) => {
-            setSelectedDate(e);
+            // Ensure we are in 'date' mode and persist the selection
+            try {
+              setSelectedFollowUp(-1);
+              setSelectedDate(e);
+              // compute days diff immediately for display/payload
+              const diff = dayjs(e).startOf('day').diff(dayjs().startOf('day'), 'day');
+              setDays(Number.isFinite(diff) ? diff : null);
+              // Derive next_follow_up_day (backend day label) from timing_json
+              const pickedDayName = e?.format('dddd');
+              const tjson = branchTimings?.timing_json || [];
+              const found = tjson.find((t) => String(t?.day) === pickedDayName);
+              setNextFollowUpDay(found?.day || pickedDayName || null);
+            } catch {}
             setFollowUpDateModal(false);
+            // mark dirty and let autosave kick in soon
+            setIsDirty(true);
+            setTimeout(() => { try { /* opportunistic autosave */ saveDraft(); } catch {} }, 300);
           }}
           fullscreen={false}
         />
