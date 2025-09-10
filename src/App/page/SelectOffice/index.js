@@ -8,6 +8,7 @@ import {
   Tabs,
   Empty,
   notification,
+  Tag
 } from "antd";
 import Logo from "../../assest/images/welldone.png";
 import axios from "axios";
@@ -24,6 +25,7 @@ import {
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
+
 function SelectOffice() {
   const authValue = useAuth();
   const dataValue = useData();
@@ -37,13 +39,15 @@ function SelectOffice() {
   const navigate = useNavigate();
   const currUserData = authValue?.currUser;
   const role = currUserData?.roles?.id;
+
   useEffect(() => {
-    if (selectedTab == 2) {
+    if (selectedTab === "2") {
       fetchBranchRequests();
     } else {
       fetchBranchList();
     }
   }, [selectedTab]);
+
   const fetchBranchRequests = () => {
     setBranchLoading(true);
     axios
@@ -53,6 +57,7 @@ function SelectOffice() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+        setBranchList([]);
       })
       .finally(() => {
         setBranchLoading(false);
@@ -71,6 +76,7 @@ function SelectOffice() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+        setBranchList([]);
       })
       .finally(() => {
         setBranchLoading(false);
@@ -145,6 +151,7 @@ function SelectOffice() {
         });
       });
   }
+
   function handleInvitation(id, response) {
     let payload = { invitation_id: id };
     if (response == true) {
@@ -162,7 +169,13 @@ function SelectOffice() {
     axios
       .put(`apiV1/pending-invites/`, payload)
       .then((res) => {
+        message.success(response ? "Invitation accepted!" : "Invitation rejected");
         fetchBranchRequests();
+        
+        // If no more pending requests, switch to the first tab
+        if (branchList.length <= 1) {
+          setSelectedTab("1");
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -175,9 +188,9 @@ function SelectOffice() {
             value: false,
           },
         });
-        setSelectedTab("1");
       });
   }
+
   function handleMakeDefault(branch) {
     const obj = { default_branch: branch, current_branch: branch };
     dataValue.dispatch({
@@ -205,6 +218,7 @@ function SelectOffice() {
         });
       });
   }
+
   return (
     <React.Fragment>
       <div className="bg-white" style={{ height: "100vh" }}>
@@ -237,9 +251,6 @@ function SelectOffice() {
                     key: 2,
                     label: (
                       <div className="d-flex justify-content-between th-12">
-                        {/* <Link to={`/my-account`} className="th-primary">
-                          My Account
-                        </Link> */}
                         <Button
                           onClick={authValue?.logoutHandler}
                           danger
@@ -275,7 +286,6 @@ function SelectOffice() {
                     </p>
                   </div>
                 </div>
-                {/* {role !== 6 && ( */}
                 <Button
                   icon={<PlusOutlined />}
                   onClick={() => setCreateBranchModal(true)}
@@ -283,7 +293,6 @@ function SelectOffice() {
                 >
                   New Clinic/ Hospital
                 </Button>
-                {/* )} */}
               </div>
               <Tabs activeKey={selectedTab} onChange={(e) => setSelectedTab(e)}>
                 <TabPane tab="Your Clinics" key={"1"} />
@@ -298,139 +307,140 @@ function SelectOffice() {
               >
                 {branchLoading ? (
                   [0, 1, 2]?.map((each) => (
-                    <>
+                    <React.Fragment key={each}>
                       <BranchLoading />
-                      {each != 2 && <hr className="m-0" />}
-                    </>
+                      {each !== 2 && <hr className="m-0" />}
+                    </React.Fragment>
                   ))
-                ) : branchList?.length == 0 ? (
-                  <Empty className="mt-3" description="No Offices" />
+                ) : branchList?.length === 0 ? (
+                  <Empty className="mt-3" description={
+                    selectedTab === "2" ? "No Pending Requests" : "No Offices"
+                  } />
                 ) : (
-                  branchList?.map((branch) => {
-                    let accessList = branch?.roles?.name?.split("_");
-                    let accessString =
-                      accessList?.length > 2
-                        ? [accessList[2], accessList[1]]?.join(" + ")
-                        : accessList?.pop();
+                  branchList?.map((branch, index) => {
+                    // Handle different data structure for pending requests
+                    let accessList, accessString;
+                    
+                    if (selectedTab === "2") {
+                      // For pending requests
+                      accessList = ["Pending", "Review"];
+                      accessString = "Pending Review";
+                    } else {
+                      // For regular branches
+                      accessList = branch?.roles?.name?.split("_");
+                      accessString =
+                        accessList?.length > 2
+                          ? [accessList[2], accessList[1]]?.join(" + ")
+                          : accessList?.pop();
+                    }
+                    
                     return (
-                      <>
-                        <div className="py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
-                          <div className="d-flex justify-content-between align-items-start">
-                            <div className="d-flex align-items-start">
-                              <Avatar
-                                src={
-                                  branch?.page_logo ??
-                                  branch?.logo ??
-                                  BranchPlaceHolder
-                                }
-                                size={90}
-                                shape="square"
-                                className="shadow-sm"
-                              />
-                              <div className="mx-3 ">
-                                <div className="th-14 ">
-                                  Branch -{" "}
-                                  <span className="th-fw-500">
-                                    {selectedTab == 2
-                                      ? branch?.branch_data
-                                      : branch?.branch}
-                                  </span>
-                                </div>
-                                <div className="th-14 th-fw-500">
-                                  {branch?.establishment_name}
-                                </div>
-                                <div className="th-14 ">
-                                  {selectedTab == 2
-                                    ? branch?.address
-                                    : branch?.owner_details_address?.address}
-                                </div>
-                                <p className="m-0 th-14">
-                                  You are a{" "}
-                                  <span className="th-fw-600">
-                                    {accessString?.toLowerCase()}
-                                  </span>{" "}
-                                  here.
-                                </p>
-                                {/* {selectedTab == 1 && (
-                                <div className="mt-2">
-                                  <div className="d-flex flex-wrap">
-                                    <Tag
-                                      className="th-br-50"
-                                      color="geekblue"
-                                      icon={<PlusOutlined />}
-                                    >
-                                      More Info
-                                    </Tag>
-                                    <Tag className="th-br-50" color="blue">
-                                      Add Doctor
-                                    </Tag>
-                                  </div>
-                                </div>
-                              )} */}
+                      <div key={index} className="py-3 px-3 bg-transparent th-br-8 mb-3 shadow-sm">
+                        <div className="d-flex justify-content-between align-items-start">
+                          <div className="d-flex align-items-start">
+                            <Avatar
+                              src={
+                                branch?.page_logo ??
+                                branch?.logo ??
+                                BranchPlaceHolder
+                              }
+                              size={90}
+                              shape="square"
+                              className="shadow-sm"
+                            />
+                            <div className="mx-3 ">
+                              <div className="th-14 ">
+                                Branch -{" "}
+                                <span className="th-fw-500">
+                                  {selectedTab === "2"
+                                    ? branch?.branch_data
+                                    : branch?.branch}
+                                </span>
                               </div>
-                            </div>
-                            <Space>
-                              {selectedTab == 2 ? (
-                                <>
-                                  <Button
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      handleInvitation(branch?.id, true);
-                                    }}
-                                  >
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      handleInvitation(branch?.id, false);
-                                    }}
-                                    danger
-                                  >
-                                    Reject
-                                  </Button>
-                                </>
-                              ) : (
-                                <>
-                                  <Button
-                                    type="primary"
-                                    onClick={() => {
-                                      handleSelectBranch(branch);
-                                    }}
-                                  >
-                                    Go to office
-                                  </Button>
-                                  {selectedBranch != branch?.id && (
-                                    <Dropdown
-                                      menu={{
-                                        items: [
-                                          {
-                                            key: 1,
-                                            label: "Mark as default",
-                                            icon: (
-                                              <i className="far fa-bookmark" />
-                                            ),
-                                            onClick: (data) => {
-                                              handleMakeDefault(branch?.id);
-                                            },
-                                          },
-                                        ],
-                                      }}
-                                      placement="bottomRight"
-                                      trigger={["click"]}
-                                    >
-                                      <Button
-                                        className=""
-                                        icon={<EllipsisOutlined rotate={90} />}
-                                      />
-                                    </Dropdown>
-                                  )}
-                                </>
+                              <div className="th-14 th-fw-500">
+                                {branch?.establishment_name}
+                              </div>
+                              <div className="th-14 ">
+                                {selectedTab === "2"
+                                  ? branch?.address
+                                  : branch?.owner_details_address?.address}
+                              </div>
+                              <p className="m-0 th-14">
+                                You are a{" "}
+                                <span className="th-fw-600">
+                                  {accessString?.toLowerCase()}
+                                </span>{" "}
+                                here.
+                              </p>
+                              {selectedTab === "2" && (
+                                <Tag color="orange" className="mt-2">
+                                  Pending Approval
+                                </Tag>
                               )}
-                            </Space>
+                            </div>
                           </div>
+                          <Space>
+                            {selectedTab === "2" ? (
+                              <>
+                                <Button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    handleInvitation(branch?.id, true);
+                                  }}
+                                  type="primary"
+                                >
+                                  Accept
+                                </Button>
+                                <Button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    handleInvitation(branch?.id, false);
+                                  }}
+                                  danger
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  type="primary"
+                                  onClick={() => {
+                                    handleSelectBranch(branch);
+                                  }}
+                                >
+                                  Go to office
+                                </Button>
+                                {selectedBranch !== branch?.id && (
+                                  <Dropdown
+                                    menu={{
+                                      items: [
+                                        {
+                                          key: 1,
+                                          label: "Mark as default",
+                                          icon: (
+                                            <i className="far fa-bookmark" />
+                                          ),
+                                          onClick: (data) => {
+                                            handleMakeDefault(branch?.id);
+                                          },
+                                        },
+                                      ],
+                                    }}
+                                    placement="bottomRight"
+                                    trigger={["click"]}
+                                  >
+                                    <Button
+                                      className=""
+                                      icon={<EllipsisOutlined rotate={90} />}
+                                    />
+                                  </Dropdown>
+                                )}
+                              </>
+                            )}
+                          </Space>
                         </div>
-                      </>
+                      </div>
                     );
                   })
                 )}
@@ -445,7 +455,7 @@ function SelectOffice() {
         onClose={() => setCreateBranchModal(false)}
         onlyClinic={true}
         callBackFunction={
-          selectedTab == 2 ? fetchBranchRequests : fetchBranchList
+          selectedTab === "2" ? fetchBranchRequests : fetchBranchList
         }
       />
       <MiniOnboardingModal
