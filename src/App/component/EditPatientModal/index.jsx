@@ -33,12 +33,46 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     url = `/apiV1/patient`;
   }
 
+  // Function to calculate age from DOB
+  const calculateAge = (dob) => {
+    if (!dob) return null;
+    
+    try {
+      const birthDate = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      
+      return age;
+    } catch (error) {
+      console.error("Error calculating age:", error);
+      return null;
+    }
+  };
+
+  // Handle DOB change to auto-calculate age
+  const handleDobChange = (date, dateString) => {
+    if (dateString) {
+      const age = calculateAge(dateString);
+      formRef.setFieldsValue({ age: age });
+    } else {
+      formRef.setFieldsValue({ age: null });
+    }
+  };
+
   const onSubmit = (values) => {
     setLoading(true);
     const formData = new FormData();
-    Object.entries(values).forEach(([key, value]) => {
+    
+    // Don't send age to backend as it's calculated from DOB
+    const { age, ...valuesWithoutAge } = values;
+    
+    Object.entries(valuesWithoutAge).forEach(([key, value]) => {
       if (value) {
-        // Handle other values
         formData.append(
           key,
           key === "dob" ? value.format("YYYY-MM-DD") : value
@@ -72,7 +106,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       axios
         .post(`${url}`, formData)
         .then((res) => {
-          message.success("Patient details updated successfully!");
+          message.success("Patient added successfully!");
           successCallBack(); // Call success callback to refresh data
           onClose(); // Close the modal
         })
@@ -108,13 +142,17 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         const data = res.data;
         // Set avatar if available
         setSelectedImage(data.avatar);
+        
+        // Calculate age from DOB
+        const calculatedAge = calculateAge(data.dob);
+        
         // Set form values
         formRef.setFieldsValue({
           first_name: data.first_name,
           middle_name: data.middle_name,
           last_name: data.last_name,
           prefix: data.prefix,
-          age: data.age,
+          age: calculatedAge, // Use calculated age instead of stored age
           dob: data.dob ? dayjs(data.dob) : null,
           gender: data.gender,
           contact: data.contact,
@@ -139,8 +177,12 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   useEffect(() => {
     if (patient) {
       fetchPatientDetails();
+    } else {
+      // Reset form for new patient
+      formRef.resetFields();
+      setSelectedImage(null);
     }
-  }, [patient]);
+  }, [patient, open]);
 
   return (
     <Modal
@@ -166,8 +208,8 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       <Spin spinning={loading}>
         <Form
           onFinish={(values) => {
-            if (!values.age && !values.dob) {
-              message.error("Either Age or Date of Birth is required!");
+            if (!values.dob) {
+              message.error("Date of Birth is required!");
               return;
             }
             onSubmit(values);
@@ -275,13 +317,24 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
               </Form.Item>
             </Col>
             <Col md={8}>
-              <Form.Item name={"age"} label={"Age"}>
-                <InputNumber min={1} className="w-100" />
+              <Form.Item 
+                name={"age"} 
+                label={"Age (Auto-calculated)"}
+              >
+                <InputNumber min={1} className="w-100" disabled />
               </Form.Item>
             </Col>
             <Col md={8}>
-              <Form.Item name={"dob"} label={"Date of Birth"}>
-                <DatePicker format={"YYYY-MM-DD"} className="w-100" />
+              <Form.Item 
+                name={"dob"} 
+                label={"Date of Birth"}
+                rules={[{ required: true, message: "Date of Birth is required!" }]}
+              >
+                <DatePicker 
+                  format={"YYYY-MM-DD"} 
+                  className="w-100" 
+                  onChange={handleDobChange}
+                />
               </Form.Item>
             </Col>
             <Col md={8}>

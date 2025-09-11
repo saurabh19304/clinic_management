@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Button,
   Space,
@@ -8,16 +7,9 @@ import {
   Spin,
   Pagination,
   message,
-  Tag,
   Card,
-  Badge,
   Divider,
-  Modal,
   Form,
-  DatePicker,
-  TimePicker,
-  InputNumber,
-  Radio
 } from "antd";
 import {
   SearchOutlined,
@@ -28,8 +20,6 @@ import {
   CrownOutlined,
   ScheduleOutlined,
   SyncOutlined,
-  PlusOutlined,
-  CloseOutlined
 } from "@ant-design/icons";
 import axios from "axios";
 import MessageComponentDrawer from "./MessageComponentDrawer";
@@ -40,17 +30,17 @@ const ComposeMessage = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
+  const [allTemplates, setAllTemplates] = useState([]); // Store all templates for filtering
   const [loading, setLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState(() => {
     const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings") || "{}");
-    return campaignSettings?.whatsapp_language || "English";
+    return campaignSettings?.whatsapp_language || "en";
   });
   const [activeTab, setActiveTab] = useState("compose");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Categories");
-  const [selectedStatus, setSelectedStatus] = useState("All Status");
   const [createAutomationModalVisible, setCreateAutomationModalVisible] = useState(false);
   const [automationForm] = Form.useForm();
+  const [saving, setSaving] = useState(false);
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -77,7 +67,11 @@ const ComposeMessage = () => {
   useEffect(() => {
     const handleLanguageChange = () => {
       const campaignSettings = JSON.parse(localStorage.getItem("campaignSettings") || "{}");
-      setSelectedLanguage(campaignSettings?.whatsapp_language || "English");
+      const newLanguage = campaignSettings?.whatsapp_language || "en";
+      setSelectedLanguage(newLanguage);
+      
+      // Refetch templates when language changes
+      fetchTemplates(newLanguage);
     };
 
     window.addEventListener("whatsapp_language_change", handleLanguageChange);
@@ -86,143 +80,216 @@ const ComposeMessage = () => {
       window.removeEventListener("whatsapp_language_change", handleLanguageChange);
     };
   }, []);
-  
-  // Fetch message templates on component mount and when currentPage changes
-  useEffect(() => {
-    const fetchTemplates = async () => {
-      setLoading(true);
-      const campaignSettings = JSON.parse(localStorage?.getItem("campaignSettings") || "{}");
-      try {
-        // Convert language name to code for API
-        const languageCode = LANGUAGE_CODE_MAP[campaignSettings?.whatsapp_language] || "en";
-        
-        const response = await axios.get(
-          `/apiV1/message-template/?page=${currentPage}&language=${languageCode}`
-        );
-        setTemplates(response.data.results);
-        setTotal(response.data.count);
-        setPageSize(response.data.limit);
-      } catch (error) {
-        console.error("Error fetching templates:", error);
-        message.error("Failed to fetch templates");
-        
-        // Use mock data if API fails
-        setTemplates([
-          {
-            id: 1,
-            template_name: "Medical Camp Invitation",
-            description: "Medical camp is scheduled for health checkups and screenings, benefiting patients with free or discounted care and doctors with increased outreach and engagement.",
-            tags: ["Diversity", "Hot campaign (expired)", "Marketing"],
-            updated_at: "2025-02-27",
-            branch_campaign_active: false,
-            branch_campaign_id: 1,
-            status: false,
-            automation_level: "High",
-            category: "Mandatory",
-            utility_score: 9
-          },
-          {
-            id: 2,
-            template_name: "Timing Change",
-            description: "Clinic timing changed due to schedule updates or special events, ensuring better patient convenience and optimized doctor availability for efficient consultations.",
-            tags: ["Hot campaign (expired)", "Marketing"],
-            updated_at: "2025-02-27",
-            branch_campaign_active: false,
-            branch_campaign_id: 2,
-            status: false,
-            automation_level: "Medium",
-            category: "Utility",
-            utility_score: 7
-          },
-          {
-            id: 3,
-            template_name: "Clinic/Hospital Closed",
-            description: "Clinic/Hospital is closed due to holidays, emergencies, or maintenance; patients can reschedule easily and get timely updates for hassle-free care.",
-            tags: ["Hot campaign", "Marketing"],
-            updated_at: "2025-02-27",
-            branch_campaign_active: true,
-            branch_campaign_id: 3,
-            status: true,
-            automation_level: "High",
-            category: "Mandatory",
-            utility_score: 8
-          },
-          {
-            id: 4,
-            template_name: "Appointment Reminder",
-            description: "Automated reminders for upcoming appointments to reduce no-shows and improve patient adherence.",
-            tags: ["Automation", "Utility"],
-            updated_at: "2025-02-28",
-            branch_campaign_active: true,
-            branch_campaign_id: 4,
-            status: true,
-            automation_level: "Very High",
-            category: "Automation",
-            utility_score: 10
-          },
-          {
-            id: 5,
-            template_name: "Feedback Collection",
-            description: "Automated feedback requests after appointments to gather patient insights and improve services.",
-            tags: ["Automation", "Feedback"],
-            updated_at: "2025-02-26",
-            branch_campaign_active: true,
-            branch_campaign_id: 5,
-            status: true,
-            automation_level: "High",
-            category: "Automation",
-            utility_score: 9
-          },
-           // Add the follow-up template to the mock data
-  {
-    id: 22,
-    partner_template_name: "follow_up",
-    template_name: "Follow Up",
-    language: "English",
-    description: "Follow-up reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
-    template: "Dear {patient_name} ,\r\n\r\nFollow-up :\r\nYour appointment with {doctor} is coming up.\r\n\r\nDate: {date} .\r\n\r\nIf you have any questions, feel free to contact us.\r\n\r\nThanks, and see you soon!\r\n\r\nWelldone Health\r\n#getWellDone",
-    status: true,
-    tags: ["Automation", "Utility", "Marketing"],
-    input_fields: [
-      {
-        key: "patient_name",
-        type: "text"
-      },
-      {
-        key: "doctor",
-        type: "text"
-      },
-      {
-        key: "date",
-        type: "date"
-      },
-      {
-        key: "doctor_profile_link",
-        type: "text"
-      }
-    ],
-    created_at: "2025-06-19T18:35:31.277705+05:30",
-    updated_at: "2025-06-19T18:35:31.277705+05:30",
-    branch_campaign_active: false,
-    branch_campaign_id: null,
-    last_sent_count: null,
-    last_visit: null,
-    automation_level: "High",
-    category: "Automation",
-    utility_score: 8
-  }
-        ]);
-        setTotal(6);
-      } finally {
-        setLoading(false);
-      }
-    };
 
+  // Fetch message templates with language parameter
+  const fetchTemplates = async (language = selectedLanguage) => {
+    setLoading(true);
+    try {
+      const response = await axios.get(
+        `/apiV1/message-template/?page=${currentPage}&language=${language}`
+      );
+      setTemplates(response.data.results);
+      setAllTemplates(response.data.results); // Store all templates
+      setTotal(response.data.count);
+      setPageSize(response.data.limit);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      message.error("Failed to fetch templates");
+      
+      // Use mock data if API fails
+      const mockTemplates = getMockTemplates(language);
+      setTemplates(mockTemplates);
+      setAllTemplates(mockTemplates); // Store all templates
+      setTotal(mockTemplates.length);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Filter templates based on search query
+  const filteredTemplates = useMemo(() => {
+    if (!searchQuery) return allTemplates;
+    
+    return allTemplates.filter(template => {
+      return (
+        template.template_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (template.tags && template.tags.some(tag => 
+          tag.toLowerCase().includes(searchQuery.toLowerCase())
+        ))
+      );
+    });
+  }, [allTemplates, searchQuery]);
+
+  // Get mock templates based on language
+  const getMockTemplates = (language) => {
+    if (language === "hi") {
+      return [
+        {
+          id: 46,
+          partner_template_name: "appointment_cancelled_hindi",
+          template_name: "Appointment Cancellation",
+          language: "hi",
+          description: "Message is sent to the Patient when the appointment is cancelled - Appointment is canceled due to patient request, no-show, doctor unavailability, or scheduling conflicts.",
+          template: "❌ *अपॉइंटमेंट रद्द* ❌\n\nनमस्ते {patient_name},\nआपकी अपॉइंटमेंट {clinic_name} पर {doctor_name} के साथ {date}, {time} को रद्द कर दी गई है।\n\n👉 नया समय पाने के लिए कृपया *Welldone Health App* से अपॉइंटमेंट बुक करें या {contact_number} पर संपर्क करें।\n\n*Welldone Health*",
+          status: true,
+          tags: ["Appointment", "Mandatory", "Utility"],
+          input_fields: [],
+          created_at: "2025-09-10T14:07:48.153348+05:30",
+          updated_at: "2025-09-10T14:07:48.153361+05:30",
+          branch_campaign_active: false,
+          branch_campaign_id: null,
+          automation_level: "High",
+          category: "Mandatory",
+          utility_score: 9
+        },
+        {
+          id: 42,
+          partner_template_name: "appointment_sheduled_hindi",
+          template_name: "Appointment Confirmation",
+          language: "hi",
+          description: "Message is sent to the patient after the appointment is successfully added.",
+          
+          status: true,
+          tags: ["Automation", "Mandatory", "Utility"],
+          input_fields: [
+            {
+              key: "arrival_time",
+              type: "number",
+              value: 15
+            },
+            {
+              key: "mask_time_in_whatsapp",
+              type: "bool",
+              value: false
+            }
+          ],
+          created_at: "2025-09-10T13:39:24.742420+05:30",
+          updated_at: "2025-09-10T13:39:24.742433+05:30",
+          branch_campaign_active: false,
+          branch_campaign_id: null,
+          automation_level: "High",
+          category: "Automation",
+          utility_score: 10
+        },
+      ];
+    } else {
+      // Return English templates as default
+      return [
+        {
+          id: 1,
+          template_name: "Medical Camp Invitation",
+          description: "Medical camp is scheduled for health checkups and screenings, benefiting patients with free or discounted care and doctors with increased outreach and engagement.",
+          tags: ["Diversity", "Hot campaign (expired)", "Marketing"],
+          updated_at: "2025-02-27",
+          branch_campaign_active: false,
+          branch_campaign_id: 1,
+          status: false,
+          automation_level: "High",
+          category: "Mandatory",
+          utility_score: 9
+        },
+        {
+          id: 2,
+          template_name: "Timing Change",
+          description: "Clinic timing changed due to schedule updates or special events, ensuring better patient convenience and optimized doctor availability for efficient consultations.",
+          tags: ["Hot campaign (expired)", "Marketing"],
+          updated_at: "2025-02-27",
+          branch_campaign_active: false,
+          branch_campaign_id: 2,
+          status: false,
+          automation_level: "Medium",
+          category: "Utility",
+          utility_score: 7
+        },
+        {
+          id: 3,
+          template_name: "Clinic/Hospital Closed",
+          description: "Clinic/Hospital is closed due to holidays, emergencies, or maintenance; patients can reschedule easily and get timely updates for hassle-free care.",
+          tags: ["Hot campaign", "Marketing"],
+          updated_at: "2025-02-27",
+          branch_campaign_active: true,
+          branch_campaign_id: 3,
+          status: true,
+          automation_level: "High",
+          category: "Mandatory",
+          utility_score: 8
+        },
+        {
+          id: 4,
+          template_name: "Appointment Reminder",
+          description: "Automated reminders for upcoming appointments to reduce no-shows and improve patient adherence.",
+          tags: ["Automation", "Utility"],
+          updated_at: "2025-02-28",
+          branch_campaign_active: true,
+          branch_campaign_id: 4,
+          status: true,
+          automation_level: "Very High",
+          category: "Automation",
+          utility_score: 10
+        },
+        {
+          id: 5,
+          template_name: "Feedback Collection",
+          description: "Automated feedback requests after appointments to gather patient insights and improve services.",
+          tags: ["Automation", "Feedback"],
+          updated_at: "2025-02-26",
+          branch_campaign_active: true,
+          branch_campaign_id: 5,
+          status: true,
+          automation_level: "High",
+          category: "Automation",
+          utility_score: 9
+        },
+        {
+          id: 22,
+          partner_template_name: "follow_up",
+          template_name: "Follow Up",
+          language: "English",
+          description: "Follow-up reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
+          template: "Dear {patient_name} ,\r\n\r\nFollow-up :\r\nYour appointment with {doctor} is coming up.\r\n\r\nDate: {date} .\r\n\r\nIf you have any questions, feel free to contact us.\r\n\r\nThanks, and see you soon!\r\n\r\nWelldone Health\r\n#getWellDone",
+          status: true,
+          tags: ["Automation", "Utility", "Marketing"],
+          input_fields: [
+            {
+              key: "patient_name",
+              type: "text"
+            },
+            {
+              key: "doctor",
+              type: "text"
+            },
+            {
+              key: "date",
+              type: "date"
+            },
+            {
+              key: "doctor_profile_link",
+              type: "text"
+            }
+          ],
+          created_at: "2025-06-19T18:35:31.277705+05:30",
+          updated_at: "2025-06-19T18:35:31.277705+05:30",
+          branch_campaign_active: false,
+          branch_campaign_id: null,
+          last_sent_count: null,
+          last_visit: null,
+          automation_level: "High",
+          category: "Automation",
+          utility_score: 8
+        }
+      ];
+    }
+  };
+
+  // Fetch templates on component mount and when currentPage changes
+  useEffect(() => {
     fetchTemplates();
-  }, [currentPage, selectedLanguage]);
+  }, [currentPage]);
 
   // Function to handle template updates via PATCH
   const handleSaveTemplate = async (templateId, data) => {
+    setSaving(true);
     try {
       // Get doctor and branch IDs from your application state
       const doctorId = 195;
@@ -235,50 +302,78 @@ const ComposeMessage = () => {
         input_fields: data.input_fields
       };
 
+      console.log("Saving template with data:", patchData);
+
+      // Use the correct endpoint URL
       const response = await axios.patch(
-        `/apiV1/message-template/${templateId}/`,
-        patchData
-      );
-      
-      // Update local state with the modified template
-      // setTemplates(prevTemplates => 
-      //   prevTemplates.map(template => 
-      //     template.id === templateId ? response.data : template
-      //   )
-      // );
-        setTemplates(prevTemplates => 
-      prevTemplates.map(template => {
-        if (template.id === templateId) {
-          // For follow-up templates, preserve the follow_days_before setting
-          if (template.partner_template_name === "follow_up") {
-            const followDaysField = data.input_fields.find(
-              field => field.key === "follow_days_before"
-            );
-            
-            if (followDaysField) {
-              // Update the template with the follow-up settings
-              return {
-                ...template,
-                input_fields: [
-                  ...template.input_fields.filter(field => field.key !== "follow_days_before"),
-                  followDaysField
-                ]
-              };
-            }
-          }
-          
-          // For other templates, use the response data
-          return response.data;
+        `/apiV1/update-message-template/${templateId}/`,
+        patchData,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          timeout: 10000 // 10 second timeout
         }
-        return template;
-      })
-    );
-      message.success("Template updated successfully!");
-      return true;
+      );
+
+      if (response.status === 200) {
+        // Update the local state to reflect the changes
+        setTemplates(prevTemplates => 
+          prevTemplates.map(template => {
+            if (template.id === templateId) {
+              // For follow-up templates, preserve the follow_days_before setting
+              if (template.partner_template_name === "follow_up") {
+                const followDaysField = data.input_fields.find(
+                  field => field.key === "follow_days_before"
+                );
+                
+                if (followDaysField) {
+                  // Update the template with the follow-up settings
+                  return {
+                    ...template,
+                    input_fields: [
+                      ...template.input_fields.filter(field => field.key !== "follow_days_before"),
+                      followDaysField
+                    ]
+                  };
+                }
+              }
+              
+              // For other templates, use the response data
+              return response.data;
+            }
+            return template;
+          })
+        );
+        
+        message.success("Template updated successfully!");
+        return true;
+      } else {
+        throw new Error(`Unexpected response status: ${response.status}`);
+      }
     } catch (error) {
       console.error("Error updating template:", error);
-      message.error("Failed to update template");
+      
+      // More specific error messages
+      if (error.response) {
+        if (error.response.status === 404) {
+          message.error("Template not found. Please refresh and try again.");
+        } else if (error.response.status === 400) {
+          message.error("Invalid data. Please check your inputs.");
+        } else if (error.response.status === 401) {
+          message.error("Authentication failed. Please log in again.");
+        } else {
+          message.error("Failed to save template settings. Please try again.");
+        }
+      } else if (error.request) {
+        message.error("Network error. Please check your connection and try again.");
+      } else {
+        message.error("An unexpected error occurred. Please try again.");
+      }
+      
       throw error;
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -528,7 +623,6 @@ const ComposeMessage = () => {
               Manage automated communications and campaigns with advanced features
             </p>
           </div>
-        
         </div>
       </div>
 
@@ -536,47 +630,11 @@ const ComposeMessage = () => {
       <div style={{ backgroundColor: "white", borderBottom: "1px solid #E5E7EB" }}>
         <div style={{ padding: "0 24px" }}>
           <div style={{ display: "flex", gap: "32px" }}>
-            <button
-              onClick={() => setActiveTab("details")}
-              style={{
-                padding: "16px 0",
-                fontSize: "14px",
-                fontWeight: "500",
-                borderBottom: "2px solid",
-                borderColor: activeTab === "details" ? "#667eea" : "transparent",
-                color: activeTab === "details" ? "#667eea" : "#6b7280",
-                background: "none",
-                borderTop: "none",
-                borderLeft: "none",
-                borderRight: "none",
-                cursor: "pointer"
-              }}
-            >
-              
-            </button>
-            <button
-              onClick={() => setActiveTab("compose")}
-              style={{
-                padding: "16px 0",
-                fontSize: "14px",
-                fontWeight: "500",
-                borderBottom: "2px solid",
-                borderColor: activeTab === "compose" ? "#667eea" : "transparent",
-                color: activeTab === "compose" ? "#667eea" : "#6b7280",
-                background: "none",
-                borderTop: "none",
-                borderLeft: "none",
-                borderRight: "none",
-                cursor: "pointer"
-              }}
-            >
-           
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Filters Section */}
+      {/* Search Section */}
       <div style={{ backgroundColor: "white", padding: "24px", borderBottom: "1px solid #E5E7EB" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
           <div style={{ position: "relative", flex: "1", minWidth: "300px" }}>
@@ -598,44 +656,6 @@ const ComposeMessage = () => {
               }}
             />
           </div>
-          
-          <Select
-            value={selectedCategory}
-            onChange={setSelectedCategory}
-            suffixIcon={<DownOutlined style={{ color: "#9ca3af" }} />}
-            style={{ width: "160px" }}
-            className="custom-select"
-            size="large"
-          >
-            <Option value="All Categories">All Categories</Option>
-            <Option value="Mandatory">Mandatory</Option>
-            <Option value="Utility">Utility</Option>
-            <Option value="Automation">Automation</Option>
-          </Select>
-          
-          <Select
-            value={selectedStatus}
-            onChange={setSelectedStatus}
-            suffixIcon={<DownOutlined style={{ color: "#9ca3af" }} />}
-            style={{ width: "160px" }}
-            className="custom-select"
-            size="large"
-          >
-            <Option value="All Status">All Status</Option>
-            <Option value="Open">Open</Option>
-            <Option value="Closed">Closed</Option>
-          </Select>
-
-          <Button 
-            style={{ 
-              borderColor: "#D1D5DB", 
-              borderRadius: "8px",
-              height: "40px"
-            }}
-            icon={<SettingOutlined />}
-          >
-            Filters
-          </Button>
         </div>
       </div>
 
@@ -697,7 +717,7 @@ const ComposeMessage = () => {
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "600" }}>24</h3>
-                <p style={{ margin: 0, color: "#6B7280", fontSize: "14px" }}>Scheduled Campaigns</p>
+                <p style={{ margin: 0, color: "##6B7280", fontSize: "14px" }}>Scheduled Campaigns</p>
               </div>
             </div>
           </Card>
@@ -711,148 +731,162 @@ const ComposeMessage = () => {
             Message Templates & Campaigns
           </h2>
           <span style={{ color: "#6B7280", fontSize: "14px" }}>
-            {templates.length} of {total} items
+            {filteredTemplates.length} of {allTemplates.length} items
           </span>
         </div>
 
         <Spin spinning={loading}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(400px, 1fr))", gap: "20px" }}>
-            {templates.map((template) => {
-              const isActive = template.branch_campaign_id
-                ? template.branch_campaign_active
-                : template.status;
+          {filteredTemplates.length === 0 ? (
+            <div style={{ 
+              textAlign: "center", 
+              padding: "40px", 
+              backgroundColor: "white", 
+              borderRadius: "12px",
+              border: "1px solid #E5E7EB"
+            }}>
+              <p style={{ color: "#6B7280", fontSize: "16px", margin: 0 }}>
+                {searchQuery ? `No templates found for "${searchQuery}"` : "No templates available"}
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(400px, 1fr))", gap: "20px" }}>
+              {filteredTemplates.map((template) => {
+                const isActive = template.branch_campaign_id
+                  ? template.branch_campaign_active
+                  : template.status;
 
-              // Format the updated_at date for display
-              const updatedDate = new Date(
-                template.updated_at
-              ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                // Format the updated_at date for display
+                const updatedDate = new Date(
+                  template.updated_at
+                ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-              return (
-                <Card
-                  key={template.id}
-                  style={{
-                    borderRadius: "12px",
-                    border: "1px solid #E5E7EB",
-                    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
-                    overflow: "hidden",
-                    cursor: "pointer",
-                    transition: "all 0.2s ease",
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column"
-                  }}
-                  bodyStyle={{ padding: "20px", flex: 1, display: "flex", flexDirection: "column" }}
-                  hoverable
-                  onClick={() => openDrawer(template)}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#111827", margin: 0 }}>
-                        {template.template_name}
-                      </h3>
-                      <span style={{
-                        padding: "2px 8px",
-                        borderRadius: "6px",
-                        fontSize: "12px",
-                        fontWeight: "500",
-                        backgroundColor: isActive ? "#DCFCE7" : "#FEE2E2",
-                        color: isActive ? "#166534" : "#DC2626"
-                      }}>
-                        {isActive ? "Active" : "Inactive"}
-                      </span>
-                    </div>
-                    
-                    {template.automation_level && renderAutomationBadge(template.automation_level)}
-                  </div>
-
-                  <p style={{ 
-                    color: "#4B5563",
-                    fontSize: "14px",
-                    lineHeight: "1.5",
-                    margin: "0 0 12px 0",
-                    flex: 1
-                  }}>
-                    {template.description}
-                  </p>
-
-                  {renderTags(template)}
-
-                  <Divider style={{ margin: "12px 0" }} />
-
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div>
-                      <p style={{ 
-                        fontSize: "12px",
-                        color: "#6B7280",
-                        margin: 0
-                      }}>
-                        Last updated: {updatedDate}
-                      </p>
-                    </div>
-                    
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                      {template.category && renderCategoryBadge(template.category)}
-                      {template.utility_score && renderUtilityScore(template.utility_score)}
-                    </div>
-                  </div>
-
-                  {/* Inactive banner */}
-                  {!isActive &&
-                    template.branch_campaign_id !== null &&
-                    template.branch_campaign_id !== false && (
-                      <div style={{
-                        marginTop: "16px",
-                        padding: "12px 16px",
-                        background: "#FFFBEB",
-                        border: "1px solid #FEF3C7",
-                        borderRadius: "8px"
-                      }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <p style={{ 
-                            color: "#92400E",
-                            fontSize: "13px",
-                            margin: 0,
-                            fontWeight: "500"
-                          }}>
-                            This campaign is no longer active. Re-open it?
-                          </p>
-                          <Space>
-                            <Button
-                              type="primary"
-                              size="small"
-                              style={{
-                                backgroundColor: "#10B981",
-                                borderColor: "#10B981",
-                                borderRadius: "6px",
-                                fontSize: "13px",
-                                fontWeight: "500"
-                              }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleReopenCampaign(template.id);
-                              }}
-                            >
-                              Yes
-                            </Button>
-                            <Button
-                              size="small"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ 
-                                borderColor: "#D1D5DB",
-                                borderRadius: "6px",
-                                fontSize: "13px"
-                              }}
-                            >
-                              No
-                            </Button>
-                          </Space>
-                        </div>
+                return (
+                  <Card
+                    key={template.id}
+                    style={{
+                      borderRadius: "12px",
+                      border: "1px solid #E5E7EB",
+                      boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+                      overflow: "hidden",
+                      cursor: "pointer",
+                      transition: "all 0.2s ease",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column"
+                    }}
+                    bodyStyle={{ padding: "20px", flex: 1, display: "flex", flexDirection: "column" }}
+                    hoverable
+                    onClick={() => openDrawer(template)}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#111827", margin: 0 }}>
+                          {template.template_name}
+                        </h3>
+                        <span style={{
+                          padding: "2px 8px",
+                          borderRadius: "6px",
+                          fontSize: "12px",
+                          fontWeight: "500",
+                          backgroundColor: isActive ? "#DCFCE7" : "#FEE2E2",
+                          color: isActive ? "#166534" : "#DC2626"
+                        }}>
+                          {isActive ? "Active" : "Inactive"}
+                        </span>
                       </div>
-                    )}
-                </Card>
-              );
-            })}
-          </div>
+                      
+                      {template.automation_level && renderAutomationBadge(template.automation_level)}
+                    </div>
+
+                    <p style={{ 
+                      color: "#4B5563",
+                      fontSize: "14px",
+                      lineHeight: "1.5",
+                      margin: "0 0 12px 0",
+                      flex: 1
+                    }}>
+                      {template.description}
+                    </p>
+
+                    {renderTags(template)}
+
+                    <Divider style={{ margin: "12px 0" }} />
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <p style={{ 
+                          fontSize: "12px",
+                          color: "#6B7280",
+                          margin: 0
+                        }}>
+                          Last updated: {updatedDate}
+                        </p>
+                      </div>
+                      
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        {template.category && renderCategoryBadge(template.category)}
+                        {template.utility_score && renderUtilityScore(template.utility_score)}
+                      </div>
+                    </div>
+
+                    {/* Inactive banner */}
+                    {!isActive &&
+                      template.branch_campaign_id !== null &&
+                      template.branch_campaign_id !== false && (
+                        <div style={{
+                          marginTop: "16px",
+                          padding: "12px 16px",
+                          background: "#FFFBEB",
+                          border: "1px solid #FEF3C7",
+                          borderRadius: "8px"
+                        }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <p style={{ 
+                              color: "#92400E",
+                              fontSize: "13px",
+                              margin: 0,
+                              fontWeight: "500"
+                            }}>
+                              This campaign is no longer active. Re-open it?
+                            </p>
+                            <Space>
+                              <Button
+                                type="primary"
+                                size="small"
+                                style={{
+                                  backgroundColor: "#10B981",
+                                  borderColor: "#10B981",
+                                  borderRadius: "6px",
+                                  fontSize: "13px",
+                                  fontWeight: "500"
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleReopenCampaign(template.id);
+                                }}
+                              >
+                                Yes
+                              </Button>
+                              <Button
+                                size="small"
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ 
+                                  borderColor: "#D1D5DB",
+                                  borderRadius: "6px",
+                                  fontSize: "13px"
+                                }}
+                              >
+                                No
+                              </Button>
+                            </Space>
+                          </div>
+                        </div>
+                      )}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </Spin>
 
         {/* Pagination */}
@@ -876,8 +910,6 @@ const ComposeMessage = () => {
         selectedCampaign={selectedTemplate}
         onSaveTemplate={handleSaveTemplate}
       />
-
-      
 
       <style>
         {`

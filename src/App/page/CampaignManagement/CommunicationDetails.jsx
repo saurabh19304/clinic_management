@@ -71,7 +71,7 @@ const CommunicationDetails = () => {
         );
         if (response.data && response.data.id) {
           setSettingsId(response.data.id);
-          localStorage.setItem("campaignSettings", response.data)
+          localStorage.setItem("campaignSettings", JSON.stringify(response.data))
           window.dispatchEvent(new Event("whatsapp_language_change"));
         }
       }
@@ -252,5 +252,3 @@ const CommunicationDetails = () => {
 };
 
 export default CommunicationDetails;
-
-
