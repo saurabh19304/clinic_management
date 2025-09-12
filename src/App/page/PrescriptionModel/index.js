@@ -5420,7 +5420,7 @@ function PrescriptionModel() {
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>
-            <div className="col-md-6">
+            {/* <div className="col-md-6">
               <Form.Item
                 label="Weight(Kg)"
                 name="weight"
@@ -5439,7 +5439,35 @@ function PrescriptionModel() {
               >
                 <InputNumber className="w-100" />
               </Form.Item>
-            </div>
+            </div> */}
+
+
+            <div className="col-md-6">
+  <Form.Item
+    label="Weight (Kg)"
+    name="weight"
+    rules={[
+      {
+        required: true,
+        message: "Please enter a valid positive number",
+      },
+      {
+        validator(_, value) {
+          if (value && value <= 0) {
+            return Promise.reject("Weight must be a positive number");
+          }
+          if (value && value > 700) {
+            return Promise.reject("Weight cannot be greater than 700");
+          }
+          return Promise.resolve();
+        },
+      },
+    ]}
+  >
+    <InputNumber className="w-100" min={1} max={700} />
+  </Form.Item>
+</div>
+
             <div className="col-md-6">
               <Form.Item
                 name={"pulse"}
@@ -5526,7 +5554,7 @@ function PrescriptionModel() {
                 <InputNumber className="w-100" />
               </Form.Item>
             </div>
-            <div className="col-md-6">
+            {/* <div className="col-md-6">
               <Form.Item label={"Height"} name="height">
                 <InputNumber className="w-100" />
               </Form.Item>
@@ -5543,7 +5571,46 @@ function PrescriptionModel() {
                   <Select.Option value="m">m</Select.Option>
                 </Select>
               </Form.Item>
-            </div>
+            </div> */}
+
+
+            <div className="col-md-6">
+  <Form.Item
+    label="Height"
+    name="height"
+    rules={[
+      {
+        validator: (_, value) => {
+          if (value === undefined || value === null || value === "") {
+            return Promise.reject("Please enter a valid positive number");
+          }
+          if (value <= 0) {
+            return Promise.reject("Height must be a positive number");
+          }
+          return Promise.resolve();
+        },
+      },
+    ]}
+  >
+    <InputNumber className="w-100" min={1} />
+  </Form.Item>
+</div>
+
+
+<div className="col-md-6">
+  <Form.Item
+    label="Height Unit"
+    name="height_unit"
+    initialValue="feet"
+  >
+    <Select className="w-100" defaultValue="feet">
+      <Select.Option value="feet">feet</Select.Option>
+      <Select.Option value="cm">cm</Select.Option>
+      <Select.Option value="m">m</Select.Option>
+    </Select>
+  </Form.Item>
+</div>
+
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Other Signs</p>
             </div>
