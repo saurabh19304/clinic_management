@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Form,
   Input,
@@ -15,13 +15,21 @@ import {
   Avatar,
   Space,
   Upload,
+  Slider,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { BulbOutlined, PlusOutlined, ToTopOutlined, UploadOutlined } from "@ant-design/icons";
-
+import {
+  BulbOutlined,
+  PlusOutlined,
+  UploadOutlined,
+  CloseOutlined,
+  RotateLeftOutlined,
+  RotateRightOutlined,
+  CheckOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import axios from "axios";
-import UploadImage from "../../component/UploadImage";
 import { useAuth } from "../../../context/auth-context";
 
 const DisplayProfile = () => {
@@ -42,6 +50,21 @@ const DisplayProfile = () => {
   const [doctorData, setDoctorData] = useState(null);
   const authData = useAuth();
   const { refetchCurrentUser } = authData;
+
+  // Cropping modal state
+  const [croppingModalVisible, setCroppingModalVisible] = useState(false);
+  const [imageSrc, setImageSrc] = useState(null);
+  const [cropType, setCropType] = useState("rect");
+  const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [croppedImage, setCroppedImage] = useState(null);
+  const [cropPosition, setCropPosition] = useState({ x: 50, y: 50 });
+  const [cropSize, setCropSize] = useState(200);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const imageRef = useRef(null);
+  const canvasRef = useRef(null);
+  const containerRef = useRef(null);
 
   const [countryList, setCountryList] = useState([
     { id: 1, value: "india", label: "India" },
@@ -294,8 +317,152 @@ const DisplayProfile = () => {
 
   const handleImageChange = (info) => {
     if (info.file) {
-      setProfilePicture(info.file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImageSrc(e.target.result);
+        setCroppingModalVisible(true);
+        setRotation(0);
+        setZoom(1);
+        setCropType("rect");
+        setCropPosition({ x: 50, y: 50 });
+        setCropSize(200);
+      };
+      reader.readAsDataURL(info.file);
     }
+  };
+
+  const handleMouseDown = (e) => {
+    if (cropType !== "circle") return;
+    
+    e.preventDefault();
+    setIsDragging(true);
+    setDragStart({
+      x: e.clientX - cropPosition.x,
+      y: e.clientY - cropPosition.y
+    });
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging || cropType !== "circle") return;
+    
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const maxX = containerRect.width - cropSize;
+    const maxY = containerRect.height - cropSize;
+    
+    let newX = e.clientX - dragStart.x;
+    let newY = e.clientY - dragStart.y;
+    
+    // Constrain to container bounds
+    newX = Math.max(0, Math.min(maxX, newX));
+    newY = Math.max(0, Math.min(maxY, newY));
+    
+    setCropPosition({ x: newX, y: newY });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleWheel = (e) => {
+    if (cropType !== "circle") return;
+    
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -20 : 20;
+    const newSize = Math.max(100, Math.min(400, cropSize + delta));
+    setCropSize(newSize);
+    
+    // Adjust position to keep circle centered if it goes out of bounds
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const maxX = containerRect.width - newSize;
+    const maxY = containerRect.height - newSize;
+    
+    setCropPosition({
+      x: Math.max(0, Math.min(maxX, cropPosition.x)),
+      y: Math.max(0, Math.min(maxY, cropPosition.y))
+    });
+  };
+
+  const handleCrop = () => {
+    if (!imageSrc) return;
+    
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const image = imageRef.current;
+    
+    // Set canvas size to desired output (300x300 for profile)
+    canvas.width = 300;
+    canvas.height = 300;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Calculate dimensions for circular or rectangular crop
+    const isCircle = cropType === "circle";
+    
+    // Apply rotation
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(rotation * Math.PI / 180);
+    
+    if (isCircle) {
+      // Draw circular image with the selected crop area
+      ctx.beginPath();
+      ctx.arc(0, 0, canvas.width / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      
+      // Calculate the source crop area based on the overlay position and size
+      const containerRect = containerRef.current.getBoundingClientRect();
+      const imgRect = image.getBoundingClientRect();
+      
+      const scaleX = image.naturalWidth / imgRect.width;
+      const scaleY = image.naturalHeight / imgRect.height;
+      
+      const sourceX = (cropPosition.x - (imgRect.left - containerRect.left)) * scaleX;
+      const sourceY = (cropPosition.y - (imgRect.top - containerRect.top)) * scaleY;
+      const sourceSize = cropSize * Math.min(scaleX, scaleY);
+      
+      // Draw the cropped portion of the image
+      ctx.drawImage(
+        image,
+        sourceX, sourceY, sourceSize, sourceSize, // source rectangle
+        -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height // destination rectangle
+      );
+    } else {
+      // Draw the entire image for rectangular crop
+      const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * zoom;
+      const width = image.naturalWidth * scale;
+      const height = image.naturalHeight * scale;
+      
+      ctx.drawImage(
+        image, 
+        -width / 2, 
+        -height / 2, 
+        width, 
+        height
+      );
+    }
+    
+    ctx.restore();
+    
+    // Convert to blob and set as profile picture
+    canvas.toBlob((blob) => {
+      const file = new File([blob], "profile-picture.jpg", { type: "image/jpeg" });
+      setProfilePicture(file);
+      setCroppedImage(URL.createObjectURL(blob));
+    }, "image/jpeg", 0.9);
+  };
+
+  const handleSaveCrop = () => {
+    setCroppingModalVisible(false);
+    message.success("Image cropped successfully");
+  };
+
+  const handleReset = () => {
+    setRotation(0);
+    setZoom(1);
+    setCropPosition({ x: 50, y: 50 });
+    setCropSize(200);
   };
 
   const suffixOptions = suffixList.map((each) => (
@@ -348,6 +515,194 @@ const DisplayProfile = () => {
     
     return nameParts.join(" ");
   };
+
+  // Render cropping modal
+  const renderCroppingModal = () => (
+    <Modal
+      title="Edit Profile Picture"
+      open={croppingModalVisible}
+      onCancel={() => setCroppingModalVisible(false)}
+      width={800}
+      footer={[
+        <Button key="reset" icon={<ReloadOutlined />} onClick={handleReset}>
+          Reset
+        </Button>,
+        <Button 
+          key="crop" 
+          type="primary" 
+          icon={<CheckOutlined />} 
+          onClick={() => {
+            handleCrop();
+            handleSaveCrop();
+          }}
+        >
+          Save
+        </Button>,
+      ]}
+      closeIcon={<CloseOutlined />}
+    >
+      <Row gutter={[16, 16]}>
+        <Col span={16}>
+          <div 
+            ref={containerRef}
+            style={{ 
+              position: 'relative', 
+              overflow: 'hidden', 
+              border: '1px solid #d9d9d9', 
+              borderRadius: '8px',
+              height: '400px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: cropType === 'circle' ? 'move' : 'default'
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onWheel={handleWheel}
+          >
+            <img
+              ref={imageRef}
+              src={imageSrc}
+              alt="Crop preview"
+              style={{
+                maxWidth: '100%',
+                maxHeight: '100%',
+                transform: `rotate(${rotation}deg) scale(${zoom})`,
+              }}
+              onLoad={handleCrop}
+            />
+            {cropType === "circle" && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${cropPosition.x}px`,
+                  top: `${cropPosition.y}px`,
+                  width: `${cropSize}px`,
+                  height: `${cropSize}px`,
+                  borderRadius: '50%',
+                  border: '2px dashed #1890ff',
+                  boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+          </div>
+          
+          <div style={{ marginTop: '16px' }}>
+            <Row gutter={16}>
+              <Col span={8}>
+                <span>Zoom: </span>
+                <Slider 
+                  min={0.5}
+                  max={3}
+                  step={0.1}
+                  value={zoom}
+                  onChange={setZoom}
+                />
+              </Col>
+              <Col span={8}>
+                <span>Rotation: </span>
+                <Slider 
+                  min={-180}
+                  max={180}
+                  value={rotation}
+                  onChange={setRotation}
+                />
+              </Col>
+              {cropType === "circle" && (
+                <Col span={8}>
+                  <span>Circle Size: </span>
+                  <Slider 
+                    min={100}
+                    max={400}
+                    value={cropSize}
+                    onChange={setCropSize}
+                  />
+                </Col>
+              )}
+            </Row>
+          </div>
+        </Col>
+        
+        <Col span={8}>
+          <div style={{ marginBottom: '16px' }}>
+            <div style={{ marginBottom: '8px', fontWeight: '500' }}>Crop Shape</div>
+            <Radio.Group 
+              value={cropType} 
+              onChange={(e) => setCropType(e.target.value)}
+              optionType="button"
+              buttonStyle="solid"
+            >
+              <Radio.Button value="rect">Rectangle</Radio.Button>
+              <Radio.Button value="circle">Circle</Radio.Button>
+            </Radio.Group>
+          </div>
+          
+          {cropType === "circle" && (
+            <div style={{ marginBottom: '16px', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px' }}>
+              <div style={{ fontWeight: '500', marginBottom: '8px' }}>Circle Crop Instructions:</div>
+              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px' }}>
+                <li>Drag to move the circle</li>
+                <li>Scroll to resize the circle</li>
+                <li>Use the size slider for precise control</li>
+              </ul>
+            </div>
+          )}
+          
+          <div style={{ marginBottom: '16px' }}>
+            <div style={{ marginBottom: '8px', fontWeight: '500' }}>Rotate</div>
+            <Space>
+              <Button 
+                icon={<RotateLeftOutlined />} 
+                onClick={() => setRotation(rotation - 90)}
+              >
+                Left
+              </Button>
+              <Button 
+                icon={<RotateRightOutlined />} 
+                onClick={() => setRotation(rotation + 90)}
+              >
+                Right
+              </Button>
+            </Space>
+          </div>
+          
+          <div style={{ marginBottom: '16px' }}>
+            <div style={{ fontWeight: '500', marginBottom: '8px' }}>Preview</div>
+            <div style={{
+              width: '100%',
+              height: '150px',
+              border: '1px solid #d9d9d9',
+              borderRadius: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              backgroundColor: '#f5f5f5'
+            }}>
+              {croppedImage ? (
+                <img 
+                  src={croppedImage} 
+                  alt="Cropped preview" 
+                  style={{ 
+                    width: '100%', 
+                    height: '100%', 
+                    objectFit: 'contain' 
+                  }} 
+                />
+              ) : (
+                <span style={{ color: '#bfbfbf' }}>Preview will appear here</span>
+              )}
+            </div>
+          </div>
+        </Col>
+      </Row>
+      
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
+    </Modal>
+  );
 
   return (
     <>
@@ -551,7 +906,7 @@ const DisplayProfile = () => {
                     <Button
                       icon={<PlusOutlined />}
                       onClick={() => setIsNewAddress(true)}
-                    >
+                      >
                       Add New Address
                     </Button>
                   )}
@@ -788,6 +1143,8 @@ const DisplayProfile = () => {
           </Form>
         )}
       </Card>
+      
+      {renderCroppingModal()}
     </>
   );
 };
