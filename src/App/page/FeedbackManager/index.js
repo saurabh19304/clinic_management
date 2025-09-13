@@ -1,628 +1,4 @@
-// "use client"
-
-// import { useState } from "react"
-// import { motion } from "framer-motion"
-// import {
-//   Layout,
-//   Input,
-//   Button,
-//   Card,
-//   Avatar,
-//   Badge,
-//   Tabs,
-//   Switch,
-//   Table,
-//   Checkbox,
-//   Space,
-//   Alert,
-//   Row,
-//   Col,
-//   Typography,
-//   Rate,
-//   Statistic,
-//   Progress,
-//   message,
-// } from "antd"
-// import {
-//   SearchOutlined,
-//   StarFilled,
-//   InfoCircleOutlined,
-//   EyeOutlined,
-//   EyeInvisibleOutlined,
-//   ReloadOutlined,
-//   UserOutlined,
-//   LikeOutlined,
-//   DislikeOutlined,
-//   MehOutlined,
-// } from "@ant-design/icons"
-
-// const { Header, Content } = Layout
-// const { Title, Text } = Typography
-// const { TabPane } = Tabs
-
-// const FeedbackManager = () => {
-//   const [selectedRowKeys, setSelectedRowKeys] = useState([])
-//   const [feedbackData, setFeedbackData] = useState([
-//     {
-//       key: "1",
-//       date: "11/01/2025",
-//       rating: 5,
-//       user: "Esther Howard",
-//       comment: "••••••••••••••",
-//       public: true,
-//       stars: 5,
-//     },
-//     {
-//       key: "2",
-//       date: "11/01/2025",
-//       rating: 2,
-//       user: "Jacob Jones",
-//       comment: "Poor amenities",
-//       public: true,
-//       stars: 2,
-//     },
-//     {
-//       key: "3",
-//       date: "11/01/2025",
-//       rating: 5,
-//       user: "Marvin McKinney",
-//       comment: "Very good. Loved the service",
-//       public: false,
-//       stars: 5,
-//     },
-//     {
-//       key: "4",
-//       date: "11/01/2025",
-//       rating: 1,
-//       user: "Devon Lane",
-//       comment: "**** amenities",
-//       public: true,
-//       stars: 1,
-//     },
-//     {
-//       key: "5",
-//       date: "11/01/2025",
-//       rating: 5,
-//       user: "Guy Hawkins",
-//       comment: "Very good. Loved the service",
-//       public: true,
-//       stars: 5,
-//     },
-//     {
-//       key: "6",
-//       date: "11/01/2025",
-//       rating: 5,
-//       user: "Wade Warren",
-//       comment: "••••••••••••••••••••••",
-//       public: false,
-//       stars: 5,
-//     },
-//     {
-//       key: "7",
-//       date: "11/01/2025",
-//       rating: 5,
-//       user: "Kristin Watson",
-//       comment: "Very good. **** the service",
-//       public: true,
-//       stars: 5,
-//     },
-//     {
-//       key: "8",
-//       date: "11/01/2025",
-//       rating: 3,
-//       user: "Robert Fox",
-//       comment: "Very good. Loved the service",
-//       public: true,
-//       stars: 3,
-//     },
-//   ])
-
-//   const recentFeedbacks = [
-//     { name: "Jenny Wilson", email: "w.lawson@example.com", rating: 4.8 },
-//     { name: "Jenny Wilson", email: "w.lawson@example.com", rating: 4.8 },
-//     { name: "Jenny Wilson", email: "w.lawson@example.com", rating: 4.8 },
-//     { name: "Jenny Wilson", email: "w.lawson@example.com", rating: 4.8 },
-//     { name: "Jenny Wilson", email: "w.lawson@example.com", rating: 4.8 },
-//   ]
-
-//   // Toggle public/private status for a single feedback
-//   const toggleFeedbackVisibility = (key) => {
-//     setFeedbackData(prevData => 
-//       prevData.map(item => 
-//         item.key === key ? { ...item, public: !item.public } : item
-//       )
-//     )
-//     message.success("Feedback visibility updated")
-//   }
-
-//   // Toggle public/private status for selected feedbacks
-//   const toggleSelectedVisibility = (makePublic) => {
-//     if (selectedRowKeys.length === 0) {
-//       message.warning("Please select at least one feedback")
-//       return
-//     }
-    
-//     setFeedbackData(prevData => 
-//       prevData.map(item => 
-//         selectedRowKeys.includes(item.key) ? { ...item, public: makePublic } : item
-//       )
-//     )
-//     message.success(`${selectedRowKeys.length} feedback(s) made ${makePublic ? 'public' : 'private'}`)
-//   }
-
-//   // Clear selection
-//   const clearSelection = () => {
-//     setSelectedRowKeys([])
-//     message.info("Selection cleared")
-//   }
-
-//   // Mask/Unmask all comments for a feedback
-//   const toggleCommentMask = (key) => {
-//     setFeedbackData(prevData => 
-//       prevData.map(item => {
-//         if (item.key === key) {
-//           const isMasked = item.comment.includes("•") || item.comment.includes("*")
-//           return { 
-//             ...item, 
-//             comment: isMasked ? "Original comment revealed" : "••••••••••••••"
-//           }
-//         }
-//         return item
-//       })
-//     )
-//     message.info("Comment visibility toggled")
-//   }
-
-//   // Handle search
-//   const handleSearch = (value) => {
-//     message.info(`Searching for: ${value}`)
-//     // In a real app, you would filter the feedbackData based on the search term
-//   }
-
-//   // Handle row selection
-//   const onSelectChange = (newSelectedRowKeys) => {
-//     setSelectedRowKeys(newSelectedRowKeys)
-//   }
-
-//   const getStarBadgeColor = (stars) => {
-//     if (stars === 5) return "#52c41a"
-//     if (stars === 3) return "#faad14"
-//     if (stars === 2) return "#fa8c16"
-//     if (stars === 1) return "#ff4d4f"
-//     return "#d9d9d9"
-//   }
-
-//   const columns = [
-//     {
-//       title: "",
-//       dataIndex: "checkbox",
-//       width: 50,
-//       render: (_, record) => (
-//         <Checkbox 
-//           checked={selectedRowKeys.includes(record.key)} 
-//           onChange={(e) => {
-//             if (e.target.checked) {
-//               setSelectedRowKeys([...selectedRowKeys, record.key])
-//             } else {
-//               setSelectedRowKeys(selectedRowKeys.filter(key => key !== record.key))
-//             }
-//           }}
-//         />
-//       ),
-//     },
-//     {
-//       title: "Date",
-//       dataIndex: "date",
-//       key: "date",
-//       className: "text-sm",
-//     },
-//     {
-//       title: "Rating",
-//       dataIndex: "rating",
-//       key: "rating",
-//       render: (rating, record) => (
-//         <Space>
-//           <Rate disabled defaultValue={rating} className="text-sm" />
-//           <Badge color={getStarBadgeColor(record.stars)} text={`${record.stars} stars`} className="text-xs" />
-//         </Space>
-//       ),
-//     },
-//     {
-//       title: "User",
-//       dataIndex: "user",
-//       key: "user",
-//       className: "text-sm",
-//     },
-//     {
-//       title: "Comments",
-//       dataIndex: "comment",
-//       key: "comment",
-//       render: (comment, record) => (
-//         <Space>
-//           <Text className="text-sm">{comment}</Text>
-//           <ReloadOutlined 
-//             className="text-gray-400 cursor-pointer" 
-//             onClick={() => toggleCommentMask(record.key)}
-//           />
-//         </Space>
-//       ),
-//     },
-//     {
-//       title: "Action",
-//       key: "action",
-//       render: (_, record) => (
-//         <Space>
-//           <Text className="text-sm">{record.public ? "Public" : "Private"}</Text>
-//           <Switch 
-//             checked={record.public} 
-//             size="small" 
-//             onChange={() => toggleFeedbackVisibility(record.key)}
-//           />
-//         </Space>
-//       ),
-//     },
-//     {
-//       title: "Mask",
-//       key: "mask",
-//       render: (_, record) => (
-//         <Button
-//           size="small"
-//           type={record.public ? "default" : "primary"}
-//           className={record.public ? "text-red-500 border-red-300" : "text-blue-500 border-blue-300"}
-//           onClick={() => toggleCommentMask(record.key)}
-//         >
-//           {record.public ? "Unmask All" : "Mask All"}
-//         </Button>
-//       ),
-//     },
-//   ]
-
-//   const cardVariants = {
-//     hidden: { opacity: 0, y: 20 },
-//     visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-//   }
-
-//   const staggerContainer = {
-//     hidden: { opacity: 0 },
-//     visible: {
-//       opacity: 1,
-//       transition: {
-//         staggerChildren: 0.1,
-//       },
-//     },
-//   }
-
-//   // Feedback statistics data in table format
-//   const feedbackStatsTableData = [
-//     {
-//       key: '1',
-//       type: 'Positive',
-//       color: '#52c41a',
-//       icon: <LikeOutlined />,
-//       days30: '100% (1)',
-//       days90: '100% (2)',
-//       days365: '100% (2)',
-//       lifetime: '95% (2)',
-//     },
-//     {
-//       key: '2',
-//       type: 'Neutral',
-//       color: '#faad14',
-//       icon: <MehOutlined />,
-//       days30: '0% (1)',
-//       days90: '100% (2)',
-//       days365: '100% (2)',
-//       lifetime: '100% (2)',
-//     },
-//     {
-//       key: '3',
-//       type: 'Negative',
-//       color: '#ff4d4f',
-//       icon: <DislikeOutlined />,
-//       days30: '0% (0)',
-//       days90: '0% (0)',
-//       days365: '0% (0)',
-//       lifetime: '0% (0)',
-//     },
-//   ];
-
-//   const feedbackStatsColumns = [
-//     {
-//       title: 'Feedback Type',
-//       dataIndex: 'type',
-//       key: 'type',
-//       render: (text, record) => (
-//         <div className="flex items-center gap-2">
-//           <div 
-//             className="p-2 rounded-full text-white flex items-center justify-center"
-//             style={{ backgroundColor: record.color, width: 32, height: 32 }}
-//           >
-//             {record.icon}
-//           </div>
-//           <Text strong>{text}</Text>
-//         </div>
-//       ),
-//     },
-//     {
-//       title: '30 Days',
-//       dataIndex: 'days30',
-//       key: 'days30',
-//       align: 'center',
-//     },
-//     {
-//       title: '90 Days',
-//       dataIndex: 'days90',
-//       key: 'days90',
-//       align: 'center',
-//     },
-//     {
-//       title: '365 Days',
-//       dataIndex: 'days365',
-//       key: 'days365',
-//       align: 'center',
-//     },
-//     {
-//       title: 'Lifetime',
-//       dataIndex: 'lifetime',
-//       key: 'lifetime',
-//       align: 'center',
-//     },
-//   ];
-
-//   return (
-//     <Layout className="min-h-screen bg-gray-50">
-//       {/* Header */}
-//       <Header className="bg-white border-b border-gray-200 px-6 py-0 h-16 flex items-center justify-between">
-//         <div className="flex items-center gap-4">
-//           <Input
-//             placeholder="Type to search"
-//             prefix={<SearchOutlined className="text-gray-400" />}
-//             className="w-80 bg-gray-50 border-gray-200"
-//             onPressEnter={(e) => handleSearch(e.target.value)}
-//           />
-//         </div>
-//       </Header>
-
-//       <Content className="p-6">
-//         {/* Title Section */}
-//         <motion.div
-//           initial={{ opacity: 0, y: -20 }}
-//           animate={{ opacity: 1, y: 0 }}
-//           transition={{ duration: 0.6 }}
-//           className="mb-8"
-//         >
-//           <Title level={2} className="text-gray-900 mb-2">
-//             Feedback Manager
-//           </Title>
-//           <Text className="text-gray-600">
-//             Detailed breakdown of your feedback performance over different time periods
-//           </Text>
-//         </motion.div>
-
-//         <Row gutter={[24, 24]}>
-//           {/* Main Content */}
-//           <Col xs={24} lg={18}>
-//             {/* Metrics Cards */}
-//             <motion.div variants={staggerContainer} initial="hidden" animate="visible">
-//               <Row gutter={[16, 16]} className="mb-6">
-//                 <Col xs={24} sm={12} md={6}>
-//                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
-//                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50">
-//                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         OVERALL RATING
-//                       </Text>
-//                       <div className="flex items-center gap-2 mt-1">
-//                         <Statistic value={4.8} precision={1} className="text-2xl font-semibold text-gray-800" />
-//                         <StarFilled className="text-yellow-400 text-lg" />
-//                       </div>
-//                       <Text type="secondary" className="text-sm text-gray-500">
-//                         84 total ratings
-//                       </Text>
-//                     </Card>
-//                   </motion.div>
-//                 </Col>
-
-//                 <Col xs={24} sm={12} md={6}>
-//                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
-//                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-green-50 to-emerald-50">
-//                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         POSITIVE FEEDBACK
-//                       </Text>
-//                       <div className="flex items-center gap-2 mt-1">
-//                         <Statistic value={95} suffix="%" className="text-2xl font-semibold text-green-600" />
-//                         <Text className="text-sm text-green-600 font-medium">+36%</Text>
-//                       </div>
-//                       <Text type="secondary" className="text-sm text-gray-500">
-//                         From last month
-//                       </Text>
-//                     </Card>
-//                   </motion.div>
-//                 </Col>
-
-//                 <Col xs={24} sm={12} md={6}>
-//                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
-//                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-purple-50 to-pink-50">
-//                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         RECENT RATINGS
-//                       </Text>
-//                       <Statistic value={4} className="text-2xl font-semibold mt-1 text-gray-800" />
-//                       <div className="flex items-center">
-//                         <Rate disabled defaultValue={4} className="text-xs" />
-//                         <Text className="text-xs ml-2 text-gray-500">avg.</Text>
-//                       </div>
-//                       <Text type="secondary" className="text-sm text-gray-500">
-//                         Last 3 days
-//                       </Text>
-//                     </Card>
-//                   </motion.div>
-//                 </Col>
-
-//                 <Col xs={24} sm={12} md={6}>
-//                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
-//                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-orange-50 to-amber-50">
-//                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         RESPONSE RATE
-//                       </Text>
-//                       <Statistic value={100} suffix="%" className="text-2xl font-semibold mt-1 text-amber-600" />
-//                       <Progress percent={100} size="small" status="active" showInfo={false} className="mt-1" />
-//                       <Text type="secondary" className="text-sm text-gray-500">
-//                         All issues addressed
-//                       </Text>
-//                     </Card>
-//                   </motion.div>
-//                 </Col>
-//               </Row>
-//             </motion.div>
-
-//             {/* Feedback Statistics */}
-//             <motion.div
-//               initial={{ opacity: 0, y: 20 }}
-//               animate={{ opacity: 1, y: 0 }}
-//               transition={{ duration: 0.6, delay: 0.2 }}
-//             >
-//               <Card className="mb-6 border-0 shadow-md rounded-xl">
-//                 <Title level={4} className="mb-4">Feedback Statistics</Title>
-//                 <Text className="text-gray-600 block mb-6">
-//                   Detailed breakdown of your feedback performance over different time periods
-//                 </Text>
-
-//                 <Table
-//                   dataSource={feedbackStatsTableData}
-//                   columns={feedbackStatsColumns}
-//                   pagination={false}
-//                   className="rounded-lg"
-//                 />
-//               </Card>
-//             </motion.div>
-
-//             {/* Recent Feedback Section */}
-//             <motion.div
-//               initial={{ opacity: 0, y: 20 }}
-//               animate={{ opacity: 1, y: 0 }}
-//               transition={{ duration: 0.6, delay: 0.4 }}
-//               className="space-y-4"
-//             >
-//               <Title level={4}>Recent Feedback</Title>
-
-//               <Alert
-//                 message="Displaying feedback from the last 365 days. For comprehensive reports and analysis, download the full feedback report"
-//                 type="info"
-//                 icon={<InfoCircleOutlined />}
-//                 className="mb-4"
-//               />
-
-//               <Tabs defaultActiveKey="all">
-//                 <TabPane tab="All Ratings" key="all" />
-//                 <TabPane tab="Positive" key="positive" />
-//                 <TabPane tab="Neutral" key="neutral" />
-//                 <TabPane tab="Negative" key="negative" />
-//               </Tabs>
-
-//               <Alert
-//                 message={
-//                   <div className="flex items-center justify-between">
-//                     <Text strong className="text-blue-800">
-//                       {selectedRowKeys.length} review{selectedRowKeys.length !== 1 ? 's' : ''} selected
-//                     </Text>
-//                     <Space>
-//                       <Button 
-//                         size="small" 
-//                         icon={<EyeOutlined />} 
-//                         className="text-blue-600"
-//                         onClick={() => toggleSelectedVisibility(true)}
-//                       >
-//                         Make Public
-//                       </Button>
-//                       <Button 
-//                         size="small" 
-//                         icon={<EyeInvisibleOutlined />} 
-//                         className="text-blue-600"
-//                         onClick={() => toggleSelectedVisibility(false)}
-//                       >
-//                         Make Private
-//                       </Button>
-//                       <Button 
-//                         size="small" 
-//                         className="text-gray-600"
-//                         onClick={clearSelection}
-//                       >
-//                         Clear Selection
-//                       </Button>
-//                     </Space>
-//                   </div>
-//                 }
-//                 type="info"
-//                 className="mb-4"
-//               />
-
-//               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.6 }}>
-//                 <Table
-//                   columns={columns}
-//                   dataSource={feedbackData}
-//                   pagination={false}
-//                   className="bg-white rounded-lg shadow-sm"
-//                   rowSelection={{
-//                     selectedRowKeys,
-//                     onChange: onSelectChange,
-//                   }}
-//                 />
-//               </motion.div>
-//             </motion.div>
-//           </Col>
-
-//           {/* Sidebar */}
-//           <Col xs={24} lg={6}>
-//             <motion.div
-//               initial={{ opacity: 0, x: 20 }}
-//               animate={{ opacity: 1, x: 0 }}
-//               transition={{ duration: 0.6, delay: 0.3 }}
-//             >
-//               <Card className="border-0 shadow-md rounded-xl">
-//                 <Title level={5}>Recent Feedbacks</Title>
-//                 <Text type="secondary" className="block mb-4">
-//                   Recent comments and feedbacks
-//                 </Text>
-
-//                 <div className="space-y-4">
-//                   {recentFeedbacks.map((feedback, index) => (
-//                     <motion.div
-//                       key={index}
-//                       initial={{ opacity: 0, y: 10 }}
-//                       animate={{ opacity: 1, y: 0 }}
-//                       transition={{ duration: 0.3, delay: index * 0.1 }}
-//                       className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
-//                     >
-//                       <Avatar size="small" icon={<UserOutlined />} className="bg-blue-100 text-blue-600" />
-//                       <div className="flex-1 min-w-0">
-//                         <Text strong className="text-sm block">
-//                           {feedback.name}
-//                         </Text>
-//                         <Text type="secondary" className="text-xs block truncate">
-//                           {feedback.email}
-//                         </Text>
-//                       </div>
-//                       <div className="flex items-center gap-1">
-//                         <StarFilled className="text-yellow-400 text-xs" />
-//                         <Text className="text-sm font-medium">{feedback.rating}</Text>
-//                       </div>
-//                     </motion.div>
-//                   ))}
-//                 </div>
-//               </Card>
-//             </motion.div>
-//           </Col>
-//         </Row>
-//       </Content>
-//     </Layout>
-//   )
-// }
-
-// export default FeedbackManager
-
-
-
 "use client"
-
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import {
@@ -647,6 +23,7 @@ import {
   message,
   Spin,
   Tooltip,
+  Modal,
 } from "antd"
 import {
   SearchOutlined,
@@ -662,6 +39,7 @@ import {
   DownloadOutlined,
   EyeFilled,
   EyeInvisibleFilled,
+  FilterOutlined,
 } from "@ant-design/icons"
 import axios from "axios"
 import { useAuth } from "../../../context/auth-context"
@@ -673,72 +51,311 @@ const { TabPane } = Tabs
 const FeedbackManager = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState([])
   const [feedbackData, setFeedbackData] = useState([])
+  const [filteredData, setFilteredData] = useState([])
   const [recentFeedbacks, setRecentFeedbacks] = useState([])
   const [stats, setStats] = useState(null)
   const [feedbackStats, setFeedbackStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [searchText, setSearchText] = useState("")
   const [revealingCommentId, setRevealingCommentId] = useState(null)
-  const { token } = useAuth()
+  const [activeTab, setActiveTab] = useState("all")
+  const [isHelpModalVisible, setIsHelpModalVisible] = useState(false)
+  const [apiAvailable, setApiAvailable] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  
+  const auth = useAuth()
 
-  // Fetch API Data
+  // Calculate recent ratings average from recent feedbacks
+  const calculateRecentRatingsAvg = (feedbacks) => {
+    if (!feedbacks || feedbacks.length === 0) return 0;
+    
+    const sum = feedbacks.reduce((total, feedback) => total + feedback.overall_rating, 0);
+    return parseFloat((sum / feedbacks.length).toFixed(1));
+  };
+
+  // Download report function
+  const downloadReport = () => {
+    setDownloading(true);
+    
+    try {
+      // Create CSV content
+      const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
+      
+      const csvContent = [
+        headers.join(','),
+        ...filteredData.map(item => {
+          const maskedWordsCount = item.maskedWords.length;
+          const maskedStatus = item.isMasked ? `${maskedWordsCount} words masked` : 'No masking';
+          
+          return [
+            `"${item.date}"`,
+            `"${item.user.replace('Patient ', '')}"`,
+            item.rating,
+            `"${item.originalComment.replace(/"/g, '""')}"`,
+            item.public ? 'Public' : 'Private',
+            maskedStatus
+          ].join(',');
+        })
+      ].join('\n');
+      
+      // Create blob and download link
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('Report downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      message.error('Failed to download report');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Download comprehensive report with all data
+  const downloadComprehensiveReport = async () => {
+    setDownloading(true);
+    
+    try {
+      // Try to fetch comprehensive data from API
+      let comprehensiveData = [];
+      
+      if (apiAvailable) {
+        try {
+          const response = await axios.get(
+            "https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=195",
+            {
+              headers: {
+                Authorization: `Bearer ${auth?.token}`,
+              },
+            }
+          );
+          comprehensiveData = response.data.feedbacks || [];
+        } catch (apiError) {
+          console.warn("Comprehensive API not available, using current data", apiError);
+          comprehensiveData = feedbackData;
+        }
+      } else {
+        comprehensiveData = feedbackData;
+      }
+      
+      // Create comprehensive CSV content
+      const headers = [
+        'ID', 'Date', 'Patient ID', 'Rating', 'Comment', 
+        'Visibility', 'Masked Words Count', 'Created Date', 'Appointment ID'
+      ];
+      
+      const csvContent = [
+        headers.join(','),
+        ...comprehensiveData.map(item => {
+          const maskedWordsCount = item.maskedWords?.length || 0;
+          
+          return [
+            item.key,
+            `"${item.date}"`,
+            `"${item.user.replace('Patient ', '')}"`,
+            item.rating,
+            `"${(item.originalComment || item.comment || '').replace(/"/g, '""')}"`,
+            item.public ? 'Public' : 'Private',
+            maskedWordsCount,
+            `"${new Date().toLocaleDateString()}"`,
+            item.appointment || 'N/A'
+          ].join(',');
+        })
+      ].join('\n');
+      
+      // Create blob and download link
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `comprehensive-feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('Comprehensive report downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading comprehensive report:', error);
+      message.error('Failed to download comprehensive report');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Fetch data from API or use mock data
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
-        const res = await axios.get(
-          "https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=195",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        
+        // Try to fetch data from API
+        try {
+          const response = await axios.get(
+            "https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=195",
+            {
+              headers: {
+                Authorization: `Bearer ${auth?.token}`,
+              },
+            }
+          )
+          
+          if (response.data) {
+            setApiAvailable(true)
+            processApiData(response.data)
           }
-        )
-
-        const data = res.data
-
-        // Recent feedback sidebar
-        setRecentFeedbacks(data.recent_feedbacks || [])
-
-        // Feedback table - initialize with masked words
-        setFeedbackData(
-          (data.feedbacks?.all || []).map(item => ({
-            key: item.id.toString(),
-            date: new Date(item.created_at).toLocaleDateString(),
-            rating: item.overall_rating,
-            user: `Patient ${item.patient}`,
-            comment: item.comment,
-            public: true,
-            stars: item.overall_rating,
-            originalComment: item.comment,
-            isMasked: false,
-            maskedWords: [], // Track which words are masked
-            isRevealing: false, // Track if temporarily revealing
-          }))
-        )
-
-        // Stats
-        setStats({
-          overall_rating: data.overall_rating || 0,
-          positive_feedback_pct: data.positive_feedback_pct || 0,
-          positive_growth_pct: data.positive_growth_pct || 0,
-          recent_ratings_avg: data.recent_ratings_avg || 0,
-          response_rate: data.response_rate || 0,
-          total_ratings: data.feedback_statistics?.lifetime?.total_reviews || 0,
-        })
-
-        // Feedback statistics
-        setFeedbackStats(data.feedback_statistics || {})
+        } catch (apiError) {
+          console.warn("API not available, using mock data", apiError)
+          setApiAvailable(false)
+          // Use mock data if API fails
+          await new Promise(resolve => setTimeout(resolve, 1000))
+          processApiData(getMockData())
+        }
       } catch (error) {
         console.error("Error fetching feedback manager data", error)
         message.error("Failed to load feedback data")
+        // Fallback to mock data
+        processApiData(getMockData())
       } finally {
         setLoading(false)
       }
     }
 
     fetchData()
-  }, [token])
+  }, [auth?.token])
+
+  // Process API data or mock data
+  const processApiData = (data) => {
+    // Recent feedback sidebar
+    setRecentFeedbacks(data.recent_feedbacks || [])
+    
+    // Calculate recent ratings average
+    const recentRatingsAvg = calculateRecentRatingsAvg(data.recent_feedbacks);
+
+    // Feedback table - initialize with masked words
+    const formattedData = (data.feedbacks?.all || []).map(item => ({
+      key: item.id.toString(),
+      date: new Date(item.created_at).toLocaleDateString(),
+      rating: item.overall_rating,
+      user: `Patient ${item.patient}`,
+      comment: item.comment,
+      public: true,
+      stars: item.overall_rating,
+      originalComment: item.comment,
+      isMasked: false,
+      maskedWords: [],
+      isRevealing: false,
+      media: item.media || [],
+      appointment: item.appointment || `APP-${Math.floor(10000 + Math.random() * 90000)}`
+    }))
+    
+    setFeedbackData(formattedData)
+    setFilteredData(formattedData)
+
+    // Stats
+    setStats({
+      overall_rating: data.overall_rating || 0,
+      positive_feedback_pct: data.positive_feedback_pct || 0,
+      positive_growth_pct: data.positive_growth_pct || 0,
+      recent_ratings_avg: recentRatingsAvg,
+      response_rate: data.response_rate || 0,
+      total_ratings: data.feedback_statistics?.lifetime?.total_reviews || 0,
+    })
+
+    // Feedback statistics
+    setFeedbackStats(data.feedback_statistics || {})
+  }
+
+  // Mock data for demonstration when API is not available
+  const getMockData = () => {
+    return {
+      recent_feedbacks: [
+        { id: 1, patient: 10601, created_at: "2025-09-09", overall_rating: 5, comment: "Dr. Mehta was very attentive and explained everything clearly. Highly recommended." },
+        { id: 2, patient: 10669, created_at: "2025-09-09", overall_rating: 5, comment: "Dr. Mehta was very attentive and explained everything clearly. Highly recommended." },
+        { id: 3, patient: 10725, created_at: "2025-09-08", overall_rating: 4, comment: "Good experience overall, but waiting time was a bit long." },
+        { id: 4, patient: 10789, created_at: "2025-09-07", overall_rating: 3, comment: "Average visit. Nothing special to mention." },
+        { id: 5, patient: 10842, created_at: "2025-09-06", overall_rating: 2, comment: "Didn't feel heard. Rushed appointment." },
+      ],
+      feedbacks: {
+        all: [
+          { id: 1, patient: 10601, created_at: "2025-09-09", overall_rating: 5, comment: "Dr. Mehta was very attentive and explained everything clearly. Highly recommended." },
+          { id: 2, patient: 10669, created_at: "2025-09-09", overall_rating: 5, comment: "Dr. Mehta was very attentive and explained everything clearly. Highly recommended." },
+          { id: 3, patient: 10725, created_at: "2025-09-08", overall_rating: 4, comment: "Good experience overall, but waiting time was a bit long." },
+          { id: 4, patient: 10789, created_at: "2025-09-07", overall_rating: 3, comment: "Average visit. Nothing special to mention." },
+          { id: 5, patient: 10842, created_at: "2025-09-06", overall_rating: 2, comment: "Didn't feel heard. Rushed appointment." },
+          { id: 6, patient: 10915, created_at: "2025-09-05", overall_rating: 1, comment: "Terrible experience. Will not return." },
+          { id: 7, patient: 10976, created_at: "2025-09-04", overall_rating: 5, comment: "Exceptional care and attention to detail." },
+          { id: 8, patient: 11023, created_at: "2025-09-03", overall_rating: 4, comment: "Professional and courteous staff." },
+        ]
+      },
+      overall_rating: 4.2,
+      positive_feedback_pct: 75,
+      positive_growth_pct: 5,
+      response_rate: 0.9,
+      feedback_statistics: {
+        lifetime: {
+          total_reviews: 150,
+          positive_pct: 70,
+          neutral_pct: 20,
+          negative_pct: 10
+        },
+        '365_days': {
+          total_reviews: 85,
+          positive_pct: 75,
+          neutral_pct: 15,
+          negative_pct: 10
+        },
+        '90_days': {
+          total_reviews: 30,
+          positive_pct: 80,
+          neutral_pct: 10,
+          negative_pct: 10
+        },
+        '30_days': {
+          total_reviews: 12,
+          positive_pct: 75,
+          neutral_pct: 15,
+          negative_pct: 10
+        }
+      }
+    }
+  }
+
+  // Filter data based on active tab and search text
+  useEffect(() => {
+    let result = feedbackData
+    
+    // Filter by tab
+    if (activeTab === "positive") {
+      result = result.filter(item => item.stars >= 4)
+    } else if (activeTab === "neutral") {
+      result = result.filter(item => item.stars === 3)
+    } else if (activeTab === "negative") {
+      result = result.filter(item => item.stars <= 2)
+    }
+    
+    // Filter by search text
+    if (searchText) {
+      const lowerSearch = searchText.toLowerCase()
+      result = result.filter(item => 
+        item.user.toLowerCase().includes(lowerSearch) || 
+        item.originalComment.toLowerCase().includes(lowerSearch)
+      )
+    }
+    
+    setFilteredData(result)
+  }, [activeTab, searchText, feedbackData])
 
   // Toggle public/private status for a single feedback
   const toggleFeedbackVisibility = (key) => {
@@ -763,6 +380,7 @@ const FeedbackManager = () => {
       )
     )
     message.success(`${selectedRowKeys.length} feedback(s) made ${makePublic ? 'public' : 'private'}`)
+    setSelectedRowKeys([])
   }
 
   // Clear selection
@@ -780,7 +398,6 @@ const FeedbackManager = () => {
           return { 
             ...item, 
             isMasked: newMasked,
-            // If masking, mask all words; if unmasking, clear all masked words
             maskedWords: newMasked ? 
               item.originalComment.split(' ').map((_, i) => i) : 
               []
@@ -845,6 +462,7 @@ const FeedbackManager = () => {
       })
     )
     message.success(`${selectedRowKeys.length} comment(s) masked`)
+    setSelectedRowKeys([])
   }
 
   // Unmask all selected comments
@@ -867,13 +485,12 @@ const FeedbackManager = () => {
       })
     )
     message.success(`${selectedRowKeys.length} comment(s) unmasked`)
+    setSelectedRowKeys([])
   }
 
   // Handle search
   const handleSearch = (value) => {
     setSearchText(value)
-    message.info(`Searching for: ${value}`)
-    // In a real app, you would filter the feedbackData based on the search term
   }
 
   // Handle row selection
@@ -883,10 +500,10 @@ const FeedbackManager = () => {
 
   // Select all rows
   const selectAllRows = () => {
-    if (selectedRowKeys.length === feedbackData.length) {
+    if (selectedRowKeys.length === filteredData.length) {
       setSelectedRowKeys([])
     } else {
-      setSelectedRowKeys(feedbackData.map(item => item.key))
+      setSelectedRowKeys(filteredData.map(item => item.key))
     }
   }
 
@@ -959,8 +576,8 @@ const FeedbackManager = () => {
     {
       title: (
         <Checkbox 
-          indeterminate={selectedRowKeys.length > 0 && selectedRowKeys.length < feedbackData.length}
-          checked={selectedRowKeys.length === feedbackData.length && feedbackData.length > 0}
+          indeterminate={selectedRowKeys.length > 0 && selectedRowKeys.length < filteredData.length}
+          checked={selectedRowKeys.length === filteredData.length && filteredData.length > 0}
           onChange={selectAllRows}
         />
       ),
@@ -984,6 +601,7 @@ const FeedbackManager = () => {
       dataIndex: "date",
       key: "date",
       className: "text-sm",
+      width: 100,
     },
     {
       title: "Rating",
@@ -991,16 +609,23 @@ const FeedbackManager = () => {
       key: "rating",
       render: (rating, record) => (
         <Space>
-          <Rate disabled defaultValue={rating} className="text-sm" />
+          <Rate 
+            disabled 
+            defaultValue={rating} 
+            className="text-sm" 
+            style={{ color: '#ffcc00' }} // Yellow color for stars
+          />
           <Badge color={getStarBadgeColor(record.stars)} text={`${record.stars} stars`} className="text-xs" />
         </Space>
       ),
+      width: 150,
     },
     {
       title: "User",
       dataIndex: "user",
       key: "user",
       className: "text-sm",
+      width: 120,
     },
     {
       title: "Comments",
@@ -1021,6 +646,7 @@ const FeedbackManager = () => {
           />
         </Space>
       ),
+      width: 120,
     },
   ]
 
@@ -1136,17 +762,24 @@ const FeedbackManager = () => {
 
   return (
     <Layout className="min-h-screen bg-gray-50">
-      {/* Header */}
+      
       <Header className="bg-white border-b border-gray-200 px-6 py-0 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Input
-            placeholder="Type to search"
-            prefix={<SearchOutlined className="text-gray-400" />}
-            className="w-80 bg-gray-50 border-gray-200"
-            onPressEnter={(e) => handleSearch(e.target.value)}
-          />
+        <div className="flex items-center gap-4 w-full">
+          <div className="flex-1 flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <Input
+                placeholder="Search feedback..."
+                prefix={<SearchOutlined className="text-gray-400" />}
+                className="w-64 bg-gray-50 border-gray-200" // Reduced width
+                value={searchText}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+              {!apiAvailable && (
+                <Badge status="warning" text="Using Demo Data" />
+              )}
+            </div>
+          </div>
         </div>
-  
       </Header>
 
       <Content className="p-6">
@@ -1155,14 +788,23 @@ const FeedbackManager = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="mb-8"
+          className="mb-8 flex justify-between items-start"
         >
-          <Title level={2} className="text-gray-900 mb-2">
-            Feedback Manager
-          </Title>
-          <Text className="text-gray-600">
-            Detailed breakdown of your feedback performance over different time periods
-          </Text>
+          <div>
+            <Title level={2} className="text-gray-900 mb-2">
+              Feedback Manager
+            </Title>
+            <Text className="text-gray-600">
+              Manage and analyze patient feedback with advanced controls
+              {!apiAvailable && " (Demo Mode)"}
+            </Text>
+          </div>
+          <Button 
+            icon={<FilterOutlined />} 
+            onClick={() => setIsHelpModalVisible(true)}
+          >
+            Features Guide
+          </Button>
         </motion.div>
 
         <Row gutter={[24, 24]}>
@@ -1179,7 +821,7 @@ const FeedbackManager = () => {
                       </Text>
                       <div className="flex items-center gap-2 mt-1">
                         <Statistic value={stats?.overall_rating || 0} precision={1} className="text-2xl font-semibold text-gray-800" />
-                        <StarFilled className="text-yellow-400 text-lg" />
+                        <StarFilled className="text-yellow-400 text-lg" style={{ color: '#ffcc00' }} /> {/* Yellow star */}
                       </div>
                       <Text type="secondary" className="text-sm text-gray-500">
                         {stats?.total_ratings || 0} total ratings
@@ -1213,11 +855,16 @@ const FeedbackManager = () => {
                       </Text>
                       <Statistic value={stats?.recent_ratings_avg || 0} precision={1} className="text-2xl font-semibold mt-1 text-gray-800" />
                       <div className="flex items-center">
-                        <Rate disabled defaultValue={stats?.recent_ratings_avg || 0} className="text-xs" />
+                        <Rate 
+                          disabled 
+                          defaultValue={stats?.recent_ratings_avg || 0} 
+                          className="text-xs" 
+                          style={{ color: '#ffcc00' }} // Yellow stars
+                        />
                         <Text className="text-xs ml-2 text-gray-500">avg.</Text>
                       </div>
                       <Text type="secondary" className="text-sm text-gray-500">
-                        Last 3 days
+                        Last {recentFeedbacks.length} reviews
                       </Text>
                     </Card>
                   </motion.div>
@@ -1268,7 +915,20 @@ const FeedbackManager = () => {
               transition={{ duration: 0.6, delay: 0.4 }}
               className="space-y-4"
             >
-              <Title level={4}>Recent Feedback</Title>
+              <div className="flex justify-between items-center">
+                <Title level={4}>Recent Feedback</Title>
+                <Space>
+                  <Button 
+                    icon={<DownloadOutlined />} 
+                    type="primary"
+                    onClick={downloadReport}
+                    loading={downloading}
+                  >
+                    Download Report
+                  </Button>
+                
+                </Space>
+              </div>
 
               <Alert
                 message="Displaying feedback from the last 365 days. For comprehensive reports and analysis, download the full feedback report"
@@ -1277,7 +937,7 @@ const FeedbackManager = () => {
                 className="mb-4"
               />
 
-              <Tabs defaultActiveKey="all">
+              <Tabs defaultActiveKey="all" onChange={setActiveTab}>
                 <TabPane tab="All Ratings" key="all" />
                 <TabPane tab="Positive" key="positive" />
                 <TabPane tab="Neutral" key="neutral" />
@@ -1342,13 +1002,14 @@ const FeedbackManager = () => {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.6 }}>
                 <Table
                   columns={columns}
-                  dataSource={feedbackData}
+                  dataSource={filteredData}
                   pagination={{ pageSize: 10 }}
                   className="bg-white rounded-lg shadow-sm"
                   rowSelection={{
                     selectedRowKeys,
                     onChange: onSelectChange,
                   }}
+                  scroll={{ x: true }}
                 />
               </motion.div>
             </motion.div>
@@ -1361,7 +1022,7 @@ const FeedbackManager = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              <Card className="border-0 shadow-md rounded-xl">
+              <Card className="border-0 shadow-md rounded-xl mb-6">
                 <Title level={5}>Recent Feedbacks</Title>
                 <Text type="secondary" className="block mb-4">
                   Recent comments and feedbacks
@@ -1387,7 +1048,7 @@ const FeedbackManager = () => {
                           </Text>
                         </div>
                         <div className="flex items-center gap-1">
-                          <StarFilled className="text-yellow-400 text-xs" />
+                          <StarFilled className="text-xs" style={{ color: '#ffcc00' }} /> {/* Yellow star */}
                           <Text className="text-sm font-medium">{feedback.overall_rating}</Text>
                         </div>
                       </motion.div>
@@ -1399,15 +1060,86 @@ const FeedbackManager = () => {
                   )}
                 </div>
               </Card>
+              
+              <Card className="border-0 shadow-md rounded-xl bg-blue-50">
+                <Title level={5} className="text-blue-800">Quick Tips</Title>
+                <div className="space-y-3 mt-4">
+                  <div className="flex items-start gap-2">
+                    <div className="bg-blue-100 p-1 rounded-full">
+                      <EyeFilled className="text-blue-600" />
+                    </div>
+                    <Text className="text-sm">Click on words to mask/unmask them</Text>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <div className="bg-blue-100 p-1 rounded-full">
+                      <EyeInvisibleFilled className="text-blue-600" />
+                    </div>
+                    <Text className="text-sm">Use "Mask All" to hide entire comments</Text>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <div className="bg-blue-100 p-1 rounded-full">
+                      <EyeOutlined className="text-blue-600" />
+                    </div>
+                    <Text className="text-sm">Click the eye icon to temporarily reveal content</Text>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <div className="bg-blue-100 p-1 rounded-full">
+                      <UserOutlined className="text-blue-600" />
+                    </div>
+                    <Text className="text-sm">Select multiple reviews to update visibility</Text>
+                  </div>
+                </div>
+              </Card>
             </motion.div>
           </Col>
         </Row>
       </Content>
+      
+      {/* Help Modal */}
+      <Modal
+        title="Feedback Manager Features Guide"
+        visible={isHelpModalVisible}
+        onCancel={() => setIsHelpModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsHelpModalVisible(false)}>
+            Got It
+          </Button>
+        ]}
+        width={600}
+      >
+        <div className="space-y-4 my-4">
+          <div className="p-3 bg-blue-50 rounded-lg">
+            <Title level={5} className="text-blue-700">Word Masking</Title>
+            <Text className="text-gray-700">
+              Click on individual words in comments to mask or unmask them. Masked words appear as "•••••" to protect sensitive information.
+            </Text>
+          </div>
+          
+          <div className="p-3 bg-green-50 rounded-lg">
+            <Title level={5} className="text-green-700">Bulk Actions</Title>
+            <Text className="text-gray-700">
+              Use checkboxes to select individual reviews or "Select All" to perform actions on multiple reviews at once.
+              Make selected reviews public or private in bulk, or mask/unmask all comments simultaneously.
+            </Text>
+          </div>
+          
+          <div className="p-3 bg-amber-50 rounded-lg">
+            <Title level={5} className="text-amber-700">Temporary Reveal</Title>
+            <Text className="text-gray-700">
+              Click the eye icon to temporarily reveal masked content for 3 seconds. This allows you to quickly view masked information without permanently unmasking it.
+            </Text>
+          </div>
+          
+          <div className="p-3 bg-purple-50 rounded-lg">
+            <Title level={5} className="text-purple-700">Filtering</Title>
+            <Text className="text-gray-700">
+              Use the tabs to filter feedback by rating type (All, Positive, Neutral, Negative) and the search box to find specific feedback by patient or content.
+            </Text>
+          </div>
+        </div>
+      </Modal>
     </Layout>
   )
 }
 
 export default FeedbackManager
-
-
-
