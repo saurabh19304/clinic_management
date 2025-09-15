@@ -3,6 +3,23 @@ import "./index.css";
 import dayjs from "dayjs";
 import { Tag } from "antd";
 import { useNavigate } from "react-router-dom";
+
+// Add the calculateAge function (or import it if it's in a separate file)
+function calculateAge(dob) {
+  if (!dob) return null;
+  
+  const birthDate = new Date(dob);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  
+  return age;
+}
+
 function PatientCard({ details, onClick, selected, collapsed }) {
   const navigate = useNavigate();
   let name = [
@@ -15,6 +32,12 @@ function PatientCard({ details, onClick, selected, collapsed }) {
   );
   let cancelled = details?.is_cancelled;
   const isDraft = !!(details?.has_prescription_draft || details?.has_draft);
+  
+  // Calculate age from patient__dob or fallback to patient__age
+  const patientAge = details?.patient__dob 
+    ? calculateAge(details.patient__dob) 
+    : details?.patient__age;
+
   return (
     <div
       className={
@@ -66,7 +89,7 @@ function PatientCard({ details, onClick, selected, collapsed }) {
         <div className="patient-card__details">
           <h6>{name}</h6>
           <p className="m-0">
-            {details?.patient__age},{" "}
+            {patientAge && `${patientAge}, `}
             <span className="text-capitalize">{details?.patient__gender}</span>
           </p>
           <p className="m-0 text-capitalize text-info">
@@ -79,4 +102,3 @@ function PatientCard({ details, onClick, selected, collapsed }) {
 }
 
 export default PatientCard;
-

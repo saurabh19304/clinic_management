@@ -78,6 +78,7 @@ function VitalModal({
       form.resetFields();
       setBmi(null);
       setUploadFileList([]);
+      setTempUnit("°F");
     };
   }, [open]);
 
@@ -149,7 +150,7 @@ function VitalModal({
           res.data?.vital_updated_date &&
           isSame(dayjs(res.data?.vital_updated_date), "day")
         ) {
-          form.setFieldsValue({
+          const formValues = {
             weight: res.data?.weight,
             high_bp: res.data?.high_bp,
             low_bp: res.data?.low_bp,
@@ -160,7 +161,7 @@ function VitalModal({
             bsa: res.data?.bsa,
             temperature: res.data?.temperature,
             temperature_method: res.data?.temperature_method,
-            temperature_unit: res.data?.temperature_unit,
+            temperature_unit: res.data?.temperature_unit || "°F",
             pulse: res.data?.pulse,
             respiratory_rate: res.data?.respiratory_rate,
             height: res.data?.height,
@@ -178,8 +179,11 @@ function VitalModal({
             dob: res.data?.dob ?? null,
             gender: res.data?.gender ?? null,
             spo2: res.data?.spo2 ?? null,
-          });
+          };
+          
+          form.setFieldsValue(formValues);
           setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+          setTempUnit(formValues.temperature_unit);
           
           // Calculate BMI if weight and height are available
           if (res.data?.weight && res.data?.height) {
@@ -216,7 +220,7 @@ function VitalModal({
       })
       .catch((error) => {
         message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
+          error?.response?.data?.message ?? "Something Went Wrong!"
         );
       })
       .finally(() => {
@@ -647,24 +651,58 @@ function VitalModal({
               </div>
 
               <div className="col-md-6">
-                <Form.Item name={"temperature"} label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}>
-                  <InputNumber className="w-100" />
+                <Form.Item 
+                  name={"temperature"} 
+                  label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}
+                  rules={[
+                    {
+                      validator(_, value) {
+                        if (value) {
+                          if (tempUnit === "°F") {
+                            if (value < 95 || value > 107) {
+                              return Promise.reject(
+                                "Body temperature should be between 95°F and 107°F"
+                              );
+                            }
+                          } else if (tempUnit === "°C") {
+                            if (value < 35 || value > 42) {
+                              return Promise.reject(
+                                "Body temperature should be between 35°C and 42°C"
+                              );
+                            }
+                          }
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <InputNumber 
+                    className="w-100" 
+                    min={tempUnit === "°F" ? 95 : 35} 
+                    max={tempUnit === "°F" ? 107 : 42} 
+                  />
                 </Form.Item>
               </div>
               <div className="col-md-6">
-                  <Form.Item 
+                <Form.Item 
                   name={"temperature_unit"} 
-                  label="Temperature Unit">
-                    <Select className="w-100" defaultValue={"°F"}
-                    onChange={(value) => setTempUnit(value)}>
+                  label="Temperature Unit"
+                  initialValue="°F"
+                >
+                  <Select 
+                    className="w-100" 
+                    defaultValue={"°F"}
+                    onChange={(value) => setTempUnit(value)}
+                  >
                     <Select.Option value="°F">Fahrenheit</Select.Option>
                     <Select.Option value="°C">Celsius</Select.Option>
                   </Select>
-                  </Form.Item>
+                </Form.Item>
               </div>
               <div className="col-md-6">
                 <Form.Item
-                  label={"Body Tempeature Method"}
+                  label={"Body Temperature Method"}
                   initialValue="axillary"
                   name="temperature_method"
                 >
@@ -816,9 +854,9 @@ function VitalModal({
                   rules={[
                     {
                       validator(_, value) {
-                        if (value && value > 700) {
+                        if (value && (value < 40 || value > 150)) {
                           return Promise.reject(
-                            "Waist cannot be greater than 700"
+                            "Waist should be between 40 and 150 cm"
                           );
                         }
                         if (value && value < 0) {
@@ -831,7 +869,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" min={40} max={150} />
                 </Form.Item>
               </div>
               <div className="col-md-6">

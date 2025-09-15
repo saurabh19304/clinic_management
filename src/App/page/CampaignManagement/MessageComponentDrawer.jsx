@@ -410,275 +410,61 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Get Hindi message content based on template type
-  const getHindiMessageContent = () => {
-    if (isAppointmentReminderTemplate) {
-      return (
+  // Get message content based on template type
+  const getMessageContent = (isHindi) => {
+    if (!selectedCampaign) return null;
+    
+    const templateName = selectedCampaign.template_name?.toLowerCase() || "";
+    const partnerName = selectedCampaign.partner_template_name?.toLowerCase() || "";
+    
+    // Medical Camp Template
+    if (templateName.includes("medical camp") || partnerName.includes("medical_camp")) {
+      return isHindi ? (
         <>
-          {/* Greeting */}
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-
-          {/* Main Message */}
-          <div>
-            <p className="main-message">
-              यह <span className="highlight">[क्लिनिक का नाम]</span> में <span className="highlight">[डॉक्टर का नाम]</span> के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए है।
-            </p>
-          </div>
-
-          {/* Appointment Details */}
-          <div className="event-details">
-            <div className="detail">
-              <span>
-                <span className="font-medium">तारीख:</span>{' '}
-                <span className="highlight">[तारीख]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">समय:</span>{' '}
-                <span className="highlight">[समय]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">स्थान:</span>{' '}
-                <span className="highlight">[क्लिनिक का पता]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">ई-क्यू नंबर:</span>{' '}
-                <span className="highlight">[क्यू नंबर]</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Instructions */}
-          <div className="instructions">
-            अपनी क्यू स्थिति ट्रैक करें
-          </div>
-
-          {/* Footer Message */}
-          <div className="footer-message">
-            <p className="secondary">- वेलडन हेल्थ</p>
-          </div>
-        </>
-      );
-    } else if (isAppointmentConfirmationTemplate) {
-      return (
-        <>
-          {/* Greeting */}
           <div>
             <p className="greeting">
               नमस्ते <span className="highlight">[मरीज का नाम]</span>, बढ़िया खबर!
             </p>
           </div>
-
-          {/* Main Message */}
           <div>
             <p className="main-message">
               🎉 <span className="highlight">[क्लिनिक/हॉस्पिटल का नाम]</span> में स्वास्थ्य जांच और विशेषज्ञ परामर्श के लिए एक मेडिकल कैंप आयोजित किया जा रहा है।
             </p>
           </div>
-
           <div>
             <p className="main-message">
               अपने स्वास्थ्य को प्राथमिकता देने का यह मौका न चूकें!
             </p>
           </div>
-
-          {/* Event Details */}
           <div className="event-details">
             <div className="detail">
-              <span>
-                <span className="font-medium">तारीख:</span>{' '}
-                <span className="highlight">[तारीख]</span>
-              </span>
+              <span><span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
             </div>
-
             <div className="detail">
-              <span>
-                <span className="font-medium">समय:</span>{' '}
-                <span className="highlight">[समय से समय]</span>
-              </span>
+              <span><span className="font-medium">समय:</span> <span className="highlight">[समय से समय]</span></span>
             </div>
-
             <div className="detail">
-              <span>
-                <span className="font-medium">स्थान:</span>{' '}
-                <span className="highlight">[क्लिनिक/हॉस्पिटल का पता]</span>
-              </span>
+              <span><span className="font-medium">स्थान:</span> <span className="highlight">[क्लिनिक/हॉस्पिटल का पता]</span></span>
             </div>
           </div>
-
-          {/* Instructions */}
           <div className="instructions">
             अपनी तत्काल अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें
           </div>
-
-          {/* Footer Message */}
           <div className="footer-message">
             <p>स्वस्थ रहें, सुरक्षित रहें! 😊</p>
             <p className="secondary">~ वेलडन हेल्थ</p>
           </div>
-
-          {/* Book Appointment Button */}
           <div className="book-button">
-            <button>
-              📅 अपनी अपॉइंटमेंट बुक करें
-            </button>
+            <button>📅 अपनी अपॉइंटमेंट बुक करें</button>
           </div>
         </>
-      );
-    } else {
-      // Default Hindi message for other templates
-      return (
+      ) : (
         <>
-          {/* Greeting */}
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>, बढ़िया खबर!
-            </p>
-          </div>
-
-          {/* Main Message */}
-          <div>
-            <p className="main-message">
-              🎉 <span className="highlight">[क्लिनिक/हॉस्पिटल का नाम]</span> में स्वास्थ्य जांच और विशेषज्ञ परामर्श के लिए एक मेडिकल कैंप आयोजित किया जा रहा है।
-            </p>
-          </div>
-
-          <div>
-            <p className="main-message">
-              अपने स्वास्थ्य को प्राथमिकता देने का यह मौका न चूकें!
-            </p>
-          </div>
-
-          {/* Event Details */}
-          <div className="event-details">
-            <div className="detail">
-              <span>
-                <span className="font-medium">तारीख:</span>{' '}
-                <span className="highlight">[तारीख]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">समय:</span>{' '}
-                <span className="highlight">[समय से समय]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">स्थान:</span>{' '}
-                <span className="highlight">[क्लिनिक/हॉस्पिटल का पता]</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Instructions */}
-          <div className="instructions">
-            अपनी तत्काल अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें
-          </div>
-
-          {/* Footer Message */}
-          <div className="footer-message">
-            <p>स्वस्थ रहें, सुरक्षित रहें! 😊</p>
-            <p className="secondary">~ वेलडन हेल्थ</p>
-          </div>
-
-          {/* Book Appointment Button */}
-          <div className="book-button">
-            <button>
-              📅 अपनी अपॉइंटमेंट बुक करें
-            </button>
-          </div>
-        </>
-      );
-    }
-  };
-
-  // Get English message content based on template type
-  const getEnglishMessageContent = () => {
-    if (isAppointmentReminderTemplate) {
-      return (
-        <>
-          {/* Greeting */}
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-
-          {/* Main Message */}
-          <div>
-            <p className="main-message">
-              This is a reminder for your appointment at <span className="highlight">[Clinic name]</span> with <span className="highlight">[Doctor name]</span>.
-            </p>
-          </div>
-
-          {/* Appointment Details */}
-          <div className="event-details">
-            <div className="detail">
-              <span>
-                <span className="font-medium">Date:</span>{' '}
-                <span className="highlight">[Date]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">Time:</span>{' '}
-                <span className="highlight">[Time]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">Location:</span>{' '}
-                <span className="highlight">[Clinic address]</span>
-              </span>
-            </div>
-
-            <div className="detail">
-              <span>
-                <span className="font-medium">E-Queue No:</span>{' '}
-                <span className="highlight">[Queue no]</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Instructions */}
-          <div className="instructions">
-            Track your queue status
-          </div>
-
-          {/* Footer Message */}
-          <div className="footer-message">
-            <p className="secondary">- Welldone Health</p>
-          </div>
-        </>
-      );
-    } else {
-      return (
-        <>
-          {/* Greeting */}
           <div>
             <p className="greeting">
               Hi <span className="highlight">[Patient name]</span>, great news!
             </p>
           </div>
-
-          {/* Main Message */}
           <div>
             <p className="main-message">
               🎉 A Medical Camp is being organized at{' '}
@@ -686,56 +472,417 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               for health checkups and expert consultations.
             </p>
           </div>
-
           <div>
             <p className="main-message">
               Don't miss this chance to prioritize your health!
             </p>
           </div>
-
-          {/* Event Details */}
           <div className="event-details">
             <div className="detail">
-              <span>
-                <span className="font-medium">Date:</span>{' '}
-                <span className="highlight">[Date]</span>
-              </span>
+              <span><span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
             </div>
-
             <div className="detail">
-              <span>
-                <span className="font-medium">Time:</span>{' '}
-                <span className="highlight">[Time to time]</span>
-              </span>
+              <span><span className="font-medium">Time:</span> <span className="highlight">[Time to time]</span></span>
             </div>
-
             <div className="detail">
-              <span>
-                <span className="font-medium">Location:</span>{' '}
-                <span className="highlight">[Clinic/hospital address]</span>
-              </span>
+              <span><span className="font-medium">Location:</span> <span className="highlight">[Clinic/hospital address]</span></span>
             </div>
           </div>
-
-          {/* Instructions */}
           <div className="instructions">
             Book your instant appointment, track your registration & queue status
           </div>
-
-          {/* Footer Message */}
           <div className="footer-message">
             <p>Stay healthy, stay safe! 😊</p>
             <p className="secondary">~ Welldone Health</p>
           </div>
-
-          {/* Book Appointment Button */}
           <div className="book-button">
-            <button >
-              📅 Book Your Appointment
-            </button>
+            <button>📅 Book Your Appointment</button>
           </div>
         </>
       );
+    }
+    
+    // Follow-up Reminder Template
+    else if (templateName.includes("follow") || partnerName.includes("follow")) {
+      return isHindi ? (
+        <>
+          <div className="message-card-header">
+            <span className="title">🔔 फॉलो-अप रिमाइंडर 🔔</span>
+          </div>
+          <div>
+            <p className="greeting">
+              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              यह आपकी आगामी फॉलो-अप अपॉइंटमेंट के बारे में एक अनुस्मारक है।
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
+            </div>
+            <div className="detail">
+              <span>🏥 <span className="font-medium">क्लिनिक:</span> <span className="highlight">[क्लिनिक का नाम]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            यदि आपके कोई प्रश्न हैं या पुनर्निर्धारित करने की आवश्यकता है, तो कृपया हमसे संपर्क करें।
+          </div>
+          <div className="footer-message">
+            <p>धन्यवाद, और हम आपको देखने के लिए उत्सुक हैं!</p>
+            <p className="secondary">वेलडन हेल्थ #getWellDone</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="message-card-header">
+            <span className="title">🔔 Follow-Up Reminder 🔔</span>
+          </div>
+          <div>
+            <p className="greeting">
+              Hi <span className="highlight">[Patient name]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              This is a friendly reminder about your upcoming follow-up appointment.
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
+            </div>
+            <div className="detail">
+              <span>🏥 <span className="font-medium">Clinic:</span> <span className="highlight">[Clinic name]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            If you have any questions or need to reschedule, please contact us.
+          </div>
+          <div className="footer-message">
+            <p>Thank you, and we look forward to seeing you!</p>
+            <p className="secondary">Welldone Health #getWellDone</p>
+          </div>
+        </>
+      );
+    }
+    
+    // Appointment Reminder Template
+    else if (templateName.includes("appointment reminder") || partnerName.includes("appointment_reminder")) {
+      return isHindi ? (
+        <>
+          <div>
+            <p className="greeting">
+              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              यह <span className="highlight">[क्लिनिक का नाम]</span> में <span className="highlight">[डॉक्टर का नाम]</span> के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए है।
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span><span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">स्थान:</span> <span className="highlight">[क्लिनिक का पता]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">ई-क्यू नंबर:</span> <span className="highlight">[क्यू नंबर]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            अपनी क्यू स्थिति ट्रैक करें
+          </div>
+          <div className="footer-message">
+            <p className="secondary">- वेलडन हेल्थ</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <p className="greeting">
+              Hi <span className="highlight">[Patient name]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              This is a reminder for your appointment at <span className="highlight">[Clinic name]</span> with <span className="highlight">[Doctor name]</span>.
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span><span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">Location:</span> <span className="highlight">[Clinic address]</span></span>
+            </div>
+            <div className="detail">
+              <span><span className="font-medium">E-Queue No:</span> <span className="highlight">[Queue no]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            Track your queue status
+          </div>
+          <div className="footer-message">
+            <p className="secondary">- Welldone Health</p>
+          </div>
+        </>
+      );
+    }
+    
+    // Appointment Confirmation Template
+    else if (templateName.includes("appointment confirmation") || partnerName.includes("appointment_confirmation")) {
+      return isHindi ? (
+        <>
+          <div className="message-card-header">
+            <span className="title">✅ अपॉइंटमेंट कन्फर्मेशन</span>
+          </div>
+          <div>
+            <p className="greeting">
+              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              आपकी अपॉइंटमेंट सफलतापूर्वक कन्फर्म हो गई है।
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
+            </div>
+            <div className="detail">
+              <span>🏥 <span className="font-medium">क्लिनिक:</span> <span className="highlight">[क्लिनिक का नाम]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
+            </div>
+            <div className="detail">
+              <span>⏰ <span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            कृपया अपॉइंटमेंट से 15 मिनट पहले पहुंचें
+          </div>
+          <div className="footer-message">
+            <p>धन्यवाद!</p>
+            <p className="secondary">वेलडन हेल्थ</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="message-card-header">
+            <span className="title">✅ Appointment Confirmation</span>
+          </div>
+          <div>
+            <p className="greeting">
+              Hi <span className="highlight">[Patient name]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              Your appointment has been successfully confirmed.
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
+            </div>
+            <div className="detail">
+              <span>🏥 <span className="font-medium">Clinic:</span> <span className="highlight">[Clinic name]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
+            </div>
+            <div className="detail">
+              <span>⏰ <span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            Please arrive 15 minutes before your appointment
+          </div>
+          <div className="footer-message">
+            <p>Thank you!</p>
+            <p className="secondary">Welldone Health</p>
+          </div>
+        </>
+      );
+    }
+    
+    // Prescription Template
+    else if (templateName.includes("prescription") || partnerName.includes("prescription")) {
+      return isHindi ? (
+        <>
+          <div className="message-card-header">
+            <span className="title">💊 आपकी प्रिस्क्रिप्शन</span>
+          </div>
+          <div>
+            <p className="greeting">
+              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              आपकी प्रिस्क्रिप्शन तैयार है। कृपया दवाओं का सेवन निर्देशानुसार करें।
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
+            </div>
+            <div className="detail">
+              <span>⏰ <span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            दवाओं का पूरा कोर्स पूरा करें और किसी भी प्रश्न के लिए डॉक्टर से संपर्क करें
+          </div>
+          <div className="footer-message">
+            <p>शीघ्र स्वस्थ होने की कामना!</p>
+            <p className="secondary">वेलडन हेल्थ</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="message-card-header">
+            <span className="title">💊 Your Prescription</span>
+          </div>
+          <div>
+            <p className="greeting">
+              Hi <span className="highlight">[Patient name]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              Your prescription is ready. Please take medications as directed.
+            </p>
+          </div>
+          <div className="event-details">
+            <div className="detail">
+              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
+            </div>
+            <div className="detail">
+              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
+            </div>
+            <div className="detail">
+              <span>⏰ <span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
+            </div>
+          </div>
+          <div className="instructions">
+            Complete the full course of medication and consult your doctor for any questions
+          </div>
+          <div className="footer-message">
+            <p>Wishing you a speedy recovery!</p>
+            <p className="secondary">Welldone Health</p>
+          </div>
+        </>
+      );
+    }
+    
+    // Default Template
+    else {
+      return isHindi ? (
+        <>
+          <div>
+            <p className="greeting">
+              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              {selectedCampaign.template || "आपके लिए एक महत्वपूर्ण संदेश है।"}
+            </p>
+          </div>
+          <div className="footer-message">
+            <p className="secondary">वेलडन हेल्थ</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <p className="greeting">
+              Hi <span className="highlight">[Patient name]</span>,
+            </p>
+          </div>
+          <div>
+            <p className="main-message">
+              {selectedCampaign.template || "You have an important message."}
+            </p>
+          </div>
+          <div className="footer-message">
+            <p className="secondary">Welldone Health</p>
+          </div>
+        </>
+      );
+    }
+  };
+
+  // Get SMS content based on template type
+  const getSMSContent = (isHindi) => {
+    if (!selectedCampaign) return "";
+    
+    const templateName = selectedCampaign.template_name?.toLowerCase() || "";
+    const partnerName = selectedCampaign.partner_template_name?.toLowerCase() || "";
+    
+    // Medical Camp Template
+    if (templateName.includes("medical camp") || partnerName.includes("medical_camp")) {
+      return isHindi ? 
+        "नमस्ते, [मरीज का नाम], [तारीख] को [समय से समय] पर [क्लिनिक/हॉस्पिटल का पता] में हमारे मेडिकल कैंप में शामिल हों। अपनी तत्काल मुफ्त अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें। [बुकिंग लिंक] - वेलडन हेल्थ" :
+        "Hi, [Patient name], join our Medical Camp at [Clinic/hospital address] on [Date] at [Time to time]. Book your instant free appointment, track your registration & queue status. [Booking link] - Welldone Health";
+    }
+    
+    // Follow-up Reminder Template
+    else if (templateName.includes("follow") || partnerName.includes("follow")) {
+      return isHindi ? 
+        "नमस्ते [मरीज का नाम], [तारीख] को [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ आपकी फॉलो-अप अपॉइंटमेंट की याद दिलाने के लिए। किसी भी प्रश्न के लिए कृपया संपर्क करें। - वेलडन हेल्थ" :
+        "Hi [Patient name], reminder for your follow-up appointment with [Doctor name] at [Clinic name] on [Date]. Please contact us for any questions. - Welldone Health";
+    }
+    
+    // Appointment Reminder Template
+    else if (templateName.includes("appointment reminder") || partnerName.includes("appointment_reminder")) {
+      return isHindi ? 
+        "नमस्ते [मरीज का नाम], [तारीख] को [समय] पर [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए। स्थान: [क्लिनिक का पता]। ई-क्यू नंबर: [क्यू नंबर]। अपनी क्यू स्थिति ट्रैक करें। - वेलडन हेल्थ" :
+        "Hi [Patient name], reminder for your appointment at [Clinic name] with [Doctor name] on [Date] at [Time]. Location: [Clinic address]. E-Queue No: [Queue no]. Track your queue status. - Welldone Health";
+    }
+    
+    // Appointment Confirmation Template
+    else if (templateName.includes("appointment confirmation") || partnerName.includes("appointment_confirmation")) {
+      return isHindi ? 
+        "नमस्ते [मरीज का नाम], आपकी अपॉइंटमेंट [तारीख] को [समय] पर [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ कन्फर्म हो गई है। कृपया 15 मिनट पहले पहुंचें। - वेलडन हेल्थ" :
+        "Hi [Patient name], your appointment with [Doctor name] at [Clinic name] on [Date] at [Time] is confirmed. Please arrive 15 minutes early. - Welldone Health";
+    }
+    
+    // Prescription Template
+    else if (templateName.includes("prescription") || partnerName.includes("prescription")) {
+      return isHindi ? 
+        "नमस्ते [मरीज का नाम], आपकी प्रिस्क्रिप्शन तैयार है। कृपया दवाओं का सेवन निर्देशानुसार करें और पूरा कोर्स पूरा करें। किसी भी प्रश्न के लिए डॉक्टर से संपर्क करें। - वेलडन हेल्थ" :
+        "Hi [Patient name], your prescription is ready. Please take medications as directed and complete the full course. Consult your doctor for any questions. - Welldone Health";
+    }
+    
+    // Default Template
+    else {
+      return isHindi ? 
+        "नमस्ते [मरीज का नाम], आपके लिए एक महत्वपूर्ण संदेश है। कृपया विवरण के लिए वेलडन हेल्थ ऐप देखें। - वेलडन हेल्थ" :
+        "Hi [Patient name], you have an important message. Please check Welldone Health App for details. - Welldone Health";
     }
   };
 
@@ -1103,20 +1250,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
 
               <div className="message-card">
-                {/* Header with green dot and title */}
+                {/* Header with title based on template type */}
                 <div className="message-card-header">
                   <span className="title">
-                    {isAppointmentReminderTemplate ? 
-                      (isHindiTemplate ? "📅 अपॉइंटमेंट रिमाइंडर ⏰" : "📅 Appointment Reminder ⏰") : 
-                     isAppointmentConfirmationTemplate ? 
-                      (isHindiTemplate ? "✅ अपॉइंटमेंट कन्फर्मेशन" : "✅ Appointment Confirmation") :
-                     (isHindiTemplate ? "📞 मेडिकल कैंप आमंत्रण! 🏥" : "📞 Medical Camp Invitation! 🏥")}
+                    {selectedCampaign?.template_name || (isHindiTemplate ? "संदेश" : "Message")}
                   </span>
                 </div>
 
                 {/* Content */}
                 <div className="message-card-content">
-                  {isHindiTemplate ? getHindiMessageContent() : getEnglishMessageContent()}
+                  {getMessageContent(isHindiTemplate)}
                 </div>
               </div>
             </div>
@@ -1136,14 +1279,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
               <div className="sms-card">
                 <p className="message-text">
-                  {isAppointmentReminderTemplate ? 
-                    (isHindiTemplate ? 
-                      "नमस्ते [मरीज का नाम], [तारीख] को [समय] पर [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए। स्थान: [क्लिनिक का पता]। ई-क्यू नंबर: [क्यू नंबर]। अपनी क्यू स्थिति ट्रैक करें। - वेलडन हेल्थ" :
-                      "Hi [Patient name], reminder for your appointment at [Clinic name] with [Doctor name] on [Date] at [Time]. Location: [Clinic address]. E-Queue No: [Queue no]. Track your queue status. - Welldone Health") :
-                    (isHindiTemplate ? 
-                      "नमस्ते, [मरीज का नाम], [तारीख] को [समय से समय] पर [क्लिनिक/हॉस्पिटल का पता] में हमारे मेडिकल कैंप में शामिल हों। अपनी तत्काल मुफ्त अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें। [बुकिंग लिंक] - वेलडन हेल्थ" :
-                      "Hi, [Patient name], join our Medical Camp at [Clinic/hospital address] on [Date] at [Time to time]. Book your instant free appointment, track your registration & queue status. [Booking link] - Welldone Health")
-                  }
+                  {getSMSContent(isHindiTemplate)}
                 </p>
               </div>
             </div>

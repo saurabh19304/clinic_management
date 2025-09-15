@@ -323,7 +323,7 @@ const DisplayProfile = () => {
         setCroppingModalVisible(true);
         setRotation(0);
         setZoom(1);
-        setCropType("rect");
+        setCropType("square");
         setCropPosition({ x: 50, y: 50 });
         setCropSize(200);
       };
@@ -332,8 +332,6 @@ const DisplayProfile = () => {
   };
 
   const handleMouseDown = (e) => {
-    if (cropType !== "circle") return;
-    
     e.preventDefault();
     setIsDragging(true);
     setDragStart({
@@ -343,7 +341,7 @@ const DisplayProfile = () => {
   };
 
   const handleMouseMove = (e) => {
-    if (!isDragging || cropType !== "circle") return;
+    if (!isDragging) return;
     
     const containerRect = containerRef.current.getBoundingClientRect();
     const maxX = containerRect.width - cropSize;
@@ -364,14 +362,12 @@ const DisplayProfile = () => {
   };
 
   const handleWheel = (e) => {
-    if (cropType !== "circle") return;
-    
     e.preventDefault();
     const delta = e.deltaY > 0 ? -20 : 20;
     const newSize = Math.max(100, Math.min(400, cropSize + delta));
     setCropSize(newSize);
     
-    // Adjust position to keep circle centered if it goes out of bounds
+    // Adjust position to keep square centered if it goes out of bounds
     const containerRect = containerRef.current.getBoundingClientRect();
     const maxX = containerRect.width - newSize;
     const maxY = containerRect.height - newSize;
@@ -396,54 +392,23 @@ const DisplayProfile = () => {
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
-    // Calculate dimensions for circular or rectangular crop
-    const isCircle = cropType === "circle";
+    // Calculate dimensions for square crop
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const imgRect = image.getBoundingClientRect();
     
-    // Apply rotation
-    ctx.save();
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(rotation * Math.PI / 180);
+    const scaleX = image.naturalWidth / imgRect.width;
+    const scaleY = image.naturalHeight / imgRect.height;
     
-    if (isCircle) {
-      // Draw circular image with the selected crop area
-      ctx.beginPath();
-      ctx.arc(0, 0, canvas.width / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      
-      // Calculate the source crop area based on the overlay position and size
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const imgRect = image.getBoundingClientRect();
-      
-      const scaleX = image.naturalWidth / imgRect.width;
-      const scaleY = image.naturalHeight / imgRect.height;
-      
-      const sourceX = (cropPosition.x - (imgRect.left - containerRect.left)) * scaleX;
-      const sourceY = (cropPosition.y - (imgRect.top - containerRect.top)) * scaleY;
-      const sourceSize = cropSize * Math.min(scaleX, scaleY);
-      
-      // Draw the cropped portion of the image
-      ctx.drawImage(
-        image,
-        sourceX, sourceY, sourceSize, sourceSize, // source rectangle
-        -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height // destination rectangle
-      );
-    } else {
-      // Draw the entire image for rectangular crop
-      const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * zoom;
-      const width = image.naturalWidth * scale;
-      const height = image.naturalHeight * scale;
-      
-      ctx.drawImage(
-        image, 
-        -width / 2, 
-        -height / 2, 
-        width, 
-        height
-      );
-    }
+    const sourceX = (cropPosition.x - (imgRect.left - containerRect.left)) * scaleX;
+    const sourceY = (cropPosition.y - (imgRect.top - containerRect.top)) * scaleY;
+    const sourceSize = cropSize * Math.min(scaleX, scaleY);
     
-    ctx.restore();
+    // Draw the cropped portion of the image
+    ctx.drawImage(
+      image,
+      sourceX, sourceY, sourceSize, sourceSize, // source rectangle
+      0, 0, canvas.width, canvas.height // destination rectangle
+    );
     
     // Convert to blob and set as profile picture
     canvas.toBlob((blob) => {
@@ -554,7 +519,7 @@ const DisplayProfile = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: cropType === 'circle' ? 'move' : 'default'
+              cursor: 'move'
             }}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
@@ -573,21 +538,18 @@ const DisplayProfile = () => {
               }}
               onLoad={handleCrop}
             />
-            {cropType === "circle" && (
-              <div
-                style={{
-                  position: 'absolute',
-                  left: `${cropPosition.x}px`,
-                  top: `${cropPosition.y}px`,
-                  width: `${cropSize}px`,
-                  height: `${cropSize}px`,
-                  borderRadius: '50%',
-                  border: '2px dashed #1890ff',
-                  boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
-                  pointerEvents: 'none',
-                }}
-              />
-            )}
+            <div
+              style={{
+                position: 'absolute',
+                left: `${cropPosition.x}px`,
+                top: `${cropPosition.y}px`,
+                width: `${cropSize}px`,
+                height: `${cropSize}px`,
+                border: '2px dashed #1890ff',
+                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
+                pointerEvents: 'none',
+              }}
+            />
           </div>
           
           <div style={{ marginTop: '16px' }}>
@@ -611,17 +573,15 @@ const DisplayProfile = () => {
                   onChange={setRotation}
                 />
               </Col>
-              {cropType === "circle" && (
-                <Col span={8}>
-                  <span>Circle Size: </span>
-                  <Slider 
-                    min={100}
-                    max={400}
-                    value={cropSize}
-                    onChange={setCropSize}
-                  />
-                </Col>
-              )}
+              <Col span={8}>
+                <span>Square Size: </span>
+                <Slider 
+                  min={100}
+                  max={400}
+                  value={cropSize}
+                  onChange={setCropSize}
+                />
+              </Col>
             </Row>
           </div>
         </Col>
@@ -636,20 +596,18 @@ const DisplayProfile = () => {
               buttonStyle="solid"
             >
               <Radio.Button value="rect">Rectangle</Radio.Button>
-              <Radio.Button value="circle">Circle</Radio.Button>
+              <Radio.Button value="square">Square</Radio.Button>
             </Radio.Group>
           </div>
           
-          {cropType === "circle" && (
-            <div style={{ marginBottom: '16px', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px' }}>
-              <div style={{ fontWeight: '500', marginBottom: '8px' }}>Circle Crop Instructions:</div>
-              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px' }}>
-                <li>Drag to move the circle</li>
-                <li>Scroll to resize the circle</li>
-                <li>Use the size slider for precise control</li>
-              </ul>
-            </div>
-          )}
+          <div style={{ marginBottom: '16px', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px' }}>
+            <div style={{ fontWeight: '500', marginBottom: '8px' }}>Square Crop Instructions:</div>
+            <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px' }}>
+              <li>Drag to move the square</li>
+              <li>Scroll to resize the square</li>
+              <li>Use the size slider for precise control</li>
+            </ul>
+          </div>
           
           <div style={{ marginBottom: '16px' }}>
             <div style={{ marginBottom: '8px', fontWeight: '500' }}>Rotate</div>

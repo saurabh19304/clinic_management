@@ -148,9 +148,11 @@ const ExplicitEqueueModal = ({
 
   const disableDates = (currentDate) => {
     const today = startOfDay();
+    const maxDate = dayjs().add(15, 'days');
     return (
       equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
-      currentDate.isBefore(today, "day")
+      currentDate.isBefore(today, "day") ||
+      currentDate.isAfter(maxDate, "day")
     );
   };
 
@@ -196,6 +198,13 @@ const ExplicitEqueueModal = ({
 
     let startDate = dayjs(dateRange[0]);
     let endDate = dayjs(dateRange[1]);
+
+    // Validate date range doesn't exceed 15 days
+    const daysDifference = endDate.diff(startDate, 'days');
+    if (daysDifference > 15) {
+      message.error("Date range cannot exceed 15 days!");
+      return;
+    }
 
     const formData = [];
 
@@ -301,7 +310,17 @@ const ExplicitEqueueModal = ({
             <Form.Item
               label="Select Date Range"
               required
-              // No `name` here because we conditionally add name to inner items
+              // Add helper text for the 15-day limit
+              extra={
+                <div style={{ 
+                  color: '#ff4d4f', 
+                  fontSize: '12px', 
+                  marginTop: '4px',
+                  fontStyle: 'italic'
+                }}>
+                  Note: You can only create E-Queues for up to 15 days at a time
+                </div>
+              }
             >
               {isMobile ? (
                 <div className="w-100">
@@ -312,7 +331,7 @@ const ExplicitEqueueModal = ({
                   >
                     <DatePicker
                       style={{ width: "100%", marginBottom: 8 }}
-                      placeholder="Start Date"
+                      placeholder="Start Date (15 day limit)"
                       disabledDate={disableDates}
                       disabled={!doctorInputValue}
                     />
@@ -324,7 +343,7 @@ const ExplicitEqueueModal = ({
                   >
                     <DatePicker
                       style={{ width: "100%" }}
-                      placeholder="End Date"
+                      placeholder="End Date (15 day limit)"
                       disabledDate={disableDates}
                       disabled={!doctorInputValue}
                     />
@@ -340,6 +359,7 @@ const ExplicitEqueueModal = ({
                     className="w-100"
                     disabledDate={disableDates}
                     disabled={!doctorInputValue}
+                    placeholder={['Start date (15 day limit)', 'End date (15 day limit)']}
                   />
                 </Form.Item>
               )}
