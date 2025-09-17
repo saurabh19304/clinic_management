@@ -69,6 +69,14 @@ function VitalModal({
   const [uploadFileList, setUploadFileList] = useState([]);
   const [tempUnit, setTempUnit] = useState("°F");
   const scrollContainerRef = useRef(null);
+  
+  // Add a new state to track all uploaded files (both historical and newly uploaded)
+  const [allUploadedFiles, setAllUploadedFiles] = useState([...fileHistory]);
+  
+  // Update allUploadedFiles when fileHistory changes
+  useEffect(() => {
+    setAllUploadedFiles([...fileHistory]);
+  }, [fileHistory]);
 
   useEffect(() => {
     if (open) {
@@ -219,9 +227,55 @@ function VitalModal({
         onClose();
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something Went Wrong!"
-        );
+        // Handle form validation errors from API
+        if (error.response?.data) {
+          const errorData = error.response.data;
+          
+          // Check if it's a field validation error
+          const hasFieldErrors = Object.keys(errorData).some(key => 
+            key !== 'message' && key !== 'non_field_errors'
+          );
+          
+          if (hasFieldErrors) {
+            // Map API errors to form fields
+            const formErrors = [];
+            
+            Object.keys(errorData).forEach(field => {
+              if (field !== 'non_field_errors') {
+                const errorMessages = Array.isArray(errorData[field]) 
+                  ? errorData[field] 
+                  : [errorData[field]];
+                
+                formErrors.push({
+                  name: field,
+                  errors: errorMessages,
+                });
+              }
+            });
+            
+            // Set form errors and focus on first error field
+            form.setFields(formErrors);
+            
+            // Find and focus on the first field with error
+            const firstErrorField = Object.keys(errorData)[0];
+            if (firstErrorField && firstErrorField !== 'non_field_errors') {
+              const errorElement = document.querySelector(`[data-field="${firstErrorField}"]`);
+              if (errorElement) {
+                errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                errorElement.focus();
+              }
+            }
+            
+            message.error("Please fix the validation errors");
+          } else {
+            // Handle non-field errors
+            message.error(
+              errorData.message || errorData.non_field_errors?.[0] || "Something Went Wrong!"
+            );
+          }
+        } else {
+          message.error("Something Went Wrong!");
+        }
       })
       .finally(() => {
         setVitalSubmitLoading(false);
@@ -244,8 +298,13 @@ function VitalModal({
       const uploadResponses = await Promise.all(uploadPromises);
       const uploadedFiles = uploadResponses.map((response, index) => ({
         file: response.data,
+        file_url: response.data.url || response.data.location,
+        file_name: files[index].name,
         date: format("YYYY-MM-DD"),
       }));
+
+      // Update the allUploadedFiles state with the newly uploaded files
+      setAllUploadedFiles(prev => [...uploadedFiles, ...prev]);
 
       // Then submit to EHR endpoint
       const ehrFormData = { files: [...uploadedFiles, ...(extraFileList ?? [])] };
@@ -277,10 +336,16 @@ function VitalModal({
     const fileList = files?.map((each) => {
       let obj = {
         file: each,
+        file_url: URL.createObjectURL(each), // Create a temporary URL for preview
+        file_name: each.name,
         date: format("YYYY-MM-DD"),
       };
       return obj;
     });
+    
+    // Update the allUploadedFiles state with the newly uploaded files
+    setAllUploadedFiles(prev => [...fileList, ...prev]);
+    
     const formData = { files: [...fileList, ...(extraFileList ?? [])] };
 
     if (extraFileList?.length > 0) {
@@ -574,6 +639,7 @@ function VitalModal({
                   <InputNumber 
                     className="w-100" 
                     min={0}
+                    data-field="weight"
                   />
                 </Form.Item>
               </div>
@@ -594,7 +660,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="pulse" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -614,7 +680,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="low_bp" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -623,7 +689,7 @@ function VitalModal({
                   initialValue="sitting"
                   name="bp_position"
                 >
-                  <Select className="w-100" defaultValue={"sitting"}>
+                  <Select className="w-100" defaultValue={"sitting"} data-field="bp_position">
                     <Select.Option value="sitting">Sitting</Select.Option>
                     <Select.Option value="standing">Standing</Select.Option>
                   </Select>
@@ -646,7 +712,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="high_bp" />
                 </Form.Item>
               </div>
 
@@ -681,6 +747,7 @@ function VitalModal({
                     className="w-100" 
                     min={tempUnit === "°F" ? 95 : 35} 
                     max={tempUnit === "°F" ? 107 : 42} 
+                    data-field="temperature"
                   />
                 </Form.Item>
               </div>
@@ -694,6 +761,7 @@ function VitalModal({
                     className="w-100" 
                     defaultValue={"°F"}
                     onChange={(value) => setTempUnit(value)}
+                    data-field="temperature_unit"
                   >
                     <Select.Option value="°F">Fahrenheit</Select.Option>
                     <Select.Option value="°C">Celsius</Select.Option>
@@ -706,7 +774,7 @@ function VitalModal({
                   initialValue="axillary"
                   name="temperature_method"
                 >
-                  <Select className="w-100" defaultValue={"axillary"}>
+                  <Select className="w-100" defaultValue={"axillary"} data-field="temperature_method">
                     <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
                     <Select.Option value="oral">Oral (Mouth)</Select.Option>
                     <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
@@ -732,7 +800,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="respiratory_rate" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -755,6 +823,7 @@ function VitalModal({
                   <InputNumber 
                     className="w-100" 
                     min={0}
+                    data-field="height"
                   />
                 </Form.Item>
               </div>
@@ -764,7 +833,7 @@ function VitalModal({
                   initialValue="ft"
                   name="height_unit"
                 >
-                  <Select className="w-100" defaultValue={"ft"}>
+                  <Select className="w-100" defaultValue={"ft"} data-field="height_unit">
                     <Select.Option value="ft">feet</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
@@ -797,12 +866,12 @@ function VitalModal({
               </div>
               <div className="col-md-6">
                 <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="menstrual" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
                 <Form.Item name={"spo2"} label="SpO2(%)">
-                  <Input type="number" min={0} max={100} className="w-100" />
+                  <Input type="number" min={0} max={100} className="w-100" data-field="spo2" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -810,12 +879,12 @@ function VitalModal({
                   name={"glucose_level"}
                   label="Blood Glucose level(mg/dL)"
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="glucose_level" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
                 <Form.Item name={"blood_group"} label="Blood Group">
-                  <Select allowClear className="w-100">
+                  <Select allowClear className="w-100" data-field="blood_group">
                     <Select.Option value="a+">A+</Select.Option>
                     <Select.Option value="a-">A-</Select.Option>
                     <Select.Option value="b+">B+</Select.Option>
@@ -844,7 +913,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="head_circumference" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -869,7 +938,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" min={40} max={150} />
+                  <InputNumber className="w-100" min={40} max={150} data-field="waist" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -894,7 +963,7 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="hip" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
@@ -919,12 +988,12 @@ function VitalModal({
                     },
                   ]}
                 >
-                  <InputNumber className="w-100" />
+                  <InputNumber className="w-100" data-field="bsa" />
                 </Form.Item>
               </div>
               <div className="col-md-6">
                 <Form.Item label="Allergy" name="allergy">
-                  <Input className="w-100" placeholder="Allergy" />
+                  <Input className="w-100" placeholder="Allergy" data-field="allergy" />
                 </Form.Item>
               </div>
 
@@ -991,8 +1060,8 @@ function VitalModal({
       children: (
         <div
           style={{
-            maxHeight: "300px",
-            overflowY: "scroll",
+            maxHeight: "400px",
+            overflowY: "auto",
           }}
           className="p-3"
         >
@@ -1000,7 +1069,7 @@ function VitalModal({
             <h6>Upload Electronic Health Records</h6>
             <Text type="secondary">
               Upload patient's medical documents, reports, prescriptions, etc.
-              Supported formats: PDF, JPG, PNG
+              Supported formats: PDF, JPG, PNG, DOC, DOCX, TXT
             </Text>
           </div>
           
@@ -1031,16 +1100,31 @@ function VitalModal({
             </div>
           )}
           
-          {/* File History Display */}
-          {fileHistory?.length > 0 && (
+          {/* Uploaded Files Display - Shows both historical and newly uploaded files */}
+          {allUploadedFiles.length > 0 && (
             <div className="mt-4">
-              <h6>Previously Uploaded Files:</h6>
-              <List
-                size="small"
-                dataSource={fileHistory}
-                renderItem={(item, index) => (
-                  <List.Item
-                    actions={[
+              <h6>Uploaded Files:</h6>
+              <div className="uploaded-files-list">
+                {allUploadedFiles.map((item, index) => {
+                  const fileName = item.file_name || item.file?.name || `File ${index + 1}`;
+                  const displayName = fileName.length > 25 ? `${fileName.substring(0, 22)}...` : fileName;
+                  const uploadDate = item.date || 'Unknown date';
+                  
+                  return (
+                    <div key={index} className="uploaded-file-item" style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 0',
+                      borderBottom: '1px solid #f0f0f0'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                        <FileOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: '500' }}>{displayName}</div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>{uploadDate}</div>
+                        </div>
+                      </div>
                       <Button 
                         type="text" 
                         icon={<EyeOutlined />} 
@@ -1048,21 +1132,18 @@ function VitalModal({
                           // Handle file view
                           if (item.file_url) {
                             window.open(item.file_url, '_blank');
+                          } else if (item.file && item.file.url) {
+                            window.open(item.file.url, '_blank');
                           }
                         }}
+                        style={{ color: '#1890ff' }}
                       >
                         View
                       </Button>
-                    ]}
-                  >
-                    <List.Item.Meta
-                      avatar={<FileOutlined />}
-                      title={item.file_name || `File ${index + 1}`}
-                      description={`Uploaded on: ${item.date || 'Unknown date'}`}
-                    />
-                  </List.Item>
-                )}
-              />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -1184,7 +1265,7 @@ function VitalModal({
           <div className="col-md-6">
             <Form form={form}>
               <Form.Item label="" name={"referred_by"}>
-                <Input className="w-100" placeholder="Referred By" />
+                <Input className="w-100" placeholder="Referred By" data-field="referred_by" />
               </Form.Item>
             </Form>
           </div>

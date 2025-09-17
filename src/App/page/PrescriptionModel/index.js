@@ -92,6 +92,7 @@ import MedicineTableHeader from "./components/MedicineTableHeader";
 import AlertOnBackRefresh from "../../component/AlertOnBackRefresh";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 
+
 // import Webcam from "react-webcam";
 
 function PrescriptionModel() {
@@ -139,6 +140,9 @@ function PrescriptionModel() {
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
   const [emrSettingsError, setEmrSettingsError] = useState(false);
 
+
+  const [adviceSuggestionsEnabled, setAdviceSuggestionsEnabled] = useState(true);
+
   // Ref for scroll container
   const scrollContainerRef = useRef(null);
 
@@ -168,6 +172,16 @@ function PrescriptionModel() {
 
   // Subsection refs for Diagnostic
   const diagnosticTestsRef = useRef(null);
+
+
+
+
+  const validateSymptomInput = (input) => {
+  // Allow alphanumeric, spaces, commas, periods, and basic punctuation
+  const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
+  return validRegex.test(input);
+};
+
 
   // Helper function to safely check EMR settings
   const getEmrSetting = (section, property = 'show', defaultValue = true) => {
@@ -1342,27 +1356,47 @@ function PrescriptionModel() {
       });
   };
 
-  const onSymptomSelect = (selectedValue, selectedObj) => {
-    setSymptomFieldValue(selectedValue);
-    setSymptoms([...symptoms, selectedValue]);
-    // if (!selectedSymptoms?.some(selectedObj?.data?.id)) {
-    if (!selectedSymptoms?.some((each) => each?.id == selectedObj?.data?.id)) {
-      setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
-    }
+const onSymptomSelect = (selectedValue, selectedObj) => {
+  // Check if symptom already exists by ID
+  const symptomExists = selectedSymptoms.some(
+    symptom => symptom.id === selectedObj?.data?.id
+  );
+  
+  if (symptomExists) {
+    message.info('Symptom already added');
     setSymptomFieldValue("");
     setSymptomOptions([]);
-    fetchPrefilledDiagnosis({
-      is_diagnosis: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
-    fetchPrefilledObservation({
-      is_observation: true,
-      symptomes_fk: selectedObj?.data?.id,
-      branch: dataValue?.dataState?.selectedBranch,
-    });
-  };
-
+    return;
+  }
+  
+  // Check if symptom already exists by name (case-insensitive)
+  const symptomNameExists = selectedSymptoms.some(
+    symptom => symptom.symptomes.toLowerCase() === selectedValue.toLowerCase()
+  );
+  
+  if (symptomNameExists) {
+    message.info('Symptom already added');
+    setSymptomFieldValue("");
+    setSymptomOptions([]);
+    return;
+  }
+  
+  setSymptomFieldValue(selectedValue);
+  setSymptoms([...symptoms, selectedValue]);
+  setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
+  setSymptomFieldValue("");
+  setSymptomOptions([]);
+  fetchPrefilledDiagnosis({
+    is_diagnosis: true,
+    symptomes_fk: selectedObj?.data?.id,
+    branch: dataValue?.dataState?.selectedBranch,
+  });
+  fetchPrefilledObservation({
+    is_observation: true,
+    symptomes_fk: selectedObj?.data?.id,
+    branch: dataValue?.dataState?.selectedBranch,
+  });
+};
   function fetchPrefilledDiagnosis(params = {}) {
     axios
       .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
@@ -1457,14 +1491,33 @@ function PrescriptionModel() {
       })
       .catch((err) => console.log(err));
   };
-
   const onLabTestSelect = (selectedValue) => {
-    setLabTestFieldValue(selectedValue);
-    setLabTest([...labTest, selectedValue]);
-    setLabTestFieldValue("");
-    // setLabTestOptions([]);
-  };
+  // Check if selectedValue or selectedValue.data is undefined
+  if (!selectedValue?.data) {
+    console.error('Invalid lab test selection:', selectedValue);
+    return;
+  }
 
+  // Check if lab test already exists by ID
+  const labTestExists = labTest.some(
+    test => test.id === selectedValue.data.id
+  );
+  
+  // Check if lab test already exists by name (case-insensitive)
+  const labTestNameExists = labTest.some(
+    test => test.name && selectedValue.value && 
+            test.name.toLowerCase() === selectedValue.value.toLowerCase()
+  );
+  
+  if (labTestExists || labTestNameExists) {
+    message.info('This diagnostic test is already added');
+    setLabTestFieldValue("");
+    return;
+  }
+  
+  setLabTest([...labTest, selectedValue.data]);
+  setLabTestFieldValue("");
+};
   const handleRemoveLabTest = (id) => {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   };
@@ -1745,229 +1798,495 @@ function PrescriptionModel() {
     }
   };
 
+
+  
+
+  // const onSubmit = async (print = false, addTranslation = false) => {
+  //   // Validate investigations before submission
+  //   const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
+  //   if (incompleteInvestigations.length > 0) {
+  //     console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+  //     console.log(`Found ${incompleteInvestigations.length} complete investigation rows - these will be submitted`);
+
+  //     // Show info message but continue with submission
+  //     message.info(
+  //       `Some investigations are incomplete`,
+  //       4
+  //     );
+  //     setSubmitLoading(false);
+  //     return;
+  //   }
+
+  //   // Validate for submission (more strict than preview)
+  // const incompleteMedicines = prescription.filter(med => {
+  //   return !med.drug_name || !med.frequency || !med.Intake || 
+  //          !med.durationNumber || !med.duration;
+  // });
+
+  // if (incompleteMedicines.length > 0) {
+  //   message.error("Cannot submit prescription. Please complete all medicine fields.");
+  //   setSubmitLoading(false);
+  //   return;
+  // }
+
+  // // ... rest of your existing onSubmit logic
+  
+  // try {
+  //   // ... your API call logic
+
+    
+  //   // Add success message here
+  //   message.success("Prescription Created Successfully!");
+    
+  //   // ... rest of success logic
+    
+  // } catch (err) {
+  //   // ... error handling
+  //   message.error("Error in creating prescription. Please try again.");
+  //   console.error("Error details:", err);
+  // } finally {
+  //   setSubmitLoading(false);
+  // }
+
+
+  //   const prescriptionDetails = getMinimisedPrescription();
+  //   setSubmitLoading(true);
+  //   let translatedPrescription = prescriptionDetails.prescription;
+  //   let translatedAdvice = prescriptionDetails.advice;
+  //   let translatedInstruction = prescriptionDetails.instruction;
+
+  //   // Only perform translation if addTranslation is true
+  //   if (addTranslation) {
+  //     console.log("Translation enabled, attempting to translate content...");
+
+  //     // Enhanced error handling for translation with network error handling
+  //     try {
+  //       const translated = await getAllTranslated(
+  //         prescriptionDetails.prescription,
+  //         prescriptionDetails?.instruction,
+  //         prescriptionDetails?.advice,
+  //         settings?.language ?? "en"
+  //       );
+
+  //       // More robust validation of translated response
+  //       if (translated && typeof translated === 'object') {
+  //         // Only update if the translated values exist and are valid
+  //         if (translated.prescription !== undefined && translated.prescription !== null) {
+  //           translatedPrescription = translated.prescription;
+  //         }
+  //         if (translated.advice !== undefined && translated.advice !== null) {
+  //           translatedAdvice = translated.advice;
+  //         }
+  //         if (translated.instruction !== undefined && translated.instruction !== null) {
+  //           translatedInstruction = translated.instruction;
+  //         }
+  //       }
+  //       console.log("Translation completed successfully");
+  //     } catch (err) {
+  //       // Enhanced error logging and graceful fallback for network issues
+  //       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
+  //       const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
+
+  //       console.warn("Translation failed, proceeding with original content:", {
+  //         error: err.message || err,
+  //         errorCode: err.code,
+  //         isNetworkError,
+  //         isCorsError,
+  //         language: settings?.language,
+  //         hasOriginalPrescription: !!prescriptionDetails.prescription,
+  //         hasOriginalAdvice: !!prescriptionDetails.advice,
+  //         hasOriginalInstruction: !!prescriptionDetails.instruction
+  //       });
+
+  //       // Show user-friendly message for network issues
+  //       if (isNetworkError || isCorsError) {
+  //         console.info("Translation service is temporarily unavailable, using original content");
+  //         // Optionally show a non-blocking notification
+  //         // message.info("Translation service temporarily unavailable, proceeding with original content");
+  //       }
+  //     }
+  //   } else {
+  //     console.log("Translation disabled, using original content");
+  //   }
+
+  //   const body = getPrescriptionBody({
+  //     appointment_number: patient?.appointment_number,
+  //     patient: patient,
+  //     prescriptionDetails: {
+  //       ...prescriptionDetails,
+  //       prescription: translatedPrescription,
+  //       advice: translatedAdvice,
+  //       instruction: translatedInstruction,
+  //     },
+  //     date: format("D MMMM, YYYY"),
+  //     selectedDoctorDetails: selectedDoctorDetails,
+  //     selectedBranchDetails: selectedBranchDetails,
+  //     setting: settings,
+  //   });
+
+  //   const { selectedDoctor } = dataValue?.dataState;
+  //   let formValue = {
+  //     doctor: selectedDoctor,
+  //     patient: patient?.id,
+  //     medicine_ids: prescriptionIds,
+  //     symptoms_ids: selectedSymptoms?.map((each) => each?.id),
+  //     lab_test_ids: labTest?.map((each) => each?.id),
+  //     appointment: patient?.appointment_id,
+  //     appointment_number: patient?.appointment_number,
+  //     prescription_source_code: body,
+  //   };
+  //   let prescriptionData = {
+  //     symptoms: selectedSymptoms?.map((each) => each?.symptomes),
+  //     symptom_ids: selectedSymptoms?.map((each) => each?.id),
+  //     symptom_file: symptomFile,
+  //     symptom_with_severity: selectedSymptoms?.map((each) => {
+  //       const severityData = symptomSeverityData[each?.id];
+  //       return `${each?.symptomes || ""} ${severityData
+  //         ? `(${severityData?.facing_since
+  //           ? `Suffering since ${severityData.facing_since} days`
+  //           : ""
+  //         }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
+  //         })`
+  //         : ""
+  //         }`;
+  //     }),
+  //     symptom_severity_data: symptomSeverityData,
+  //     // Structured params per symptom for backend consumption
+  //     symptoms_params: (selectedSymptoms || []).map((each) => {
+  //       const id = each?.id;
+  //       const data = id != null ? symptomSeverityData?.[id] : undefined;
+  //       return {
+  //         id,
+  //         note: data?.note ?? "",
+  //         severity: data?.severity ?? "",
+  //         facing_since: data?.facing_since ?? null,
+  //         name: each?.symptomes || each?.label || each?.name || "",
+  //       };
+  //     }),
+  //     summary: summaries,
+  //     summary_file: summaryFile,
+  //     observation: observations,
+  //     observation_file: observationFile,
+  //     diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
+  //     diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
+  //     diagnosis_file: diagnosisFile,
+  //     prescription: prescriptionDetails.prescription,
+  //     files: files,
+  //     advice: prescriptionDetails.advice,
+  //     advice_file: adviceFile,
+  //     instruction: prescriptionDetails.instruction,
+  //     instruction_file: instructionFile,
+  //     lab_test: labTest,
+  //     investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+  //       parameter: capitalizeFirstLetter(inv.parameter),
+  //       result: inv.result,
+  //       unit: inv.unit
+  //       // ref_range excluded from save
+  //     })),
+  //     vital_sign: vitalSign,
+  //     followup_note: followupNote,
+  //     medicinalNote: prescriptionDetails.medicinalNote,
+  //   };
+
+  //   if (!selectedFollowUp) {
+  //     prescriptionData["next_follow_up"] = null;
+  //   }
+  //   else if (selectedFollowUp !== -1) {
+  //     prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
+  //       .format("YYYY-MM-DD");
+  //   } else {
+  //     prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
+  //   }
+  //   formValue.prescription = prescriptionData;
+
+  //   try {
+  //     console.log('📤 Submitting prescription with POST request...');
+  //     const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
+  //     console.log('Prescription POST request successful:', res.status);
+  //     message.success("Prescription Created Successfully!");
+  //     try {
+  //       await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
+  //         is_prescription_generated: true,
+  //         is_accepted: true,
+  //       });
+
+  //       if (print) {
+  //         handlePrint(prescriptionDetails, {
+  //           translatedPrescription,
+  //           translatedAdvice,
+  //           translatedInstruction,
+  //         });
+  //       }
+  //       if (referredDoctor) {
+  //         referDoctor();
+  //       }
+  //       setPreviewModal(false);
+  //       setPrescriptionGeneratedModal(true);
+  //     } catch (err) {
+  //       console.error("Error updating appointment:", err);
+  //       message.error(
+  //         err?.response?.data?.message ?? "Failed to update appointment status"
+  //       );
+  //     }
+  //   } catch (err) {
+  //     // Enhanced error handling for prescription creation
+  //     const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
+  //     const isCorsError = err.message?.includes('CORS');
+
+  //     console.error("Prescription creation failed:", {
+  //       error: err.message || err,
+  //       errorCode: err.code,
+  //       isNetworkError,
+  //       isCorsError,
+  //       responseStatus: err.response?.status,
+  //       responseData: err.response?.data
+  //     });
+
+  //     if (err.response?.data?.message?.includes("limit")) {
+  //       setLimitExceedModal(true);
+  //     } else if (isNetworkError || isCorsError) {
+  //       message.error("Network connection issue. Please check your connection and try again.");
+  //     } else {
+  //       message.error(
+  //         err?.response?.data?.message ?? "Something went wrong while creating prescription!"
+  //       );
+  //     }
+  //   } finally {
+  //     setSubmitLoading(false);
+  //   }
+  // };
   const onSubmit = async (print = false, addTranslation = false) => {
-    // Validate investigations before submission
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      console.log(`Found ${incompleteInvestigations.length} complete investigation rows - these will be submitted`);
+  // Validate investigations before submission
+  const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
+  if (incompleteInvestigations.length > 0) {
+    console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+    
+    // Show info message but continue with submission
+    message.info(`Some investigations are incomplete`, 4);
+  }
 
-      // Show info message but continue with submission
-      message.info(
-        `Some investigations are incomplete`,
-        4
-      );
-      setSubmitLoading(false);
-      return;
-    }
+  // Validate medicine fields before submission
+  const incompleteMedicines = prescription.filter(med => {
+    return !med.drug_name || !med.frequency || !med.Intake || 
+           !med.durationNumber || !med.duration;
+  });
 
-    const prescriptionDetails = getMinimisedPrescription();
-    setSubmitLoading(true);
-    let translatedPrescription = prescriptionDetails.prescription;
-    let translatedAdvice = prescriptionDetails.advice;
-    let translatedInstruction = prescriptionDetails.instruction;
+  if (incompleteMedicines.length > 0) {
+    message.error("Cannot submit prescription. Please complete all medicine fields.");
+    setSubmitLoading(false);
+    return;
+  }
 
-    // Only perform translation if addTranslation is true
-    if (addTranslation) {
-      console.log("Translation enabled, attempting to translate content...");
+  const prescriptionDetails = getMinimisedPrescription();
+  setSubmitLoading(true);
+  let translatedPrescription = prescriptionDetails.prescription;
+  let translatedAdvice = prescriptionDetails.advice;
+  let translatedInstruction = prescriptionDetails.instruction;
 
-      // Enhanced error handling for translation with network error handling
-      try {
-        const translated = await getAllTranslated(
-          prescriptionDetails.prescription,
-          prescriptionDetails?.instruction,
-          prescriptionDetails?.advice,
-          settings?.language ?? "en"
-        );
+  // Only perform translation if addTranslation is true
+  if (addTranslation) {
+    console.log("Translation enabled, attempting to translate content...");
 
-        // More robust validation of translated response
-        if (translated && typeof translated === 'object') {
-          // Only update if the translated values exist and are valid
-          if (translated.prescription !== undefined && translated.prescription !== null) {
-            translatedPrescription = translated.prescription;
-          }
-          if (translated.advice !== undefined && translated.advice !== null) {
-            translatedAdvice = translated.advice;
-          }
-          if (translated.instruction !== undefined && translated.instruction !== null) {
-            translatedInstruction = translated.instruction;
-          }
-        }
-        console.log("Translation completed successfully");
-      } catch (err) {
-        // Enhanced error logging and graceful fallback for network issues
-        const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
-        const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
-
-        console.warn("Translation failed, proceeding with original content:", {
-          error: err.message || err,
-          errorCode: err.code,
-          isNetworkError,
-          isCorsError,
-          language: settings?.language,
-          hasOriginalPrescription: !!prescriptionDetails.prescription,
-          hasOriginalAdvice: !!prescriptionDetails.advice,
-          hasOriginalInstruction: !!prescriptionDetails.instruction
-        });
-
-        // Show user-friendly message for network issues
-        if (isNetworkError || isCorsError) {
-          console.info("Translation service is temporarily unavailable, using original content");
-          // Optionally show a non-blocking notification
-          // message.info("Translation service temporarily unavailable, proceeding with original content");
-        }
-      }
-    } else {
-      console.log("Translation disabled, using original content");
-    }
-
-    const body = getPrescriptionBody({
-      appointment_number: patient?.appointment_number,
-      patient: patient,
-      prescriptionDetails: {
-        ...prescriptionDetails,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
-      },
-      date: format("D MMMM, YYYY"),
-      selectedDoctorDetails: selectedDoctorDetails,
-      selectedBranchDetails: selectedBranchDetails,
-      setting: settings,
-    });
-
-    const { selectedDoctor } = dataValue?.dataState;
-    let formValue = {
-      doctor: selectedDoctor,
-      patient: patient?.id,
-      medicine_ids: prescriptionIds,
-      symptoms_ids: selectedSymptoms?.map((each) => each?.id),
-      lab_test_ids: labTest?.map((each) => each?.id),
-      appointment: patient?.appointment_id,
-      appointment_number: patient?.appointment_number,
-      prescription_source_code: body,
-    };
-    let prescriptionData = {
-      symptoms: selectedSymptoms?.map((each) => each?.symptomes),
-      symptom_ids: selectedSymptoms?.map((each) => each?.id),
-      symptom_file: symptomFile,
-      symptom_with_severity: selectedSymptoms?.map((each) => {
-        const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${severityData
-          ? `(${severityData?.facing_since
-            ? `Suffering since ${severityData.facing_since} days`
-            : ""
-          }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-          })`
-          : ""
-          }`;
-      }),
-      symptom_severity_data: symptomSeverityData,
-      // Structured params per symptom for backend consumption
-      symptoms_params: (selectedSymptoms || []).map((each) => {
-        const id = each?.id;
-        const data = id != null ? symptomSeverityData?.[id] : undefined;
-        return {
-          id,
-          note: data?.note ?? "",
-          severity: data?.severity ?? "",
-          facing_since: data?.facing_since ?? null,
-          name: each?.symptomes || each?.label || each?.name || "",
-        };
-      }),
-      summary: summaries,
-      summary_file: summaryFile,
-      observation: observations,
-      observation_file: observationFile,
-      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
-      diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
-      diagnosis_file: diagnosisFile,
-      prescription: prescriptionDetails.prescription,
-      files: files,
-      advice: prescriptionDetails.advice,
-      advice_file: adviceFile,
-      instruction: prescriptionDetails.instruction,
-      instruction_file: instructionFile,
-      lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit
-        // ref_range excluded from save
-      })),
-      vital_sign: vitalSign,
-      followup_note: followupNote,
-      medicinalNote: prescriptionDetails.medicinalNote,
-    };
-
-    if (!selectedFollowUp) {
-      prescriptionData["next_follow_up"] = null;
-    }
-    else if (selectedFollowUp !== -1) {
-      prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
-        .format("YYYY-MM-DD");
-    } else {
-      prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
-    }
-    formValue.prescription = prescriptionData;
-
+    // Enhanced error handling for translation with network error handling
     try {
-      console.log('📤 Submitting prescription with POST request...');
-      const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
-      console.log('Prescription POST request successful:', res.status);
-      message.success("Prescription Created Successfully!");
-      try {
-        await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
-          is_prescription_generated: true,
-          is_accepted: true,
-        });
+      const translated = await getAllTranslated(
+        prescriptionDetails.prescription,
+        prescriptionDetails?.instruction,
+        prescriptionDetails?.advice,
+        settings?.language ?? "en"
+      );
 
-        if (print) {
-          handlePrint(prescriptionDetails, {
-            translatedPrescription,
-            translatedAdvice,
-            translatedInstruction,
-          });
+      // More robust validation of translated response
+      if (translated && typeof translated === 'object') {
+        // Only update if the translated values exist and are valid
+        if (translated.prescription !== undefined && translated.prescription !== null) {
+          translatedPrescription = translated.prescription;
         }
-        if (referredDoctor) {
-          referDoctor();
+        if (translated.advice !== undefined && translated.advice !== null) {
+          translatedAdvice = translated.advice;
         }
-        setPreviewModal(false);
-        setPrescriptionGeneratedModal(true);
-      } catch (err) {
-        console.error("Error updating appointment:", err);
-        message.error(
-          err?.response?.data?.message ?? "Failed to update appointment status"
-        );
+        if (translated.instruction !== undefined && translated.instruction !== null) {
+          translatedInstruction = translated.instruction;
+        }
       }
+      console.log("Translation completed successfully");
     } catch (err) {
-      // Enhanced error handling for prescription creation
+      // Enhanced error logging and graceful fallback for network issues
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
-      const isCorsError = err.message?.includes('CORS');
+      const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
 
-      console.error("Prescription creation failed:", {
+      console.warn("Translation failed, proceeding with original content:", {
         error: err.message || err,
         errorCode: err.code,
         isNetworkError,
         isCorsError,
-        responseStatus: err.response?.status,
-        responseData: err.response?.data
+        language: settings?.language,
+        hasOriginalPrescription: !!prescriptionDetails.prescription,
+        hasOriginalAdvice: !!prescriptionDetails.advice,
+        hasOriginalInstruction: !!prescriptionDetails.instruction
       });
 
-      if (err.response?.data?.message?.includes("limit")) {
-        setLimitExceedModal(true);
-      } else if (isNetworkError || isCorsError) {
-        message.error("Network connection issue. Please check your connection and try again.");
-      } else {
-        message.error(
-          err?.response?.data?.message ?? "Something went wrong while creating prescription!"
-        );
+      // Show user-friendly message for network issues
+      if (isNetworkError || isCorsError) {
+        console.info("Translation service is temporarily unavailable, using original content");
       }
-    } finally {
-      setSubmitLoading(false);
     }
+  } else {
+    console.log("Translation disabled, using original content");
+  }
+
+  const body = getPrescriptionBody({
+    appointment_number: patient?.appointment_number,
+    patient: patient,
+    prescriptionDetails: {
+      ...prescriptionDetails,
+      prescription: translatedPrescription,
+      advice: translatedAdvice,
+      instruction: translatedInstruction,
+    },
+    date: format("D MMMM, YYYY"),
+    selectedDoctorDetails: selectedDoctorDetails,
+    selectedBranchDetails: selectedBranchDetails,
+    setting: settings,
+  });
+
+  const { selectedDoctor } = dataValue?.dataState;
+  let formValue = {
+    doctor: selectedDoctor,
+    patient: patient?.id,
+    medicine_ids: prescriptionIds,
+    symptoms_ids: selectedSymptoms?.map((each) => each?.id),
+    lab_test_ids: labTest?.map((each) => each?.id),
+    appointment: patient?.appointment_id,
+    appointment_number: patient?.appointment_number,
+    prescription_source_code: body,
+  };
+  let prescriptionData = {
+    symptoms: selectedSymptoms?.map((each) => each?.symptomes),
+    symptom_ids: selectedSymptoms?.map((each) => each?.id),
+    symptom_file: symptomFile,
+    symptom_with_severity: selectedSymptoms?.map((each) => {
+      const severityData = symptomSeverityData[each?.id];
+      return `${each?.symptomes || ""} ${severityData
+        ? `(${severityData?.facing_since
+          ? `Suffering since ${severityData.facing_since} days`
+          : ""
+        }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
+        })`
+        : ""
+        }`;
+    }),
+    symptom_severity_data: symptomSeverityData,
+    // Structured params per symptom for backend consumption
+    symptoms_params: (selectedSymptoms || []).map((each) => {
+      const id = each?.id;
+      const data = id != null ? symptomSeverityData?.[id] : undefined;
+      return {
+        id,
+        note: data?.note ?? "",
+        severity: data?.severity ?? "",
+        facing_since: data?.facing_since ?? null,
+        name: each?.symptomes || each?.label || each?.name || "",
+      };
+    }),
+    summary: summaries,
+    summary_file: summaryFile,
+    observation: observations,
+    observation_file: observationFile,
+    diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
+    diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
+    diagnosis_file: diagnosisFile,
+    prescription: prescriptionDetails.prescription,
+    files: files,
+    advice: prescriptionDetails.advice,
+    advice_file: adviceFile,
+    instruction: prescriptionDetails.instruction,
+    instruction_file: instructionFile,
+    lab_test: labTest,
+    investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
+      parameter: capitalizeFirstLetter(inv.parameter),
+      result: inv.result,
+      unit: inv.unit
+      // ref_range excluded from save
+    })),
+    vital_sign: vitalSign,
+    followup_note: followupNote,
+    medicinalNote: prescriptionDetails.medicinalNote,
   };
 
+  if (!selectedFollowUp) {
+    prescriptionData["next_follow_up"] = null;
+  }
+  else if (selectedFollowUp !== -1) {
+    prescriptionData["next_follow_up"] = add(selectedFollowUp, "day")
+      .format("YYYY-MM-DD");
+  } else {
+    prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
+  }
+  formValue.prescription = prescriptionData;
+
+  try {
+    console.log('📤 Submitting prescription with POST request...');
+    const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
+    console.log('Prescription POST request successful:', res.status);
+    
+    // REMOVE THE DUPLICATE SUCCESS MESSAGE FROM HERE
+    
+    try {
+      await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
+        is_prescription_generated: true,
+        is_accepted: true,
+      });
+
+      if (print) {
+        handlePrint(prescriptionDetails, {
+          translatedPrescription,
+          translatedAdvice,
+          translatedInstruction,
+        });
+      }
+      if (referredDoctor) {
+        referDoctor();
+      }
+      
+      // MOVE THE SUCCESS MESSAGE HERE - after all operations are complete
+      message.success("Prescription Created Successfully!");
+      
+      setPreviewModal(false);
+      setPrescriptionGeneratedModal(true);
+    } catch (err) {
+      console.error("Error updating appointment:", err);
+      message.error(
+        err?.response?.data?.message ?? "Failed to update appointment status"
+      );
+    }
+  } catch (err) {
+    // Enhanced error handling for prescription creation
+    const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
+    const isCorsError = err.message?.includes('CORS');
+
+    console.error("Prescription creation failed:", {
+      error: err.message || err,
+      errorCode: err.code,
+      isNetworkError,
+      isCorsError,
+      responseStatus: err.response?.status,
+      responseData: err.response?.data
+    });
+
+    if (err.response?.data?.message?.includes("limit")) {
+      setLimitExceedModal(true);
+    } else if (isNetworkError || isCorsError) {
+      message.error("Network connection issue. Please check your connection and try again.");
+    } else {
+      message.error(
+        err?.response?.data?.message ?? "Something went wrong while creating prescription!"
+      );
+    }
+  } finally {
+    setSubmitLoading(false);
+  }
+};
   const saveAsTemplate = (title) => {
     setTemplateLoading(true);
     const formData = {
@@ -3096,42 +3415,48 @@ function PrescriptionModel() {
     }
   }
 
-  // check the prescription is valid
-  const isPrescriptionValid = () => {
-    let res = true;
+  // // check the prescription is valid
+const isPrescriptionValid = () => {
+  let res = true;
 
-    // Check if there are incomplete investigations but don't block preview
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      console.log(`Preview: Found ${incompleteInvestigations.length} complete investigation rows - these will be shown`);
-
-      // Show info message but continue with preview
-      message.info(
-        `Some investigations are incomplete`,
-        4
-      );
-    }
-
-    // if medicines are empty then alert the user and ask if the user still wants to proceed
-    if (prescription.length === 0) {
-      message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
-      res = false;
-    }
-    else {
-      // check if all medicines have their dosage, frequency, instruction and duration filled
-      for (let i = 0; i < prescription.length; i++) {
-        const med = prescription[i];
-        if (!med.dosage || !med.frequency || !med.instruction || !med.duration) {
-          message.error(<><i className="fas fa-pills"></i>{" "}Some medicines are missing dosage, frequency, instruction or duration.</>, 10);
-          res = true;
-          break;
-        }
-      }
-    }
-    return res;
+  // Check if there are incomplete investigations but don't block preview
+  const incompleteInvestigations = investigations.filter(inv => isInvestigationIncomplete(inv));
+  if (incompleteInvestigations.length > 0) {
+    console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+    // Show info message but continue with preview
+    message.info(
+      `Some investigations are incomplete`,
+      4
+    );
   }
 
+  // Check if medicines are empty
+  if (prescription.length === 0) {
+    message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
+    res = false;
+  }
+  else {
+    // Check if all medicines have their required fields filled
+    const incompleteMedicines = prescription.filter(med => {
+      // Check if any required field is missing or empty
+      return !med.drug_name || !med.frequency || !med.Intake || 
+             !med.durationNumber || !med.duration;
+    });
+
+    if (incompleteMedicines.length > 0) {
+      message.error(
+        <><i className="fas fa-pills"></i>{" "}
+        Some medicines are missing required information (name, frequency, intake, or duration).
+        </>, 
+        10
+      );
+      res = false;
+    } else {
+      res = true;
+    }
+  }
+  return res;
+};
   return (
     <div className="">
       {previewModal ? (
@@ -3786,33 +4111,37 @@ function PrescriptionModel() {
                           {/* Open View */}
                           <div>
                             <AutoComplete
-                              className="w-100 my-2"
-                              value={symptomFieldValue}
-                              options={symptomOptions}
-                              style={{ width: 200 }}
-                              onSelect={onSymptomSelect}
-                              placeholder={
-                                <div>
-                                  <SearchOutlined /> Search Symptoms...
-                                </div>
-                              }
-                              onChange={(newValue) => {
-                                setSymptomFieldValue(newValue);
-                              }}
-                              size="large"
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  !symptomLoading &&
-                                  symptomFieldValue &&
-                                  symptomFieldValue?.length > 3
-                                ) {
-                                  handleAddSymptom(
-                                    "Symptom",
-                                    symptomFieldValue
-                                  );
+                                className="w-100 my-2"
+                                value={symptomFieldValue}
+                                options={symptomOptions}
+                                style={{ width: 200 }}
+                                onSelect={onSymptomSelect}
+                                placeholder={
+                                  <div>
+                                    <SearchOutlined /> Search Symptoms...
+                                  </div>
                                 }
-                              }}
+                                onChange={(newValue) => {
+                                  if (validateSymptomInput(newValue) || newValue === "") {
+                                    setSymptomFieldValue(newValue);
+                                  } else {
+                                    message.error("Invalid characters. Only letters, numbers, spaces, and basic punctuation are allowed.");
+                                  }
+                                }}
+                                size="large"
+                                onKeyPress={(e) => {
+                                  if (
+                                    e.key === "Enter" &&
+                                    !symptomLoading &&
+                                    symptomFieldValue &&
+                                    symptomFieldValue?.length > 3 &&
+                                    validateSymptomInput(symptomFieldValue)
+                                  ) {
+                                    handleAddSymptom("Symptom", symptomFieldValue);
+                                  } else if (e.key === "Enter" && !validateSymptomInput(symptomFieldValue)) {
+                                    message.error("Invalid characters in symptom description");
+                                  }
+                                }}
                               suffixIcon={
                                 symptomLoading ? (
                                   <Spin />
@@ -4438,20 +4767,6 @@ function PrescriptionModel() {
                                 )
                               }
                             >
-                              {/* <Input
-                              value={value}
-                              onChange={(e) => setValue(e.target.value)}
-                              suffix={
-                                firstSuggestion &&
-                                value &&
-                                firstSuggestion.value.toLowerCase().startsWith(value.toLowerCase()) &&
-                                value.toLowerCase() !== firstSuggestion.value.toLowerCase() ? (
-                                  <span style={{ color: "#ccc", marginLeft: 4 }}>
-                                    {firstSuggestion.value.slice(value.length)}
-                                  </span>
-                                ) : null
-                              }
-                            /> */}
                             </AutoComplete>
 
                             {/* Quick add drug button */}
@@ -4754,185 +5069,243 @@ function PrescriptionModel() {
                   <div id="follow-up" ref={followUpRef} className="section-container">
                     <h4 className="section-title">Follow Up</h4>
                     <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                      <div
-                        className="d-flex justify-content-between "
-                        onClick={() => toggleSubSection('follow-up-date')}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <SectionHeader
-                          title={"Next follow up"}
-                          icon={<i className="fas fa-calendar-check"></i>}
-                          iconBgColor={"#2563EB"}
-                          iconColor={"#fff"}
-                        />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
-                      </div>
-                      {activeSubSection !== 'follow-up-date' ?
-                        <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-                          <p>Follow Up After: {selectedFollowUp === -1 ? "NA" : ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)}</p>
+                     <div className="d-flex justify-content-between "
+    onClick={() => toggleSubSection('follow-up-date')}
+    style={{ cursor: 'pointer' }}
+  >
+    <SectionHeader
+      title={"Next follow up"}
+      icon={<i className="fas fa-calendar-check"></i>}
+      iconBgColor={"#2563EB"}
+      iconColor={"#fff"}
+    />
+    <DownOutlined
+      className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
+      style={{
+        fontSize: "16px",
+        marginRight: "8px",
+      }}
+    />
+  </div>
+  {activeSubSection !== 'follow-up-date' ?
+    <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
+      <p>Follow Up After: {selectedFollowUp === null || selectedFollowUp === undefined ? "Not set" : 
+        (selectedFollowUp === -1 ? 
+          (selectedDate ? `${dayjs(selectedDate).format("DD MMM YYYY")}` : "No date selected") : 
+          ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)
+        )
+      }</p>
 
-                          <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-                        </div>
-                        :
-                        <>
-                          <p className="mb-2 mt-2 th-12"> .
-                            <InfoCircleOutlined /> Select one from the below
-                            options
-                          </p>
-                          <div
-                            onClick={(e) => {
-                              //USING EVENT DELEGATION
-                              if (e?.target?.attributes["1"]?.value) {
-                                handleSelectFollowUp(
-                                  e?.target?.attributes["1"]?.value
-                                );
-                              }
-                            }}
-                            className="date-filters d-flex flex-wrap align-items-between "
-                          >
-                            {followupOptions?.map(({ label, value }) => (
-                              <div
-                                className={
-                                  selectedFollowUp == value
-                                    ? "date-filters__button-selected"
-                                    : "date-filters__button bg-white"
-                                }
-                                key={value}
-                              >
-                                <div
-                                  className="date-filters__button__content d-flex align-items-center"
-                                  style={{ cursor: 'pointer', fontSize: '16px' }}
-                                  value={value}
-                                >
-                                  {value == -1
-                                    ? selectedDate
-                                      ? `${dayjs(selectedDate).format(
-                                        "DD MMM YY"
-                                      )}`
-                                      : label
-                                    : label}{" "}
-                                  {value == -1 && (
-                                    <i className="mx-2 fas fa-calendar-week"></i>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                          <div className="mt-2">
-                            <TextArea
-                              onChange={(e) => {
-                                setFollowupNote(e.target.value);
-                              }}
-                              value={followupNote}
-                              placeholder="Follow Up Note"
-                              rows={3}
-                              size="large"
-                            />
-                          </div>
-                        </>
-                      }
-                    </div>
+      <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
+      
+      {/* Add Clear/Reset button when a follow-up is selected */}
+      {(selectedFollowUp !== null && selectedFollowUp !== undefined) && (
+        <Button 
+          size="small" 
+          type="link" 
+          danger 
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedFollowUp(null);
+            setSelectedDate(null);
+            setDays(7);
+            setFollowupNote("");
+          }}
+        >
+          Clear Selection
+        </Button>
+      )}
+    </div>
+    :
+    <>
+      <p className="mb-2 mt-2 th-12"> 
+        <InfoCircleOutlined /> Select one from the below options
+      </p>
+      
+      {/* Add Clear/Reset option to the follow-up options */}
+      <div className="mb-2">
+        <Button 
+          size="small" 
+          type={selectedFollowUp === null ? "primary" : "default"}
+          onClick={() => {
+            setSelectedFollowUp(null);
+            setSelectedDate(null);
+            setDays(7);
+          }}
+          style={{ marginBottom: '10px' }}
+        >
+          No Follow Up
+        </Button>
+      </div>
+      
+      <div
+        onClick={(e) => {
+          //USING EVENT DELEGATION
+          if (e?.target?.attributes["1"]?.value) {
+            handleSelectFollowUp(
+              e?.target?.attributes["1"]?.value
+            );
+          }
+        }}
+        className="date-filters d-flex flex-wrap align-items-between "
+      >
+        {followupOptions?.map(({ label, value }) => (
+          <div
+            className={
+              selectedFollowUp == value
+                ? "date-filters__button-selected"
+                : "date-filters__button bg-white"
+            }
+            key={value}
+          >
+            <div
+              className="date-filters__button__content d-flex align-items-center"
+              style={{ cursor: 'pointer', fontSize: '16px' }}
+              value={value}
+            >
+              {value == -1
+                ? selectedDate
+                  ? `${dayjs(selectedDate).format(
+                    "DD MMM YY"
+                  )}`
+                  : label
+                : label}{" "}
+              {value == -1 && (
+                <i className="mx-2 fas fa-calendar-week"></i>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2">
+        <TextArea
+          onChange={(e) => {
+            setFollowupNote(e.target.value);
+          }}
+          value={followupNote}
+          placeholder="Follow Up Note"
+          rows={3}
+          size="large"
+        />
+      </div>
+    </>
+  }
+</div>
 
                     {/* Advice */}
                     {getEmrSetting('advice', 'show') && (
-                      <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                        <div
-                          className="d-flex mb-1 justify-content-between align-items-center "
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => toggleSubSection('advice')}
-                        >
-                          <SectionHeader
-                            title={"Advice"}
-                            icon={<i className="fas fa-comment-medical"></i>}
-                            iconBgColor={"#15803D"}
-                            iconColor={"#fff"}
-                          />
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <div
-                            className={`my-2 rounded`}
-                            style={{ flexWrap: "wrap" }}
-                          >
-                            {advice?.map((each, index) => (
-                              <Tag
-                                key={each + index}
-                                color={""}
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                closable
-                                onClose={() => {
-                                  let arr = advice;
-                                  arr.splice(index, 1);
-                                  setAdvice([...arr]);
-                                }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                          {activeSubSection === 'advice' &&
-                            <>
-                              <Input
-                                onChange={(e) => {
-                                  setAdviceField(e.target.value);
-                                }}
-                                size="large"
-                                onKeyPress={(e) => {
-                                  if (
-                                    e.key === "Enter" &&
-                                    adviceField?.length > 0
-                                  ) {
-                                    saveAdvice(e);
-                                  }
-                                }}
-                                value={adviceField}
-                                placeholder="Write Advice here..."
-                                suffix={
-                                  <Button
-                                    type="primary"
-                                    icon={<EnterOutlined />}
-                                    className="th-12"
-                                    size="small"
-                                    onClick={saveAdvice}
-                                    hidden={adviceField?.length == 0}
-                                  >
-                                    Save
-                                  </Button>
-                                }
-                              />
-                              <div className="th-12">Press enter to save!</div>
+                    <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+  <div className="d-flex mb-1 justify-content-between align-items-center"
+    onClick={() => toggleSubSection('advice')}
+    style={{ cursor: 'pointer' }}
+  >
+    <SectionHeader
+      title={"Advice"}
+      icon={<i className="fas fa-comment-medical"></i>}
+      iconBgColor={"#15803D"}
+      iconColor={"#fff"}
+    />
+    <div className="ms-auto d-flex align-items-center">
+      <DownOutlined
+        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
+        style={{
+          fontSize: "16px",
+          marginRight: "8px",
+        }}
+      />
+      <Tooltip title="Toggle advice suggestions">
+        <span
+          className="d-flex align-items-center gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="th-12 text-muted">Suggestions</span>
+          <Switch
+            size="small"
+            checked={adviceSuggestionsEnabled}
+            onChange={(val) => setAdviceSuggestionsEnabled(val)}
+          />
+        </span>
+      </Tooltip>
+    </div>
+  </div>
+  <div>
+    <div
+      className={`my-2 rounded`}
+      style={{ flexWrap: "wrap" }}
+    >
+      {advice?.map((each, index) => (
+        <Tag
+          key={each + index}
+          color={""}
+          style={{ cursor: "pointer", fontSize: "16px" }}
+          closable
+          onClose={() => {
+            let arr = advice;
+            arr.splice(index, 1);
+            setAdvice([...arr]);
+          }}
+        >
+          {each}
+        </Tag>
+      ))}
+    </div>
+    {activeSubSection === 'advice' &&
+      <>
+        <Input
+          onChange={(e) => {
+            setAdviceField(e.target.value);
+          }}
+          size="large"
+          onKeyPress={(e) => {
+            if (
+              e.key === "Enter" &&
+              adviceField?.length > 0
+            ) {
+              saveAdvice(e);
+            }
+          }}
+          value={adviceField}
+          placeholder="Write Advice here..."
+          suffix={
+            <Button
+              type="primary"
+              icon={<EnterOutlined />}
+              className="th-12"
+              size="small"
+              onClick={saveAdvice}
+              hidden={adviceField?.length == 0}
+            >
+              Save
+            </Button>
+          }
+        />
+        <div className="th-12">Press enter to save!</div>
 
-                              {adviceTagList?.map((each) => (
-                                <Tag
-                                  color="blue"
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
-                                  className="mt-1"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    setAdvice([...advice, each]);
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </>
-                          }
-                        </div>
-                      </div>
-                    )}
-
+        {/* Conditionally show advice suggestions based on toggle state */}
+        {adviceSuggestionsEnabled && (
+          <div className="mt-2">
+            <p className="th-12 text-muted mb-1">Suggestions:</p>
+            {adviceTagList?.map((each, index) => (
+              <Tag
+                key={index}
+                color="blue"
+                style={{ cursor: "pointer", fontSize: "16px" }}
+                className="mt-1 mr-1"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setAdvice([...advice, each]);
+                }}
+              >
+                {each}
+              </Tag>
+            ))}
+          </div>
+        )}
+      </>
+    }
+  </div>
+</div>
+                    )}  
                     {/* Instructions */}
                     {getEmrSetting('instructions', 'show') && (
                       <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
@@ -5100,37 +5473,57 @@ function PrescriptionModel() {
                                 style={{ width: 200 }}
                                 size="large"
                                 onSelect={(e, val) => {
-                                  onLabTestSelect(val?.data);
+                                  onLabTestSelect(val);
                                 }}
                                 placeholder="Search Labtest Name..."
                                 onChange={(newValue) => {
                                   setLabTestFieldValue(newValue);
                                 }}
+                                // Add filter to exclude already selected options
+                                filterOption={(inputValue, option) => {
+                                  if (!option || !option.data || !option.value) return false;
+                                  
+                                  const isAlreadySelected = labTest.some(
+                                    test => test.id === option.data.id || 
+                                            (test.name && option.value && 
+                                            test.name.toLowerCase() === option.value.toLowerCase())
+                                  );
+                                  return !isAlreadySelected && option.value.toLowerCase().includes(inputValue.toLowerCase());
+                                }}
                               />
                               <div>
                                 {mostUsedLabTests?.map((each) => {
-                                  let selected =
-                                    labTest?.filter((e) => e.id === each?.data?.id)
-                                      ?.length > 0;
-                                  return (
-                                    <Tooltip title={each?.data?.synonyms}>
-                                      <Tag
-                                        className="m-1 "
-                                        style={{ cursor: "pointer", fontSize: "16px" }}
-                                        color={selected ? "" : "blue"}
-                                        value={each?.data?.name}
-                                        onClick={() => {
-                                          if (!selected)
-                                            onLabTestSelect(each?.data);
-                                          else
-                                            handleRemoveLabTest(each?.data?.id);
-                                        }}
-                                      >
-                                        {each?.data?.name}
-                                      </Tag>
-                                    </Tooltip>
-                                  );
-                                })}
+                                    if (!each?.data) return null;
+                                    
+                                    let selected = labTest?.some((e) => e.id === each.data.id);
+                                    
+                                    // Also check by name for additional safety
+                                    const nameSelected = labTest?.some(
+                                      (e) => e.name && each.data.name && 
+                                              e.name.toLowerCase() === each.data.name.toLowerCase()
+                                    );
+                                    
+                                    selected = selected || nameSelected;
+                                    
+                                    return (
+                                      <Tooltip key={each.data.id} title={each.data.synonyms || each.data.name}>
+                                        <Tag
+                                          className="m-1"
+                                          style={{ cursor: "pointer", fontSize: "16px" }}
+                                          color={selected ? "" : "blue"}
+                                          onClick={() => {
+                                            if (!selected) {
+                                              onLabTestSelect(each);
+                                            } else {
+                                              handleRemoveLabTest(each.data.id);
+                                            }
+                                          }}
+                                        >
+                                          {each.data.name}
+                                        </Tag>
+                                      </Tooltip>
+                                    );
+                                  })}
                                 {renderLabTestTags()}
                               </div>
                             </>
@@ -5420,26 +5813,7 @@ function PrescriptionModel() {
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>
-            {/* <div className="col-md-6">
-              <Form.Item
-                label="Weight(Kg)"
-                name="weight"
-                rules={[
-                  {
-                    validator(_, value) {
-                      if (value && value > 700) {
-                        return Promise.reject(
-                          "Weight cannot be greater than 700"
-                        );
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div> */}
+            
 
 
             <div className="col-md-6">
@@ -5554,26 +5928,7 @@ function PrescriptionModel() {
                 <InputNumber className="w-100" />
               </Form.Item>
             </div>
-            {/* <div className="col-md-6">
-              <Form.Item label={"Height"} name="height">
-                <InputNumber className="w-100" />
-              </Form.Item>
-            </div>
-            <div className="col-md-6">
-              <Form.Item
-                label={"Height Unit"}
-                initialValue="feet"
-                name="height_unit"
-              >
-                <Select className="w-100" defaultValue={"feet"} defaultActiveFirstOption={true}>
-                  <Select.Option value="feet">feet</Select.Option>
-                  <Select.Option value="cm">cm</Select.Option>
-                  <Select.Option value="m">m</Select.Option>
-                </Select>
-              </Form.Item>
-            </div> */}
-
-
+           
             <div className="col-md-6">
   <Form.Item
     label="Height"
@@ -5729,25 +6084,38 @@ function PrescriptionModel() {
         }}
         handleSelectTemplate={handleSelectTemplate}
       />
-      <Modal
-        open={followUpDateModal}
-        title={
-          <div className="d-flex justify-content-between align-items-center">
-            <div>Select Follow Up Date</div>
-            <CalendarOutlined />
-          </div>
-        }
-        closable={false}
-        footer={null}
-      >
-        <Calendar
-          onChange={(e) => {
-            setSelectedDate(e);
-            setFollowUpDateModal(false);
-          }}
-          fullscreen={false}
-        />
-      </Modal>
+    
+                <Modal
+            open={followUpDateModal}
+            title={
+              <div className="d-flex justify-content-between align-items-center">
+                <div>Select Follow Up Date</div>
+                <CloseOutlined 
+                  onClick={() => setFollowUpDateModal(false)}
+                  style={{ cursor: 'pointer' }}
+                />
+              </div>
+            }
+            closable={false}
+            footer={null}
+          >
+            <Calendar
+  onChange={(e) => {
+    // Only allow future dates
+    if (e.isAfter(dayjs())) {
+      setSelectedDate(e);
+      setFollowUpDateModal(false);
+    } else {
+      message.error("Please select a future date");
+    }
+  }}
+  fullscreen={false}
+  disabledDate={(current) => {
+    // Disable past dates
+    return current && current < dayjs().startOf('day');
+  }}
+/>
+          </Modal>
       {limitExceedModal && (
         <LimitExceedModal
           open={limitExceedModal}
