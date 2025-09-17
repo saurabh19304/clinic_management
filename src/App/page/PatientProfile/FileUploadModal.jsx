@@ -59,7 +59,7 @@ const FileUploadModal = ({ open, onClose, handleSubmit }) => {
       open={open}
       onCancel={onClose}
       footer={[
-        <Button>Cancel</Button>,
+        // <Button>Cancel</Button>,
         <Button
           onClick={() => {
             handleSubmit(files);
