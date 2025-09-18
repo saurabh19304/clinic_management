@@ -219,6 +219,60 @@ function SelectOffice() {
       });
   }
 
+  // Function to check for duplicate branches
+  const checkForDuplicateBranch = (hospitalName, branchName) => {
+    // Check in existing branches
+    const existsInBranches = branchList.some(
+      branch => 
+        branch.establishment_name?.toLowerCase() === hospitalName.toLowerCase() && 
+        branch.branch?.toLowerCase() === branchName.toLowerCase()
+    );
+    
+    if (existsInBranches) {
+      return true;
+    }
+    
+    // Check in pending requests
+    if (selectedTab === "2") {
+      const existsInPending = branchList.some(
+        request => 
+          request.establishment_name?.toLowerCase() === hospitalName.toLowerCase() && 
+          request.branch_data?.toLowerCase() === branchName.toLowerCase()
+      );
+      
+      if (existsInPending) {
+        return true;
+      }
+    }
+    
+    return false;
+  };
+
+  // Modified callback function for MiniOnboardingModal
+  const handleBranchCreation = async (values) => {
+    const { establishment_name, branch } = values;
+    
+    // Check for duplicates before submitting
+    if (checkForDuplicateBranch(establishment_name, branch)) {
+      message.error("This hospital branch already exists!");
+      return;
+    }
+    
+    // If no duplicates, proceed with API call
+    try {
+      const response = await axios.post('apiV1/branch/', values);
+      message.success("Hospital branch created successfully!");
+      setCreateBranchModal(false);
+      fetchBranchList(); // Refresh the list
+    } catch (error) {
+      if (error.response?.status === 400 && error.response?.data?.message?.includes("already exists")) {
+        message.error("This hospital branch already exists.");
+      } else {
+        message.error(error.response?.data?.message || "Failed to create hospital branch.");
+      }
+    }
+  };
+
   return (
     <React.Fragment>
       <div className="bg-white" style={{ height: "100vh" }}>
@@ -454,9 +508,8 @@ function SelectOffice() {
         closable={true}
         onClose={() => setCreateBranchModal(false)}
         onlyClinic={true}
-        callBackFunction={
-          selectedTab === "2" ? fetchBranchRequests : fetchBranchList
-        }
+        callBackFunction={handleBranchCreation}
+        branchList={branchList} // Pass branch list for validation
       />
       <MiniOnboardingModal
         ONBOARDING_NOT_COMPLETE={miniOnboarding}

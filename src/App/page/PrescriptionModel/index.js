@@ -1255,31 +1255,144 @@ function PrescriptionModel() {
       .catch((err) => console.log(err));
   }
 
-  const onMedicineSelect = (selectedValue, selectedDrug) => {
-    setMedicineSerchValue("");
-    setValue(selectedValue);
-    const selId = selectedDrug?.data?.id;
-    const exists = (prescription || []).some(
-      (m) => m?.id === selId || (m?.drug_name || '').toLowerCase() === (selectedValue || '').toLowerCase()
-    );
-    if (exists) {
-      message.info('Medicine already added');
-      setValue("");
-      setOptions([]);
-      return;
+  // const onMedicineSelect = (selectedValue, selectedDrug) => {
+  //   setMedicineSerchValue("");
+  //   setValue(selectedValue);
+  //   const selId = selectedDrug?.data?.id;
+  //   const exists = (prescription || []).some(
+  //     (m) => m?.id === selId || (m?.drug_name || '').toLowerCase() === (selectedValue || '').toLowerCase()
+  //   );
+  //   if (exists) {
+  //     message.info('Medicine already added');
+  //     setValue("");
+  //     setOptions([]);
+  //     return;
+  //   }
+  //   const newMed = {
+  //     id: selId,
+  //     drug_name: selectedValue,
+  //     type: selectedDrug?.data?.drug_form,
+  //     composition_name: selectedDrug?.data?.composition_name,
+  //     number_of_tablets: null,
+  //     frequency: selectedDrug?.data?.additional?.frequency,
+  //     frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
+  //     Intake: selectedDrug?.data?.additional?.Intake,
+  //     Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
+  //     durationNumber: selectedDrug?.data?.additional?.durationNumber,
+  //     duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
+  //     new_dosage: "",
+  //     new_route: "",
+  //     new_route_type: "",
+  //     new_route_sub_type: "",
+  //     new_instruction: "",
+  //     route_of_administration: "",
+  //     route_obj: "",
+  //   };
+  //   setPrescription([...(prescription || []), newMed]);
+  //   const nextIds = new Set([...(prescriptionIds || []), selId]);
+  //   setPrescriptionIds(Array.from(nextIds));
+  //   setValue("");
+  //   setOptions([]);
+  // };
+
+  // Helper function to check if a drug is a duplicate
+const isDrugDuplicate = (newDrug, existingDrugs) => {
+  return existingDrugs.some(drug => {
+    const sameName = (drug.drug_name || '').toLowerCase() === (newDrug.drug_name || '').toLowerCase();
+    const sameType = (drug.type || '').toLowerCase() === (newDrug.type || '').toLowerCase();
+    const sameComposition = (drug.composition_name || '').toLowerCase() === (newDrug.composition_name || '').toLowerCase();
+    return sameName && sameType && sameComposition;
+  });
+};
+
+// Update the onMedicineSelect function
+const onMedicineSelect = (selectedValue, selectedDrug) => {
+  setMedicineSerchValue("");
+  setValue(selectedValue);
+  const selId = selectedDrug?.data?.id;
+  
+  // Create the new drug object
+  const newDrug = {
+    id: selId,
+    drug_name: selectedValue,
+    type: selectedDrug?.data?.drug_form,
+    composition_name: selectedDrug?.data?.composition_name,
+    number_of_tablets: null,
+    frequency: selectedDrug?.data?.additional?.frequency,
+    frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
+    Intake: selectedDrug?.data?.additional?.Intake,
+    Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
+    durationNumber: selectedDrug?.data?.additional?.durationNumber,
+    duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
+    new_dosage: "",
+    new_route: "",
+    new_route_type: "",
+    new_route_sub_type: "",
+    new_instruction: "",
+    route_of_administration: "",
+    route_obj: "",
+  };
+
+  // Check for duplicate drug by name, type, and composition
+  if (isDrugDuplicate(newDrug, prescription)) {
+    message.info("This drug with the same details is already added.");
+    setValue("");
+    setOptions([]);
+    return;
+  }
+
+  // Also check by ID for additional safety
+  const existsById = prescription.some(m => m?.id === selId);
+  if (existsById) {
+    message.info('Medicine already added');
+    setValue("");
+    setOptions([]);
+    return;
+  }
+
+  // Add the drug if no duplicates found
+  setPrescription([...prescription, newDrug]);
+  const nextIds = new Set([...prescriptionIds, selId]);
+  setPrescriptionIds(Array.from(nextIds));
+  setValue("");
+  setOptions([]);
+};
+
+// Update the addDrugHandler function
+const addDrugHandler = async (values) => {
+  const { selectedBranch } = dataValue?.dataState;
+  const formData = new FormData();
+  Object.keys(values)?.map((key, index) => {
+    if (values[key] === undefined) {
+      values[key] = null;
+    } else {
+      if (key == "product_name" || key == "drug_form")
+        formData.append(key, values[key].toUpperCase());
+      else
+        formData.append(key, values[key]);
     }
-    const newMed = {
-      id: selId,
-      drug_name: selectedValue,
-      type: selectedDrug?.data?.drug_form,
-      composition_name: selectedDrug?.data?.composition_name,
+  });
+
+  formData.append("branch", selectedBranch);
+  formData.append("doctor", selectedDoctor);
+  formData.append("status", true);
+
+  try {
+    const res = await axios.post("apiV1/branch-medicine-catlog/", formData);
+    
+    // Create the new drug object
+    const newDrug = {
+      id: res?.data?.id,
+      drug_name: res?.data?.product_name,
+      type: res?.data?.drug_form,
+      composition_name: res?.data?.composition_name,
       number_of_tablets: null,
-      frequency: selectedDrug?.data?.additional?.frequency,
-      frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-      Intake: selectedDrug?.data?.additional?.Intake,
-      Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
-      durationNumber: selectedDrug?.data?.additional?.durationNumber,
-      duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
+      frequency: res?.data?.additional?.frequency,
+      frequency_obj: res?.data?.additional?.frequency_obj,
+      Intake: res?.data?.additional?.Intake,
+      Intake_obj: res?.data?.additional?.Intake_obj,
+      durationNumber: res?.data?.additional?.durationNumber,
+      duration: res?.data?.additional?.duration ?? "Days(s)",
       new_dosage: "",
       new_route: "",
       new_route_type: "",
@@ -1288,12 +1401,25 @@ function PrescriptionModel() {
       route_of_administration: "",
       route_obj: "",
     };
-    setPrescription([...(prescription || []), newMed]);
-    const nextIds = new Set([...(prescriptionIds || []), selId]);
+
+    // Check for duplicate drug by name, type, and composition
+    if (isDrugDuplicate(newDrug, prescription)) {
+      message.info("This drug with the same details is already added.");
+      onAddNewDrugDrawerClose();
+      return;
+    }
+
+    // Add the drug if no duplicates found
+    setPrescription([...prescription, newDrug]);
+    const nextIds = new Set([...prescriptionIds, res?.data?.id]);
     setPrescriptionIds(Array.from(nextIds));
-    setValue("");
-    setOptions([]);
-  };
+    
+    message.success("Drug added successfully!");
+    onAddNewDrugDrawerClose();
+  } catch (error) {
+    message.error(error?.response?.data?.message ?? "Something went wrong!");
+  }
+};
 
   const handleRemovePrescrip = (index) => {
     const updatedRowStates = [...prescription];
@@ -1333,30 +1459,148 @@ function PrescriptionModel() {
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
   }, [diagnosisField]);
 
-  const handleSymptomSearch = (searchText) => {
-    setSymptomLoading(true);
-    axios
-      .get(
-        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-      )
-      .then((res) => {
-        const options = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-        setSymptomOptions(options);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setSymptomLoading(false);
+//   const handleSymptomSearch = (searchText) => {
+//     setSymptomLoading(true);
+//     axios
+//       .get(
+//         `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+//       )
+//       .then((res) => {
+//         const options = res?.data
+//           ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+//           ?.map((each) => {
+//             return {
+//               value: each?.symptomes,
+//               data: each,
+//             };
+//           });
+//         setSymptomOptions(options);
+//       })
+//       .catch((err) => console.log(err))
+//       .finally(() => {
+//         setSymptomLoading(false);
+//       });
+//   };
+
+// const onSymptomSelect = (selectedValue, selectedObj) => {
+//   // Check if symptom already exists by ID
+//   const symptomExists = selectedSymptoms.some(
+//     symptom => symptom.id === selectedObj?.data?.id
+//   );
+  
+//   if (symptomExists) {
+//     message.info('Symptom already added');
+//     setSymptomFieldValue("");
+//     setSymptomOptions([]);
+//     return;
+//   }
+  
+//   // Check if symptom already exists by name (case-insensitive)
+//   const symptomNameExists = selectedSymptoms.some(
+//     symptom => symptom.symptomes.toLowerCase() === selectedValue.toLowerCase()
+//   );
+  
+//   if (symptomNameExists) {
+//     message.info('Symptom already added');
+//     setSymptomFieldValue("");
+//     setSymptomOptions([]);
+//     return;
+//   }
+  
+//   setSymptomFieldValue(selectedValue);
+//   setSymptoms([...symptoms, selectedValue]);
+//   setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
+//   setSymptomFieldValue("");
+//   setSymptomOptions([]);
+//   fetchPrefilledDiagnosis({
+//     is_diagnosis: true,
+//     symptomes_fk: selectedObj?.data?.id,
+//     branch: dataValue?.dataState?.selectedBranch,
+//   });
+//   fetchPrefilledObservation({
+//     is_observation: true,
+//     symptomes_fk: selectedObj?.data?.id,
+//     branch: dataValue?.dataState?.selectedBranch,
+//   });
+// };
+
+const handleSymptomSearch = (searchText) => {
+  setSymptomLoading(true);
+  axios
+    .get(
+      `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+    )
+    .then((res) => {
+      // Get all symptoms from API response
+      const apiSymptoms = res?.data
+        ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+        ?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+
+      // Check if search text exactly matches any already selected symptom
+      const exactSelectedMatch = selectedSymptoms.find(
+        s => s.symptomes.toLowerCase() === searchText.toLowerCase()
+      );
+
+      // Check if search text exactly matches any API symptom
+      const exactApiMatch = apiSymptoms.find(
+        s => s.value.toLowerCase() === searchText.toLowerCase()
+      );
+
+      let options = [];
+
+      // If there's an exact match in selected symptoms, add it as first option
+      if (exactSelectedMatch) {
+        options.push({
+          value: exactSelectedMatch.symptomes,
+          data: exactSelectedMatch,
+          isSelected: true,
+          isExactMatch: true
+        });
+      }
+      // If there's an exact match in API but not selected, add it as first option
+      else if (exactApiMatch) {
+        options.push({
+          ...exactApiMatch,
+          isExactMatch: true
+        });
+      }
+
+      // Add all API symptoms that are not already selected and not the exact match
+      const filteredApiSymptoms = apiSymptoms.filter(s => {
+        // Skip if this symptom is already selected
+        if (selectedSymptoms.some(sel => sel.id === s.data.id)) {
+          return false;
+        }
+        // Skip if this is the exact match we already added
+        if (exactApiMatch && s.data.id === exactApiMatch.data.id) {
+          return false;
+        }
+        return true;
       });
-  };
+
+      options = [...options, ...filteredApiSymptoms];
+      setSymptomOptions(options);
+    })
+    .catch((err) => console.log(err))
+    .finally(() => {
+      setSymptomLoading(false);
+    });
+};
 
 const onSymptomSelect = (selectedValue, selectedObj) => {
+  // If the selected option is marked as already selected, show message and return
+  if (selectedObj?.isSelected) {
+    message.info('This symptom is already added');
+    setSymptomFieldValue("");
+    setSymptomOptions([]);
+    return;
+  }
+
   // Check if symptom already exists by ID
   const symptomExists = selectedSymptoms.some(
     symptom => symptom.id === selectedObj?.data?.id
@@ -1381,11 +1625,14 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
     return;
   }
   
+  // Add the symptom if it's not a duplicate
   setSymptomFieldValue(selectedValue);
   setSymptoms([...symptoms, selectedValue]);
   setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
   setSymptomFieldValue("");
   setSymptomOptions([]);
+  
+  // Fetch related diagnosis and observations
   fetchPrefilledDiagnosis({
     is_diagnosis: true,
     symptomes_fk: selectedObj?.data?.id,
@@ -2318,27 +2565,66 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
 
   const [medicineTemplateLoading, setMedicineTemplateLoading] = useState(false);
 
-  const saveAsMedicineTemplate = (title) => {
-    setMedicineTemplateLoading(true);
+  // const saveAsMedicineTemplate = (title) => {
+  //   setMedicineTemplateLoading(true);
+  //   const formData = {
+  //     template_name: title,
+  //     doctor: selectedDoctor,
+  //     medicine: prescriptionIds,
+  //     is_medicine_template: true,
+  //   };
+  //   axios
+  //     .post(`/apiV1/prescription-template/`, formData)
+  //     .then(() => {
+  //       message.success("Template saved successfully!");
+  //       setMedicineNameModal(false);
+  //     })
+  //     .catch((err) => {
+  //       message.error(err?.response?.data?.message ?? "Something went wrong!");
+  //     })
+  //     .finally(() => {
+  //       setMedicineTemplateLoading(false);
+  //     });
+  // };
+
+  const saveAsMedicineTemplate = async (title) => {
+  setMedicineTemplateLoading(true);
+  try {
+    // First check if group name already exists
+    const existingTemplates = await axios.get(`/apiV1/prescription-template/`, {
+      params: {
+        doctor: selectedDoctor,
+        is_medicine_template: true
+      }
+    });
+    
+    const isDuplicate = existingTemplates.data.some(
+      template => template.template_name.toLowerCase() === title.toLowerCase()
+    );
+    
+    if (isDuplicate) {
+      message.error("Group name already exists. Please use a different name.");
+      setMedicineTemplateLoading(false);
+      return;
+    }
+
+    // Proceed with saving if no duplicates found
     const formData = {
       template_name: title,
       doctor: selectedDoctor,
       medicine: prescriptionIds,
       is_medicine_template: true,
     };
-    axios
-      .post(`/apiV1/prescription-template/`, formData)
-      .then(() => {
-        message.success("Template saved successfully!");
-        setMedicineNameModal(false);
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setMedicineTemplateLoading(false);
-      });
-  };
+    
+    await axios.post(`/apiV1/prescription-template/`, formData);
+    message.success("Template saved successfully!");
+    setMedicineNameModal(false);
+  } catch (err) {
+    message.error(err?.response?.data?.message ?? "Something went wrong!");
+  } finally {
+    setMedicineTemplateLoading(false);
+  }
+};
 
   // ==================== INVESTIGATION SYSTEM ====================
 
@@ -2752,42 +3038,42 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
       });
   };
 
-  const addDrugHandler = (values) => {
-    const { selectedBranch } = dataValue?.dataState;
-    const formData = new FormData();
-    Object.keys(values)?.map((key, index) => {
-      if (values[key] === undefined) {
-        values[key] = null;
-      } else {
-        if (key == "product_name" || key == "drug_form")
-          formData.append(key, values[key].toUpperCase());
-        else
-          formData.append(key, values[key]);
-      }
-    });
+  // const addDrugHandler = (values) => {
+  //   const { selectedBranch } = dataValue?.dataState;
+  //   const formData = new FormData();
+  //   Object.keys(values)?.map((key, index) => {
+  //     if (values[key] === undefined) {
+  //       values[key] = null;
+  //     } else {
+  //       if (key == "product_name" || key == "drug_form")
+  //         formData.append(key, values[key].toUpperCase());
+  //       else
+  //         formData.append(key, values[key]);
+  //     }
+  //   });
 
-    // if (compId) {
-    //   formData.append("composition", compId);
-    // }
-    formData.append("branch", selectedBranch);
-    formData.append("doctor", selectedDoctor);
+  //   // if (compId) {
+  //   //   formData.append("composition", compId);
+  //   // }
+  //   formData.append("branch", selectedBranch);
+  //   formData.append("doctor", selectedDoctor);
 
-    formData.append("status", true);
+  //   formData.append("status", true);
 
-    axios
-      .post("apiV1/branch-medicine-catlog/", formData)
-      .then((res) => {
-        message.success("Drug added successfully!");
-        onMedicineSelect(res?.data?.product_name, {
-          value: res?.data?.product_name,
-          data: res?.data,
-        });
-        onAddNewDrugDrawerClose();
-      })
-      .catch((error) =>
-        message.error(error?.response?.data?.message ?? "Something went wrong!")
-      );
-  };
+  //   axios
+  //     .post("apiV1/branch-medicine-catlog/", formData)
+  //     .then((res) => {
+  //       message.success("Drug added successfully!");
+  //       onMedicineSelect(res?.data?.product_name, {
+  //         value: res?.data?.product_name,
+  //         data: res?.data,
+  //       });
+  //       onAddNewDrugDrawerClose();
+  //     })
+  //     .catch((error) =>
+  //       message.error(error?.response?.data?.message ?? "Something went wrong!")
+  //     );
+  // };
 
   const onAddNewDrugDrawerClose = () => {
     setOpenDrawer(false);
@@ -6223,6 +6509,7 @@ const isPrescriptionValid = () => {
             />
           </Form.Item>
         </Form>
+  
       </Modal>
       {showMedicineGroup && (
         <MedicineTemplateDrawer
