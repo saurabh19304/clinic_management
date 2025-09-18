@@ -246,7 +246,7 @@ const ComposeMessage = () => {
           partner_template_name: "follow_up",
           template_name: "Follow Up",
           language: "English",
-          description: "Follow-up reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
+          description: "Follow-up Reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
           template: "Dear {patient_name} ,\r\n\r\nFollow-up :\r\nYour appointment with {doctor} is coming up.\r\n\r\nDate: {date} .\r\n\r\nIf you have any questions, feel free to contact us.\r\n\r\nThanks, and see you soon!\r\n\r\nWelldone Health\r\n#getWellDone",
           status: true,
           tags: ["Automation", "Utility", "Marketing"],
