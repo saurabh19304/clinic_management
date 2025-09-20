@@ -303,3 +303,198 @@
     padding: 8px;
   }
 }
+
+
+
+/* MessageComponentDrawer.css */
+
+.message-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.message-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.message-card-header {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.message-card-header .title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #111827;
+}
+
+.message-card-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.message-card-content strong {
+  font-weight: 600;
+  color: #111827;
+}
+
+.sms-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sms-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.sms-card .message-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+  margin: 0;
+}
+
+/* MessageComponentDrawer.css */
+
+.message-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.message-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.message-card-header {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.message-card-header .title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #111827;
+}
+
+.message-card-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.message-card-content strong {
+  font-weight: 600;
+  color: #111827;
+}
+
+.sms-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sms-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.sms-card .message-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+  margin: 0;
+}
+
+
+/* MessageComponentDrawer.css */
+
+.message-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.message-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.message-card-header {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.message-card-header .title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #111827;
+}
+
+.message-card-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.message-card-content strong {
+  font-weight: 600;
+  color: #111827;
+}
+
+.sms-card-container {
+  display: flex;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sms-card {
+  flex: 1;
+  background-color: #f8f9fa;
+  border-radius: 0 8px 8px 0;
+  padding: 12px;
+  border-left: 1px solid #e9ecef;
+}
+
+.sms-card .message-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+  margin: 0;
+}
