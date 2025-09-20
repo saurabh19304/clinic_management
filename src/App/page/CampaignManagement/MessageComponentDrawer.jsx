@@ -18,22 +18,41 @@ import {
   Switch,
   Tooltip,
   Checkbox,
-  Spin
+  Spin,
+  Row,
+  Col
 } from "antd";
-import axios from "axios";
 import {
   BellOutlined,
   MessageOutlined,
   NotificationOutlined,
   WhatsAppOutlined,
   InfoCircleOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  CalendarOutlined,
+  ClockCircleOutlined,
+  EnvironmentOutlined,
+  UserOutlined,
+  ScheduleOutlined,
+  MailOutlined,
+  BulbOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
 const { Text } = Typography;
 const { Option } = Select;
+const { RangePicker } = DatePicker;
+
+// Helper function to convert string to title case
+const toTitleCase = (str) => {
+  if (!str) return "";
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
 
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemplate }) => {
   const [form] = Form.useForm();
@@ -49,10 +68,18 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [isPrescriptionTemplate, setIsPrescriptionTemplate] = useState(false);
   const [isAppointmentReminderTemplate, setIsAppointmentReminderTemplate] = useState(false);
   const [isAppointmentConfirmationTemplate, setIsAppointmentConfirmationTemplate] = useState(false);
+  const [isMedicalCampTemplate, setIsMedicalCampTemplate] = useState(false);
+  const [isClinicClosureTemplate, setIsClinicClosureTemplate] = useState(false);
+  const [isPreventiveFollowUpTemplate, setIsPreventiveFollowUpTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [isHindiTemplate, setIsHindiTemplate] = useState(false);
+  const [templateLanguage, setTemplateLanguage] = useState("en");
   const [whatsappCredits, setWhatsappCredits] = useState(0.80);
   const [smsCredits, setSmsCredits] = useState(0.50);
+  const [visitRange, setVisitRange] = useState("all");
+  const [sendType, setSendType] = useState("now");
+  const [customDateRange, setCustomDateRange] = useState(null);
+  const [daysOfClosure, setDaysOfClosure] = useState(0);
+  const [followupInterval, setFollowupInterval] = useState(14);
 
   const formatFieldKey = (key) => {
     return key
@@ -63,9 +90,25 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   useEffect(() => {
     if (selectedCampaign) {
-      // Check the language of the selected template
-      const isHindi = selectedCampaign.language === "hi";
-      setIsHindiTemplate(isHindi);
+      // Set the template language from the selected campaign
+      setTemplateLanguage(selectedCampaign.language || "en");
+      
+      // Check if this is a preventive follow up template
+      const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
+                                 selectedCampaign.template_name?.includes("Preventive Follow Up") ||
+                                 selectedCampaign.template_name?.includes("Preventive Follow-Up Reminder");
+      setIsPreventiveFollowUpTemplate(isPreventiveFollowUp);
+      
+      // Check if this is a clinic closure template
+      const isClinicClosure = selectedCampaign.partner_template_name === "clinic_closure" || 
+                             selectedCampaign.template_name?.includes("Clinic Closure") ||
+                             selectedCampaign.template_name?.includes("Clinic/Hospital Closed");
+      setIsClinicClosureTemplate(isClinicClosure);
+      
+      // Check if this is a medical camp template
+      const isMedicalCamp = selectedCampaign.partner_template_name === "medical_camp" || 
+                           selectedCampaign.template_name?.includes("Medical Camp");
+      setIsMedicalCampTemplate(isMedicalCamp);
       
       // Check if this is a follow-up template
       const isFollowUp = selectedCampaign.partner_template_name === "follow-up" || 
@@ -96,11 +139,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       
       let updatedTemplate = selectedCampaign.template;
 
-      // For Hindi templates, we need to adjust the preview styling
-      if (isHindi) {
-        // Add Hindi-specific styling or adjustments if needed
-        updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-      }
+      // Replace newlines with <br/> for preview in all languages
+      updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
       // Wrap all variables in <strong> tags
       selectedCampaign?.input_fields?.forEach((field) => {
@@ -124,7 +164,38 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       // Set form initial values based on template type
       let initialValues = {};
       
-      if (isFollowUp) {
+      if (isPreventiveFollowUp) {
+        // Set initial values for preventive follow up template
+        initialValues = {
+          followup_interval_days: 14
+        };
+        setFollowupInterval(14);
+      } else if (isClinicClosure) {
+        // Set initial values for clinic closure template
+        initialValues = {
+          closure_from_date: dayjs(),
+          closure_to_date: dayjs().add(5, 'day'),
+          days_of_closure: 6,
+          send_type: "now",
+          send_date: dayjs()
+        };
+        setDaysOfClosure(6);
+      } else if (isMedicalCamp) {
+        // Set initial values for medical camp template
+        initialValues = {
+          camp_date: dayjs(),
+          camp_time_start: dayjs().hour(9).minute(0),
+          camp_time_end: dayjs().hour(17).minute(0),
+          camp_clinic_name: "",
+          camp_address: "",
+          visit_range: "all",
+          gender: "all",
+          age_range_start: 0,
+          age_range_end: 100,
+          send_type: "now",
+          send_date: dayjs()
+        };
+      } else if (isFollowUp) {
         // For follow-up templates, check if we have existing follow_days_before data
         const followDaysField = selectedCampaign.input_fields?.find(
           field => field.key === "follow_days_before"
@@ -137,9 +208,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         };
       } else if (isAppointmentConfirmation) {
         // For appointment confirmation templates, set the appointment values
+        const arrivalTimeField = selectedCampaign.input_fields?.find(
+          field => field.key === "arrival_time"
+        );
+        const maskTimeField = selectedCampaign.input_fields?.find(
+          field => field.key === "mask_time_in_whatsapp"
+        );
+        
         initialValues = {
-          arrival_minutes: 15,
-          mask_time: true
+          arrival_minutes: arrivalTimeField?.value || 15,
+          mask_time: maskTimeField?.value || false
         };
       } else if (isPrescription) {
         // For prescription templates, set the prescription values
@@ -195,6 +273,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                template.template_name?.includes("Medical Camp")) {
       whatsappCredit = 1.00;
       smsCredit = 0.70;
+    } else if (template.partner_template_name?.includes("clinic_closure") || 
+               template.template_name?.includes("Clinic Closure") ||
+               template.template_name?.includes("Clinic/Hospital Closed")) {
+      whatsappCredit = 0.95;
+      smsCredit = 0.65;
+    } else if (template.partner_template_name?.includes("preventive_follow_up") || 
+               template.template_name?.includes("Preventive Follow Up") ||
+               template.template_name?.includes("Preventive Follow-Up Reminder")) {
+      whatsappCredit = 0.75;
+      smsCredit = 0.45;
     }
     
     // Use template-specific credits if defined
@@ -215,10 +303,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
     let updatedTemplate = selectedCampaign.template;
 
-    // For Hindi templates, add line breaks
-    if (selectedCampaign.language === "hi") {
-      updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-    }
+    // Replace newlines with <br/> for preview in all languages
+    updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
     // Wrap all variables in <strong> tags
     selectedCampaign?.input_fields?.forEach((field) => {
@@ -282,6 +368,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setFilledTemplate(updatedTemplate);
   };
 
+  // Calculate days of closure
+  const calculateDaysOfClosure = (fromDate, toDate) => {
+    if (!fromDate || !toDate) return 0;
+    
+    const start = dayjs(fromDate);
+    const end = dayjs(toDate);
+    const days = end.diff(start, 'day') + 1; // +1 to include both start and end dates
+    
+    setDaysOfClosure(days);
+    form.setFieldsValue({ days_of_closure: days });
+    
+    return days;
+  };
+
   // API call on save
   const handleFormSubmit = async (values) => {
     if (!selectedCampaign) return;
@@ -294,7 +394,122 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
       let inputFields = [];
 
-      if (isFollowUpTemplate) {
+      if (isPreventiveFollowUpTemplate) {
+        // For preventive follow up templates, send the specific payload
+        inputFields = [
+          {
+            key: "followup_interval_days",
+            type: "number",
+            value: values.followup_interval_days || 14
+          }
+        ];
+      } else if (isClinicClosureTemplate) {
+        // For clinic closure templates, send the specific payload
+        inputFields = [
+          {
+            key: "closure_from_date",
+            type: "date",
+            value: dayjs(values.closure_from_date).format("YYYY-MM-DD")
+          },
+          {
+            key: "closure_to_date",
+            type: "date",
+            value: dayjs(values.closure_to_date).format("YYYY-MM-DD")
+          },
+          {
+            key: "days_of_closure",
+            type: "number",
+            value: values.days_of_closure || 0
+          },
+          {
+            key: "send_type",
+            type: "choice",
+            value: values.send_type || "now"
+          },
+          {
+            key: "send_date",
+            type: "date",
+            value: values.send_type === "later" && values.send_date 
+              ? dayjs(values.send_date).format("YYYY-MM-DD") 
+              : null
+          }
+        ];
+      } else if (isMedicalCampTemplate) {
+        // For medical camp templates, send the specific payload
+        inputFields = [
+          {
+            key: "camp_date",
+            type: "date",
+            value: dayjs(values.camp_date).format("YYYY-MM-DD")
+          },
+          {
+            key: "camp_time_start",
+            type: "time",
+            value: dayjs(values.camp_time_start).format("HH:mm")
+          },
+          {
+            key: "camp_time_end",
+            type: "time",
+            value: dayjs(values.camp_time_end).format("HH:mm")
+          },
+          {
+            key: "camp_clinic_name",
+            type: "text",
+            value: values.camp_clinic_name || ""
+          },
+          {
+            key: "camp_address",
+            type: "text",
+            value: values.camp_address || ""
+          },
+          {
+            key: "visit_range",
+            type: "select",
+            value: values.visit_range || "all"
+          },
+          {
+            key: "custom_date_start",
+            type: "date",
+            value: values.visit_range === "custom" && values.custom_date_range 
+              ? dayjs(values.custom_date_range[0]).format("YYYY-MM-DD") 
+              : null
+          },
+          {
+            key: "custom_date_end",
+            type: "date",
+            value: values.visit_range === "custom" && values.custom_date_range 
+              ? dayjs(values.custom_date_range[1]).format("YYYY-MM-DD") 
+              : null
+          },
+          {
+            key: "gender",
+            type: "select",
+            value: values.gender || "all"
+          },
+          {
+            key: "age_range_start",
+            type: "number",
+            value: values.age_range_start || 0
+          },
+          {
+            key: "age_range_end",
+            type: "number",
+            value: values.age_range_end || 100
+          },
+          {
+            key: "send_type",
+            type: "select",
+            value: values.send_type || "now"
+          },
+          {
+            key: "send_date",
+            type: "date",
+            value: values.send_type === "later" && values.send_date 
+              ? dayjs(values.send_date).format("YYYY-MM-DD") 
+              : null
+          }
+        ];
+      } else if (isFollowUpTemplate) {
         // For follow-up templates, send the specific payload
         inputFields = [
           {
@@ -340,14 +555,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         // For appointment confirmation templates, send the appointment confirmation settings
         inputFields = [
           {
-            key: "arrival_minutes",
+            key: "arrival_time",
             type: "number",
             value: values.arrival_minutes || 15
           },
           {
-            key: "mask_time",
+            key: "mask_time_in_whatsapp",
             type: "bool",
-            value: values.mask_time || true
+            value: values.mask_time || false
           }
         ];
       } else {
@@ -383,507 +598,716 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           input_fields: inputFields
         });
         
-        message.success(isHindiTemplate ? "टेम्पलेट सेटिंग्स सफलतापूर्वक सहेजी गईं!" : "Template settings saved successfully!");
+        // Get language-specific success message
+        const successMessages = {
+          hi: "टेम्पलेट सेटिंग्स सफलतापूर्वक सहेजी गईं!",
+          en: "Template settings saved successfully!",
+          mr: "टेम्पलेट सेटिंग्स यशस्वीरित्या जतन केल्या!"
+        };
+        
+        message.success(successMessages[templateLanguage] || successMessages.en);
         onClose();
       }
     } catch (error) {
       console.error("Error saving template:", error);
       
-      // More specific error messages
+      // Get language-specific error messages
+      const errorMessages = {
+        hi: {
+          notFound: "टेम्पलेट नहीं मिला। कृपया रीफ्रेश करके पुनः प्रयास करें।",
+          invalidData: "अमान्य डेटा। कृपया अपने इनपुट जांचें।",
+          authFailed: "प्रमाणीकरण विफल। कृपया पुनः लॉगिन करें।",
+          general: "टेम्पलेट सेटिंग्स सहेजने में विफल। कृपया पुनः प्रयास करें।",
+          network: "नेटवर्क त्रुटि। कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें।",
+          unexpected: "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें।"
+        },
+        en: {
+          notFound: "Template not found. Please refresh and try again.",
+          invalidData: "Invalid data. Please check your inputs.",
+          authFailed: "Authentication failed. Please log in again.",
+          general: "Failed to save template settings. Please try again.",
+          network: "Network error. Please check your connection and try again.",
+          unexpected: "An unexpected error occurred. Please try again."
+        },
+        mr: {
+          notFound: "टेम्पलेट सापडले नाही. कृपया रीफ्रेश करून पुन्हा प्रयत्न करा.",
+          invalidData: "अवैध डेटा. कृपया आपले इनपुट तपासा.",
+          authFailed: "प्रमाणीकरण अयशस्वी. कृपया पुन्हा लॉग इन करा.",
+          general: "टेम्पलेट सेटिंग्ज सेव्ह करण्यात अयशस्वी. कृपया पुन्हा प्रयत्न करा.",
+          network: "नेटवर्क त्रुटी. कृपया आपले कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
+          unexpected: "एक अनपेक्षित त्रुटी आली. कृपया पुन्हा प्रयत्न करा."
+        }
+      };
+      
+      const langErrors = errorMessages[templateLanguage] || errorMessages.en;
+      
       if (error.response) {
         if (error.response.status === 404) {
-          message.error(isHindiTemplate ? "टेम्पलेट नहीं मिला। कृपया रीफ्रेश करके पुनः प्रयास करें।" : "Template not found. Please refresh and try again.");
+          message.error(langErrors.notFound);
         } else if (error.response.status === 400) {
-          message.error(isHindiTemplate ? "अमान्य डेटा। कृपया अपने इनपुट जांचें।" : "Invalid data. Please check your inputs.");
+          message.error(langErrors.invalidData);
         } else if (error.response.status === 401) {
-          message.error(isHindiTemplate ? "प्रमाणीकरण विफल। कृपया पुनः लॉगिन करें।" : "Authentication failed. Please log in again.");
+          message.error(langErrors.authFailed);
         } else {
-          message.error(isHindiTemplate ? "टेम्पलेट सेटिंग्स सहेजने में विफल। कृपया पुनः प्रयास करें。" : "Failed to save template settings. Please try again.");
+          message.error(langErrors.general);
         }
       } else if (error.request) {
-        message.error(isHindiTemplate ? "नेटवर्क त्रुटि। कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें。" : "Network error. Please check your connection and try again.");
+        message.error(langErrors.network);
       } else {
-        message.error(isHindiTemplate ? "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें。" : "An unexpected error occurred. Please try again.");
+        message.error(langErrors.unexpected);
       }
     } finally {
       setSaving(false);
     }
   };
 
-  // Get message content based on template type
-  const getMessageContent = (isHindi) => {
+  // Get language-specific text
+  const getLanguageText = (key) => {
+    const texts = {
+      hi: {
+        save: "सहेजें",
+        saving: "सहेजा जा रहा है...",
+        appointmentConfirmation: "अपॉइंटमेंट कन्फर्मेशन",
+        appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्स",
+        followUp: "फॉलो-अप रिमाइंडर",
+        prescriptionSend: "प्रिस्क्रिप्शन भेजें",
+        sendAs: "के रूप में भेजें",
+        recommended: "अनुशंसित",
+        medicalCamp: "Medical Check-up Camp Invitation",
+        marketingInfo: "Effective marketing drives OPD growth by increasing patient awareness, trust, and engagement, leading to higher footfall and retention.",
+        holdingCamp: "Holding a camp on",
+        timeBetween: "Time between",
+        clinicName: "Clinic/hospital name",
+        address: "Address",
+        selectPatients: "Select patients who visited in last",
+        allPatients: "All Patients",
+        threeMonth: "3 Month",
+        sixMonth: "6 Month",
+        oneYear: "1 Year",
+        dateRange: "Date Range",
+        gender: "Gender",
+        all: "All",
+        male: "Male",
+        female: "Female",
+        ageRange: "Age Range",
+        scheduling: "Scheduling",
+        sendNow: "Send Now",
+        scheduleLater: "Schedule for Later",
+        selectDate: "Select Date",
+        clinicClosure: "Clinic/Hospital Closed",
+        closureDates: "Closure Date Effective From",
+        days: "Day(s)",
+        sendType: "Send Type",
+        preventiveFollowUp: "Preventive Follow-Up Reminder",
+        followupInterval: "Follow-up Interval",
+        oneWeek: "1 week",
+        twoWeeks: "2 weeks",
+        threeWeeks: "3 weeks",
+        oneMonth: "1 month"
+      },
+      en: {
+        save: "Save",
+        saving: "Saving...",
+        appointmentConfirmation: "Appointment Confirmation",
+        appointmentReminder: "Appointment Reminder Settings",
+        followUp: "Follow-Up Reminder",
+        prescriptionSend: "Prescription Send",
+        sendAs: "Send As",
+        recommended: "Recommended",
+        medicalCamp: "Medical Check-up Camp Invitation",
+        marketingInfo: "Effective marketing drives OPD growth by increasing patient awareness, trust, and engagement, leading to higher footfall and retention.",
+        holdingCamp: "Holding a camp on",
+        timeBetween: "Time between",
+        clinicName: "Clinic/hospital name",
+        address: "Address",
+        selectPatients: "Select patients who visited in last",
+        allPatients: "All Patients",
+        threeMonth: "3 Month",
+        sixMonth: "6 Month",
+        oneYear: "1 Year",
+        dateRange: "Date Range",
+        gender: "Gender",
+        all: "All",
+        male: "Male",
+        female: "Female",
+        ageRange: "Age Range",
+        scheduling: "Scheduling",
+        sendNow: "Send Now",
+        scheduleLater: "Schedule for Later",
+        selectDate: "Select Date",
+        clinicClosure: "Clinic/Hospital Closed",
+        closureDates: "Closure Date Effective From",
+        days: "Day(s)",
+        sendType: "Send Type",
+        preventiveFollowUp: "Preventive Follow-Up Reminder",
+        followupInterval: "Follow-up Interval",
+        oneWeek: "1 week",
+        twoWeeks: "2 weeks",
+        threeWeeks: "3 weeks",
+        oneMonth: "1 month"
+      },
+      mr: {
+        save: "जतन करा",
+        saving: "जतन करत आहे...",
+        appointmentConfirmation: "अपॉइंटमेंट पुष्टीकरण",
+        appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्ज",
+        followUp: "फॉलो-अप रिमाइंडर",
+        prescriptionSend: "प्रिस्क्रिप्शन पाठवा",
+        sendAs: "पाठवा म्हणून",
+        recommended: "शिफारस केलेले",
+        medicalCamp: "Medical Check-up Camp Invitation",
+        marketingInfo: "Effective marketing drives OPD growth by increasing patient awareness, trust, and engagement, leading to higher footfall and retention.",
+        holdingCamp: "Holding a camp on",
+        timeBetween: "Time between",
+        clinicName: "Clinic/hospital name",
+        address: "Address",
+        selectPatients: "Select patients who visited in last",
+        allPatients: "All Patients",
+        threeMonth: "3 Month",
+        sixMonth: "6 Month",
+        oneYear: "1 Year",
+        dateRange: "Date Range",
+        gender: "Gender",
+        all: "All",
+        male: "Male",
+        female: "Female",
+        ageRange: "Age Range",
+        scheduling: "Scheduling",
+        sendNow: "Send Now",
+        scheduleLater: "Schedule for Later",
+        selectDate: "Select Date",
+        clinicClosure: "Clinic/Hospital Closed",
+        closureDates: "Closure Date Effective From",
+        days: "Day(s)",
+        sendType: "Send Type",
+        preventiveFollowUp: "Preventive Follow-Up Reminder",
+        followupInterval: "Follow-up Interval",
+        oneWeek: "1 week",
+        twoWeeks: "2 weeks",
+        threeWeeks: "3 weeks",
+        oneMonth: "1 month"
+      }
+    };
+    
+    return texts[templateLanguage]?.[key] || texts.en[key];
+  };
+
+  // Format WhatsApp message
+  const formatWhatsAppMessage = (template) => {
+    if (!template) return '';
+    
+    // Check if it's an appointment reminder template
+    if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
+        selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
+      // Format as WhatsApp message with bold labels
+      return `Hi {patient_name},
+
+This is a reminder for your appointment at {clinic_name} with {doctor_name}.
+
+**Date:** {date}  
+**Time:** {time}  
+**Location:** {clinic_address}  
+**E-Queue No:** {queue_no}  
+
+Track your queue status
+
+- Welldone Health`;
+    }
+    
+    // For other templates, just replace newlines with <br> and bold variables
+    let formatted = template.replace(/\n/g, "<br/>");
+    
+    // Bold all variables
+    formatted = formatted.replace(/\{([^}]+)\}/g, '<strong>{$1}</strong>');
+    
+    return formatted;
+  };
+
+  // Format SMS message
+  const formatSMSMessage = (template) => {
+    if (!template) return '';
+    
+    // Check if it's an appointment reminder template
+    if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
+        selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
+      // Format as SMS message - compact, single line
+      return `Hi {patient_name}, reminder for your appointment at {clinic_name} with {doctor_name} on {date} at {time}. Location: {clinic_address}. E-Queue No: {queue_no}. Track your queue status. - Welldone Health`;
+    }
+    
+    // For other templates, just replace newlines with spaces and remove bold tags
+    let formatted = template.replace(/\n/g, " ");
+    
+    // Remove any HTML tags
+    formatted = formatted.replace(/<[^>]*>/g, '');
+    
+    // Replace multiple spaces with a single space
+    formatted = formatted.replace(/\s+/g, ' ').trim();
+    
+    return formatted;
+  };
+
+  // Get template content based on template type
+  const getTemplateContent = (isWhatsApp) => {
     if (!selectedCampaign) return null;
     
-    const templateName = selectedCampaign.template_name?.toLowerCase() || "";
-    const partnerName = selectedCampaign.partner_template_name?.toLowerCase() || "";
+    const template = selectedCampaign.template;
     
-    // Medical Camp Template
-    if (templateName.includes("medical camp") || partnerName.includes("medical_camp")) {
-      return isHindi ? (
-        <>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>, बढ़िया खबर!
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              🎉 <span className="highlight">[क्लिनिक/हॉस्पिटल का नाम]</span> में स्वास्थ्य जांच और विशेषज्ञ परामर्श के लिए एक मेडिकल कैंप आयोजित किया जा रहा है।
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              अपने स्वास्थ्य को प्राथमिकता देने का यह मौका न चूकें!
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span><span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">समय:</span> <span className="highlight">[समय से समय]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">स्थान:</span> <span className="highlight">[क्लिनिक/हॉस्पिटल का पता]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            अपनी तत्काल अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें
-          </div>
-          <div className="footer-message">
-            <p>स्वस्थ रहें, सुरक्षित रहें! 😊</p>
-            <p className="secondary">~ वेलडन हेल्थ</p>
-          </div>
-          <div className="book-button">
-            <button>📅 अपनी अपॉइंटमेंट बुक करें</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>, great news!
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              🎉 A Medical Camp is being organized at{' '}
-              <span className="highlight">[Clinic/hospital name]</span>{' '}
-              for health checkups and expert consultations.
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              Don't miss this chance to prioritize your health!
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span><span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">Time:</span> <span className="highlight">[Time to time]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">Location:</span> <span className="highlight">[Clinic/hospital address]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            Book your instant appointment, track your registration & queue status
-          </div>
-          <div className="footer-message">
-            <p>Stay healthy, stay safe! 😊</p>
-            <p className="secondary">~ Welldone Health</p>
-          </div>
-          <div className="book-button">
-            <button>📅 Book Your Appointment</button>
-          </div>
-        </>
-      );
-    }
-    
-    // Follow-up Reminder Template
-    else if (templateName.includes("follow") || partnerName.includes("follow")) {
-      return isHindi ? (
-        <>
-          <div className="message-card-header">
-            <span className="title">🔔 फॉलो-अप रिमाइंडर 🔔</span>
-          </div>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              यह आपकी आगामी फॉलो-अप अपॉइंटमेंट के बारे में एक अनुस्मारक है।
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
-            </div>
-            <div className="detail">
-              <span>🏥 <span className="font-medium">क्लिनिक:</span> <span className="highlight">[क्लिनिक का नाम]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            यदि आपके कोई प्रश्न हैं या पुनर्निर्धारित करने की आवश्यकता है, तो कृपया हमसे संपर्क करें।
-          </div>
-          <div className="footer-message">
-            <p>धन्यवाद, और हम आपको देखने के लिए उत्सुक हैं!</p>
-            <p className="secondary">वेलडन हेल्थ #getWellDone</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="message-card-header">
-            <span className="title">🔔 Follow-Up Reminder 🔔</span>
-          </div>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              This is a friendly reminder about your upcoming follow-up appointment.
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
-            </div>
-            <div className="detail">
-              <span>🏥 <span className="font-medium">Clinic:</span> <span className="highlight">[Clinic name]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            If you have any questions or need to reschedule, please contact us.
-          </div>
-          <div className="footer-message">
-            <p>Thank you, and we look forward to seeing you!</p>
-            <p className="secondary">Welldone Health #getWellDone</p>
-          </div>
-        </>
-      );
-    }
-    
-    // Appointment Reminder Template
-    else if (templateName.includes("appointment reminder") || partnerName.includes("appointment_reminder")) {
-      return isHindi ? (
-        <>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              यह <span className="highlight">[क्लिनिक का नाम]</span> में <span className="highlight">[डॉक्टर का नाम]</span> के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए है।
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span><span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">स्थान:</span> <span className="highlight">[क्लिनिक का पता]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">ई-क्यू नंबर:</span> <span className="highlight">[क्यू नंबर]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            अपनी क्यू स्थिति ट्रैक करें
-          </div>
-          <div className="footer-message">
-            <p className="secondary">- वेलडन हेल्थ</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              This is a reminder for your appointment at <span className="highlight">[Clinic name]</span> with <span className="highlight">[Doctor name]</span>.
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span><span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">Location:</span> <span className="highlight">[Clinic address]</span></span>
-            </div>
-            <div className="detail">
-              <span><span className="font-medium">E-Queue No:</span> <span className="highlight">[Queue no]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            Track your queue status
-          </div>
-          <div className="footer-message">
-            <p className="secondary">- Welldone Health</p>
-          </div>
-        </>
-      );
-    }
-    
-    // Appointment Confirmation Template
-    else if (templateName.includes("appointment confirmation") || partnerName.includes("appointment_confirmation")) {
-      return isHindi ? (
-        <>
-          <div className="message-card-header">
-            <span className="title">✅ अपॉइंटमेंट कन्फर्मेशन</span>
-          </div>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              आपकी अपॉइंटमेंट सफलतापूर्वक कन्फर्म हो गई है।
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
-            </div>
-            <div className="detail">
-              <span>🏥 <span className="font-medium">क्लिनिक:</span> <span className="highlight">[क्लिनिक का नाम]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
-            </div>
-            <div className="detail">
-              <span>⏰ <span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            कृपया अपॉइंटमेंट से 15 मिनट पहले पहुंचें
-          </div>
-          <div className="footer-message">
-            <p>धन्यवाद!</p>
-            <p className="secondary">वेलडन हेल्थ</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="message-card-header">
-            <span className="title">✅ Appointment Confirmation</span>
-          </div>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              Your appointment has been successfully confirmed.
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
-            </div>
-            <div className="detail">
-              <span>🏥 <span className="font-medium">Clinic:</span> <span className="highlight">[Clinic name]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
-            </div>
-            <div className="detail">
-              <span>⏰ <span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            Please arrive 15 minutes before your appointment
-          </div>
-          <div className="footer-message">
-            <p>Thank you!</p>
-            <p className="secondary">Welldone Health</p>
-          </div>
-        </>
-      );
-    }
-    
-    // Prescription Template
-    else if (templateName.includes("prescription") || partnerName.includes("prescription")) {
-      return isHindi ? (
-        <>
-          <div className="message-card-header">
-            <span className="title">💊 आपकी प्रिस्क्रिप्शन</span>
-          </div>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              आपकी प्रिस्क्रिप्शन तैयार है। कृपया दवाओं का सेवन निर्देशानुसार करें।
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">डॉक्टर:</span> <span className="highlight">[डॉक्टर का नाम]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">तारीख:</span> <span className="highlight">[तारीख]</span></span>
-            </div>
-            <div className="detail">
-              <span>⏰ <span className="font-medium">समय:</span> <span className="highlight">[समय]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            दवाओं का पूरा कोर्स पूरा करें और किसी भी प्रश्न के लिए डॉक्टर से संपर्क करें
-          </div>
-          <div className="footer-message">
-            <p>शीघ्र स्वस्थ होने की कामना!</p>
-            <p className="secondary">वेलडन हेल्थ</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="message-card-header">
-            <span className="title">💊 Your Prescription</span>
-          </div>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              Your prescription is ready. Please take medications as directed.
-            </p>
-          </div>
-          <div className="event-details">
-            <div className="detail">
-              <span>👨‍⚕️ <span className="font-medium">Doctor:</span> <span className="highlight">[Doctor name]</span></span>
-            </div>
-            <div className="detail">
-              <span>📅 <span className="font-medium">Date:</span> <span className="highlight">[Date]</span></span>
-            </div>
-            <div className="detail">
-              <span>⏰ <span className="font-medium">Time:</span> <span className="highlight">[Time]</span></span>
-            </div>
-          </div>
-          <div className="instructions">
-            Complete the full course of medication and consult your doctor for any questions
-          </div>
-          <div className="footer-message">
-            <p>Wishing you a speedy recovery!</p>
-            <p className="secondary">Welldone Health</p>
-          </div>
-        </>
-      );
-    }
-    
-    // Default Template
-    else {
-      return isHindi ? (
-        <>
-          <div>
-            <p className="greeting">
-              नमस्ते <span className="highlight">[मरीज का नाम]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              {selectedCampaign.template || "आपके लिए एक महत्वपूर्ण संदेश है।"}
-            </p>
-          </div>
-          <div className="footer-message">
-            <p className="secondary">वेलडन हेल्थ</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <p className="greeting">
-              Hi <span className="highlight">[Patient name]</span>,
-            </p>
-          </div>
-          <div>
-            <p className="main-message">
-              {selectedCampaign.template || "You have an important message."}
-            </p>
-          </div>
-          <div className="footer-message">
-            <p className="secondary">Welldone Health</p>
-          </div>
-        </>
-      );
+    if (isWhatsApp) {
+      // Return formatted WhatsApp message
+      return <div dangerouslySetInnerHTML={{ __html: formatWhatsAppMessage(template).replace(/\n/g, '<br/>') }} />;
+    } else {
+      // Return formatted SMS message
+      return formatSMSMessage(template);
     }
   };
 
-  // Get SMS content based on template type
-  const getSMSContent = (isHindi) => {
-    if (!selectedCampaign) return "";
-    
-    const templateName = selectedCampaign.template_name?.toLowerCase() || "";
-    const partnerName = selectedCampaign.partner_template_name?.toLowerCase() || "";
-    
-    // Medical Camp Template
-    if (templateName.includes("medical camp") || partnerName.includes("medical_camp")) {
-      return isHindi ? 
-        "नमस्ते, [मरीज का नाम], [तारीख] को [समय से समय] पर [क्लिनिक/हॉस्पिटल का पता] में हमारे मेडिकल कैंप में शामिल हों। अपनी तत्काल मुफ्त अपॉइंटमेंट बुक करें, अपने पंजीकरण और क्यू स्थिति को ट्रैक करें। [बुकिंग लिंक] - वेलडन हेल्थ" :
-        "Hi, [Patient name], join our Medical Camp at [Clinic/hospital address] on [Date] at [Time to time]. Book your instant free appointment, track your registration & queue status. [Booking link] - Welldone Health";
-    }
-    
-    // Follow-up Reminder Template
-    else if (templateName.includes("follow") || partnerName.includes("follow")) {
-      return isHindi ? 
-        "नमस्ते [मरीज का नाम], [तारीख] को [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ आपकी फॉलो-अप अपॉइंटमेंट की याद दिलाने के लिए। किसी भी प्रश्न के लिए कृपया संपर्क करें। - वेलडन हेल्थ" :
-        "Hi [Patient name], reminder for your follow-up appointment with [Doctor name] at [Clinic name] on [Date]. Please contact us for any questions. - Welldone Health";
-    }
-    
-    // Appointment Reminder Template
-    else if (templateName.includes("appointment reminder") || partnerName.includes("appointment_reminder")) {
-      return isHindi ? 
-        "नमस्ते [मरीज का नाम], [तारीख] को [समय] पर [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ आपकी अपॉइंटमेंट की याद दिलाने के लिए। स्थान: [क्लिनिक का पता]। ई-क्यू नंबर: [क्यू नंबर]। अपनी क्यू स्थिति ट्रैक करें। - वेलडन हेल्थ" :
-        "Hi [Patient name], reminder for your appointment at [Clinic name] with [Doctor name] on [Date] at [Time]. Location: [Clinic address]. E-Queue No: [Queue no]. Track your queue status. - Welldone Health";
-    }
-    
-    // Appointment Confirmation Template
-    else if (templateName.includes("appointment confirmation") || partnerName.includes("appointment_confirmation")) {
-      return isHindi ? 
-        "नमस्ते [मरीज का नाम], आपकी अपॉइंटमेंट [तारीख] को [समय] पर [क्लिनिक का नाम] में [डॉक्टर का नाम] के साथ कन्फर्म हो गई है। कृपया 15 मिनट पहले पहुंचें। - वेलडन हेल्थ" :
-        "Hi [Patient name], your appointment with [Doctor name] at [Clinic name] on [Date] at [Time] is confirmed. Please arrive 15 minutes early. - Welldone Health";
-    }
-    
-    // Prescription Template
-    else if (templateName.includes("prescription") || partnerName.includes("prescription")) {
-      return isHindi ? 
-        "नमस्ते [मरीज का नाम], आपकी प्रिस्क्रिप्शन तैयार है। कृपया दवाओं का सेवन निर्देशानुसार करें और पूरा कोर्स पूरा करें। किसी भी प्रश्न के लिए डॉक्टर से संपर्क करें। - वेलडन हेल्थ" :
-        "Hi [Patient name], your prescription is ready. Please take medications as directed and complete the full course. Consult your doctor for any questions. - Welldone Health";
-    }
-    
-    // Default Template
-    else {
-      return isHindi ? 
-        "नमस्ते [मरीज का नाम], आपके लिए एक महत्वपूर्ण संदेश है। कृपया विवरण के लिए वेलडन हेल्थ ऐप देखें। - वेलडन हेल्थ" :
-        "Hi [Patient name], you have an important message. Please check Welldone Health App for details. - Welldone Health";
-    }
+  // Preventive Follow Up Template Component
+  const PreventiveFollowUpTemplate = () => {
+    return (
+      <div style={{ 
+        backgroundColor: "#f8f9fa", 
+        borderRadius: "12px", 
+        padding: "20px", 
+        marginTop: "16px",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+        border: "1px solid #e9ecef"
+      }}>
+        {/* Header Section */}
+        <div style={{ marginBottom: "24px" }}>
+          <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
+            {getLanguageText('preventiveFollowUp')}
+          </Text>
+          <div style={{ display: "flex", alignItems: "flex-start", backgroundColor: "#f0f7ff", padding: "12px", borderRadius: "8px" }}>
+            <BellOutlined style={{ marginRight: "12px", color: "#1890ff", marginTop: "2px", fontSize: "18px" }} />
+            <div>
+              <Text strong style={{ display: "block", marginBottom: "4px" }}>
+                Important for Patient Care
+              </Text>
+              <Text type="secondary" style={{ fontSize: "13px", lineHeight: "1.5" }}>
+                Regular follow-up reminders help patients stay on track with their healthcare plans and improve treatment outcomes.
+              </Text>
+            </div>
+          </div>
+        </div>
+
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={handleFormSubmit}
+          onValuesChange={(_, values) => {
+            updateTemplate(values);
+            if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
+          }}
+        >
+          {/* Follow-up Interval Section */}
+          <div style={{ marginBottom: "24px" }}>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('followupInterval')}
+            </Text>
+            
+            <Form.Item
+              name="followup_interval_days"
+              rules={[{ required: true, message: "Please select follow-up interval" }]}
+            >
+              <Select 
+                style={{ width: "100%", borderRadius: "6px" }} 
+                placeholder="Select follow-up interval"
+                onChange={(value) => setFollowupInterval(value)}
+              >
+                <Option value={7}>{getLanguageText('oneWeek')}</Option>
+                <Option value={14}>{getLanguageText('twoWeeks')}</Option>
+                <Option value={21}>{getLanguageText('threeWeeks')}</Option>
+                <Option value={30}>{getLanguageText('oneMonth')}</Option>
+              </Select>
+            </Form.Item>
+          </div>
+        </Form>
+      </div>
+    );
+  };
+
+  // Clinic Closure Template Component
+  const ClinicClosureTemplate = () => {
+    return (
+      <div style={{ 
+        backgroundColor: "#f8f9fa", 
+        borderRadius: "12px", 
+        padding: "20px", 
+        marginTop: "16px",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+        border: "1px solid #e9ecef"
+      }}>
+        {/* Header Section */}
+        <div style={{ marginBottom: "24px" }}>
+          <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
+            {getLanguageText('clinicClosure')}
+          </Text>
+          <div style={{ display: "flex", alignItems: "flex-start", backgroundColor: "#f0f7ff", padding: "12px", borderRadius: "8px" }}>
+            <BulbOutlined style={{ marginRight: "12px", color: "#1890ff", marginTop: "2px", fontSize: "18px" }} />
+            <div>
+              <Text strong style={{ display: "block", marginBottom: "4px" }}>
+                Important for Marketing/Promotion
+              </Text>
+              <Text type="secondary" style={{ fontSize: "13px", lineHeight: "1.5" }}>
+                Effective marketing drives OPD growth by increasing patient awareness, trust, and engagement, leading to higher footfall and retention.
+              </Text>
+            </div>
+          </div>
+        </div>
+
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={handleFormSubmit}
+          onValuesChange={(_, values) => {
+            updateTemplate(values);
+            if (values.send_type) setSendType(values.send_type);
+            
+            // Calculate days of closure when dates change
+            if (values.closure_from_date && values.closure_to_date) {
+              calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
+            }
+          }}
+        >
+          {/* Closure Dates Section */}
+          <div style={{ marginBottom: "24px" }}>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('closureDates')}
+            </Text>
+            
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item
+                  name="closure_from_date"
+                  label="From"
+                  rules={[{ required: true, message: "Please select start date" }]}
+                >
+                  <DatePicker 
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    format="YYYY-MM-DD"
+                    placeholder="Start date"
+                    suffixIcon={<CalendarOutlined />}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item
+                  name="closure_to_date"
+                  label="To"
+                  rules={[{ required: true, message: "Please select end date" }]}
+                >
+                  <DatePicker 
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    format="YYYY-MM-DD"
+                    placeholder="End date"
+                    suffixIcon={<CalendarOutlined />}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item
+                  name="days_of_closure"
+                  label={getLanguageText('days')}
+                >
+                  <InputNumber 
+                    readOnly
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    value={daysOfClosure}
+                    formatter={value => `${value} day${value !== 1 ? 's' : ''}`}
+                    parser={value => value.replace(' day', '').replace(' days', '')}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <Divider style={{ margin: "16px 0" }} />
+
+          {/* Scheduling Section */}
+          <div>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('sendType')}
+            </Text>
+            
+            <Form.Item
+              name="send_type"
+              rules={[{ required: true, message: "Please select send type" }]}
+            >
+              <Radio.Group>
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Radio value="now">{getLanguageText('sendNow')}</Radio>
+                  <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+            
+            {sendType === "later" && (
+              <Form.Item
+                name="send_date"
+                label={getLanguageText('selectDate')}
+                rules={[{ required: true, message: "Please select send date" }]}
+              >
+                <DatePicker 
+                  style={{ width: "100%", borderRadius: "6px" }} 
+                  format="YYYY-MM-DD"
+                  placeholder={getLanguageText('selectDate')}
+                  suffixIcon={<CalendarOutlined />}
+                />
+              </Form.Item>
+            )}
+          </div>
+        </Form>
+      </div>
+    );
+  };
+
+  // Medical Camp Template Component
+  const MedicalCampTemplate = () => {
+    return (
+      <div style={{ 
+        backgroundColor: "#f8f9fa", 
+        borderRadius: "12px", 
+        padding: "20px", 
+        marginTop: "16px",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+        border: "1px solid #e9ecef"
+      }}>
+        {/* Header Section */}
+        <div style={{ marginBottom: "24px" }}>
+          <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
+            {getLanguageText('medicalCamp')}
+          </Text>
+          <Text type="secondary" style={{ fontSize: "14px", display: "block", marginBottom: "12px" }}>
+            Important for Marketing/ Promotion
+          </Text>
+          <div style={{ display: "flex", alignItems: "flex-start", backgroundColor: "#f0f7ff", padding: "12px", borderRadius: "8px" }}>
+            <InfoCircleOutlined style={{ marginRight: "12px", color: "#1890ff", marginTop: "2px" }} />
+            <Text type="secondary" style={{ fontSize: "13px", lineHeight: "1.5" }}>
+              {getLanguageText('marketingInfo')}
+            </Text>
+          </div>
+        </div>
+
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={handleFormSubmit}
+          onValuesChange={(_, values) => {
+            updateTemplate(values);
+            if (values.visit_range) setVisitRange(values.visit_range);
+            if (values.send_type) setSendType(values.send_type);
+            if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
+          }}
+        >
+          {/* Camp Details Section */}
+          <div style={{ marginBottom: "24px" }}>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('holdingCamp')}
+            </Text>
+            
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item
+                  name="camp_date"
+                  label={getLanguageText('holdingCamp')}
+                  rules={[{ required: true, message: "Please select camp date" }]}
+                >
+                  <DatePicker 
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    format="YYYY-MM-DD"
+                    placeholder={getLanguageText('holdingCamp')}
+                    suffixIcon={<CalendarOutlined />}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item
+                  name="camp_time_start"
+                  label={getLanguageText('timeBetween')}
+                  rules={[{ required: true, message: "Please select start time" }]}
+                >
+                  <TimePicker 
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    format="HH:mm"
+                    placeholder="Start time"
+                    suffixIcon={<ClockCircleOutlined />}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item
+                  name="camp_time_end"
+                  label=" "
+                  rules={[{ required: true, message: "Please select end time" }]}
+                >
+                  <TimePicker 
+                    style={{ width: "100%", borderRadius: "6px" }} 
+                    format="HH:mm"
+                    placeholder="End time"
+                    suffixIcon={<ClockCircleOutlined />}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item
+                  name="camp_clinic_name"
+                  label={getLanguageText('clinicName')}
+                  rules={[{ required: true, message: "Please enter clinic name" }]}
+                >
+                  <Input 
+                    placeholder={getLanguageText('clinicName')} 
+                    prefix={<FileTextOutlined />}
+                    style={{ borderRadius: "6px" }}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item
+                  name="camp_address"
+                  label={getLanguageText('address')}
+                  rules={[{ required: true, message: "Please enter address" }]}
+                >
+                  <Input 
+                    placeholder={getLanguageText('address')} 
+                    prefix={<EnvironmentOutlined />}
+                    style={{ borderRadius: "6px" }}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <Divider style={{ margin: "16px 0" }} />
+
+          {/* Patient Selection Section */}
+          <div style={{ marginBottom: "24px" }}>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('selectPatients')}
+            </Text>
+            
+            <Form.Item
+              name="visit_range"
+              rules={[{ required: true, message: "Please select visit range" }]}
+            >
+              <Radio.Group>
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Radio value="all">{getLanguageText('allPatients')}</Radio>
+                  <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
+                  <Radio value="6m">{getLanguageText('sixMonth')}</Radio>
+                  <Radio value="1y">{getLanguageText('oneYear')}</Radio>
+                  <Radio value="custom">{getLanguageText('dateRange')}</Radio>
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+            
+            {visitRange === "custom" && (
+              <Form.Item
+                name="custom_date_range"
+                label="Date Range"
+                rules={[{ required: true, message: "Please select date range" }]}
+              >
+                <RangePicker 
+                  style={{ width: "100%", borderRadius: "6px" }} 
+                  format="YYYY-MM-DD"
+                  value={customDateRange}
+                  onChange={(dates) => setCustomDateRange(dates)}
+                />
+              </Form.Item>
+            )}
+            
+            <Form.Item
+              name="gender"
+              label={getLanguageText('gender')}
+              rules={[{ required: true, message: "Please select gender" }]}
+            >
+              <Radio.Group>
+                <Space>
+                  <Radio value="all">{getLanguageText('all')}</Radio>
+                  <Radio value="male">{getLanguageText('male')}</Radio>
+                  <Radio value="female">{getLanguageText('female')}</Radio>
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+            
+            <Form.Item
+              name="age_range"
+              label={getLanguageText('ageRange')}
+            >
+              <Row gutter={16}>
+                <Col span={12}>
+                  <Form.Item name="age_range_start" noStyle>
+                    <InputNumber 
+                      min={0} 
+                      max={100} 
+                      placeholder="Min" 
+                      style={{ width: "100%", borderRadius: "6px" }} 
+                    />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="age_range_end" noStyle>
+                    <InputNumber 
+                      min={0} 
+                      max={100} 
+                      placeholder="Max" 
+                      style={{ width: "100%", borderRadius: "6px" }} 
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Form.Item>
+          </div>
+
+          <Divider style={{ margin: "16px 0" }} />
+
+          {/* Scheduling Section */}
+          <div>
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('scheduling')}
+            </Text>
+            
+            <Form.Item
+              name="send_type"
+              rules={[{ required: true, message: "Please select send type" }]}
+            >
+              <Radio.Group>
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Radio value="now">{getLanguageText('sendNow')}</Radio>
+                  <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+            
+            {sendType === "later" && (
+              <Form.Item
+                name="send_date"
+                label={getLanguageText('selectDate')}
+                rules={[{ required: true, message: "Please select send date" }]}
+              >
+                <DatePicker 
+                  style={{ width: "100%", borderRadius: "6px" }} 
+                  format="YYYY-MM-DD"
+                  placeholder={getLanguageText('selectDate')}
+                  suffixIcon={<CalendarOutlined />}
+                />
+              </Form.Item>
+            )}
+          </div>
+        </Form>
+      </div>
+    );
   };
 
   return (
@@ -892,7 +1316,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         <Space>
           <NotificationOutlined />
           <Text strong>
-            {selectedCampaign?.template_name || "Message Details"}
+            {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message Details"}
           </Text>
           {saving && <Spin size="small" />}
         </Space>
@@ -910,24 +1334,32 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             loading={saving}
             disabled={saving}
           >
-            {saving ? (isHindiTemplate ? "सहेजा जा रहा है..." : "Saving...") : (isHindiTemplate ? "सहेजें" : "Save")}
+            {saving ? getLanguageText('saving') : getLanguageText('save')}
           </Button>
         </div>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
         <Space direction="vertical" style={{ width: "100%" }}>
-          {/* REMOVED: Template preview div */}
           
+          {/* Preventive Follow Up Template - Only show for preventive follow up templates */}
+          {isPreventiveFollowUpTemplate && <PreventiveFollowUpTemplate />}
+          
+          {/* Clinic Closure Template - Only show for clinic closure templates */}
+          {isClinicClosureTemplate && <ClinicClosureTemplate />}
+          
+          {/* Medical Camp Template - Only show for medical camp templates */}
+          {isMedicalCampTemplate && <MedicalCampTemplate />}
+
           {/* Appointment Confirmation Section - Only show for appointment confirmation templates */}
           {isAppointmentConfirmationTemplate && (
             <div style={{ marginTop: "16px" }}>
               <Text strong style={{ fontSize: "16px" }}>
-                {isHindiTemplate ? "अपॉइंटमेंट कन्फर्मेशन" : "Appointment Confirmation"}
+                {getLanguageText('appointmentConfirmation')}
               </Text>
               <Space style={{ display: "flex", marginTop: "8px" }}>
                 <BellOutlined className="text-success" />
-                <Text>{isHindiTemplate ? "ऑटोमेशन उपयोगिताओं के लिए महत्वपूर्ण" : "Important for automation utilities"}</Text>
+                <Text>Important for automation utilities</Text>
               </Space>
               
               {/* Rounded card container */}
@@ -947,14 +1379,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   {/* Arrival time input */}
                   <Form.Item
                     name="arrival_minutes"
-                    label={isHindiTemplate ? "मरीज को निर्धारित अपॉइंटमेंट समय से कम से कम [संख्या] मिनट पहले पहुंचना चाहिए।" : "Patient should arrive at least [number] minutes before scheduled appointment time."}
+                    label="Patient should arrive at least [number] minutes before scheduled appointment time."
                     initialValue={15}
                     style={{ marginBottom: "16px" }}
                   >
                     <InputNumber 
                       min={0}
                       max={60}
-                      placeholder={isHindiTemplate ? "मिनट दर्ज करें" : "Enter minutes"}
+                      placeholder="Enter minutes"
                       style={{ width: "100px", marginLeft: "8px" }}
                     />
                   </Form.Item>
@@ -964,8 +1396,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   {/* Mask time toggle */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ display: "flex", alignItems: "center" }}>
-                      <Text>{isHindiTemplate ? "व्हाट्सएप संदेश में समय छुपाएं" : "Mask Time in WhatsApp Message"}</Text>
-                      <Tooltip title={isHindiTemplate ? "अपॉइंटमेंट बुक करते समय व्हाट्सएप संदेशों में अपॉइंटमेंट का समय छुपाएं" : "Hide appointment time in WhatsApp messages when booking appointments"}>
+                      <Text>Mask Time in WhatsApp Message</Text>
+                      <Tooltip title="Hide appointment time in WhatsApp messages when booking appointments">
                         <InfoCircleOutlined style={{ marginLeft: "8px", color: "##8c8c8c" }} />
                       </Tooltip>
                     </div>
@@ -987,11 +1419,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           {isAppointmentReminderTemplate && (
             <div style={{ marginTop: "24px" }}>
               <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px" }}>
-                {isHindiTemplate ? "अपॉइंटमेंट रिमाइंडर सेटिंग्स" : "Appointment Reminder Settings"}
+                {getLanguageText('appointmentReminder')}
               </Text>
               <Space style={{ display: "flex", marginTop: "8px", marginBottom: "16px" }}>
                 <BellOutlined className="text-success" />
-                <Text>{isHindiTemplate ? "कब रिमाइंडर भेजना है कॉन्फ़िगर करें" : "Configure when to send appointment reminders"}</Text>
+                <Text>Configure when to send appointment reminders</Text>
               </Space>
               
               {/* Rounded card container */}
@@ -1011,24 +1443,24 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   {/* Send type selection */}
                   <Form.Item
                     name="send_type"
-                    label={isHindiTemplate ? "कब रिमाइंडर भेजना है" : "When to send reminder"}
-                    rules={[{ required: true, message: isHindiTemplate ? "कृपया चुनें कि रिमाइंडर कब भेजना है" : "Please select when to send the reminder" }]}
+                    label="When to send reminder"
+                    rules={[{ required: true, message: "Please select when to send the reminder" }]}
                   >
                     <Radio.Group>
                       <Space direction="vertical">
                         <Radio value="same_day">
                           <div>
-                            <Text strong>{isHindiTemplate ? "उसी दिन" : "On the same day"}</Text>
+                            <Text strong>On the same day</Text>
                             <div style={{ color: "#6B7280", fontSize: "13px" }}>
-                              {isHindiTemplate ? "अपॉइंटमेंट के दिन रिमाइंडर भेजें" : "Send reminder on the day of the appointment"}
+                              Send reminder on the day of the appointment
                             </div>
                           </div>
                         </Radio>
                         <Radio value="day_before">
                           <div>
-                            <Text strong>{isHindiTemplate ? "अपॉइंटमेंट से एक दिन पहले" : "Day before appointment"}</Text>
+                            <Text strong>Day before appointment</Text>
                             <div style={{ color: "#6B7280", fontSize: "13px" }}>
-                              {isHindiTemplate ? "अपॉइंटमेंट से एक दिन पहले रिमाइंडर भेजें" : "Send reminder one day before the appointment"}
+                              Send reminder one day before the appointment
                             </div>
                           </div>
                         </Radio>
@@ -1041,8 +1473,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   {/* Send time selection */}
                   <Form.Item
                     name="send_time"
-                    label={isHindiTemplate ? "भेजने का समय" : "Send time"}
-                    rules={[{ required: true, message: isHindiTemplate ? "कृपया भेजने का समय चुनें" : "Please select send time" }]}
+                    label="Send time"
+                    rules={[{ required: true, message: "Please select send time" }]}
                   >
                     <Select style={{ width: "120px" }}>
                       <Option value="07:30">07:30 AM</Option>
@@ -1059,7 +1491,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           {isFollowUpTemplate && (
             <div style={{ marginTop: "24px" }}>
               <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px" }}>
-                {isHindiTemplate ? "फॉलो-अप रिमाइंडर" : "Follow-up Reminder"}
+                {getLanguageText('followUp')}
               </Text>
               
               {/* Rounded card container */}
@@ -1092,7 +1524,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       <Checkbox defaultChecked />
                     </Form.Item>
                     
-                    <span style={{ marginRight: "8px" }}>{isHindiTemplate ? "एक संदेश भेजें" : "Send a message"}</span>
+                    <span style={{ marginRight: "8px" }}>Send a message</span>
                     
                     <Form.Item
                       name="followup_days_before"
@@ -1100,14 +1532,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       style={{ marginBottom: 0, marginRight: "8px", width: "100px" }}
                     >
                       <Select>
-                        <Option value={1}>{isHindiTemplate ? "1 दिन" : "1 Day"}</Option>
-                        <Option value={2}>{isHindiTemplate ? "2 दिन" : "2 Days"}</Option>
-                        <Option value={3}>{isHindiTemplate ? "3 दिन" : "3 Days"}</Option>
-                        <Option value={7}>{isHindiTemplate ? "1 सप्ताह" : "1 Week"}</Option>
+                        <Option value={1}>1 Day</Option>
+                        <Option value={2}>2 Days</Option>
+                        <Option value={3}>3 Days</Option>
+                        <Option value={7}>1 Week</Option>
                       </Select>
                     </Form.Item>
                     
-                    <span>{isHindiTemplate ? "फॉलो-अप से पहले।" : "before the follow-up."}</span>
+                    <span>before the follow-up.</span>
                   </div>
                   
                   {/* Second row: Send on the same day */}
@@ -1125,96 +1557,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       <Checkbox />
                     </Form.Item>
                     
-                    <span>{isHindiTemplate ? "उसी दिन सुबह जल्दी संदेश भेजें।" : "Send the message early morning on the same day."}</span>
-                  </div>
-                </Form>
-              </div>
-            </div>
-          )}
-
-          {/* Prescription Send Section - Only show for prescription templates */}
-          {isPrescriptionTemplate && (
-            <div style={{ marginTop: "24px" }}>
-              <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px" }}>
-                {isHindiTemplate ? "प्रिस्क्रिप्शन भेजें" : "Prescription Send"}
-              </Text>
-              <Space style={{ display: "flex", marginTop: "8px", marginBottom: "16px" }}>
-                <FileTextOutlined className="text-success" />
-                <Text>{isHindiTemplate ? "ऑटोमेशन उपयोगिताओं के लिए महत्वपूर्ण" : "Important for automation utilities"}</Text>
-              </Space>
-              
-              {/* Rounded card container */}
-              <div style={{
-                backgroundColor: "#f8f9fa",
-                borderRadius: "12px",
-                padding: "16px",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                border: "1px solid #e9ecef"
-              }}>
-                <Form
-                  layout="vertical"
-                  form={form}
-                  onFinish={handleFormSubmit}
-                  onValuesChange={(_, values) => updateTemplate(values)}
-                >
-                  {/* Send immediately option */}
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center", 
-                    marginBottom: "16px",
-                    flexWrap: "wrap" 
-                  }}>
-                    <Form.Item
-                      name="send_prescription_immediately"
-                      valuePropName="checked"
-                      initialValue={true}
-                      style={{ marginBottom: 0, marginRight: "8px" }}
-                    >
-                      <Checkbox defaultChecked />
-                    </Form.Item>
-                    
-                    <span>{isHindiTemplate ? "परामर्श के तुरंत बाद प्रिस्क्रिप्शन भेजें" : "Send prescription immediately after consultation"}</span>
-                  </div>
-                  
-                  <Divider style={{ margin: "12px 0" }} />
-                  
-                  {/* Include medication instructions */}
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center", 
-                    marginBottom: "16px",
-                    flexWrap: "wrap" 
-                  }}>
-                    <Form.Item
-                      name="include_medication_instructions"
-                      valuePropName="checked"
-                      initialValue={true}
-                      style={{ marginBottom: 0, marginRight: "8px" }}
-                    >
-                      <Checkbox defaultChecked />
-                    </Form.Item>
-                    
-                    <span>{isHindiTemplate ? "विस्तृत दवा निर्देश शामिल करें" : "Include detailed medication instructions"}</span>
-                  </div>
-                  
-                  <Divider style={{ margin: "12px 0" }} />
-                  
-                  {/* Include next appointment */}
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center",
-                    flexWrap: "wrap" 
-                  }}>
-                    <Form.Item
-                      name="include_next_appointment"
-                      valuePropName="checked"
-                      initialValue={false}
-                      style={{ marginBottom: 0, marginRight: "8px" }}
-                    >
-                      <Checkbox />
-                    </Form.Item>
-                    
-                    <span>{isHindiTemplate ? "अगली अपॉइंटमेंट रिमाइंडर शामिल करें" : "Include next appointment reminder"}</span>
+                    <span>Send the message early morning on the same day.</span>
                   </div>
                 </Form>
               </div>
@@ -1231,7 +1574,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           </Form>
 
           <div style={{ marginTop: "8px" }}>
-            <Text strong>{isHindiTemplate ? "के रूप में भेजें" : "Send As"}</Text>
+            <Text strong>{getLanguageText('sendAs')}</Text>
           </div>
 
           <Radio.Group defaultValue="whatsapp" style={{ width: "100%" }}>
@@ -1240,12 +1583,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 <Space>
                   <WhatsAppOutlined />
                   <Text>WhatsApp</Text>
-                  <Tag color="green">{isHindiTemplate ? "अनुशंसित" : "Recommended"}</Tag>
+                  <Tag color="green">{getLanguageText('recommended')}</Tag>
                 </Space>
               </Radio>
               <Text type="secondary">{whatsappCredits.toFixed(2)} Credits</Text>
             </Card>
 
+            {/* WhatsApp Preview */}
             <div className="message-card-container" >
               <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
 
@@ -1253,13 +1597,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 {/* Header with title based on template type */}
                 <div className="message-card-header">
                   <span className="title">
-                    {selectedCampaign?.template_name || (isHindiTemplate ? "संदेश" : "Message")}
+                    {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message"}
                   </span>
                 </div>
 
                 {/* Content */}
                 <div className="message-card-content">
-                  {getMessageContent(isHindiTemplate)}
+                  {getTemplateContent(true)}
                 </div>
               </div>
             </div>
@@ -1274,12 +1618,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               </Radio>
             </Card>
 
+            {/* SMS Preview */}
             <div className="sms-card-container">
               <img width="32" height="32" src="https://img.icons8.com/fluency/48/filled-speech-bubble-with-dots.png" alt="filled-speech-bubble-with-dots" />
 
               <div className="sms-card">
                 <p className="message-text">
-                  {getSMSContent(isHindiTemplate)}
+                  {getTemplateContent(false)}
                 </p>
               </div>
             </div>

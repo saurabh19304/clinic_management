@@ -19,7 +19,6 @@ const { Search } = Input;
 
 const MedicineList = () => {
   const [medicines, setMedicines] = useState([]);
-  const [filteredMedicines, setFilteredMedicines] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [pagination, setPagination] = useState({
     current: 1,
@@ -36,25 +35,9 @@ const MedicineList = () => {
     fetchMedicineList({
       doctor: dataState?.master_data?.id,
       page: pagination.current,
+      search: searchTerm,
     });
-  }, [pagination.current]);
-
-  useEffect(() => {
-    // Filter medicines based on search term (product name and composition name)
-    if (searchTerm.trim() === "") {
-      setFilteredMedicines(medicines);
-    } else {
-      const filtered = medicines.filter((medicine) =>
-        medicine.product_name
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        medicine.composition_name
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase())
-      );
-      setFilteredMedicines(filtered);
-    }
-  }, [medicines, searchTerm]);
+  }, [pagination.current, searchTerm]);
 
   const fetchMedicineList = (params = {}) => {
     setLoading(true);
@@ -90,7 +73,6 @@ const MedicineList = () => {
 
   const handleSearch = (value) => {
     setSearchTerm(value);
-    // Reset pagination to first page when searching
     setPagination(prev => ({
       ...prev,
       current: 1
@@ -251,24 +233,17 @@ const MedicineList = () => {
           onClear={handleSearchClear}
           style={{ maxWidth: 400 }}
         />
-        {searchTerm && (
-          <div className="mt-2">
-            <span className="text-muted">
-              Found {filteredMedicines.length} medicine(s) matching "{searchTerm}"
-            </span>
-          </div>
-        )}
       </div>
 
       <Table
         columns={columns}
-        dataSource={filteredMedicines}
+        dataSource={medicines}
         rowKey="id"
         loading={loading}
         pagination={{
           current: pagination.current,
           pageSize: pagination.pageSize,
-          total: searchTerm ? filteredMedicines.length : pagination.total,
+          total: pagination.total,
           showSizeChanger: false,
           showTotal: (total, range) =>
             `${range[0]}-${range[1]} of ${total} medicines`,
