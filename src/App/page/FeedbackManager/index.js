@@ -1,3 +1,4 @@
+
 "use client"
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
@@ -62,6 +63,7 @@ const FeedbackManager = () => {
   const [isHelpModalVisible, setIsHelpModalVisible] = useState(false)
   const [apiAvailable, setApiAvailable] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [selectedDoctor, setSelectedDoctor] = useState(195) // Default doctor ID
   
   const auth = useAuth()
 
@@ -131,7 +133,7 @@ const FeedbackManager = () => {
       if (apiAvailable) {
         try {
           const response = await axios.get(
-            "https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=195",
+            `https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
             {
               headers: {
                 Authorization: `Bearer ${auth?.token}`,
@@ -203,7 +205,7 @@ const FeedbackManager = () => {
         // Try to fetch data from API
         try {
           const response = await axios.get(
-            "https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=195",
+            `https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
             {
               headers: {
                 Authorization: `Bearer ${auth?.token}`,
@@ -233,7 +235,7 @@ const FeedbackManager = () => {
     }
 
     fetchData()
-  }, [auth?.token])
+  }, [auth?.token, selectedDoctor])
 
   // Process API data or mock data
   const processApiData = (data) => {
