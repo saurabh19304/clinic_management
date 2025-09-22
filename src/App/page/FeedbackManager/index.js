@@ -1,4 +1,3 @@
-
 "use client"
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
@@ -63,7 +62,14 @@ const FeedbackManager = () => {
   const [isHelpModalVisible, setIsHelpModalVisible] = useState(false)
   const [apiAvailable, setApiAvailable] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const [selectedDoctor, setSelectedDoctor] = useState(195) // Default doctor ID
+  
+  // Initialize selectedDoctor from localStorage with fallback to "195"
+  const [selectedDoctor, setSelectedDoctor] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('selectedDoctor') || "195"
+    }
+    return "195"
+  })
   
   const auth = useAuth()
 
