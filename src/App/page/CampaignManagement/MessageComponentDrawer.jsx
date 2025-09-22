@@ -1,3 +1,4 @@
+
 // import React, { useState, useEffect } from "react";
 // import {
 //   Drawer,
@@ -80,6 +81,8 @@
 //   const [customDateRange, setCustomDateRange] = useState(null);
 //   const [daysOfClosure, setDaysOfClosure] = useState(0);
 //   const [followupInterval, setFollowupInterval] = useState(14);
+//   const [arrivalMinutes, setArrivalMinutes] = useState(15); // 新增状态来跟踪到达时间
+//   const [maskTime, setMaskTime] = useState(true); // 新增状态来跟踪是否隐藏时间
 
 //   const formatFieldKey = (key) => {
 //     return key
@@ -215,10 +218,17 @@
 //           field => field.key === "mask_time_in_whatsapp"
 //         );
         
+//         const initialArrivalMinutes = arrivalTimeField?.value || 15;
+//         const initialMaskTime = maskTimeField?.value !== undefined ? maskTimeField.value : true;
+        
 //         initialValues = {
-//           arrival_minutes: arrivalTimeField?.value || 15,
-//           mask_time: maskTimeField?.value || false
+//           arrival_minutes: initialArrivalMinutes,
+//           mask_time: initialMaskTime
 //         };
+        
+//         // 设置状态
+//         setArrivalMinutes(initialArrivalMinutes);
+//         setMaskTime(initialMaskTime);
 //       } else if (isPrescription) {
 //         // For prescription templates, set the prescription values
 //         initialValues = {
@@ -243,6 +253,9 @@
       
 //       // Set form values
 //       form.setFieldsValue(initialValues);
+      
+//       // 初始更新模板预览
+//       updateTemplate(initialValues);
 //     }
 //   }, [selectedCampaign, form]);
 
@@ -297,7 +310,7 @@
 //     setSmsCredits(smsCredit);
 //   };
 
-//   // Update the live preview of the template based on form values.
+//   // 更新模板预览的核心函数
 //   const updateTemplate = (values) => {
 //     if (!selectedCampaign?.template) return;
 
@@ -306,8 +319,41 @@
 //     // Replace newlines with <br/> for preview in all languages
 //     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
-//     // Wrap all variables in <strong> tags
+//     // 处理预约确认模板的特殊情况
+//     if (isAppointmentConfirmationTemplate) {
+//       // 获取到达时间值
+//       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
+      
+//       // 替换模板中的到达时间变量
+//       updatedTemplate = updatedTemplate.replace(
+//         /{arrival_time}/g,
+//         `<strong>${arrivalTimeValue} minutes</strong>`
+//       );
+      
+//       // 如果启用了隐藏时间功能，处理时间变量
+//       if (values.mask_time !== undefined ? values.mask_time : maskTime) {
+//         // 隐藏时间变量
+//         updatedTemplate = updatedTemplate.replace(
+//           /{time}/g,
+//           `<strong>[Time]</strong>`
+//         );
+//       } else {
+//         // 显示时间变量
+//         updatedTemplate = updatedTemplate.replace(
+//           /{time}/g,
+//           `<strong>{time}</strong>`
+//         );
+//       }
+//     }
+
+//     // Wrap all other variables in <strong> tags
 //     selectedCampaign?.input_fields?.forEach((field) => {
+//       // 跳过已经处理过的字段
+//       if (isAppointmentConfirmationTemplate && 
+//           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
+//         return;
+//       }
+      
 //       let value = values[field.key];
 
 //       if (value) {
@@ -562,7 +608,7 @@
 //           {
 //             key: "mask_time_in_whatsapp",
 //             type: "bool",
-//             value: values.mask_time || false
+//             value: values.mask_time !== undefined ? values.mask_time : true
 //           }
 //         ];
 //       } else {
@@ -796,10 +842,13 @@
 //   const formatWhatsAppMessage = (template) => {
 //     if (!template) return '';
     
-//     // Check if it's an appointment reminder template
+//     // 使用filledTemplate而不是原始模板
+//     const messageContent = filledTemplate || template;
+    
+//     // 检查是否是预约提醒模板
 //     if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
 //         selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-//       // Format as WhatsApp message with bold labels
+//       // 格式化为带有粗体标签的WhatsApp消息
 //       return `Hi {patient_name},
 
 // This is a reminder for your appointment at {clinic_name} with {doctor_name}.
@@ -814,10 +863,10 @@
 // - Welldone Health`;
 //     }
     
-//     // For other templates, just replace newlines with <br> and bold variables
-//     let formatted = template.replace(/\n/g, "<br/>");
+//     // 对于其他模板，只需将换行符替换为<br>并使变量加粗
+//     let formatted = messageContent;
     
-//     // Bold all variables
+//     // 确保所有变量都加粗
 //     formatted = formatted.replace(/\{([^}]+)\}/g, '<strong>{$1}</strong>');
     
 //     return formatted;
@@ -827,20 +876,23 @@
 //   const formatSMSMessage = (template) => {
 //     if (!template) return '';
     
-//     // Check if it's an appointment reminder template
+//     // 使用filledTemplate而不是原始模板
+//     const messageContent = filledTemplate || template;
+    
+//     // 检查是否是预约提醒模板
 //     if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
 //         selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-//       // Format as SMS message - compact, single line
+//       // 格式化为SMS消息 - 紧凑，单行
 //       return `Hi {patient_name}, reminder for your appointment at {clinic_name} with {doctor_name} on {date} at {time}. Location: {clinic_address}. E-Queue No: {queue_no}. Track your queue status. - Welldone Health`;
 //     }
     
-//     // For other templates, just replace newlines with spaces and remove bold tags
-//     let formatted = template.replace(/\n/g, " ");
+//     // 对于其他模板，只需将换行符替换为空格并删除粗体标签
+//     let formatted = messageContent.replace(/\n/g, " ");
     
-//     // Remove any HTML tags
+//     // 删除任何HTML标签
 //     formatted = formatted.replace(/<[^>]*>/g, '');
     
-//     // Replace multiple spaces with a single space
+//     // 将多个空格替换为单个空格
 //     formatted = formatted.replace(/\s+/g, ' ').trim();
     
 //     return formatted;
@@ -853,10 +905,10 @@
 //     const template = selectedCampaign.template;
     
 //     if (isWhatsApp) {
-//       // Return formatted WhatsApp message
+//       // 返回格式化的WhatsApp消息
 //       return <div dangerouslySetInnerHTML={{ __html: formatWhatsAppMessage(template).replace(/\n/g, '<br/>') }} />;
 //     } else {
-//       // Return formatted SMS message
+//       // 返回格式化的SMS消息
 //       return formatSMSMessage(template);
 //     }
 //   };
@@ -1374,7 +1426,18 @@
 //                   layout="vertical"
 //                   form={form}
 //                   onFinish={handleFormSubmit}
-//                   onValuesChange={(_, values) => updateTemplate(values)}
+//                   onValuesChange={(_, values) => {
+//                     // 更新到达时间状态
+//                     if (values.arrival_minutes !== undefined) {
+//                       setArrivalMinutes(values.arrival_minutes);
+//                     }
+                    
+//                     if (values.mask_time !== undefined) {
+//                       setMaskTime(values.mask_time);
+//                     }
+                    
+//                     updateTemplate(values);
+//                   }}
 //                 >
 //                   {/* Arrival time input */}
 //                   <Form.Item
@@ -1388,6 +1451,13 @@
 //                       max={60}
 //                       placeholder="Enter minutes"
 //                       style={{ width: "100px", marginLeft: "8px" }}
+//                       onChange={(value) => {
+                       
+//                         setArrivalMinutes(value);
+                        
+//                         const currentValues = form.getFieldsValue();
+//                         updateTemplate({...currentValues, arrival_minutes: value});
+//                       }}
 //                     />
 //                   </Form.Item>
                   
@@ -1407,7 +1477,16 @@
 //                       initialValue={true}
 //                       style={{ marginBottom: 0 }}
 //                     >
-//                       <Switch defaultChecked />
+//                       <Switch 
+//                         defaultChecked 
+//                         onChange={(checked) => {
+                          
+//                           setMaskTime(checked);
+                          
+//                           const currentValues = form.getFieldsValue();
+//                           updateTemplate({...currentValues, mask_time: checked});
+//                         }}
+//                       />
 //                     </Form.Item>
 //                   </div>
 //                 </Form>
@@ -1722,6 +1801,21 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [followupInterval, setFollowupInterval] = useState(14);
   const [arrivalMinutes, setArrivalMinutes] = useState(15); // 新增状态来跟踪到达时间
   const [maskTime, setMaskTime] = useState(true); // 新增状态来跟踪是否隐藏时间
+  
+  // Fetch doctor and branch IDs from localStorage
+  const [selectedDoctor, setSelectedDoctor] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('selectedDoctor') || "195";
+    }
+    return "195";
+  });
+  
+  const [selectedBranch, setSelectedBranch] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('selectedBranch') || "212";
+    }
+    return "212";
+  });
 
   const formatFieldKey = (key) => {
     return key
@@ -2073,10 +2167,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     
     setSaving(true);
     try {
-      // Get doctor and branch IDs from your application state
-      const doctorId = 195;
-      const branchId = 212;
-
       let inputFields = [];
 
       if (isPreventiveFollowUpTemplate) {
@@ -2278,8 +2368,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       // Call the onSaveTemplate function passed from parent
       if (onSaveTemplate) {
         await onSaveTemplate(selectedCampaign.id, {
-          doctor: doctorId,
-          branch: branchId,
+          doctor: selectedDoctor, // Use dynamic doctor ID from localStorage
+          branch: selectedBranch, // Use dynamic branch ID from localStorage
           input_fields: inputFields
         });
         
