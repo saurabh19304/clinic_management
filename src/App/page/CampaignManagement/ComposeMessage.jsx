@@ -1618,7 +1618,7 @@ const ComposeMessage = () => {
             </p>
           </div>
           <div>
-            <span style={{ 
+            {/* <span style={{ 
               padding: "6px 12px", 
               backgroundColor: "rgba(255,255,255,0.2)", 
               borderRadius: "20px",
@@ -1626,7 +1626,7 @@ const ComposeMessage = () => {
               fontWeight: "500"
             }}>
               Current Language: {LANGUAGE_CHOICES[selectedLanguage] || 'English'}
-            </span>
+            </span> */}
           </div>
         </div>
       </div>
@@ -1661,7 +1661,7 @@ const ComposeMessage = () => {
               }}
             />
           </div>
-          <div>
+          {/* <div>
             <Select
               value={selectedLanguage}
               onChange={(value) => {
@@ -1674,7 +1674,7 @@ const ComposeMessage = () => {
                 <Option key={code} value={code}>{name}</Option>
               ))}
             </Select>
-          </div>
+          </div> */}
         </div>
       </div>
 
