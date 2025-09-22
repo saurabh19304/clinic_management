@@ -1,3 +1,5 @@
+
+// // Full code with enhancements and mock data
 // import React, { useState, useEffect, useMemo } from "react";
 // import {
 //   Button,
@@ -51,8 +53,6 @@
 //     hi: 'Hindi',
 //     en: 'English',
 //     mr: 'Marathi',
-//     bn: 'Bengali',
-//     kn: 'Kannada',
 //   };
 
 //   // Reverse mapping for API requests
@@ -60,8 +60,6 @@
 //     'Hindi': 'hi',
 //     'English': 'en',
 //     'Marathi': 'mr',
-//     'Bengali': 'bn',
-//     'Kannada': 'kn',
 //   };
 
 //   useEffect(() => {
@@ -123,34 +121,40 @@
 
 //   // Get mock templates based on language
 //   const getMockTemplates = (language) => {
+//     // Base template structure
+//     const baseTemplate = {
+//       status: true,
+//       input_fields: [],
+//       created_at: "2025-09-10T14:07:48.153348+05:30",
+//       updated_at: "2025-09-10T14:07:48.153361+05:30",
+//       branch_campaign_active: false,
+//       branch_campaign_id: null,
+//       automation_level: "High",
+//       category: "Mandatory",
+//       utility_score: 9
+//     };
+
+//     // Language-specific templates
 //     if (language === "hi") {
 //       return [
 //         {
+//           ...baseTemplate,
 //           id: 46,
 //           partner_template_name: "appointment_cancelled_hindi",
 //           template_name: "Appointment Cancellation",
 //           language: "hi",
 //           description: "Message is sent to the Patient when the appointment is cancelled - Appointment is canceled due to patient request, no-show, doctor unavailability, or scheduling conflicts.",
 //           template: "❌ *अपॉइंटमेंट रद्द* ❌\n\nनमस्ते {patient_name},\nआपकी अपॉइंटमेंट {clinic_name} पर {doctor_name} के साथ {date}, {time} को रद्द कर दी गई है।\n\n👉 नया समय पाने के लिए कृपया *Welldone Health App* से अपॉइंटमेंट बुक करें या {contact_number} पर संपर्क करें।\n\n*Welldone Health*",
-//           status: true,
 //           tags: ["Appointment", "Mandatory", "Utility"],
-//           input_fields: [],
-//           created_at: "2025-09-10T14:07:48.153348+05:30",
-//           updated_at: "2025-09-10T14:07:48.153361+05:30",
-//           branch_campaign_active: false,
-//           branch_campaign_id: null,
-//           automation_level: "High",
-//           category: "Mandatory",
-//           utility_score: 9
 //         },
 //         {
+//           ...baseTemplate,
 //           id: 42,
 //           partner_template_name: "appointment_sheduled_hindi",
 //           template_name: "Appointment Confirmation",
 //           language: "hi",
 //           description: "Message is sent to the patient after the appointment is successfully added.",
-          
-//           status: true,
+//           template: "🔔 *अपॉइंटमेंट कन्फ़र्मेशन* 🔔\n\nनमस्ते {patient_name},\nआपकी अपॉइंटमेंट {doctor_name} के साथ कन्फ़र्म हो गई है।\n\n📅 तारीख: {date}\n⏰ समय: {time}\n📍 स्थान: {location}\n🧾 ई-क्यू नंबर: {equeue_number}\n\nकृपया निर्धारित समय से {arrival_time} मिनट पहले पहुँचें।\nअगर आपको कोई सवाल है या समय बदलना है तो कृपया क्लिनिक से संपर्क करें।\n\n🙏 धन्यवाद,\n*Welldone Health*",
 //           tags: ["Automation", "Mandatory", "Utility"],
 //           input_fields: [
 //             {
@@ -164,119 +168,179 @@
 //               value: false
 //             }
 //           ],
-//           created_at: "2025-09-10T13:39:24.742420+05:30",
-//           updated_at: "2025-09-10T13:39:24.742433+05:30",
-//           branch_campaign_active: false,
-//           branch_campaign_id: null,
-//           automation_level: "High",
-//           category: "Automation",
-//           utility_score: 10
 //         },
+//         {
+//           ...baseTemplate,
+//           id: 44,
+//           partner_template_name: "future_appointment_reminder_hindi",
+//           template_name: "Appointment Reminder",
+//           language: "hi",
+//           description: "Appointment reminder sent to reduce no-shows, ensuring patients receive timely care and doctors maintain a smooth, efficient schedule.",
+//           template: "📅 *अपॉइंटमेंट रिमाइंडर* ⏰\n\nनमस्ते {patient_name},\nयह याद दिलाने हेतु है कि आपकी अपॉइंटमेंट {clinic_name} पर {doctor_name} के साथ है।\n\n📅 तारीख: {date}\n⏰ समय: {time}\n📍 स्थान: {clinic_address}\n🧾 ई-क्यू नंबर: {queue_no}\n\n👉 अपनी क्यू स्थिति ट्रैक करें\n— *Welldone Health*",
+//           tags: ["Automation", "Utility"],
+//           input_fields: [
+//             {
+//               key: "send_type",
+//               type: "choice",
+//               value: "same_day"
+//             },
+//             {
+//               key: "send_time",
+//               type: "time",
+//               value: "07:30"
+//             }
+//           ],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 39,
+//           partner_template_name: "appointment_delay_alert_hindi",
+//           template_name: "Delay Reminder",
+//           language: "hi",
+//           description: "Patient did not arrive on time - The patient has arrived later than the scheduled appointment time and number of appointments.",
+//           template: "⏳ *अपॉइंटमेंट विलंब अलर्ट* ⏳\n\nनमस्ते {patient_name},\nआपकी {doctor_name} के साथ {clinic_name} पर अपॉइंटमेंट देर से है।\nकृपया तुरंत आएं।\n\n📞 मदद: {contact_number}\n\nWelldone Health",
+//           tags: ["Automation", "Mandatory", "Utility"],
+//         }
+//       ];
+//     } else if (language === "mr") {
+//       return [
+//         {
+//           ...baseTemplate,
+//           id: 47,
+//           partner_template_name: "appointment_cancelled_marathi",
+//           template_name: "Appointment Cancellation",
+//           language: "mr",
+//           description: "रुग्णाला संदेश पाठवला जातो जेव्हा अपॉइंटमेंट रद्द केली जाते - रुग्णाच्या विनंतीवरून, अनुपस्थितीमुळे, डॉक्टर अनुपलब्धतेमुळे किंवा वेळापत्रकातील वादांमुळे अपॉइंटमेंट रद्द केली जाते.",
+//           template: "❌ *अपॉइंटमेंट रद्द* ❌\n\nनमस्कार {patient_name},\nआपली अपॉइंटमेंट {clinic_name} वर {doctor_name} सोबत {date}, {time} ला रद्द केली गेली आहे.\n\n👉 नवीन वेळ मिळविण्यासाठी कृपया *Welldone Health App* वरून अपॉइंटमेंट बुक करा किंवा {contact_number} वर संपर्क साधा.\n\n*वेलडन हेल्थ*",
+//           tags: ["Appointment", "Mandatory", "Utility"],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 43,
+//           partner_template_name: "appointment_sheduled_marathi",
+//           template_name: "Appointment Confirmation",
+//           language: "mr",
+//           description: "अपॉइंटमेंट यशस्वीरित्या जोडल्यानंतर रुग्णाला संदेश पाठवला जातो.",
+//           template: "🔔 *अपॉइंटमेंट पुष्टीकरण* 🔔\n\nनमस्कार {patient_name},\nआपली अपॉइंटमेंट {doctor_name} सोबत पुष्टी केली गेली आहे.\n\n📅 तारीख: {date}\n⏰ वेळ: {time}\n📍 स्थान: {location}\n🧾 ई-क्यू क्रमांक: {equeue_number}\n\nकृपया निर्धारित वेळेपूर्वी {arrival_time} मिनिटे आधी या.\nजर तुम्हाला कोणतेही प्रश्न आहे किंवा वेळ बदलायची असेल तर कृपया क्लिनिकशी संपर्क साधा.\n\n🙏 धन्यवाद,\n*वेलडन हेल्थ*",
+//           tags: ["Automation", "Mandatory", "Utility"],
+//           input_fields: [
+//             {
+//               key: "arrival_time",
+//               type: "number",
+//               value: 15
+//             },
+//             {
+//               key: "mask_time_in_whatsapp",
+//               type: "bool",
+//               value: false
+//             }
+//           ],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 45,
+//           partner_template_name: "future_appointment_reminder_marathi",
+//           template_name: "Appointment Reminder",
+//           language: "mr",
+//           description: "अपॉइंटमेंट रिमाइंडर पाठवला जातो जेणेकरून रुग्णांना वेळेवर सेवा मिळेल आणि डॉक्टरांचे वेळापत्रक सुरळ राहील.",
+//           template: "📅 *अपॉइंटमेंट रिमाइंडर* ⏰\n\nनमस्कार {patient_name},\nहा संदेश आपल्याला आठवण्यासाठी आहे की आपली अपॉइंटमेंट {clinic_name} येथे {doctor_name} यांच्याशी आहे.\n\n📅 तारीख: {date}\n⏰ वेळ: {time}\n📍 स्थान: {clinic_address}\n🧾 ई-क्यू क्रमांक: {queue_no}\n\n👉 आपली रांग स्थिती ट्रॅक करा\n— *वेलडन हेल्थ*",
+//           tags: ["Automation", "Utility"],
+//           input_fields: [
+//             {
+//               key: "send_type",
+//               type: "choice",
+//               value: "same_day"
+//             },
+//             {
+//               key: "send_time",
+//               type: "time",
+//               value: "07:30"
+//             }
+//           ],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 40,
+//           partner_template_name: "appointment_delay_alert_marathi",
+//           template_name: "Delay Reminder",
+//           language: "mr",
+//           description: "रुग्ण वेळेवर आला नाही - रुग्णाने नियोजित अपॉइंटमेंट वेळेपेक्षा उशीर येऊन अपॉइंटमेंटला दांत घातले आहे.",
+//           template: "⏳ *अपॉइंटमेंट विलंब अलर्ट* ⏳\n\nनमस्कार {patient_name},\nआपली {doctor_name} यांच्यासोबत {clinic_name} येथे अपॉइंटमेंट उशीर झाली आहे.\nकृपया तात्काळ या.\n\n📞 मदत: {contact_number}\n\nवेलडन हेल्थ",
+//           tags: ["Automation", "Mandatory", "Utility"],
+//         }
 //       ];
 //     } else {
 //       // Return English templates as default
 //       return [
 //         {
-//           id: 1,
-//           template_name: "Medical Camp Invitation",
-//           description: "Medical camp is scheduled for health checkups and screenings, benefiting patients with free or discounted care and doctors with increased outreach and engagement.",
-//           tags: ["Diversity", "Hot campaign (expired)", "Marketing"],
-//           updated_at: "2025-02-27",
-//           branch_campaign_active: false,
-//           branch_campaign_id: 1,
-//           status: false,
-//           automation_level: "High",
-//           category: "Mandatory",
-//           utility_score: 9
-//         },
-//         {
-//           id: 2,
-//           template_name: "Timing Change",
-//           description: "Clinic timing changed due to schedule updates or special events, ensuring better patient convenience and optimized doctor availability for efficient consultations.",
-//           tags: ["Hot campaign (expired)", "Marketing"],
-//           updated_at: "2025-02-27",
-//           branch_campaign_active: false,
-//           branch_campaign_id: 2,
-//           status: false,
-//           automation_level: "Medium",
-//           category: "Utility",
-//           utility_score: 7
-//         },
-//         {
-//           id: 3,
-//           template_name: "Clinic/Hospital Closed",
-//           description: "Clinic/Hospital is closed due to holidays, emergencies, or maintenance; patients can reschedule easily and get timely updates for hassle-free care.",
-//           tags: ["Hot campaign", "Marketing"],
-//           updated_at: "2025-02-27",
-//           branch_campaign_active: true,
-//           branch_campaign_id: 3,
-//           status: true,
-//           automation_level: "High",
-//           category: "Mandatory",
-//           utility_score: 8
-//         },
-//         {
-//           id: 4,
-//           template_name: "Appointment Reminder",
-//           description: "Automated reminders for upcoming appointments to reduce no-shows and improve patient adherence.",
-//           tags: ["Automation", "Utility"],
-//           updated_at: "2025-02-28",
-//           branch_campaign_active: true,
-//           branch_campaign_id: 4,
-//           status: true,
-//           automation_level: "Very High",
-//           category: "Automation",
-//           utility_score: 10
-//         },
-//         {
-//           id: 5,
-//           template_name: "Feedback Collection",
-//           description: "Automated feedback requests after appointments to gather patient insights and improve services.",
-//           tags: ["Automation", "Feedback"],
-//           updated_at: "2025-02-26",
-//           branch_campaign_active: true,
-//           branch_campaign_id: 5,
-//           status: true,
-//           automation_level: "High",
-//           category: "Automation",
-//           utility_score: 9
-//         },
-//         {
-//           id: 22,
-//           partner_template_name: "follow_up",
-//           template_name: "Follow Up",
-//           language: "English",
-//           description: "Follow-up Reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
-//           template: "Dear {patient_name} ,\r\n\r\nFollow-up :\r\nYour appointment with {doctor} is coming up.\r\n\r\nDate: {date} .\r\n\r\nIf you have any questions, feel free to contact us.\r\n\r\nThanks, and see you soon!\r\n\r\nWelldone Health\r\n#getWellDone",
-//           status: true,
-//           tags: ["Automation", "Utility", "Marketing"],
+//           ...baseTemplate,
+//           id: 18,
+//           partner_template_name: "appointment_sheduled",
+//           template_name: "Appointment Confirmation",
+//           language: "en",
+//           description: "Message is sent to the patient after the appointment is successfully added.",
+//           template: "Hi *user*,\n\nWe are writing to confirm your appointment with *doctor* .\n\nYour appointment details are as follows:\n\nDate: *date*\nTime: *time*\nLocation: *location*\nE-Queue No: *e-queue number*\n\nPlease ensure you arrive at least 15 minutes prior to your scheduled appointment time. If you have any questions or need to reschedule, please contact clinic at your earliest convenience.\n\nThank you for choosing Welldone Health.\n\nBest regards,\nWelldone Health",
+//           tags: ["Automation", "Mandatory", "Utility"],
 //           input_fields: [
 //             {
-//               key: "patient_name",
-//               type: "text"
+//               key: "arrival_time",
+//               type: "number",
+//               value: 15
 //             },
 //             {
-//               key: "doctor",
-//               type: "text"
-//             },
-//             {
-//               key: "date",
-//               type: "date"
-//             },
-//             {
-//               key: "doctor_profile_link",
-//               type: "text"
+//               key: "mask_time_in_whatsapp",
+//               type: "bool",
+//               value: false
 //             }
 //           ],
-//           created_at: "2025-06-19T18:35:31.277705+05:30",
-//           updated_at: "2025-06-19T18:35:31.277705+05:30",
-//           branch_campaign_active: false,
-//           branch_campaign_id: null,
-//           last_sent_count: null,
-//           last_visit: null,
-//           automation_level: "High",
-//           category: "Automation",
-//           utility_score: 8
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 21,
+//           partner_template_name: "follow-up",
+//           template_name: "Follow-Up reminder",
+//           language: "en",
+//           description: "Follow-up reminder sent to ensure patients complete their treatment plan, leading to better health outcomes, while doctors enhance patient care and retention.",
+//           template: "Dear {patient_name} ,\n\nFollow-up :\nYour appointment with {doctor} is coming up.\n\nDate: {date} .\n\nIf you have any questions, feel free to contact us.\n\nThanks, and see you soon!\n\nWelldone Health\n#getWellDone",
+//           input_fields: [
+//             {
+//               key: "follow_days_before",
+//               type: "number",
+//               value: 0
+//             }
+//           ],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 24,
+//           partner_template_name: "prescription_new_1",
+//           template_name: "Prescription Send",
+//           language: "en",
+//           description: "Prescription sent digitally for easy patient access, medication adherence, and reduced paperwork, while doctors save time and ensure accurate record-keeping.",
+//           template: "Hi {patient_name},\n\nThank you for completing the consultation today. I have given your prescription and instructions.\n\nYou can view your appointment details in the link below 👇\n\nIf you have any questions or need further assistance, please feel free to get in touch.\n\nTake care and wish you a speedy recovery!\n\nBest regards,\n{doctor_name}",
+//           tags: ["Automation", "Utility", "Marketing"],
+//         },
+//         {
+//           ...baseTemplate,
+//           id: 29,
+//           partner_template_name: "future_appointment_reminder",
+//           template_name: "Appointment Reminder",
+//           language: "en",
+//           description: "Appointment reminder sent to reduce no-shows, ensuring patients receive timely care and doctors maintain a smooth, efficient schedule.",
+//           template: "📅 Appointment Reminder ⏰\nHi {patient_name},\n\nthis is a reminder for your appointment at {clinic_name} with {doctor_name}.\n\nDate: {date}\nTime: {time}\nLocation: {clinic_address}\nE-Queue No: {queue_no}\n\nTrack your queue status\n– Welldone Health",
+//           tags: ["Automation", "Utility"],
+//           input_fields: [
+//             {
+//               key: "send_type",
+//               type: "choice",
+//               value: "same_day"
+//             },
+//             {
+//               key: "send_time",
+//               type: "time",
+//               value: "07:30"
+//             }
+//           ],
 //         }
 //       ];
 //     }
@@ -623,6 +687,17 @@
 //               Manage automated communications and campaigns with advanced features
 //             </p>
 //           </div>
+//           <div>
+//             {/* <span style={{ 
+//               padding: "6px 12px", 
+//               backgroundColor: "rgba(255,255,255,0.2)", 
+//               borderRadius: "20px",
+//               fontSize: "14px",
+//               fontWeight: "500"
+//             }}>
+//               Current Language: {LANGUAGE_CHOICES[selectedLanguage] || 'English'}
+//             </span> */}
+//           </div>
 //         </div>
 //       </div>
 
@@ -656,6 +731,20 @@
 //               }}
 //             />
 //           </div>
+//           {/* <div>
+//             <Select
+//               value={selectedLanguage}
+//               onChange={(value) => {
+//                 setSelectedLanguage(value);
+//                 fetchTemplates(value);
+//               }}
+//               style={{ width: 150 }}
+//             >
+//               {Object.entries(LANGUAGE_CHOICES).map(([code, name]) => (
+//                 <Option key={code} value={code}>{name}</Option>
+//               ))}
+//             </Select>
+//           </div> */}
 //         </div>
 //       </div>
 
@@ -793,6 +882,18 @@
 //                         }}>
 //                           {isActive ? "Active" : "Inactive"}
 //                         </span>
+//                         {template.language && (
+//                           <span style={{
+//                             padding: "2px 8px",
+//                             borderRadius: "6px",
+//                             fontSize: "12px",
+//                             fontWeight: "500",
+//                             backgroundColor: "#E0F2FE",
+//                             color: "#0C4A6E"
+//                           }}>
+//                             {LANGUAGE_CHOICES[template.language] || template.language}
+//                           </span>
+//                         )}
 //                       </div>
                       
 //                       {template.automation_level && renderAutomationBadge(template.automation_level)}
@@ -979,6 +1080,21 @@ const ComposeMessage = () => {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
+  // Fetch doctor and branch IDs from localStorage
+  const [selectedDoctor, setSelectedDoctor] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('selectedDoctor') || "195";
+    }
+    return "195";
+  });
+  
+  const [selectedBranch, setSelectedBranch] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('selectedBranch') || "212";
+    }
+    return "212";
+  });
+
   const LANGUAGE_CHOICES = {
     hi: 'Hindi',
     en: 'English',
@@ -1014,7 +1130,7 @@ const ComposeMessage = () => {
     setLoading(true);
     try {
       const response = await axios.get(
-        `/apiV1/message-template/?page=${currentPage}&language=${language}`
+        `/apiV1/message-template/?page=${currentPage}&language=${language}&doctor=${selectedDoctor}&branch=${selectedBranch}`
       );
       setTemplates(response.data.results);
       setAllTemplates(response.data.results); // Store all templates
@@ -1285,14 +1401,10 @@ const ComposeMessage = () => {
   const handleSaveTemplate = async (templateId, data) => {
     setSaving(true);
     try {
-      // Get doctor and branch IDs from your application state
-      const doctorId = 195;
-      const branchId = 212;
-      
       // Add doctor and branch to the data
       const patchData = {
-        doctor: doctorId,
-        branch: branchId,
+        doctor: selectedDoctor,
+        branch: selectedBranch,
         input_fields: data.input_fields
       };
 
@@ -1411,14 +1523,10 @@ const ComposeMessage = () => {
   // Function to create a new automation
   const handleCreateAutomation = async (values) => {
     try {
-      // Get doctor and branch IDs from your application state
-      const doctorId = 195;
-      const branchId = 212;
-      
       // Prepare data for API call
       const automationData = {
-        doctor: doctorId,
-        branch: branchId,
+        doctor: selectedDoctor,
+        branch: selectedBranch,
         template_name: values.template_name,
         description: values.description,
         category: values.category,
@@ -1617,17 +1725,17 @@ const ComposeMessage = () => {
               Manage automated communications and campaigns with advanced features
             </p>
           </div>
-          <div>
-            {/* <span style={{ 
+          {/* <div>
+            <span style={{ 
               padding: "6px 12px", 
               backgroundColor: "rgba(255,255,255,0.2)", 
               borderRadius: "20px",
               fontSize: "14px",
               fontWeight: "500"
             }}>
-              Current Language: {LANGUAGE_CHOICES[selectedLanguage] || 'English'}
-            </span> */}
-          </div>
+              Doctor: {selectedDoctor} | Branch: {selectedBranch}
+            </span>
+          </div> */}
         </div>
       </div>
 
@@ -1661,20 +1769,6 @@ const ComposeMessage = () => {
               }}
             />
           </div>
-          {/* <div>
-            <Select
-              value={selectedLanguage}
-              onChange={(value) => {
-                setSelectedLanguage(value);
-                fetchTemplates(value);
-              }}
-              style={{ width: 150 }}
-            >
-              {Object.entries(LANGUAGE_CHOICES).map(([code, name]) => (
-                <Option key={code} value={code}>{name}</Option>
-              ))}
-            </Select>
-          </div> */}
         </div>
       </div>
 
