@@ -135,6 +135,31 @@
 //     return viewedFiles.has(fileIdentifier);
 //   };
 
+//   // Helper function to format symptom display text
+//   const formatSymptomDisplay = (symptom) => {
+//     if (!symptom) return '';
+    
+//     // If symptom is a string, return as is
+//     if (typeof symptom === 'string') {
+//       return symptom;
+//     }
+    
+//     // If symptom is an object with label and value properties
+//     if (symptom.label) {
+//       const label = symptom.label.trim();
+//       const value = symptom.value?.trim();
+      
+//       // Only show parentheses if there's a meaningful value
+//       if (value && value.length > 0) {
+//         return `${label} (${value})`;
+//       }
+//       return label; // No parentheses if no value
+//     }
+    
+//     // Fallback for other formats
+//     return String(symptom);
+//   };
+
 //   function fetchVitals() {
 //     setVitalLoading(true);
 //     axios
@@ -270,7 +295,7 @@
 //       };
 //     });
 
-//     // STRUCTURING SYMPTOM DATA
+//     // STRUCTURING SYMPTOM DATA with proper formatting
 //     let symptom_data = [];
 //     let symptom_ids = lastPrescription?.symptom_ids;
 //     let symptoms = lastPrescription?.symptoms;
@@ -278,6 +303,8 @@
 //       symptom_data.push({
 //         id: symptom_ids[i],
 //         symptoms: symptoms[i],
+//         // Ensure proper formatting when loading from history
+//         formattedDisplay: formatSymptomDisplay(symptoms[i])
 //       });
 //     }
 
@@ -391,7 +418,6 @@
 //   if (lastVisited.isSame(now(), "day")) {
 //     lastVisitedText = "Today";
 //   } else {
-//     // const difference = Math.abs(now().diff(lastVisited));
 //     const lastVisit = new Date(prescriptionHistory[0]?.created_at);
 //     const today = new Date(details?.appointment_date);
 
@@ -788,14 +814,12 @@
 //         )}
 //         <Tag
 //           className="th-14 py-1 th-br-5 th-pointer"
-//           // color={details?.is_paid ? "success" : "error"}
 //           icon={<DollarCircleOutlined />}
 //           onClick={() => {
 //             setPaymentModal(true);
 //           }}
 //         >
 //           Payment
-//           {/* {details?.is_paid ? "View Payment Details" : "Make Payment"} */}
 //         </Tag>
 //         <Tag
 //           className="th-14 py-1 th-br-5 th-pointer"
@@ -803,7 +827,6 @@
 //           icon={<i className="fas fa-skull-crossbones pr-2"></i>}
 //           onClick={() => {
 //             setShowAnatomyDrawer(true);
-//             // window.open("https://www.zygotebody.com/", "_blank");
 //           }}
 //         >
 //           Anatomy
@@ -906,7 +929,6 @@
 //                                   }
                                   
 //                                   if (fileUrl) {
-//                                     // Mark file as viewed when clicked
 //                                     markFileAsViewed(fileIdentifier);
                                     
 //                                     if (isPdfLink(fileUrl)) {
@@ -929,17 +951,6 @@
 //                               >
 //                                 View
 //                               </Tag>
-//                               {/* <Tag
-//                                 onClick={() => {
-//                                   // Handle delete functionality here
-//                                   console.log('Delete file:', fileIdentifier);
-//                                   // You can add your delete logic here
-//                                 }}
-//                                 color="red"
-//                                 icon={<DeleteOutlined />}
-//                                 className="th-12 th-pointer m-0"
-//                               >
-//                               </Tag> */}
 //                               <Image
 //                                 style={{
 //                                   display: "none",
@@ -969,8 +980,6 @@
 //                 <Empty className="mt-2" description="No files" />
 //               )}
 //             </div>
-
-//             {/* <hr className="m-0 " /> */}
 //           </div>
 //           <div className="w-100 details_card  th-br-8 mt-3 ">
 //             <div className="d-flex justify-content-between align-items-center  p-2">
@@ -1021,6 +1030,7 @@
 //             templateModal={templateModal}
 //             setTemplateModal={setTemplateModal}
 //             setTemplateDetails={setTemplateDetails}
+//             formatSymptomDisplay={formatSymptomDisplay} // Pass the formatting function
 //           />
 //         </div>
 //       </div>
@@ -1050,7 +1060,6 @@
 //           setTemplateModal(false);
 //         }}
 //         okText={"Submit"}
-//         // title="Create Template"
 //         title={
 //           <div className="w-100 d-flex justify-content-between ">
 //             <div> Create Template </div>
@@ -1088,7 +1097,9 @@
 //           <div className="th-12">
 //             <p className="mt-2 th-12">
 //               <span className="th-fw-500">Complaint/ Symptoms-</span>{" "}
-//               {templateDetails?.prescription?.symptoms?.toString()}
+//               {templateDetails?.prescription?.symptoms?.map(symptom => 
+//                 formatSymptomDisplay(symptom)
+//               ).join(", ")}
 //             </p>
 //             <p className="mt-1 th-12">
 //               <span className="th-fw-500">Diagnosis-</span>{" "}
@@ -1132,7 +1143,6 @@
 //           successCallBack={fetchQueue}
 //           skip={skipOption.skip}
 //           skipCallback={skipOption.skipCallback}
-//         // showAppointmentType={details?.is_clinic_booking}
 //         />
 //       )}
 //       {fileUploadModal && (
@@ -1156,6 +1166,7 @@
 // }
 
 // export default PatientDetails;
+
 
 
 import {
@@ -1889,9 +1900,48 @@ function PatientDetails({
       <Space className="mt-1" wrap>
         {isToday && (
           <>
+            {/* Separate Draft Open button */}
+            {((details?.has_prescription_draft) || (details?.has_draft)) && (
+              <Tag
+                className="th-14 py-1 th-br-5 th-pointer"
+                color="success"
+                icon={<PlusCircleOutlined />}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!details?.is_paid) {
+                    setPaymentModal(true);
+                    setSkipOption({
+                      skip: true,
+                      skipCallback: () => {
+                        if (settings?.prescription_type === "analog") {
+                          handleCanvas({
+                            analogImage: settings?.analogImage,
+                            analogDetails: settings?.analogDetails,
+                          });
+                        } else handleNewCase();
+                      },
+                    });
+                    return notification.error({
+                      message: "Please pay to proceed!",
+                    });
+                  } else {
+                    if (settings?.prescription_type === "analog") {
+                      handleCanvas({
+                        analogImage: settings?.analogImage,
+                        analogDetails: settings?.analogDetails,
+                      });
+                    } else handleNewCase();
+                  }
+                }}
+              >
+                Open Draft
+              </Tag>
+            )}
+            
+            {/* Always show New Case Study button */}
             <Tag
               className="th-14 py-1 th-br-5 th-pointer"
-              color={((details?.has_prescription_draft) || (details?.has_draft)) ? "success" : "blue-inverse"}
+              color="blue-inverse"
               icon={<PlusCircleOutlined />}
               onClick={(e) => {
                 e.preventDefault();
@@ -1921,8 +1971,9 @@ function PatientDetails({
                 }
               }}
             >
-              {((details?.has_prescription_draft) || (details?.has_draft)) ? "Open Draft" : "New Case Study"}
+              New Case Study
             </Tag>
+            
             {prescriptionHistory?.length > 0 &&
               settings?.prescription_type !== "analog" && (
                 <Tag

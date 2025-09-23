@@ -3687,7 +3687,6 @@
 
 // export default PauseEqueue;
 
-
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -3816,6 +3815,7 @@ function PauseEqueue() {
   const [delayConfirmationModal, setDelayConfirmationModal] = useState({
     open: false,
     patient: null,
+    hasExceededTime: false,
   });
 
   // Create a callback for fetchQueue to prevent unnecessary re-renders
@@ -3888,6 +3888,57 @@ function PauseEqueue() {
           error?.response?.data?.message ?? "Something went wrong!"
         );
       });
+  };
+
+  // Parse time string in format "11:07:42.127225" to dayjs object
+  const parseTimeString = (timeString) => {
+    if (!timeString) return null;
+    
+    // Extract just the time part (HH:mm:ss) and ignore milliseconds
+    const timePart = timeString.split('.')[0];
+    const [hours, minutes, seconds] = timePart.split(':');
+    
+    // Create a dayjs object with today's date and the specific time
+    return dayjs().set('hour', parseInt(hours))
+                   .set('minute', parseInt(minutes))
+                   .set('second', parseInt(seconds))
+                   .set('millisecond', 0);
+  };
+
+  // Check if patient has exceeded expected time
+  const hasPatientExceededExpectedTime = (patient) => {
+    if (!patient?.doctor_expected_visiting_time) {
+      return false; // No expected time set, consider as not exceeded
+    }
+    
+    const currentTime = dayjs();
+    const expectedTime = parseTimeString(patient.doctor_expected_visiting_time);
+    
+    if (!expectedTime) return false;
+    
+    return currentTime.isAfter(expectedTime);
+  };
+
+  // Format time string for display
+  const formatTimeForDisplay = (timeString) => {
+    if (!timeString) return 'Not set';
+    
+    const expectedTime = parseTimeString(timeString);
+    if (!expectedTime) return 'Invalid time';
+    
+    return expectedTime.format('HH:mm A');
+  };
+
+  // Handle delay patient action
+  const handleDelayPatient = (patient) => {
+    const hasExceededTime = hasPatientExceededExpectedTime(patient);
+    
+    // Always show confirmation modal, but with different messages
+    setDelayConfirmationModal({
+      open: true,
+      patient: patient,
+      hasExceededTime: hasExceededTime,
+    });
   };
 
   const showpaymentModal = () => {
@@ -4307,6 +4358,15 @@ function PauseEqueue() {
       ),
     },
     {
+      title: "Expected Time",
+      key: "doctor_expected_visiting_time",
+      render: (data) => (
+        <span>
+          {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+        </span>
+      ),
+    },
+    {
       title: "Action",
       key: "action",
       render: (data, record, index) =>
@@ -4367,10 +4427,7 @@ function PauseEqueue() {
                   className="th-14"
                   type="primary"
                   onClick={() => {
-                    setDelayConfirmationModal({
-                      open: true,
-                      patient: data,
-                    });
+                    handleDelayPatient(data);
                   }}
                   icon={<LeftCircleFilled />}
                 >
@@ -4448,10 +4505,7 @@ function PauseEqueue() {
               icon={<LeftOutlined />}
               type="primary"
               onClick={() => {
-                setDelayConfirmationModal({
-                  open: true,
-                  patient: data,
-                });
+                handleDelayPatient(data);
               }}
             ></Button>
           )}
@@ -4476,6 +4530,15 @@ function PauseEqueue() {
             />
           </Tag>
         </div>
+      ),
+    },
+    {
+      title: "Expected Time",
+      key: "doctor_expected_visiting_time",
+      render: (data) => (
+        <span style={{ fontSize: '12px' }}>
+          {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+        </span>
       ),
     },
     {
@@ -4627,12 +4690,12 @@ function PauseEqueue() {
         is_accepted: false,
         is_delayed: true,
       });
-      setDelayConfirmationModal({ open: false, patient: null });
+      setDelayConfirmationModal({ open: false, patient: null, hasExceededTime: false });
     }
   };
 
   const handleCancelDelay = () => {
-    setDelayConfirmationModal({ open: false, patient: null });
+    setDelayConfirmationModal({ open: false, patient: null, hasExceededTime: false });
   };
   
   return (
@@ -4983,7 +5046,7 @@ function PauseEqueue() {
       
       {/* Delay Confirmation Modal */}
       <Modal
-        title="Confirm Delay"
+        title={delayConfirmationModal.hasExceededTime ? "Patient Exceeded Time" : "Confirm Delay"}
         open={delayConfirmationModal.open}
         onCancel={handleCancelDelay}
         centered
@@ -4997,9 +5060,33 @@ function PauseEqueue() {
         ]}
         width={400}
       >
-        <p style={{ textAlign: 'center', margin: '20px 0' }}>
-          Patient has not exceeded his expected time. Do you still want to move Patient to Delay?
-        </p>
+        <div style={{ textAlign: 'center', margin: '20px 0' }}>
+          {delayConfirmationModal.hasExceededTime ? (
+            <>
+              <p style={{ fontWeight: 'bold', color: '#ff4d4f', marginBottom: '10px' }}>
+                ⚠️ This patient has exceeded their expected time!
+              </p>
+              <p>
+                Expected time: <strong>{formatTimeForDisplay(delayConfirmationModal.patient?.doctor_expected_visiting_time)}</strong>
+                <br />
+                Current time: <strong>{dayjs().format('HH:mm A')}</strong>
+              </p>
+              <p>Do you want to move this patient to Delay?</p>
+            </>
+          ) : (
+            <>
+              <p style={{ fontWeight: 'bold', color: '#faad14', marginBottom: '10px' }}>
+                ℹ️ Patient has not exceeded their expected time
+              </p>
+              <p>
+                Expected time: <strong>{formatTimeForDisplay(delayConfirmationModal.patient?.doctor_expected_visiting_time)}</strong>
+                <br />
+                Current time: <strong>{dayjs().format('HH:mm A')}</strong>
+              </p>
+              <p>Do you still want to move Patient to Delay?</p>
+            </>
+          )}
+        </div>
       </Modal>
       
       {isPaymentModalOpen && (
