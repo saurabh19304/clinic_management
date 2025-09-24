@@ -749,7 +749,6 @@
 
 // export default PatientProfile;
 
-
 import {
   CalendarOutlined,
   LeftOutlined,
@@ -789,9 +788,7 @@ function PatientProfile() {
     selectedDoctorDetails,
     appointmentCounter,
   } = storedData;
-  const [selectedDate, setSelectedDate] = useState(
-    now()
-  );
+  const [selectedDate, setSelectedDate] = useState(now());
   const [selectedTab, setSelectedTab] = useState(
     location?.state?.selectedTab ?? "Queue"
   );
@@ -809,110 +806,6 @@ function PatientProfile() {
   const [extraFileId, setExtraFileId] = useState();
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
-
-  // Function to delete old drafts from localStorage
-  const deleteOldLocalStorageDrafts = () => {
-    const today = dayjs().format('YYYY-MM-DD');
-    const doctorId = dataValue?.dataState?.selectedDoctor;
-    if (!doctorId) return;
-
-    // Get all keys in localStorage
-    const keys = Object.keys(localStorage);
-    
-    // Filter keys that are prescription drafts for the current doctor
-    const draftKeys = keys.filter(key => key.startsWith(`prescription_draft_${doctorId}_`));
-    
-    draftKeys.forEach(key => {
-      // Extract the date part from the key: format is `prescription_draft_${doctorId}_${patientId}_${date}`
-      const parts = key.split('_');
-      if (parts.length >= 4) {
-        const datePart = parts[parts.length - 1]; // The last part is the date
-        // Check if the date is before today
-        if (dayjs(datePart).isBefore(today, 'day')) {
-          localStorage.removeItem(key);
-          console.log(`Deleted old draft from localStorage: ${key}`);
-        }
-      }
-    });
-  };
-
-  // Function to delete old drafts from backend
-  const deleteOldBackendDrafts = async () => {
-    try {
-      // Get all drafts for the doctor
-      const draftsResponse = await axios.get(`/apiV1/prescription-draft/`, {
-        params: {
-          doctor: selectedDoctor
-        }
-      });
-      
-      if (draftsResponse.data && Array.isArray(draftsResponse.data)) {
-        const today = dayjs().format('YYYY-MM-DD');
-        const oldDrafts = draftsResponse.data.filter(draft => {
-          // Extract date from draft created_at
-          const draftDate = draft.created_at ? dayjs(draft.created_at).format('YYYY-MM-DD') : null;
-          return draftDate && dayjs(draftDate).isBefore(today, 'day');
-        });
-        
-        // Delete each old draft individually
-        for (const draft of oldDrafts) {
-          try {
-            await axios.delete(`/apiV1/prescription-draft/${draft.id}/`);
-            console.log(`Deleted draft ID: ${draft.id}`);
-          } catch (deleteError) {
-            console.error(`Error deleting draft ${draft.id}:`, deleteError);
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Error in deleteOldBackendDrafts:", error);
-    }
-  };
-
-  // Main function to delete old drafts
-  const deleteOldDrafts = async () => {
-    console.log("Starting deletion of old drafts...");
-    
-    // Delete localStorage drafts
-    deleteOldLocalStorageDrafts();
-    
-    // Delete backend drafts
-    await deleteOldBackendDrafts();
-    
-    console.log("Draft deletion process completed");
-  };
-
-  // Filter drafts to only show those for the selected date
-  const filterDraftsBySelectedDate = (data) => {
-    if (!data || !Array.isArray(data)) return [];
-    
-    const selectedDateStr = dayjs(selectedDate).format('YYYY-MM-DD');
-    
-    return data.filter(item => {
-      // Check if it's a draft item
-      if (item.is_draft || item.status === "Draft") {
-        // For drafts, check if the draft date matches the selected date
-        const itemDate = item.created_at ? dayjs(item.created_at).format('YYYY-MM-DD') : null;
-        if (itemDate !== selectedDateStr) {
-          return false; // Filter out drafts not from the selected date
-        }
-      }
-      // For non-draft items, include them regardless of date
-      return true;
-    });
-  };
-
-  // Delete old drafts when component mounts and when doctor changes
-  useEffect(() => {
-    if (selectedDoctor) {
-      deleteOldDrafts();
-    }
-  }, [selectedDoctor]);
-
-  // Also delete old drafts when date changes
-  useEffect(() => {
-    deleteOldDrafts();
-  }, [selectedDate]);
 
   // URL helper: update query parameters while keeping others intact
   const updateURLParams = (params) => {
@@ -1047,14 +940,9 @@ function PatientProfile() {
       .then((res) => {
         setQueueData(res.data);
         
-        // Filter the data to only show drafts for the selected date
-        const filteredAccepted = filterDraftsBySelectedDate(res.data?.accepted || []);
-        const filteredEqueue = filterDraftsBySelectedDate(res.data?.equeue || []);
-        const filteredDelayed = filterDraftsBySelectedDate(res.data?.delayed || []);
-        
         let in_queue = [
-          ...filteredAccepted?.filter((e) => !e.is_prescription_generated),
-          ...filteredEqueue,
+          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
+          ...(res.data?.equeue || []),
         ];
         setInQueue([...in_queue]);
         const searchParams = new URLSearchParams(location.search);
@@ -1080,7 +968,7 @@ function PatientProfile() {
             handleSelectPatient(selectedDetail);
           }
         }
-        const recentList = filteredAccepted?.filter(
+        const recentList = (res.data?.accepted || [])?.filter(
           (e) => e.is_prescription_generated
         );
         if (selectedTab == "Recent") {
@@ -1105,7 +993,7 @@ function PatientProfile() {
           }
         }
         setRecent(recentList);
-        setDelay([...filteredDelayed]);
+        setDelay([...(res.data?.delayed || [])]);
       })
       .catch((error) => {
         console.log(error, error?.response?.data?.message);
@@ -1266,49 +1154,6 @@ function PatientProfile() {
       patient: details?.patient,
     });
   };
-
-  // Aggressive cleanup function that runs when component mounts
-  useEffect(() => {
-    const cleanupAllDrafts = async () => {
-      console.log("Running aggressive draft cleanup...");
-      
-      // Clean localStorage
-      deleteOldLocalStorageDrafts();
-      
-      // Clean backend drafts
-      if (selectedDoctor) {
-        try {
-          // Get all drafts
-          const draftsResponse = await axios.get(`/apiV1/prescription-draft/`, {
-            params: { doctor: selectedDoctor }
-          });
-          
-          if (draftsResponse.data && Array.isArray(draftsResponse.data)) {
-            const today = dayjs().format('YYYY-MM-DD');
-            
-            // Delete all drafts that are not from today
-            for (const draft of draftsResponse.data) {
-              const draftDate = draft.created_at ? dayjs(draft.created_at).format('YYYY-MM-DD') : null;
-              if (draftDate && draftDate !== today) {
-                try {
-                  await axios.delete(`/apiV1/prescription-draft/${draft.id}/`);
-                  console.log(`Deleted draft ID: ${draft.id} from date: ${draftDate}`);
-                } catch (error) {
-                  console.error(`Failed to delete draft ${draft.id}:`, error);
-                }
-              }
-            }
-          }
-        } catch (error) {
-          console.error("Error during aggressive cleanup:", error);
-        }
-      }
-      
-      console.log("Aggressive cleanup completed");
-    };
-    
-    cleanupAllDrafts();
-  }, [selectedDoctor]);
 
   if (currUserData?.roles?.id == 8) {
     return <DoctorOnly />;
