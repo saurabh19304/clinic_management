@@ -24,6 +24,7 @@ function PrescriptionPreview({
   bottomMargin = 0,
   symptoms,
   observation,
+  findings,
   date,
   pageSize,
   fontSize,
@@ -455,7 +456,26 @@ function PrescriptionPreview({
               }}
             >
               <span style={{ fontWeight: "600", fontSize: headingFont }}>
-                OBSERVATION :
+                FINDINGS :
+              </span>{" "}
+              <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
+                {observation?.join(",")}
+              </span>
+            </div>
+          </>
+        )}
+        {observation?.length > 0 && (
+          <>
+            <div style={blackLineStyle}></div>
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: "-5px",
+                marginBottom: "-5px",
+              }}
+            >
+              <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                OBSERVATIONS :
               </span>{" "}
               <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                 {observation?.join(",")}

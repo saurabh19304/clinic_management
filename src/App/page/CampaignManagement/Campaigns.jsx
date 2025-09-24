@@ -379,31 +379,6 @@ const Campaigns = () => {
                 </Text>
               </motion.div>
             </div>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4, type: "spring" }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Button 
-                type="primary" 
-                icon={<PlusOutlined />} 
-                size="large"
-                onClick={() => setCreateModalVisible(true)}
-                style={{
-                  background: "white",
-                  color: "#667eea",
-                  border: "none",
-                  borderRadius: "12px",
-                  fontWeight: "600",
-                  height: "48px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              >
-                Create Campaign
-              </Button>
-            </motion.div>
           </div>
         </div>
       </motion.div>

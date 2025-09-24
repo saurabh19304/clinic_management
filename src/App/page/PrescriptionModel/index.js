@@ -1,3 +1,5 @@
+
+
 import {
   CalendarOutlined,
   CaretRightOutlined,
@@ -2806,30 +2808,6 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
     }
   };
 
-  const saveFindings = (e) => {
-    e.preventDefault();
-    const val = (findingsField || '').trim();
-    if (!val) return;
-    const exists = (findings || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
-    if (exists) {
-      message.info('Finding already added');
-      setFindingsField("");
-      return;
-    }
-    // Add unique finding
-    const nextFindings = [...findings, val];
-    setFindings(nextFindings);
-    
-    // Save to backend
-    saveFindingToBackend(val);
-    
-    // Persist merged unique tag list (if taglist provided)
-    const merged = [...nextFindings, ...((findingsTagList || []))].map(s => (s || '').trim()).filter(Boolean);
-    const uniqueMerged = Array.from(new Set(merged));
-    localStorage.setItem("findings-taglist", JSON.stringify(uniqueMerged));
-    setFindingsField("");
-  };
-
   // Function to save new observations to backend
   const saveObservationToBackend = async (observationText) => {
     try {
@@ -4190,83 +4168,7 @@ const isPrescriptionValid = () => {
                         </>
                         :
                         <>
-                          {/* Open View */}
-                          <div>
-                            <Input
-                              size="large"
-                              onChange={(e) => {
-                                setFindingsField(e.target.value);
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  findingsField?.length > 0
-                                ) {
-                                  saveFindings(e);
-                                }
-                              }}
-                              value={findingsField}
-                              placeholder="Write Finding here..."
-                              suffix={
-                                <Button
-                                  type="primary"
-                                  icon={<EnterOutlined />}
-                                  className="th-12"
-                                  size="small"
-                                  onClick={saveFindings}
-                                  hidden={findingsField?.length == 0}
-                                  style={{ pointerEvents: "auto" }}
-                                >
-                                  Save
-                                </Button>
-                              }
-                            />
-                            <div className="th-12">
-                              Press enter to save!
-                            </div>
-                            <div className="d-flex gap-3 flex-wrap">
-                              {renderFindingsTags()}
-                              {findingsTagList?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  className="mt-1 th-pointer"
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
-                                  color={
-                                    !findings?.some(
-                                      (item) =>
-                                        item == each?.value || item === each
-                                    )
-                                      ? "blue"
-                                      : ""
-                                  }
-                                  onClick={() => {
-                                    if (
-                                      !findings?.some(
-                                        (item) =>
-                                          item == each?.value ||
-                                          item === each
-                                      )
-                                    ) {
-                                      setFindings([
-                                        ...findings,
-                                        each,
-                                      ]);
-                                    } else {
-                                      const valueToRemove = each?.value || each;
-                                      setFindings(findings.filter(
-                                        (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                      ));
-                                    }
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                              {renderFindingsSuggestionTags()}
-                            </div>
-                          </div>
-                          
-                          {/* Findings Search Field */}
+                          {/* Open View - Only Search and Save */}
                           <div className="mt-3">
                             <AutoComplete
                               className="w-100"
@@ -4291,6 +4193,47 @@ const isPrescriptionValid = () => {
                                 )
                               }
                             />
+                          </div>
+                          
+                          <div className="d-flex gap-3 flex-wrap mt-3">
+                            {renderFindingsTags()}
+                            {findingsTagList?.map((each, index) => (
+                              <Tag
+                                key={index + each}
+                                className="mt-1 th-pointer"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                color={
+                                  !findings?.some(
+                                    (item) =>
+                                      item == each?.value || item === each
+                                  )
+                                    ? "blue"
+                                    : ""
+                                }
+                                onClick={() => {
+                                  if (
+                                    !findings?.some(
+                                      (item) =>
+                                        item == each?.value ||
+                                        item === each
+                                    )
+                                  ) {
+                                    setFindings([
+                                      ...findings,
+                                      each,
+                                    ]);
+                                  } else {
+                                    const valueToRemove = each?.value || each;
+                                    setFindings(findings.filter(
+                                      (item) => item !== valueToRemove && item?.value !== valueToRemove
+                                    ));
+                                  }
+                                }}
+                              >
+                                {each}
+                              </Tag>
+                            ))}
+                            {renderFindingsSuggestionTags()}
                           </div>
                         </>
                       }
