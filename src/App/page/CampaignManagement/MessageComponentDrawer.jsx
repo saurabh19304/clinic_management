@@ -1,4 +1,3 @@
-
 // import React, { useState, useEffect } from "react";
 // import {
 //   Drawer,
@@ -41,6 +40,8 @@
 // import dayjs from "dayjs";
 // import './MessageComponentDrawer.css';
 // import { useSearchParams } from "react-router-dom";
+// import axios from "axios";
+
 // const { Text } = Typography;
 // const { Option } = Select;
 // const { RangePicker } = DatePicker;
@@ -53,6 +54,54 @@
 //     .split(' ')
 //     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
 //     .join(' ');
+// };
+
+// // Helper function to format WhatsApp template with bold variables and braces
+// const formatWhatsappTemplate = (template, inputFields) => {
+//   if (!template) return "";
+  
+//   // Replace newlines with <br/> for preview
+//   let formatted = template.replace(/\n/g, "<br/>");
+  
+//   // Process input fields to make variables and braces bold
+//   if (inputFields) {
+//     inputFields.forEach((field) => {
+//       formatted = formatted.replace(
+//         new RegExp(`{${field.key}}`, "g"),
+//         `<strong style="color: black; font-weight: 600;">{${field.key}}</strong>`
+//       );
+//     });
+//   }
+  
+//   // Also handle any other variables that might be in the template but not in input_fields
+//   formatted = formatted.replace(
+//     /{([^}]+)}/g,
+//     (match, variable) => `<strong style="color: black; font-weight: 600;">{${variable}}</strong>`
+//   );
+  
+//   return formatted;
+// };
+
+// // Helper function to format SMS template with bold variables and brackets
+// const formatSmsTemplate = (template) => {
+//   if (!template) return "";
+  
+//   // Replace newlines with spaces
+//   let formatted = template.replace(/\n/g, " ");
+  
+//   // Remove any HTML tags
+//   formatted = formatted.replace(/<[^>]*>/g, '');
+  
+//   // Replace multiple spaces with single space
+//   formatted = formatted.replace(/\s+/g, ' ').trim();
+  
+//   // Make variables and brackets bold
+//   formatted = formatted.replace(
+//     /\[([^\]]+)\]/g,
+//     (match, variable) => `<strong style="color: black; font-weight: 600;">[${variable}]</strong>`
+//   );
+  
+//   return formatted;
 // };
 
 // const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemplate }) => {
@@ -74,15 +123,75 @@
 //   const [isPreventiveFollowUpTemplate, setIsPreventiveFollowUpTemplate] = useState(false);
 //   const [saving, setSaving] = useState(false);
 //   const [templateLanguage, setTemplateLanguage] = useState("en");
-//   const [whatsappCredits, setWhatsappCredits] = useState(0.80);
-//   const [smsCredits, setSmsCredits] = useState(0.50);
+//   const [whatsappCredits, setWhatsappCredits] = useState(0);
+//   const [smsCredits, setSmsCredits] = useState(0);
 //   const [visitRange, setVisitRange] = useState("all");
 //   const [sendType, setSendType] = useState("now");
 //   const [customDateRange, setCustomDateRange] = useState(null);
-//   const [daysOfClosure, setDaysOfClosure] = useState(0);
+//   const [daysOfClosure, setDaysOfClosure] = useState(6);
 //   const [followupInterval, setFollowupInterval] = useState(14);
-//   const [arrivalMinutes, setArrivalMinutes] = useState(15); // 新增状态来跟踪到达时间
-//   const [maskTime, setMaskTime] = useState(true); // 新增状态来跟踪是否隐藏时间
+//   const [arrivalMinutes, setArrivalMinutes] = useState(15);
+//   const [maskTime, setMaskTime] = useState(true);
+//   const [smsPreview, setSmsPreview] = useState("");
+//   const [whatsappPreview, setWhatsappPreview] = useState("");
+//   const [loadingTemplateData, setLoadingTemplateData] = useState(false);
+
+//   // Fetch doctor and branch IDs from localStorage
+//   const [selectedDoctor, setSelectedDoctor] = useState(() => {
+//     if (typeof window !== 'undefined') {
+//       return localStorage.getItem('selectedDoctor') || "195";
+//     }
+//     return "195";
+//   });
+  
+//   const [selectedBranch, setSelectedBranch] = useState(() => {
+//     if (typeof window !== 'undefined') {
+//       return localStorage.getItem('selectedBranch') || "212";
+//     }
+//     return "212";
+//   });
+
+//   // Fetch template data from API
+//   const fetchTemplateData = async (templateId) => {
+//     if (!templateId) return;
+    
+//     setLoadingTemplateData(true);
+//     try {
+//       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/message-template/${templateId}/`);
+//       const templateData = response.data;
+      
+//       // Set template language
+//       setTemplateLanguage(templateData.language || "en");
+      
+//       // Set credits from API
+//       setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
+//       setSmsCredits(parseFloat(templateData.sms_credits) || 0);
+      
+//       // Set WhatsApp preview - use the template field from API
+//       const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
+//       setWhatsappPreview(formattedWhatsapp);
+      
+//       // Set SMS preview - use the sms_template field from API with highlighted variables
+//       if (templateData.sms_template) {
+//         const formattedSms = formatSmsTemplate(templateData.sms_template);
+//         setSmsPreview(formattedSms);
+//       } else {
+//         // If no SMS template is available, show a message
+//         setSmsPreview("<em>No SMS template available for this message type</em>");
+//       }
+      
+//       // Set filled template for the form
+//       setFilledTemplate(formattedWhatsapp);
+      
+//       return templateData;
+//     } catch (error) {
+//       console.error("Error fetching template data:", error);
+//       message.error("Failed to load template data");
+//       return null;
+//     } finally {
+//       setLoadingTemplateData(false);
+//     }
+//   };
 
 //   const formatFieldKey = (key) => {
 //     return key
@@ -93,9 +202,6 @@
 
 //   useEffect(() => {
 //     if (selectedCampaign) {
-//       // Set the template language from the selected campaign
-//       setTemplateLanguage(selectedCampaign.language || "en");
-      
 //       // Check if this is a preventive follow up template
 //       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
 //                                  selectedCampaign.template_name?.includes("Preventive Follow Up") ||
@@ -137,54 +243,31 @@
 //                                     selectedCampaign.partner_template_name?.includes("appointment_reminder");
 //       setIsAppointmentReminderTemplate(isAppointmentReminder);
       
-//       // Set dynamic credits based on template type
-//       setDynamicCredits(selectedCampaign);
+//       // Fetch template data from API
+//       fetchTemplateData(selectedCampaign.id);
       
-//       let updatedTemplate = selectedCampaign.template;
-
-//       // Replace newlines with <br/> for preview in all languages
-//       updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-
-//       // Wrap all variables in <strong> tags
-//       selectedCampaign?.input_fields?.forEach((field) => {
-//         updatedTemplate = updatedTemplate.replace(
-//           new RegExp(`{${field.key}}`, "g"),
-//           `<strong>{${field.key}}</strong>`
-//         );
-//       });
-
-//       // Handle start_date and end_date explicitly
-//       updatedTemplate = updatedTemplate.replace(
-//         /{start_date}/g,
-//         `<strong>{start_date}</strong>`
-//       );
-//       updatedTemplate = updatedTemplate.replace(
-//         /{end_date}/g,
-//         `<strong>{end_date}</strong>`
-//       );
-//       setFilledTemplate(updatedTemplate);
-
 //       // Set form initial values based on template type
 //       let initialValues = {};
       
 //       if (isPreventiveFollowUp) {
-//         // Set initial values for preventive follow up template
 //         initialValues = {
 //           followup_interval_days: 14
 //         };
 //         setFollowupInterval(14);
 //       } else if (isClinicClosure) {
-//         // Set initial values for clinic closure template
+//         const fromDate = dayjs();
+//         const toDate = dayjs().add(5, 'day');
+//         const calculatedDays = toDate.diff(fromDate, 'day') + 1;
+        
 //         initialValues = {
-//           closure_from_date: dayjs(),
-//           closure_to_date: dayjs().add(5, 'day'),
-//           days_of_closure: 6,
+//           closure_from_date: fromDate,
+//           closure_to_date: toDate,
+//           days_of_closure: calculatedDays,
 //           send_type: "now",
 //           send_date: dayjs()
 //         };
-//         setDaysOfClosure(6);
+//         setDaysOfClosure(calculatedDays);
 //       } else if (isMedicalCamp) {
-//         // Set initial values for medical camp template
 //         initialValues = {
 //           camp_date: dayjs(),
 //           camp_time_start: dayjs().hour(9).minute(0),
@@ -199,7 +282,6 @@
 //           send_date: dayjs()
 //         };
 //       } else if (isFollowUp) {
-//         // For follow-up templates, check if we have existing follow_days_before data
 //         const followDaysField = selectedCampaign.input_fields?.find(
 //           field => field.key === "follow_days_before"
 //         );
@@ -210,7 +292,6 @@
 //           send_same_day_reminder: false
 //         };
 //       } else if (isAppointmentConfirmation) {
-//         // For appointment confirmation templates, set the appointment values
 //         const arrivalTimeField = selectedCampaign.input_fields?.find(
 //           field => field.key === "arrival_time"
 //         );
@@ -226,18 +307,15 @@
 //           mask_time: initialMaskTime
 //         };
         
-//         // 设置状态
 //         setArrivalMinutes(initialArrivalMinutes);
 //         setMaskTime(initialMaskTime);
 //       } else if (isPrescription) {
-//         // For prescription templates, set the prescription values
 //         initialValues = {
 //           send_prescription_immediately: true,
 //           include_medication_instructions: true,
 //           include_next_appointment: false
 //         };
 //       } else if (isAppointmentReminder) {
-//         // For appointment reminder templates, set the appointment reminder values
 //         const sendTypeField = selectedCampaign.input_fields?.find(
 //           field => field.key === "send_type"
 //         );
@@ -251,66 +329,12 @@
 //         };
 //       }
       
-//       // Set form values
 //       form.setFieldsValue(initialValues);
-      
-//       // 初始更新模板预览
 //       updateTemplate(initialValues);
 //     }
 //   }, [selectedCampaign, form]);
 
-//   // Set dynamic credits based on template type
-//   const setDynamicCredits = (template) => {
-//     // Default credits
-//     let whatsappCredit = 0.80;
-//     let smsCredit = 0.50;
-    
-//     // Set credits based on template type or properties
-//     if (template.partner_template_name?.includes("appointment_confirmation") || 
-//         template.template_name?.includes("Appointment Confirmation")) {
-//       whatsappCredit = 0.85;
-//       smsCredit = 0.55;
-//     } else if (template.partner_template_name?.includes("appointment_reminder") || 
-//                template.template_name?.includes("Appointment Reminder")) {
-//       whatsappCredit = 0.75;
-//       smsCredit = 0.45;
-//     } else if (template.partner_template_name?.includes("follow_up") || 
-//                template.template_name?.includes("Follow Up")) {
-//       whatsappCredit = 0.70;
-//       smsCredit = 0.40;
-//     } else if (template.partner_template_name?.includes("prescription") || 
-//                template.template_name?.includes("Prescription")) {
-//       whatsappCredit = 0.90;
-//       smsCredit = 0.60;
-//     } else if (template.partner_template_name?.includes("medical_camp") || 
-//                template.template_name?.includes("Medical Camp")) {
-//       whatsappCredit = 1.00;
-//       smsCredit = 0.70;
-//     } else if (template.partner_template_name?.includes("clinic_closure") || 
-//                template.template_name?.includes("Clinic Closure") ||
-//                template.template_name?.includes("Clinic/Hospital Closed")) {
-//       whatsappCredit = 0.95;
-//       smsCredit = 0.65;
-//     } else if (template.partner_template_name?.includes("preventive_follow_up") || 
-//                template.template_name?.includes("Preventive Follow Up") ||
-//                template.template_name?.includes("Preventive Follow-Up Reminder")) {
-//       whatsappCredit = 0.75;
-//       smsCredit = 0.45;
-//     }
-    
-//     // Use template-specific credits if defined
-//     if (template.whatsapp_credits !== undefined) {
-//       whatsappCredit = template.whatsapp_credits;
-//     }
-//     if (template.sms_credits !== undefined) {
-//       smsCredit = template.sms_credits;
-//     }
-    
-//     setWhatsappCredits(whatsappCredit);
-//     setSmsCredits(smsCredit);
-//   };
-
-//   // 更新模板预览的核心函数
+//   // Core function to update template preview
 //   const updateTemplate = (values) => {
 //     if (!selectedCampaign?.template) return;
 
@@ -319,36 +343,30 @@
 //     // Replace newlines with <br/> for preview in all languages
 //     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
-//     // 处理预约确认模板的特殊情况
+//     // Handle appointment confirmation template special case
 //     if (isAppointmentConfirmationTemplate) {
-//       // 获取到达时间值
 //       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
       
-//       // 替换模板中的到达时间变量
 //       updatedTemplate = updatedTemplate.replace(
 //         /{arrival_time}/g,
-//         `<strong>${arrivalTimeValue} minutes</strong>`
+//         `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
 //       );
       
-//       // 如果启用了隐藏时间功能，处理时间变量
 //       if (values.mask_time !== undefined ? values.mask_time : maskTime) {
-//         // 隐藏时间变量
 //         updatedTemplate = updatedTemplate.replace(
 //           /{time}/g,
-//           `<strong>[Time]</strong>`
+//           `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
 //         );
 //       } else {
-//         // 显示时间变量
 //         updatedTemplate = updatedTemplate.replace(
 //           /{time}/g,
-//           `<strong>{time}</strong>`
+//           `<strong style="color: black; font-weight: 600;">{time}</strong>`
 //         );
 //       }
 //     }
 
 //     // Wrap all other variables in <strong> tags
 //     selectedCampaign?.input_fields?.forEach((field) => {
-//       // 跳过已经处理过的字段
 //       if (isAppointmentConfirmationTemplate && 
 //           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
 //         return;
@@ -366,11 +384,11 @@
 
 //           updatedTemplate = updatedTemplate.replace(
 //             /{start_date}/g,
-//             `<strong>${formattedStartDate}</strong>`
+//             `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
 //           );
 //           updatedTemplate = updatedTemplate.replace(
 //             /{end_date}/g,
-//             `<strong>${formattedEndDate}</strong>`
+//             `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
 //           );
 
 //           value = `${formattedStartDate} to ${formattedEndDate}`;
@@ -383,32 +401,30 @@
 
 //           updatedTemplate = updatedTemplate.replace(
 //             /{start_time}/g,
-//             `<strong>${formattedStartTime}</strong>`
+//             `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
 //           );
 //           updatedTemplate = updatedTemplate.replace(
 //             /{end_time}/g,
-//             `<strong>${formattedEndTime}</strong>`
+//             `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
 //           );
 
 //           value = `${formattedStartTime} to ${formattedEndTime}`;
 //         }
 //       }
 
-//       // Wrap the variable in <strong> tags, even if it has no value
 //       updatedTemplate = updatedTemplate.replace(
 //         new RegExp(`{${field.key}}`, "g"),
-//         `<strong>${value || `{${field.key}}`}</strong>`
+//         `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
 //       );
 //     });
 
-//     // Ensure start_date and end_date remain bold if not replaced
 //     updatedTemplate = updatedTemplate.replace(
 //       /{start_date}/g,
-//       `<strong>{start_date}</strong>`
+//       `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
 //     );
 //     updatedTemplate = updatedTemplate.replace(
 //       /{end_date}/g,
-//       `<strong>{end_date}</strong>`
+//       `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
 //     );
 
 //     setFilledTemplate(updatedTemplate);
@@ -420,7 +436,7 @@
     
 //     const start = dayjs(fromDate);
 //     const end = dayjs(toDate);
-//     const days = end.diff(start, 'day') + 1; // +1 to include both start and end dates
+//     const days = end.diff(start, 'day') + 1;
     
 //     setDaysOfClosure(days);
 //     form.setFieldsValue({ days_of_closure: days });
@@ -434,14 +450,9 @@
     
 //     setSaving(true);
 //     try {
-//       // Get doctor and branch IDs from your application state
-//       const doctorId = 195;
-//       const branchId = 212;
-
 //       let inputFields = [];
 
 //       if (isPreventiveFollowUpTemplate) {
-//         // For preventive follow up templates, send the specific payload
 //         inputFields = [
 //           {
 //             key: "followup_interval_days",
@@ -450,7 +461,6 @@
 //           }
 //         ];
 //       } else if (isClinicClosureTemplate) {
-//         // For clinic closure templates, send the specific payload
 //         inputFields = [
 //           {
 //             key: "closure_from_date",
@@ -481,7 +491,6 @@
 //           }
 //         ];
 //       } else if (isMedicalCampTemplate) {
-//         // For medical camp templates, send the specific payload
 //         inputFields = [
 //           {
 //             key: "camp_date",
@@ -556,7 +565,6 @@
 //           }
 //         ];
 //       } else if (isFollowUpTemplate) {
-//         // For follow-up templates, send the specific payload
 //         inputFields = [
 //           {
 //             key: "follow_days_before",
@@ -565,7 +573,6 @@
 //           }
 //         ];
 //       } else if (isPrescriptionTemplate) {
-//         // For prescription templates, send the prescription settings
 //         inputFields = [
 //           {
 //             key: "send_prescription_immediately",
@@ -584,7 +591,6 @@
 //           }
 //         ];
 //       } else if (isAppointmentReminderTemplate) {
-//         // For appointment reminder templates, send the appointment reminder settings
 //         inputFields = [
 //           {
 //             key: "send_type",
@@ -598,7 +604,6 @@
 //           }
 //         ];
 //       } else if (isAppointmentConfirmationTemplate) {
-//         // For appointment confirmation templates, send the appointment confirmation settings
 //         inputFields = [
 //           {
 //             key: "arrival_time",
@@ -612,11 +617,9 @@
 //           }
 //         ];
 //       } else {
-//         // For other templates, use the standard approach
 //         inputFields = selectedCampaign.input_fields.map(field => {
 //           let value = values[field.key];
           
-//           // Convert values to appropriate format
 //           if (field.type === "bool") {
 //             value = Boolean(value);
 //           } else if (field.type === "number") {
@@ -636,15 +639,13 @@
 //         });
 //       }
 
-//       // Call the onSaveTemplate function passed from parent
 //       if (onSaveTemplate) {
 //         await onSaveTemplate(selectedCampaign.id, {
-//           doctor: doctorId,
-//           branch: branchId,
+//           doctor: selectedDoctor,
+//           branch: selectedBranch,
 //           input_fields: inputFields
 //         });
         
-//         // Get language-specific success message
 //         const successMessages = {
 //           hi: "टेम्पलेट सेटिंग्स सफलतापूर्वक सहेजी गईं!",
 //           en: "Template settings saved successfully!",
@@ -657,7 +658,6 @@
 //     } catch (error) {
 //       console.error("Error saving template:", error);
       
-//       // Get language-specific error messages
 //       const errorMessages = {
 //         hi: {
 //           notFound: "टेम्पलेट नहीं मिला। कृपया रीफ्रेश करके पुनः प्रयास करें।",
@@ -838,78 +838,16 @@
 //     return texts[templateLanguage]?.[key] || texts.en[key];
 //   };
 
-//   // Format WhatsApp message
-//   const formatWhatsAppMessage = (template) => {
-//     if (!template) return '';
-    
-//     // 使用filledTemplate而不是原始模板
-//     const messageContent = filledTemplate || template;
-    
-//     // 检查是否是预约提醒模板
-//     if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
-//         selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-//       // 格式化为带有粗体标签的WhatsApp消息
-//       return `Hi {patient_name},
-
-// This is a reminder for your appointment at {clinic_name} with {doctor_name}.
-
-// **Date:** {date}  
-// **Time:** {time}  
-// **Location:** {clinic_address}  
-// **E-Queue No:** {queue_no}  
-
-// Track your queue status
-
-// - Welldone Health`;
-//     }
-    
-//     // 对于其他模板，只需将换行符替换为<br>并使变量加粗
-//     let formatted = messageContent;
-    
-//     // 确保所有变量都加粗
-//     formatted = formatted.replace(/\{([^}]+)\}/g, '<strong>{$1}</strong>');
-    
-//     return formatted;
-//   };
-
-//   // Format SMS message
-//   const formatSMSMessage = (template) => {
-//     if (!template) return '';
-    
-//     // 使用filledTemplate而不是原始模板
-//     const messageContent = filledTemplate || template;
-    
-//     // 检查是否是预约提醒模板
-//     if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
-//         selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-//       // 格式化为SMS消息 - 紧凑，单行
-//       return `Hi {patient_name}, reminder for your appointment at {clinic_name} with {doctor_name} on {date} at {time}. Location: {clinic_address}. E-Queue No: {queue_no}. Track your queue status. - Welldone Health`;
-//     }
-    
-//     // 对于其他模板，只需将换行符替换为空格并删除粗体标签
-//     let formatted = messageContent.replace(/\n/g, " ");
-    
-//     // 删除任何HTML标签
-//     formatted = formatted.replace(/<[^>]*>/g, '');
-    
-//     // 将多个空格替换为单个空格
-//     formatted = formatted.replace(/\s+/g, ' ').trim();
-    
-//     return formatted;
-//   };
-
 //   // Get template content based on template type
 //   const getTemplateContent = (isWhatsApp) => {
-//     if (!selectedCampaign) return null;
-    
-//     const template = selectedCampaign.template;
+//     if (loadingTemplateData) {
+//       return <Spin size="small" />;
+//     }
     
 //     if (isWhatsApp) {
-//       // 返回格式化的WhatsApp消息
-//       return <div dangerouslySetInnerHTML={{ __html: formatWhatsAppMessage(template).replace(/\n/g, '<br/>') }} />;
+//       return <div dangerouslySetInnerHTML={{ __html: whatsappPreview }} />;
 //     } else {
-//       // 返回格式化的SMS消息
-//       return formatSMSMessage(template);
+//       return <div dangerouslySetInnerHTML={{ __html: smsPreview }} />;
 //     }
 //   };
 
@@ -924,7 +862,6 @@
 //         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
 //         border: "1px solid #e9ecef"
 //       }}>
-//         {/* Header Section */}
 //         <div style={{ marginBottom: "24px" }}>
 //           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
 //             {getLanguageText('preventiveFollowUp')}
@@ -951,7 +888,6 @@
 //             if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
 //           }}
 //         >
-//           {/* Follow-up Interval Section */}
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('followupInterval')}
@@ -989,7 +925,6 @@
 //         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
 //         border: "1px solid #e9ecef"
 //       }}>
-//         {/* Header Section */}
 //         <div style={{ marginBottom: "24px" }}>
 //           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
 //             {getLanguageText('clinicClosure')}
@@ -1015,13 +950,11 @@
 //             updateTemplate(values);
 //             if (values.send_type) setSendType(values.send_type);
             
-//             // Calculate days of closure when dates change
 //             if (values.closure_from_date && values.closure_to_date) {
 //               calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
 //             }
 //           }}
 //         >
-//           {/* Closure Dates Section */}
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('closureDates')}
@@ -1078,7 +1011,6 @@
 
 //           <Divider style={{ margin: "16px 0" }} />
 
-//           {/* Scheduling Section */}
 //           <div>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('sendType')}
@@ -1127,7 +1059,6 @@
 //         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
 //         border: "1px solid #e9ecef"
 //       }}>
-//         {/* Header Section */}
 //         <div style={{ marginBottom: "24px" }}>
 //           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
 //             {getLanguageText('medicalCamp')}
@@ -1154,7 +1085,6 @@
 //             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
 //           }}
 //         >
-//           {/* Camp Details Section */}
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('holdingCamp')}
@@ -1243,7 +1173,6 @@
 
 //           <Divider style={{ margin: "16px 0" }} />
 
-//           {/* Patient Selection Section */}
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('selectPatients')}
@@ -1324,7 +1253,6 @@
 
 //           <Divider style={{ margin: "16px 0" }} />
 
-//           {/* Scheduling Section */}
 //           <div>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
 //               {getLanguageText('scheduling')}
@@ -1361,6 +1289,10 @@
 //       </div>
 //     );
 //   };
+
+//   // Ensure credits are numbers before calling toFixed
+//   const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0;
+//   const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0;
 
 //   return (
 //     <Drawer
@@ -1414,7 +1346,6 @@
 //                 <Text>Important for automation utilities</Text>
 //               </Space>
               
-//               {/* Rounded card container */}
 //               <div style={{
 //                 backgroundColor: "#f8f9fa",
 //                 borderRadius: "12px",
@@ -1427,7 +1358,6 @@
 //                   form={form}
 //                   onFinish={handleFormSubmit}
 //                   onValuesChange={(_, values) => {
-//                     // 更新到达时间状态
 //                     if (values.arrival_minutes !== undefined) {
 //                       setArrivalMinutes(values.arrival_minutes);
 //                     }
@@ -1439,7 +1369,6 @@
 //                     updateTemplate(values);
 //                   }}
 //                 >
-//                   {/* Arrival time input */}
 //                   <Form.Item
 //                     name="arrival_minutes"
 //                     label="Patient should arrive at least [number] minutes before scheduled appointment time."
@@ -1452,9 +1381,7 @@
 //                       placeholder="Enter minutes"
 //                       style={{ width: "100px", marginLeft: "8px" }}
 //                       onChange={(value) => {
-                       
 //                         setArrivalMinutes(value);
-                        
 //                         const currentValues = form.getFieldsValue();
 //                         updateTemplate({...currentValues, arrival_minutes: value});
 //                       }}
@@ -1463,7 +1390,6 @@
                   
 //                   <Divider style={{ margin: "12px 0" }} />
                   
-//                   {/* Mask time toggle */}
 //                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
 //                     <div style={{ display: "flex", alignItems: "center" }}>
 //                       <Text>Mask Time in WhatsApp Message</Text>
@@ -1480,9 +1406,7 @@
 //                       <Switch 
 //                         defaultChecked 
 //                         onChange={(checked) => {
-                          
 //                           setMaskTime(checked);
-                          
 //                           const currentValues = form.getFieldsValue();
 //                           updateTemplate({...currentValues, mask_time: checked});
 //                         }}
@@ -1505,7 +1429,6 @@
 //                 <Text>Configure when to send appointment reminders</Text>
 //               </Space>
               
-//               {/* Rounded card container */}
 //               <div style={{
 //                 backgroundColor: "#f8f9fa",
 //                 borderRadius: "12px",
@@ -1519,7 +1442,6 @@
 //                   onFinish={handleFormSubmit}
 //                   onValuesChange={(_, values) => updateTemplate(values)}
 //                 >
-//                   {/* Send type selection */}
 //                   <Form.Item
 //                     name="send_type"
 //                     label="When to send reminder"
@@ -1549,7 +1471,6 @@
                   
 //                   <Divider style={{ margin: "12px 0" }} />
                   
-//                   {/* Send time selection */}
 //                   <Form.Item
 //                     name="send_time"
 //                     label="Send time"
@@ -1573,7 +1494,6 @@
 //                 {getLanguageText('followUp')}
 //               </Text>
               
-//               {/* Rounded card container */}
 //               <div style={{
 //                 backgroundColor: "#f8f9fa",
 //                 borderRadius: "12px",
@@ -1587,7 +1507,6 @@
 //                   onFinish={handleFormSubmit}
 //                   onValuesChange={(_, values) => updateTemplate(values)}
 //                 >
-//                   {/* First row: Send a message X days before */}
 //                   <div style={{ 
 //                     display: "flex", 
 //                     alignItems: "center", 
@@ -1621,7 +1540,6 @@
 //                     <span>before the follow-up.</span>
 //                   </div>
                   
-//                   {/* Second row: Send on the same day */}
 //                   <div style={{ 
 //                     display: "flex", 
 //                     alignItems: "center",
@@ -1665,7 +1583,7 @@
 //                   <Tag color="green">{getLanguageText('recommended')}</Tag>
 //                 </Space>
 //               </Radio>
-//               <Text type="secondary">{whatsappCredits.toFixed(2)} Credits</Text>
+//               <Text type="secondary">{whatsappCreditsNum.toFixed(2)} Credits</Text>
 //             </Card>
 
 //             {/* WhatsApp Preview */}
@@ -1673,14 +1591,12 @@
 //               <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
 
 //               <div className="message-card">
-//                 {/* Header with title based on template type */}
 //                 <div className="message-card-header">
 //                   <span className="title">
 //                     {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message"}
 //                   </span>
 //                 </div>
 
-//                 {/* Content */}
 //                 <div className="message-card-content">
 //                   {getTemplateContent(true)}
 //                 </div>
@@ -1692,7 +1608,7 @@
 //                 <Space>
 //                   <MessageOutlined />
 //                   <Text>SMS</Text>
-//                   <Text type="secondary">{smsCredits.toFixed(2)} Credits</Text>
+//                   <Text type="secondary">{smsCreditsNum.toFixed(2)} Credits</Text>
 //                 </Space>
 //               </Radio>
 //             </Card>
@@ -1702,9 +1618,7 @@
 //               <img width="32" height="32" src="https://img.icons8.com/fluency/48/filled-speech-bubble-with-dots.png" alt="filled-speech-bubble-with-dots" />
 
 //               <div className="sms-card">
-//                 <p className="message-text">
-//                   {getTemplateContent(false)}
-//                 </p>
+//                 <div className="message-text" dangerouslySetInnerHTML={{ __html: smsPreview }} />
 //               </div>
 //             </div>
 //           </Radio.Group>
@@ -1715,6 +1629,10 @@
 // };
 
 // export default MessageComponentDrawer;
+
+
+
+
 
 import React, { useState, useEffect } from "react";
 import {
@@ -1758,6 +1676,8 @@ import {
 import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
+import axios from "axios";
+
 const { Text } = Typography;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -1770,6 +1690,60 @@ const toTitleCase = (str) => {
     .split(' ')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
+};
+
+// Helper function to format WhatsApp template with bold variables and braces
+const formatWhatsappTemplate = (template, inputFields) => {
+  if (!template) return "";
+  
+  // Replace newlines with <br/> for preview
+  let formatted = template.replace(/\n/g, "<br/>");
+  
+  // Process input fields to make variables and braces bold
+  if (inputFields) {
+    inputFields.forEach((field) => {
+      formatted = formatted.replace(
+        new RegExp(`{${field.key}}`, "g"),
+        `<strong style="color: black; font-weight: 600;">{${field.key}}</strong>`
+      );
+    });
+  }
+  
+  // Also handle any other variables that might be in the template but not in input_fields
+  formatted = formatted.replace(
+    /{([^}]+)}/g,
+    (match, variable) => `<strong style="color: black; font-weight: 600;">{${variable}}</strong>`
+  );
+  
+  // Handle text between asterisks *text* (bold text)
+  formatted = formatted.replace(
+    /\*([^*]+)\*/g,
+    (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
+  );
+  
+  return formatted;
+};
+
+// Helper function to format SMS template with bold variables and brackets
+const formatSmsTemplate = (template) => {
+  if (!template) return "";
+  
+  // Replace newlines with spaces
+  let formatted = template.replace(/\n/g, " ");
+  
+  // Remove any HTML tags
+  formatted = formatted.replace(/<[^>]*>/g, '');
+  
+  // Replace multiple spaces with single space
+  formatted = formatted.replace(/\s+/g, ' ').trim();
+  
+  // Make variables and brackets bold
+  formatted = formatted.replace(
+    /\[([^\]]+)\]/g,
+    (match, variable) => `<strong style="color: black; font-weight: 600;">[${variable}]</strong>`
+  );
+  
+  return formatted;
 };
 
 const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemplate }) => {
@@ -1791,16 +1765,19 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [isPreventiveFollowUpTemplate, setIsPreventiveFollowUpTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [templateLanguage, setTemplateLanguage] = useState("en");
-  const [whatsappCredits, setWhatsappCredits] = useState(0.80);
-  const [smsCredits, setSmsCredits] = useState(0.50);
+  const [whatsappCredits, setWhatsappCredits] = useState(0);
+  const [smsCredits, setSmsCredits] = useState(0);
   const [visitRange, setVisitRange] = useState("all");
   const [sendType, setSendType] = useState("now");
   const [customDateRange, setCustomDateRange] = useState(null);
-  const [daysOfClosure, setDaysOfClosure] = useState(6); // Default to 6 days
+  const [daysOfClosure, setDaysOfClosure] = useState(6);
   const [followupInterval, setFollowupInterval] = useState(14);
-  const [arrivalMinutes, setArrivalMinutes] = useState(15); // 新增状态来跟踪到达时间
-  const [maskTime, setMaskTime] = useState(true); // 新增状态来跟踪是否隐藏时间
-  
+  const [arrivalMinutes, setArrivalMinutes] = useState(15);
+  const [maskTime, setMaskTime] = useState(true);
+  const [smsPreview, setSmsPreview] = useState("");
+  const [whatsappPreview, setWhatsappPreview] = useState("");
+  const [loadingTemplateData, setLoadingTemplateData] = useState(false);
+
   // Fetch doctor and branch IDs from localStorage
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1816,6 +1793,48 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return "212";
   });
 
+  // Fetch template data from API
+  const fetchTemplateData = async (templateId) => {
+    if (!templateId) return;
+    
+    setLoadingTemplateData(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/message-template/${templateId}/`);
+      const templateData = response.data;
+      
+      // Set template language
+      setTemplateLanguage(templateData.language || "en");
+      
+      // Set credits from API
+      setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
+      setSmsCredits(parseFloat(templateData.sms_credits) || 0);
+      
+      // Set WhatsApp preview - use the template field from API
+      const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
+      setWhatsappPreview(formattedWhatsapp);
+      
+      // Set SMS preview - use the sms_template field from API with highlighted variables
+      if (templateData.sms_template) {
+        const formattedSms = formatSmsTemplate(templateData.sms_template);
+        setSmsPreview(formattedSms);
+      } else {
+        // If no SMS template is available, show a message
+        setSmsPreview("<em>No SMS template available for this message type</em>");
+      }
+      
+      // Set filled template for the form
+      setFilledTemplate(formattedWhatsapp);
+      
+      return templateData;
+    } catch (error) {
+      console.error("Error fetching template data:", error);
+      message.error("Failed to load template data");
+      return null;
+    } finally {
+      setLoadingTemplateData(false);
+    }
+  };
+
   const formatFieldKey = (key) => {
     return key
       .split("_")
@@ -1825,9 +1844,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   useEffect(() => {
     if (selectedCampaign) {
-      // Set the template language from the selected campaign
-      setTemplateLanguage(selectedCampaign.language || "en");
-      
       // Check if this is a preventive follow up template
       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
                                  selectedCampaign.template_name?.includes("Preventive Follow Up") ||
@@ -1869,47 +1885,21 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                                     selectedCampaign.partner_template_name?.includes("appointment_reminder");
       setIsAppointmentReminderTemplate(isAppointmentReminder);
       
-      // Set dynamic credits based on template type
-      setDynamicCredits(selectedCampaign);
+      // Fetch template data from API
+      fetchTemplateData(selectedCampaign.id);
       
-      let updatedTemplate = selectedCampaign.template;
-
-      // Replace newlines with <br/> for preview in all languages
-      updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-
-      // Wrap all variables in <strong> tags
-      selectedCampaign?.input_fields?.forEach((field) => {
-        updatedTemplate = updatedTemplate.replace(
-          new RegExp(`{${field.key}}`, "g"),
-          `<strong>{${field.key}}</strong>`
-        );
-      });
-
-      // Handle start_date and end_date explicitly
-      updatedTemplate = updatedTemplate.replace(
-        /{start_date}/g,
-        `<strong>{start_date}</strong>`
-      );
-      updatedTemplate = updatedTemplate.replace(
-        /{end_date}/g,
-        `<strong>{end_date}</strong>`
-      );
-      setFilledTemplate(updatedTemplate);
-
       // Set form initial values based on template type
       let initialValues = {};
       
       if (isPreventiveFollowUp) {
-        // Set initial values for preventive follow up template
         initialValues = {
           followup_interval_days: 14
         };
         setFollowupInterval(14);
       } else if (isClinicClosure) {
-        // Set initial values for clinic closure template with default 6 days
         const fromDate = dayjs();
-        const toDate = dayjs().add(5, 'day'); // +5 days to make total 6 days
-        const calculatedDays = toDate.diff(fromDate, 'day') + 1; // +1 to include both start and end dates
+        const toDate = dayjs().add(5, 'day');
+        const calculatedDays = toDate.diff(fromDate, 'day') + 1;
         
         initialValues = {
           closure_from_date: fromDate,
@@ -1920,7 +1910,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         };
         setDaysOfClosure(calculatedDays);
       } else if (isMedicalCamp) {
-        // Set initial values for medical camp template
         initialValues = {
           camp_date: dayjs(),
           camp_time_start: dayjs().hour(9).minute(0),
@@ -1935,7 +1924,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           send_date: dayjs()
         };
       } else if (isFollowUp) {
-        // For follow-up templates, check if we have existing follow_days_before data
         const followDaysField = selectedCampaign.input_fields?.find(
           field => field.key === "follow_days_before"
         );
@@ -1946,7 +1934,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           send_same_day_reminder: false
         };
       } else if (isAppointmentConfirmation) {
-        // For appointment confirmation templates, set the appointment values
         const arrivalTimeField = selectedCampaign.input_fields?.find(
           field => field.key === "arrival_time"
         );
@@ -1962,18 +1949,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           mask_time: initialMaskTime
         };
         
-        // 设置状态
         setArrivalMinutes(initialArrivalMinutes);
         setMaskTime(initialMaskTime);
       } else if (isPrescription) {
-        // For prescription templates, set the prescription values
         initialValues = {
           send_prescription_immediately: true,
           include_medication_instructions: true,
           include_next_appointment: false
         };
       } else if (isAppointmentReminder) {
-        // For appointment reminder templates, set the appointment reminder values
         const sendTypeField = selectedCampaign.input_fields?.find(
           field => field.key === "send_type"
         );
@@ -1987,71 +1971,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         };
       }
       
-      // Set form values
       form.setFieldsValue(initialValues);
-      
-      // 初始更新模板预览
       updateTemplate(initialValues);
     }
   }, [selectedCampaign, form]);
 
-  // Set dynamic credits based on template type
-  const setDynamicCredits = (template) => {
-    // Default credits
-    let whatsappCredit = 0.80;
-    let smsCredit = 0.50;
-    
-    // Set credits based on template type or properties
-    if (template.partner_template_name?.includes("appointment_confirmation") || 
-        template.template_name?.includes("Appointment Confirmation")) {
-      whatsappCredit = 0.85;
-      smsCredit = 0.55;
-    } else if (template.partner_template_name?.includes("appointment_reminder") || 
-               template.template_name?.includes("Appointment Reminder")) {
-      whatsappCredit = 0.75;
-      smsCredit = 0.45;
-    } else if (template.partner_template_name?.includes("follow_up") || 
-               template.template_name?.includes("Follow Up")) {
-      whatsappCredit = 0.70;
-      smsCredit = 0.40;
-    } else if (template.partner_template_name?.includes("prescription") || 
-               template.template_name?.includes("Prescription")) {
-      whatsappCredit = 0.90;
-      smsCredit = 0.60;
-    } else if (template.partner_template_name?.includes("medical_camp") || 
-               template.template_name?.includes("Medical Camp")) {
-      whatsappCredit = 1.00;
-      smsCredit = 0.70;
-    } else if (template.partner_template_name?.includes("clinic_closure") || 
-               template.template_name?.includes("Clinic Closure") ||
-               template.template_name?.includes("Clinic/Hospital Closed")) {
-      whatsappCredit = 0.95;
-      smsCredit = 0.65;
-    } else if (template.partner_template_name?.includes("preventive_follow_up") || 
-               template.template_name?.includes("Preventive Follow Up") ||
-               template.template_name?.includes("Preventive Follow-Up Reminder")) {
-      whatsappCredit = 0.75;
-      smsCredit = 0.45;
-    }
-    
-    // Use template-specific credits if defined and ensure they are numbers
-    if (template.whatsapp_credits !== undefined) {
-      whatsappCredit = typeof template.whatsapp_credits === 'number' 
-        ? template.whatsapp_credits 
-        : parseFloat(template.whatsapp_credits) || 0.80;
-    }
-    if (template.sms_credits !== undefined) {
-      smsCredit = typeof template.sms_credits === 'number' 
-        ? template.sms_credits 
-        : parseFloat(template.sms_credits) || 0.50;
-    }
-    
-    // Ensure credits are valid numbers
-    setWhatsappCredits(isNaN(whatsappCredit) ? 0.80 : whatsappCredit);
-    setSmsCredits(isNaN(smsCredit) ? 0.50 : smsCredit);
-  };
-
-  // 更新模板预览的核心函数
+  // Core function to update template preview
   const updateTemplate = (values) => {
     if (!selectedCampaign?.template) return;
 
@@ -2060,36 +1985,30 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     // Replace newlines with <br/> for preview in all languages
     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
-    // 处理预约确认模板的特殊情况
+    // Handle appointment confirmation template special case
     if (isAppointmentConfirmationTemplate) {
-      // 获取到达时间值
       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
       
-      // 替换模板中的到达时间变量
       updatedTemplate = updatedTemplate.replace(
         /{arrival_time}/g,
-        `<strong>${arrivalTimeValue} minutes</strong>`
+        `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
       );
       
-      // 如果启用了隐藏时间功能，处理时间变量
       if (values.mask_time !== undefined ? values.mask_time : maskTime) {
-        // 隐藏时间变量
         updatedTemplate = updatedTemplate.replace(
           /{time}/g,
-          `<strong>[Time]</strong>`
+          `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
         );
       } else {
-        // 显示时间变量
         updatedTemplate = updatedTemplate.replace(
           /{time}/g,
-          `<strong>{time}</strong>`
+          `<strong style="color: black; font-weight: 600;">{time}</strong>`
         );
       }
     }
 
     // Wrap all other variables in <strong> tags
     selectedCampaign?.input_fields?.forEach((field) => {
-      // 跳过已经处理过的字段
       if (isAppointmentConfirmationTemplate && 
           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
         return;
@@ -2107,11 +2026,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
           updatedTemplate = updatedTemplate.replace(
             /{start_date}/g,
-            `<strong>${formattedStartDate}</strong>`
+            `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_date}/g,
-            `<strong>${formattedEndDate}</strong>`
+            `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
           );
 
           value = `${formattedStartDate} to ${formattedEndDate}`;
@@ -2124,32 +2043,36 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
           updatedTemplate = updatedTemplate.replace(
             /{start_time}/g,
-            `<strong>${formattedStartTime}</strong>`
+            `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
           );
           updatedTemplate = updatedTemplate.replace(
             /{end_time}/g,
-            `<strong>${formattedEndTime}</strong>`
+            `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
           );
 
           value = `${formattedStartTime} to ${formattedEndTime}`;
         }
       }
 
-      // Wrap the variable in <strong> tags, even if it has no value
       updatedTemplate = updatedTemplate.replace(
         new RegExp(`{${field.key}}`, "g"),
-        `<strong>${value || `{${field.key}}`}</strong>`
+        `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
       );
     });
 
-    // Ensure start_date and end_date remain bold if not replaced
     updatedTemplate = updatedTemplate.replace(
       /{start_date}/g,
-      `<strong>{start_date}</strong>`
+      `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
     );
     updatedTemplate = updatedTemplate.replace(
       /{end_date}/g,
-      `<strong>{end_date}</strong>`
+      `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
+    );
+
+    // Handle text between asterisks *text* (bold text)
+    updatedTemplate = updatedTemplate.replace(
+      /\*([^*]+)\*/g,
+      (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
     );
 
     setFilledTemplate(updatedTemplate);
@@ -2161,7 +2084,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     
     const start = dayjs(fromDate);
     const end = dayjs(toDate);
-    const days = end.diff(start, 'day') + 1; // +1 to include both start and end dates
+    const days = end.diff(start, 'day') + 1;
     
     setDaysOfClosure(days);
     form.setFieldsValue({ days_of_closure: days });
@@ -2178,7 +2101,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       let inputFields = [];
 
       if (isPreventiveFollowUpTemplate) {
-        // For preventive follow up templates, send the specific payload
         inputFields = [
           {
             key: "followup_interval_days",
@@ -2187,7 +2109,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isClinicClosureTemplate) {
-        // For clinic closure templates, send the specific payload
         inputFields = [
           {
             key: "closure_from_date",
@@ -2218,7 +2139,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isMedicalCampTemplate) {
-        // For medical camp templates, send the specific payload
         inputFields = [
           {
             key: "camp_date",
@@ -2293,7 +2213,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isFollowUpTemplate) {
-        // For follow-up templates, send the specific payload
         inputFields = [
           {
             key: "follow_days_before",
@@ -2302,7 +2221,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isPrescriptionTemplate) {
-        // For prescription templates, send the prescription settings
         inputFields = [
           {
             key: "send_prescription_immediately",
@@ -2321,7 +2239,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isAppointmentReminderTemplate) {
-        // For appointment reminder templates, send the appointment reminder settings
         inputFields = [
           {
             key: "send_type",
@@ -2335,7 +2252,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isAppointmentConfirmationTemplate) {
-        // For appointment confirmation templates, send the appointment confirmation settings
         inputFields = [
           {
             key: "arrival_time",
@@ -2349,11 +2265,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else {
-        // For other templates, use the standard approach
         inputFields = selectedCampaign.input_fields.map(field => {
           let value = values[field.key];
           
-          // Convert values to appropriate format
           if (field.type === "bool") {
             value = Boolean(value);
           } else if (field.type === "number") {
@@ -2373,15 +2287,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         });
       }
 
-      // Call the onSaveTemplate function passed from parent
       if (onSaveTemplate) {
         await onSaveTemplate(selectedCampaign.id, {
-          doctor: selectedDoctor, // Use dynamic doctor ID from localStorage
-          branch: selectedBranch, // Use dynamic branch ID from localStorage
+          doctor: selectedDoctor,
+          branch: selectedBranch,
           input_fields: inputFields
         });
         
-        // Get language-specific success message
         const successMessages = {
           hi: "टेम्पलेट सेटिंग्स सफलतापूर्वक सहेजी गईं!",
           en: "Template settings saved successfully!",
@@ -2394,7 +2306,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     } catch (error) {
       console.error("Error saving template:", error);
       
-      // Get language-specific error messages
       const errorMessages = {
         hi: {
           notFound: "टेम्पलेट नहीं मिला। कृपया रीफ्रेश करके पुनः प्रयास करें।",
@@ -2575,78 +2486,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return texts[templateLanguage]?.[key] || texts.en[key];
   };
 
-  // Format WhatsApp message
-  const formatWhatsAppMessage = (template) => {
-    if (!template) return '';
-    
-    // 使用filledTemplate而不是原始模板
-    const messageContent = filledTemplate || template;
-    
-    // 检查是否是预约提醒模板
-    if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
-        selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-      // 格式化为带有粗体标签的WhatsApp消息
-      return `Hi {patient_name},
-
-This is a reminder for your appointment at {clinic_name} with {doctor_name}.
-
-**Date:** {date}  
-**Time:** {time}  
-**Location:** {clinic_address}  
-**E-Queue No:** {queue_no}  
-
-Track your queue status
-
-- Welldone Health`;
-    }
-    
-    // 对于其他模板，只需将换行符替换为<br>并使变量加粗
-    let formatted = messageContent;
-    
-    // 确保所有变量都加粗
-    formatted = formatted.replace(/\{([^}]+)\}/g, '<strong>{$1}</strong>');
-    
-    return formatted;
-  };
-
-  // Format SMS message
-  const formatSMSMessage = (template) => {
-    if (!template) return '';
-    
-    // 使用filledTemplate而不是原始模板
-    const messageContent = filledTemplate || template;
-    
-    // 检查是否是预约提醒模板
-    if (selectedCampaign?.template_name?.includes("Appointment Reminder") || 
-        selectedCampaign?.partner_template_name?.includes("appointment_reminder")) {
-      // 格式化为SMS消息 - 紧凑，单行
-      return `Hi {patient_name}, reminder for your appointment at {clinic_name} with {doctor_name} on {date} at {time}. Location: {clinic_address}. E-Queue No: {queue_no}. Track your queue status. - Welldone Health`;
-    }
-    
-    // 对于其他模板，只需将换行符替换为空格并删除粗体标签
-    let formatted = messageContent.replace(/\n/g, " ");
-    
-    // 删除任何HTML标签
-    formatted = formatted.replace(/<[^>]*>/g, '');
-    
-    // 将多个空格替换为单个空格
-    formatted = formatted.replace(/\s+/g, ' ').trim();
-    
-    return formatted;
-  };
-
   // Get template content based on template type
   const getTemplateContent = (isWhatsApp) => {
-    if (!selectedCampaign) return null;
-    
-    const template = selectedCampaign.template;
+    if (loadingTemplateData) {
+      return <Spin size="small" />;
+    }
     
     if (isWhatsApp) {
-      // 返回格式化的WhatsApp消息
-      return <div dangerouslySetInnerHTML={{ __html: formatWhatsAppMessage(template).replace(/\n/g, '<br/>') }} />;
+      return <div dangerouslySetInnerHTML={{ __html: whatsappPreview }} />;
     } else {
-      // 返回格式化的SMS消息
-      return formatSMSMessage(template);
+      return <div dangerouslySetInnerHTML={{ __html: smsPreview }} />;
     }
   };
 
@@ -2661,7 +2510,6 @@ Track your queue status
         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
         border: "1px solid #e9ecef"
       }}>
-        {/* Header Section */}
         <div style={{ marginBottom: "24px" }}>
           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
             {getLanguageText('preventiveFollowUp')}
@@ -2688,7 +2536,6 @@ Track your queue status
             if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
           }}
         >
-          {/* Follow-up Interval Section */}
           <div style={{ marginBottom: "24px" }}>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('followupInterval')}
@@ -2726,7 +2573,6 @@ Track your queue status
         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
         border: "1px solid #e9ecef"
       }}>
-        {/* Header Section */}
         <div style={{ marginBottom: "24px" }}>
           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
             {getLanguageText('clinicClosure')}
@@ -2752,13 +2598,11 @@ Track your queue status
             updateTemplate(values);
             if (values.send_type) setSendType(values.send_type);
             
-            // Calculate days of closure when dates change
             if (values.closure_from_date && values.closure_to_date) {
               calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
             }
           }}
         >
-          {/* Closure Dates Section */}
           <div style={{ marginBottom: "24px" }}>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('closureDates')}
@@ -2815,7 +2659,6 @@ Track your queue status
 
           <Divider style={{ margin: "16px 0" }} />
 
-          {/* Scheduling Section */}
           <div>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('sendType')}
@@ -2864,7 +2707,6 @@ Track your queue status
         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
         border: "1px solid #e9ecef"
       }}>
-        {/* Header Section */}
         <div style={{ marginBottom: "24px" }}>
           <Text strong style={{ fontSize: "20px", display: "block", marginBottom: "8px" }}>
             {getLanguageText('medicalCamp')}
@@ -2891,7 +2733,6 @@ Track your queue status
             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
           }}
         >
-          {/* Camp Details Section */}
           <div style={{ marginBottom: "24px" }}>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('holdingCamp')}
@@ -2980,7 +2821,6 @@ Track your queue status
 
           <Divider style={{ margin: "16px 0" }} />
 
-          {/* Patient Selection Section */}
           <div style={{ marginBottom: "24px" }}>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('selectPatients')}
@@ -3061,7 +2901,6 @@ Track your queue status
 
           <Divider style={{ margin: "16px 0" }} />
 
-          {/* Scheduling Section */}
           <div>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
               {getLanguageText('scheduling')}
@@ -3100,8 +2939,8 @@ Track your queue status
   };
 
   // Ensure credits are numbers before calling toFixed
-  const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0.80;
-  const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0.50;
+  const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0;
+  const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0;
 
   return (
     <Drawer
@@ -3155,7 +2994,6 @@ Track your queue status
                 <Text>Important for automation utilities</Text>
               </Space>
               
-              {/* Rounded card container */}
               <div style={{
                 backgroundColor: "#f8f9fa",
                 borderRadius: "12px",
@@ -3168,7 +3006,6 @@ Track your queue status
                   form={form}
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => {
-                    
                     if (values.arrival_minutes !== undefined) {
                       setArrivalMinutes(values.arrival_minutes);
                     }
@@ -3180,7 +3017,6 @@ Track your queue status
                     updateTemplate(values);
                   }}
                 >
-                  {/* Arrival time input */}
                   <Form.Item
                     name="arrival_minutes"
                     label="Patient should arrive at least [number] minutes before scheduled appointment time."
@@ -3193,9 +3029,7 @@ Track your queue status
                       placeholder="Enter minutes"
                       style={{ width: "100px", marginLeft: "8px" }}
                       onChange={(value) => {
-                       
                         setArrivalMinutes(value);
-                        
                         const currentValues = form.getFieldsValue();
                         updateTemplate({...currentValues, arrival_minutes: value});
                       }}
@@ -3204,7 +3038,6 @@ Track your queue status
                   
                   <Divider style={{ margin: "12px 0" }} />
                   
-                  {/* Mask time toggle */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ display: "flex", alignItems: "center" }}>
                       <Text>Mask Time in WhatsApp Message</Text>
@@ -3221,9 +3054,7 @@ Track your queue status
                       <Switch 
                         defaultChecked 
                         onChange={(checked) => {
-                          
                           setMaskTime(checked);
-                          
                           const currentValues = form.getFieldsValue();
                           updateTemplate({...currentValues, mask_time: checked});
                         }}
@@ -3246,7 +3077,6 @@ Track your queue status
                 <Text>Configure when to send appointment reminders</Text>
               </Space>
               
-              {/* Rounded card container */}
               <div style={{
                 backgroundColor: "#f8f9fa",
                 borderRadius: "12px",
@@ -3260,7 +3090,6 @@ Track your queue status
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => updateTemplate(values)}
                 >
-                  {/* Send type selection */}
                   <Form.Item
                     name="send_type"
                     label="When to send reminder"
@@ -3290,7 +3119,6 @@ Track your queue status
                   
                   <Divider style={{ margin: "12px 0" }} />
                   
-                  {/* Send time selection */}
                   <Form.Item
                     name="send_time"
                     label="Send time"
@@ -3314,7 +3142,6 @@ Track your queue status
                 {getLanguageText('followUp')}
               </Text>
               
-              {/* Rounded card container */}
               <div style={{
                 backgroundColor: "#f8f9fa",
                 borderRadius: "12px",
@@ -3328,7 +3155,6 @@ Track your queue status
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => updateTemplate(values)}
                 >
-                  {/* First row: Send a message X days before */}
                   <div style={{ 
                     display: "flex", 
                     alignItems: "center", 
@@ -3362,7 +3188,6 @@ Track your queue status
                     <span>before the follow-up.</span>
                   </div>
                   
-                  {/* Second row: Send on the same day */}
                   <div style={{ 
                     display: "flex", 
                     alignItems: "center",
@@ -3414,14 +3239,12 @@ Track your queue status
               <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
 
               <div className="message-card">
-                {/* Header with title based on template type */}
                 <div className="message-card-header">
                   <span className="title">
                     {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message"}
                   </span>
                 </div>
 
-                {/* Content */}
                 <div className="message-card-content">
                   {getTemplateContent(true)}
                 </div>
@@ -3443,9 +3266,7 @@ Track your queue status
               <img width="32" height="32" src="https://img.icons8.com/fluency/48/filled-speech-bubble-with-dots.png" alt="filled-speech-bubble-with-dots" />
 
               <div className="sms-card">
-                <p className="message-text">
-                  {getTemplateContent(false)}
-                </p>
+                <div className="message-text" dangerouslySetInnerHTML={{ __html: smsPreview }} />
               </div>
             </div>
           </Radio.Group>
