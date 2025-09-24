@@ -1716,7 +1716,6 @@
 
 // export default MessageComponentDrawer;
 
-
 import React, { useState, useEffect } from "react";
 import {
   Drawer,
@@ -1797,7 +1796,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [visitRange, setVisitRange] = useState("all");
   const [sendType, setSendType] = useState("now");
   const [customDateRange, setCustomDateRange] = useState(null);
-  const [daysOfClosure, setDaysOfClosure] = useState(0);
+  const [daysOfClosure, setDaysOfClosure] = useState(6); // Default to 6 days
   const [followupInterval, setFollowupInterval] = useState(14);
   const [arrivalMinutes, setArrivalMinutes] = useState(15); // 新增状态来跟踪到达时间
   const [maskTime, setMaskTime] = useState(true); // 新增状态来跟踪是否隐藏时间
@@ -1907,15 +1906,19 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         };
         setFollowupInterval(14);
       } else if (isClinicClosure) {
-        // Set initial values for clinic closure template
+        // Set initial values for clinic closure template with default 6 days
+        const fromDate = dayjs();
+        const toDate = dayjs().add(5, 'day'); // +5 days to make total 6 days
+        const calculatedDays = toDate.diff(fromDate, 'day') + 1; // +1 to include both start and end dates
+        
         initialValues = {
-          closure_from_date: dayjs(),
-          closure_to_date: dayjs().add(5, 'day'),
-          days_of_closure: 6,
+          closure_from_date: fromDate,
+          closure_to_date: toDate,
+          days_of_closure: calculatedDays,
           send_type: "now",
           send_date: dayjs()
         };
-        setDaysOfClosure(6);
+        setDaysOfClosure(calculatedDays);
       } else if (isMedicalCamp) {
         // Set initial values for medical camp template
         initialValues = {
@@ -2031,16 +2034,21 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       smsCredit = 0.45;
     }
     
-    // Use template-specific credits if defined
+    // Use template-specific credits if defined and ensure they are numbers
     if (template.whatsapp_credits !== undefined) {
-      whatsappCredit = template.whatsapp_credits;
+      whatsappCredit = typeof template.whatsapp_credits === 'number' 
+        ? template.whatsapp_credits 
+        : parseFloat(template.whatsapp_credits) || 0.80;
     }
     if (template.sms_credits !== undefined) {
-      smsCredit = template.sms_credits;
+      smsCredit = typeof template.sms_credits === 'number' 
+        ? template.sms_credits 
+        : parseFloat(template.sms_credits) || 0.50;
     }
     
-    setWhatsappCredits(whatsappCredit);
-    setSmsCredits(smsCredit);
+    // Ensure credits are valid numbers
+    setWhatsappCredits(isNaN(whatsappCredit) ? 0.80 : whatsappCredit);
+    setSmsCredits(isNaN(smsCredit) ? 0.50 : smsCredit);
   };
 
   // 更新模板预览的核心函数
@@ -3091,6 +3099,10 @@ Track your queue status
     );
   };
 
+  // Ensure credits are numbers before calling toFixed
+  const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0.80;
+  const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0.50;
+
   return (
     <Drawer
       title={
@@ -3156,7 +3168,7 @@ Track your queue status
                   form={form}
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => {
-                    // 更新到达时间状态
+                    
                     if (values.arrival_minutes !== undefined) {
                       setArrivalMinutes(values.arrival_minutes);
                     }
@@ -3394,7 +3406,7 @@ Track your queue status
                   <Tag color="green">{getLanguageText('recommended')}</Tag>
                 </Space>
               </Radio>
-              <Text type="secondary">{whatsappCredits.toFixed(2)} Credits</Text>
+              <Text type="secondary">{whatsappCreditsNum.toFixed(2)} Credits</Text>
             </Card>
 
             {/* WhatsApp Preview */}
@@ -3421,7 +3433,7 @@ Track your queue status
                 <Space>
                   <MessageOutlined />
                   <Text>SMS</Text>
-                  <Text type="secondary">{smsCredits.toFixed(2)} Credits</Text>
+                  <Text type="secondary">{smsCreditsNum.toFixed(2)} Credits</Text>
                 </Space>
               </Radio>
             </Card>

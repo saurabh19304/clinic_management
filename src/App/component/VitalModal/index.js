@@ -3481,11 +3481,11 @@ function VitalModal({
               <div className="col-md-6">
                 <Form.Item
                   label={"Height Unit"}
-                  initialValue="ft"
+                  initialValue="feet"
                   name="height_unit"
                 >
-                  <Select className="w-100" defaultValue={"ft"} data-field="height_unit">
-                    <Select.Option value="ft">feet</Select.Option>
+                  <Select className="w-100" defaultValue={"feet"} data-field="height_unit">
+                    <Select.Option value="feet">feet</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
                     <Select.Option value="m">m</Select.Option>
                   </Select>
