@@ -24,6 +24,7 @@ import {
   DownOutlined,
   SettingOutlined
 } from "@ant-design/icons";
+
 import {
   Input,
   Button,
@@ -50,7 +51,7 @@ import {
   Steps,
   Col,
   Switch,
-} from "antd";  ``
+} from "antd";
 
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import axios from "axios";
@@ -5550,7 +5551,8 @@ const isPrescriptionValid = () => {
                             color={
                               !observations?.some(
                                 (item) =>
-                                  item == each?.value || item === each
+                                  item == each?.value ||
+                                  item === each
                               )
                                 ? getRandomColor(index)
                                 : ""
