@@ -2404,6 +2404,7 @@ import {
   Image,
   Input,
   Modal,
+  Drawer,
   Popconfirm,
   Space,
   Tag,
@@ -2480,6 +2481,8 @@ function PatientDetails({
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
+  // PDF viewer drawer state
+  const [pdfViewer, setPdfViewer] = useState({ open: false, url: null });
   
   // New state to track viewed files
   const [viewedFiles, setViewedFiles] = useState(new Set());
@@ -3333,17 +3336,8 @@ function PatientDetails({
                                   
                                   if (fileUrl) {
                                     markFileAsViewed(fileIdentifier);
-                                    
-                                    if (isPdfLink(fileUrl)) {
-                                      let link = document.createElement("a");
-                                      link.href = fileUrl;
-                                      link.target = "_blank";
-                                      link.click();
-                                      link.remove();
-                                    } else {
-                                      setImage(fileUrl);
-                                      setVisible(true);
-                                    }
+                                    // Open any supported file (PDF/JPG/PNG/...) in right Drawer via iframe
+                                    setPdfViewer({ open: true, url: fileUrl });
                                   } else {
                                     console.warn('No valid file URL found:', each?.file);
                                   }
@@ -3532,6 +3526,32 @@ function PatientDetails({
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}
       />
+      {/* EHR File Viewer as right-side Drawer */}
+      <Drawer
+        open={pdfViewer.open}
+        onClose={() => setPdfViewer({ open: false, url: null })}
+        placement="right"
+        width={Math.min(900, Math.floor(window.innerWidth * 0.66))}
+        title={
+          <div className="w-100 d-flex justify-content-between align-items-center">
+            <span>EHR Preview</span>
+            {pdfViewer.url && (
+              <a href={pdfViewer.url} target="_blank" rel="noreferrer" className="th-12">
+                Open in new tab
+              </a>
+            )}
+          </div>
+        }
+        bodyStyle={{ padding: 0 }}
+      >
+        {pdfViewer.url ? (
+          <iframe
+            title="ehr-file-viewer"
+            src={pdfViewer.url}
+            style={{ width: '100%', height: '100%', minHeight: '80vh', border: 'none' }}
+          />
+        ) : null}
+      </Drawer>
       {paymentModal && (
         <PaymentModal
           open={paymentModal}
