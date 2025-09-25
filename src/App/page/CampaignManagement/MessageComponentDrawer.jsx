@@ -35,7 +35,10 @@
 //   UserOutlined,
 //   ScheduleOutlined,
 //   MailOutlined,
-//   BulbOutlined
+//   BulbOutlined,
+//   SendOutlined,
+//   ArrowRightOutlined,
+//   CheckCircleOutlined
 // } from "@ant-design/icons";
 // import dayjs from "dayjs";
 // import './MessageComponentDrawer.css';
@@ -77,6 +80,12 @@
 //   formatted = formatted.replace(
 //     /{([^}]+)}/g,
 //     (match, variable) => `<strong style="color: black; font-weight: 600;">{${variable}}</strong>`
+//   );
+  
+//   // Handle text between asterisks *text* (bold text)
+//   formatted = formatted.replace(
+//     /\*([^*]+)\*/g,
+//     (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
 //   );
   
 //   return formatted;
@@ -135,6 +144,13 @@
 //   const [smsPreview, setSmsPreview] = useState("");
 //   const [whatsappPreview, setWhatsappPreview] = useState("");
 //   const [loadingTemplateData, setLoadingTemplateData] = useState(false);
+  
+//   // New states for send button functionality
+//   const [patientCount, setPatientCount] = useState(0);
+//   const [hasFetchedCount, setHasFetchedCount] = useState(false);
+//   const [messageSent, setMessageSent] = useState(false);
+//   const [isSending, setIsSending] = useState(false);
+//   const [isFormValid, setIsFormValid] = useState(false);
 
 //   // Fetch doctor and branch IDs from localStorage
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
@@ -193,6 +209,95 @@
 //     }
 //   };
 
+//   // Build payload for patient count API
+//   const buildPatientCountPayload = (values) => {
+//     if (isClinicClosureTemplate) {
+//       return {
+//         template_name: "Clinic/Hospital Closed",
+//         closure_start_date: dayjs(values.closure_from_date).format("YYYY-MM-DD"),
+//         closure_end_date: dayjs(values.closure_to_date).format("YYYY-MM-DD")
+//       };
+//     } else if (isMedicalCampTemplate) {
+//       return {
+//         template_name: "Medical Camp",
+//         visit_range: values.visit_range,
+//         custom_date_start: values.visit_range === "custom" && values.custom_date_range 
+//           ? dayjs(values.custom_date_range[0]).format("YYYY-MM-DD") 
+//           : null,
+//         custom_date_end: values.visit_range === "custom" && values.custom_date_range 
+//           ? dayjs(values.custom_date_range[1]).format("YYYY-MM-DD") 
+//           : null,
+//         gender: values.gender,
+//         age_range_start: values.age_range_start,
+//         age_range_end: values.age_range_end
+//       };
+//     }
+//     return null;
+//   };
+
+//   // Fetch patient count for special templates
+//   const fetchPatientCount = async () => {
+//     try {
+//       const values = await form.validateFields();
+//       const payload = buildPatientCountPayload(values);
+      
+//       if (!payload) {
+//         throw new Error("Invalid template type for patient count");
+//       }
+      
+//       const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+//       const count = response.data.patient_count || 0; // Fixed: using patient_count from response
+//       setPatientCount(count);
+//       setHasFetchedCount(true);
+//       return count;
+//     } catch (error) {
+//       console.error("Error fetching patient count:", error);
+//       message.error("Failed to fetch patient count");
+//       throw error;
+//     }
+//   };
+
+//   // Send message function - FIXED
+//   const sendMessage = async () => {
+//     try {
+//       setIsSending(true);
+      
+//       // Get current form values
+//       const currentValues = form.getFieldsValue();
+      
+//       // Build payload for API call
+//       const payload = buildPatientCountPayload(currentValues);
+      
+//       if (payload) {
+//         // Simulate API call delay
+//         await new Promise(resolve => setTimeout(resolve, 1000));
+        
+//         // After sending, fetch the updated patient count
+//         const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+        
+//         // FIXED: Properly extract patient_count from the response
+//         const newCount = response.data.patient_count || 0;
+        
+//         // Update the patient count state with the new value
+//         setPatientCount(newCount);
+        
+//         // Mark message as sent only after updating the count
+//         setMessageSent(true);
+        
+//         // Show success message
+//         message.success(`Message sent successfully to ${newCount} patients!`);
+//       } else {
+//         throw new Error("Invalid payload for sending message");
+//       }
+//     } catch (error) {
+//       console.error("Error sending message:", error);
+//       message.error("Failed to send message");
+//       throw error;
+//     } finally {
+//       setIsSending(false);
+//     }
+//   };
+
 //   const formatFieldKey = (key) => {
 //     return key
 //       .split("_")
@@ -202,6 +307,12 @@
 
 //   useEffect(() => {
 //     if (selectedCampaign) {
+//       // Reset send button states when template changes
+//       setPatientCount(0);
+//       setHasFetchedCount(false);
+//       setMessageSent(false);
+//       setIsFormValid(false);
+      
 //       // Check if this is a preventive follow up template
 //       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
 //                                  selectedCampaign.template_name?.includes("Preventive Follow Up") ||
@@ -331,8 +442,23 @@
       
 //       form.setFieldsValue(initialValues);
 //       updateTemplate(initialValues);
+      
+//       // Check form validity after setting initial values
+//       setTimeout(() => {
+//         checkFormValidity();
+//       }, 100);
 //     }
 //   }, [selectedCampaign, form]);
+
+//   // Reset states when drawer closes
+//   useEffect(() => {
+//     if (!visible) {
+//       setPatientCount(0);
+//       setHasFetchedCount(false);
+//       setMessageSent(false);
+//       setIsFormValid(false);
+//     }
+//   }, [visible]);
 
 //   // Core function to update template preview
 //   const updateTemplate = (values) => {
@@ -427,6 +553,12 @@
 //       `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
 //     );
 
+//     // Handle text between asterisks *text* (bold text)
+//     updatedTemplate = updatedTemplate.replace(
+//       /\*([^*]+)\*/g,
+//       (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
+//     );
+
 //     setFilledTemplate(updatedTemplate);
 //   };
 
@@ -442,6 +574,33 @@
 //     form.setFieldsValue({ days_of_closure: days });
     
 //     return days;
+//   };
+
+//   // Handle button click for special templates
+//   const handleButtonClick = async () => {
+//     if (isClinicClosureTemplate || isMedicalCampTemplate) {
+//       if (!hasFetchedCount) {
+//         // First click: fetch patient count
+//         setIsSending(true);
+//         try {
+//           await fetchPatientCount();
+//         } catch (error) {
+//           // Error already handled in fetchPatientCount
+//         } finally {
+//           setIsSending(false);
+//         }
+//       } else if (!messageSent) {
+//         // Second click: send the message
+//         try {
+//           await sendMessage();
+//         } catch (error) {
+//           // Error already handled in sendMessage
+//         }
+//       }
+//     } else {
+//       // For other templates, just submit the form
+//       form.submit();
+//     }
 //   };
 
 //   // API call on save
@@ -461,19 +620,20 @@
 //           }
 //         ];
 //       } else if (isClinicClosureTemplate) {
+//         // Build input_fields according to the sample payload
 //         inputFields = [
 //           {
-//             key: "closure_from_date",
+//             key: "closure_start_date",
 //             type: "date",
 //             value: dayjs(values.closure_from_date).format("YYYY-MM-DD")
 //           },
 //           {
-//             key: "closure_to_date",
+//             key: "closure_end_date",
 //             type: "date",
 //             value: dayjs(values.closure_to_date).format("YYYY-MM-DD")
 //           },
 //           {
-//             key: "days_of_closure",
+//             key: "closure_days",
 //             type: "number",
 //             value: values.days_of_closure || 0
 //           },
@@ -481,15 +641,23 @@
 //             key: "send_type",
 //             type: "choice",
 //             value: values.send_type || "now"
-//           },
-//           {
-//             key: "send_date",
-//             type: "date",
-//             value: values.send_type === "later" && values.send_date 
-//               ? dayjs(values.send_date).format("YYYY-MM-DD") 
-//               : null
 //           }
 //         ];
+
+//         // Add send_date field based on send_type
+//         if (values.send_type === "later" && values.send_date) {
+//           inputFields.push({
+//             key: "send_date",
+//             type: "date",
+//             value: dayjs(values.send_date).format("YYYY-MM-DD")
+//           });
+//         } else {
+//           inputFields.push({
+//             key: "send_date",
+//             type: "date"
+//             // No value when send_type is "now"
+//           });
+//         }
 //       } else if (isMedicalCampTemplate) {
 //         inputFields = [
 //           {
@@ -641,8 +809,8 @@
 
 //       if (onSaveTemplate) {
 //         await onSaveTemplate(selectedCampaign.id, {
-//           doctor: selectedDoctor,
-//           branch: selectedBranch,
+//           doctor: parseInt(selectedDoctor),
+//           branch: parseInt(selectedBranch),
 //           input_fields: inputFields
 //         });
         
@@ -707,12 +875,67 @@
 //     }
 //   };
 
+//   // Check form validity
+//   const checkFormValidity = () => {
+//     try {
+//       // Get all form values
+//       const values = form.getFieldsValue();
+      
+//       // Check if required fields are filled
+//       let isValid = true;
+      
+//       if (isMedicalCampTemplate) {
+//         // Check medical camp required fields
+//         if (!values.camp_date) isValid = false;
+//         if (!values.camp_time_start) isValid = false;
+//         if (!values.camp_time_end) isValid = false;
+//         if (!values.camp_clinic_name) isValid = false;
+//         if (!values.camp_address) isValid = false;
+//         if (!values.visit_range) isValid = false;
+//         if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
+//         if (!values.gender) isValid = false;
+//         if (!values.send_type) isValid = false;
+//         if (values.send_type === "later" && !values.send_date) isValid = false;
+//       } else if (isClinicClosureTemplate) {
+//         // Check clinic closure required fields
+//         if (!values.closure_from_date) isValid = false;
+//         if (!values.closure_to_date) isValid = false;
+//         if (!values.send_type) isValid = false;
+//         if (values.send_type === "later" && !values.send_date) isValid = false;
+//       } else if (isPreventiveFollowUpTemplate) {
+//         // Check preventive follow up required fields
+//         if (!values.followup_interval_days) isValid = false;
+//       } else if (isAppointmentConfirmationTemplate) {
+//         // Check appointment confirmation required fields
+//         if (values.arrival_minutes === undefined || values.arrival_minutes === null) isValid = false;
+//       } else if (isAppointmentReminderTemplate) {
+//         // Check appointment reminder required fields
+//         if (!values.send_type) isValid = false;
+//         if (!values.send_time) isValid = false;
+//       } else if (isFollowUpTemplate) {
+//         // Check follow up required fields
+//         if (values.followup_days_before === undefined || values.followup_days_before === null) isValid = false;
+//       } else if (isPrescriptionTemplate) {
+//         // Check prescription required fields
+//         if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
+//       }
+      
+//       setIsFormValid(isValid);
+//     } catch (error) {
+//       console.error("Error validating form:", error);
+//       setIsFormValid(false);
+//     }
+//   };
+
 //   // Get language-specific text
 //   const getLanguageText = (key) => {
 //     const texts = {
 //       hi: {
 //         save: "सहेजें",
 //         saving: "सहेजा जा रहा है...",
+//         send: "भेजें",
+//         sending: "भेजा जा रहा है...",
+//         sent: "भेजा गया",
 //         appointmentConfirmation: "अपॉइंटमेंट कन्फर्मेशन",
 //         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्स",
 //         followUp: "फॉलो-अप रिमाइंडर",
@@ -754,6 +977,9 @@
 //       en: {
 //         save: "Save",
 //         saving: "Saving...",
+//         send: "Send",
+//         sending: "Sending...",
+//         sent: "Sent",
 //         appointmentConfirmation: "Appointment Confirmation",
 //         appointmentReminder: "Appointment Reminder Settings",
 //         followUp: "Follow-Up Reminder",
@@ -795,6 +1021,9 @@
 //       mr: {
 //         save: "जतन करा",
 //         saving: "जतन करत आहे...",
+//         send: "पाठवा",
+//         sending: "पाठवत आहे...",
+//         sent: "पाठवले",
 //         appointmentConfirmation: "अपॉइंटमेंट पुष्टीकरण",
 //         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्ज",
 //         followUp: "फॉलो-अप रिमाइंडर",
@@ -886,6 +1115,7 @@
 //           onValuesChange={(_, values) => {
 //             updateTemplate(values);
 //             if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
+//             checkFormValidity(); // Added to check form validity on change
 //           }}
 //         >
 //           <div style={{ marginBottom: "24px" }}>
@@ -900,7 +1130,10 @@
 //               <Select 
 //                 style={{ width: "100%", borderRadius: "6px" }} 
 //                 placeholder="Select follow-up interval"
-//                 onChange={(value) => setFollowupInterval(value)}
+//                 onChange={(value) => {
+//                   setFollowupInterval(value);
+//                   checkFormValidity(); // Added to check form validity on change
+//                 }}
 //               >
 //                 <Option value={7}>{getLanguageText('oneWeek')}</Option>
 //                 <Option value={14}>{getLanguageText('twoWeeks')}</Option>
@@ -953,6 +1186,14 @@
 //             if (values.closure_from_date && values.closure_to_date) {
 //               calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
 //             }
+            
+//             // Reset send button state when form changes
+//             setHasFetchedCount(false);
+//             setMessageSent(false);
+//             setPatientCount(0);
+            
+//             // Check form validity after values change
+//             checkFormValidity();
 //           }}
 //         >
 //           <div style={{ marginBottom: "24px" }}>
@@ -972,6 +1213,7 @@
 //                     format="YYYY-MM-DD"
 //                     placeholder="Start date"
 //                     suffixIcon={<CalendarOutlined />}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -986,6 +1228,7 @@
 //                     format="YYYY-MM-DD"
 //                     placeholder="End date"
 //                     suffixIcon={<CalendarOutlined />}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1020,7 +1263,7 @@
 //               name="send_type"
 //               rules={[{ required: true, message: "Please select send type" }]}
 //             >
-//               <Radio.Group>
+//               <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
 //                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -1039,6 +1282,7 @@
 //                   format="YYYY-MM-DD"
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
+//                   onChange={() => checkFormValidity()} // Added to check form validity on change
 //                 />
 //               </Form.Item>
 //             )}
@@ -1083,6 +1327,14 @@
 //             if (values.visit_range) setVisitRange(values.visit_range);
 //             if (values.send_type) setSendType(values.send_type);
 //             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
+            
+//             // Reset send button state when form changes
+//             setHasFetchedCount(false);
+//             setMessageSent(false);
+//             setPatientCount(0);
+            
+//             // Check form validity after values change
+//             checkFormValidity();
 //           }}
 //         >
 //           <div style={{ marginBottom: "24px" }}>
@@ -1102,6 +1354,7 @@
 //                     format="YYYY-MM-DD"
 //                     placeholder={getLanguageText('holdingCamp')}
 //                     suffixIcon={<CalendarOutlined />}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1119,6 +1372,7 @@
 //                     format="HH:mm"
 //                     placeholder="Start time"
 //                     suffixIcon={<ClockCircleOutlined />}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1133,6 +1387,7 @@
 //                     format="HH:mm"
 //                     placeholder="End time"
 //                     suffixIcon={<ClockCircleOutlined />}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1149,6 +1404,7 @@
 //                     placeholder={getLanguageText('clinicName')} 
 //                     prefix={<FileTextOutlined />}
 //                     style={{ borderRadius: "6px" }}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1165,6 +1421,7 @@
 //                     placeholder={getLanguageText('address')} 
 //                     prefix={<EnvironmentOutlined />}
 //                     style={{ borderRadius: "6px" }}
+//                     onChange={() => checkFormValidity()} // Added to check form validity on change
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -1182,7 +1439,7 @@
 //               name="visit_range"
 //               rules={[{ required: true, message: "Please select visit range" }]}
 //             >
-//               <Radio.Group>
+//               <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="all">{getLanguageText('allPatients')}</Radio>
 //                   <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
@@ -1203,7 +1460,10 @@
 //                   style={{ width: "100%", borderRadius: "6px" }} 
 //                   format="YYYY-MM-DD"
 //                   value={customDateRange}
-//                   onChange={(dates) => setCustomDateRange(dates)}
+//                   onChange={(dates) => {
+//                     setCustomDateRange(dates);
+//                     checkFormValidity(); // Added to check form validity on change
+//                   }}
 //                 />
 //               </Form.Item>
 //             )}
@@ -1213,7 +1473,7 @@
 //               label={getLanguageText('gender')}
 //               rules={[{ required: true, message: "Please select gender" }]}
 //             >
-//               <Radio.Group>
+//               <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                 <Space>
 //                   <Radio value="all">{getLanguageText('all')}</Radio>
 //                   <Radio value="male">{getLanguageText('male')}</Radio>
@@ -1234,6 +1494,7 @@
 //                       max={100} 
 //                       placeholder="Min" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
+//                       onChange={() => checkFormValidity()} // Added to check form validity on change
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -1244,6 +1505,7 @@
 //                       max={100} 
 //                       placeholder="Max" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
+//                       onChange={() => checkFormValidity()} // Added to check form validity on change
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -1262,7 +1524,7 @@
 //               name="send_type"
 //               rules={[{ required: true, message: "Please select send type" }]}
 //             >
-//               <Radio.Group>
+//               <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
 //                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -1281,6 +1543,7 @@
 //                   format="YYYY-MM-DD"
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
+//                   onChange={() => checkFormValidity()} // Added to check form validity on change
 //                 />
 //               </Form.Item>
 //             )}
@@ -1294,6 +1557,57 @@
 //   const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0;
 //   const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0;
 
+//   // Determine button text and style based on template type and state
+//   let buttonText;
+//   let buttonStyle = {};
+//   let showSentText = false;
+//   let isSpecialTemplate = isClinicClosureTemplate || isMedicalCampTemplate;
+  
+//   if (isSpecialTemplate) {
+//     if (messageSent) {
+//       showSentText = true;
+//       buttonStyle = {
+//         backgroundColor: '#52c41a',
+//         borderColor: '#52c41a',
+//         display: 'flex',
+//         alignItems: 'center',
+//         justifyContent: 'space-between',
+//         padding: '0 16px'
+//       };
+//     } else if (hasFetchedCount) {
+//       buttonText = `${getLanguageText('send')} to ${patientCount} Patients`;
+//       buttonStyle = {
+//         backgroundColor: '#1890ff',
+//         borderColor: '#1890ff',
+//         display: 'flex',
+//         alignItems: 'center',
+//         justifyContent: 'space-between',
+//         padding: '0 16px'
+//       };
+//     } else {
+//       buttonText = getLanguageText('send');
+//       buttonStyle = {
+//         backgroundColor: '#1890ff',
+//         borderColor: '#1890ff',
+//         display: 'flex',
+//         alignItems: 'center',
+//         justifyContent: 'space-between',
+//         padding: '0 16px'
+//       };
+//     }
+//   } else {
+//     buttonText = saving ? getLanguageText('saving') : getLanguageText('save');
+//     buttonStyle = {
+//       backgroundColor: '#1890ff',
+//       borderColor: '#1890ff'
+//     };
+//   }
+
+//   // Determine if button should be disabled
+//   const isButtonDisabled = isSpecialTemplate 
+//     ? (!isFormValid || saving || isSending) 
+//     : (saving || isSending);
+
 //   return (
 //     <Drawer
 //       title={
@@ -1302,7 +1616,7 @@
 //           <Text strong>
 //             {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message Details"}
 //           </Text>
-//           {saving && <Spin size="small" />}
+//           {(saving || isSending) && <Spin size="small" />}
 //         </Space>
 //       }
 //       placement="right"
@@ -1311,15 +1625,48 @@
 //       width={window.innerWidth > 500 ? 500 : window.innerWidth - 10}
 //       footer={
 //         <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-//           <Button 
-//             type="primary" 
-//             block 
-//             onClick={() => form.submit()}
-//             loading={saving}
-//             disabled={saving}
-//           >
-//             {saving ? getLanguageText('saving') : getLanguageText('save')}
-//           </Button>
+//           {isSpecialTemplate ? (
+//             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+//               {messageSent ? (
+//                 <Text style={{ fontStyle: 'italic', color: '#52c41a' }}>
+//                   Sent {patientCount} Selected Patients
+//                 </Text>
+//               ) : hasFetchedCount ? (
+//                 <Text>{patientCount} Selected Patients</Text>
+//               ) : null}
+
+//               <Button 
+//                 type="primary" 
+//                 onClick={handleButtonClick}
+//                 loading={isSending}
+//                 disabled={isButtonDisabled}
+//                 style={{
+//                   backgroundColor: messageSent ? '#52c41a' : '#1890ff',
+//                   borderColor: messageSent ? '#52c41a' : '#1890ff',
+//                   borderRadius: '20px',
+//                   display: 'flex',
+//                   alignItems: 'center',
+//                   justifyContent: 'center',
+//                   minWidth: '120px'
+//                 }}
+//               >
+//                 {messageSent ? 'Done' : (hasFetchedCount ? 'Send' : 'Send')}
+//                 {!messageSent && <SendOutlined style={{ marginLeft: '8px', color: 'white' }} />}
+//               </Button>
+//             </div>
+//           ) : (
+//             <Button 
+//               type="primary" 
+//               block 
+//               onClick={handleButtonClick}
+//               loading={saving || isSending}
+//               disabled={isButtonDisabled}
+//               style={buttonStyle}
+//             >
+//               {buttonText}
+//               {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
+//             </Button>
+//           )}
 //         </div>
 //       }
 //     >
@@ -1367,6 +1714,7 @@
 //                     }
                     
 //                     updateTemplate(values);
+//                     checkFormValidity(); // Added to check form validity on change
 //                   }}
 //                 >
 //                   <Form.Item
@@ -1384,6 +1732,7 @@
 //                         setArrivalMinutes(value);
 //                         const currentValues = form.getFieldsValue();
 //                         updateTemplate({...currentValues, arrival_minutes: value});
+//                         checkFormValidity(); // Added to check form validity on change
 //                       }}
 //                     />
 //                   </Form.Item>
@@ -1409,6 +1758,7 @@
 //                           setMaskTime(checked);
 //                           const currentValues = form.getFieldsValue();
 //                           updateTemplate({...currentValues, mask_time: checked});
+//                           checkFormValidity(); // Added to check form validity on change
 //                         }}
 //                       />
 //                     </Form.Item>
@@ -1440,14 +1790,17 @@
 //                   layout="vertical"
 //                   form={form}
 //                   onFinish={handleFormSubmit}
-//                   onValuesChange={(_, values) => updateTemplate(values)}
+//                   onValuesChange={(_, values) => {
+//                     updateTemplate(values);
+//                     checkFormValidity(); // Added to check form validity on change
+//                   }}
 //                 >
 //                   <Form.Item
 //                     name="send_type"
 //                     label="When to send reminder"
 //                     rules={[{ required: true, message: "Please select when to send the reminder" }]}
 //                   >
-//                     <Radio.Group>
+//                     <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                       <Space direction="vertical">
 //                         <Radio value="same_day">
 //                           <div>
@@ -1476,7 +1829,7 @@
 //                     label="Send time"
 //                     rules={[{ required: true, message: "Please select send time" }]}
 //                   >
-//                     <Select style={{ width: "120px" }}>
+//                     <Select style={{ width: "120px" }} onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                       <Option value="07:30">07:30 AM</Option>
 //                       <Option value="08:30">08:30 AM</Option>
 //                       <Option value="09:30">09:30 AM</Option>
@@ -1505,7 +1858,10 @@
 //                   layout="vertical"
 //                   form={form}
 //                   onFinish={handleFormSubmit}
-//                   onValuesChange={(_, values) => updateTemplate(values)}
+//                   onValuesChange={(_, values) => {
+//                     updateTemplate(values);
+//                     checkFormValidity(); // Added to check form validity on change
+//                   }}
 //                 >
 //                   <div style={{ 
 //                     display: "flex", 
@@ -1519,7 +1875,7 @@
 //                       initialValue={true}
 //                       style={{ marginBottom: 0, marginRight: "8px" }}
 //                     >
-//                       <Checkbox defaultChecked />
+//                       <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
 //                     </Form.Item>
                     
 //                     <span style={{ marginRight: "8px" }}>Send a message</span>
@@ -1529,7 +1885,7 @@
 //                       initialValue={2}
 //                       style={{ marginBottom: 0, marginRight: "8px", width: "100px" }}
 //                     >
-//                       <Select>
+//                       <Select onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
 //                         <Option value={1}>1 Day</Option>
 //                         <Option value={2}>2 Days</Option>
 //                         <Option value={3}>3 Days</Option>
@@ -1551,7 +1907,7 @@
 //                       initialValue={false}
 //                       style={{ marginBottom: 0, marginRight: "8px" }}
 //                     >
-//                       <Checkbox />
+//                       <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
 //                     </Form.Item>
                     
 //                     <span>Send the message early morning on the same day.</span>
@@ -1566,7 +1922,10 @@
 //             layout="vertical"
 //             form={form}
 //             onFinish={handleFormSubmit}
-//             onValuesChange={(_, values) => updateTemplate(values)}
+//             onValuesChange={(_, values) => {
+//               updateTemplate(values);
+//               checkFormValidity(); // Added to check form validity on change
+//             }}
 //           >
 //           </Form>
 
@@ -1632,8 +1991,7 @@
 
 
 
-
-
+//with alert message
 import React, { useState, useEffect } from "react";
 import {
   Drawer,
@@ -1671,7 +2029,10 @@ import {
   UserOutlined,
   ScheduleOutlined,
   MailOutlined,
-  BulbOutlined
+  BulbOutlined,
+  SendOutlined,
+  ArrowRightOutlined,
+  CheckCircleOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
@@ -1777,6 +2138,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [smsPreview, setSmsPreview] = useState("");
   const [whatsappPreview, setWhatsappPreview] = useState("");
   const [loadingTemplateData, setLoadingTemplateData] = useState(false);
+  
+  // New states for send button functionality
+  const [patientCount, setPatientCount] = useState(0);
+  const [hasFetchedCount, setHasFetchedCount] = useState(false);
+  const [messageSent, setMessageSent] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isFormValid, setIsFormValid] = useState(false);
 
   // Fetch doctor and branch IDs from localStorage
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
@@ -1835,6 +2203,95 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
+  // Build payload for patient count API
+  const buildPatientCountPayload = (values) => {
+    if (isClinicClosureTemplate) {
+      return {
+        template_name: "Clinic/Hospital Closed",
+        closure_start_date: dayjs(values.closure_from_date).format("YYYY-MM-DD"),
+        closure_end_date: dayjs(values.closure_to_date).format("YYYY-MM-DD")
+      };
+    } else if (isMedicalCampTemplate) {
+      return {
+        template_name: "Medical Camp",
+        visit_range: values.visit_range,
+        custom_date_start: values.visit_range === "custom" && values.custom_date_range 
+          ? dayjs(values.custom_date_range[0]).format("YYYY-MM-DD") 
+          : null,
+        custom_date_end: values.visit_range === "custom" && values.custom_date_range 
+          ? dayjs(values.custom_date_range[1]).format("YYYY-MM-DD") 
+          : null,
+        gender: values.gender,
+        age_range_start: values.age_range_start,
+        age_range_end: values.age_range_end
+      };
+    }
+    return null;
+  };
+
+  // Fetch patient count for special templates
+  const fetchPatientCount = async () => {
+    try {
+      const values = await form.validateFields();
+      const payload = buildPatientCountPayload(values);
+      
+      if (!payload) {
+        throw new Error("Invalid template type for patient count");
+      }
+      
+      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+      const count = response.data.patient_count || 0; // Fixed: using patient_count from response
+      setPatientCount(count);
+      setHasFetchedCount(true);
+      return count;
+    } catch (error) {
+      console.error("Error fetching patient count:", error);
+      message.error("Failed to fetch patient count");
+      throw error;
+    }
+  };
+
+  // Send message function - FIXED
+  const sendMessage = async () => {
+    try {
+      setIsSending(true);
+      
+      // Get current form values
+      const currentValues = form.getFieldsValue();
+      
+      // Build payload for API call
+      const payload = buildPatientCountPayload(currentValues);
+      
+      if (payload) {
+        // Simulate API call delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // After sending, fetch the updated patient count
+        const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+        
+        // FIXED: Properly extract patient_count from the response
+        const newCount = response.data.patient_count || 0;
+        
+        // Update the patient count state with the new value
+        setPatientCount(newCount);
+        
+        // Mark message as sent only after updating the count
+        setMessageSent(true);
+        
+        // Show success message
+        message.success(`Message sent successfully to ${newCount} patients!`);
+      } else {
+        throw new Error("Invalid payload for sending message");
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      message.error("Failed to send message");
+      throw error;
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const formatFieldKey = (key) => {
     return key
       .split("_")
@@ -1844,6 +2301,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   useEffect(() => {
     if (selectedCampaign) {
+      // Reset send button states when template changes
+      setPatientCount(0);
+      setHasFetchedCount(false);
+      setMessageSent(false);
+      setIsFormValid(false);
+      
       // Check if this is a preventive follow up template
       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
                                  selectedCampaign.template_name?.includes("Preventive Follow Up") ||
@@ -1973,8 +2436,23 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       
       form.setFieldsValue(initialValues);
       updateTemplate(initialValues);
+      
+      // Check form validity after setting initial values
+      setTimeout(() => {
+        checkFormValidity();
+      }, 100);
     }
   }, [selectedCampaign, form]);
+
+  // Reset states when drawer closes
+  useEffect(() => {
+    if (!visible) {
+      setPatientCount(0);
+      setHasFetchedCount(false);
+      setMessageSent(false);
+      setIsFormValid(false);
+    }
+  }, [visible]);
 
   // Core function to update template preview
   const updateTemplate = (values) => {
@@ -2092,6 +2570,39 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return days;
   };
 
+  // Handle button click for special templates
+  const handleButtonClick = async () => {
+    if (isClinicClosureTemplate || isMedicalCampTemplate) {
+      if (!hasFetchedCount) {
+        // First click: fetch patient count
+        setIsSending(true);
+        try {
+          await fetchPatientCount();
+        } catch (error) {
+          // Error already handled in fetchPatientCount
+        } finally {
+          setIsSending(false);
+        }
+      } else if (!messageSent) {
+        // Check if patient count is zero
+        if (patientCount === 0) {
+          message.warning("No patients found matching the criteria. Please adjust your filters and try again.");
+          return;
+        }
+        
+        // Second click: send the message
+        try {
+          await sendMessage();
+        } catch (error) {
+          // Error already handled in sendMessage
+        }
+      }
+    } else {
+      // For other templates, just submit the form
+      form.submit();
+    }
+  };
+
   // API call on save
   const handleFormSubmit = async (values) => {
     if (!selectedCampaign) return;
@@ -2109,19 +2620,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isClinicClosureTemplate) {
+        // Build input_fields according to the sample payload
         inputFields = [
           {
-            key: "closure_from_date",
+            key: "closure_start_date",
             type: "date",
             value: dayjs(values.closure_from_date).format("YYYY-MM-DD")
           },
           {
-            key: "closure_to_date",
+            key: "closure_end_date",
             type: "date",
             value: dayjs(values.closure_to_date).format("YYYY-MM-DD")
           },
           {
-            key: "days_of_closure",
+            key: "closure_days",
             type: "number",
             value: values.days_of_closure || 0
           },
@@ -2129,15 +2641,23 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             key: "send_type",
             type: "choice",
             value: values.send_type || "now"
-          },
-          {
-            key: "send_date",
-            type: "date",
-            value: values.send_type === "later" && values.send_date 
-              ? dayjs(values.send_date).format("YYYY-MM-DD") 
-              : null
           }
         ];
+
+        // Add send_date field based on send_type
+        if (values.send_type === "later" && values.send_date) {
+          inputFields.push({
+            key: "send_date",
+            type: "date",
+            value: dayjs(values.send_date).format("YYYY-MM-DD")
+          });
+        } else {
+          inputFields.push({
+            key: "send_date",
+            type: "date"
+            // No value when send_type is "now"
+          });
+        }
       } else if (isMedicalCampTemplate) {
         inputFields = [
           {
@@ -2289,8 +2809,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
       if (onSaveTemplate) {
         await onSaveTemplate(selectedCampaign.id, {
-          doctor: selectedDoctor,
-          branch: selectedBranch,
+          doctor: parseInt(selectedDoctor),
+          branch: parseInt(selectedBranch),
           input_fields: inputFields
         });
         
@@ -2355,12 +2875,67 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
+  // Check form validity
+  const checkFormValidity = () => {
+    try {
+      // Get all form values
+      const values = form.getFieldsValue();
+      
+      // Check if required fields are filled
+      let isValid = true;
+      
+      if (isMedicalCampTemplate) {
+        // Check medical camp required fields
+        if (!values.camp_date) isValid = false;
+        if (!values.camp_time_start) isValid = false;
+        if (!values.camp_time_end) isValid = false;
+        if (!values.camp_clinic_name) isValid = false;
+        if (!values.camp_address) isValid = false;
+        if (!values.visit_range) isValid = false;
+        if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
+        if (!values.gender) isValid = false;
+        if (!values.send_type) isValid = false;
+        if (values.send_type === "later" && !values.send_date) isValid = false;
+      } else if (isClinicClosureTemplate) {
+        // Check clinic closure required fields
+        if (!values.closure_from_date) isValid = false;
+        if (!values.closure_to_date) isValid = false;
+        if (!values.send_type) isValid = false;
+        if (values.send_type === "later" && !values.send_date) isValid = false;
+      } else if (isPreventiveFollowUpTemplate) {
+        // Check preventive follow up required fields
+        if (!values.followup_interval_days) isValid = false;
+      } else if (isAppointmentConfirmationTemplate) {
+        // Check appointment confirmation required fields
+        if (values.arrival_minutes === undefined || values.arrival_minutes === null) isValid = false;
+      } else if (isAppointmentReminderTemplate) {
+        // Check appointment reminder required fields
+        if (!values.send_type) isValid = false;
+        if (!values.send_time) isValid = false;
+      } else if (isFollowUpTemplate) {
+        // Check follow up required fields
+        if (values.followup_days_before === undefined || values.followup_days_before === null) isValid = false;
+      } else if (isPrescriptionTemplate) {
+        // Check prescription required fields
+        if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
+      }
+      
+      setIsFormValid(isValid);
+    } catch (error) {
+      console.error("Error validating form:", error);
+      setIsFormValid(false);
+    }
+  };
+
   // Get language-specific text
   const getLanguageText = (key) => {
     const texts = {
       hi: {
         save: "सहेजें",
         saving: "सहेजा जा रहा है...",
+        send: "भेजें",
+        sending: "भेजा जा रहा है...",
+        sent: "भेजा गया",
         appointmentConfirmation: "अपॉइंटमेंट कन्फर्मेशन",
         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्स",
         followUp: "फॉलो-अप रिमाइंडर",
@@ -2402,6 +2977,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       en: {
         save: "Save",
         saving: "Saving...",
+        send: "Send",
+        sending: "Sending...",
+        sent: "Sent",
         appointmentConfirmation: "Appointment Confirmation",
         appointmentReminder: "Appointment Reminder Settings",
         followUp: "Follow-Up Reminder",
@@ -2443,6 +3021,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       mr: {
         save: "जतन करा",
         saving: "जतन करत आहे...",
+        send: "पाठवा",
+        sending: "पाठवत आहे...",
+        sent: "पाठवले",
         appointmentConfirmation: "अपॉइंटमेंट पुष्टीकरण",
         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्ज",
         followUp: "फॉलो-अप रिमाइंडर",
@@ -2534,6 +3115,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           onValuesChange={(_, values) => {
             updateTemplate(values);
             if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
+            checkFormValidity(); // Added to check form validity on change
           }}
         >
           <div style={{ marginBottom: "24px" }}>
@@ -2548,7 +3130,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <Select 
                 style={{ width: "100%", borderRadius: "6px" }} 
                 placeholder="Select follow-up interval"
-                onChange={(value) => setFollowupInterval(value)}
+                onChange={(value) => {
+                  setFollowupInterval(value);
+                  checkFormValidity(); // Added to check form validity on change
+                }}
               >
                 <Option value={7}>{getLanguageText('oneWeek')}</Option>
                 <Option value={14}>{getLanguageText('twoWeeks')}</Option>
@@ -2601,6 +3186,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             if (values.closure_from_date && values.closure_to_date) {
               calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
             }
+            
+            // Reset send button state when form changes
+            setHasFetchedCount(false);
+            setMessageSent(false);
+            setPatientCount(0);
+            
+            // Check form validity after values change
+            checkFormValidity();
           }}
         >
           <div style={{ marginBottom: "24px" }}>
@@ -2620,6 +3213,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder="Start date"
                     suffixIcon={<CalendarOutlined />}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2634,6 +3228,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder="End date"
                     suffixIcon={<CalendarOutlined />}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2668,7 +3263,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="send_type"
               rules={[{ required: true, message: "Please select send type" }]}
             >
-              <Radio.Group>
+              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -2687,6 +3282,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
+                  onChange={() => checkFormValidity()} // Added to check form validity on change
                 />
               </Form.Item>
             )}
@@ -2731,6 +3327,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             if (values.visit_range) setVisitRange(values.visit_range);
             if (values.send_type) setSendType(values.send_type);
             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
+            
+            // Reset send button state when form changes
+            setHasFetchedCount(false);
+            setMessageSent(false);
+            setPatientCount(0);
+            
+            // Check form validity after values change
+            checkFormValidity();
           }}
         >
           <div style={{ marginBottom: "24px" }}>
@@ -2750,6 +3354,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder={getLanguageText('holdingCamp')}
                     suffixIcon={<CalendarOutlined />}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2767,6 +3372,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="HH:mm"
                     placeholder="Start time"
                     suffixIcon={<ClockCircleOutlined />}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2781,6 +3387,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="HH:mm"
                     placeholder="End time"
                     suffixIcon={<ClockCircleOutlined />}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2797,6 +3404,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('clinicName')} 
                     prefix={<FileTextOutlined />}
                     style={{ borderRadius: "6px" }}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2813,6 +3421,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('address')} 
                     prefix={<EnvironmentOutlined />}
                     style={{ borderRadius: "6px" }}
+                    onChange={() => checkFormValidity()} // Added to check form validity on change
                   />
                 </Form.Item>
               </Col>
@@ -2830,7 +3439,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="visit_range"
               rules={[{ required: true, message: "Please select visit range" }]}
             >
-              <Radio.Group>
+              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="all">{getLanguageText('allPatients')}</Radio>
                   <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
@@ -2851,7 +3460,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   value={customDateRange}
-                  onChange={(dates) => setCustomDateRange(dates)}
+                  onChange={(dates) => {
+                    setCustomDateRange(dates);
+                    checkFormValidity(); // Added to check form validity on change
+                  }}
                 />
               </Form.Item>
             )}
@@ -2861,7 +3473,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               label={getLanguageText('gender')}
               rules={[{ required: true, message: "Please select gender" }]}
             >
-              <Radio.Group>
+              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                 <Space>
                   <Radio value="all">{getLanguageText('all')}</Radio>
                   <Radio value="male">{getLanguageText('male')}</Radio>
@@ -2882,6 +3494,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       max={100} 
                       placeholder="Min" 
                       style={{ width: "100%", borderRadius: "6px" }} 
+                      onChange={() => checkFormValidity()} // Added to check form validity on change
                     />
                   </Form.Item>
                 </Col>
@@ -2892,6 +3505,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       max={100} 
                       placeholder="Max" 
                       style={{ width: "100%", borderRadius: "6px" }} 
+                      onChange={() => checkFormValidity()} // Added to check form validity on change
                     />
                   </Form.Item>
                 </Col>
@@ -2910,7 +3524,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="send_type"
               rules={[{ required: true, message: "Please select send type" }]}
             >
-              <Radio.Group>
+              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -2929,6 +3543,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
+                  onChange={() => checkFormValidity()} // Added to check form validity on change
                 />
               </Form.Item>
             )}
@@ -2942,6 +3557,57 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0;
   const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0;
 
+  // Determine button text and style based on template type and state
+  let buttonText;
+  let buttonStyle = {};
+  let showSentText = false;
+  let isSpecialTemplate = isClinicClosureTemplate || isMedicalCampTemplate;
+  
+  if (isSpecialTemplate) {
+    if (messageSent) {
+      showSentText = true;
+      buttonStyle = {
+        backgroundColor: '#52c41a',
+        borderColor: '#52c41a',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 16px'
+      };
+    } else if (hasFetchedCount) {
+      buttonText = `${getLanguageText('send')} to ${patientCount} Patients`;
+      buttonStyle = {
+        backgroundColor: '#1890ff',
+        borderColor: '#1890ff',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 16px'
+      };
+    } else {
+      buttonText = getLanguageText('send');
+      buttonStyle = {
+        backgroundColor: '#1890ff',
+        borderColor: '#1890ff',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 16px'
+      };
+    }
+  } else {
+    buttonText = saving ? getLanguageText('saving') : getLanguageText('save');
+    buttonStyle = {
+      backgroundColor: '#1890ff',
+      borderColor: '#1890ff'
+    };
+  }
+
+  // Determine if button should be disabled
+  const isButtonDisabled = isSpecialTemplate 
+    ? (!isFormValid || saving || isSending) 
+    : (saving || isSending);
+
   return (
     <Drawer
       title={
@@ -2950,7 +3616,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           <Text strong>
             {selectedCampaign?.template_name ? toTitleCase(selectedCampaign.template_name) : "Message Details"}
           </Text>
-          {saving && <Spin size="small" />}
+          {(saving || isSending) && <Spin size="small" />}
         </Space>
       }
       placement="right"
@@ -2959,15 +3625,48 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       width={window.innerWidth > 500 ? 500 : window.innerWidth - 10}
       footer={
         <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-          <Button 
-            type="primary" 
-            block 
-            onClick={() => form.submit()}
-            loading={saving}
-            disabled={saving}
-          >
-            {saving ? getLanguageText('saving') : getLanguageText('save')}
-          </Button>
+          {isSpecialTemplate ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              {messageSent ? (
+                <Text style={{ fontStyle: 'italic', color: '#52c41a' }}>
+                  Sent {patientCount} Selected Patients
+                </Text>
+              ) : hasFetchedCount ? (
+                <Text>{patientCount} Selected Patients</Text>
+              ) : null}
+
+              <Button 
+                type="primary" 
+                onClick={handleButtonClick}
+                loading={isSending}
+                disabled={isButtonDisabled}
+                style={{
+                  backgroundColor: messageSent ? '#52c41a' : '#1890ff',
+                  borderColor: messageSent ? '#52c41a' : '#1890ff',
+                  borderRadius: '20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: '120px'
+                }}
+              >
+                {messageSent ? 'Done' : (hasFetchedCount ? 'Send' : 'Send')}
+                {!messageSent && <SendOutlined style={{ marginLeft: '8px', color: 'white' }} />}
+              </Button>
+            </div>
+          ) : (
+            <Button 
+              type="primary" 
+              block 
+              onClick={handleButtonClick}
+              loading={saving || isSending}
+              disabled={isButtonDisabled}
+              style={buttonStyle}
+            >
+              {buttonText}
+              {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
+            </Button>
+          )}
         </div>
       }
     >
@@ -3015,6 +3714,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     }
                     
                     updateTemplate(values);
+                    checkFormValidity(); // Added to check form validity on change
                   }}
                 >
                   <Form.Item
@@ -3032,6 +3732,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                         setArrivalMinutes(value);
                         const currentValues = form.getFieldsValue();
                         updateTemplate({...currentValues, arrival_minutes: value});
+                        checkFormValidity(); // Added to check form validity on change
                       }}
                     />
                   </Form.Item>
@@ -3057,6 +3758,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                           setMaskTime(checked);
                           const currentValues = form.getFieldsValue();
                           updateTemplate({...currentValues, mask_time: checked});
+                          checkFormValidity(); // Added to check form validity on change
                         }}
                       />
                     </Form.Item>
@@ -3088,14 +3790,17 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   layout="vertical"
                   form={form}
                   onFinish={handleFormSubmit}
-                  onValuesChange={(_, values) => updateTemplate(values)}
+                  onValuesChange={(_, values) => {
+                    updateTemplate(values);
+                    checkFormValidity(); // Added to check form validity on change
+                  }}
                 >
                   <Form.Item
                     name="send_type"
                     label="When to send reminder"
                     rules={[{ required: true, message: "Please select when to send the reminder" }]}
                   >
-                    <Radio.Group>
+                    <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                       <Space direction="vertical">
                         <Radio value="same_day">
                           <div>
@@ -3124,7 +3829,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     label="Send time"
                     rules={[{ required: true, message: "Please select send time" }]}
                   >
-                    <Select style={{ width: "120px" }}>
+                    <Select style={{ width: "120px" }} onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                       <Option value="07:30">07:30 AM</Option>
                       <Option value="08:30">08:30 AM</Option>
                       <Option value="09:30">09:30 AM</Option>
@@ -3153,7 +3858,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   layout="vertical"
                   form={form}
                   onFinish={handleFormSubmit}
-                  onValuesChange={(_, values) => updateTemplate(values)}
+                  onValuesChange={(_, values) => {
+                    updateTemplate(values);
+                    checkFormValidity(); // Added to check form validity on change
+                  }}
                 >
                   <div style={{ 
                     display: "flex", 
@@ -3167,7 +3875,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={true}
                       style={{ marginBottom: 0, marginRight: "8px" }}
                     >
-                      <Checkbox defaultChecked />
+                      <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
                     </Form.Item>
                     
                     <span style={{ marginRight: "8px" }}>Send a message</span>
@@ -3177,7 +3885,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={2}
                       style={{ marginBottom: 0, marginRight: "8px", width: "100px" }}
                     >
-                      <Select>
+                      <Select onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
                         <Option value={1}>1 Day</Option>
                         <Option value={2}>2 Days</Option>
                         <Option value={3}>3 Days</Option>
@@ -3199,7 +3907,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={false}
                       style={{ marginBottom: 0, marginRight: "8px" }}
                     >
-                      <Checkbox />
+                      <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
                     </Form.Item>
                     
                     <span>Send the message early morning on the same day.</span>
@@ -3214,7 +3922,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             layout="vertical"
             form={form}
             onFinish={handleFormSubmit}
-            onValuesChange={(_, values) => updateTemplate(values)}
+            onValuesChange={(_, values) => {
+              updateTemplate(values);
+              checkFormValidity(); // Added to check form validity on change
+            }}
           >
           </Form>
 

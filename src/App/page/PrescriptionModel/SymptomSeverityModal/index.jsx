@@ -4,7 +4,7 @@
 //   DeleteOutlined,
 //   InfoCircleOutlined,
 // } from "@ant-design/icons";
-// import { Button, Calendar, Form, Modal, Popconfirm, Segmented } from "antd";
+// import { Button, Form, Modal, Popconfirm, Segmented, DatePicker, Space } from "antd";
 // import TextArea from "antd/es/input/TextArea";
 // import React, { useEffect, useState } from "react";
 // import { followupOptions } from "../../../utils/constants";
@@ -21,6 +21,8 @@
 //   const [selectedSufferingSince, setSelectedSufferingSince] = useState();
 //   const [sufferingDateModal, setSufferingDateModal] = useState(false);
 //   const [selectedDate, setSelectedDate] = useState();
+//   const [pickerMode, setPickerMode] = useState('date'); // 'date' or 'year'
+  
 //   useEffect(() => {
 //     if (severityData?.facing_since) {
 //       const availableDates = followupOptions?.map((each) => each?.value);
@@ -41,8 +43,10 @@
 //     setSelectedSufferingSince(value);
 //     if (value == -1) {
 //       setSufferingDateModal(true);
+//       setPickerMode('date'); // Reset to date picker when opening
 //     }
 //   }
+  
 //   const [currentSeverityData, setCurrentSeverityData] = useState({
 //     note: "",
 //     severity: "",
@@ -74,6 +78,16 @@
 //     });
 //     onDeleteSymptom();
 //     onClose();
+//   };
+
+//   // Handle date selection
+//   const handleDateSelect = (date) => {
+//     setSelectedDate(date);
+//     if (pickerMode === 'year') {
+//       setPickerMode('date'); // Switch back to date picker after selecting year
+//     } else {
+//       setSufferingDateModal(false);
+//     }
 //   };
 
 //   return (
@@ -175,13 +189,12 @@
 //           />
 //         </Form.Item>
 //       </Form>
+      
+//       {/* Updated Modal with DatePicker for year selection */}
 //       <Modal
 //         open={sufferingDateModal}
 //         title={
-//           <div
-//             className="d-flex justify-content-between align-items-center
-//           "
-//           >
+//           <div className="d-flex justify-content-between align-items-center">
 //             <div>Select Follow Up Date</div>
 //             <CalendarOutlined />
 //           </div>
@@ -190,13 +203,48 @@
 //         closeIcon={null}
 //         footer={null}
 //       >
-//         <Calendar
-//           onChange={(e) => {
-//             setSelectedDate(e);
-//             setSufferingDateModal(false);
-//           }}
-//           fullscreen={false}
-//         />
+//         <div className="d-flex flex-column align-items-center">
+//           <DatePicker
+//             picker={pickerMode}
+//             onChange={handleDateSelect}
+//             style={{ width: '100%' }}
+//             disabledDate={(current) => {
+//               // Disable past dates
+//               return current && current < dayjs().startOf('day');
+//             }}
+//           />
+          
+//           <Space className="mt-3">
+//             {pickerMode === 'date' ? (
+//               <Button 
+//                 type="dashed" 
+//                 onClick={() => setPickerMode('year')}
+//                 icon={<CalendarOutlined />}
+//               >
+//                 Select Year
+//               </Button>
+//             ) : (
+//               <Button 
+//                 type="dashed" 
+//                 onClick={() => setPickerMode('date')}
+//               >
+//                 Select Date
+//               </Button>
+//             )}
+            
+//             <Button 
+//               type="primary" 
+//               onClick={() => {
+//                 if (selectedDate) {
+//                   setSufferingDateModal(false);
+//                 }
+//               }}
+//               disabled={!selectedDate}
+//             >
+//               Confirm
+//             </Button>
+//           </Space>
+//         </div>
 //       </Modal>
 //     </Modal>
 //   );
@@ -211,7 +259,7 @@ import {
   DeleteOutlined,
   InfoCircleOutlined,
 } from "@ant-design/icons";
-import { Button, Form, Modal, Popconfirm, Segmented, DatePicker, Space } from "antd";
+import { Button, Form, Modal, Popconfirm, Segmented, Calendar } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useState } from "react";
 import { followupOptions } from "../../../utils/constants";
@@ -227,17 +275,17 @@ const SymptomSeverityModal = ({
   const { symptom, symptomData, open, severityData } = modalData;
   const [selectedSufferingSince, setSelectedSufferingSince] = useState();
   const [sufferingDateModal, setSufferingDateModal] = useState(false);
-  const [selectedDate, setSelectedDate] = useState();
-  const [pickerMode, setPickerMode] = useState('date'); // 'date' or 'year'
+  const [selectedDates, setSelectedDates] = useState([]);
   
   useEffect(() => {
     if (severityData?.facing_since) {
       const availableDates = followupOptions?.map((each) => each?.value);
       if (!availableDates.includes(Number(severityData?.facing_since))) {
         setSelectedSufferingSince(-1);
-        setSelectedDate(subtract(severityData?.facing_since, "days"));
+        setSelectedDates([subtract(severityData?.facing_since, "days")]);
       } else {
         setSelectedSufferingSince(severityData?.facing_since);
+        setSelectedDates([]);
       }
     }
     setCurrentSeverityData({
@@ -250,7 +298,6 @@ const SymptomSeverityModal = ({
     setSelectedSufferingSince(value);
     if (value == -1) {
       setSufferingDateModal(true);
-      setPickerMode('date'); // Reset to date picker when opening
     }
   }
   
@@ -260,12 +307,20 @@ const SymptomSeverityModal = ({
   });
 
   const handleAddSeverity = () => {
+    // Get the earliest date if multiple dates are selected
+    let earliestDate = null;
+    if (selectedDates.length > 0) {
+      // Sort the dates to find the earliest one
+      const sortedDates = [...selectedDates].sort((a, b) => a.diff(b));
+      earliestDate = sortedDates[0];
+    }
+      
     const data = {
       note: currentSeverityData?.note ?? "",
       severity: currentSeverityData?.severity ?? "",
       facing_since:
         selectedSufferingSince === -1
-          ? diff(dayjs(selectedDate))
+          ? diff(earliestDate)
           : selectedSufferingSince,
     };
     setSymptomSeverityData((prev) => ({
@@ -287,14 +342,41 @@ const SymptomSeverityModal = ({
     onClose();
   };
 
-  // Handle date selection
+  // Handle date selection in calendar
   const handleDateSelect = (date) => {
-    setSelectedDate(date);
-    if (pickerMode === 'year') {
-      setPickerMode('date'); // Switch back to date picker after selecting year
-    } else {
-      setSufferingDateModal(false);
+    // Only allow past dates (not today or future)
+    if (date.isBefore(dayjs(), 'day')) {
+      const dateStr = date.format('YYYY-MM-DD');
+      const isSelected = selectedDates.some(d => d.format('YYYY-MM-DD') === dateStr);
+      
+      if (isSelected) {
+        // Remove date if already selected
+        setSelectedDates(selectedDates.filter(d => d.format('YYYY-MM-DD') !== dateStr));
+      } else {
+        // Add date to selection
+        setSelectedDates([...selectedDates, date]);
+      }
     }
+  };
+
+  // Custom cell rendering for calendar
+  const dateCellRender = (date) => {
+    const dateStr = date.format('YYYY-MM-DD');
+    const isSelected = selectedDates.some(d => d.format('YYYY-MM-DD') === dateStr);
+    const isPast = date.isBefore(dayjs(), 'day');
+    
+    return (
+      <div 
+        className={`ant-picker-cell-inner ${isSelected ? 'selected-date' : ''} ${!isPast ? 'disabled-date' : ''}`}
+      >
+        {date.date()}
+      </div>
+    );
+  };
+
+  // Clear all selected dates
+  const clearSelectedDates = () => {
+    setSelectedDates([]);
   };
 
   return (
@@ -373,8 +455,8 @@ const SymptomSeverityModal = ({
                   value={value}
                 >
                   {value == -1
-                    ? selectedDate
-                      ? `${dayjs(selectedDate).format("DD MMM YY")}`
+                    ? selectedDates.length > 0
+                      ? `${selectedDates.length} date${selectedDates.length > 1 ? 's' : ''} selected`
                       : label
                     : label}{" "}
                   {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
@@ -397,62 +479,76 @@ const SymptomSeverityModal = ({
         </Form.Item>
       </Form>
       
-      {/* Updated Modal with DatePicker for year selection */}
+      {/* Calendar Modal */}
       <Modal
         open={sufferingDateModal}
         title={
           <div className="d-flex justify-content-between align-items-center">
-            <div>Select Follow Up Date</div>
+            <div>Select Past Dates</div>
             <CalendarOutlined />
           </div>
         }
         closable={false}
         closeIcon={null}
-        footer={null}
+        footer={
+          <div className="d-flex justify-content-between">
+            <Button onClick={clearSelectedDates} disabled={selectedDates.length === 0}>
+              Clear All
+            </Button>
+            <div className="d-flex align-items-center">
+              <span className="mr-2">Selected: {selectedDates.length}</span>
+              <Button 
+                type="primary" 
+                onClick={() => {
+                  setSufferingDateModal(false);
+                }}
+                disabled={selectedDates.length === 0}
+              >
+                Confirm
+              </Button>
+            </div>
+          </div>
+        }
       >
-        <div className="d-flex flex-column align-items-center">
-          <DatePicker
-            picker={pickerMode}
-            onChange={handleDateSelect}
-            style={{ width: '100%' }}
+        <div className="calendar-container">
+          <Calendar
+            fullscreen={false}
+            onSelect={handleDateSelect}
+            dateFullCellRender={dateCellRender}
             disabledDate={(current) => {
-              // Disable past dates
-              return current && current < dayjs().startOf('day');
+              // Disable today and future dates
+              return current && current >= dayjs().startOf('day');
             }}
           />
-          
-          <Space className="mt-3">
-            {pickerMode === 'date' ? (
-              <Button 
-                type="dashed" 
-                onClick={() => setPickerMode('year')}
-                icon={<CalendarOutlined />}
-              >
-                Select Year
-              </Button>
-            ) : (
-              <Button 
-                type="dashed" 
-                onClick={() => setPickerMode('date')}
-              >
-                Select Date
-              </Button>
-            )}
-            
-            <Button 
-              type="primary" 
-              onClick={() => {
-                if (selectedDate) {
-                  setSufferingDateModal(false);
-                }
-              }}
-              disabled={!selectedDate}
-            >
-              Confirm
-            </Button>
-          </Space>
+          <div className="calendar-info">
+            <p>Select past dates only (today and future dates are disabled)</p>
+            <p>Click on a date to select/deselect it</p>
+          </div>
         </div>
       </Modal>
+      
+      <style jsx>{`
+        .selected-date {
+          background-color: #1890ff;
+          color: white;
+          border-radius: 50%;
+        }
+        .disabled-date {
+          color: rgba(0, 0, 0, 0.25);
+          background-color: #f5f5f5;
+        }
+        .calendar-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .calendar-info {
+          margin-top: 16px;
+          text-align: center;
+          color: rgba(0, 0, 0, 0.45);
+          font-size: 12px;
+        }
+      `}</style>
     </Modal>
   );
 };

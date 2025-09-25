@@ -1,5 +1,3 @@
-
-
 import {
   CalendarOutlined,
   CaretRightOutlined,
@@ -3145,7 +3143,7 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
         style={{ cursor: "pointer", fontSize: "16px" }}
         color={""}
         onClick={(e) => {
-          e.preventDefault(); // prevents click bubbling to `onClose`
+          e.preventDefault(); // prevents click bubbling to `onClick`
           if (selectedDiagnosis?.some(
             (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
           )) {
@@ -5686,12 +5684,16 @@ const isPrescriptionValid = () => {
             Submit
           </Button>,
         ]}
+        // Added styles to ensure form fields are visible
+        bodyStyle={{ padding: '20px' }}
       >
         <Form
           name="addDrugForm"
           form={addNewDrugForm}
           onFinish={addDrugHandler}
           layout="vertical"
+          // Added style to ensure form is visible
+          style={{ display: 'block', backgroundColor: 'white' }}
         >
           <Form.Item
             label="Product Name"
