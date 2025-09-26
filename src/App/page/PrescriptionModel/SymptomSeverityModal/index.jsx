@@ -1,258 +1,3 @@
-// import {
-//   CalendarOutlined,
-//   CloseOutlined,
-//   DeleteOutlined,
-//   InfoCircleOutlined,
-// } from "@ant-design/icons";
-// import { Button, Form, Modal, Popconfirm, Segmented, DatePicker, Space } from "antd";
-// import TextArea from "antd/es/input/TextArea";
-// import React, { useEffect, useState } from "react";
-// import { followupOptions } from "../../../utils/constants";
-// import dayjs from "dayjs";
-// import { now, subtract, diff } from "../../../utils/timeProvider";
-
-// const SymptomSeverityModal = ({
-//   modalData,
-//   onClose,
-//   setSymptomSeverityData,
-//   onDeleteSymptom = () => {},
-// }) => {
-//   const { symptom, symptomData, open, severityData } = modalData;
-//   const [selectedSufferingSince, setSelectedSufferingSince] = useState();
-//   const [sufferingDateModal, setSufferingDateModal] = useState(false);
-//   const [selectedDate, setSelectedDate] = useState();
-//   const [pickerMode, setPickerMode] = useState('date'); // 'date' or 'year'
-  
-//   useEffect(() => {
-//     if (severityData?.facing_since) {
-//       const availableDates = followupOptions?.map((each) => each?.value);
-//       if (!availableDates.includes(Number(severityData?.facing_since))) {
-//         setSelectedSufferingSince(-1);
-//         setSelectedDate(subtract(severityData?.facing_since, "days"));
-//       } else {
-//         setSelectedSufferingSince(severityData?.facing_since);
-//       }
-//     }
-//     setCurrentSeverityData({
-//       note: severityData?.note,
-//       severity: severityData?.severity,
-//     });
-//   }, [severityData]);
-
-//   function handleSelectFollowUp(value) {
-//     setSelectedSufferingSince(value);
-//     if (value == -1) {
-//       setSufferingDateModal(true);
-//       setPickerMode('date'); // Reset to date picker when opening
-//     }
-//   }
-  
-//   const [currentSeverityData, setCurrentSeverityData] = useState({
-//     note: "",
-//     severity: "",
-//   });
-
-//   const handleAddSeverity = () => {
-//     const data = {
-//       note: currentSeverityData?.note ?? "",
-//       severity: currentSeverityData?.severity ?? "",
-//       facing_since:
-//         selectedSufferingSince === -1
-//           ? diff(dayjs(selectedDate))
-//           : selectedSufferingSince,
-//     };
-//     setSymptomSeverityData((prev) => ({
-//       ...prev,
-//       [symptom]: data,
-//     }));
-//     onClose();
-//   };
-
-//   const handleDelete = () => {
-//     setSymptomSeverityData((prev) => {
-//       const data = prev;
-//       if (symptom in data) {
-//         delete data[symptom];
-//       }
-//       return data;
-//     });
-//     onDeleteSymptom();
-//     onClose();
-//   };
-
-//   // Handle date selection
-//   const handleDateSelect = (date) => {
-//     setSelectedDate(date);
-//     if (pickerMode === 'year') {
-//       setPickerMode('date'); // Switch back to date picker after selecting year
-//     } else {
-//       setSufferingDateModal(false);
-//     }
-//   };
-
-//   return (
-//     <Modal
-//       open={open}
-//       onCancel={onClose}
-//       title={null}
-//       closeIcon={null}
-//       footer={
-//         <Button
-//           onClick={() => {
-//             handleAddSeverity();
-//           }}
-//           className="w-100"
-//           type="primary"
-//           disabled={!currentSeverityData.note && !selectedSufferingSince}
-//         >
-//           Submit
-//         </Button>
-//       }
-//     >
-//       <div className="d-flex justify-content-between align-items-center">
-//         <Popconfirm
-//           title="Do you want to delete?"
-//           okText="Yes"
-//           onConfirm={handleDelete}
-//         >
-//           <Button size="small" icon={<DeleteOutlined />} danger />
-//         </Popconfirm>
-//         <p className="m-0 th-16 th-fw-600">{symptomData?.label}</p>
-//         <CloseOutlined onClick={onClose} className="th-pointer" />
-//       </div>
-//       <Form layout="vertical" className="mt-4">
-//         <Form.Item label="Note">
-//           <TextArea
-//             onChange={(e) => {
-//               setCurrentSeverityData((prev) => ({
-//                 ...prev,
-//                 note: e.target.value,
-//               }));
-//             }}
-//             value={currentSeverityData.note}
-//             placeholder="Note"
-//             rows={2}
-//             className="w-100"
-//           />
-//         </Form.Item>
-//         <Form.Item
-//           label="Suffering since"
-//           extra={
-//             <div>
-//               <InfoCircleOutlined /> Select one from the above options
-//             </div>
-//           }
-//         >
-//           <div
-//             onClick={(e) => {
-//               //USING EVENT DELEGATION
-//               if (e?.target?.attributes["1"]?.value) {
-//                 handleSelectFollowUp(e?.target?.attributes["1"]?.value);
-//               }
-//             }}
-//             className="date-filters d-flex flex-wrap align-items-between mb-1 "
-//           >
-//             {followupOptions?.map(({ label, value }) => (
-//               <div
-//                 className={
-//                   selectedSufferingSince == value
-//                     ? "date-filters__button-selected"
-//                     : "date-filters__button bg-white"
-//                 }
-//                 key={value}
-//               >
-//                 <div
-//                   className="date-filters__button__content d-flex align-items-center"
-//                   value={value}
-//                 >
-//                   {value == -1
-//                     ? selectedDate
-//                       ? `${dayjs(selectedDate).format("DD MMM YY")}`
-//                       : label
-//                     : label}{" "}
-//                   {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
-//                 </div>
-//               </div>
-//             ))}
-//           </div>
-//         </Form.Item>
-//         <Form.Item label="Severity">
-//           <Segmented
-//             onChange={(value) => {
-//               setCurrentSeverityData((prev) => ({
-//                 ...prev,
-//                 severity: value,
-//               }));
-//             }}
-//             value={currentSeverityData.severity}
-//             options={["Mild", "Moderate", "Severe"]}
-//           />
-//         </Form.Item>
-//       </Form>
-      
-//       {/* Updated Modal with DatePicker for year selection */}
-//       <Modal
-//         open={sufferingDateModal}
-//         title={
-//           <div className="d-flex justify-content-between align-items-center">
-//             <div>Select Follow Up Date</div>
-//             <CalendarOutlined />
-//           </div>
-//         }
-//         closable={false}
-//         closeIcon={null}
-//         footer={null}
-//       >
-//         <div className="d-flex flex-column align-items-center">
-//           <DatePicker
-//             picker={pickerMode}
-//             onChange={handleDateSelect}
-//             style={{ width: '100%' }}
-//             disabledDate={(current) => {
-//               // Disable past dates
-//               return current && current < dayjs().startOf('day');
-//             }}
-//           />
-          
-//           <Space className="mt-3">
-//             {pickerMode === 'date' ? (
-//               <Button 
-//                 type="dashed" 
-//                 onClick={() => setPickerMode('year')}
-//                 icon={<CalendarOutlined />}
-//               >
-//                 Select Year
-//               </Button>
-//             ) : (
-//               <Button 
-//                 type="dashed" 
-//                 onClick={() => setPickerMode('date')}
-//               >
-//                 Select Date
-//               </Button>
-//             )}
-            
-//             <Button 
-//               type="primary" 
-//               onClick={() => {
-//                 if (selectedDate) {
-//                   setSufferingDateModal(false);
-//                 }
-//               }}
-//               disabled={!selectedDate}
-//             >
-//               Confirm
-//             </Button>
-//           </Space>
-//         </div>
-//       </Modal>
-//     </Modal>
-//   );
-// };
-
-// export default SymptomSeverityModal;
-
-
 import {
   CalendarOutlined,
   CloseOutlined,
@@ -276,23 +21,47 @@ const SymptomSeverityModal = ({
   const [selectedSufferingSince, setSelectedSufferingSince] = useState();
   const [sufferingDateModal, setSufferingDateModal] = useState(false);
   const [selectedDates, setSelectedDates] = useState([]);
+  const [selectedStartDate, setSelectedStartDate] = useState(null);
   
   useEffect(() => {
     if (severityData?.facing_since) {
       const availableDates = followupOptions?.map((each) => each?.value);
       if (!availableDates.includes(Number(severityData?.facing_since))) {
         setSelectedSufferingSince(-1);
-        setSelectedDates([subtract(severityData?.facing_since, "days")]);
+        // Convert the stored timestamp back to date and generate date range
+        const startDate = subtract(severityData?.facing_since, "days");
+        setSelectedStartDate(startDate);
+        generateDateRange(startDate);
       } else {
         setSelectedSufferingSince(severityData?.facing_since);
         setSelectedDates([]);
+        setSelectedStartDate(null);
       }
     }
     setCurrentSeverityData({
-      note: severityData?.note,
       severity: severityData?.severity,
     });
   }, [severityData]);
+
+  // Function to generate date range from start date till today
+  const generateDateRange = (startDate) => {
+    if (!startDate) return;
+    
+    const start = dayjs(startDate);
+    const end = dayjs().startOf('day');
+    
+    if (start.isAfter(end)) return;
+    
+    const dates = [];
+    let currentDate = start;
+    
+    while (currentDate.isBefore(end) || currentDate.isSame(end, 'day')) {
+      dates.push(currentDate);
+      currentDate = currentDate.add(1, 'day');
+    }
+    
+    setSelectedDates(dates);
+  };
 
   function handleSelectFollowUp(value) {
     setSelectedSufferingSince(value);
@@ -302,27 +71,32 @@ const SymptomSeverityModal = ({
   }
   
   const [currentSeverityData, setCurrentSeverityData] = useState({
-    note: "",
     severity: "",
   });
 
   const handleAddSeverity = () => {
-    // Get the earliest date if multiple dates are selected
-    let earliestDate = null;
-    if (selectedDates.length > 0) {
-      // Sort the dates to find the earliest one
-      const sortedDates = [...selectedDates].sort((a, b) => a.diff(b));
-      earliestDate = sortedDates[0];
+    let facingSinceValue;
+    
+    if (selectedSufferingSince === -1) {
+      if (selectedDates.length > 0) {
+        // Calculate the actual number of days in the selected range
+        const daysCount = selectedDates.length;
+        
+        // Store the actual day count as a number
+        facingSinceValue = daysCount;
+      } else {
+        facingSinceValue = selectedSufferingSince;
+      }
+    } else {
+      // For predefined options, use the value as is
+      facingSinceValue = selectedSufferingSince;
     }
       
     const data = {
-      note: currentSeverityData?.note ?? "",
       severity: currentSeverityData?.severity ?? "",
-      facing_since:
-        selectedSufferingSince === -1
-          ? diff(earliestDate)
-          : selectedSufferingSince,
+      facing_since: facingSinceValue,
     };
+    
     setSymptomSeverityData((prev) => ({
       ...prev,
       [symptom]: data,
@@ -342,33 +116,41 @@ const SymptomSeverityModal = ({
     onClose();
   };
 
-  // Handle date selection in calendar
+  // Handle date selection in calendar - now selects a range from selected date till today
   const handleDateSelect = (date) => {
-    // Only allow past dates (not today or future)
-    if (date.isBefore(dayjs(), 'day')) {
-      const dateStr = date.format('YYYY-MM-DD');
-      const isSelected = selectedDates.some(d => d.format('YYYY-MM-DD') === dateStr);
-      
-      if (isSelected) {
-        // Remove date if already selected
-        setSelectedDates(selectedDates.filter(d => d.format('YYYY-MM-DD') !== dateStr));
-      } else {
-        // Add date to selection
-        setSelectedDates([...selectedDates, date]);
-      }
+    // Allow past dates and today
+    if (date.isBefore(dayjs(), 'day') || date.isSame(dayjs(), 'day')) {
+      setSelectedStartDate(date);
+      generateDateRange(date);
     }
   };
 
   // Custom cell rendering for calendar
   const dateCellRender = (date) => {
     const dateStr = date.format('YYYY-MM-DD');
-    const isSelected = selectedDates.some(d => d.format('YYYY-MM-DD') === dateStr);
+    const isInRange = selectedDates.some(d => d.format('YYYY-MM-DD') === dateStr);
     const isPast = date.isBefore(dayjs(), 'day');
+    const isStartDate = selectedStartDate && date.isSame(selectedStartDate, 'day');
+    const isToday = date.isSame(dayjs(), 'day');
+    
+    let className = 'ant-picker-cell-inner';
+    
+    if (isInRange) {
+      if (isStartDate) {
+        className += ' start-date';
+      } else if (isToday) {
+        className += ' end-date';
+      } else {
+        className += ' in-range-date';
+      }
+    }
+    
+    if (!isPast && !isToday) {
+      className += ' disabled-date';
+    }
     
     return (
-      <div 
-        className={`ant-picker-cell-inner ${isSelected ? 'selected-date' : ''} ${!isPast ? 'disabled-date' : ''}`}
-      >
+      <div className={className}>
         {date.date()}
       </div>
     );
@@ -377,6 +159,45 @@ const SymptomSeverityModal = ({
   // Clear all selected dates
   const clearSelectedDates = () => {
     setSelectedDates([]);
+    setSelectedStartDate(null);
+  };
+
+  // Calculate the number of days in the selected range
+  const getDaysCount = () => {
+    if (selectedDates.length === 0) return 0;
+    return selectedDates.length;
+  };
+
+  // Get the date range text
+  const getDateRangeText = () => {
+    if (selectedDates.length === 0) return "Select dates";
+    
+    const startDate = selectedDates[0];
+    const endDate = dayjs(); // Today
+    const daysCount = selectedDates.length;
+    
+    if (daysCount === 1) {
+      return `1 day (since ${startDate.format('MMM D')})`;
+    } else {
+      return `${daysCount} days (${startDate.format('MMM D')} - ${endDate.format('MMM D')})`;
+    }
+  };
+
+  // Get the button text for submit button
+  const getSubmitButtonText = () => {
+    if (selectedSufferingSince === -1) {
+      if (selectedDates.length > 0) {
+        return `Submit (${selectedDates.length} days)`;
+      }
+      return "Submit";
+    } else {
+      // Find the selected option label
+      const selectedOption = followupOptions.find(opt => opt.value === selectedSufferingSince);
+      if (selectedOption) {
+        return `Submit (${selectedOption.label})`;
+      }
+      return "Submit";
+    }
   };
 
   return (
@@ -392,9 +213,9 @@ const SymptomSeverityModal = ({
           }}
           className="w-100"
           type="primary"
-          disabled={!currentSeverityData.note && !selectedSufferingSince}
+          disabled={!currentSeverityData.severity || (selectedSufferingSince === -1 && selectedDates.length === 0)}
         >
-          Submit
+          {getSubmitButtonText()}
         </Button>
       }
     >
@@ -409,21 +230,8 @@ const SymptomSeverityModal = ({
         <p className="m-0 th-16 th-fw-600">{symptomData?.label}</p>
         <CloseOutlined onClick={onClose} className="th-pointer" />
       </div>
+
       <Form layout="vertical" className="mt-4">
-        <Form.Item label="Note">
-          <TextArea
-            onChange={(e) => {
-              setCurrentSeverityData((prev) => ({
-                ...prev,
-                note: e.target.value,
-              }));
-            }}
-            value={currentSeverityData.note}
-            placeholder="Note"
-            rows={2}
-            className="w-100"
-          />
-        </Form.Item>
         <Form.Item
           label="Suffering since"
           extra={
@@ -436,7 +244,8 @@ const SymptomSeverityModal = ({
             onClick={(e) => {
               //USING EVENT DELEGATION
               if (e?.target?.attributes["1"]?.value) {
-                handleSelectFollowUp(e?.target?.attributes["1"]?.value);
+                const value = parseInt(e?.target?.attributes["1"]?.value);
+                handleSelectFollowUp(value);
               }
             }}
             className="date-filters d-flex flex-wrap align-items-between mb-1 "
@@ -456,7 +265,7 @@ const SymptomSeverityModal = ({
                 >
                   {value == -1
                     ? selectedDates.length > 0
-                      ? `${selectedDates.length} date${selectedDates.length > 1 ? 's' : ''} selected`
+                      ? getDateRangeText()
                       : label
                     : label}{" "}
                   {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
@@ -465,7 +274,7 @@ const SymptomSeverityModal = ({
             ))}
           </div>
         </Form.Item>
-        <Form.Item label="Severity">
+        <Form.Item label="Severity" required>
           <Segmented
             onChange={(value) => {
               setCurrentSeverityData((prev) => ({
@@ -484,8 +293,12 @@ const SymptomSeverityModal = ({
         open={sufferingDateModal}
         title={
           <div className="d-flex justify-content-between align-items-center">
-            <div>Select Past Dates</div>
-            <CalendarOutlined />
+            <div>Select Start Date</div>
+            <CloseOutlined 
+              onClick={() => setSufferingDateModal(false)} 
+              className="th-pointer" 
+              style={{ fontSize: '16px' }}
+            />
           </div>
         }
         closable={false}
@@ -493,10 +306,10 @@ const SymptomSeverityModal = ({
         footer={
           <div className="d-flex justify-content-between">
             <Button onClick={clearSelectedDates} disabled={selectedDates.length === 0}>
-              Clear All
+              Clear Selection
             </Button>
             <div className="d-flex align-items-center">
-              <span className="mr-2">Selected: {selectedDates.length}</span>
+              <span className="mr-2">{getDateRangeText()}</span>
               <Button 
                 type="primary" 
                 onClick={() => {
@@ -504,7 +317,7 @@ const SymptomSeverityModal = ({
                 }}
                 disabled={selectedDates.length === 0}
               >
-                Confirm
+                Confirm ({selectedDates.length} days)
               </Button>
             </div>
           </div>
@@ -516,26 +329,44 @@ const SymptomSeverityModal = ({
             onSelect={handleDateSelect}
             dateFullCellRender={dateCellRender}
             disabledDate={(current) => {
-              // Disable today and future dates
-              return current && current >= dayjs().startOf('day');
+              // Disable future dates (allow today and past)
+              return current && current > dayjs().endOf('day');
             }}
           />
           <div className="calendar-info">
-            <p>Select past dates only (today and future dates are disabled)</p>
-            <p>Click on a date to select/deselect it</p>
+            <p>Select a date to automatically select all dates from that day till today</p>
+            <p>Click on any date to set it as the start date</p>
+            {selectedStartDate && (
+              <p className="selected-range">
+                <strong>Selected range:</strong> {selectedStartDate.format('MMMM D, YYYY')} - {dayjs().format('MMMM D, YYYY')} 
+                <br/>({getDaysCount()} day{getDaysCount() !== 1 ? 's' : ''})
+              </p>
+            )}
           </div>
         </div>
       </Modal>
       
       <style jsx>{`
-        .selected-date {
-          background-color: #1890ff;
-          color: white;
-          border-radius: 50%;
+        .start-date {
+          background-color: #1890ff !important;
+          color: white !important;
+          border-radius: 50% !important;
+          font-weight: bold;
+        }
+        .in-range-date {
+          background-color: #e6f7ff !important;
+          color: #1890ff !important;
+        }
+        .end-date {
+          background-color: #52c41a !important;
+          color: white !important;
+          border-radius: 50% !important;
+          font-weight: bold;
         }
         .disabled-date {
-          color: rgba(0, 0, 0, 0.25);
-          background-color: #f5f5f5;
+          color: rgba(0, 0, 0, 0.25) !important;
+          background-color: #f5f5f5 !important;
+          cursor: not-allowed;
         }
         .calendar-container {
           display: flex;
@@ -545,8 +376,23 @@ const SymptomSeverityModal = ({
         .calendar-info {
           margin-top: 16px;
           text-align: center;
-          color: rgba(0, 0, 0, 0.45);
-          font-size: 12px;
+          color: rgba(0, 0, 0, 0.65);
+          font-size: 14px;
+        }
+        .selected-range {
+          font-weight: bold;
+          color: #1890ff;
+          margin-top: 8px;
+          background: #f0f8ff;
+          padding: 8px;
+          border-radius: 4px;
+        }
+        .ant-picker-cell-inner {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100%;
         }
       `}</style>
     </Modal>
