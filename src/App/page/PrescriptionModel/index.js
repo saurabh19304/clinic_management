@@ -1646,33 +1646,37 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
       })
       .catch((err) => console.log(err));
   };
-  const onLabTestSelect = (selectedValue) => {
-  // Check if selectedValue or selectedValue.data is undefined
-  if (!selectedValue?.data) {
-    console.error('Invalid lab test selection:', selectedValue);
-    return;
-  }
+  
+  // Updated onLabTestSelect function with duplicate check
+  const onLabTestSelect = (selectedValue, selectedOption) => {
+    // Check if selectedOption or selectedOption.data is undefined
+    if (!selectedOption?.data) {
+      console.error('Invalid lab test selection:', selectedOption);
+      return;
+    }
 
-  // Check if lab test already exists by ID
-  const labTestExists = labTest.some(
-    test => test.id === selectedValue.data.id
-  );
-  
-  // Check if lab test already exists by name (case-insensitive)
-  const labTestNameExists = labTest.some(
-    test => test.name && selectedValue.value && 
-            test.name.toLowerCase() === selectedValue.value.toLowerCase()
-  );
-  
-  if (labTestExists || labTestNameExists) {
-    message.info('This diagnostic test is already added');
+    // Check if lab test already exists by ID
+    const labTestExists = labTest.some(
+      test => test?.id === selectedOption.data?.id
+    );
+    
+    // Check if lab test already exists by name (case-insensitive)
+    const labTestNameExists = labTest.some(
+      test => test?.name && selectedOption.value && 
+              test.name.toLowerCase() === selectedOption.value.toLowerCase()
+    );
+    
+    if (labTestExists || labTestNameExists) {
+      message.info('This diagnostic test is already added');
+      setLabTestFieldValue("");
+      return;
+    }
+    
+    // Add the lab test if it's not a duplicate
+    setLabTest(prev => [...prev, selectedOption.data].filter(Boolean));
     setLabTestFieldValue("");
-    return;
-  }
+  };
   
-  setLabTest([...labTest, selectedValue.data]);
-  setLabTestFieldValue("");
-};
   const handleRemoveLabTest = (id) => {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   };
@@ -1738,6 +1742,7 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
         localStorage.getItem("summary-taglist")
       );
       const newSummaryTagList = [...new Set(summaryTagList)];
+
       if (newSummaryTagList?.length > 5) {
         newSummaryTagList.shift();
       }
@@ -2748,7 +2753,7 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
   function getMinimisedPrescription() {
     return {
       vital_sign: vitalSign,
-      diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
+      diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       summary: summaries,
       prescription: prescription,
       instruction: instruction,
@@ -2858,9 +2863,63 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
     }
   };
 
-  // Function to save new diagnostic tests to backend
+  // Updated diagnostic search handler
+  const handleDiagnosticSearch = useCallback(async (searchText) => {
+    if (!selectedDoctor || !searchText || searchText.length < 2) {
+      setDiagnosticSearchOptions([]);
+      return;
+    }
+
+    setDiagnosticSearchLoading(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/`, {
+        params: {
+          frequent: true,
+          doctor_id: selectedDoctor,
+          search: searchText
+        }
+      });
+
+      // Filter out diagnostics that are already added
+      const existingIds = new Set(labTest.map(test => test?.id));
+      const existingNames = new Set(labTest.map(test => test?.name?.toLowerCase()));
+
+      const options = response?.data
+        ?.filter(each => {
+          if (!each) return false;
+          if (existingIds.has(each.id)) return false;
+          if (each.name && existingNames.has(each.name.toLowerCase())) return false;
+          return true;
+        })
+        ?.map((each) => ({
+          value: each?.name,
+          label: each?.name,
+          data: each,
+        }));
+
+      setDiagnosticSearchOptions(options);
+    } catch (err) {
+      console.error("Error fetching diagnostic search results:", err);
+      setDiagnosticSearchOptions([]);
+    } finally {
+      setDiagnosticSearchLoading(false);
+    }
+  }, [selectedDoctor, labTest]);
+
+  // Updated saveDiagnosticToBackend function
   const saveDiagnosticToBackend = async (diagnosticText) => {
     try {
+      // Check if diagnostic test is already added in the current prescription
+      const existingByName = labTest.some(
+        test => test.name && diagnosticText && 
+                test.name.toLowerCase() === diagnosticText.toLowerCase()
+      );
+      
+      if (existingByName) {
+        message.info('This diagnostic test is already added');
+        return;
+      }
+
       // Get branch ID from localStorage
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       
@@ -2967,6 +3026,7 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
       navigate(`/patient-profile`, {
         state: {
           filter_date: storedDate,
+          patientId: patient?.id,
         },
       });
     } else {
@@ -3307,7 +3367,7 @@ const onSymptomSelect = (selectedValue, selectedObj) => {
           if (labTest?.some(item => item.id === each?.id)) {
             handleRemoveLabTest(each?.id);
           } else {
-            setLabTest([...labTest, each]);
+            setLabTest(prev => [...prev, each].filter(Boolean));
           }
         }}
       >
@@ -3422,15 +3482,34 @@ const isPrescriptionValid = () => {
     );
   }, [emrSettings, emrSettingsLoading]);
 
-  // Handle exit without saving
+  // Handle exit without saving - Updated to preserve patient context
   const handleExitWithoutSaving = useCallback(() => {
-    navigate('/patient-profile', {
+    // Get patient ID from current patient or sessionStorage
+    const currentPatientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
+    
+    // Get filter date from sessionStorage or location state
+    const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
+    
+    // Navigate back to patient profile with preserved context
+    navigate(`/patient-profile`, {
       state: {
-        selectedTab: 'Queue',
-        patientId: patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id,
+        filter_date: storedDate,
+        patientId: currentPatientId,
+        selectedTab: 'Queue' // Ensure we go back to the queue tab
       }
     });
-  }, [navigate, patient]);
+  }, [navigate, patient, location?.state?.filter_date]);
+
+  // Effect for diagnostic search with debounce
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (diagnosticSearchField?.length > 2) {
+        handleDiagnosticSearch(diagnosticSearchField);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer);
+  }, [diagnosticSearchField, handleDiagnosticSearch]);
 
   return (
     <div className="">
@@ -3768,6 +3847,7 @@ const isPrescriptionValid = () => {
               >
                 Save Draft
               </Button>
+              {/* Updated Popconfirm with proper patient context preservation */}
               <Popconfirm
                 title="Save changes as draft before exiting?"
                 okText="Yes, Save Draft"
@@ -5212,34 +5292,34 @@ const isPrescriptionValid = () => {
     />
   </div>
   {activeSubSection !== 'follow-up-date' ?
-    <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-      <p>Follow Up After: {selectedFollowUp === null || selectedFollowUp === undefined ? "Not set" : 
-        (selectedFollowUp === -1 ? 
-          (selectedDate ? `${dayjs(selectedDate).format("DD MMM YYYY")}` : "No date selected") : 
-          ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)
-        )
-      }</p>
+  <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
+    <p>Follow Up After: {selectedFollowUp === null || selectedFollowUp === undefined ? "Not set" : 
+      (selectedFollowUp === -1 ? 
+        (selectedDate ? `${dayjs(selectedDate).format("DD MMM YY")}` : "Select Date") : 
+        ((followupOptions || []).find(o => String(o.value)===String(selectedFollowUp))?.label || `${days} days`)
+      )
+    }</p>
 
-      <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-      
-      {/* Add Clear/Reset button when a follow-up is selected */}
-      {(selectedFollowUp !== null && selectedFollowUp !== undefined) && (
-        <Button 
-          size="small" 
-          type="link" 
-          danger 
-          onClick={(e) => {
-            e.stopPropagation();
-            setSelectedFollowUp(null);
-            setSelectedDate(null);
-            setDays(7);
-            setFollowupNote("");
-          }}
-        >
-          Clear Selection
-        </Button>
-      )}
-    </div>
+    <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
+    
+    {/* Add Clear/Reset button when a follow-up is selected */}
+    {(selectedFollowUp !== null && selectedFollowUp !== undefined) && (
+      <Button 
+        size="small" 
+        type="link" 
+        danger 
+        onClick={(e) => {
+          e.stopPropagation();
+          setSelectedFollowUp(null);
+          setSelectedDate(null);
+          setDays(7);
+          setFollowupNote("");
+        }}
+      >
+        Clear Selection
+      </Button>
+    )}
+  </div>
     :
     <>
       <p className="mb-2 mt-2 th-12"> 
@@ -5626,7 +5706,7 @@ const isPrescriptionValid = () => {
                                         if (diagnosticSearchField) {
                                           try {
                                             const response = await saveDiagnosticToBackend(diagnosticSearchField);
-                                            setLabTest([...labTest, response]);
+                                            setLabTest(prev => [...prev, response].filter(Boolean));
                                             setDiagnosticSearchField("");
                                             setDiagnosticSearchOptions([]);
                                             message.success("Diagnostic test saved successfully!");
@@ -5638,15 +5718,13 @@ const isPrescriptionValid = () => {
                                     >
                                       Save
                                     </Button>
-                                  ) : (
-                                    ""
-                                  )
+                                  ) : null
                                 }
                                 onPressEnter={async (e) => {
                                   if (diagnosticSearchField) {
                                     try {
                                       const response = await saveDiagnosticToBackend(diagnosticSearchField);
-                                      setLabTest([...labTest, response]);
+                                      setLabTest(prev => [...prev, response].filter(Boolean));
                                       setDiagnosticSearchField("");
                                       setDiagnosticSearchOptions([]);
                                       message.success("Diagnostic test saved successfully!");
@@ -6266,11 +6344,12 @@ const isPrescriptionValid = () => {
             closable={false}
             footer={null}
           >
-            <Calendar
+           <Calendar
   onChange={(e) => {
     // Only allow future dates
     if (e.isAfter(dayjs())) {
       setSelectedDate(e);
+      setSelectedFollowUp(-1); // Ensure this is set to -1 for custom date selection
       setFollowUpDateModal(false);
     } else {
       message.error("Please select a future date");
