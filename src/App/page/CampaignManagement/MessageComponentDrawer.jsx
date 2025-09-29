@@ -137,7 +137,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [visitRange, setVisitRange] = useState("all");
   const [sendType, setSendType] = useState("now");
   const [customDateRange, setCustomDateRange] = useState(null);
-  const [daysOfClosure, setDaysOfClosure] = useState(6);
+  const [daysOfClosure, setDaysOfClosure] = useState(0);
   const [followupInterval, setFollowupInterval] = useState(14);
   const [arrivalMinutes, setArrivalMinutes] = useState(15);
   const [maskTime, setMaskTime] = useState(true);
@@ -166,6 +166,29 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
     return "212";
   });
+
+  // Function to disable past dates for scheduling
+  const disabledDate = (current) => {
+    // Disable dates before today
+    return current && current < dayjs().startOf('day');
+  };
+
+  // Function to validate future date for scheduling
+  const validateFutureDate = (_, value) => {
+    if (!value) {
+      return Promise.reject(new Error('Please select a date'));
+    }
+    if (value && value < dayjs().startOf('day')) {
+      return Promise.reject(new Error('Please select a future date'));
+    }
+    return Promise.resolve();
+  };
+
+  // Function to disable future dates for custom date range (past to present only)
+  const disableFutureDates = (current) => {
+    // Disable dates after today (allow past to present only)
+    return current && current > dayjs().endOf('day');
+  };
 
   // Fetch template data from API
   const fetchTemplateData = async (templateId) => {
@@ -235,6 +258,132 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return null;
   };
 
+  // Build payload for saving template settings
+  const buildTemplateSavePayload = (values) => {
+    let inputFields = [];
+
+    if (isClinicClosureTemplate) {
+      // Build input_fields according to the sample payload
+      const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
+      const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+      const days = daysOfClosure;
+      
+      inputFields = [
+        {
+          key: "closure_start_date",
+          type: "date",
+          value: closureFromDate
+        },
+        {
+          key: "closure_end_date",
+          type: "date",
+          value: closureToDate
+        },
+        {
+          key: "closure_days",
+          type: "number",
+          value: days
+        },
+        {
+          key: "send_type",
+          type: "choice",
+          value: values.send_type || "now"
+        },
+        {
+          key: "send_date",
+          type: "date",
+          ...(values.send_type === "later" && values.send_date ? { value: dayjs(values.send_date).format('YYYY-MM-DD') } : {})
+        }
+      ];
+    } else if (isMedicalCampTemplate) {
+      // Build input_fields according to the sample payload
+      const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
+      const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
+      const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+      
+      let customDateStart = null;
+      let customDateEnd = null;
+      if (values.visit_range === "custom" && values.custom_date_range) {
+        customDateStart = dayjs(values.custom_date_range[0]).format('YYYY-MM-DD');
+        customDateEnd = dayjs(values.custom_date_range[1]).format('YYYY-MM-DD');
+      }
+      
+      inputFields = [
+        {
+          key: "camp_date",
+          type: "date",
+          value: campDate
+        },
+        {
+          key: "camp_time_start",
+          type: "time",
+          value: campTimeStart
+        },
+        {
+          key: "camp_time_end",
+          type: "time",
+          value: campTimeEnd
+        },
+        {
+          key: "camp_clinic_name",
+          type: "text",
+          value: values.camp_clinic_name || ""
+        },
+        {
+          key: "camp_address",
+          type: "text",
+          value: values.camp_address || ""
+        },
+        {
+          key: "visit_range",
+          type: "select",
+          value: values.visit_range || "all"
+        },
+        {
+          key: "custom_date_start",
+          type: "date",
+          ...(customDateStart ? { value: customDateStart } : {})
+        },
+        {
+          key: "custom_date_end",
+          type: "date",
+          ...(customDateEnd ? { value: customDateEnd } : {})
+        },
+        {
+          key: "gender",
+          type: "select",
+          value: values.gender || "all"
+        },
+        {
+          key: "age_range_start",
+          type: "number",
+          value: values.age_range_start || 0
+        },
+        {
+          key: "age_range_end",
+          type: "number",
+          value: values.age_range_end || 100
+        },
+        {
+          key: "send_type",
+          type: "select",
+          value: values.send_type || "now"
+        },
+        {
+          key: "send_date",
+          type: "date",
+          ...(values.send_type === "later" && values.send_date ? { value: dayjs(values.send_date).format('YYYY-MM-DD') } : {})
+        }
+      ];
+    }
+
+    return {
+      doctor: parseInt(selectedDoctor),
+      branch: parseInt(selectedBranch),
+      input_fields: inputFields
+    };
+  };
+
   // Fetch patient count for special templates
   const fetchPatientCount = async () => {
     try {
@@ -246,7 +395,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       }
       
       const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
-      const count = response.data.patient_count || 0; // Fixed: using patient_count from response
+      const count = response.data.patient_count || 0;
       setPatientCount(count);
       setHasFetchedCount(true);
       return count;
@@ -257,13 +406,23 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Send message function - FIXED
+  // Send message function
   const sendMessage = async () => {
     try {
       setIsSending(true);
       
       // Get current form values
       const currentValues = form.getFieldsValue();
+      
+      // First, save the template settings
+      if (isClinicClosureTemplate || isMedicalCampTemplate) {
+        const savePayload = buildTemplateSavePayload(currentValues);
+        
+        if (savePayload.input_fields.length > 0) {
+          await onSaveTemplate(selectedCampaign.id, savePayload);
+          message.success("Template settings saved successfully!");
+        }
+      }
       
       // Build payload for API call
       const payload = buildPatientCountPayload(currentValues);
@@ -275,7 +434,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         // After sending, fetch the updated patient count
         const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
         
-        // FIXED: Properly extract patient_count from the response
+        // Properly extract patient_count from the response
         const newCount = response.data.patient_count || 0;
         
         // Update the patient count state with the new value
@@ -303,6 +462,38 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       .split("_")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
+  };
+
+  // Calculate days of closure
+  const calculateDaysOfClosure = (fromDate, toDate) => {
+    if (!fromDate || !toDate) return 0;
+    
+    const start = dayjs(fromDate);
+    const end = dayjs(toDate);
+    const days = end.diff(start, 'day') + 1; // Including both start and end day
+    
+    console.log("Calculating days of closure:", { start: start.format('YYYY-MM-DD'), end: end.format('YYYY-MM-DD'), days });
+    
+    setDaysOfClosure(days);
+    form.setFieldsValue({ days_of_closure: days });
+    
+    return days;
+  };
+
+  // Handle date changes for closure dates
+  const handleClosureDateChange = (changedValues) => {
+    if (isClinicClosureTemplate) {
+      const { closure_from_date, closure_to_date } = changedValues;
+      
+      if (closure_from_date || closure_to_date) {
+        const fromDate = closure_from_date || form.getFieldValue('closure_from_date');
+        const toDate = closure_to_date || form.getFieldValue('closure_to_date');
+        
+        if (fromDate && toDate) {
+          calculateDaysOfClosure(fromDate, toDate);
+        }
+      }
+    }
   };
 
   useEffect(() => {
@@ -361,37 +552,122 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       let initialValues = {};
       
       if (isPreventiveFollowUp) {
+        // Check if we have saved values for followup interval
+        const followupIntervalField = selectedCampaign.input_fields?.find(
+          field => field.key === "followup_interval_days"
+        );
+        
         initialValues = {
-          followup_interval_days: 14
+          followup_interval_days: followupIntervalField?.value || 14
         };
-        setFollowupInterval(14);
+        setFollowupInterval(followupIntervalField?.value || 14);
       } else if (isClinicClosure) {
-        const fromDate = dayjs();
-        const toDate = dayjs().add(5, 'day');
+        // Check if we have saved closure dates
+        const closureFromDateField = selectedCampaign.input_fields?.find(
+          field => field.key === "closure_start_date"
+        );
+        const closureToDateField = selectedCampaign.input_fields?.find(
+          field => field.key === "closure_end_date"
+        );
+        const sendTypeField = selectedCampaign.input_fields?.find(
+          field => field.key === "send_type"
+        );
+        const sendDateField = selectedCampaign.input_fields?.find(
+          field => field.key === "send_date"
+        );
+        
+        // Use saved values if available, otherwise use defaults
+        let fromDate = closureFromDateField?.value ? dayjs(closureFromDateField.value) : dayjs();
+        let toDate = closureToDateField?.value ? dayjs(closureToDateField.value) : dayjs().add(5, 'day');
+        let sendType = sendTypeField?.value || "now";
+        let sendDate = sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day');
+        
+        // Calculate days from the saved dates
         const calculatedDays = toDate.diff(fromDate, 'day') + 1;
+        setDaysOfClosure(calculatedDays);
         
         initialValues = {
           closure_from_date: fromDate,
           closure_to_date: toDate,
           days_of_closure: calculatedDays,
-          send_type: "now",
-          send_date: dayjs()
+          send_type: sendType,
+          send_date: sendDate
         };
-        setDaysOfClosure(calculatedDays);
+        
+        // Update send type state
+        setSendType(sendType);
       } else if (isMedicalCamp) {
+        // Check if we have saved values for medical camp
+        const campDateField = selectedCampaign.input_fields?.find(
+          field => field.key === "camp_date"
+        );
+        const campTimeStartField = selectedCampaign.input_fields?.find(
+          field => field.key === "camp_time_start"
+        );
+        const campTimeEndField = selectedCampaign.input_fields?.find(
+          field => field.key === "camp_time_end"
+        );
+        const campClinicNameField = selectedCampaign.input_fields?.find(
+          field => field.key === "camp_clinic_name"
+        );
+        const campAddressField = selectedCampaign.input_fields?.find(
+          field => field.key === "camp_address"
+        );
+        const visitRangeField = selectedCampaign.input_fields?.find(
+          field => field.key === "visit_range"
+        );
+        const customDateStartField = selectedCampaign.input_fields?.find(
+          field => field.key === "custom_date_start"
+        );
+        const customDateEndField = selectedCampaign.input_fields?.find(
+          field => field.key === "custom_date_end"
+        );
+        const genderField = selectedCampaign.input_fields?.find(
+          field => field.key === "gender"
+        );
+        const ageRangeStartField = selectedCampaign.input_fields?.find(
+          field => field.key === "age_range_start"
+        );
+        const ageRangeEndField = selectedCampaign.input_fields?.find(
+          field => field.key === "age_range_end"
+        );
+        const sendTypeField = selectedCampaign.input_fields?.find(
+          field => field.key === "send_type"
+        );
+        const sendDateField = selectedCampaign.input_fields?.find(
+          field => field.key === "send_date"
+        );
+        
+        // Use saved values if available, otherwise use defaults
         initialValues = {
-          camp_date: dayjs(),
-          camp_time_start: dayjs().hour(9).minute(0),
-          camp_time_end: dayjs().hour(17).minute(0),
-          camp_clinic_name: "",
-          camp_address: "",
-          visit_range: "all",
-          gender: "all",
-          age_range_start: 0,
-          age_range_end: 100,
-          send_type: "now",
-          send_date: dayjs()
+          camp_date: campDateField?.value ? dayjs(campDateField.value) : dayjs(),
+          camp_time_start: campTimeStartField?.value ? dayjs(campTimeStartField.value, 'HH:mm') : dayjs().hour(9).minute(0),
+          camp_time_end: campTimeEndField?.value ? dayjs(campTimeEndField.value, 'HH:mm') : dayjs().hour(17).minute(0),
+          camp_clinic_name: campClinicNameField?.value || "",
+          camp_address: campAddressField?.value || "",
+          visit_range: visitRangeField?.value || "all",
+          gender: genderField?.value || "all",
+          age_range_start: ageRangeStartField?.value || 0,
+          age_range_end: ageRangeEndField?.value || 100,
+          send_type: sendTypeField?.value || "now",
+          send_date: sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day')
         };
+        
+        // Set custom date range if available
+        if (visitRangeField?.value === "custom" && customDateStartField?.value && customDateEndField?.value) {
+          initialValues.custom_date_range = [
+            dayjs(customDateStartField.value),
+            dayjs(customDateEndField.value)
+          ];
+          setCustomDateRange([
+            dayjs(customDateStartField.value),
+            dayjs(customDateEndField.value)
+          ]);
+        }
+        
+        // Update state variables
+        setVisitRange(initialValues.visit_range);
+        setSendType(initialValues.send_type);
       } else if (isFollowUp) {
         const followDaysField = selectedCampaign.input_fields?.find(
           field => field.key === "follow_days_before"
@@ -562,20 +838,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setFilledTemplate(updatedTemplate);
   };
 
-  // Calculate days of closure
-  const calculateDaysOfClosure = (fromDate, toDate) => {
-    if (!fromDate || !toDate) return 0;
-    
-    const start = dayjs(fromDate);
-    const end = dayjs(toDate);
-    const days = end.diff(start, 'day') + 1;
-    
-    setDaysOfClosure(days);
-    form.setFieldsValue({ days_of_closure: days });
-    
-    return days;
-  };
-
   // Handle button click for special templates
   const handleButtonClick = async () => {
     if (isClinicClosureTemplate || isMedicalCampTemplate) {
@@ -596,7 +858,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           return;
         }
         
-        // Second click: send the message
+        // Second click: save template and send the message
         try {
           await sendMessage();
         } catch (error) {
@@ -627,59 +889,65 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         ];
       } else if (isClinicClosureTemplate) {
         // Build input_fields according to the sample payload
+        const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
+        const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+        const days = daysOfClosure;
+        
         inputFields = [
           {
             key: "closure_start_date",
             type: "date",
-            value: dayjs(values.closure_from_date).format("YYYY-MM-DD")
+            value: closureFromDate
           },
           {
             key: "closure_end_date",
             type: "date",
-            value: dayjs(values.closure_to_date).format("YYYY-MM-DD")
+            value: closureToDate
           },
           {
             key: "closure_days",
             type: "number",
-            value: values.days_of_closure || 0
+            value: days
           },
           {
             key: "send_type",
             type: "choice",
             value: values.send_type || "now"
-          }
-        ];
-
-        // Add send_date field based on send_type
-        if (values.send_type === "later" && values.send_date) {
-          inputFields.push({
+          },
+          {
             key: "send_date",
             type: "date",
-            value: dayjs(values.send_date).format("YYYY-MM-DD")
-          });
-        } else {
-          inputFields.push({
-            key: "send_date",
-            type: "date"
-            // No value when send_type is "now"
-          });
-        }
+            ...(values.send_type === "later" && values.send_date ? { value: dayjs(values.send_date).format('YYYY-MM-DD') } : {})
+          }
+        ];
       } else if (isMedicalCampTemplate) {
+        // Build input_fields according to the sample payload
+        const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
+        const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
+        const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+        
+        let customDateStart = null;
+        let customDateEnd = null;
+        if (values.visit_range === "custom" && values.custom_date_range) {
+          customDateStart = dayjs(values.custom_date_range[0]).format('YYYY-MM-DD');
+          customDateEnd = dayjs(values.custom_date_range[1]).format('YYYY-MM-DD');
+        }
+        
         inputFields = [
           {
             key: "camp_date",
             type: "date",
-            value: dayjs(values.camp_date).format("YYYY-MM-DD")
+            value: campDate
           },
           {
             key: "camp_time_start",
             type: "time",
-            value: dayjs(values.camp_time_start).format("HH:mm")
+            value: campTimeStart
           },
           {
             key: "camp_time_end",
             type: "time",
-            value: dayjs(values.camp_time_end).format("HH:mm")
+            value: campTimeEnd
           },
           {
             key: "camp_clinic_name",
@@ -699,16 +967,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           {
             key: "custom_date_start",
             type: "date",
-            value: values.visit_range === "custom" && values.custom_date_range 
-              ? dayjs(values.custom_date_range[0]).format("YYYY-MM-DD") 
-              : null
+            ...(customDateStart ? { value: customDateStart } : {})
           },
           {
             key: "custom_date_end",
             type: "date",
-            value: values.visit_range === "custom" && values.custom_date_range 
-              ? dayjs(values.custom_date_range[1]).format("YYYY-MM-DD") 
-              : null
+            ...(customDateEnd ? { value: customDateEnd } : {})
           },
           {
             key: "gender",
@@ -733,9 +997,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           {
             key: "send_date",
             type: "date",
-            value: values.send_type === "later" && values.send_date 
-              ? dayjs(values.send_date).format("YYYY-MM-DD") 
-              : null
+            ...(values.send_type === "later" && values.send_date ? { value: dayjs(values.send_date).format('YYYY-MM-DD') } : {})
           }
         ];
       } else if (isFollowUpTemplate) {
@@ -978,7 +1240,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         oneWeek: "1 week",
         twoWeeks: "2 weeks",
         threeWeeks: "3 weeks",
-        oneMonth: "1 month"
+        oneMonth: "1 month",
+        futureDateError: "Please select a future date",
+        pastDateError: "Please select a past or present date"
       },
       en: {
         save: "Save",
@@ -1022,7 +1286,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         oneWeek: "1 week",
         twoWeeks: "2 weeks",
         threeWeeks: "3 weeks",
-        oneMonth: "1 month"
+        oneMonth: "1 month",
+        futureDateError: "Please select a future date",
+        pastDateError: "Please select a past or present date"
       },
       mr: {
         save: "जतन करा",
@@ -1066,7 +1332,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         oneWeek: "1 week",
         twoWeeks: "2 weeks",
         threeWeeks: "3 weeks",
-        oneMonth: "1 month"
+        oneMonth: "1 month",
+        futureDateError: "Please select a future date",
+        pastDateError: "Please select a past or present date"
       }
     };
     
@@ -1121,7 +1389,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           onValuesChange={(_, values) => {
             updateTemplate(values);
             if (values.followup_interval_days) setFollowupInterval(values.followup_interval_days);
-            checkFormValidity(); // Added to check form validity on change
+            checkFormValidity();
           }}
         >
           <div style={{ marginBottom: "24px" }}>
@@ -1138,7 +1406,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 placeholder="Select follow-up interval"
                 onChange={(value) => {
                   setFollowupInterval(value);
-                  checkFormValidity(); // Added to check form validity on change
+                  checkFormValidity();
                 }}
               >
                 <Option value={7}>{getLanguageText('oneWeek')}</Option>
@@ -1187,11 +1455,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           onFinish={handleFormSubmit}
           onValuesChange={(_, values) => {
             updateTemplate(values);
+            handleClosureDateChange(values);
             if (values.send_type) setSendType(values.send_type);
-            
-            if (values.closure_from_date && values.closure_to_date) {
-              calculateDaysOfClosure(values.closure_from_date, values.closure_to_date);
-            }
             
             // Reset send button state when form changes
             setHasFetchedCount(false);
@@ -1219,7 +1484,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder="Start date"
                     suffixIcon={<CalendarOutlined />}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    onChange={(date) => {
+                      if (date) {
+                        const toDate = form.getFieldValue('closure_to_date');
+                        if (toDate) {
+                          calculateDaysOfClosure(date, toDate);
+                        }
+                      }
+                      checkFormValidity();
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -1234,7 +1507,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder="End date"
                     suffixIcon={<CalendarOutlined />}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    onChange={(date) => {
+                      if (date) {
+                        const fromDate = form.getFieldValue('closure_from_date');
+                        if (fromDate) {
+                          calculateDaysOfClosure(fromDate, date);
+                        }
+                      }
+                      checkFormValidity();
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -1269,7 +1550,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="send_type"
               rules={[{ required: true, message: "Please select send type" }]}
             >
-              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+              <Radio.Group onChange={(e) => {
+                setSendType(e.target.value);
+                checkFormValidity();
+              }}>
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -1281,14 +1565,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <Form.Item
                 name="send_date"
                 label={getLanguageText('selectDate')}
-                rules={[{ required: true, message: "Please select send date" }]}
+                rules={[{ validator: validateFutureDate }]}
               >
                 <DatePicker 
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
-                  onChange={() => checkFormValidity()} // Added to check form validity on change
+                  disabledDate={disabledDate}
+                  onChange={() => checkFormValidity()}
                 />
               </Form.Item>
             )}
@@ -1360,7 +1645,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="YYYY-MM-DD"
                     placeholder={getLanguageText('holdingCamp')}
                     suffixIcon={<CalendarOutlined />}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -1378,7 +1663,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="HH:mm"
                     placeholder="Start time"
                     suffixIcon={<ClockCircleOutlined />}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    showNow={false} // Removes the "Now" button
+                    needConfirm={false} // Removes the "OK" button
+                    onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -1393,7 +1680,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     format="HH:mm"
                     placeholder="End time"
                     suffixIcon={<ClockCircleOutlined />}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    showNow={false} // Removes the "Now" button
+                    needConfirm={false} // Removes the "OK" button
+                    onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -1410,7 +1699,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('clinicName')} 
                     prefix={<FileTextOutlined />}
                     style={{ borderRadius: "6px" }}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -1427,7 +1716,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('address')} 
                     prefix={<EnvironmentOutlined />}
                     style={{ borderRadius: "6px" }}
-                    onChange={() => checkFormValidity()} // Added to check form validity on change
+                    onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -1445,7 +1734,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="visit_range"
               rules={[{ required: true, message: "Please select visit range" }]}
             >
-              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+              <Radio.Group onChange={(e) => {
+                setVisitRange(e.target.value);
+                checkFormValidity();
+              }}>
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="all">{getLanguageText('allPatients')}</Radio>
                   <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
@@ -1466,9 +1758,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   value={customDateRange}
+                  disabledDate={disableFutureDates}
                   onChange={(dates) => {
                     setCustomDateRange(dates);
-                    checkFormValidity(); // Added to check form validity on change
+                    checkFormValidity();
                   }}
                 />
               </Form.Item>
@@ -1479,7 +1772,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               label={getLanguageText('gender')}
               rules={[{ required: true, message: "Please select gender" }]}
             >
-              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+              <Radio.Group onChange={() => checkFormValidity()}>
                 <Space>
                   <Radio value="all">{getLanguageText('all')}</Radio>
                   <Radio value="male">{getLanguageText('male')}</Radio>
@@ -1500,7 +1793,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       max={100} 
                       placeholder="Min" 
                       style={{ width: "100%", borderRadius: "6px" }} 
-                      onChange={() => checkFormValidity()} // Added to check form validity on change
+                      onChange={() => checkFormValidity()}
                     />
                   </Form.Item>
                 </Col>
@@ -1511,7 +1804,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       max={100} 
                       placeholder="Max" 
                       style={{ width: "100%", borderRadius: "6px" }} 
-                      onChange={() => checkFormValidity()} // Added to check form validity on change
+                      onChange={() => checkFormValidity()}
                     />
                   </Form.Item>
                 </Col>
@@ -1530,7 +1823,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               name="send_type"
               rules={[{ required: true, message: "Please select send type" }]}
             >
-              <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+              <Radio.Group onChange={(e) => {
+                setSendType(e.target.value);
+                checkFormValidity();
+              }}>
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
                   <Radio value="later">{getLanguageText('scheduleLater')}</Radio>
@@ -1542,14 +1838,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <Form.Item
                 name="send_date"
                 label={getLanguageText('selectDate')}
-                rules={[{ required: true, message: "Please select send date" }]}
+                rules={[{ validator: validateFutureDate }]}
               >
                 <DatePicker 
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
-                  onChange={() => checkFormValidity()} // Added to check form validity on change
+                  disabledDate={disabledDate}
+                  onChange={() => checkFormValidity()}
                 />
               </Form.Item>
             )}
@@ -1720,7 +2017,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     }
                     
                     updateTemplate(values);
-                    checkFormValidity(); // Added to check form validity on change
+                    checkFormValidity();
                   }}
                 >
                   <Form.Item
@@ -1738,7 +2035,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                         setArrivalMinutes(value);
                         const currentValues = form.getFieldsValue();
                         updateTemplate({...currentValues, arrival_minutes: value});
-                        checkFormValidity(); // Added to check form validity on change
+                        checkFormValidity();
                       }}
                     />
                   </Form.Item>
@@ -1764,7 +2061,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                           setMaskTime(checked);
                           const currentValues = form.getFieldsValue();
                           updateTemplate({...currentValues, mask_time: checked});
-                          checkFormValidity(); // Added to check form validity on change
+                          checkFormValidity();
                         }}
                       />
                     </Form.Item>
@@ -1798,7 +2095,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => {
                     updateTemplate(values);
-                    checkFormValidity(); // Added to check form validity on change
+                    checkFormValidity();
                   }}
                 >
                   <Form.Item
@@ -1806,7 +2103,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     label="When to send reminder"
                     rules={[{ required: true, message: "Please select when to send the reminder" }]}
                   >
-                    <Radio.Group onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+                    <Radio.Group onChange={() => checkFormValidity()}>
                       <Space direction="vertical">
                         <Radio value="same_day">
                           <div>
@@ -1835,7 +2132,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     label="Send time"
                     rules={[{ required: true, message: "Please select send time" }]}
                   >
-                    <Select style={{ width: "120px" }} onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+                    <Select style={{ width: "120px" }} onChange={() => checkFormValidity()}>
                       <Option value="07:30">07:30 AM</Option>
                       <Option value="08:30">08:30 AM</Option>
                       <Option value="09:30">09:30 AM</Option>
@@ -1866,7 +2163,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   onFinish={handleFormSubmit}
                   onValuesChange={(_, values) => {
                     updateTemplate(values);
-                    checkFormValidity(); // Added to check form validity on change
+                    checkFormValidity();
                   }}
                 >
                   <div style={{ 
@@ -1881,7 +2178,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={true}
                       style={{ marginBottom: 0, marginRight: "8px" }}
                     >
-                      <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
+                      <Checkbox onChange={() => checkFormValidity()} />
                     </Form.Item>
                     
                     <span style={{ marginRight: "8px" }}>Send a message</span>
@@ -1891,7 +2188,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={2}
                       style={{ marginBottom: 0, marginRight: "8px", width: "100px" }}
                     >
-                      <Select onChange={() => checkFormValidity()}> {/* Added to check form validity on change */}
+                      <Select onChange={() => checkFormValidity()}>
                         <Option value={1}>1 Day</Option>
                         <Option value={2}>2 Days</Option>
                         <Option value={3}>3 Days</Option>
@@ -1913,7 +2210,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       initialValue={false}
                       style={{ marginBottom: 0, marginRight: "8px" }}
                     >
-                      <Checkbox onChange={() => checkFormValidity()} /> {/* Added to check form validity on change */}
+                      <Checkbox onChange={() => checkFormValidity()} />
                     </Form.Item>
                     
                     <span>Send the message early morning on the same day.</span>
@@ -1930,7 +2227,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             onFinish={handleFormSubmit}
             onValuesChange={(_, values) => {
               updateTemplate(values);
-              checkFormValidity(); // Added to check form validity on change
+              checkFormValidity();
             }}
           >
           </Form>

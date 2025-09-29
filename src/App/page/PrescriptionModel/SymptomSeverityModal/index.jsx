@@ -22,6 +22,7 @@ const SymptomSeverityModal = ({
   const [sufferingDateModal, setSufferingDateModal] = useState(false);
   const [selectedDates, setSelectedDates] = useState([]);
   const [selectedStartDate, setSelectedStartDate] = useState(null);
+  const [notes, setNotes] = useState("");
   
   useEffect(() => {
     if (severityData?.facing_since) {
@@ -38,8 +39,15 @@ const SymptomSeverityModal = ({
         setSelectedStartDate(null);
       }
     }
+    
+    // Set notes if available
+    if (severityData?.notes) {
+      setNotes(severityData.notes);
+    }
+    
+    // Don't pre-select severity - start with empty/null value
     setCurrentSeverityData({
-      severity: severityData?.severity,
+      severity: severityData?.severity || "", // Empty string instead of pre-selecting
     });
   }, [severityData]);
 
@@ -71,7 +79,7 @@ const SymptomSeverityModal = ({
   }
   
   const [currentSeverityData, setCurrentSeverityData] = useState({
-    severity: "",
+    severity: "", // Start with empty severity
   });
 
   const handleAddSeverity = () => {
@@ -95,6 +103,7 @@ const SymptomSeverityModal = ({
     const data = {
       severity: currentSeverityData?.severity ?? "",
       facing_since: facingSinceValue,
+      notes: notes || "", // Include notes in the data
     };
     
     setSymptomSeverityData((prev) => ({
@@ -274,6 +283,7 @@ const SymptomSeverityModal = ({
             ))}
           </div>
         </Form.Item>
+        
         <Form.Item label="Severity" required>
           <Segmented
             onChange={(value) => {
@@ -283,7 +293,23 @@ const SymptomSeverityModal = ({
               }));
             }}
             value={currentSeverityData.severity}
-            options={["Mild", "Moderate", "Severe"]}
+            options={[
+              { label: "Mild", value: "Mild" },
+              { label: "Moderate", value: "Moderate" },
+              { label: "Severe", value: "Severe" }
+            ]}
+          />
+        </Form.Item>
+        
+        {/* Notes Section - Always Visible */}
+        <Form.Item label="Notes (Optional)">
+          <TextArea
+            rows={3}
+            placeholder="Add any additional notes about this symptom..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={500}
+            showCount
           />
         </Form.Item>
       </Form>
