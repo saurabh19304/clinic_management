@@ -613,7 +613,6 @@
 
 // export default EMRSettings;
 
-
 import { useState, useEffect } from 'react';
 import { 
   message, Typography, Row, Col, Spin, Switch, Space, 
@@ -626,7 +625,8 @@ import {
   ExperimentOutlined, FileTextOutlined,
   CalendarOutlined, MessageOutlined,
   InfoCircleOutlined, DashboardOutlined,
-  SearchOutlined
+  SearchOutlined, EyeOutlined,
+  BulbOutlined, SafetyCertificateOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
@@ -646,7 +646,7 @@ const EMRSettings = () => {
 
   // Define EMR items configuration with tree structure for properties
   const emrItemsConfig = [
-    // Row 1
+    // Row 1 - Clinical Assessment
     [
       {
         key: 'symptoms',
@@ -660,7 +660,7 @@ const EMRSettings = () => {
             type: 'switch',
             defaultValue: true
           },
-          mode:{
+          mode: {
             label: 'Mode',
             description: 'Select mode for symptoms. Pediatric mode is for children with less details, Physician mode is for adults with more details.',
             type: 'select',
@@ -673,19 +673,36 @@ const EMRSettings = () => {
         }
       },
       {
-        key: 'observations',
-        label: 'Observations',
-        description: 'Configure observations settings in EMR',
-        icon: <ExperimentOutlined />,
+        key: 'findings',
+        label: 'Findings',
+        description: 'Configure clinical findings settings in EMR',
+        icon: <BulbOutlined />, // Changed from BinocularsOutlined to BulbOutlined
         properties: {
           show: {
-            label: 'Show Observations',
-            description: 'Display observations section in EMR',
+            label: 'Show Findings',
+            description: 'Display clinical findings section in EMR',
             type: 'switch',
             defaultValue: true
           },
         }
       },
+      {
+        key: 'observations',
+        label: 'Observations',
+        description: 'Configure general observations settings in EMR',
+        icon: <EyeOutlined />,
+        properties: {
+          show: {
+            label: 'Show Observations',
+            description: 'Display observations subsection in EMR',
+            type: 'switch',
+            defaultValue: true
+          },
+        }
+      }
+    ],
+    // Row 2 - Diagnosis & Summary
+    [
       {
         key: 'diagnosis',
         label: 'Diagnosis',
@@ -715,22 +732,8 @@ const EMRSettings = () => {
         }
       }
     ],
-    // Row 2
+    // Row 3 - Treatment
     [
-      {
-        key: 'findings',
-        label: 'Findings',
-        description: 'Configure clinical findings settings in EMR',
-        icon: <SearchOutlined />,
-        properties: {
-          show: {
-            label: 'Show Findings',
-            description: 'Display findings section in EMR',
-            type: 'switch',
-            defaultValue: true
-          },
-        }
-      },
       {
         key: 'medicines',
         label: 'Medicines',
@@ -745,8 +748,22 @@ const EMRSettings = () => {
           },
         }
       },
+      {
+        key: 'diagnostics',
+        label: 'Diagnostics',
+        description: 'Configure diagnostics settings in EMR',
+        icon: <ExperimentOutlined />,
+        properties: {
+          show: {
+            label: 'Show Diagnostics',
+            description: 'Display diagnostics section in EMR',
+            type: 'switch',
+            defaultValue: true
+          },
+        }
+      },
     ],
-    // Row 3
+    // Row 4 - Follow-up & Instructions
     [
       {
         key: 'next_follow_up',
@@ -780,7 +797,7 @@ const EMRSettings = () => {
         key: 'instructions',
         label: 'Instructions',
         description: 'Configure instructions settings in EMR',
-        icon: <InfoCircleOutlined />,
+        icon: <SafetyCertificateOutlined />, // Changed from InfoCircleOutlined to SafetyCertificateOutlined
         properties: {
           show: {
             label: 'Show Instructions',
@@ -790,23 +807,6 @@ const EMRSettings = () => {
           },
         }
       }
-    ],
-    // Row 4
-    [
-      {
-        key: 'diagnostics',
-        label: 'Diagnostics',
-        description: 'Configure diagnostics settings in EMR',
-        icon: <ExperimentOutlined />,
-        properties: {
-          show: {
-            label: 'Show Diagnostics',
-            description: 'Display diagnostics section in EMR',
-            type: 'switch',
-            defaultValue: true
-          },
-        }
-      },
     ]
   ];
 
@@ -1131,6 +1131,34 @@ const EMRSettings = () => {
         showIcon
         style={{ marginBottom: '24px' }}
       />
+
+      {/* Section Explanation */}
+      <Card 
+        title="EMR Sections Overview" 
+        style={{ marginBottom: '24px' }}
+        type="inner"
+      >
+        <Row gutter={[16, 16]}>
+          <Col xs={24} md={12}>
+            <div style={{ padding: '12px', borderLeft: '4px solid #1890ff' }}>
+              <Text strong>Findings Section</Text>
+              <br />
+              <Text type="secondary" style={{ fontSize: '13px' }}>
+                Clinical findings and examination results. This is the main findings section for clinical assessment data.
+              </Text>
+            </div>
+          </Col>
+          <Col xs={24} md={12}>
+            <div style={{ padding: '12px', borderLeft: '4px solid #52c41a' }}>
+              <Text strong>Observations Section</Text>
+              <br />
+              <Text type="secondary" style={{ fontSize: '13px' }}>
+                General observations and notes. This is a separate subsection for additional clinical observations.
+              </Text>
+            </div>
+          </Col>
+        </Row>
+      </Card>
       
       {fetchLoading ? (
         <div style={{ 
@@ -1159,7 +1187,11 @@ const EMRSettings = () => {
                 key={item.key}
                 header={
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ color: '#1890ff', fontSize: '18px' }}>
+                    <div style={{ 
+                      color: item.key === 'findings' ? '#1890ff' : 
+                            item.key === 'observations' ? '#52c41a' : '#722ed1',
+                      fontSize: '18px' 
+                    }}>
                       {item.icon}
                     </div>
                     <div>
@@ -1237,6 +1269,15 @@ const EMRSettings = () => {
           These settings control what sections appear in your Electronic Medical Records. 
           Enable or disable sections based on your practice needs. Changes take effect immediately.
         </Text>
+        <div style={{ marginTop: '12px' }}>
+          <Text strong>Key Sections:</Text>
+          <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
+            <li><Text strong>Findings:</Text> Clinical examination results and assessment findings</li>
+            <li><Text strong>Observations:</Text> General clinical observations and additional notes</li>
+            <li><Text strong>Diagnosis:</Text> Medical diagnosis and conditions</li>
+            <li><Text strong>Medicines:</Text> Prescription and medication management</li>
+          </ul>
+        </div>
       </div>
     </div>
   );

@@ -51,6 +51,7 @@
 //   Steps,
 //   Col,
 //   Switch,
+//   List,
 // } from "antd";
 
 // import { UploadOutlined, UserOutlined } from "@ant-design/icons";
@@ -202,6 +203,17 @@
 //   const [instructionSearchLoading, setInstructionSearchLoading] = useState(false);
 //   const [recentInstructions, setRecentInstructions] = useState([]);
 
+//   // New state variables for improved search and save functionality
+//   const [adviceSearchTimeout, setAdviceSearchTimeout] = useState(null);
+//   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
+//   const [savingAdvice, setSavingAdvice] = useState(false);
+//   const [savingInstruction, setSavingInstruction] = useState(false);
+
+//   // Medicine search state for Add Drug drawer
+//   const [medicineSearchTerm, setMedicineSearchTerm] = useState("");
+//   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
+//   const [medicineSearchLoading, setMedicineSearchLoading] = useState(false);
+
 //   const validateSymptomInput = (input) => {
 //     // Allow alphanumeric, spaces, commas, periods, and basic punctuation
 //     const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
@@ -351,6 +363,7 @@
 //   // Rest of the existing state variables
 //   const [vitalSign, setVitalSign] = useState({
 //     weight: "",
+//     weight_unit: "kg",
 //     high_bp: "",
 //     low_bp: "",
 //     temperature: "",
@@ -581,19 +594,37 @@
 //         symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
 //         symptom_file: (symptomFile || []),
 //         // Human-readable with severity (used for preview/printing)
-//         symptom_with_severity: (selectedSymptoms || []).map(each => {
-//           const id = each?.id;
-//           const severityData = id != null ? symptomSeverityData?.[id] : undefined;
-//           const name = each?.symptomes || each?.label || each?.name || '';
-//           if (!severityData) return name;
-//           const sinceStr = severityData?.facing_since
-//             ? `Suffering since ${severityData.facing_since} days`
-//             : '';
-//           const sev = severityData?.severity || '';
-//           const note = severityData?.note ? `Note: ${severityData.note}` : '';
-//           const parts = [sinceStr, sev, note].filter(Boolean).join(', ');
-//           return parts ? `${name} (${parts})` : name;
-//         }),
+//         // Fixed version - only add brackets when there's actual severity data
+// symptom_with_severity: (selectedSymptoms || []).map(each => {
+//   const id = each?.id;
+//   const severityData = id != null ? symptomSeverityData?.[id] : undefined;
+//   const name = each?.symptomes || each?.label || each?.name || '';
+  
+//   // If no severity data at all, return just the name
+//   if (!severityData || Object.keys(severityData).length === 0) return name;
+  
+//   // Check if severity data has any meaningful values
+//   const hasValidSeverityData = 
+//     (severityData?.facing_since && severityData.facing_since.trim() !== '') ||
+//     (severityData?.severity && severityData.severity.trim() !== '') ||
+//     (severityData?.note && severityData.note.trim() !== '');
+  
+//   if (!hasValidSeverityData) return name;
+  
+//   // Build parts only for non-empty values
+//   const parts = [];
+//   if (severityData?.facing_since && severityData.facing_since.trim() !== '') {
+//     parts.push(`Suffering since ${severityData.facing_since} days`);
+//   }
+//   if (severityData?.severity && severityData.severity.trim() !== '') {
+//     parts.push(severityData.severity);
+//   }
+//   if (severityData?.note && severityData.note.trim() !== '') {
+//     parts.push(`Note: ${severityData.note}`);
+//   }
+  
+//   return parts.length > 0 ? `${name} (${parts.join(', ')})` : name;
+// }),
 //         // Backend contract: send compact severity array too
 //         symptoms_json: (selectedSymptoms || [])
 //           .map(each => {
@@ -675,6 +706,10 @@
 //           })),
 //         // Frontend mirror for investigations to hydrate as-is
 //         investigations_data: (investigationsStateRef.current || []),
+//         vital_sign: {
+//         ...vitalSign,
+//         weight_unit: vitalSign.weight_unit || "kg" // Include unit in draft
+//         },
 //       };
 //       console.debug('[Draft] buildDraftPayload', payload);
 //       return payload;
@@ -683,11 +718,21 @@
 //       return null;
 //     }
 //   }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, getFollowUpDisplayText]); // Added getFollowUpDisplayText to dependencies
+  
 //   // Hydrate UI state from a draft object (best-effort)
 //   const hydrateFromDraft = useCallback((draft) => {
 //     if (!draft) return;
 //     try {
 //       console.info('[Draft] hydrateFromDraft -> incoming draft', draft);
+
+//       // Hydrate vitals with unit - ADD THIS SECTION
+//     if (draft.vital_sign) {
+//       setVitalSign(prev => ({
+//         ...prev,
+//         ...draft.vital_sign,
+//         weight_unit: draft.vital_sign.weight_unit || "kg" // Default to kg if not present
+//       }));
+//     }
 //       // Medicines (prefer full rows if present: medicine_json.details, medicine_details, medicine_data; then IDs)
 //       const details = (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length)
 //         ? draft.medicine_json.details
@@ -1002,6 +1047,150 @@
 //     }
 //   }, [saveDraft]);
 
+//   // Backend API functions - Define these before they're used
+//   // Save advice to backend with error handling
+//   const saveAdviceToBackend = useCallback(async (adviceText) => {
+//     try {
+//       // Get branch ID and doctor ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      
+//       if (!branchId || !doctorId) {
+//         message.error("Branch ID or Doctor ID not found");
+//         return false;
+//       }
+      
+//       const payload = {
+//         advice: adviceText,
+//         description: "", // We don't have a description in the input, so send empty
+//         branch: parseInt(branchId),
+//         doctor: parseInt(doctorId)
+//       };
+      
+//       await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
+//       return true;
+//     } catch (error) {
+//       console.error("Error saving advice:", error);
+//       return false;
+//     }
+//   }, [dataValue?.dataState]);
+
+//   // Save instruction to backend with error handling
+//   const saveInstructionToBackend = useCallback(async (instructionText) => {
+//     try {
+//       // Get branch ID and doctor ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      
+//       if (!branchId || !doctorId) {
+//         message.error("Branch ID or Doctor ID not found");
+//         return false;
+//       }
+      
+//       const payload = {
+//         instruction: instructionText,
+//         description: "", // We don't have a description in the input, so send empty
+//         branch: parseInt(branchId),
+//         doctor: parseInt(doctorId)
+//       };
+      
+//       await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
+//       return true;
+//     } catch (error) {
+//       console.error("Error saving instruction:", error);
+//       return false;
+//     }
+//   }, [dataValue?.dataState]);
+
+//   // Function to save new finding to backend
+//   const saveFindingToBackend = useCallback(async (findingText) => {
+//     try {
+//       // Get branch ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      
+//       if (!branchId) {
+//         console.error('Branch ID not found in localStorage');
+//         return;
+//       }
+
+//       const payload = {
+//         symptomes: findingText,
+//         branch: parseInt(branchId),
+//         is_observation: true
+//       };
+
+//       await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+//       console.log('Finding saved to backend successfully');
+//     } catch (error) {
+//       console.error('Failed to save finding to backend:', error);
+//       // Don't show error to user as it's not critical
+//     }
+//   }, [dataValue?.dataState?.selectedBranch]);
+
+//   // Function to save new observations to backend
+//   const saveObservationToBackend = useCallback(async (observationText) => {
+//     try {
+//       // Get branch ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      
+//       if (!branchId) {
+//         console.error('Branch ID not found in localStorage');
+//         return;
+//       }
+
+//       const payload = {
+//         symptomes: observationText,
+//         branch: parseInt(branchId),
+//         is_observation: true
+//       };
+
+//       await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+//       console.log('Observation saved to backend successfully');
+//     } catch (error) {
+//       console.error('Failed to save observation to backend:', error);
+//       // Don't show error to user as it's not critical
+//     }
+//   }, [dataValue?.dataState?.selectedBranch]);
+
+//   // Updated saveDiagnosticToBackend function
+//   const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
+//     try {
+//       // Check if diagnostic test is already added in the current prescription
+//       const existingByName = labTest.some(
+//         test => test.name && diagnosticText && 
+//                 test.name.toLowerCase() === diagnosticText.toLowerCase()
+//       );
+      
+//       if (existingByName) {
+//         message.info('This diagnostic test is already added');
+//         return;
+//       }
+
+//       // Get branch ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      
+//       if (!branchId) {
+//         console.error('Branch ID not found in localStorage');
+//         return;
+//       }
+
+//       const payload = {
+//         name: diagnosticText,
+//         branch: parseInt(branchId)
+//       };
+
+//       const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
+//       console.log('Diagnostic test saved to backend successfully');
+      
+//       // Return the response data to add to the lab test list
+//       return response.data;
+//     } catch (error) {
+//       console.error('Failed to save diagnostic test:', error);
+//       // Don't show error to user as it's not critical
+//       throw error;
+//     }
+//   }, [labTest, dataValue?.dataState?.selectedBranch]);
+
 //   // Fetch recent advice and instructions with error handling
 //   useEffect(() => {
 //     const fetchRecentAdvice = async () => {
@@ -1052,59 +1241,90 @@
 //     fetchRecentInstructions();
 //   }, [dataValue?.dataState?.selectedDoctor]);
 
-//   // Advice search handler with error handling
+//   // Enhanced advice search handler
 //   const handleAdviceSearch = useCallback(async (searchText) => {
-//     if (!searchText || searchText.length < 2) {
+//     if (!searchText || searchText.trim().length < 2) {
 //       setAdviceSearchOptions([]);
 //       return;
 //     }
 
 //     setAdviceSearchLoading(true);
 //     try {
+//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      
+//       if (!doctorId) {
+//         setAdviceSearchOptions([]);
+//         return;
+//       }
+      
 //       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
 //         params: {
-//           search: searchText
+//           search: searchText.trim(),
+//           doctor_id: doctorId
 //         }
 //       });
       
-//       if (response.data) {
-//         const options = response.data.map(item => ({
-//           value: item.advice,
-//           label: item.advice,
-//           data: item
-//         }));
+//       if (response.data && Array.isArray(response.data)) {
+//         // Filter out already added advice and create options
+//         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
+//         const options = response.data
+//           .filter(item => item.advice && !existingAdvice.has(item.advice.toLowerCase()))
+//           .map(item => ({
+//             value: item.advice,
+//             label: item.advice,
+//             data: item
+//           }));
+        
 //         setAdviceSearchOptions(options);
+//       } else {
+//         setAdviceSearchOptions([]);
 //       }
 //     } catch (error) {
 //       console.error("Error searching advice:", error);
 //       setAdviceSearchOptions([]);
+//       // Don't show error message for search failures
 //     } finally {
 //       setAdviceSearchLoading(false);
 //     }
-//   }, []);
+//   }, [advice]);
 
-//   // Instruction search handler with error handling
+//   // Enhanced instruction search handler
 //   const handleInstructionSearch = useCallback(async (searchText) => {
-//     if (!searchText || searchText.length < 2) {
+//     if (!searchText || searchText.trim().length < 2) {
 //       setInstructionSearchOptions([]);
 //       return;
 //     }
 
 //     setInstructionSearchLoading(true);
 //     try {
+//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      
+//       if (!doctorId) {
+//         setInstructionSearchOptions([]);
+//         return;
+//       }
+      
 //       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
 //         params: {
-//           search: searchText
+//           search: searchText.trim(),
+//           doctor_id: doctorId
 //         }
 //       });
       
-//       if (response.data) {
-//         const options = response.data.map(item => ({
-//           value: item.instruction,
-//           label: item.instruction,
-//           data: item
-//         }));
+//       if (response.data && Array.isArray(response.data)) {
+//         // Filter out already added instructions and create options
+//         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
+//         const options = response.data
+//           .filter(item => item.instruction && !existingInstructions.has(item.instruction.toLowerCase()))
+//           .map(item => ({
+//             value: item.instruction,
+//             label: item.instruction,
+//             data: item
+//           }));
+        
 //         setInstructionSearchOptions(options);
+//       } else {
+//         setInstructionSearchOptions([]);
 //       }
 //     } catch (error) {
 //       console.error("Error searching instruction:", error);
@@ -1112,87 +1332,131 @@
 //     } finally {
 //       setInstructionSearchLoading(false);
 //     }
-//   }, []);
+//   }, [instruction]);
 
-//   // Debounce for advice search
-//   useEffect(() => {
-//     const debounceTimer = setTimeout(() => {
-//       if (adviceSearchField?.length > 2) {
-//         handleAdviceSearch(adviceSearchField);
-//       }
-//     }, 300);
-
-//     return () => clearTimeout(debounceTimer);
-//   }, [adviceSearchField, handleAdviceSearch]);
-
-//   // Debounce for instruction search
-//   useEffect(() => {
-//     const debounceTimer = setTimeout(() => {
-//       if (instructionSearchField?.length > 2) {
-//         handleInstructionSearch(instructionSearchField);
-//       }
-//     }, 300);
-
-//     return () => clearTimeout(debounceTimer);
-//   }, [instructionSearchField, handleInstructionSearch]);
-
-//   // Save advice to backend with error handling
-//   const saveAdviceToBackend = useCallback(async (adviceText) => {
-//     try {
-//       // Get branch ID and doctor ID from localStorage
-//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      
-//       if (!branchId || !doctorId) {
-//         message.error("Branch ID or Doctor ID not found");
-//         return false;
-//       }
-      
-//       const payload = {
-//         advice: adviceText,
-//         description: "", // We don't have a description in the input, so send empty
-//         branch: parseInt(branchId),
-//         doctor: parseInt(doctorId)
-//       };
-      
-//       await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
-//       message.success("Advice saved successfully");
-//       return true;
-//     } catch (error) {
-//       console.error("Error saving advice:", error);
-//       message.error("Failed to save advice");
-//       return false;
+//   // Enhanced save advice function
+//   const saveAdvice = useCallback(async (e) => {
+//     if (e) e.preventDefault();
+    
+//     const adviceText = adviceSearchField.trim();
+//     if (!adviceText) {
+//       message.warning('Please enter advice text');
+//       return;
 //     }
-//   }, [dataValue?.dataState]);
 
-//   // Save instruction to backend with error handling
-//   const saveInstructionToBackend = useCallback(async (instructionText) => {
-//     try {
-//       // Get branch ID and doctor ID from localStorage
-//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-//       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      
-//       if (!branchId || !doctorId) {
-//         message.error("Branch ID or Doctor ID not found");
-//         return false;
-//       }
-      
-//       const payload = {
-//         instruction: instructionText,
-//         description: "", // We don't have a description in the input, so send empty
-//         branch: parseInt(branchId),
-//         doctor: parseInt(doctorId)
-//       };
-      
-//       await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
-//       message.success("Instruction saved successfully");
-//       return true;
-//     } catch (error) {
-//       console.error("Error saving instruction:", error);
-//       message.error("Failed to save instruction");
-//       return false;
+//     // Check if already in the current advice list
+//     if (advice.some(item => item.toLowerCase() === adviceText.toLowerCase())) {
+//       message.info('This advice is already added');
+//       setAdviceSearchField("");
+//       return;
 //     }
-//   }, [dataValue?.dataState]);
+
+//     setSavingAdvice(true);
+//     try {
+//       const success = await saveAdviceToBackend(adviceText);
+//       if (success) {
+//         // Add to current advice list
+//         setAdvice(prev => [...prev, adviceText]);
+//         setAdviceSearchField("");
+//         setAdviceSearchOptions([]);
+//         message.success('Advice added successfully!');
+//       }
+//     } catch (error) {
+//       console.error('Error saving advice:', error);
+//       message.error('Failed to save advice');
+//     } finally {
+//       setSavingAdvice(false);
+//     }
+//   }, [adviceSearchField, advice, saveAdviceToBackend]);
+
+//   // Enhanced save instruction function
+//   const saveInstruction = useCallback(async (e) => {
+//     if (e) e.preventDefault();
+    
+//     const instructionText = instructionSearchField.trim();
+//     if (!instructionText) {
+//       message.warning('Please enter instruction text');
+//       return;
+//     }
+
+//     // Check if already in the current instruction list
+//     if (instruction.some(item => item.toLowerCase() === instructionText.toLowerCase())) {
+//       message.info('This instruction is already added');
+//       setInstructionSearchField("");
+//       return;
+//     }
+
+//     setSavingInstruction(true);
+//     try {
+//       const success = await saveInstructionToBackend(instructionText);
+//       if (success) {
+//         // Add to current instruction list
+//         setInstruction(prev => [...prev, instructionText]);
+//         setInstructionSearchField("");
+//         setInstructionSearchOptions([]);
+//         message.success('Instruction added successfully!');
+//       }
+//     } catch (error) {
+//       console.error('Error saving instruction:', error);
+//       message.error('Failed to save instruction');
+//     } finally {
+//       setSavingInstruction(false);
+//     }
+//   }, [instructionSearchField, instruction, saveInstructionToBackend]);
+
+//   // Enhanced advice search with better debouncing
+//   const handleAdviceSearchChange = useCallback((value) => {
+//     setAdviceSearchField(value);
+    
+//     // Clear existing timeout
+//     if (adviceSearchTimeout) {
+//       clearTimeout(adviceSearchTimeout);
+//     }
+    
+//     // Set new timeout for search
+//     if (value && value.trim().length >= 2) {
+//       const newTimeout = setTimeout(() => {
+//         handleAdviceSearch(value);
+//       }, 500); // Increased debounce time to 500ms
+      
+//       setAdviceSearchTimeout(newTimeout);
+//     } else {
+//       setAdviceSearchOptions([]);
+//     }
+//   }, [adviceSearchTimeout, handleAdviceSearch]);
+
+//   // Enhanced instruction search with better debouncing
+//   const handleInstructionSearchChange = useCallback((value) => {
+//     setInstructionSearchField(value);
+    
+//     // Clear existing timeout
+//     if (instructionSearchTimeout) {
+//       clearTimeout(instructionSearchTimeout);
+//     }
+    
+//     // Set new timeout for search
+//     if (value && value.trim().length >= 2) {
+//       const newTimeout = setTimeout(() => {
+//         handleInstructionSearch(value);
+//       }, 500); // Increased debounce time to 500ms
+      
+//       setInstructionSearchTimeout(newTimeout);
+//     } else {
+//       setInstructionSearchOptions([]);
+//     }
+//   }, [instructionSearchTimeout, handleInstructionSearch]);
+
+//   // Cleanup timeouts on component unmount
+//   useEffect(() => {
+//     return () => {
+//       if (adviceSearchTimeout) {
+//         clearTimeout(adviceSearchTimeout);
+//       }
+//       if (instructionSearchTimeout) {
+//         clearTimeout(instructionSearchTimeout);
+//       }
+//     };
+//   }, [adviceSearchTimeout, instructionSearchTimeout]);
 
 //   useEffect(() => {
 //     const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
@@ -1336,6 +1600,7 @@
 //     axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
 //       setVitalSign({
 //         weight: res.data?.weight,
+//         weight_unit: res.data?.weight_unit || "kg",
 //         high_bp: res.data?.high_bp,
 //         low_bp: res.data?.low_bp,
 //         temperature: res.data?.temperature,
@@ -1664,7 +1929,7 @@
 //     } catch (error) {
 //       message.error("Failed to save finding");
 //     }
-//   }, [findings, findingsSearchField]);
+//   }, [findings, findingsSearchField, saveFindingToBackend]);
 
 //   const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
 //     // Check if finding already exists by ID
@@ -2836,6 +3101,7 @@
 //   function updateVitals(values) {
 //     let newValues = {
 //       ...values,
+//       weight_unit: values?.weight_unit || vitalSign?.weight_unit || "kg",
 //       referred_by: vitalSign?.referred_by,
 //       medical_history: vitalSign?.medical_history,
 //     };
@@ -2858,6 +3124,7 @@
 //     setShowDetails(true);
 //     vitalsForm.setFieldsValue({
 //       ...vitalSign,
+//        weight_unit: vitalSign?.weight_unit || "kg",
 //     });
 //   }
 
@@ -2967,6 +3234,8 @@
 //   const onAddNewDrugDrawerClose = useCallback(() => {
 //     setOpenDrawer(false);
 //     addNewDrugForm.resetFields();
+//     setMedicineSearchTerm("");
+//     setMedicineSearchResults([]);
 //   }, []);
 
 //   // Validate a specific section of the form
@@ -3044,7 +3313,10 @@
 
 //   function getMinimisedPrescription() {
 //     return {
-//       vital_sign: vitalSign,
+//       vital_sign: {
+//       ...vitalSign,
+//       weight_unit: vitalSign.weight_unit || "kg" // Ensure unit is included
+//     },
 //       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
 //       summary: summaries,
 //       prescription: prescription,
@@ -3107,56 +3379,6 @@
 //     }
 //   }
 
-//   // Function to save new findings to backend
-//   const saveFindingToBackend = useCallback(async (findingText) => {
-//     try {
-//       // Get branch ID from localStorage
-//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
-//       if (!branchId) {
-//         console.error('Branch ID not found in localStorage');
-//         return;
-//       }
-
-//       const payload = {
-//         symptomes: findingText,
-//         branch: parseInt(branchId),
-//         is_observation: true
-//       };
-
-//       await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
-//       console.log('Finding saved to backend successfully');
-//     } catch (error) {
-//       console.error('Failed to save finding to backend:', error);
-//       // Don't show error to user as it's not critical
-//     }
-//   }, [dataValue?.dataState?.selectedBranch]);
-
-//   // Function to save new observations to backend
-//   const saveObservationToBackend = useCallback(async (observationText) => {
-//     try {
-//       // Get branch ID from localStorage
-//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
-//       if (!branchId) {
-//         console.error('Branch ID not found in localStorage');
-//         return;
-//       }
-
-//       const payload = {
-//         symptomes: observationText,
-//         branch: parseInt(branchId),
-//         is_observation: true
-//       };
-
-//       await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
-//       console.log('Observation saved to backend successfully');
-//     } catch (error) {
-//       console.error('Failed to save observation to backend:', error);
-//       // Don't show error to user as it's not critical
-//     }
-//   }, [dataValue?.dataState?.selectedBranch]);
-
 //   // Updated diagnostic search handler
 //   const handleDiagnosticSearch = useCallback(async (searchText) => {
 //     if (!selectedDoctor || !searchText || searchText.length < 2) {
@@ -3199,45 +3421,6 @@
 //       setDiagnosticSearchLoading(false);
 //     }
 //   }, [selectedDoctor, labTest]);
-
-//   // Updated saveDiagnosticToBackend function
-//   const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
-//     try {
-//       // Check if diagnostic test is already added in the current prescription
-//       const existingByName = labTest.some(
-//         test => test.name && diagnosticText && 
-//                 test.name.toLowerCase() === diagnosticText.toLowerCase()
-//       );
-      
-//       if (existingByName) {
-//         message.info('This diagnostic test is already added');
-//         return;
-//       }
-
-//       // Get branch ID from localStorage
-//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
-//       if (!branchId) {
-//         console.error('Branch ID not found in localStorage');
-//         return;
-//       }
-
-//       const payload = {
-//         name: diagnosticText,
-//         branch: parseInt(branchId)
-//       };
-
-//       const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
-//       console.log('Diagnostic test saved to backend successfully');
-      
-//       // Return the response data to add to the lab test list
-//       return response.data;
-//     } catch (error) {
-//       console.error('Failed to save diagnostic test to backend:', error);
-//       // Don't show error to user as it's not critical
-//       throw error;
-//     }
-//   }, [labTest]);
 
 //   const saveObservation = useCallback((e) => {
 //     e.preventDefault();
@@ -3283,50 +3466,6 @@
 //     setSummaryField("");
 //   }, [summaryField, summaries, summaryTagList]);
 
-//   // Update the saveAdvice function
-//   const saveAdvice = useCallback(async (e) => {
-//     e.preventDefault();
-//     const adviceText = adviceField.trim();
-//     if (!adviceText) return;
-
-//     // Check if already in the current advice list
-//     if (advice.some(item => item.toLowerCase() === adviceText.toLowerCase())) {
-//       message.info('Advice already added');
-//       setAdviceField("");
-//       return;
-//     }
-
-//     // Save to backend
-//     const success = await saveAdviceToBackend(adviceText);
-//     if (success) {
-//       // Update state
-//       setAdvice([...advice, adviceText]);
-//       setAdviceField("");
-//     }
-//   }, [adviceField, advice, saveAdviceToBackend]);
-
-//   // Update the saveInstruction function
-//   const saveInstruction = useCallback(async (e) => {
-//     e.preventDefault();
-//     const instructionText = instructionField.trim();
-//     if (!instructionText) return;
-
-//     // Check if already in the current instruction list
-//     if (instruction.some(item => item.toLowerCase() === instructionText.toLowerCase())) {
-//       message.info('Instruction already added');
-//       setInstructionField("");
-//       return;
-//     }
-
-//     // Save to backend
-//     const success = await saveInstructionToBackend(instructionText);
-//     if (success) {
-//       // Update state
-//       setInstruction([...instruction, instructionText]);
-//       setInstructionField("");
-//     }
-//   }, [instructionField, instruction, saveInstructionToBackend]);
-
 //   const handleNavigatePostCompletion = useCallback((next = true) => {
 //     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
 //     if (next) {
@@ -3347,108 +3486,125 @@
 //     }
 //   }, [navigate, patient, location?.state?.filter_date]);
 
-//   const renderSymptomTags = useCallback(() => {
-//     const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
-
-//     const getSeverityText = (data) => {
-//       if (!data) return "";
-//       const parts = [];
-//       if (data.facing_since) parts.push(`Suffering since ${data.facing_since} days`);
-//       if (data.note) parts.push(`Note : ${data.note}`);
-//       if (data.severity) parts.push(`Severity : ${data.severity}`);
-//       return `(${parts.join(" | ")})`;
-//     };
-
-//     const handleTagClick = (symptom, isSelected, value) => {
-//       if (!isSelected) {
-//         onSymptomSelect(value, symptom);
-//         if (enableSymptomPopup) {
-//           setSymptomSeverityModalData({
-//             open: true,
-//             symptom: symptom.data.id,
-//             symptomData: { label: value },
-//           });
-//         }
-//       } else {
-//         if (enableSymptomPopup) {
-//           setSymptomSeverityModalData({
-//             open: true,
-//             symptom: symptom.data.id,
-//             symptomData: { label: symptom.data.symptomes },
-//             severityData: symptomSeverityData[symptom.data.id],
-//           });
-//         }
+//  const renderSymptomTags = useCallback(() => {
+//   const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
+// const getSeverityText = (data) => {
+//   if (!data || Object.keys(data).length === 0) return "";
+  
+//   // Check if severity data has any meaningful values
+//   const hasValidSeverityData = 
+//     (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') ||
+//     (data?.severity && data.severity.trim() !== '') ||
+//     (data?.note && data.note.trim() !== '');
+  
+//   if (!hasValidSeverityData) return "";
+  
+//   // Build parts only for non-empty values
+//   const parts = [];
+//   if (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') {
+//     parts.push(`Suffering since ${data.facing_since} days`);
+//   }
+//   if (data?.severity && data.severity.trim() !== '') {
+//     parts.push(data.severity);
+//   }
+//   if (data?.note && data.note.trim() !== '') {
+//     parts.push(`Note: ${data.note}`);
+//   }
+  
+//   return parts.length > 0 ? `(${parts.join(" | ")})` : "";
+// };
+//   const handleTagClick = (symptom, isSelected, value) => {
+//     if (!isSelected) {
+//       onSymptomSelect(value, symptom);
+//       if (enableSymptomPopup) {
+//         setSymptomSeverityModalData({
+//           open: true,
+//           symptom: symptom.data.id,
+//           symptomData: { label: value },
+//         });
 //       }
-//     };
+//     } else {
+//       if (enableSymptomPopup) {
+//         setSymptomSeverityModalData({
+//           open: true,
+//           symptom: symptom.data.id,
+//           symptomData: { label: symptom.data.symptomes },
+//           severityData: symptomSeverityData[symptom.data.id],
+//         });
+//       }
+//     }
+//   };
 
-//     const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
-//       const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-//       const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
+//   const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
+//     const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
+//     const severityData = symptomSeverityData[symptom.data.id];
+//     const severityText = getSeverityText(severityData);
+
+//     return (
+//       <Tag
+//         key={`most-${symptom.data.id}`}
+//         className="m-1 th-pointer"
+//         style={{ cursor: "pointer", fontSize: "16px" }}
+//         color={!isSelected ? getRandomColor(index) : ""}
+//         onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
+//       >
+//         {symptom.value} {severityText}
+//       </Tag>
+//     );
+//   });
+
+//   const selectedOnlyTags = selectedSymptoms
+//     .filter(symptom => !idsInMostUsed.has(symptom.id))
+//     .map((symptom, index) => {
+//       const severityData = symptomSeverityData[symptom.id];
+//       const severityText = getSeverityText(severityData);
 
 //       return (
 //         <Tag
-//           key={`most-${symptom.data.id}`}
-//           className="m-1 th-pointer"
+//           key={`selected-${symptom.id}`}
+//           color=""
+//           closable
 //           style={{ cursor: "pointer", fontSize: "16px" }}
-//           color={!isSelected ? getRandomColor(index) : ""}
-//           onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
+//           onClick={() => {
+//             if (enableSymptomPopup) {
+//               setSymptomSeverityModalData({
+//                 open: true,
+//                 symptom: symptom.id,
+//                 symptomData: { label: symptom.symptomes },
+//                 severityData: symptomSeverityData[symptom.id],
+//               });
+//             }
+//           }}
+//           onClose={() => {
+//             handleRemoveSymptoms(symptom.id);
+//             setPrefilledObservations(
+//               prefilledObservations?.filter(
+//                 (e) => e?.data?.symptomes_fk !== symptom.id
+//               )
+//             );
+//             setPrefilledDiagnosis(
+//               prefilledDiagnosis?.filter(
+//                 (e) => e?.data?.symptomes_fk !== symptom.id
+//               )
+//             );
+//           }}
 //         >
-//           {symptom.value} {severityText}
+//           {symptom.symptomes} {severityText}
 //         </Tag>
 //       );
 //     });
 
-//     const selectedOnlyTags = selectedSymptoms
-//       .filter(symptom => !idsInMostUsed.has(symptom.id))
-//       .map((symptom, index) => {
-//         const severityText = getSeverityText(symptomSeverityData[symptom.id]);
-
-//         return (
-//           <Tag
-//             key={`selected-${symptom.id}`}
-//             color=""
-//             closable
-//             style={{ cursor: "pointer", fontSize: "16px" }}
-//             onClick={() => {
-//               if (enableSymptomPopup) {
-//                 setSymptomSeverityModalData({
-//                   open: true,
-//                   symptom: symptom.id,
-//                   symptomData: { label: symptom.symptomes },
-//                   severityData: symptomSeverityData[symptom.id],
-//                 });
-//               }
-//             }}
-//             onClose={() => {
-//               handleRemoveSymptoms(symptom.id);
-//               setPrefilledObservations(
-//                 prefilledObservations?.filter(
-//                   (e) => e?.data?.symptomes_fk !== symptom.id
-//                 )
-//               );
-//               setPrefilledDiagnosis(
-//                 prefilledDiagnosis?.filter(
-//                   (e) => e?.data?.symptomes_fk !== symptom.id
-//                 )
-//               );
-//             }}
-//           >
-//             {symptom.symptomes} {severityText}
-//           </Tag>
-//         );
-//       });
-
-//     return [...mostUsedTags, ...selectedOnlyTags];
-//   }, [
-//     mostUsedSymptoms,
-//     selectedSymptoms,
-//     symptomSeverityData,
-//     onSymptomSelect,
-//     handleRemoveSymptoms,
-//     setPrefilledObservations,
-//     setPrefilledDiagnosis,
-//     setSymptomSeverityModalData,
-//   ]);
+//   return [...mostUsedTags, ...selectedOnlyTags];
+// }, [
+//   mostUsedSymptoms,
+//   selectedSymptoms,
+//   symptomSeverityData,
+//   onSymptomSelect,
+//   handleRemoveSymptoms,
+//   setPrefilledObservations,
+//   setPrefilledDiagnosis,
+//   setSymptomSeverityModalData,
+// ]);
 
 //   const renderFindingsTags = useCallback(() => {
 //     // exclude findingsTagList and observationSuggestions
@@ -3766,6 +3922,66 @@
 //     return () => clearTimeout(debounceTimer);
 //   }, [diagnosticSearchField, handleDiagnosticSearch]);
 
+//   // Medicine search handler for Add Drug drawer
+//   const handleMedicineSearch = async (searchTerm) => {
+//     if (!searchTerm || searchTerm.length < 2) {
+//       setMedicineSearchResults([]);
+//       return;
+//     }
+
+//     setMedicineSearchLoading(true);
+//     try {
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+//       if (!branchId) {
+//         message.error("Branch ID not found");
+//         return;
+//       }
+
+//       const response = await axios.get(
+//         `https://apidemo.welldonehealth.in/apiV1/branch-medicine-catlog/?search=${searchTerm}`,
+//         {
+//           params: {
+//             branch: branchId
+//           }
+//         }
+//       );
+
+//       if (response.data && response.data.results) {
+//         setMedicineSearchResults(response.data.results);
+//       } else {
+//         setMedicineSearchResults([]);
+//       }
+//     } catch (error) {
+//       console.error("Error searching medicines:", error);
+//       message.error("Failed to search medicines");
+//       setMedicineSearchResults([]);
+//     } finally {
+//       setMedicineSearchLoading(false);
+//     }
+//   };
+
+//   // Handle selection of a medicine from search results
+//   const handleSelectMedicineFromSearch = (medicine) => {
+//     // Populate form fields with the selected medicine data
+//     addNewDrugForm.setFieldsValue({
+//       product_name: medicine.product_name || "",
+//       manufacturer: medicine.manufacturer || "",
+//       drug_form: medicine.drug_form || "",
+//       composition_name: medicine.composition_name || "",
+//       // Note: The API response doesn't include all fields, so we'll populate what we have
+//       shedule: "",
+//       therapeutic_class: "",
+//       prescription: "",
+//       route_of_administration: "",
+//       intake: "",
+//       storage: ""
+//     });
+    
+//     // Clear search results and term
+//     setMedicineSearchResults([]);
+//     setMedicineSearchTerm("");
+//   };
+
 //   return (
 //     <div className="">
 //       {previewModal ? (
@@ -3798,17 +4014,46 @@
 //           })()}
 //           observation={findings} // Updated from observations
 //           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
-//           symptoms={selectedSymptoms?.map((each) => {
-//             const severityData = symptomSeverityData[each?.id];
-//             return `${each?.symptomes || ""} ${severityData
-//               ? `(${severityData?.facing_since
-//                 ? `Suffering since ${severityData.facing_since} days`
-//                 : ""
-//               }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-//               })`
-//               : ""
-//               }`;
-//           })}
+//          symptoms={selectedSymptoms?.map((each) => {
+//   const severityData = symptomSeverityData[each?.id];
+//   const symptomName = each?.symptomes || "";
+  
+//   // If no severity data at all, return just the symptom name
+//   if (!severityData || Object.keys(severityData).length === 0) {
+//     return symptomName;
+//   }
+  
+//   // Check if severity data has any meaningful (non-empty) values
+//   const hasValidSeverityData = 
+//     (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
+//     (severityData?.severity && severityData.severity.trim() !== '') ||
+//     (severityData?.note && severityData.note.trim() !== '');
+  
+//   // If no valid severity data, return just the symptom name
+//   if (!hasValidSeverityData) {
+//     return symptomName;
+//   }
+  
+//   // Build parts array only for non-empty values
+//   const severityParts = [];
+  
+//   if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
+//     severityParts.push(`Suffering since ${severityData.facing_since} days`);
+//   }
+  
+//   if (severityData?.severity && severityData.severity.trim() !== '') {
+//     severityParts.push(severityData.severity);
+//   }
+  
+//   if (severityData?.note && severityData.note.trim() !== '') {
+//     severityParts.push(`Note: ${severityData.note}`);
+//   }
+  
+//   // Only add parentheses if there are actual severity parts to show
+//   return severityParts.length > 0 
+//     ? `${symptomName} (${severityParts.join(", ")})`
+//     : symptomName;
+// })}
 //           revisit={
 //             selectedFollowUp ?
 //               `${selectedFollowUp != -1 ?
@@ -3918,7 +4163,7 @@
 //                       >
 //                         <span>
 //                           <i className="th-grey fas fa-weight mx-2"></i>
-//                           {vitalSign?.weight} Kg
+//                           {vitalSign?.weight} {vitalSign?.weight_unit || "kg"}
 //                         </span>
 //                       </Tag>
 //                     )}
@@ -4374,54 +4619,60 @@
 //                           {/* Closed View: show only selected symptom chips */}
 //                           <div className="d-flex gap-3 flex-wrap">
 //                             {selectedSymptoms.map((each, index) => {
-//                               const severityData = symptomSeverityData[each?.id] || {};
-//                               const label = each?.symptomes || each?.label || each?.name || '';
-//                               return (
-//                                 <Tag
-//                                   key={`${each?.id || label}-${index}`}
-//                                   color={""}
-//                                   className="th-pointer my-1"
-//                                   closable
-//                                   style={{ cursor: "pointer", fontSize: "16px" }}
-//                                   onClick={() => {
-//                                     if (enableSymptomPopup) {
-//                                       setSymptomSeverityModalData({
-//                                         open: true,
-//                                         symptom: each?.id,
-//                                         symptomData: { label },
-//                                         severityData: {
-//                                           note: severityData?.note,
-//                                           facing_since: severityData?.facing_since,
-//                                           severity: severityData?.severity,
-//                                         },
-//                                       });
-//                                     }
-//                                   }}
-//                                   onClose={() => {
-//                                     handleRemoveSymptoms(each?.id);
-//                                     setPrefilledObservations(
-//                                       prefilledObservations?.filter(
-//                                         (e) => e?.data?.symptomes_fk !== each?.id
-//                                       )
-//                                     );
-//                                     setPrefilledDiagnosis(
-//                                       prefilledDiagnosis?.filter(
-//                                         (e) => e?.data?.symptomes_fk !== each?.id
-//                                       )
-//                                     );
-//                                   }}
-//                                 >
-//                                   {label}{" "}
-//                                   {(
-//                                     severityData?.facing_since ||
-//                                     severityData?.note ||
-//                                     severityData?.severity
-//                                   ) && (
-//                                     `(${severityData?.facing_since ? `Suffering since ${severityData.facing_since} days` : ''}${severityData?.note ? `${severityData?.facing_since ? ' | ' : ''}Note : ${severityData.note}` : ''}${severityData?.severity ? `${(severityData?.facing_since || severityData?.note) ? ' | ' : ''}Severity : ${severityData.severity}` : ''} )`
-//                                   )}
-//                                 </Tag>
-//                               );
-//                             })}
+//   const severityData = symptomSeverityData[each?.id] || {};
+//   const label = each?.symptomes || each?.label || each?.name || '';
+  
+//   // Check if severity data has any meaningful values
+//   const hasValidSeverityData = 
+//     (severityData?.facing_since !== undefined && severityData.facing_since !== null && severityData.facing_since !== '') ||
+//     (severityData?.severity && severityData.severity.trim() !== '') ||
+//     (severityData?.note && severityData.note.trim() !== '');
+  
+//   const severityText = hasValidSeverityData ? `(${
+//     [
+//       severityData?.facing_since !== undefined && severityData.facing_since !== null && severityData.facing_since !== '' 
+//         ? `Suffering since ${severityData.facing_since} days` 
+//         : '',
+//       severityData?.note ? `Note: ${severityData.note}` : '',
+//       severityData?.severity ? severityData.severity : ''
+//     ].filter(Boolean).join(' | ')
+//   })` : '';
+
+//   return (
+//     <Tag
+//       key={`${each?.id || label}-${index}`}
+//       color={""}
+//       className="th-pointer my-1"
+//       closable
+//       style={{ cursor: "pointer", fontSize: "16px" }}
+//       onClick={() => {
+//         if (enableSymptomPopup) {
+//           setSymptomSeverityModalData({
+//             open: true,
+//             symptom: each?.id,
+//             symptomData: { label },
+//             severityData: severityData,
+//           });
+//         }
+//       }}
+//       onClose={() => {
+//         handleRemoveSymptoms(each?.id);
+//         setPrefilledObservations(
+//           prefilledObservations?.filter(
+//             (e) => e?.data?.symptomes_fk !== each?.id
+//           )
+//         );
+//         setPrefilledDiagnosis(
+//           prefilledDiagnosis?.filter(
+//             (e) => e?.data?.symptomes_fk !== each?.id
+//           )
+//         );
+//       }}
+//     >
+//       {label} {severityText}
+//     </Tag>
+//   );
+// })}
 //                           </div>
 //                         </>
 //                         :
@@ -5708,70 +5959,73 @@
 //     </div>
 //     {activeSubSection === 'advice' &&
 //       <>
-//         <div className="d-flex">
+//         <div className="d-flex align-items-center gap-2 mb-2">
 //           <AutoComplete
-//             className="w-100 my-2"
+//             className="flex-grow-1"
 //             value={adviceSearchField}
 //             options={adviceSearchOptions}
-//             style={{ width: 200 }}
+//             style={{ width: '100%' }}
 //             onSelect={(value, option) => {
 //               if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
 //                 setAdvice([...advice, value]);
+//                 setAdviceSearchField("");
+//                 setAdviceSearchOptions([]);
+//                 message.success('Advice added!');
 //               } else {
-//                 message.info('Advice already added');
+//                 message.info('This advice is already added');
 //               }
-//               setAdviceSearchField("");
-//               setAdviceSearchOptions([]);
 //             }}
 //             placeholder={
 //               <div>
-//                 <SearchOutlined /> Search Advice...
+//                 <SearchOutlined /> Search or type new advice...
 //               </div>
 //             }
-//             onChange={(newValue) => {
-//               setAdviceSearchField(newValue);
-//             }}
+//             onChange={handleAdviceSearchChange}
 //             size="large"
-//             onPressEnter={(e) => {
-//               if (adviceSearchField) {
-//                 saveAdvice(e);
-//               }
-//             }}
+//             notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
 //           />
-//           {adviceSearchField && (
-//             <Button
-//               type="primary"
-//               icon={<EnterOutlined />}
-//               size="large"
-//               onClick={saveAdvice}
-//               className="ml-2"
-//             >
-//               Save
-//             </Button>
-//           )}
+//           <Button
+//             type="primary"
+//             icon={<EnterOutlined />}
+//             size="large"
+//             onClick={saveAdvice}
+//             loading={savingAdvice}
+//             disabled={!adviceSearchField?.trim()}
+//             style={{ minWidth: '100px' }}
+//           >
+//             {savingAdvice ? 'Saving...' : 'Save'}
+//           </Button>
 //         </div>
-//         <div className="th-12">Press enter to save!</div>
+//         <div className="th-12 text-muted mb-2">
+//           Type to search existing advice or enter new advice and click Save
+//         </div>
 
-//         {/* Conditionally show advice suggestions based on toggle state */}
-//         {adviceSuggestionsEnabled && (
+//         {/* Recently used advice */}
+//         {adviceSuggestionsEnabled && recentAdvice.length > 0 && (
 //           <div className="mt-2">
-//             <p className="th-12 text-muted mb-1">Recently used:</p>
-//             {recentAdvice.map((item, index) => (
-//               <Tag
-//                 key={item.id || index}
-//                 color={getRandomColor(index)}
-//                 style={{ cursor: "pointer", fontSize: "16px" }}
-//                 onClick={() => {
-//                   if (!advice.some(a => a.toLowerCase() === item.advice.toLowerCase())) {
-//                     setAdvice([...advice, item.advice]);
-//                   } else {
-//                     message.info('Advice already added');
-//                   }
-//                 }}
-//               >
-//                 {item.advice}
-//               </Tag>
-//             ))}
+//             <p className="th-12 text-muted mb-1">Recently used advice:</p>
+//             <div className="d-flex flex-wrap gap-2">
+//               {recentAdvice
+//                 .filter(item => item.advice && !advice.some(a => a.toLowerCase() === item.advice.toLowerCase()))
+//                 .slice(0, 10) // Limit to 10 recent items
+//                 .map((item, index) => (
+//                   <Tag
+//                     key={item.id || index}
+//                     color={getRandomColor(index)}
+//                     style={{ cursor: "pointer", fontSize: "14px" }}
+//                     onClick={() => {
+//                       if (!advice.some(a => a.toLowerCase() === item.advice.toLowerCase())) {
+//                         setAdvice([...advice, item.advice]);
+//                         message.success('Advice added!');
+//                       } else {
+//                         message.info('Advice already added');
+//                       }
+//                     }}
+//                   >
+//                     {item.advice}
+//                   </Tag>
+//                 ))}
+//             </div>
 //           </div>
 //         )}
 //       </>
@@ -5824,70 +6078,75 @@
 //                           </div>
 //                           {activeSubSection === 'instructions' &&
 //                             <>
-//                               <div className="d-flex">
+//                               <div className="d-flex align-items-center gap-2 mb-2">
 //                                 <AutoComplete
-//                                   className="w-100 my-2"
+//                                   className="flex-grow-1"
 //                                   value={instructionSearchField}
 //                                   options={instructionSearchOptions}
-//                                   style={{ width: 200 }}
+//                                   style={{ width: '100%' }}
 //                                   onSelect={(value, option) => {
 //                                     if (!instruction.some(item => item.toLowerCase() === value.toLowerCase())) {
 //                                       setInstruction([...instruction, value]);
+//                                       setInstructionSearchField("");
+//                                       setInstructionSearchOptions([]);
+//                                       message.success('Instruction added!');
 //                                     } else {
-//                                       message.info('Instruction already added');
+//                                       message.info('This instruction is already added');
 //                                     }
-//                                     setInstructionSearchField("");
-//                                     setInstructionSearchOptions([]);
 //                                   }}
 //                                   placeholder={
 //                                     <div>
-//                                       <SearchOutlined /> Search Instructions...
+//                                       <SearchOutlined /> Search or type new instruction...
 //                                     </div>
 //                                   }
-//                                   onChange={(newValue) => {
-//                                     setInstructionSearchField(newValue);
-//                                   }}
+//                                   onChange={handleInstructionSearchChange}
 //                                   size="large"
-//                                   onPressEnter={(e) => {
-//                                     if (instructionSearchField) {
-//                                       saveInstruction(e);
-//                                     }
-//                                   }}
+//                                   notFoundContent={instructionSearchLoading ? "Searching..." : "No instructions found"}
 //                                 />
-//                                 {instructionSearchField && (
-//                                   <Button
-//                                     type="primary"
-//                                     icon={<EnterOutlined />}
-//                                     size="large"
-//                                     onClick={saveInstruction}
-//                                     className="ml-2"
-//                                   >
-//                                     Save
-//                                   </Button>
-//                                 )}
+//                                 <Button
+//                                   type="primary"
+//                                   icon={<EnterOutlined />}
+//                                   size="large"
+//                                   onClick={saveInstruction}
+//                                   loading={savingInstruction}
+//                                   disabled={!instructionSearchField?.trim()}
+//                                   style={{ minWidth: '100px' }}
+//                                 >
+//                                   {savingInstruction ? 'Saving...' : 'Save'}
+//                                 </Button>
 //                               </div>
-//                               <div className="th-12">Press enter to save!</div>
+//                               <div className="th-12 text-muted mb-2">
+//                                 Type to search existing instructions or enter new instruction and click Save
+//                               </div>
 
 //                               {/* Recently used instructions */}
-//                               <div className="mt-2">
-//                                 <p className="th-12 text-muted mb-1">Recently used:</p>
-//                                 {recentInstructions.map((item, index) => (
-//                                   <Tag
-//                                     key={item.id || index}
-//                                     color={getRandomColor(index)}
-//                                     style={{ cursor: "pointer", fontSize: "16px" }}
-//                                     onClick={() => {
-//                                       if (!instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase())) {
-//                                         setInstruction([...instruction, item.instruction]);
-//                                       } else {
-//                                         message.info('Instruction already added');
-//                                       }
-//                                     }}
-//                                   >
-//                                     {item.instruction}
-//                                   </Tag>
-//                                 ))}
-//                               </div>
+//                               {recentInstructions.length > 0 && (
+//                                 <div className="mt-2">
+//                                   <p className="th-12 text-muted mb-1">Recently used instructions:</p>
+//                                   <div className="d-flex flex-wrap gap-2">
+//                                     {recentInstructions
+//                                       .filter(item => item.instruction && !instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase()))
+//                                       .slice(0, 10) // Limit to 10 recent items
+//                                       .map((item, index) => (
+//                                         <Tag
+//                                           key={item.id || index}
+//                                           color={getRandomColor(index)}
+//                                           style={{ cursor: "pointer", fontSize: "14px" }}
+//                                           onClick={() => {
+//                                             if (!instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase())) {
+//                                               setInstruction([...instruction, item.instruction]);
+//                                               message.success('Instruction added!');
+//                                             } else {
+//                                               message.info('Instruction already added');
+//                                             }
+//                                           }}
+//                                         >
+//                                           {item.instruction}
+//                                         </Tag>
+//                                       ))}
+//                                   </div>
+//                                 </div>
+//                               )}
 //                             </>
 //                           }
 //                         </div>
@@ -5957,71 +6216,85 @@
 //                           {/* Open View */}
 //                           {activeSubSection === 'diagnostic-tests' &&
 //                             <>
-//                               <AutoComplete
-//                                 className="w-100 my-2"
-//                                 value={diagnosticSearchField}
-//                                 options={diagnosticSearchOptions}
-//                                 style={{ width: 200 }}
-//                                 size="large"
-//                                 onSelect={(e, val) => {
-//                                   onLabTestSelect(val);
-//                                 }}
-//                                 placeholder="Search Labtest Name..."
-//                                 onChange={(newValue) => {
-//                                   setDiagnosticSearchField(newValue);
-//                                 }}
-//                                 // Add filter to exclude already selected options
-//                                 filterOption={(inputValue, option) => {
-//                                   if (!option || !option.data || !option.value) return false;
-                                  
-//                                   const isAlreadySelected = labTest.some(
-//                                     test => test.id === option.data.id || 
-//                                             (test.name && option.value && 
-//                                             test.name.toLowerCase() === option.value.toLowerCase())
-//                                   );
-//                                   return !isAlreadySelected && option.value.toLowerCase().includes(inputValue.toLowerCase());
-//                                 }}
-//                                 suffixIcon={
-//                                   diagnosticSearchLoading ? (
-//                                     <Spin />
-//                                   ) : diagnosticSearchField ? (
-//                                     <Button
-//                                       type="primary"
-//                                       icon={<EnterOutlined />}
-//                                       size="small"
-//                                       onClick={async () => {
-//                                         if (diagnosticSearchField) {
-//                                           try {
-//                                             const response = await saveDiagnosticToBackend(diagnosticSearchField);
-//                                             setLabTest(prev => [...prev, response].filter(Boolean));
-//                                             setDiagnosticSearchField("");
-//                                             setDiagnosticSearchOptions([]);
-//                                             message.success("Diagnostic test saved successfully!");
-//                                           } catch (error) {
-//                                             message.error("Failed to save diagnostic test");
-//                                           }
-//                                         }
-//                                       }}
-//                                     >
-//                                       Save
-//                                     </Button>
-//                                   ) : null
-//                                 }
-//                                 onPressEnter={async (e) => {
-//                                   if (diagnosticSearchField) {
-//                                     try {
-//                                       const response = await saveDiagnosticToBackend(diagnosticSearchField);
-//                                       setLabTest(prev => [...prev, response].filter(Boolean));
-//                                       setDiagnosticSearchField("");
-//                                       setDiagnosticSearchOptions([]);
-//                                       message.success("Diagnostic test saved successfully!");
-//                                     } catch (error) {
-//                                       message.error("Failed to save diagnostic test");
+//                               <div className="d-flex align-items-center gap-2 mb-2">
+//                                 <AutoComplete
+//                                   className="flex-grow-1"
+//                                   value={diagnosticSearchField}
+//                                   options={diagnosticSearchOptions}
+//                                   style={{ width: '100%' }}
+//                                   onSelect={(value, option) => {
+//                                     // Automatically add the selected diagnostic to the list
+//                                     if (option && option.data) {
+//                                       // Check if it's already in the list
+//                                       const exists = labTest.some(
+//                                         test => test.id === option.data.id || 
+//                                                 (test.name && option.data.name && 
+//                                                 test.name.toLowerCase() === option.data.name.toLowerCase())
+//                                       );
+                                      
+//                                       if (!exists) {
+//                                         setLabTest(prev => [...prev, option.data]);
+//                                         message.success(`${option.data.name} added successfully!`);
+//                                       } else {
+//                                         message.info('This diagnostic test is already added');
+//                                       }
 //                                     }
-//                                   }
-//                                 }}
-//                               />
+                                    
+//                                     // Clear the search field after selection
+//                                     setDiagnosticSearchField("");
+//                                     setDiagnosticSearchOptions([]);
+//                                   }}
+//                                   placeholder="Search Labtest Name..."
+//                                   onChange={(newValue) => {
+//                                     setDiagnosticSearchField(newValue);
+//                                   }}
+//                                   // Add filter to exclude already selected options
+//                                   filterOption={(inputValue, option) => {
+//                                     if (!option || !option.data || !option.value) return false;
+                                    
+//                                     const isAlreadySelected = labTest.some(
+//                                       test => test.id === option.data.id || 
+//                                               (test.name && option.value && 
+//                                               test.name.toLowerCase() === option.value.toLowerCase())
+//                                     );
+//                                     return !isAlreadySelected && option.value.toLowerCase().includes(inputValue.toLowerCase());
+//                                   }}
+//                                   notFoundContent={diagnosticSearchLoading ? "Searching..." : "No diagnostics found"}
+//                                 />
+                                
+//                                 {/* Only show save button if the search text doesn't match any existing diagnostic */}
+//                                 {diagnosticSearchField && diagnosticSearchOptions.length === 0 && (
+//                                   <Button
+//                                     type="primary"
+                                    
+//                                     size="large"
+//                                     onClick={async () => {
+//                                       if (diagnosticSearchField) {
+//                                         try {
+//                                           const response = await saveDiagnosticToBackend(diagnosticSearchField);
+//                                           setLabTest(prev => [...prev, response].filter(Boolean));
+//                                           setDiagnosticSearchField("");
+//                                           setDiagnosticSearchOptions([]);
+//                                           message.success("Diagnostic test saved successfully!");
+//                                         } catch (error) {
+//                                           message.error("Failed to save diagnostic test");
+//                                         }
+//                                       }
+//                                     }}
+//                                     style={{ minWidth: '100px' }}
+//                                   >
+//                                     Save
+//                                   </Button>
+//                                 )}
+//                               </div>
                               
+//                               <div className="th-12 text-muted mb-2">
+//                                 {diagnosticSearchField && diagnosticSearchOptions.length === 0 
+//                                   ? "No existing diagnostics found. Click 'Add New' to create a new diagnostic test."
+//                                   : "Search and select from existing diagnostics or type a new one to add."
+//                                 }
+//                               </div>
+
 //                               <div>
 //                                 {mostUsedLabTests?.map((each) => {
 //                                     if (!each?.data) return null;
@@ -6165,28 +6438,54 @@
 //             Submit
 //           </Button>,
 //         ]}
-//         // Added styles to ensure form fields are visible
-//         bodyStyle={{ padding: '20px' }}
+//         width={600} // Increased width for better layout
 //       >
 //         <Form
 //           name="addDrugForm"
 //           form={addNewDrugForm}
 //           onFinish={addDrugHandler}
 //           layout="vertical"
-//           // Added style to ensure form is visible
-//           style={{ display: 'block', backgroundColor: 'white' }}
 //         >
 //           <Form.Item
 //             label="Product Name"
-//             placeholder="Product Name"
 //             name="product_name"
 //             rules={[{ required: true, message: "Please enter Product Name!" }]}
 //           >
-//             <Input type="text" />
+//             <AutoComplete
+//               placeholder="Search or enter product name..."
+//               options={medicineSearchResults.map(medicine => ({
+//                 value: medicine.product_name,
+//                 label: (
+//                   <div>
+//                     <div style={{ fontWeight: 'bold' }}>{medicine.product_name}</div>
+//                     {medicine.manufacturer && <div style={{ fontSize: '12px', color: '#666' }}>Manufacturer: {medicine.manufacturer}</div>}
+//                     {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {medicine.drug_form}</div>}
+//                   </div>
+//                 ),
+//                 data: medicine
+//               }))}
+//               onSearch={handleMedicineSearch}
+//               onSelect={(value, option) => {
+//                 // When a medicine is selected, populate all form fields
+//                 const medicine = option.data;
+//                 addNewDrugForm.setFieldsValue({
+//                   product_name: medicine.product_name || "",
+//                   manufacturer: medicine.manufacturer || "",
+//                   drug_form: medicine.drug_form || "",
+//                   composition_name: medicine.composition_name || "",
+//                   shedule: medicine.shedule || "",
+//                   therapeutic_class: medicine.therapeutic_class || "",
+//                   prescription: medicine.prescription || "",
+//                   route_of_administration: medicine.route_of_administration || "",
+//                   intake: medicine.intake || "",
+//                   storage: medicine.storage || ""
+//                 });
+//               }}
+//               notFoundContent={medicineSearchLoading ? <Spin size="small" /> : "No medicines found"}
+//             />
 //           </Form.Item>
 //           <Form.Item
 //             label="Manufacturer"
-//             placeholder="Manufacturer"
 //             name="manufacturer"
 //             rules={[{ message: "Please enter Manufacturer !" }]}
 //           >
@@ -6194,7 +6493,6 @@
 //           </Form.Item>
 //           <Form.Item
 //             label="Drug Form"
-//             placeholder="Drug Form"
 //             name="drug_form"
 //             rules={[{ required: true, message: "Please enter Drug Form!" }]}
 //           >
@@ -6202,7 +6500,6 @@
 //           </Form.Item>
 //           <Form.Item
 //             label="Composition Name"
-//             placeholder="Composition Name"
 //             name="composition_name"
 //             rules={[
 //               { required: true, message: "Please enter Composition Name!" },
@@ -6262,7 +6559,6 @@
 //           >
 //             <Input type="text" />
 //           </Form.Item>
-//           {/*  */}
 //         </Form>
 //       </Drawer>
 //       <Modal
@@ -6310,7 +6606,7 @@
 //             </div>
 //             <div className="d-flex justify-content-between">
 //               <div className="px-3">
-//                 <h6 className="m-0 text-capitalize">
+//                 <h6 className="m-0 text-capitalize" style={{fontWeight: "bold"}}>
 //                   {[
 //                     patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
 //                     patient?.first_name ?? "",
@@ -6353,7 +6649,7 @@
 
 //             <div className="col-md-6">
 //   <Form.Item
-//     label="Weight (Kg)"
+//     label="Weight"
 //     name="weight"
 //     rules={[
 //       {
@@ -6376,7 +6672,19 @@
 //     <InputNumber className="w-100" min={1} max={700} />
 //   </Form.Item>
 // </div>
-
+//             <div className="col-md-6">
+//   <Form.Item
+//     label="Weight Unit"
+//     name="weight_unit"
+//     initialValue="kg"
+//   >
+//     <Select className="w-100" defaultValue="kg">
+//       <Select.Option value="kg">kg</Select.Option>
+//       <Select.Option value="lbs">lbs</Select.Option>
+//       <Select.Option value="g">g</Select.Option>
+//     </Select>
+//   </Form.Item>
+// </div>
 //             <div className="col-md-6">
 //               <Form.Item
 //                 name={"pulse"}
@@ -6768,7 +7076,7 @@
 //       )}
 //     </div>
 //   );
-// };
+// }
 
 // export default PrescriptionModel;
 
@@ -7141,6 +7449,7 @@ function PrescriptionModel() {
   // Rest of the existing state variables
   const [vitalSign, setVitalSign] = useState({
     weight: "",
+    weight_unit: "kg",
     high_bp: "",
     low_bp: "",
     temperature: "",
@@ -7483,6 +7792,10 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           })),
         // Frontend mirror for investigations to hydrate as-is
         investigations_data: (investigationsStateRef.current || []),
+        vital_sign: {
+        ...vitalSign,
+        weight_unit: vitalSign.weight_unit || "kg" // Include unit in draft
+        },
       };
       console.debug('[Draft] buildDraftPayload', payload);
       return payload;
@@ -7497,6 +7810,15 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     if (!draft) return;
     try {
       console.info('[Draft] hydrateFromDraft -> incoming draft', draft);
+
+      // Hydrate vitals with unit - ADD THIS SECTION
+    if (draft.vital_sign) {
+      setVitalSign(prev => ({
+        ...prev,
+        ...draft.vital_sign,
+        weight_unit: draft.vital_sign.weight_unit || "kg" // Default to kg if not present
+      }));
+    }
       // Medicines (prefer full rows if present: medicine_json.details, medicine_details, medicine_data; then IDs)
       const details = (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length)
         ? draft.medicine_json.details
@@ -7960,13 +8282,15 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     const fetchRecentAdvice = async () => {
       try {
         const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+        const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
         
-        if (!doctorId) return;
+        if (!doctorId || !branchId) return;
         
         const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
           params: {
             frequent: true,
-            doctor_id: doctorId
+            doctor_id: doctorId,
+            branch: branchId  // Add branch parameter
           }
         });
         
@@ -7982,13 +8306,15 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     const fetchRecentInstructions = async () => {
       try {
         const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+        const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
         
-        if (!doctorId) return;
+        if (!doctorId || !branchId) return;
         
         const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
           params: {
             frequent: true,
-            doctor_id: doctorId
+            doctor_id: doctorId,
+            branch: branchId  // Add branch parameter
           }
         });
         
@@ -8003,7 +8329,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
 
     fetchRecentAdvice();
     fetchRecentInstructions();
-  }, [dataValue?.dataState?.selectedDoctor]);
+  }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
   // Enhanced advice search handler
   const handleAdviceSearch = useCallback(async (searchText) => {
@@ -8015,8 +8341,9 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     setAdviceSearchLoading(true);
     try {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       
-      if (!doctorId) {
+      if (!doctorId || !branchId) {
         setAdviceSearchOptions([]);
         return;
       }
@@ -8024,7 +8351,8 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
         params: {
           search: searchText.trim(),
-          doctor_id: doctorId
+          doctor_id: doctorId,
+          branch: branchId  // Add branch parameter
         }
       });
       
@@ -8050,7 +8378,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     } finally {
       setAdviceSearchLoading(false);
     }
-  }, [advice]);
+  }, [advice, dataValue?.dataState?.selectedBranch]);
 
   // Enhanced instruction search handler
   const handleInstructionSearch = useCallback(async (searchText) => {
@@ -8062,8 +8390,9 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     setInstructionSearchLoading(true);
     try {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       
-      if (!doctorId) {
+      if (!doctorId || !branchId) {
         setInstructionSearchOptions([]);
         return;
       }
@@ -8071,7 +8400,8 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
         params: {
           search: searchText.trim(),
-          doctor_id: doctorId
+          doctor_id: doctorId,
+          branch: branchId  // Add branch parameter
         }
       });
       
@@ -8096,7 +8426,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     } finally {
       setInstructionSearchLoading(false);
     }
-  }, [instruction]);
+  }, [instruction, dataValue?.dataState?.selectedBranch]);
 
   // Enhanced save advice function
   const saveAdvice = useCallback(async (e) => {
@@ -8364,6 +8694,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
       setVitalSign({
         weight: res.data?.weight,
+        weight_unit: res.data?.weight_unit || "kg",
         high_bp: res.data?.high_bp,
         low_bp: res.data?.low_bp,
         temperature: res.data?.temperature,
@@ -9864,6 +10195,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   function updateVitals(values) {
     let newValues = {
       ...values,
+      weight_unit: values?.weight_unit || vitalSign?.weight_unit || "kg",
       referred_by: vitalSign?.referred_by,
       medical_history: vitalSign?.medical_history,
     };
@@ -9886,6 +10218,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     setShowDetails(true);
     vitalsForm.setFieldsValue({
       ...vitalSign,
+       weight_unit: vitalSign?.weight_unit || "kg",
     });
   }
 
@@ -10074,7 +10407,10 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
 
   function getMinimisedPrescription() {
     return {
-      vital_sign: vitalSign,
+      vital_sign: {
+      ...vitalSign,
+      weight_unit: vitalSign.weight_unit || "kg" // Ensure unit is included
+    },
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       summary: summaries,
       prescription: prescription,
@@ -10090,7 +10426,8 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         ? `After ${days} days`
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
       advice: advice,
-      observation: findings, // Updated from observations
+      findings: findings, 
+      observation:observations, // Updated from observations
       symptoms: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
         return `${each?.symptomes || ""} ${severityData
@@ -10783,7 +11120,7 @@ const getSeverityText = (data) => {
   
   // Check if severity data has any meaningful (non-empty) values
   const hasValidSeverityData = 
-    (severityData?.facing_since && severityData.facing_since.toString().trim() !== '') ||
+    (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
     (severityData?.severity && severityData.severity.trim() !== '') ||
     (severityData?.note && severityData.note.trim() !== '');
   
@@ -10795,7 +11132,7 @@ const getSeverityText = (data) => {
   // Build parts array only for non-empty values
   const severityParts = [];
   
-  if (severityData?.facing_since && severityData.facing_since.toString().trim() !== '') {
+  if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
     severityParts.push(`Suffering since ${severityData.facing_since} days`);
   }
   
@@ -10921,7 +11258,7 @@ const getSeverityText = (data) => {
                       >
                         <span>
                           <i className="th-grey fas fa-weight mx-2"></i>
-                          {vitalSign?.weight} Kg
+                          {vitalSign?.weight} {vitalSign?.weight_unit || "kg"}
                         </span>
                       </Tag>
                     )}
@@ -11501,7 +11838,7 @@ const getSeverityText = (data) => {
                   )}
 
                   {/* Findings (formerly Observation) */}
-                  {getEmrSetting('observations', 'show') && (
+                  {getEmrSetting('findings', 'show') && (
                     <div ref={findingsRef} id="findings" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
                         className="d-flex mb-1 justify-content-between align-items-center "
@@ -11578,34 +11915,44 @@ const getSeverityText = (data) => {
                               onSelect={onFindingsSearchSelect}
                               placeholder={
                                 <div>
-                                  <SearchOutlined /> Search Findings...
+                                  <SearchOutlined /> Search Findings... (Press Enter to save)
                                 </div>
                               }
                               onChange={(newValue) => {
                                 setFindingsSearchField(newValue);
                               }}
                               size="large"
-                              suffixIcon={
-                                findingsSearchLoading ? (
-                                  <Spin />
-                                ) : findingsSearchField ? (
-                                  <Button
-                                    type="primary"
-                                    icon={<EnterOutlined />}
-                                    size="small"
-                                    onClick={saveNewFinding}
-                                  >
-                                    Save
-                                  </Button>
-                                ) : (
-                                  ""
-                                )
-                              }
-                              onPressEnter={(e) => {
-                                if (findingsSearchField) {
+                              onKeyDown={(e) => {
+                              // Handle Enter key press
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                if (findingsSearchField && findingsSearchField.trim()) {
                                   saveNewFinding();
                                 }
+                              
+                              
+                              }
                               }}
+  
+                              suffixIcon={
+                              findingsSearchLoading ? (
+                                <Spin />
+                              ) : (
+                                <Button
+                                  type="primary"
+                                  icon={<EnterOutlined />}
+                                  size="small"
+                                  onClick={saveNewFinding}
+                                  disabled={!findingsSearchField?.trim()}
+                                  style={{ 
+                                    pointerEvents: "auto",
+                                    opacity: findingsSearchField?.trim() ? 1 : 0.6
+                                  }}
+                                >
+                                  Save
+                                </Button>
+                              )
+                            }
                             />
                           </div>
                           
@@ -13024,7 +13371,7 @@ const getSeverityText = (data) => {
                                 {diagnosticSearchField && diagnosticSearchOptions.length === 0 && (
                                   <Button
                                     type="primary"
-                                    icon={<PlusOutlined />}
+                                    
                                     size="large"
                                     onClick={async () => {
                                       if (diagnosticSearchField) {
@@ -13041,7 +13388,7 @@ const getSeverityText = (data) => {
                                     }}
                                     style={{ minWidth: '100px' }}
                                   >
-                                    Add New
+                                    Save
                                   </Button>
                                 )}
                               </div>
@@ -13198,61 +13545,6 @@ const getSeverityText = (data) => {
         ]}
         width={600} // Increased width for better layout
       >
-        <div className="mb-3">
-          <Input
-            placeholder="Search for medicines..."
-            value={medicineSearchTerm}
-            onChange={(e) => {
-              setMedicineSearchTerm(e.target.value);
-              handleMedicineSearch(e.target.value);
-            }}
-            prefix={<SearchOutlined />}
-            suffix={medicineSearchLoading ? <Spin size="small" /> : null}
-          />
-          
-          {/* Display search results */}
-          {medicineSearchResults.length > 0 && (
-            <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-              <List
-                size="small"
-                dataSource={medicineSearchResults}
-                renderItem={(item) => (
-                  <List.Item
-                    className="cursor-pointer"
-                    onClick={() => handleSelectMedicineFromSearch(item)}
-                    style={{ 
-                      padding: '8px 12px', 
-                      border: '1px solid #f0f0f0', 
-                      borderRadius: '4px',
-                      marginBottom: '4px'
-                    }}
-                    hoverable
-                  >
-                    <List.Item.Meta
-                      title={item.product_name}
-                      description={
-                        <div>
-                          {item.drug_form && <div>Form: {item.drug_form}</div>}
-                          {item.composition_name && <div>Composition: {item.composition_name}</div>}
-                          {item.manufacturer && <div>Manufacturer: {item.manufacturer}</div>}
-                        </div>
-                      }
-                    />
-                  </List.Item>
-                )}
-              />
-            </div>
-          )}
-          
-          {medicineSearchTerm && medicineSearchResults.length === 0 && !medicineSearchLoading && (
-            <div className="mt-2 text-center text-muted">
-              No medicines found. Please enter a different search term.
-            </div>
-          )}
-        </div>
-        
-        <Divider>Or Add New Medicine Manually</Divider>
-        
         <Form
           name="addDrugForm"
           form={addNewDrugForm}
@@ -13261,15 +13553,44 @@ const getSeverityText = (data) => {
         >
           <Form.Item
             label="Product Name"
-            placeholder="Product Name"
             name="product_name"
             rules={[{ required: true, message: "Please enter Product Name!" }]}
           >
-            <Input type="text" />
+            <AutoComplete
+              placeholder="Search or enter product name..."
+              options={medicineSearchResults.map(medicine => ({
+                value: medicine.product_name,
+                label: (
+                  <div>
+                    <div style={{ fontWeight: 'bold' }}>{medicine.product_name}</div>
+                    {medicine.manufacturer && <div style={{ fontSize: '12px', color: '#666' }}>Manufacturer: {medicine.manufacturer}</div>}
+                    {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {medicine.drug_form}</div>}
+                  </div>
+                ),
+                data: medicine
+              }))}
+              onSearch={handleMedicineSearch}
+              onSelect={(value, option) => {
+                // When a medicine is selected, populate all form fields
+                const medicine = option.data;
+                addNewDrugForm.setFieldsValue({
+                  product_name: medicine.product_name || "",
+                  manufacturer: medicine.manufacturer || "",
+                  drug_form: medicine.drug_form || "",
+                  composition_name: medicine.composition_name || "",
+                  shedule: medicine.shedule || "",
+                  therapeutic_class: medicine.therapeutic_class || "",
+                  prescription: medicine.prescription || "",
+                  route_of_administration: medicine.route_of_administration || "",
+                  intake: medicine.intake || "",
+                  storage: medicine.storage || ""
+                });
+              }}
+              notFoundContent={medicineSearchLoading ? <Spin size="small" /> : "No medicines found"}
+            />
           </Form.Item>
           <Form.Item
             label="Manufacturer"
-            placeholder="Manufacturer"
             name="manufacturer"
             rules={[{ message: "Please enter Manufacturer !" }]}
           >
@@ -13277,7 +13598,6 @@ const getSeverityText = (data) => {
           </Form.Item>
           <Form.Item
             label="Drug Form"
-            placeholder="Drug Form"
             name="drug_form"
             rules={[{ required: true, message: "Please enter Drug Form!" }]}
           >
@@ -13285,7 +13605,6 @@ const getSeverityText = (data) => {
           </Form.Item>
           <Form.Item
             label="Composition Name"
-            placeholder="Composition Name"
             name="composition_name"
             rules={[
               { required: true, message: "Please enter Composition Name!" },
@@ -13392,7 +13711,7 @@ const getSeverityText = (data) => {
             </div>
             <div className="d-flex justify-content-between">
               <div className="px-3">
-                <h6 className="m-0 text-capitalize">
+                <h6 className="m-0 text-capitalize" style={{fontWeight: "bold"}}>
                   {[
                     patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
                     patient?.first_name ?? "",
@@ -13435,7 +13754,7 @@ const getSeverityText = (data) => {
 
             <div className="col-md-6">
   <Form.Item
-    label="Weight (Kg)"
+    label="Weight"
     name="weight"
     rules={[
       {
@@ -13458,7 +13777,19 @@ const getSeverityText = (data) => {
     <InputNumber className="w-100" min={1} max={700} />
   </Form.Item>
 </div>
-
+            <div className="col-md-6">
+  <Form.Item
+    label="Weight Unit"
+    name="weight_unit"
+    initialValue="kg"
+  >
+    <Select className="w-100" defaultValue="kg">
+      <Select.Option value="kg">kg</Select.Option>
+      <Select.Option value="lbs">lbs</Select.Option>
+      <Select.Option value="g">g</Select.Option>
+    </Select>
+  </Form.Item>
+</div>
             <div className="col-md-6">
               <Form.Item
                 name={"pulse"}
