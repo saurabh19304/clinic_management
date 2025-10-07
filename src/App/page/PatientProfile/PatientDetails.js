@@ -2378,7 +2378,6 @@
 
 // export default PatientDetails;
 
-
 import {
   DollarCircleOutlined,
   EditOutlined,
@@ -2432,10 +2431,52 @@ import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
-import calculateAge from "../../utils/calculateAge";
 import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
+
+// Function to calculate age from DOB in years and months
+const calculateAge = (dob) => {
+  if (!dob) return null;
+  
+  try {
+    const birthDate = new Date(dob);
+    const today = new Date();
+    
+    let years = today.getFullYear() - birthDate.getFullYear();
+    let months = today.getMonth() - birthDate.getMonth();
+    
+    if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
+      years--;
+      months += 12;
+    }
+    
+    // Adjust for day difference
+    if (today.getDate() < birthDate.getDate()) {
+      months--;
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+    }
+    
+    return { years, months };
+  } catch (error) {
+    console.error("Error calculating age:", error);
+    return null;
+  }
+};
+
+// Function to format age for display
+const formatAgeDisplay = (age) => {
+  if (!age || (age.years === undefined && age.months === undefined)) return "N/A";
+  
+  const parts = [];
+  if (age.years > 0) parts.push(`${age.years} year${age.years > 1 ? 's' : ''}`);
+  if (age.months > 0) parts.push(`${age.months} month${age.months > 1 ? 's' : ''}`);
+  
+  return parts.length > 0 ? parts.join(', ') : "0 months";
+};
 
 function PatientDetails({
   details,
@@ -2909,7 +2950,13 @@ function PatientDetails({
                     <div className="d-flex flex-column  alilgn-items-center ">
                       <p className="m-0  th-12">
                         Age :{" "}
-                        {vitals?.dob ? calculateAge(vitals?.dob) : vitals?.age}{" "}
+                        {(() => {
+                          const age = vitals?.dob ? calculateAge(vitals?.dob) : null;
+                          if (age && age.years !== undefined && age.months !== undefined) {
+                            return formatAgeDisplay(age);
+                          }
+                          return vitals?.age || 'N/A';
+                        })()}{" "}
                         | Sex : {vitals?.gender}
                       </p>
                     </div>
@@ -3408,7 +3455,13 @@ function PatientDetails({
               middle_name: details?.patient__middle_name,
               last_name: details?.patient__last_name,
               gender: details?.patient__gender,
-              age: details?.patient__age,
+              age: (() => {
+                const age = details?.patient__dob ? calculateAge(details?.patient__dob) : null;
+                if (age && age.years !== undefined && age.months !== undefined) {
+                  return formatAgeDisplay(age);
+                }
+                return details?.patient__age || 'N/A';
+              })(),
               dob: details?.patient__dob,
               blood_group: details?.patient__blood_group,
               weight: details?.patient__weight,

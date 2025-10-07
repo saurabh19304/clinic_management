@@ -26,6 +26,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState();
   const [loading, setLoading] = useState(false);
+  const [ageDisplay, setAgeDisplay] = useState("");
   let url = "";
   if (isClinicBooking) {
     url = `/apiV1/clinic-patient`;
@@ -33,34 +34,56 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     url = `/apiV1/patient`;
   }
 
-  // Function to calculate age from DOB
+  // Function to calculate age from DOB in years and months
   const calculateAge = (dob) => {
     if (!dob) return null;
     
     try {
       const birthDate = new Date(dob);
       const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
       
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
+      let years = today.getFullYear() - birthDate.getFullYear();
+      let months = today.getMonth() - birthDate.getMonth();
+      
+      if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
+        years--;
+        months += 12;
       }
       
-      return age;
+      // Adjust for day difference
+      if (today.getDate() < birthDate.getDate()) {
+        months--;
+        if (months < 0) {
+          years--;
+          months += 12;
+        }
+      }
+      
+      return { years, months };
     } catch (error) {
       console.error("Error calculating age:", error);
       return null;
     }
   };
 
+  // Function to format age for display
+  const formatAgeDisplay = (age) => {
+    if (!age || (age.years === undefined && age.months === undefined)) return "";
+    
+    const parts = [];
+    if (age.years > 0) parts.push(`${age.years} year${age.years > 1 ? 's' : ''}`);
+    if (age.months > 0) parts.push(`${age.months} month${age.months > 1 ? 's' : ''}`);
+    
+    return parts.length > 0 ? parts.join(', ') : "0 months";
+  };
+
   // Handle DOB change to auto-calculate age
   const handleDobChange = (date, dateString) => {
     if (dateString) {
       const age = calculateAge(dateString);
-      formRef.setFieldsValue({ age: age });
+      setAgeDisplay(formatAgeDisplay(age));
     } else {
-      formRef.setFieldsValue({ age: null });
+      setAgeDisplay("");
     }
   };
 
@@ -145,14 +168,15 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         
         // Calculate age from DOB
         const calculatedAge = calculateAge(data.dob);
+        const formattedAge = formatAgeDisplay(calculatedAge);
+        setAgeDisplay(formattedAge);
         
-        // Set form values
+        // Set form values - DON'T include age in form fields
         formRef.setFieldsValue({
           first_name: data.first_name,
           middle_name: data.middle_name,
           last_name: data.last_name,
           prefix: data.prefix,
-          age: calculatedAge, // Use calculated age instead of stored age
           dob: data.dob ? dayjs(data.dob) : null,
           gender: data.gender,
           contact: data.contact,
@@ -181,6 +205,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       // Reset form for new patient
       formRef.resetFields();
       setSelectedImage(null);
+      setAgeDisplay("");
     }
   }, [patient, open]);
 
@@ -318,10 +343,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             </Col>
             <Col md={8}>
               <Form.Item 
-                name={"age"} 
                 label={"Age (Auto-calculated)"}
               >
-                <InputNumber min={1} className="w-100" disabled />
+                <Input 
+                  className="w-100" 
+                  disabled 
+                  value={ageDisplay}
+                />
               </Form.Item>
             </Col>
             <Col md={8}>
