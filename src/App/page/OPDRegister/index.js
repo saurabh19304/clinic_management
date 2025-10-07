@@ -1201,7 +1201,6 @@
 
 
 
-
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -1296,6 +1295,16 @@ const isConsultationService = (serviceName) => {
          name.includes('consult');
 };
 
+// Function to get specific consultation type
+const getConsultationType = (serviceName) => {
+  if (!serviceName) return null;
+  const name = serviceName.toLowerCase();
+  if (name.includes('first consult')) return 'First Consult';
+  if (name.includes('follow up')) return 'Follow Up';
+  if (name.includes('consultation') || name.includes('consult')) return 'Consultation';
+  return null;
+};
+
 function OPDRegister() {
   const dataValue = useData();
   const [isBilled, setIsBilled] = useState(true);
@@ -1333,14 +1342,24 @@ function OPDRegister() {
   const [refundProcessing, setRefundProcessing] = useState(false);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
-  // Check if consultation services exist
-  const hasConsultationServices = services.some(service => 
+  // Get consultation services
+  const consultationServices = services.filter(service => 
     isConsultationService(service.service)
   );
 
-  // Check if only consultation services exist (no other services)
-  const hasOnlyConsultationServices = services.length > 0 && 
-    services.every(service => isConsultationService(service.service));
+  // Get non-consultation services (exclude consultation services)
+  const nonConsultationServices = services.filter(service => 
+    !isConsultationService(service.service)
+  );
+
+  // Check if consultation services exist
+  const hasConsultationServices = consultationServices.length > 0;
+
+  // Get first consultation service (for display purposes)
+  const firstConsultationService = consultationServices[0];
+
+  // Check if all services are selected (entire appointment)
+  const isEntireAppointmentSelected = selectedServices.length === services.length && services.length > 0;
 
   const fetchDoctors = (params = {}) => {
     axios
@@ -1595,7 +1614,7 @@ function OPDRegister() {
     };
     
     // Check if we're cancelling the entire appointment or just specific services
-    const isCancellingEntireAppointment = selectedServices.length === 0;
+    const isCancellingEntireAppointment = isEntireAppointmentSelected;
     
     // Set the appropriate flag based on the selection
     cleanPayload.is_appointment_cancelled = isCancellingEntireAppointment;
@@ -1690,9 +1709,20 @@ function OPDRegister() {
     }
   };
 
+  const handleConsultationSelection = (checked) => {
+    if (checked) {
+      // Select ALL services (entire appointment) when consultation is selected
+      const allServiceIds = services.map(service => service.id);
+      setSelectedServices(allServiceIds);
+    } else {
+      // Deselect ALL services when consultation is deselected
+      setSelectedServices([]);
+    }
+  };
+
   const calculateTotalRefund = () => {
-    // If no services are selected, it means we're cancelling the entire appointment
-    if (selectedServices.length === 0) {
+    // If entire appointment is selected, return the total paid amount from the appointment
+    if (isEntireAppointmentSelected) {
       return parseFloat(selectedAppointment?.paid_amount) || 0;
     }
     
@@ -1730,6 +1760,15 @@ function OPDRegister() {
     
     cancelUnpaidAppointment(formValues);
   };
+
+  // Update selected services when services data changes
+  useEffect(() => {
+    // If consultation is selected and services change, maintain the selection
+    if (isEntireAppointmentSelected && services.length > 0) {
+      const allServiceIds = services.map(service => service.id);
+      setSelectedServices(allServiceIds);
+    }
+  }, [services]);
 
   const columns = [
     {
@@ -2161,96 +2200,96 @@ function OPDRegister() {
                 <h6 className="mb-0">What would you like to cancel?</h6>
               </div>
               
-              {/* Cancel Entire Appointment Option */}
-              <Card 
-                size="small" 
-                className={`mb-3 ${hasConsultationServices ? 'border-warning' : 'border-0 bg-light'}`}
-                bodyStyle={{ padding: '16px' }}
-              >
-                <div className="d-flex align-items-center">
-                  <Radio 
-                    checked={selectedServices.length === 0}
-                    onChange={() => setSelectedServices([])}
-                    className="me-3"
-                    disabled={hasConsultationServices}
-                  />
-                  <div className="flex-grow-1">
-                    <div className="fw-semibold d-flex align-items-center">
-                      Cancel Entire Appointment
-                      {hasConsultationServices && (
+              {/* Consultation Services Section - Cancel Entire Appointment */}
+              {hasConsultationServices && (
+                <Card 
+                  size="small" 
+                  className="mb-3 border-warning"
+                  bodyStyle={{ padding: '16px' }}
+                >
+                  <div className="d-flex align-items-center">
+                    <Checkbox 
+                      checked={isEntireAppointmentSelected}
+                      onChange={(e) => handleConsultationSelection(e.target.checked)}
+                      className="me-3"
+                    />
+                    <div className="flex-grow-1">
+                      <div className="fw-semibold d-flex align-items-center">
+                        {firstConsultationService && getConsultationType(firstConsultationService.service)}
                         <Tag color="orange" className="ms-2">
-                          Restricted
+                          Cancel Entire Appointment
                         </Tag>
-                      )}
+                      </div>
+                      <div className="text-muted small">
+                        Cancel complete appointment including all {services.length} service(s)
+                        <div className="text-info mt-1">
+                          All services will be automatically selected
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-muted small">
-                      {hasConsultationServices 
-                        ? "Cannot cancel entire appointment when consultation services are present. Please cancel individual services instead."
-                        : "This will cancel all services associated with this appointment"
-                      }
+                    <div className="text-danger fw-semibold">
+                      ₹{selectedAppointment?.paid_amount}
                     </div>
                   </div>
-                  <div className="text-danger fw-semibold">₹{selectedAppointment?.paid_amount}</div>
-                </div>
-              </Card>
+                </Card>
+              )}
 
-              {services.length > 0 && (
+              {/* Individual Services Section - Only show non-consultation services */}
+              {nonConsultationServices.length > 0 && (
                 <>
                   <div className="d-flex align-items-center mb-2">
                     <div className="flex-grow-1">
-                      <h6 className="mb-0">Select specific services to cancel:</h6>
+                      <h6 className="mb-0">Or select individual services to cancel:</h6>
                     </div>
                   </div>
 
                   <List
-                    dataSource={services}
-                    renderItem={service => {
-                      const isConsultService = isConsultationService(service.service);
-                      return (
-                        <List.Item className="px-0">
-                          <Card 
-                            size="small" 
-                            className={`w-100 border ${selectedServices.includes(service.id) ? 'border-primary' : ''} ${
-                              isConsultService ? 'border-warning' : ''
-                            }`}
-                            bodyStyle={{ padding: '12px' }}
-                          >
-                            <div className="d-flex align-items-center">
-                              <Checkbox 
-                                checked={selectedServices.includes(service.id)}
-                                onChange={(e) => handleServiceSelection(service.id, e.target.checked)}
-                                className="me-3"
-                                disabled={isConsultService}
-                              />
-                              <div className="flex-grow-1">
-                                <div className="fw-semibold d-flex align-items-center">
-                                  {service.service}
-                                  {isConsultService && (
-                                    <Tag color="orange" className="ms-2">
-                                      Consultation
-                                    </Tag>
-                                  )}
-                                </div>
-                                <div className="text-muted small">
-                                  {service.description || "No description available"}
-                                  {isConsultService && (
-                                    <div className="text-warning mt-1">
-                                      Consultation services cannot be cancelled individually
-                                    </div>
-                                  )}
-                                </div>
+                    dataSource={nonConsultationServices}
+                    renderItem={service => (
+                      <List.Item className="px-0">
+                        <Card 
+                          size="small" 
+                          className={`w-100 border ${selectedServices.includes(service.id) ? 'border-primary' : ''}`}
+                          bodyStyle={{ padding: '12px' }}
+                        >
+                          <div className="d-flex align-items-center">
+                            <Checkbox 
+                              checked={selectedServices.includes(service.id)}
+                              onChange={(e) => handleServiceSelection(service.id, e.target.checked)}
+                              className="me-3"
+                              disabled={isEntireAppointmentSelected}
+                            />
+                            <div className="flex-grow-1">
+                              <div className="fw-semibold">
+                                {service.service}
                               </div>
-                              <div className={`fw-semibold ${isConsultService ? 'text-muted' : 'text-danger'}`}>
-                                ₹{service.charge}
+                              <div className="text-muted small">
+                                {service.description || "No description available"}
+                                {isEntireAppointmentSelected && (
+                                  <div className="text-info mt-1">
+                                    Included in entire appointment cancellation
+                                  </div>
+                                )}
                               </div>
                             </div>
-                          </Card>
-                        </List.Item>
-                      );
-                    }}
-                    locale={{ emptyText: "No services found for this appointment" }}
+                            <div className="text-danger fw-semibold">
+                              ₹{service.charge}
+                            </div>
+                          </div>
+                        </Card>
+                      </List.Item>
+                    )}
+                    locale={{ emptyText: "No additional services found" }}
                   />
                 </>
+              )}
+
+              {/* Show message when no services available */}
+              {services.length === 0 && (
+                <div className="text-center p-4 border rounded">
+                  <InfoCircleOutlined className="text-muted mb-2" style={{ fontSize: '24px' }} />
+                  <div className="text-muted">No services found for this appointment</div>
+                </div>
               )}
             </div>
 
@@ -2264,15 +2303,7 @@ function OPDRegister() {
               <Button 
                 type="primary" 
                 onClick={handleProceedToRefund}
-                disabled={
-                  // Disable if no services are selected OR 
-                  // if only consultation services are selected (which shouldn't happen as they're disabled)
-                  selectedServices.length === 0 || 
-                  selectedServices.some(id => {
-                    const service = services.find(s => s.id === id);
-                    return isConsultationService(service?.service);
-                  })
-                }
+                disabled={selectedServices.length === 0}
                 icon={<ArrowRightOutlined />}
               >
                 Proceed to Refund {calculateTotalRefund() > 0 && `(₹${calculateTotalRefund()})`}
@@ -2298,48 +2329,36 @@ function OPDRegister() {
                     </div>
                   </div>
                   <div className="col-6">
-                    <div className="text-muted small">Selected Services</div>
+                    <div className="text-muted small">Cancellation Type</div>
                     <div className="fw-semibold">
-                      {selectedServices.length === 0 
-                        ? "Entire Appointment" 
-                        : `${selectedServices.length} service(s)`
-                      }
+                      {isEntireAppointmentSelected ? "Entire Appointment" : `${selectedServices.length} service(s)`}
                     </div>
                   </div>
                 </div>
               </Card>
 
-              {(selectedServices.length > 0 || selectedServices.length === 0) && (
-                <div className="mt-3">
-                  <h6 className="mb-2">Selected for cancellation:</h6>
-                  {selectedServices.length === 0 ? (
-                    <div className="d-flex justify-content-between w-100 p-2 border rounded">
-                      <span>Entire Appointment</span>
-                      <span className="text-danger">₹{selectedAppointment?.paid_amount}</span>
-                    </div>
-                  ) : (
-                    <List
-                      size="small"
-                      dataSource={services.filter(s => selectedServices.includes(s.id))}
-                      renderItem={service => (
-                        <List.Item className="px-0">
-                          <div className="d-flex justify-content-between w-100">
-                            <span className="d-flex align-items-center">
-                              {service.service}
-                              {isConsultationService(service.service) && (
-                                <Tag color="orange" size="small" className="ms-2">
-                                  Consultation
-                                </Tag>
-                              )}
-                            </span>
-                            <span className="text-danger">₹{service.charge}</span>
-                          </div>
-                        </List.Item>
-                      )}
-                    />
+              <div className="mt-3">
+                <h6 className="mb-2">Selected for cancellation:</h6>
+                <List
+                  size="small"
+                  dataSource={services.filter(s => selectedServices.includes(s.id))}
+                  renderItem={service => (
+                    <List.Item className="px-0">
+                      <div className="d-flex justify-content-between w-100">
+                        <span className="d-flex align-items-center">
+                          {service.service}
+                          {isConsultationService(service.service) && (
+                            <Tag color="orange" size="small" className="ms-2">
+                              Consultation
+                            </Tag>
+                          )}
+                        </span>
+                        <span className="text-danger">₹{service.charge}</span>
+                      </div>
+                    </List.Item>
                   )}
-                </div>
-              )}
+                />
+              </div>
             </div>
 
             <Form
