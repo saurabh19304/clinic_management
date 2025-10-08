@@ -1284,7 +1284,28 @@
 
 //       const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
 //       console.log('Diagnostic test saved to backend successfully');
-      
+//       // Add the new diagnostic to search options immediately
+//     if (response.data) {
+//       setDiagnosticSearchOptions(prev => [
+//         {
+//           value: response.data.name,
+//           label: response.data.name,
+//           data: response.data
+//         },
+//         ...prev.filter(option => option.value !== response.data.name)
+//       ]);
+
+//       // Also add to mostUsedLabTests to make it appear in the quick selection
+//       setMostUsedLabTests(prev => [
+//         {
+//           value: response.data.name,
+//           data: response.data
+//         },
+//         ...prev.filter(item => item.data.id !== response.data.id)
+//       ]);
+    
+//     }
+    
 //       // Return the response data to add to the lab test list
 //       return response.data;
 //     } catch (error) {
@@ -1993,14 +2014,26 @@
 //   }, [findingsSearchField]);
 
 //   const handleFindingsSearch = useCallback(async (searchText) => {
-//     if (!selectedDoctor) return;
-    
+//     if (!searchText || searchText.length < 2) {
+//       setFindingsSearchOptions([]);
+//       return;
+//     }
+
 //     setFindingsSearchLoading(true);
 //     try {
+//       // Get branch ID from localStorage
+//       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      
+//       if (!branchId) {
+//         console.error('Branch ID not found in localStorage');
+//         setFindingsSearchOptions([]);
+//         return;
+//       }
+
+//       // Updated API endpoint with branch ID and is_observation parameter
 //       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
 //         params: {
-//           frequent: true,
-//           doctor_id: selectedDoctor,
+//           branch: parseInt(branchId),
 //           is_observation: true,
 //           search: searchText
 //         }
@@ -2018,7 +2051,7 @@
 //     } finally {
 //       setFindingsSearchLoading(false);
 //     }
-//   }, [selectedDoctor]);
+//   }, [dataValue?.dataState?.selectedBranch]);
 
 //   // Function to save new finding to backend
 //   const saveNewFinding = useCallback(async () => {
@@ -3506,20 +3539,27 @@
 
 //   // Updated diagnostic search handler
 //   const handleDiagnosticSearch = useCallback(async (searchText) => {
-//     if (!selectedDoctor || !searchText || searchText.length < 2) {
+//     if (!searchText || searchText.length < 2) {
 //       setDiagnosticSearchOptions([]);
 //       return;
 //     }
 
 //     setDiagnosticSearchLoading(true);
 //     try {
+//       // Updated API endpoint as requested
 //       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/`, {
 //         params: {
-//           frequent: true,
-//           doctor_id: selectedDoctor,
 //           search: searchText
 //         }
 //       });
+
+//       // Ensure we have valid data
+//     if (!response.data || !Array.isArray(response.data)) {
+//       console.warn('Invalid response data from diagnostic search API');
+//       setDiagnosticSearchOptions([]);
+//       return;
+//     }
+
 
 //       // Filter out diagnostics that are already added
 //       const existingIds = new Set(labTest.map(test => test?.id));
@@ -3545,7 +3585,7 @@
 //     } finally {
 //       setDiagnosticSearchLoading(false);
 //     }
-//   }, [selectedDoctor, labTest]);
+//   }, [labTest]);
 
 //   const saveObservation = useCallback((e) => {
 //     e.preventDefault();
@@ -6489,6 +6529,8 @@
 //                                   onChange={(newValue) => {
 //                                     setDiagnosticSearchField(newValue);
 //                                   }}
+
+//                                   open={diagnosticSearchField.length >= 2 && diagnosticSearchOptions.length > 0}
 //                                   // Add filter to exclude already selected options
 //                                   filterOption={(inputValue, option) => {
 //                                     if (!option || !option.data || !option.value) return false;
@@ -6501,6 +6543,7 @@
 //                                     return !isAlreadySelected && option.value.toLowerCase().includes(inputValue.toLowerCase());
 //                                   }}
 //                                   notFoundContent={diagnosticSearchLoading ? "Searching..." : "No diagnostics found"}
+                                  
 //                                 />
                                 
 //                                 {/* Only show save button if the search text doesn't match any existing diagnostic */}
@@ -6514,8 +6557,11 @@
 //                                         try {
 //                                           const response = await saveDiagnosticToBackend(diagnosticSearchField);
 //                                           setLabTest(prev => [...prev, response].filter(Boolean));
-//                                           setDiagnosticSearchField("");
-//                                           setDiagnosticSearchOptions([]);
+//                                           setTimeout(() => {
+//             setDiagnosticSearchField("");
+//             setDiagnosticSearchOptions([]);
+//           }, 100); // 100ms delay
+      
 //                                           message.success("Diagnostic test saved successfully!");
 //                                         } catch (error) {
 //                                           message.error("Failed to save diagnostic test");
@@ -7328,7 +7374,6 @@
 // }
 
 // export default PrescriptionModel;
-
 
 
 
@@ -10106,16 +10151,46 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
+      // Fixed version - only add brackets when there's actual severity data
       symptom_with_severity: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${severityData
-          ? `(${severityData?.facing_since
-            ? `Suffering since ${severityData.facing_since} days`
-            : ""
-          }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-          })`
-          : ""
-          }`;
+        const symptomName = each?.symptomes || "";
+        
+        // If no severity data at all, return just the symptom name
+        if (!severityData || Object.keys(severityData).length === 0) {
+          return symptomName;
+        }
+        
+        // Check if severity data has any meaningful (non-empty) values
+        const hasValidSeverityData = 
+          (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
+          (severityData?.severity && severityData.severity.trim() !== '') ||
+          (severityData?.note && severityData.note.trim() !== '');
+        
+        // If no valid severity data, return just the symptom name
+        if (!hasValidSeverityData) {
+          return symptomName;
+        }
+        
+        // Build parts array only for non-empty values
+        const severityParts = [];
+        
+        if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
+          severityParts.push(`Suffering since ${severityData.facing_since} days`);
+        }
+        
+        if (severityData?.severity && severityData.severity.trim() !== '') {
+          severityParts.push(severityData.severity);
+        }
+        
+        if (severityData?.note && severityData.note.trim() !== '') {
+          severityParts.push(`Note: ${severityData.note}`);
+        }
+        
+        // Only add parentheses if there are actual severity parts to show
+        return severityParts.length > 0 
+          ? `${symptomName} (${severityParts.join(", ")})`
+          : symptomName;
       }),
       symptom_severity_data: symptomSeverityData,
       // Structured params per symptom for backend consumption
@@ -10830,16 +10905,46 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       advice: advice,
       findings: findings, 
       observation:observations, // Updated from observations
+      // Fixed version - only add brackets when there's actual severity data
       symptoms: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
-        return `${each?.symptomes || ""} ${severityData
-          ? `(${severityData?.facing_since
-            ? `Suffering since ${severityData.facing_since} days`
-            : ""
-          }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-          })`
-          : ""
-          }`;
+        const symptomName = each?.symptomes || "";
+        
+        // If no severity data at all, return just the symptom name
+        if (!severityData || Object.keys(severityData).length === 0) {
+          return symptomName;
+        }
+        
+        // Check if severity data has any meaningful (non-empty) values
+        const hasValidSeverityData = 
+          (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
+          (severityData?.severity && severityData.severity.trim() !== '') ||
+          (severityData?.note && severityData.note.trim() !== '');
+        
+        // If no valid severity data, return just the symptom name
+        if (!hasValidSeverityData) {
+          return symptomName;
+        }
+        
+        // Build parts array only for non-empty values
+        const severityParts = [];
+        
+        if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
+          severityParts.push(`Suffering since ${severityData.facing_since} days`);
+        }
+        
+        if (severityData?.severity && severityData.severity.trim() !== '') {
+          severityParts.push(severityData.severity);
+        }
+        
+        if (severityData?.note && severityData.note.trim() !== '') {
+          severityParts.push(`Note: ${severityData.note}`);
+        }
+        
+        // Only add parentheses if there are actual severity parts to show
+        return severityParts.length > 0 
+          ? `${symptomName} (${severityParts.join(", ")})`
+          : symptomName;
       }),
       followup_note: followupNote,
       medicinalNote: medicinalNote.note,
@@ -11851,13 +11956,13 @@ const renderSymptomTags = useCallback(() => {
               >
                 EMR Settings
               </Button>
-              <Button
+              {/* <Button
                 className="mt-2"
                 onClick={handleSaveDraftClick}
                 loading={savingDraft}
               >
                 Save Draft
-              </Button>
+              </Button> */}
               {/* Updated Popconfirm with proper patient context preservation */}
               <Popconfirm
                 title="Save changes as draft before exiting?"
