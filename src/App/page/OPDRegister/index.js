@@ -1199,8 +1199,6 @@
 
 // export default OPDRegister;
 
-
-
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -1341,6 +1339,9 @@ function OPDRegister() {
   const [cancelStep, setCancelStep] = useState("select"); // 'select', 'confirm', 'refund'
   const [refundProcessing, setRefundProcessing] = useState(false);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
+
+  // NEW STATE: To control Popconfirm visibility
+  const [popconfirmVisible, setPopconfirmVisible] = useState({});
 
   // Get consultation services
   const consultationServices = services.filter(service => 
@@ -1585,6 +1586,64 @@ function OPDRegister() {
       });
   };
 
+  // NEW FUNCTION: Simple appointment cancellation (for unpaid appointments)
+  const cancelAppointmentSimple = (formValues, appointmentId) => {
+    setSpecificAppointmentData({
+      loading: true,
+      id: appointmentId,
+    });
+    
+    const cleanPayload = {
+      no_payment: true,
+      amount: 0,
+      appointment: appointmentId,
+      cancellation_reason: formValues?.cancellation_reason,
+      is_appointment_cancelled: true, // Always cancel entire appointment
+      refund_amount: 0,
+      is_refund_processed: false,
+    };
+    
+    console.log("Sending simple cancellation request:", cleanPayload);
+    
+    axios
+      .post(`/apiV1/clinic-cancel-appointment/`, cleanPayload)
+      .then((response) => {
+        console.log("Simple cancellation response:", response.data);
+        message.success("Appointment cancelled successfully!");
+        
+        // Close the Popconfirm
+        setPopconfirmVisible(prev => ({
+          ...prev,
+          [appointmentId]: false
+        }));
+        
+        // Reset form
+        cancelForm.resetFields();
+        
+        // Refresh data
+        fetchRegisterData({
+          page: page,
+          date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+          date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+          name_search: searchValue,
+          appointment_type: selectedAppointmentType,
+          is_clinic_booking: isClinicBooking,
+          branch: selectedBranch,
+        });
+      })
+      .catch((err) => {
+        console.error("Simple cancel appointment error:", err.response);
+        message.error(err?.response?.data?.message || "Failed to cancel appointment!");
+      })
+      .finally(() => {
+        setSpecificAppointmentData({
+          loading: false,
+          id: null,
+        });
+      });
+  };
+
+  // EXISTING FUNCTION: For cancelling services or appointment with refund options
   const cancelUnpaidAppointment = (formValues) => {
     setSpecificAppointmentData({
       loading: true,
@@ -1653,7 +1712,7 @@ function OPDRegister() {
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
           date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
           name_search: searchValue,
-          appointment_type: selectedAppointmentType, // Keep the current appointment type
+          appointment_type: selectedAppointmentType,
           is_clinic_booking: isClinicBooking,
           branch: selectedBranch,
         });
@@ -1761,6 +1820,19 @@ function OPDRegister() {
     cancelUnpaidAppointment(formValues);
   };
 
+  // NEW FUNCTION: Handle Popconfirm visibility
+  const handlePopconfirmVisibleChange = (visible, appointmentId) => {
+    setPopconfirmVisible(prev => ({
+      ...prev,
+      [appointmentId]: visible
+    }));
+    
+    // Reset form when Popconfirm closes
+    if (!visible) {
+      cancelForm.resetFields();
+    }
+  };
+
   // Update selected services when services data changes
   useEffect(() => {
     // If consultation is selected and services change, maintain the selection
@@ -1842,6 +1914,7 @@ function OPDRegister() {
       render: (data) =>
         data?.paid_amount ? (
           <Space>
+            {/* Cancel Appointment/Services Button - Opens the modal for selective cancellation */}
             <Button size="small" onClick={() => handleOpenCancelModal(data)}>
               Cancel Appointment/Services
             </Button>
@@ -1877,20 +1950,14 @@ function OPDRegister() {
             </Popconfirm>
           </Space>
         ) : (
+          /* Simple Cancel Appointment Button - Direct cancellation without modal */
           <Popconfirm
             title={
               <div style={{ minWidth: "300px" }}>
                 <p className="m-0">Are you sure to cancel the appointment?</p>
                 <Form
-                  onFinish={(value) => {
-                    let formValues = {
-                      no_payment: true,
-                      amount: 0,
-                      appointment: data?.id,
-                      is_appointment_cancelled: true,
-                      cancellation_reason: value.cancellation_reason,
-                    };
-                    cancelUnpaidAppointment(formValues);
+                  onFinish={(values) => {
+                    cancelAppointmentSimple(values, data?.id);
                   }}
                   className="mt-2"
                   layout="vertical"
@@ -1915,16 +1982,18 @@ function OPDRegister() {
             }
             icon={null}
             okText="Yes"
+            cancelText="No"
+            visible={popconfirmVisible[data?.id] || false}
+            onVisibleChange={(visible) => handlePopconfirmVisibleChange(visible, data?.id)}
             okButtonProps={{
               onClick: () => {
                 cancelForm.submit();
               },
-              loading: specificAppointmentData?.loading,
+              loading: specificAppointmentData?.loading && specificAppointmentData?.id === data?.id,
             }}
             onCancel={() => {
               cancelForm.resetFields();
             }}
-            cancelText="No"
           >
             <Button
               loading={
@@ -2143,7 +2212,7 @@ function OPDRegister() {
         />
       </Modal>
       
-      {/* Improved Cancel Appointment Modal */}
+      {/* Improved Cancel Appointment Modal - Only for Cancel Appointment/Services button */}
       <Modal
         open={cancelModal}
         onCancel={handleCloseCancelModal}

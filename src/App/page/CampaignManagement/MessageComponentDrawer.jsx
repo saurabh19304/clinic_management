@@ -3995,7 +3995,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('clinicName')} 
                     prefix={<FileTextOutlined />}
                     style={{ borderRadius: "6px" }}
-                    onChange={() => checkFormValidity()}
+                    //onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
@@ -4012,7 +4012,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     placeholder={getLanguageText('address')} 
                     prefix={<EnvironmentOutlined />}
                     style={{ borderRadius: "6px" }}
-                    onChange={() => checkFormValidity()}
+                    //onChange={() => checkFormValidity()}
                   />
                 </Form.Item>
               </Col>
