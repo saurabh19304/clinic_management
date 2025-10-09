@@ -2767,16 +2767,46 @@
 //       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
 //       symptom_ids: selectedSymptoms?.map((each) => each?.id),
 //       symptom_file: symptomFile,
+//       // Fixed version - only add brackets when there's actual severity data
 //       symptom_with_severity: selectedSymptoms?.map((each) => {
 //         const severityData = symptomSeverityData[each?.id];
-//         return `${each?.symptomes || ""} ${severityData
-//           ? `(${severityData?.facing_since
-//             ? `Suffering since ${severityData.facing_since} days`
-//             : ""
-//           }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-//           })`
-//           : ""
-//           }`;
+//         const symptomName = each?.symptomes || "";
+        
+//         // If no severity data at all, return just the symptom name
+//         if (!severityData || Object.keys(severityData).length === 0) {
+//           return symptomName;
+//         }
+        
+//         // Check if severity data has any meaningful (non-empty) values
+//         const hasValidSeverityData = 
+//           (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
+//           (severityData?.severity && severityData.severity.trim() !== '') ||
+//           (severityData?.note && severityData.note.trim() !== '');
+        
+//         // If no valid severity data, return just the symptom name
+//         if (!hasValidSeverityData) {
+//           return symptomName;
+//         }
+        
+//         // Build parts array only for non-empty values
+//         const severityParts = [];
+        
+//         if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
+//           severityParts.push(`Suffering since ${severityData.facing_since} days`);
+//         }
+        
+//         if (severityData?.severity && severityData.severity.trim() !== '') {
+//           severityParts.push(severityData.severity);
+//         }
+        
+//         if (severityData?.note && severityData.note.trim() !== '') {
+//           severityParts.push(`Note: ${severityData.note}`);
+//         }
+        
+//         // Only add parentheses if there are actual severity parts to show
+//         return severityParts.length > 0 
+//           ? `${symptomName} (${severityParts.join(", ")})`
+//           : symptomName;
 //       }),
 //       symptom_severity_data: symptomSeverityData,
 //       // Structured params per symptom for backend consumption
@@ -3491,16 +3521,46 @@
 //       advice: advice,
 //       findings: findings, 
 //       observation:observations, // Updated from observations
+//       // Fixed version - only add brackets when there's actual severity data
 //       symptoms: selectedSymptoms?.map((each) => {
 //         const severityData = symptomSeverityData[each?.id];
-//         return `${each?.symptomes || ""} ${severityData
-//           ? `(${severityData?.facing_since
-//             ? `Suffering since ${severityData.facing_since} days`
-//             : ""
-//           }${severityData?.note ? `, ${severityData.note}` : ""}${severityData?.severity ? `, ${severityData.severity}` : ""
-//           })`
-//           : ""
-//           }`;
+//         const symptomName = each?.symptomes || "";
+        
+//         // If no severity data at all, return just the symptom name
+//         if (!severityData || Object.keys(severityData).length === 0) {
+//           return symptomName;
+//         }
+        
+//         // Check if severity data has any meaningful (non-empty) values
+//         const hasValidSeverityData = 
+//           (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
+//           (severityData?.severity && severityData.severity.trim() !== '') ||
+//           (severityData?.note && severityData.note.trim() !== '');
+        
+//         // If no valid severity data, return just the symptom name
+//         if (!hasValidSeverityData) {
+//           return symptomName;
+//         }
+        
+//         // Build parts array only for non-empty values
+//         const severityParts = [];
+        
+//         if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
+//           severityParts.push(`Suffering since ${severityData.facing_since} days`);
+//         }
+        
+//         if (severityData?.severity && severityData.severity.trim() !== '') {
+//           severityParts.push(severityData.severity);
+//         }
+        
+//         if (severityData?.note && severityData.note.trim() !== '') {
+//           severityParts.push(`Note: ${severityData.note}`);
+//         }
+        
+//         // Only add parentheses if there are actual severity parts to show
+//         return severityParts.length > 0 
+//           ? `${symptomName} (${severityParts.join(", ")})`
+//           : symptomName;
 //       }),
 //       followup_note: followupNote,
 //       medicinalNote: medicinalNote.note,
@@ -4512,13 +4572,13 @@
 //               >
 //                 EMR Settings
 //               </Button>
-//               <Button
+//               {/* <Button
 //                 className="mt-2"
 //                 onClick={handleSaveDraftClick}
 //                 loading={savingDraft}
 //               >
 //                 Save Draft
-//               </Button>
+//               </Button> */}
 //               {/* Updated Popconfirm with proper patient context preservation */}
 //               <Popconfirm
 //                 title="Save changes as draft before exiting?"
@@ -7380,8 +7440,6 @@
 
 
 
-
-
 import {
   CalendarOutlined,
   CaretRightOutlined,
@@ -7430,7 +7488,8 @@ import {
   Tooltip,
   Spin,
   Card,
-  Calendar,
+  Calendar, 
+  DatePicker,
   Popconfirm,
   Steps,
   Col,
@@ -7483,6 +7542,26 @@ const capitalizeFirstLetter = (str) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
 
+// Helper function to get week number of the month
+const getWeekOfMonth = (date) => {
+  const startOfMonth = date.clone().startOf('month');
+  const firstDayOfWeek = startOfMonth.day();
+  const offsetDate = date.clone().date(date.date() + firstDayOfWeek);
+  return Math.ceil(offsetDate.date() / 7);
+};
+
+const formatFollowUpDate = (date) => {
+  if (!date || !dayjs(date).isValid()) return "Select Date";
+  
+  const validDate = dayjs(date);
+  const dayName = validDate.format('dddd');
+  const dayOfMonth = validDate.format('DD');
+  const monthName = validDate.format('MMM');
+  const year = validDate.format('YYYY');
+  const weekNumber = getWeekOfMonth(validDate);
+  
+  return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
+};
 function PrescriptionModel() {
   const [form] = Form.useForm();
   const [addNewDrugForm] = Form.useForm();
@@ -7604,6 +7683,10 @@ function PrescriptionModel() {
   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
   const [medicineSearchLoading, setMedicineSearchLoading] = useState(false);
 
+  // Clinic timings state for follow-up validation
+  const [clinicTimings, setClinicTimings] = useState([]);
+  const [loadingTimings, setLoadingTimings] = useState(false);
+
   const validateSymptomInput = (input) => {
     // Allow alphanumeric, spaces, commas, periods, and basic punctuation
     const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
@@ -7648,6 +7731,103 @@ function PrescriptionModel() {
       sectionRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  // Function to fetch clinic timings
+  const fetchClinicTimings = useCallback(async () => {
+    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+    
+    if (!branchId) {
+      console.error('Branch ID not found');
+      return;
+    }
+
+    setLoadingTimings(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
+      console.log('Full response:', response.data);
+    
+      if (response.data && response.data.length > 0) {
+        const timings = response.data[0].timing_json || [];
+      setClinicTimings(timings);
+      
+
+        
+        
+        // Log the clinic timings for debugging
+        console.log('Clinic timings loaded:', timings);
+        
+        // Check if Sunday is closed
+         const sundayTiming = timings.find(timing => timing.day === 'Sunday');
+        if (sundayTiming) {
+        console.log('Sunday timing found:', sundayTiming);
+        if (sundayTiming.is_open === false) {
+          console.log('Clinic is closed on Sundays');
+        } else {
+          console.log('Clinic is open on Sundays');
+        }
+      } else {
+        console.log('No Sunday timing found');
+      }
+    }
+  
+    } catch (error) {
+      console.error('Error fetching clinic timings:', error);
+    } finally {
+      setLoadingTimings(false);
+    }
+  }, [dataValue?.dataState?.selectedBranch]);
+
+  // Fetch clinic timings when component mounts or branch changes
+  useEffect(() => {
+    fetchClinicTimings();
+  }, [fetchClinicTimings]);
+
+  // Debug clinic timings - ADD THIS RIGHT AFTER THE ABOVE useEffect
+useEffect(() => {
+  console.log('=== CLINIC TIMINGS DEBUG ===');
+  console.log('Clinic timings array:', clinicTimings);
+  if (clinicTimings && clinicTimings.length > 0) {
+    clinicTimings.forEach(timing => {
+      console.log(`Day: ${timing.day}, is_open: ${timing.is_open}, isOpen: ${timing.isOpen}`);
+    });
+    
+    const sundayTiming = clinicTimings.find(timing => timing.day === 'Sunday');
+    console.log('Sunday timing details:', sundayTiming);
+    if (sundayTiming) {
+      console.log('Is Sunday closed?', sundayTiming.is_open === false || sundayTiming.isOpen === false);
+    }
+  }
+  console.log('=== END DEBUG ===');
+}, [clinicTimings]);
+
+  // Function to check if a day is open
+  const isDayOpen = useCallback((date) => {
+     if (!clinicTimings || clinicTimings.length === 0) {
+    console.log('No clinic timings available, assuming open');
+    return true;
+  }
+  
+    
+    const dayName = date.format('dddd');
+    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+     console.log(`Checking ${dayName}:`, dayTiming);
+  
+  // If no timing found for this day, assume clinic is open
+  if (!dayTiming) {
+    console.log(`No timing found for ${dayName}, assuming open`);
+    return true;
+  }
+  
+    
+//    // Return the is_open flag from the timing data
+ 
+//   return dayTiming.isOpen!==false;
+// }, [clinicTimings]);
+const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
+  console.log(`Clinic is ${isClosed ? 'CLOSED' : 'OPEN'} on ${dayName}`);
+  
+  return !isClosed;
+}, [clinicTimings]);
 
   // Function to search for drug forms
   const searchDrugForms = useCallback(async (searchTerm) => {
@@ -7940,7 +8120,7 @@ function PrescriptionModel() {
   const [enableSymptomPopup, setEnableSymptomPopup] = useState(true);
 
   // Follow-up state (must be declared before buildDraftPayload uses them)
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(dayjs());
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
   const [days, setDays] = useState(7);
   const [followupNote, setFollowupNote] = useState("");
@@ -10974,12 +11154,19 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     });
   }
   
-  function handleSelectFollowUp(value) {
-    setSelectedFollowUp(value);
-    if (value == -1) {
-      setFollowUpDateModal(true);
-    }
+
+function handleSelectFollowUp(value) {
+  setSelectedFollowUp(value);
+  if (value == -1) {
+    // Ensure we always have a valid date
+    const currentDate = selectedDate && dayjs(selectedDate).isValid() 
+      ? dayjs(selectedDate) 
+      : dayjs();
+    
+    setSelectedDate(currentDate);
+    setFollowUpDateModal(true);
   }
+}
 
   // Updated diagnostic search handler
   const handleDiagnosticSearch = useCallback(async (searchText) => {
@@ -12239,7 +12426,7 @@ const renderSymptomTags = useCallback(() => {
         {/* Closed View: show only selected symptom chips */}
         <div className="d-flex gap-3 flex-wrap">
           {selectedSymptoms.map((each, index) => {
-            const severityData = symptomSeverityData[each?.id] || {};
+            const severityData = symptomSeverityData[each?.id];
             const label = each?.symptomes || each?.label || each?.name || '';
             const severityText = getSeverityText(severityData);
 
@@ -12353,7 +12540,7 @@ const renderSymptomTags = useCallback(() => {
           {/* Most Used Symptoms */}
           {mostUsedSymptoms.map((symptom, index) => {
             const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-            const severityData = symptomSeverityData[symptom.data.id] || {};
+            const severityData = symptomSeverityData[symptom.data.id];
             const severityText = getSeverityText(severityData);
 
             return (
@@ -12409,7 +12596,7 @@ const renderSymptomTags = useCallback(() => {
           {selectedSymptoms
             .filter(symptom => !mostUsedSymptoms.some(item => item.data.id === symptom.id))
             .map((symptom, index) => {
-              const severityData = symptomSeverityData[symptom.id] || {};
+              const severityData = symptomSeverityData[symptom.id];
               const severityText = getSeverityText(severityData);
 
               return (
@@ -13526,7 +13713,8 @@ const renderSymptomTags = useCallback(() => {
   <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
     <p>Follow Up After: {selectedFollowUp === null || selectedFollowUp === undefined ? "Not set" : 
       (selectedFollowUp === -1 ? 
-        (selectedDate ? `${dayjs(selectedDate).format("DD MMM YYYY (dddd)")}` : "Select Date") : 
+        //(selectedDate ? formatFollowUpDate(selectedDate) : "Select Date") : 
+        (selectedDate && dayjs(selectedDate).isValid() ? formatFollowUpDate(selectedDate) : "Select Date") :
         getFollowUpDisplayText(selectedFollowUp, selectedDate)
       )
     }</p>
@@ -13542,7 +13730,7 @@ const renderSymptomTags = useCallback(() => {
         onClick={(e) => {
           e.stopPropagation();
           setSelectedFollowUp(null);
-          setSelectedDate(null);
+          setSelectedDate(dayjs());
           setDays(7);
           setFollowupNote("");
         }}
@@ -13574,42 +13762,82 @@ const renderSymptomTags = useCallback(() => {
       </div>
       
       <div
-        onClick={(e) => {
-          //USING EVENT DELEGATION
-          if (e?.target?.attributes["1"]?.value) {
-            handleSelectFollowUp(
-              e?.target?.attributes["1"]?.value
-            );
-          }
+  onClick={(e) => {
+    //USING EVENT DELEGATION
+    if (e?.target?.attributes["1"]?.value) {
+      handleSelectFollowUp(
+        e?.target?.attributes["1"]?.value
+      );
+    }
+  }}
+  className="date-filters d-flex flex-wrap align-items-between "
+>
+  {followupOptions?.map(({ label, value }) => {
+    // Check if this option would fall on a Sunday or closed day
+    let isDisabledOption = false;
+    let disabledReason = "";
+    
+    if (value !== -1) {
+      const futureDate = dayjs().add(value, 'day');
+      const dayName = futureDate.format('dddd');
+      
+      // Check if it's Sunday
+      if (futureDate.day() === 0) { // 0 is Sunday in dayjs
+        isDisabledOption = true;
+        disabledReason = "Clinic is closed on Sundays";
+      } else {
+        // Check if clinic is closed on this day
+        const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+        if (dayTiming && dayTiming.is_open === false) {
+          isDisabledOption = true;
+          disabledReason = `Clinic is closed on ${dayName}s`;
+        }
+      }
+    }
+    
+    return (
+      <div
+        className={
+          selectedFollowUp == value
+            ? "date-filters__button-selected"
+            : "date-filters__button bg-white"
+        }
+        key={value}
+        style={{
+          opacity: isDisabledOption ? 0.5 : 1,
+          cursor: isDisabledOption ? 'not-allowed' : 'pointer',
+          pointerEvents: isDisabledOption ? 'none' : 'auto',
+          position: 'relative'
         }}
-        className="date-filters d-flex flex-wrap align-items-between "
+        title={isDisabledOption ? disabledReason : ""}
       >
-        {followupOptions?.map(({ label, value }) => (
-          <div
-            className={
-              selectedFollowUp == value
-                ? "date-filters__button-selected"
-                : "date-filters__button bg-white"
-            }
-            key={value}
-          >
-            <div
-              className="date-filters__button__content d-flex align-items-center"
-              style={{ cursor: 'pointer', fontSize: '16px' }}
-              value={value}
-            >
-              {value == -1
-      ? selectedDate
-        ? `On ${selectedDate.format("DD MMM YYYY (dddd)")}`
-        : label
-       : getFollowUpDisplayText(value, selectedDate)}{" "}
-    {value == -1 && (
-      <i className="mx-2 fas fa-calendar-week"></i>
-    )}
-            </div>
-          </div>
-        ))}
+        <div
+          className="date-filters__button__content d-flex align-items-center"
+          style={{ 
+            cursor: isDisabledOption ? 'not-allowed' : 'pointer', 
+            fontSize: '16px',
+            textDecoration: isDisabledOption ? 'line-through' : 'none'
+          }}
+          value={value}
+        >
+          {value == -1
+            ? selectedDate
+              ? formatFollowUpDate(selectedDate)
+              : label
+            : getFollowUpDisplayText(value, selectedDate)}{" "}
+          {value == -1 && (
+            <i className="mx-2 fas fa-calendar-week"></i>
+          )}
+          {isDisabledOption && (
+            <Tooltip title={disabledReason}>
+              <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>
+            </Tooltip>
+          )}
+        </div>
       </div>
+    );
+  })}
+</div>
       <div className="mt-2">
         <TextArea
           onChange={(e) => {
@@ -14678,23 +14906,67 @@ const renderSymptomTags = useCallback(() => {
             closable={false}
             footer={null}
           >
-           <Calendar
-  onChange={(e) => {
+          
+<DatePicker
+  style={{ width: '100%' }}
+  size="large"
+  value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
+  onChange={(date) => {
+    if (!date || !date.isValid()) return;
+    
+    const selectedDay = dayjs(date);
+    const dayName = selectedDay.format('dddd');
+    const isSunday = selectedDay.day() === 0; // 0 is Sunday in dayjs
+    
+    console.log(`Selected date: ${selectedDay.format('YYYY-MM-DD')}, Day: ${dayName}, isSunday: ${isSunday}`);
+    
+    // Check if it's Sunday OR clinic is closed on this day
+    if (isSunday) {
+      message.error("Clinic is closed on Sundays");
+      return;
+    }
+    
+    if (!isDayOpen(selectedDay)) {
+      message.error(`Clinic is closed on ${dayName}s`);
+      return;
+    }
+    
     // Only allow future dates
-    if (e.isAfter(dayjs())) {
-      setSelectedDate(e);
-      setSelectedFollowUp(-1); // Ensure this is set to -1 for custom date selection
+    if (selectedDay.isAfter(dayjs().startOf('day'))) {
+      setSelectedDate(selectedDay);
+      setSelectedFollowUp(-1);
       setFollowUpDateModal(false);
+      message.success(`Follow-up set for ${selectedDay.format('DD MMM YYYY (dddd)')}`);
     } else {
       message.error("Please select a future date");
     }
   }}
-  fullscreen={false}
   disabledDate={(current) => {
-    // Disable past dates
-    return current && current < dayjs().startOf('day');
+    if (!current || !current.isValid()) return true;
+    
+    const currentDate = dayjs(current);
+    const isPastDate = currentDate.isBefore(dayjs().startOf('day'));
+    const isSunday = currentDate.day() === 0;
+    const isClinicClosed = !isDayOpen(currentDate);
+    
+    console.log(`Date: ${currentDate.format('YYYY-MM-DD')}, Past: ${isPastDate}, Sunday: ${isSunday}, Closed: ${isClinicClosed}`);
+    
+    return isPastDate || isSunday || isClinicClosed;
   }}
+  allowClear={false}
+  format="DD MMM YYYY - dddd"
+  showToday={false}
+  // Add some visual feedback for disabled dates
+  renderExtraFooter={() => (
+    <div style={{ padding: '10px', fontSize: '12px', color: '#666' }}>
+      <div>• Sundays are automatically disabled</div>
+      <div>• Clinic closed days are disabled</div>
+      <div>• Past dates are disabled</div>
+    </div>
+  )}
 />
+
+
           </Modal>
       {limitExceedModal && (
         <LimitExceedModal

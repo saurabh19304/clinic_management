@@ -29,7 +29,7 @@ import _ from "lodash";
 import EqueueTvModal from "../../component/EqueueTvModal";
 import { Crown, Zap, Flame, Sparkles, Star, Calendar, Settings, Moon, Sun } from "lucide-react";
 
-// Festival Theme Configuration with date ranges
+// Festival Theme Configuration
 const festivalThemes = [
   {
     name: "normal",
@@ -45,7 +45,6 @@ const festivalThemes = [
     },
     icon: <Sun className="w-5 h-5" />,
     greeting: "Welcome to your clinic dashboard",
-    activePeriod: null, // Always available
     decorations: []
   },
   {
@@ -62,11 +61,6 @@ const festivalThemes = [
     },
     icon: <Crown className="w-5 h-5" />,
     greeting: "Ganpati Bappa Morya! 🐘",
-    // Example date range: September 1-10
-    activePeriod: {
-      start: new Date(new Date().getFullYear(), 8, 1), // September 1
-      end: new Date(new Date().getFullYear(), 8, 10)   // September 10
-    },
     decorations: [
       { type: "element", name: "ganpatiIdol", position: "top-right" },
       { type: "pattern", name: "modak", intensity: "medium" }
@@ -86,11 +80,6 @@ const festivalThemes = [
     },
     icon: <Zap className="w-5 h-5" />,
     greeting: "Victory of Good over Evil! 🏹",
-    // Example date range: October 1-15
-    activePeriod: {
-      start: new Date(new Date().getFullYear(), 9, 1),  // October 1
-      end: new Date(new Date().getFullYear(), 9, 15)    // October 15
-    },
     decorations: [
       { type: "element", name: "bowArrow", position: "top-left" },
       { type: "pattern", name: "fort", intensity: "low" }
@@ -110,11 +99,6 @@ const festivalThemes = [
     },
     icon: <Flame className="w-5 h-5 diya-icon" />,
     greeting: "Happy Diwali! ✨",
-    // Example date range: October 20 - November 15
-    activePeriod: {
-      start: new Date(new Date().getFullYear(), 9, 20), // October 20
-      end: new Date(new Date().getFullYear(), 10, 15)   // November 15
-    },
     decorations: [
       { type: "element", name: "diya", position: "bottom-right" },
       { type: "pattern", name: "rangoli", intensity: "high" },
@@ -123,17 +107,15 @@ const festivalThemes = [
   }
 ];
 
-// Function to check if current date is within festival period
-const isFestivalActive = (festival) => {
-  if (!festival.activePeriod) return true; // Always available themes like "normal"
+// Function to get theme by festival name
+const getThemeByFestivalName = (festivalName) => {
+  if (!festivalName) return festivalThemes[0]; // Return normal theme if no festival name
   
-  const now = new Date();
-  return now >= festival.activePeriod && now <= festival.activePeriod.end;
-};
-
-// Function to get currently active festivals
-const getActiveFestivals = () => {
-  return festivalThemes.filter(festival => isFestivalActive(festival));
+  const theme = festivalThemes.find(t => 
+    t.name.toLowerCase() === festivalName.toLowerCase()
+  );
+  
+  return theme || festivalThemes[0]; // Return found theme or normal theme as fallback
 };
 
 const NewDashboard2 = () => {
@@ -150,26 +132,43 @@ const NewDashboard2 = () => {
   const [dashboardLinks, setDashboardLinks] = useState({});
   const [currentTheme, setCurrentTheme] = useState(0);
   const [festivalMode, setFestivalMode] = useState(true);
-  const [showThemeSelector, setShowThemeSelector] = useState(false);
+  const [festivalData, setFestivalData] = useState(null);
+  const [festivalLoading, setFestivalLoading] = useState(true);
   
-  // Get active festivals based on current date
-  const activeFestivals = getActiveFestivals();
-  const defaultTheme = activeFestivals.find(f => f.name === "normal") || festivalThemes[0];
-  
-  // Set initial theme to first active festival or normal theme
+  // Fetch festival data from API
   useEffect(() => {
-    const firstActiveFestival = activeFestivals.length > 0 ? 
-      activeFestivals[0] : defaultTheme;
-    
-    const themeIndex = festivalThemes.findIndex(
-      t => t.name === firstActiveFestival.name
-    );
-    
-    setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
+    const fetchFestivalData = async () => {
+      try {
+        setFestivalLoading(true);
+        const response = await axios.get("https://apidemo.welldonehealth.in/apiV1/festival/");
+        setFestivalData(response.data);
+        
+        // Set theme based on API response
+        if (response.data.is_festival && response.data.festival_name) {
+          const festivalTheme = getThemeByFestivalName(response.data.festival_name);
+          const themeIndex = festivalThemes.findIndex(t => t.name === festivalTheme.name);
+          setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
+          setFestivalMode(true);
+        } else {
+          // Case 1: No festival - use normal theme
+          setCurrentTheme(0); // normal theme index
+          setFestivalMode(false);
+        }
+      } catch (error) {
+        console.error("Error fetching festival data:", error);
+        // Fallback to normal theme on error
+        setCurrentTheme(0);
+        setFestivalMode(false);
+      } finally {
+        setFestivalLoading(false);
+      }
+    };
+
+    fetchFestivalData();
   }, []);
-  
+
   const theme = festivalThemes[currentTheme];
-  const isFestivalTheme = theme.name !== "normal";
+  const isFestivalTheme = theme.name !== "normal" && festivalMode;
 
   const shortcutItems = [
     {
@@ -280,8 +279,17 @@ const NewDashboard2 = () => {
     );
   };
 
+  // Show loading while fetching festival data
+  if (festivalLoading) {
+    return (
+      <div className="festival-dashboard-container loading">
+        <div className="loading-spinner">Loading...</div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`festival-dashboard-container ${isFestivalTheme && festivalMode ? 'festival-active' : ''}`}>
+    <div className={`festival-dashboard-container ${isFestivalTheme ? 'festival-active' : ''}`}>
       {/* Festival decorations */}
       {renderDecorations()}
       
@@ -315,16 +323,15 @@ const NewDashboard2 = () => {
           </div>
           
           <Space>
-            <Badge dot={isFestivalTheme && festivalMode} color={theme.colors.primary}>
+            {/* <Badge dot={isFestivalTheme} color={theme.colors.primary}>
               <Button 
                 icon={<Settings size={16} />} 
                 shape="circle" 
-                onClick={() => setShowThemeSelector(!showThemeSelector)}
                 style={{ borderColor: theme.colors.primary }}
               />
-            </Badge>
+            </Badge> */}
             
-            {isFestivalTheme && (
+            {festivalData?.is_festival && (
               <Switch
                 checkedChildren="Festival Mode"
                 unCheckedChildren="Normal Mode"
@@ -337,34 +344,6 @@ const NewDashboard2 = () => {
             )}
           </Space>
         </div>
-        
-        {showThemeSelector && (
-          <div className="theme-selector-panel">
-            <Typography.Text strong>Select Theme:</Typography.Text>
-            <div className="theme-options">
-              {festivalThemes
-                .filter(t => !t.activePeriod || isFestivalActive(t))
-                .map((t, index) => (
-                <Button
-                  key={t.name}
-                  type={index === currentTheme ? "primary" : "default"}
-                  size="small"
-                  onClick={() => setCurrentTheme(index)}
-                  className="theme-button"
-                  style={index === currentTheme ? { 
-                    backgroundColor: t.colors.primary,
-                    borderColor: t.colors.primary
-                  } : {}}
-                >
-                  <span className="theme-button-content">
-                    {t.icon}
-                    <span>{t.displayName}</span>
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
         
         <div 
           className="festival-divider" 
@@ -555,6 +534,11 @@ const NewDashboard2 = () => {
 };
 
 export default NewDashboard2;
+
+
+
+
+
 
 
 
