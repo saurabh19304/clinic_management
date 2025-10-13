@@ -29,9 +29,9 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const [ageDisplay, setAgeDisplay] = useState("");
   let url = "";
   if (isClinicBooking) {
-    url = `/apiV1/clinic-patient`;
+    url = `/apiV1/clinic-patient/`;
   } else {
-    url = `/apiV1/patient`;
+    url = `/apiV1/patient/`;
   }
 
   // Function to calculate age from DOB in years and months
