@@ -370,6 +370,8 @@
 // }
 
 
+
+
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -389,14 +391,18 @@ import {
   Skeleton,
   Space,
   message,
+  Tag,
 } from "antd";
 import {
   CheckCircleOutlined,
   DownOutlined,
   SyncOutlined,
   UpOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
 import ExplicitEqueueModal from "../../ExplicitEqueueModal";
+
+const { Option } = Select;
 
 export default function AppointmentForm({
   patientDetails,
@@ -412,6 +418,11 @@ export default function AppointmentForm({
   const [selectedEqueue, setSelectedEqueue] = useState();
   const [symptoms, setSymptoms] = useState([]);
   const [symptomsLoading, setSymptomsLoading] = useState(false);
+  const [searchTimeout, setSearchTimeout] = useState(null);
+  const [customSymptoms, setCustomSymptoms] = useState([]);
+  const [inputVisible, setInputVisible] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef(null);
   const {
     selectedBranch,
     selectedDoctorDetails,
@@ -443,7 +454,7 @@ export default function AppointmentForm({
   }, [selectedDoctor]);
 
   // Fetch symptoms from API
-  const fetchSymptoms = () => {
+  const fetchSymptoms = (searchTerm = "") => {
     if (!selectedDoctor?.registration?.doctor) return;
     
     setSymptomsLoading(true);
@@ -451,7 +462,9 @@ export default function AppointmentForm({
       .get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
         params: {
           frequent: true,
-          doctor_id: selectedDoctor.registration.doctor
+          doctor_id: selectedDoctor.registration.doctor,
+          search: searchTerm,
+          branch: selectedBranch
         }
       })
       .then((res) => {
@@ -464,6 +477,96 @@ export default function AppointmentForm({
       .finally(() => {
         setSymptomsLoading(false);
       });
+  };
+
+  // Add new symptom to the catalog
+  const addNewSymptom = async (symptomText) => {
+    try {
+      const payload = {
+        status: true,
+        branch: selectedBranch,
+        symptomes: symptomText,
+        is_diagnosis: false
+      };
+      
+      const response = await axios.post(
+        `https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, 
+        payload
+      );
+      
+      if (response.data) {
+        message.success("New symptom added successfully!");
+        // Refresh the symptoms list to include the new one
+        fetchSymptoms();
+        return response.data;
+      }
+    } catch (err) {
+      console.error("Error adding new symptom:", err);
+      message.error("Failed to add new symptom");
+      throw err;
+    }
+  };
+
+  // Handle search with debounce
+  const handleSearch = (value) => {
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      fetchSymptoms(value);
+    }, 500);
+    
+    setSearchTimeout(timeout);
+  };
+
+  // Handle custom symptom input
+  const handleInputConfirm = async () => {
+    if (inputValue && !symptoms.find(s => s.symptomes === inputValue) && !customSymptoms.includes(inputValue)) {
+      try {
+        // Add the new symptom to the backend
+        const newSymptom = await addNewSymptom(inputValue);
+        
+        // Set the form value
+        form.setFieldValue('other_reason', inputValue);
+        
+        // Close input
+        setInputVisible(false);
+        setInputValue("");
+      } catch (error) {
+        // If adding fails, still allow the custom symptom locally
+        setCustomSymptoms([...customSymptoms, inputValue]);
+        form.setFieldValue('other_reason', inputValue);
+        setInputVisible(false);
+        setInputValue("");
+      }
+    } else {
+      setInputVisible(false);
+      setInputValue("");
+    }
+  };
+
+  const showInput = () => {
+    setInputVisible(true);
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+    }, 100);
+  };
+
+  // Alternative solution using mode="tags" - simpler approach
+  const handleSelectChange = async (value) => {
+    if (value && !symptoms.find(s => s.symptomes === value)) {
+      // This is a custom value not in the options
+      try {
+        await addNewSymptom(value);
+        form.setFieldValue('other_reason', value);
+      } catch (error) {
+        // Even if API fails, keep the value in the form
+        form.setFieldValue('other_reason', value);
+      }
+    }
   };
 
   const fetchEqueueInfo = (params = {}) => {
@@ -494,9 +597,7 @@ export default function AppointmentForm({
     const appointmentDate = dayjs(date);
     const isToday = isSame(appointmentDate, "day");
     
-    // Check if time is within reasonable clinic hours (8 AM to 8 PM)
     if (time.hour() < 8 || time.hour() >= 20) {
-      // Adjust to clinic working hours (9 AM to 7 PM)
       const clinicStartTime = dayjs().set('hour', 9).set('minute', 0);
       const adjustedTime = clinicStartTime.add(time.minute(), 'minute');
       return adjustedTime.format("hh:mm A");
@@ -510,7 +611,6 @@ export default function AppointmentForm({
   };
 
   const onSubmit = (values) => {
-    // Additional validation for e-queue selection
     if (equeueData?.length > 0 && !selectedEqueue) {
       message.error("Please select an e-queue!");
       return;
@@ -617,18 +717,50 @@ export default function AppointmentForm({
             >
               <Select
                 showSearch
-                placeholder="Select..."
+                placeholder="Select or type to add new reason..."
                 loading={symptomsLoading}
-                filterOption={(input, option) =>
-                  option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
-                }
-                notFoundContent={symptomsLoading ? "Loading..." : "No symptoms found"}
+                filterOption={false}
+                onSearch={handleSearch}
+                onChange={handleSelectChange}
+                notFoundContent={null}
                 allowClear
+                dropdownRender={(menu) => (
+                  <>
+                    {menu}
+                    {inputVisible && (
+                      <div style={{ padding: 8 }}>
+                        <Input
+                          ref={inputRef}
+                          placeholder="Type new reason..."
+                          value={inputValue}
+                          onChange={(e) => setInputValue(e.target.value)}
+                          onPressEnter={handleInputConfirm}
+                          onBlur={handleInputConfirm}
+                        />
+                      </div>
+                    )}
+                    {!inputVisible && (
+                      <Button
+                        type="text"
+                        icon={<PlusOutlined />}
+                        style={{ width: '100%', textAlign: 'left' }}
+                        onClick={showInput}
+                      >
+                        Add new reason
+                      </Button>
+                    )}
+                  </>
+                )}
               >
                 {symptoms.map((symptom) => (
-                  <Select.Option key={symptom.id} value={symptom.symptomes}>
+                  <Option key={symptom.id} value={symptom.symptomes}>
                     {symptom.symptomes}
-                  </Select.Option>
+                  </Option>
+                ))}
+                {customSymptoms.map((symptom, index) => (
+                  <Option key={`custom-${index}`} value={symptom}>
+                    {symptom} (new)
+                  </Option>
                 ))}
               </Select>
             </Form.Item>
@@ -646,6 +778,7 @@ export default function AppointmentForm({
             </Form.Item>
           </Col>
         </Row>
+        {/* Rest of the component remains the same */}
         <Row gutter={24}>
           <Col md={24}>
             <Space>

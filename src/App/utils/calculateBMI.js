@@ -17,7 +17,7 @@ export const calculateBMI = (weight, height, heightUnit) => {
         heightInMeters = height;
         break;
       default:
-        heightInMeters = height * 0.3048; // default to feet
+        heightInMeters = height / 100; // default to cm
     }
 
     const bmiValue = weight / (heightInMeters * heightInMeters);

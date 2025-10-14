@@ -121,7 +121,7 @@ export const menu = [
   {
     icon: <i className="fas fa-user-injured"></i>,
     label: "Patient List ",
-    roles: [7, 8],
+    roles: [6, 7, 8],
     key: 10,
     route: "/patient-list",
   },
