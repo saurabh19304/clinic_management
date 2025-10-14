@@ -1145,8 +1145,8 @@ const Dashboard = () => {
                     value={patientVitals?.height_unit}
                     className="w-100"
                   >
-                    <Select.Option value="feet">feet</Select.Option>
                     <Select.Option value="cm">cm</Select.Option>
+                    <Select.Option value="feet">feet</Select.Option>
                     <Select.Option value="m">m</Select.Option>
                   </Select>
                 </Form.Item>

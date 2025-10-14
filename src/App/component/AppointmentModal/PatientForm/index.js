@@ -629,7 +629,6 @@
 
 
 
-
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -698,6 +697,14 @@ export default function PatientForm({
   const [loadingCities, setLoadingCities] = useState(false);
   const [selectedCity, setSelectedCity] = useState("");
   const [calculatedAge, setCalculatedAge] = useState({ years: null, months: null });
+
+  // Function to disable future dates in the DatePicker
+  const disableFutureDates = (current) => {
+    // Get today's date at the start of the day (midnight)
+    const today = dayjs().startOf('day');
+    // Disable any date that is after today
+    return current && current > today;
+  };
 
   // Calculate age from date of birth
   const calculateAge = (dob) => {
@@ -1017,11 +1024,26 @@ export default function PatientForm({
               
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={12} md={8}>
-                  <Form.Item name={"dob"} label={"Date of Birth"}>
+                  <Form.Item 
+                    name={"dob"} 
+                    label={"Date of Birth"}
+                    rules={[
+                      { required: true, message: "Date of Birth is required!" },
+                      ({ getFieldValue }) => ({
+                        validator(_, value) {
+                          if (value && dayjs(value).isAfter(dayjs().startOf('day'))) {
+                            return Promise.reject(new Error('Date of Birth cannot be in the future!'));
+                          }
+                          return Promise.resolve();
+                        },
+                      }),
+                    ]}
+                  >
                     <DatePicker 
                       format={"YYYY-MM-DD"} 
                       style={{ width: "100%" }} 
                       size="large"
+                      disabledDate={disableFutureDates}
                       onChange={(date) => {
                         calculateAge(date);
                         // Clear manual age input when DOB is selected

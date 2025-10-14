@@ -226,7 +226,7 @@ const routes = [
     path: "/patient-list",
     exact: true,
     Component: lazy(() => import("./page/PatientList")),
-    roles: [7, 8],
+    roles: [6, 7, 8],
   },
   {
     path: "/patient-electronic-health-record",
@@ -234,7 +234,7 @@ const routes = [
     Component: lazy(() =>
       import("./page/PatientList/PatientElectronicHealthRecord")
     ),
-    roles: [7, 8],
+    roles: [6, 7, 8],
   },
   {
     path: "/config/doctor-profile/accomplishment",
