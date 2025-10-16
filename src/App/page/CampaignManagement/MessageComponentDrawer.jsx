@@ -4591,6 +4591,9 @@
 
 // export default MessageComponentDrawer;
 
+
+
+
 import React, { useState, useEffect } from "react";
 import {
   Drawer,
@@ -4783,48 +4786,51 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       window.removeEventListener('resize', updateDrawerWidth);
     };
   }, []);
+// Function to disable past dates for Medical Camp "From" field
+const disablePastDatesForMedicalCamp = (current) => {
+  // Disable dates before today (only allow today and future dates)
+  return current && current < dayjs().startOf('day');
+};
 
-  // Function to disable past dates for scheduling
-  const disabledDate = (current) => {
-    // Disable dates before today
-    return current && current < dayjs().startOf('day');
-  };
+// Function to disable past dates for scheduling (general use)
+const disabledDate = (current) => {
+  // Disable dates before today
+  return current && current < dayjs().startOf('day');
+};
 
-  // Function to validate future date for scheduling
-  const validateFutureDate = (_, value) => {
-    if (!value) {
-      return Promise.reject(new Error('Please select a date'));
-    }
-    if (value && value < dayjs().startOf('day')) {
-      return Promise.reject(new Error('Please select a future date'));
-    }
-    return Promise.resolve();
-  };
+// Function to disable future dates for custom date range (past to present only)
+const disableFutureDates = (current) => {
+  // Disable dates after today (allow past to present only)
+  return current && current > dayjs().endOf('day');
+};
 
-  // Function to disable future dates for custom date range (past to present only)
-  const disableFutureDates = (current) => {
-    // Disable dates after today (allow past to present only)
-    return current && current > dayjs().endOf('day');
-  };
+// Function to validate future date for scheduling
+const validateFutureDate = (_, value) => {
+  if (!value) {
+    return Promise.reject(new Error('Please select a date'));
+  }
+  if (value && value < dayjs().startOf('day')) {
+    return Promise.reject(new Error('Please select a future date'));
+  }
+  return Promise.resolve();
+};
 
-  // NEW - only used by Clinic Closure "From" field
+// NEW - only used by Clinic Closure "From" field
 const disableFromDates = (current) => {
-  const today = dayjs();
-  const startOfYear = dayjs().startOf('year');
-  const endOfYear = dayjs().endOf('year');
-  
-  return current && (
-    current < startOfYear || 
-    current > endOfYear 
-    //current > today.endOf('day')
-  );
+  // Disable dates before today (only allow today and future dates)
+  return current && (current < dayjs().startOf('day'));
 };
 
 // NEW - only used by Clinic Closure "To" field  
 const disableToDates = (current) => {
+  // Disable dates before the selected "From" date
+  const fromDate = form.getFieldValue('closure_from_date');
+  if (fromDate) {
+    return current && current < fromDate.startOf('day');
+  }
+  // If no from date selected, disable dates before today
   return current && current < dayjs().startOf('day');
 };
-
   // Fetch template data from API
   const fetchTemplateData = async (templateId) => {
     if (!templateId) return;

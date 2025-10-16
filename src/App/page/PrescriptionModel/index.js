@@ -7958,13 +7958,7 @@ function PrescriptionModel() {
   const [vitalsForm] = Form.useForm();
   // Ref to avoid TDZ when building payload before state is declared
   const investigationsStateRef = useRef([]);
-
-  // // Drug form search state
-  // const [drugFormSearchTerm, setDrugFormSearchTerm] = useState("");
-  // const [drugFormSearchResults, setDrugFormSearchResults] = useState([]);
-  // const [drugFormSearchLoading, setDrugFormSearchLoading] = useState(false);
-  // const [savingDrugForm, setSavingDrugForm] = useState(false);
-  // ADD this line after your imports, before the component function:
+ // const diagnosticStateRef = useRef([]);
 const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "POWDER", "CREAM", "GEL"];
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const navigate = useNavigate();
@@ -8078,6 +8072,11 @@ const [savingDiagnostic, setSavingDiagnostic] = useState(false);
   // Clinic timings state for follow-up validation
   const [clinicTimings, setClinicTimings] = useState([]);
   const [loadingTimings, setLoadingTimings] = useState(false);
+
+  // ADD THESE NEW STATE VARIABLES:
+const [lastPrescriptionData, setLastPrescriptionData] = useState(null);
+const [dataSource, setDataSource] = useState(null); // 'draft', 'last-case', or null
+const [loadingLastCase, setLoadingLastCase] = useState(false);
 
   const validateSymptomInput = (input) => {
     // Allow alphanumeric, spaces, commas, periods, and basic punctuation
@@ -8210,113 +8209,12 @@ useEffect(() => {
     return true;
   }
   
-    
-//    // Return the is_open flag from the timing data
  
-//   return dayTiming.isOpen!==false;
-// }, [clinicTimings]);
 const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   console.log(`Clinic is ${isClosed ? 'CLOSED' : 'OPEN'} on ${dayName}`);
   
   return !isClosed;
 }, [clinicTimings]);
-
-  // // Function to search for drug forms
-  // const searchDrugForms = useCallback(async (searchTerm) => {
-  //   if (!searchTerm || searchTerm.length < 2) {
-  //     setDrugFormSearchResults([]);
-  //     return;
-  //   }
-
-  //   setDrugFormSearchLoading(true);
-  //   try {
-  //     const response = await axios.get(
-  //       `https://apidemo.welldonehealth.in/apiV1/drug-form/?search=${searchTerm}`
-  //     );
-      
-  //     if (response.data && response.data.drug_forms) {
-  //       // Convert the array of strings to options format for AutoComplete
-  //       const options = response.data.drug_forms.map(form => ({
-  //         value: form,
-  //         label: form
-  //       }));
-  //       setDrugFormSearchResults(options);
-  //     } else {
-  //       setDrugFormSearchResults([]);
-  //     }
-  //   } catch (error) {
-  //     console.error("Error searching drug forms:", error);
-  //     setDrugFormSearchResults([]);
-  //   } finally {
-  //     setDrugFormSearchLoading(false);
-  //   }
-  // }, []);
-
-  // // Function to save a new drug form
-  // const saveNewDrugForm = useCallback(async (drugForm) => {
-  //   if (!drugForm || drugForm.trim() === '') {
-  //     message.error("Please enter a valid drug form");
-  //     return false;
-  //   }
-
-  //   setSavingDrugForm(true);
-  //   try {
-  //     const response = await axios.post(
-  //       "https://apidemo.welldonehealth.in/apiV1/drug-form/",
-  //       { drug_form: drugForm.trim() }
-  //     );
-      
-  //     if (response.data) {
-  //       message.success("Drug form added successfully!");
-  //       // Add the new form to the search results
-  //       setDrugFormSearchResults(prev => [
-  //         { value: response.data.drug_form || drugForm, label: response.data.drug_form || drugForm },
-  //         ...prev
-  //       ]);
-  //       return true;
-  //     }
-  //     return false;
-  //   } catch (error) {
-  //     console.error("Error saving drug form:", error);
-  //     message.error(error.response?.data?.message || "Failed to save drug form");
-  //     return false;
-  //   } finally {
-  //     setSavingDrugForm(false);
-  //   }
-  // }, []);
-
-  // // Handle drug form search with debounce
-  // const handleDrugFormSearch = useCallback((value) => {
-  //   setDrugFormSearchTerm(value);
-    
-  //   // Debounce the search
-  //   const timeoutId = setTimeout(() => {
-  //     if (value && value.trim().length >= 2) {
-  //       searchDrugForms(value);
-  //     } else {
-  //       setDrugFormSearchResults([]);
-  //     }
-  //   }, 300);
-    
-  //   return () => clearTimeout(timeoutId);
-  // }, [searchDrugForms]);
-
-  // // Handle drug form selection or creation
-  // const handleDrugFormSelect = useCallback(async (value, option) => {
-  //   // If the selected value is not in the search results, it's a new form
-  //   const isNewForm = !drugFormSearchResults.some(result => result.value === value);
-    
-  //   if (isNewForm) {
-  //     const success = await saveNewDrugForm(value);
-  //     if (success) {
-  //       // Set the form value after successful save
-  //       addNewDrugForm.setFieldsValue({ drug_form: value });
-  //     }
-  //   } else {
-  //     // Just set the form value for existing forms
-  //     addNewDrugForm.setFieldsValue({ drug_form: value });
-  //   }
-  // }, [drugFormSearchResults, saveNewDrugForm, addNewDrugForm]);
 
   const fetchEMRSettings = async () => {
     setEmrSettingsLoading(true);
@@ -9036,8 +8934,19 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   }, [labTest, selectedDiagnosis, selectedSymptoms]); // Updated from observations
 
   // Load draft from backend or localStorage on mount/patient change
-  const load = async () => {
+  const load = async (source = 'auto') => {
     if (!doctorId || !patientId) return;
+
+    // If explicitly loading last case, clear any draft first
+  if (source === 'last-case') {
+    clearLocalDraft();
+    await loadLastCaseData();
+    return;
+  }
+
+  // Auto-load logic: try draft first, don't auto-load last case
+  if (source === 'auto') {
+    
 
     // Try backend first
     try {
@@ -9064,11 +8973,12 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         }
       } catch { /* noop */ }
     }
+  }
   };
 
   useEffect(() => {
     if (doctorId && patientId) {
-      load();
+      load('auto');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctorId, patientId]);
@@ -9724,7 +9634,37 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return { id: each?.id, symptomes: each?.symptoms };
     });
     const symptom_severity_data = template?.symptom_severity_data ?? [];
-    let observationValues = template?.observation_str?.flat();
+    //let observationValues = template?.observation_str?.flat();
+     // FIX: Safely handle observation_str data
+  let observationValues = [];
+  if (template?.observation_str) {
+    try {
+      // Handle different possible formats for observation_str
+      if (Array.isArray(template.observation_str)) {
+        // If it's already an array, flatten it safely
+        observationValues = template.observation_str.flat().filter(Boolean);
+      } else if (typeof template.observation_str === 'string') {
+        // If it's a string, try to parse it or use as single value
+        observationValues = [template.observation_str];
+      }
+    } catch (error) {
+      console.warn('Error processing observation_str:', error);
+      observationValues = [];
+    }
+  }
+  
+  // FIX: Also check for findings data as fallback
+  if (observationValues.length === 0 && template?.findings) {
+    if (Array.isArray(template.findings)) {
+      observationValues = [...template.findings];
+    } else if (typeof template.findings === 'string') {
+      observationValues = [template.findings];
+    }
+  }
+
+
+
+
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setSymptomSeverityData(symptom_severity_data);
     setFindings([...findings, ...observationValues]); // Updated from setObservations
@@ -10378,14 +10318,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setDiagnosisLoading(false);
       });
   }, []);
-
-  // const onDiagnosisSelect = useCallback((selectedValue) => {
-  //   if (selectedDiagnosis?.filter((item) => item?.id != selectedValue?.id)) {
-  //     setSelectedDiagnosis([...selectedDiagnosis, selectedValue]);
-  //   }
-  //   setDiagnosisField("");
-  //   setDiagnosisOptions([]);
-  // }, [selectedDiagnosis]);
+  
 
   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   // Check if diagnosis already exists by ID
@@ -10627,9 +10560,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
     }
   }, [investigations.length]);
-
-  // Investigations will be saved only when prescription is submitted
-  // No auto-save, just like medicines
 
   // ==================== END INVESTIGATION USEEFFECTS ====================
 
@@ -11082,6 +11012,199 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     saveNewInvestigationsToCatalog
   ]);
 
+  
+// Function to fetch the last prescription
+const fetchLastPrescription = useCallback(async () => {
+  if (!patient?.id || !doctorId) return null;
+  
+  setLoadingLastCase(true);
+  try {
+    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/prescription/`, {
+      params: {
+        patient: patient.id,
+        doctor: doctorId,
+        ordering: '-created_at', // Get most recent first
+        limit: 1 // Only get the latest one
+      }
+    });
+    
+    if (response.data && response.data.length > 0) {
+      const lastPrescription = response.data[0];
+      setLastPrescriptionData(lastPrescription);
+      return lastPrescription;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching last prescription:', error);
+    message.error('Failed to load last case data');
+    return null;
+  } finally {
+    setLoadingLastCase(false);
+  }
+}, [patient?.id, doctorId]);
+
+// Function to hydrate UI from last prescription (separate from draft hydration)
+const hydrateFromLastPrescription = useCallback((prescription) => {
+  if (!prescription) return;
+  
+  try {
+    console.info('[LastCase] hydrateFromLastPrescription -> incoming prescription', prescription);
+    
+    const presData = prescription.prescription;
+    
+    // Clear current state first
+    setPrescription([]);
+    setPrescriptionIds([]);
+    setSelectedSymptoms([]);
+    setSelectedDiagnosis([]);
+    setFindings([]);
+    setObservations([]);
+    setSummaries([]);
+    setLabTest([]);
+    setAdvice([]);
+    setInstruction([]);
+    setSymptomSeverityData({});
+    setInvestigations([{
+      id: Date.now(),
+      parameter: '',
+      result: '',
+      unit: '',
+      ref_range: '',
+      isNewParameter: true,
+      backendId: null
+    }]);
+    
+    // Medicines
+    if (Array.isArray(presData?.medicine_details)) {
+      setPrescription(presData.medicine_details.map(m => ({
+        id: m?.id ?? null,
+        drug_name: m?.drug_name ?? m?.product_name ?? '',
+        type: m?.type ?? m?.drug_form ?? '',
+        composition_name: m?.composition_name ?? '',
+        number_of_tablets: m?.number_of_tablets ?? null,
+        frequency: m?.frequency ?? m?.additional?.frequency ?? '',
+        frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
+        Intake: m?.Intake ?? m?.additional?.Intake ?? '',
+        Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
+        durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
+        duration: m?.duration ?? m?.additional?.duration ?? "Days(s)",
+        new_dosage: m?.new_dosage ?? '',
+        new_route: m?.new_route ?? '',
+        new_route_type: m?.new_route_type ?? '',
+        new_route_sub_type: m?.new_route_sub_type ?? '',
+        new_instruction: m?.new_instruction ?? '',
+        route_of_administration: m?.route_of_administration ?? '',
+        route_obj: m?.route_obj ?? ''
+      })));
+      setPrescriptionIds(presData.medicine_details.map(m => m?.id).filter(Boolean));
+    }
+    
+    // Symptoms with severity
+    if (Array.isArray(presData?.symptoms_data)) {
+      setSelectedSymptoms(presData.symptoms_data);
+    }
+    if (presData?.symptom_severity_data) {
+      setSymptomSeverityData(presData.symptom_severity_data);
+    }
+    
+    // Diagnosis
+    if (Array.isArray(presData?.diagnosis_data)) {
+      setSelectedDiagnosis(presData.diagnosis_data);
+    }
+    
+    // Findings and Observations
+    if (Array.isArray(presData?.findings)) {
+      setFindings(presData.findings);
+    }
+    if (Array.isArray(presData?.observations)) {
+      setObservations(presData.observations);
+    }
+    
+    // Summary
+    if (presData?.summary) {
+      setSummaries([presData.summary]);
+    }
+    
+    // Lab Tests
+    if (Array.isArray(presData?.lab_test_data)) {
+      setLabTest(presData.lab_test_data);
+    }
+    
+    // Advice & Instructions
+    if (presData?.advice) {
+      setAdvice(Array.isArray(presData.advice) ? presData.advice : [presData.advice]);
+    }
+    if (presData?.instruction) {
+      setInstruction(Array.isArray(presData.instruction) ? presData.instruction : [presData.instruction]);
+    }
+    
+    // Investigations
+    if (Array.isArray(presData?.investigations)) {
+      const investigationRows = presData.investigations.map(inv => ({
+        id: Date.now() + Math.random(),
+        parameter: inv.parameter || '',
+        result: inv.result || '',
+        unit: inv.unit || '',
+        ref_range: inv.ref_range || '',
+        isNewParameter: false,
+        backendId: null
+      }));
+      // Add empty row
+      investigationRows.push({
+        id: Date.now() + Math.random(),
+        parameter: '',
+        result: '',
+        unit: '',
+        ref_range: '',
+        isNewParameter: true,
+        backendId: null
+      });
+      setInvestigations(investigationRows);
+    }
+    
+    // Follow Up
+    if (presData?.next_follow_up) {
+      // Parse follow up date if it exists
+      const dateMatch = presData.next_follow_up.match(/On\s+(\d+\s+\w+\s+\d+)/);
+      if (dateMatch) {
+        const parsedDate = dayjs(dateMatch[1]);
+        if (parsedDate.isValid()) {
+          setSelectedDate(parsedDate);
+          setSelectedFollowUp(-1);
+        }
+      }
+    }
+    
+    if (presData?.followup_note) {
+      setFollowupNote(presData.followup_note);
+    }
+    
+    // Medicinal Note
+    if (presData?.medicinalNote) {
+      setMedicinalNote({
+        show: true,
+        note: presData.medicinalNote
+      });
+    }
+    
+    console.info('[LastCase] Successfully loaded last prescription data');
+    
+  } catch (error) {
+    console.error('Error hydrating from last prescription:', error);
+    message.error('Failed to load last case data');
+  }
+}, []);
+
+// Function to load last case data
+const loadLastCaseData = useCallback(async () => {
+  const lastPrescription = await fetchLastPrescription();
+  if (lastPrescription) {
+    hydrateFromLastPrescription(lastPrescription);
+    setDataSource('last-case');
+    message.success('Last case data loaded successfully!');
+  }
+}, [fetchLastPrescription]);
+
   const saveAsTemplate = useCallback((title) => {
     setTemplateLoading(true);
     const formData = {
@@ -11391,9 +11514,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     });
   }, []);
 
-  // Investigations are saved as part of main prescription data
-  // No separate API save needed, just like medicines
-
+  
   // ==================== END INVESTIGATION SYSTEM ====================
 
   const handleSearchPatient = useCallback((params = {}) => {
@@ -11549,9 +11670,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     addNewDrugForm.resetFields();
     setMedicineSearchTerm("");
     setMedicineSearchResults([]);
-    // // Reset drug form search state
-    // setDrugFormSearchTerm("");
-    // setDrugFormSearchResults([]);
   }, [addNewDrugForm]);
 
   // Validate a specific section of the form
@@ -12321,100 +12439,7 @@ const renderSymptomTags = useCallback(() => {
   return (
     <div className="">
       {previewModal ? (
-//         <PrescriptionViewStep
-//           appointment_number={patient?.appointment_number}
-//           patient={patient}
-//           doctor={dataValue?.dataState?.selectedDoctorDetails}
-//           vitalSigns={vitalSign}
-//           diagnosis={selectedDiagnosis?.map((e) => e?.symptomes)}
-//           summary={summaries}
-//           prescription={prescription}
-//           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-//           instruction={instruction}
-//           tests={labTest?.map((each) => each?.name)}
-//           investigations={(() => {
-//             // First ensure we have an array
-//             const invArray = Array.isArray(investigations) ? investigations : [];
 
-//             // Filter to only include COMPLETE investigations (all 4 fields filled)
-//             const completeInvestigations = invArray.filter(inv => {
-//               return inv &&
-//                 typeof inv === 'object' &&
-//                 inv.parameter && inv.parameter.trim() !== '' &&
-//                 inv.result && inv.result.trim() !== '' &&
-//                 inv.unit && inv.unit.trim() !== '' &&
-//                 inv.ref_range && inv.ref_range.trim() !== '';
-//             });
-
-//             return completeInvestigations;
-//           })()}
-//           observation={findings} // Updated from observations
-//           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
-//          symptoms={selectedSymptoms?.map((each) => {
-//   const severityData = symptomSeverityData[each?.id];
-//   const symptomName = each?.symptomes || "";
-  
-//   // If no severity data at all, return just the symptom name
-//   if (!severityData || Object.keys(severityData).length === 0) {
-//     return symptomName;
-//   }
-  
-//   // Check if severity data has any meaningful (non-empty) values
-//   const hasValidSeverityData = 
-//     (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
-//     (severityData?.severity && severityData.severity.trim() !== '') ||
-//     (severityData?.note && severityData.note.trim() !== '');
-  
-//   // If no valid severity data, return just the symptom name
-//   if (!hasValidSeverityData) {
-//     return symptomName;
-//   }
-  
-//   // Build parts array only for non-empty values
-//   const severityParts = [];
-  
-//   if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
-//     severityParts.push(`Suffering since ${severityData.facing_since} days`);
-//   }
-  
-//   if (severityData?.severity && severityData.severity.trim() !== '') {
-//     severityParts.push(severityData.severity);
-//   }
-  
-//   if (severityData?.note && severityData.note.trim() !== '') {
-//     severityParts.push(`Note: ${severityData.note}`);
-//   }
-  
-//   // Only add parentheses if there are actual severity parts to show
-//   return severityParts.length > 0 
-//     ? `${symptomName} (${severityParts.join(", ")})`
-//     : symptomName;
-// })}
-//           revisit={
-//             selectedFollowUp ?
-//               `${selectedFollowUp != -1 ?
-//                 getFollowUpDisplayText(selectedFollowUp, selectedDate)
-//                 : `On ${selectedDate?.format("DD MMM YYYY (dddd)")}`
-//               }` :
-//               "No Follow Up"
-//           }
-//           settings={settings}
-//           followupNote={followupNote}
-//           date={format("D MMMM, YYYY")}
-//           editAgain={() => {
-//             setPreviewModal(false);
-//           }}
-//           onSubmit={onSubmit}
-//           handlePrintAndSave={handlePrintAndSave}
-//           saveAsTemplate={saveAsTemplate}
-//           nameModal={nameModal}
-//           setNameModal={setNameModal}
-//           templateLoading={templateLoading}
-//           templateAdded={templateAdded}
-//           submitLoading={submitLoading}
-//           referredDoctor={referredDoctor}
-//           setReferredDoctor={setReferredDoctor}
-//         />
 <PrescriptionViewStep
   appointment_number={patient?.appointment_number}
   patient={patient}
@@ -13375,21 +13400,22 @@ const renderSymptomTags = useCallback(() => {
                               }}
   
                               suffixIcon={
-                                findingsSearchLoading ? (
-                                  <Spin />
-                                ) : findingsSearchField ? (
-                                  <Button
-                                    type="primary"
-                                    icon={<EnterOutlined />}
-                                    size="small"
-                                    onClick={saveNewFinding}
-                                  >
-                                    Save
-                                  </Button>
-                                ) : (
-                                  ""
-                                )
-                              }
+                              findingsSearchLoading ? (
+                                <Spin />
+                              ) : findingsSearchField ? (
+                                <Button
+                                  type="primary"
+                                  size="small"
+                                  onClick={saveNewFinding}
+                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                >
+                                  <EnterOutlined  />
+                                </Button>
+                              ) : (
+                                ""
+                              )
+                            }
+
                             />
                           </div>
                           
@@ -13527,7 +13553,7 @@ const renderSymptomTags = useCallback(() => {
                             diagnosisLoading ? (
                               <Spin />
                             ) : diagnosisField &&
-                              diagnosisField?.length > 3 ? (
+                              diagnosisField?.length ? (
                               <div
                                 onClick={() => {
                                   handleAddSymptom(
@@ -13618,15 +13644,14 @@ const renderSymptomTags = useCallback(() => {
                               placeholder="Write Summary here..."
                               suffix={
                                 <Button
-                                  type="primary"
-                                  icon={<EnterOutlined />}
-                                  className="th-12"
-                                  size="small"
-                                  onClick={saveSummary}
-                                  hidden={summaryField?.length == 0}
-                                >
-                                  Save
-                                </Button>
+                                type="primary"
+                                size="small"
+                                onClick={saveSummary}
+                                hidden={summaryField?.length === 0}
+                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                              >
+                                <EnterOutlined  />
+                              </Button>
                               }
                             />
                             <div className="th-12">
@@ -13760,13 +13785,13 @@ const renderSymptomTags = useCallback(() => {
                                 <Button
                                   type="primary"
                                   icon={<EnterOutlined />}
-                                  className="th-12"
+                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
                                   size="small"
                                   onClick={saveObservation}
                                   hidden={observationField?.length == 0}
                                   style={{ pointerEvents: "auto" }}
                                 >
-                                  Save
+                                
                                 </Button>
                               }
                             />
@@ -14424,6 +14449,49 @@ const renderSymptomTags = useCallback(() => {
         }
       }
     }
+
+    const DataSourceIndicator = () => {
+  if (!dataSource) return null;
+  
+  const getDataSourceInfo = () => {
+    switch (dataSource) {
+      case 'draft':
+        return {
+          text: 'Editing Draft',
+          color: 'orange',
+          icon: 'edit'
+        };
+      case 'last-case':
+        return {
+          text: 'Last Case Data',
+          color: 'blue',
+          icon: 'history'
+        };
+      default:
+        return null;
+    }
+  };
+  
+  const info = getDataSourceInfo();
+  if (!info) return null;
+  
+  return (
+    <div className="data-source-indicator" style={{
+      position: 'fixed',
+      top: '70px',
+      right: '20px',
+      zIndex: 1000
+    }}>
+      <Tag 
+        color={info.color} 
+        icon={<i className={`fas fa-${info.icon}`} />}
+        style={{ fontSize: '14px', padding: '6px 12px' }}
+      >
+        {info.text}
+      </Tag>
+    </div>
+  );
+};
     
     return (
       <div
@@ -14504,19 +14572,6 @@ const renderSymptomTags = useCallback(() => {
           marginRight: "8px",
         }}
       />
-      <Tooltip title="Toggle advice suggestions">
-        <span
-          className="d-flex align-items-center gap-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="th-12 text-muted">Suggestions</span>
-          <Switch
-            size="small"
-            checked={adviceSuggestionsEnabled}
-            onChange={(val) => setAdviceSuggestionsEnabled(val)}
-          />
-        </span>
-      </Tooltip>
     </div>
   </div>
   <div>
@@ -14567,17 +14622,18 @@ const renderSymptomTags = useCallback(() => {
             size="large"
             notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
           />
-          <Button
-            type="primary"
-            icon={<EnterOutlined />}
-            size="large"
-            onClick={saveAdvice}
-            loading={savingAdvice}
-            disabled={!adviceSearchField?.trim()}
-            style={{ minWidth: '100px' }}
-          >
-            {savingAdvice ? 'Saving...' : 'Save'}
-          </Button>
+         <Button
+          type="primary"
+          size="large"
+          onClick={saveAdvice}
+          loading={savingAdvice}
+          disabled={!adviceSearchField?.trim()}
+          //style={{ minWidth: '100px' }}
+          className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+        >
+          <EnterOutlined className="text-white" />
+        </Button>
+
         </div>
         <div className="th-12 text-muted mb-2">
           Type to search existing advice or enter new advice and click Save
@@ -14688,15 +14744,16 @@ const renderSymptomTags = useCallback(() => {
                                 />
                                 <Button
                                   type="primary"
-                                  icon={<EnterOutlined />}
                                   size="large"
                                   onClick={saveInstruction}
                                   loading={savingInstruction}
                                   disabled={!instructionSearchField?.trim()}
-                                  style={{ minWidth: '100px' }}
+                                  //style={{ minWidth: '100px' }}
+                                  className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
                                 >
-                                  {savingInstruction ? 'Saving...' : 'Save'}
+                                  <EnterOutlined className="text-white" />
                                 </Button>
+
                               </div>
                               <div className="th-12 text-muted mb-2">
                                 Type to search existing instructions or enter new instruction and click Save
@@ -14840,16 +14897,16 @@ const renderSymptomTags = useCallback(() => {
             />
             
             <Button
-              type="primary"
-              icon={<EnterOutlined />}
-              size="large"
-              onClick={handleSaveNewDiagnostic}
-              loading={savingDiagnostic}
-              disabled={!diagnosticSearchField?.trim()}
-              style={{ minWidth: '100px' }}
-            >
-              {savingDiagnostic ? 'Saving...' : 'Save'}
-            </Button>
+            type="primary"
+            size="large"
+            onClick={handleSaveNewDiagnostic}
+            loading={savingDiagnostic}
+            disabled={!diagnosticSearchField?.trim()}
+            className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+          >
+            <EnterOutlined className="text-white" />
+          </Button>
+
           </div>
           
           <div className="th-12 text-muted mb-2">
@@ -15074,20 +15131,7 @@ const renderSymptomTags = useCallback(() => {
           >
             <Input type="text" />
           </Form.Item>
-          {/* <Form.Item
-            label="Drug Form"
-            name="drug_form"
-            rules={[{ required: true, message: "Please enter Drug Form!" }]}
-          >
-            <AutoComplete
-              placeholder="Search or enter drug form..."
-              options={drugFormSearchResults}
-              onSearch={handleDrugFormSearch}
-              onSelect={handleDrugFormSelect}
-              notFoundContent={drugFormSearchLoading ? <Spin size="small" /> : "No drug forms found"}
-            />
-          </Form.Item> */}
-
+          
           <Form.Item
   label="Drug Form"
   name="drug_form"

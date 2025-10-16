@@ -2235,7 +2235,6 @@
 
 
 
-
 import {
   Avatar,
   Badge,
@@ -2376,8 +2375,9 @@ function ManageOffice() {
           ? details?.registration?.name
           : details?.user?.name;
         
-        // Extract first and last name from the full name
-        const nameParts = name?.split(" ") || [];
+        // Safely handle name display
+        const displayName = name || "User";
+        const nameParts = displayName?.split(" ") || [];
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
 
@@ -2401,7 +2401,7 @@ function ManageOffice() {
               )}
             </Badge>
             <div className="ml-2">
-              <p className="m-0 th-16 th-fw-600">{name}</p>
+              <p className="m-0 th-16 th-fw-600">{displayName}</p>
               <p className="m-0 th-12 text-muted">{details?.user?.email}</p>
             </div>
             <Tag
@@ -2505,22 +2505,38 @@ function ManageOffice() {
       .get(`apiV1/check-user/?contact=${contact_no}`)
       .then((res) => {
         if (res?.data?.length === 0) {
+          // No users found - show registration form
           message.info("No contacts found! Add a new contact");
           setDoctorList([]);
         } else if (Array.isArray(res?.data)) {
-          // Process the array response with avatar, name, and last_name fields
-          const users = res.data.map(user => ({
-            id: user.id,
-            name: user.name || "Unknown User",
-            email: user.email,
-            contact: user.contact,
-            avatar: user.avatar, // Avatar URL from API
-            last_name: user.last_name, // Last name from API
-            roles: user.roles,
-            doctor: user.doctor
-          }));
-          setDoctorList(users);
+          // Process the response - check if users have complete registration data
+          const validRegisteredUsers = res.data.filter(user => 
+            user.id && 
+            user.name && 
+            user.name !== "Unknown User" && 
+            user.name !== "Unregistered User"
+          );
+          
+          if (validRegisteredUsers.length > 0) {
+            // Show list of registered users
+            const users = validRegisteredUsers.map(user => ({
+              id: user.id,
+              name: user.name,
+              email: user.email,
+              contact: user.contact,
+              avatar: user.avatar,
+              last_name: user.last_name,
+              roles: user.roles,
+              doctor: user.doctor
+            }));
+            setDoctorList(users);
+          } else {
+            // No properly registered users found - show registration form
+            message.info("User not fully registered. Please complete the registration form.");
+            setDoctorList([]);
+          }
         } else {
+          // Unexpected response - show registration form
           setDoctorList([]);
         }
       })
@@ -2856,7 +2872,7 @@ function ManageOffice() {
               <div className="">
                 <Space>
                   <p className="m-0 th-16 th-fw-600">
-                    {selectedDocDetails?.registration?.name}
+                    {selectedDocDetails?.registration?.name || "User"}
                   </p>
                   <Tag
                     color={
@@ -2883,7 +2899,7 @@ function ManageOffice() {
                         key: "1",
                         label: (
                           <Popconfirm
-                            title={`Are you sure to mark ${selectedDocDetails?.user?.name
+                            title={`Are you sure to mark ${selectedDocDetails?.user?.name || "User"
                               } ${selectedDocDetails?.is_active ? "Inactive" : "Active"
                               }?`}
                             okText={"Yes"}
@@ -2905,7 +2921,7 @@ function ManageOffice() {
                         key: "2",
                         label: (
                           <Popconfirm
-                            title={`Are you sure to remove ${selectedDocDetails?.user?.name} ?`}
+                            title={`Are you sure to remove ${selectedDocDetails?.user?.name || "User"} ?`}
                             okText={"Yes"}
                             onConfirm={() => {
                               alterMemberStatus("delete");
@@ -3240,10 +3256,14 @@ function ManageOffice() {
               <div className="mt-3">
                 <label className="th-fw-500">Select User to Invite</label>
                 {doctorList?.map((each) => {
-                  // Combine first name and last name for display
-                  const firstName = each?.name?.split(" ")[0] || "";
+                  // Combine first name and last name properly
+                  const firstName = each?.name || "";
                   const lastName = each?.last_name || "";
                   const fullName = lastName ? `${firstName} ${lastName}` : firstName;
+                  
+                  // Get initials for avatar
+                  const firstInitial = firstName?.charAt(0) || "";
+                  const lastInitial = lastName?.charAt(0) || "";
                   
                   return (
                     <div
@@ -3275,7 +3295,7 @@ function ManageOffice() {
                             <Avatar size={40} src={each.avatar} />
                           ) : (
                             <Avatar size={40} style={{ backgroundColor: '#7265e6' }}>
-                              {firstName?.charAt(0)}{lastName?.charAt(0)}
+                              {firstInitial}{lastInitial}
                             </Avatar>
                           )}
                           <div className="">
