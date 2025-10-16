@@ -699,3 +699,195 @@
     display: none; /* Hide decorations on mobile for better performance */
   }
 }
+
+
+
+/* Enhanced Normal Theme Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 0.8; transform: scale(1); }
+}
+
+@keyframes floatAcross {
+  0% { transform: translateX(-100px) translateY(0px) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.3; }
+  90% { opacity: 0.3; }
+  100% { transform: translateX(calc(100vw + 100px)) translateY(-100px) rotate(180deg); opacity: 0; }
+}
+
+@keyframes borderFlow {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+/* Particle System */
+.particle-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Sparkle System */
+.sparkle-system {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sparkle {
+  position: absolute;
+  border-radius: 50%;
+  animation: sparkle var(--duration, 3s) ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Floating Elements */
+.floating-elements {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.floating-medical-icon {
+  position: absolute;
+  animation: floatAcross var(--duration, 30s) linear infinite var(--delay, 0s);
+  top: var(--start-position, 50%);
+  font-size: 20px;
+  opacity: 0;
+}
+
+/* Card Animations */
+.card-glow-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.clinic-card-enhanced:hover .card-glow-overlay {
+  opacity: 1;
+}
+
+.card-border-animation {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 1px;
+  animation: borderFlow 4s linear infinite;
+  opacity: 0.6;
+}
+
+/* Enhanced hover effects */
+.clinic-card-enhanced,
+.shortcuts-card-enhanced {
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+  background: white !important;
+}
+
+.shortcut-item-enhanced {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  padding: 8px 12px;
+  margin: 2px 0;
+  border-radius: 8px;
+}
+
+.shortcut-icon-container-enhanced {
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.shortcut-item-enhanced:hover .shortcut-icon-container-enhanced {
+  transform: scale(1.05);
+}
+
+/* Loading animation */
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+  font-size: 18px;
+  color: #3b82f6;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Pulse ring for clinic card */
+.pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  border: 2px solid #3b82f6;
+  border-radius: 8px;
+  animation: pulse-ring 2s ease-out infinite;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes pulse-ring {
+  0% { 
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% { 
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+/* Dashboard container */
+.dashboard-container {
+  background: #f8fafc;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.dashboard-header {
+  background: white;
+  padding: 20px 0 10px 0;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.header-divider {
+  height: 2px;
+  width: 100%;
+  margin-top: 15px;
+}
+
