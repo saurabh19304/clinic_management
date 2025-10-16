@@ -58,6 +58,22 @@ const NotificationBell = () => {
   const lastSignatureRef = useRef("");
   const audioPrimedRef = useRef(false);
 
+  // Persisted per-branch last seen timestamp to avoid chime on reload
+  const getLastSeenKey = (b) => `notif:lastSeenTs:${b ?? 'default'}`;
+  const getLastSeenTs = (b) => {
+    try {
+      const raw = localStorage.getItem(getLastSeenKey(b));
+      return raw ? parseInt(raw, 10) : null;
+    } catch (_) { return null; }
+  };
+  const setLastSeenTs = (b, ts) => {
+    try {
+      if (typeof ts === 'number' && !Number.isNaN(ts)) {
+        localStorage.setItem(getLastSeenKey(b), String(ts));
+      }
+    } catch (_) {}
+  };
+
   const unreadCount = unread.length;
 
   const requestDesktopPermission = async () => {
@@ -173,18 +189,24 @@ const NotificationBell = () => {
   const openEhrOrPrescription = (n) => {
     const firstFile = Array.isArray(n?.files) && n.files.length ? (n.files[0]?.file || n.files[0]?.url) : null;
     if (firstFile) {
-      try { window.open(firstFile, "_blank", "noopener,noreferrer"); return; } catch (_) {}
+      try { window.open(firstFile, "_blank", "noopener,noreferrer"); } catch (_) {}
+      // consider it read after user opens
+      markAsRead(n);
+      return;
     }
     const filename = resolvePrescriptionFilename(n);
     if (filename) {
       navigate(`/prescription/${filename}`);
+      markAsRead(n);
       return;
     }
     if (n?.ehr_id) {
       navigate("/patient-electronic-health-record", { state: { ehrId: n.ehr_id } });
+      markAsRead(n);
       return;
     }
     navigate("/patient-electronic-health-record");
+    markAsRead(n);
   };
 
   const markAsRead = async (n) => {
@@ -206,28 +228,24 @@ const NotificationBell = () => {
       const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined) : [];
       setUnread(unreadItems);
 
-      // Detect new arrivals to trigger sound only on fresh EHR uploads
-      const ids = unreadItems.map((n) => String(n?.id)).filter(Boolean);
-      const incomingIds = new Set(ids);
+      // Detect new arrivals using persisted last-seen timestamp to avoid chime on reload
       const latestTs = unreadItems.reduce((m, n) => {
         const t = n?.created_at ? new Date(n.created_at).getTime() : 0;
         return Math.max(m, t);
       }, 0);
-      const signature = `${ids.join(',')}#${latestTs}`;
-
-      const hadIds = lastIdsRef.current;
-      const hasNewId = ids.some((id) => !hadIds.has(id));
-
-      if (hasNewId) {
-        const newItems = unreadItems.filter((n) => !hadIds.has(String(n?.id)));
-        const hasNewEhrUpload = newItems.some((n) => String(n?.event_type) === "EHR_UPLOAD");
+      const lastSeen = getLastSeenTs(branch);
+      if (latestTs && lastSeen === null) {
+        // First load for this branch in this browser: initialize and do not chime
+        setLastSeenTs(branch, latestTs);
+      } else if (latestTs && lastSeen !== null) {
+        const hasNewEhrUpload = unreadItems.some(
+          (n) => String(n?.event_type) === 'EHR_UPLOAD' && new Date(n?.created_at || 0).getTime() > lastSeen
+        );
         if (hasNewEhrUpload) {
           playBeep();
         }
+        if (latestTs > lastSeen) setLastSeenTs(branch, latestTs);
       }
-
-      lastIdsRef.current = incomingIds;
-      lastSignatureRef.current = signature;
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn("notifications fetch error", e);
@@ -311,7 +329,7 @@ const NotificationBell = () => {
         itemLayout="horizontal"
         dataSource={data}
         renderItem={(n) => (
-          <List.Item key={n.id} className="notif-card">
+          <List.Item key={n.id} className={`notif-card ${isUnread ? 'unread' : ''}`}>
             <div style={{ width: "100%" }}>
               <div className="notif-header">
                 {isUnread && (
@@ -326,7 +344,7 @@ const NotificationBell = () => {
                     }}
                   />
                 )}
-                <span>{n.heading || "Electronic Health Record (EHR)"}</span>
+                <span className={isUnread ? 'notif-title-unread' : ''}>{n.heading || "Electronic Health Record (EHR)"}</span>
               </div>
               <div className="notif-body">{renderMessage(n.message)}</div>
               <div className="notif-footer">
@@ -380,6 +398,18 @@ const NotificationBell = () => {
             Read
           </span>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {activeTab === 'notifications' && unread.length > 0 && (
+            <Button size="small" type="link" onClick={async () => {
+              const toRead = [...unread];
+              // try to delete on server, but don't block UI
+              for (const n of toRead) {
+                try { if (n?.id && branch) { await deleteNotification({ branch, id: n.id }); } } catch (_) {}
+              }
+              setRead(prev => [...toRead, ...prev]);
+              setUnread([]);
+            }}>Mark all as read</Button>
+          )}
         <Tooltip
           title={
             notifPermission === "granted"
@@ -396,6 +426,7 @@ const NotificationBell = () => {
             icon={<DesktopOutlined />}
           />
         </Tooltip>
+        </div>
       </div>
 
       {/* Inner list */}
@@ -479,6 +510,10 @@ const NotificationBell = () => {
           cursor: default !important;
           transition: all 0.2s ease;
         }
+        .notif-card.unread {
+          background: #EEF2FF; /* indigo-50 */
+          border-color: #C7D2FE !important; /* indigo-200 */
+        }
         .notif-card:hover {
           border-color: #B6C2D5 !important;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
@@ -490,6 +525,7 @@ const NotificationBell = () => {
           font-weight: 600;
           color: #111827;
         }
+        .notif-title-unread { font-weight: 700; }
         .notif-body {
           color: #475467;
           font-size: 14px;

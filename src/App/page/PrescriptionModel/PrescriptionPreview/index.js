@@ -2949,9 +2949,7 @@ function PrescriptionPreview({
     return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });
 
-  // if (vitalSigns?.weight) {
-  //   vitals.push(`Weight : ${vitalSigns?.weight} ${vitalSigns?.weight_unit || "kg"}`);
-  // }
+ 
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     vitals.push(
       `Blood Pressure : ${vitalSigns?.low_bp}/${vitalSigns?.high_bp} mm/Hg`
