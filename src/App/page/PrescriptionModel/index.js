@@ -13400,21 +13400,38 @@ const renderSymptomTags = useCallback(() => {
                               }}
   
                               suffixIcon={
-                              findingsSearchLoading ? (
-                                <Spin />
-                              ) : findingsSearchField ? (
-                                <Button
-                                  type="primary"
-                                  size="small"
-                                  onClick={saveNewFinding}
-                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                                >
-                                  <EnterOutlined  />
-                                </Button>
-                              ) : (
-                                ""
-                              )
-                            }
+                                findingsSearchLoading ? (
+                                  <Spin />
+                                ) : findingsSearchField ? (
+                                  <div
+                                    style={{
+                                      pointerEvents: "auto", // enables click events
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                    }}
+                                  >
+                                    <Button
+                                      type="primary"
+                                      size="small"
+                                      onClick={saveNewFinding}
+                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+                                      style={{
+                                        border: "none",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        padding: "0 8px",
+                                      }}
+                                    >
+                                      <EnterOutlined />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  ""
+                                )
+                              }
+
 
                             />
                           </div>
@@ -13549,26 +13566,40 @@ const renderSymptomTags = useCallback(() => {
                               );
                             }
                           }}
-                          suffixIcon={
-                            diagnosisLoading ? (
-                              <Spin />
-                            ) : diagnosisField &&
-                              diagnosisField?.length ? (
-                              <div
-                                onClick={() => {
-                                  handleAddSymptom(
-                                    "Diagnosis",
-                                    diagnosisField
-                                  );
-                                }}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined />
-                              </div>
+                         suffixIcon={
+                                diagnosisLoading ? (
+                                  <Spin />
+                                ) : diagnosisField && diagnosisField?.length ? (
+                                  <div
+                                    style={{
+                                      pointerEvents: "auto", // ensures suffix icon accepts clicks
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                    }}
+                                  >
+                                    <Button
+                                      type="primary"
+                                      size="small"
+                                      onClick={() => handleAddSymptom("Diagnosis", diagnosisField)}
+                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+                                      style={{
+                                        border: "none",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        padding: "0 8px",
+                                      }}
+                                    >
+                                      <EnterOutlined />
+                                    </Button>
+                                  </div>
                                 ) : (
                                   ""
                                 )
                               }
+
+
                             />
                                 <div className="d-flex flex-wrap gap-3">
                               {renderDiagnosisTags()}
@@ -13626,37 +13657,43 @@ const renderSymptomTags = useCallback(() => {
                         </>
                         :
                         <>
-                          <div>
+                          <div style={{ position: "relative", width: "100%" }}>
                             <Input
-                              onChange={(e) => {
-                                setSummaryField(e.target.value);
-                              }}
+                              onChange={(e) => setSummaryField(e.target.value)}
                               size="large"
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  summaryField?.length > 0
-                                ) {
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && summaryField?.trim().length > 0) {
                                   saveSummary(e);
                                 }
                               }}
                               value={summaryField}
                               placeholder="Write Summary here..."
                               suffix={
-                                <Button
-                                type="primary"
-                                size="small"
-                                onClick={saveSummary}
-                                hidden={summaryField?.length === 0}
-                                className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                              >
-                                <EnterOutlined  />
-                              </Button>
+                                summaryField?.trim().length > 0 ? (
+                                  <Button
+                                    type="primary"
+                                    size="small"
+                                    onClick={(e) => saveSummary(e)}
+                                    style={{
+                                      border: "none",
+                                      padding: "0 8px",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      marginRight: "-8px", // Adjust positioning within suffix
+                                    }}
+                                  >
+                                    <EnterOutlined />
+                                  </Button>
+                                ) : (
+                                  <span style={{ fontSize: "12px", color: "#999" }}>
+                                    Press enter to save!
+                                  </span>
+                                )
                               }
+                              style={{ width: "100%" }}
                             />
-                            <div className="th-12">
-                              Press enter to save!
-                            </div>
+
                             {summaries?.map((each, index) => (
                               <Tag
                                 key={index}
@@ -14598,46 +14635,50 @@ const renderSymptomTags = useCallback(() => {
     {activeSubSection === 'advice' &&
       <>
         <div className="d-flex align-items-center gap-2 mb-2">
-          <AutoComplete
-            className="flex-grow-1"
-            value={adviceSearchField}
-            options={adviceSearchOptions}
-            style={{ width: '100%' }}
-            onSelect={(value, option) => {
-              if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
-                setAdvice([...advice, value]);
-                setAdviceSearchField("");
-                setAdviceSearchOptions([]);
-                message.success('Advice added!');
-              } else {
-                message.info('This advice is already added');
+            <AutoComplete
+              className="flex-grow-1"
+              value={adviceSearchField}
+              options={adviceSearchOptions}
+              style={{ width: '100%' }}
+              onSelect={(value, option) => {
+                if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
+                  setAdvice([...advice, value]);
+                  setAdviceSearchField("");
+                  setAdviceSearchOptions([]);
+                  message.success('Advice added!');
+                } else {
+                  message.info('This advice is already added');
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && adviceSearchField?.trim()) {
+                  e.preventDefault();
+                  saveAdvice();
+                }
+              }}
+              placeholder={
+                <div>
+                  <SearchOutlined /> Search or type new advice...
+                </div>
               }
-            }}
-            placeholder={
-              <div>
-                <SearchOutlined /> Search or type new advice...
-              </div>
-            }
-            onChange={handleAdviceSearchChange}
-            size="large"
-            notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
-          />
-         <Button
-          type="primary"
-          size="large"
-          onClick={saveAdvice}
-          loading={savingAdvice}
-          disabled={!adviceSearchField?.trim()}
-          //style={{ minWidth: '100px' }}
-          className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
-        >
-          <EnterOutlined className="text-white" />
-        </Button>
-
-        </div>
-        <div className="th-12 text-muted mb-2">
-          Type to search existing advice or enter new advice and click Save
-        </div>
+              onChange={handleAdviceSearchChange}
+              size="large"
+              notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
+            />
+            <Button
+              type="primary"
+              size="large"
+              onClick={saveAdvice}
+              loading={savingAdvice}
+              disabled={!adviceSearchField?.trim()}
+              className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+            >
+              <EnterOutlined className="text-white" />
+            </Button>
+          </div>
+          <div className="th-12 text-muted mb-2">
+            Type to search existing advice or enter new advice and click Save
+          </div>
 
         {/* Recently used advice */}
         {adviceSuggestionsEnabled && recentAdvice.length > 0 && (
@@ -14733,6 +14774,12 @@ const renderSymptomTags = useCallback(() => {
                                       message.info('This instruction is already added');
                                     }
                                   }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && instructionSearchField?.trim()) {
+                                      e.preventDefault();
+                                      saveInstruction();
+                                    }
+                                  }}
                                   placeholder={
                                     <div>
                                       <SearchOutlined /> Search or type new instruction...
@@ -14748,12 +14795,10 @@ const renderSymptomTags = useCallback(() => {
                                   onClick={saveInstruction}
                                   loading={savingInstruction}
                                   disabled={!instructionSearchField?.trim()}
-                                  //style={{ minWidth: '100px' }}
                                   className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
                                 >
                                   <EnterOutlined className="text-white" />
                                 </Button>
-
                               </div>
                               <div className="th-12 text-muted mb-2">
                                 Type to search existing instructions or enter new instruction and click Save
