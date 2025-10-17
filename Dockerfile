@@ -15,13 +15,13 @@ RUN npm install
 COPY . .
 
 # Create a non-root user and group to run the application
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+# RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-# change ownership of appuser and appgroup
-RUN chown -R appuser:appgroup /app
+# # change ownership of appuser and appgroup
+# RUN chown -R appuser:appgroup /app
 
-# Switch to the non-root user
-USER appuser
+# # Switch to the non-root user
+# USER appuser
 
 # Build the applicationq
 RUN npm run build
