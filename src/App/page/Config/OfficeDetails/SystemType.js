@@ -509,9 +509,9 @@ const SystemType = () => {
     { id: 6, name: "Others", value: "others" },
   ]);
   const [governmentSectorList, setGovernmentSectorList] = useState([
-    { id: 1, name: "Central Government", value: "central_government" },
-    { id: 2, name: "State Government", value: "state_government" },
-    { id: 3, name: "Local Government", value: "local_government" },
+    { id: 1, name: "Central Government", value: "central_goverment" },
+    { id: 2, name: "State Government", value: "state_goverment" },
+    { id: 3, name: "Local Government", value: "local_goverment" },
     { id: 4, name: "Private Sector Undertaking", value: "public_sector" },
     { id: 5, name: "Others", value: "others" },
   ]);
