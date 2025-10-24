@@ -452,7 +452,6 @@
 
 // export default EditPatientModal;
 
-
 import { RightOutlined, UserOutlined } from "@ant-design/icons";
 import {
   Avatar,
@@ -571,7 +570,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     // Perform the update operation here using axios.post/put
     if (patient) {
       axios
-        .put(`${url}/${patient}/`, formData)
+        .put(`${url}${patient}/`, formData)  // Fixed: removed extra slash
         .then((res) => {
           message.success("Patient details updated successfully!");
           successCallBack(); // Call success callback to refresh data
@@ -621,7 +620,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const fetchPatientDetails = () => {
     setLoading(true);
     axios
-      .get(`${url}/${patient}/`)
+      .get(`${url}${patient}/`)  // Fixed: removed extra slash
       .then((res) => {
         const data = res.data;
         // Set avatar if available

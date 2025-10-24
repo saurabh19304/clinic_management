@@ -8410,6 +8410,7 @@
 
 // export default PauseEqueue;
 
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -8453,6 +8454,9 @@ import {
   Spin,
   Row,
   Col,
+  Card,
+  Divider,
+  Grid,
 } from "antd";
 import axios from "axios";
 import { useData } from "../../../context/data-context";
@@ -8480,6 +8484,7 @@ import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
 const { Dragger } = Upload;
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
+const { useBreakpoint } = Grid;
 
 function PauseEqueue() {
   const dataValue = useData();
@@ -8540,6 +8545,10 @@ function PauseEqueue() {
     open: false,
     patient: null,
   });
+
+  // Get screen breakpoints
+  const screens = useBreakpoint();
+  const isMobile = screens.xs;
 
   // Create a callback for fetchQueue to prevent unnecessary re-renders
   const fetchQueue = useCallback((params = {}) => {
@@ -9175,330 +9184,133 @@ function PauseEqueue() {
     }
   };
 
-  const columns = [
-    {
-      title: "Patient Name",
-      key: "patient__first_name",
-      render: (data, i, j) => (
-        <div className="">
-          <Badge
-            size="small"
-            color={getRandomColor(data?.equeue_no)}
-            count={j + 1}
-          >
-            {data?.patient__avatar ? (
-              <Avatar src={data?.patient__avatar} />
-            ) : (
-              <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
-            )}
-          </Badge>{" "}
-          <span className="pl-2">
-            {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
-            {data?.patient__last_name ?? ""}
-          </span>
-          <Tooltip
-            title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
-          >
-            <Tag
-              className={
-                "ml-2 th-pointer th-14 " +
-                (allPatientDetailsAdded(data) ? "" : "blinking-border")
-              }
-            >
-              <EditOutlined
-                className=""
-                onClick={() => {
-                  setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-                }}
-              />
-            </Tag>
-          </Tooltip>
-        </div>
-      ),
-    },
-    {
-      title: "Queue No",
-      key: "equeue_no",
-      dataIndex: "equeue_no",
-    },
-    {
-      title: "Doctor Name",
-      key: "doctor__first_name",
-      render: (data, record, index) => (
-        <span>
-          Dr.{" "}
-          {data?.doctor__first_name ?? ""}
-          {" "}
-          {data?.doctor__last_name ?? ""}
-        </span>
-      ),
-    },
-    {
-      title: "Expected Time",
-      key: "doctor_expected_visiting_time",
-      render: (data) => (
-        <span>
-          {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-        </span>
-      ),
-    },
-    {
-      title: "Action",
-      key: "action",
-      render: (data, record, index) =>
-        data?.is_cancelled ? (
-          <Tag color="red-inverse">
-            Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
-          </Tag>
-        ) : (
-          isSame(dayjs(data?.appointment_date), "day") && (
-            <Space>
-              <Tag
-                role="button"
-                className="th-14"
-                type="primary"
-                color={
-                  data?.patient__vital_updated_date &&
-                  isSame(dayjs(data?.patient__vital_updated_date), "day")
-                    ? "green"
-                    : "purple"
-                }
-                onClick={() => {
-                  openVitalModal(data?.patient);
-                }}
-                icon={<HeartOutlined />}
-              >
-                Vitals
-              </Tag>
-              <Tag
-                role="button"
-                className="th-14"
-                type="primary"
-                onClick={() => {
-                  openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
-                }}
-                icon={<UploadOutlined />}
-              >
-                Upload EHR
-              </Tag>
-              {selectedTab === "0" && (
-                <Tag
-                  role="button"
-                  className="th-14"
-                  type="primary"
-                  onClick={() => {
-                    movePatient(data?.id, {
-                      date: data?.appointment_date,
-                      is_accepted: false,
-                      is_delayed: false,
-                    });
-                  }}
-                >
-                  Move to queue <RightCircleFilled />
-                </Tag>
-              )}
-              {selectedTab === "1" && index === 0 && (
-                <Tag
-                  role="button"
-                  className="th-14"
-                  type="primary"
-                  onClick={() => {
-                    handleDelayPatient(data);
-                  }}
-                  icon={<LeftCircleFilled />}
-                >
-                  Delay Patient
-                </Tag>
-              )}
-              <Tag
-                role="button"
-                className="th-14"
-                type="primary"
-                color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
-              >
-                <span
-                  onClick={() => {
-                    setIsPaymentModalOpen(true);
-                    setSelectedAppointment(data);
-                  }}
-                >
-                  {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`} | View Details
-                </span>
-              </Tag>
-              {selectedTab === "1" && (
-                <Tag
-                  role="button"
-                  className="th-14"
-                  type="primary"
-                  onClick={() => {
-                    if (!data?.is_paid) {
-                      setIsPaymentModalOpen(true);
-                      setSelectedAppointment(data);
-                      setSkipData({
-                        skip: true,
-                        skipFunction: () => {
-                          movePatient(data?.id, {
-                            date: data?.appointment_date,
-                            is_accepted: true,
-                            is_delayed: false,
-                          });
-                        },
-                      });
-                      return notification.error({
-                        message: "Please pay to proceed!",
-                      });
-                    }
-                    movePatient(data?.id, {
-                      date: data?.appointment_date,
-                      is_accepted: true,
-                      is_delayed: false,
-                    });
-                  }}
-                >
-                  Mark as done <RightCircleFilled />
-                </Tag>
-              )}
-            </Space>
-          )
-        ),
-    },
-  ];
-
-  const mobileColumns = [
-    {
-      title: "Patient",
-      key: "patient__first_name",
-      render: (data, i, j) => (
-        <div
-          className="d-flex align-items-center"
-          style={{ gap: "10px" }}
-          align="center"
-        >
-          {selectedTab == 1 && j === 0 && (
-            <Button
-              size="small"
-              shape="circle"
-              icon={<LeftOutlined />}
-              type="primary"
-              onClick={() => {
-                handleDelayPatient(data);
-              }}
-            ></Button>
-          )}
+  // Responsive table columns
+  const getResponsiveColumns = () => {
+    const baseColumns = [
+      {
+        title: isMobile ? "Patient" : "Patient Name",
+        key: "patient__first_name",
+        width: isMobile ? 150 : 250,
+        render: (data, i, j) => (
           <div className="">
-            {j + 1}.{" "}
-            {[
-              data?.patient__first_name ?? "",
-              data?.patient__last_name ?? "",
-            ]?.join(" ")}
-          </div>
-          <Tag
-            className={
-              "ml-2 th-pointer th-14 " +
-              (allPatientDetailsAdded(data) ? "" : "blinking-border")
-            }
-          >
-            <EditOutlined
-              className=""
-              onClick={() => {
-                setEditPatientModal({ open: true, patient: data?.patient });
-              }}
-            />
-          </Tag>
-        </div>
-      ),
-    },
-    {
-      title: "Time",
-      key: "doctor_expected_visiting_time",
-      render: (data) => (
-        <span style={{ fontSize: '12px' }}>
-          {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-        </span>
-      ),
-    },
-    {
-      title: "Actions",
-      key: "action",
-      render: (data) =>
-        data?.is_cancelled ? (
-          <Tag color="red-inverse">
-            Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
-          </Tag>
-        ) : (
-          isSame(dayjs(data?.appointment_date), "day") && (
-            <div
-              className={
-                "w-100 d-flex " +
-                (selectedTab === "0"
-                  ? "justify-content-end"
-                  : "justify-content-between")
-              }
-              direction="horizontal"
+            <Badge
+              size="small"
+              color={getRandomColor(data?.equeue_no)}
+              count={j + 1}
             >
-              <div
-                className="th-14 rounded-circle d-flex align-items-center justify-content-center"
-                style={{
-                  height: 24,
-                  width: 24,
-                  border: `2px solid ${
-                    data?.patient__vital_updated_date &&
-                    isSame(dayjs(data?.patient__vital_updated_date), "day")
-                      ? "green"
-                      : "#cf1322"
-                  }`,
-                  color:
-                    data?.patient__vital_updated_date &&
-                    isSame(dayjs(data?.patient__vital_updated_date), "day")
-                      ? "green"
-                      : "#cf1322",
-                }}
-                onClick={() => {
-                  openVitalModal(data?.patient);
-                }}
+              {data?.patient__avatar ? (
+                <Avatar src={data?.patient__avatar} size={isMobile ? "small" : "default"} />
+              ) : (
+                <Avatar size={isMobile ? "small" : "default"}>
+                  {data?.patient__first_name?.substring(0, 1)}
+                </Avatar>
+              )}
+            </Badge>{" "}
+            <span className="pl-2" style={{ fontSize: isMobile ? '12px' : '14px' }}>
+              {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
+              {data?.patient__last_name ?? ""}
+            </span>
+            <Tooltip
+              title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+            >
+              <Tag
+                className={
+                  "ml-2 th-pointer " +
+                  (allPatientDetailsAdded(data) ? "" : "blinking-border")
+                }
+                style={{ fontSize: isMobile ? '10px' : '14px' }}
               >
-                <HeartOutlined />
-              </div>
-
-              <div
-                className="th-14 rounded-circle d-flex align-items-center justify-content-center"
-                style={{
-                  height: 24,
-                  width: 24,
-                  border: `2px solid #1890ff`,
-                  color: "#1890ff",
-                  marginLeft: "8px",
-                }}
-                onClick={() => {
-                  openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
-                }}
+                <EditOutlined
+                  className=""
+                  onClick={() => {
+                    setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
+                  }}
+                />
+              </Tag>
+            </Tooltip>
+          </div>
+        ),
+      },
+      {
+        title: isMobile ? "Queue" : "Queue No",
+        key: "equeue_no",
+        dataIndex: "equeue_no",
+        width: isMobile ? 60 : 80,
+        render: (text) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</span>,
+      },
+      {
+        title: isMobile ? "Doctor" : "Doctor Name",
+        key: "doctor__first_name",
+        width: isMobile ? 100 : 150,
+        render: (data, record, index) => (
+          <span style={{ fontSize: isMobile ? '12px' : '14px' }}>
+            Dr.{" "}
+            {data?.doctor__first_name ?? ""}
+            {" "}
+            {data?.doctor__last_name ?? ""}
+          </span>
+        ),
+      },
+      {
+        title: isMobile ? "Time" : "Expected Time",
+        key: "doctor_expected_visiting_time",
+        width: isMobile ? 80 : 120,
+        render: (data) => (
+          <span style={{ fontSize: isMobile ? '11px' : '14px' }}>
+            {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+          </span>
+        ),
+      },
+      {
+        title: "Action",
+        key: "action",
+        width: isMobile ? 300 : 400,
+        render: (data, record, index) =>
+          data?.is_cancelled ? (
+            <Tag color="red-inverse" style={{ fontSize: isMobile ? '10px' : '14px' }}>
+              Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+            </Tag>
+          ) : (
+            isSame(dayjs(data?.appointment_date), "day") && (
+              <Space 
+                direction={isMobile ? "vertical" : "horizontal"} 
+                size={isMobile ? 2 : 4}
+                wrap={true}
               >
-                <UploadOutlined />
-              </div>
-
-              <>
                 <Tag
                   role="button"
-                  className="th-14"
+                  className="th-pointer"
                   type="primary"
-                  color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
+                  color={
+                    data?.patient__vital_updated_date &&
+                    isSame(dayjs(data?.patient__vital_updated_date), "day")
+                      ? "green"
+                      : "purple"
+                  }
+                  onClick={() => {
+                    openVitalModal(data?.patient);
+                  }}
+                  icon={<HeartOutlined />}
+                  style={{ fontSize: isMobile ? '10px' : '14px' }}
                 >
-                  <Tooltip title={data?.services_opted}>
-                    <span
-                      onClick={() => {
-                        setIsPaymentModalOpen(true);
-                        setSelectedAppointment(data);
-                      }}
-                    >
-                      {`${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"}`}
-                    </span>
-                  </Tooltip>
+                  {isMobile ? "Vitals" : "Vitals"}
+                </Tag>
+                <Tag
+                  role="button"
+                  className="th-pointer"
+                  type="primary"
+                  onClick={() => {
+                    openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
+                  }}
+                  icon={<UploadOutlined />}
+                  style={{ fontSize: isMobile ? '10px' : '14px' }}
+                >
+                  {isMobile ? "EHR" : "Upload EHR"}
                 </Tag>
                 {selectedTab === "0" && (
-                  <Button
-                    size="small"
-                    shape="circle"
-                    icon={<RightOutlined />}
+                  <Tag
+                    role="button"
+                    className="th-pointer"
                     type="primary"
                     onClick={() => {
                       movePatient(data?.id, {
@@ -9507,47 +9319,86 @@ function PauseEqueue() {
                         is_delayed: false,
                       });
                     }}
-                  ></Button>
+                    style={{ fontSize: isMobile ? '10px' : '14px' }}
+                  >
+                    {isMobile ? "Queue" : "Move to queue"} <RightCircleFilled />
+                  </Tag>
                 )}
-              </>
-
-              {selectedTab === "1" && (
-                <Button
-                  size="small"
-                  shape="circle"
+                {selectedTab === "1" && index === 0 && (
+                  <Tag
+                    role="button"
+                    className="th-pointer"
+                    type="primary"
+                    onClick={() => {
+                      handleDelayPatient(data);
+                    }}
+                    icon={<LeftCircleFilled />}
+                    style={{ fontSize: isMobile ? '10px' : '14px' }}
+                  >
+                    {isMobile ? "Delay" : "Delay Patient"}
+                  </Tag>
+                )}
+                <Tag
+                  role="button"
+                  className="th-pointer"
                   type="primary"
-                  onClick={() => {
-                    if (!data?.is_paid) {
+                  color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
+                  style={{ fontSize: isMobile ? '10px' : '14px' }}
+                >
+                  <span
+                    onClick={() => {
                       setIsPaymentModalOpen(true);
                       setSelectedAppointment(data);
-                      setSkipData({
-                        skip: true,
-                        skipFunction: () => {
-                          movePatient(data?.id, {
-                            date: data?.appointment_date,
-                            is_accepted: true,
-                            is_delayed: false,
-                          });
-                        },
-                      });
-                      return notification.error({
-                        message: "Please pay to proceed!",
-                      });
+                    }}
+                  >
+                    {isMobile ? 
+                      `${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount}` : "Unpaid"}` : 
+                      `${(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"} | View Details`
                     }
-                    movePatient(data?.id, {
-                      date: data?.appointment_date,
-                      is_accepted: true,
-                      is_delayed: false,
-                    });
-                  }}
-                  icon={<RightOutlined />}
-                ></Button>
-              )}
-            </div>
-          )
-        ),
-    },
-  ];
+                  </span>
+                </Tag>
+                {selectedTab === "1" && (
+                  <Tag
+                    role="button"
+                    className="th-pointer"
+                    type="primary"
+                    onClick={() => {
+                      if (!data?.is_paid) {
+                        setIsPaymentModalOpen(true);
+                        setSelectedAppointment(data);
+                        setSkipData({
+                          skip: true,
+                          skipFunction: () => {
+                            movePatient(data?.id, {
+                              date: data?.appointment_date,
+                              is_accepted: true,
+                              is_delayed: false,
+                            });
+                          },
+                        });
+                        return notification.error({
+                          message: "Please pay to proceed!",
+                        });
+                      }
+                      movePatient(data?.id, {
+                        date: data?.appointment_date,
+                        is_accepted: true,
+                        is_delayed: false,
+                      });
+                    }}
+                    style={{ fontSize: isMobile ? '10px' : '14px' }}
+                  >
+                    {isMobile ? "Done" : "Mark as done"} <RightCircleFilled />
+                  </Tag>
+                )}
+              </Space>
+            )
+          ),
+      },
+    ];
+
+    return baseColumns;
+  };
 
   const openVitalModal = (id) => {
     setVitalModal(true);
@@ -9576,9 +9427,9 @@ function PauseEqueue() {
   };
   
   return (
-    <div>
+    <div style={{ padding: isMobile ? '0 4px' : '0' }}>
       <div className="d-flex justify-content-between align-items-center my-2">
-        <h5>E-Queue</h5>
+        <h5 style={{ fontSize: isMobile ? '16px' : '18px' }}>E-Queue</h5>
         {/* Manage Equeue Button - Always Visible */}
         <Button
           type="primary"
@@ -9586,8 +9437,9 @@ function PauseEqueue() {
             navigate("/equeue");
           }}
           icon={<i className="fas fa-cog mr-2"></i>}
+          size={isMobile ? "small" : "middle"}
         >
-          Manage Equeue
+          {isMobile ? "Manage" : "Manage Equeue"}
         </Button>
       </div>
       <div className="my-3">
@@ -9613,6 +9465,7 @@ function PauseEqueue() {
               onClear={() => {
                 setSelectedDoctor();
               }}
+              size={isMobile ? "small" : "middle"}
             />
           </Col>
           <Col xs={24} sm={12} md={6}>
@@ -9622,6 +9475,7 @@ function PauseEqueue() {
               }}
               defaultValue={today()}
               style={{ width: "100%" }}
+              size={isMobile ? "small" : "middle"}
             />
           </Col>
           <Col xs={24} sm={24} md={12}>
@@ -9636,10 +9490,10 @@ function PauseEqueue() {
                     doctor: selectedDoctor,
                   });
                 }}
-                size="middle"
-                style={{ flex: "1 1 auto", minWidth: "80px" }}
+                size={isMobile ? "small" : "middle"}
+                style={{ flex: "1 1 auto", minWidth: isMobile ? "60px" : "80px" }}
               >
-                Today <i className="mx-1 fas fa-calendar"></i>
+                {isMobile ? "Today" : "Today"} <i className="mx-1 fas fa-calendar"></i>
               </Button>
               <Button
                 type="primary"
@@ -9650,10 +9504,10 @@ function PauseEqueue() {
                     doctor: selectedDoctor,
                   });
                 }}
-                size="middle"
-                style={{ flex: "1 1 auto", minWidth: "80px" }}
+                size={isMobile ? "small" : "middle"}
+                style={{ flex: "1 1 auto", minWidth: isMobile ? "60px" : "80px" }}
               >
-                Week <i className="mx-1 fas fa-calendar-week"></i>
+                {isMobile ? "Week" : "Week"} <i className="mx-1 fas fa-calendar-week"></i>
               </Button>
               <Button
                 type="primary"
@@ -9664,10 +9518,10 @@ function PauseEqueue() {
                     doctor: selectedDoctor,
                   });
                 }}
-                size="middle"
-                style={{ flex: "1 1 auto", minWidth: "80px" }}
+                size={isMobile ? "small" : "middle"}
+                style={{ flex: "1 1 auto", minWidth: isMobile ? "60px" : "80px" }}
               >
-                Month <i className="mx-1 fas fa-calendar-alt"></i>
+                {isMobile ? "Month" : "Month"} <i className="mx-1 fas fa-calendar-alt"></i>
               </Button>
             </div>
           </Col>
@@ -9680,7 +9534,7 @@ function PauseEqueue() {
             }}
             activeKey={selectedTab}
             defaultActiveKey="0"
-            size={"large"}
+            size={isMobile ? "small" : "large"}
             tabBarExtraContent={
               <Button
                 onClick={() =>
@@ -9694,92 +9548,57 @@ function PauseEqueue() {
                 shape="circle"
                 type="primary"
                 icon={<RedoOutlined />}
+                size={isMobile ? "small" : "middle"}
               />
             }
           >
             <Tabs.TabPane tab="Delay" key={"0"}>
-              <MyDesktop>
+              <div className="table-responsive">
                 <Table
-                  scroll={{ x: "max-content" }}
-                  columns={columns}
+                  scroll={{ x: isMobile ? 800 : "max-content" }}
+                  columns={getResponsiveColumns()}
                   loading={loadingQueue}
                   dataSource={queue?.delayed}
                   pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
+                  size={isMobile ? "small" : "middle"}
+                  bordered={isMobile}
                 />
-              </MyDesktop>
-              <MyMobile>
-                <Table
-                  scroll={{ x: "max-content" }}
-                  showHeader={true}
-                  columns={mobileColumns}
-                  loading={loadingQueue}
-                  pagination={false}
-                  dataSource={queue?.delayed}
-                  rowClassName={(record, index) =>
-                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                  }
-                  size="small"
-                />
-              </MyMobile>
+              </div>
             </Tabs.TabPane>
             <Tabs.TabPane tab="Queue" key={"1"}>
-              <MyDesktop>
+              <div className="table-responsive">
                 <Table
-                  scroll={{ x: "max-content" }}
-                  columns={columns}
+                  scroll={{ x: isMobile ? 800 : "max-content" }}
+                  columns={getResponsiveColumns()}
                   loading={loadingQueue}
                   dataSource={queue?.equeue}
                   pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
+                  size={isMobile ? "small" : "middle"}
+                  bordered={isMobile}
                 />
-              </MyDesktop>
-              <MyMobile>
-                <Table
-                  scroll={{ x: "max-content" }}
-                  showHeader={true}
-                  columns={mobileColumns}
-                  loading={loadingQueue}
-                  pagination={false}
-                  dataSource={queue?.equeue}
-                  rowClassName={(record, index) =>
-                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                  }
-                  size="small"
-                />
-              </MyMobile>
+              </div>
             </Tabs.TabPane>
             <Tabs.TabPane tab="Done" key={"2"}>
-              <MyDesktop>
+              <div className="table-responsive">
                 <Table
-                  scroll={{ x: "max-content" }}
-                  columns={columns}
+                  scroll={{ x: isMobile ? 800 : "max-content" }}
+                  columns={getResponsiveColumns()}
                   loading={loadingQueue}
                   dataSource={queue?.accepted}
                   pagination={false}
                   rowClassName={(record, index) =>
                     record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
                   }
+                  size={isMobile ? "small" : "middle"}
+                  bordered={isMobile}
                 />
-              </MyDesktop>
-              <MyMobile>
-                <Table
-                  scroll={{ x: "max-content" }}
-                  showHeader={true}
-                  columns={mobileColumns}
-                  loading={loadingQueue}
-                  pagination={false}
-                  dataSource={queue?.accepted}
-                  rowClassName={(record, index) =>
-                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                  }
-                  size="small"
-                />
-              </MyMobile>
+              </div>
             </Tabs.TabPane>
           </Tabs>
         </div>
@@ -9806,7 +9625,7 @@ function PauseEqueue() {
         open={ehrModal.open}
         title={`Upload EHR for ${ehrModal.patientName}`}
         onCancel={closeEHRModal}
-        width={800}
+        width={isMobile ? "95%" : 800}
         footer={[
           <Button
             danger
@@ -9821,6 +9640,7 @@ function PauseEqueue() {
             }}
             icon={<DeleteOutlined />}
             key="clear"
+            size={isMobile ? "small" : "middle"}
           >
             Clear All
           </Button>,
@@ -9831,6 +9651,7 @@ function PauseEqueue() {
             onClick={handleUploadFiles}
             icon={<UploadOutlined />}
             key="upload"
+            size={isMobile ? "small" : "middle"}
           >
             Upload Files ({ehrModal.uploadFileList.length})
           </Button>,
@@ -9845,7 +9666,7 @@ function PauseEqueue() {
         >
           <div className="mb-3">
             <h6>Upload Electronic Health Records</h6>
-            <Text type="secondary">
+            <Text type="secondary" style={{ fontSize: isMobile ? '12px' : '14px' }}>
               Upload patient's medical documents, reports, prescriptions, etc.
               Supported formats: PDF, JPG, PNG, DOC, DOCX, TXT
             </Text>
@@ -9853,12 +9674,12 @@ function PauseEqueue() {
           
           <Dragger {...uploadProps} className="mb-3">
             <p className="ant-upload-drag-icon">
-              <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
+              <UploadOutlined style={{ fontSize: isMobile ? '36px' : '48px', color: '#1890ff' }} />
             </p>
-            <p className="ant-upload-text">
+            <p className="ant-upload-text" style={{ fontSize: isMobile ? '14px' : '16px' }}>
               Click or drag files to this area to upload
             </p>
-            <p className="ant-upload-hint">
+            <p className="ant-upload-hint" style={{ fontSize: isMobile ? '12px' : '14px' }}>
               Support for single or bulk upload. You can select multiple files at once.
             </p>
           </Dragger>
@@ -9866,7 +9687,9 @@ function PauseEqueue() {
           {ehrModal.uploadFileList.length > 0 && (
             <div className="mb-3">
               <div className="d-flex justify-content-between align-items-center mb-2">
-                <Text strong>Selected Files ({ehrModal.uploadFileList.length})</Text>
+                <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                  Selected Files ({ehrModal.uploadFileList.length})
+                </Text>
                 <Space>
                   <Button 
                     size="small"
@@ -9896,7 +9719,7 @@ function PauseEqueue() {
           {/* Uploaded Files Display */}
           <div className="mt-4">
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <h6>Uploaded Files:</h6>
+              <h6 style={{ fontSize: isMobile ? '14px' : '16px' }}>Uploaded Files:</h6>
               <Space>
                 <Button 
                   size="small" 
@@ -9989,14 +9812,14 @@ function PauseEqueue() {
         onCancel={handleCancelDelay}
         centered
         footer={[
-          <Button key="cancel" onClick={handleCancelDelay}>
+          <Button key="cancel" onClick={handleCancelDelay} size={isMobile ? "small" : "middle"}>
             Cancel
           </Button>,
-          <Button key="confirm" type="primary" onClick={handleConfirmDelay}>
+          <Button key="confirm" type="primary" onClick={handleConfirmDelay} size={isMobile ? "small" : "middle"}>
             Confirm Delay
           </Button>,
         ]}
-        width={400}
+        width={isMobile ? "90%" : 400}
       >
         <div style={{ textAlign: 'center', margin: '20px 0' }}>
           <div style={{ fontSize: '48px', color: '#ffa940', marginBottom: '16px' }}>
