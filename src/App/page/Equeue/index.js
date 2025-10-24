@@ -527,6 +527,8 @@
 // export default Equeue;
 
 
+
+
 import {
   EditOutlined,
   MinusCircleOutlined,
@@ -622,7 +624,6 @@ function Equeue() {
   };
 
   const editEqueue = (values) => {
-    // Validate appointment limit
     if (values?.limit > 200) {
       message.error("Appointment limit cannot exceed 200!");
       return;
@@ -689,7 +690,6 @@ function Equeue() {
   function isEarlier(date) {
     const inputDate = dayjs(date);
     const today = startOfDay();
-
     return inputDate.isBefore(today, "day");
   }
 
@@ -699,74 +699,96 @@ function Equeue() {
         title: "Date",
         key: "date",
         dataIndex: "date",
-        render: (date) => dayjs(date).format("DD MMM YYYY"),
-        responsive: ['xs', 'sm', 'md'],
+        width: screens.xs ? 90 : 120,
+        render: (date) => (
+          <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
+            {dayjs(date).format("DD MMM YYYY")}
+          </span>
+        ),
       },
       {
         title: "Doctor",
         key: "doctor",
         dataIndex: "doctor_name",
+        width: screens.xs ? 100 : 150,
+        ellipsis: {
+          showTitle: false,
+        },
+        render: (text) => (
+          <span style={{ fontSize: screens.xs ? '11px' : '14px' }} title={text}>
+            {text}
+          </span>
+        ),
         responsive: ['sm', 'md', 'lg'],
       },
       {
         title: "Limit",
         key: "limit",
         dataIndex: "limit",
+        width: screens.xs ? 60 : 80,
         render: (limit, record) => (
-          <span>
+          <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
             {limit}
             {limit >= 200 && (
-              <Tag color="red" style={{ marginLeft: screens.xs ? '4px' : '8px' }}>
-                {screens.xs ? 'Max' : 'Max Limit'}
+              <Tag color="red" style={{ marginLeft: '2px', fontSize: '9px', padding: '0 4px' }}>
+                Max
               </Tag>
             )}
           </span>
         ),
-        responsive: ['xs', 'sm', 'md', 'lg'],
       },
       {
-        title: screens.xs ? "Wait Time" : "Avg. Waiting Time",
+        title: screens.xs ? "Wait" : "Avg. Wait",
         key: "average_time",
         dataIndex: "average_time",
-        render: (text) => `${text} min`,
+        width: screens.xs ? 60 : 80,
+        render: (text) => (
+          <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
+            {text} min
+          </span>
+        ),
         responsive: ['sm', 'md', 'lg'],
       },
       {
-        title: screens.xs ? "Current" : "Current Equeue",
+        title: "Current",
         key: "current_equeue",
         dataIndex: "current_equeue",
+        width: screens.xs ? 60 : 80,
         render: (current, record) => (
-          <span>
+          <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
             {current}
             {current >= record.limit && (
-              <Tag color="red" style={{ marginLeft: screens.xs ? '4px' : '8px' }}>
-                {screens.xs ? 'Full' : 'Fully Booked'}
+              <Tag color="red" style={{ marginLeft: '2px', fontSize: '9px', padding: '0 4px' }}>
+                Full
               </Tag>
             )}
           </span>
         ),
-        responsive: ['xs', 'sm', 'md', 'lg'],
       },
       {
         title: "Status",
         key: "is_active",
         dataIndex: "is_active",
+        width: screens.xs ? 60 : 80,
         render: (isActive) => (
-          <Tag color={isActive ? "green" : "red"}>
-            {screens.xs ? (isActive ? "A" : "P") : (isActive ? "Active" : "Paused")}
+          <Tag 
+            color={isActive ? "green" : "red"}
+            style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
+          >
+            {isActive ? "Active" : "Paused"}
           </Tag>
         ),
-        responsive: ['xs', 'sm', 'md', 'lg'],
       },
     ];
 
     const actionColumn = {
       title: "Action",
       key: "action",
+      width: screens.xs ? 100 : 150,
       render: (record) => (
         <Space 
           direction={screens.xs ? "vertical" : "horizontal"} 
-          size={screens.xs ? 2 : 8}
+          size={screens.xs ? 2 : 4}
         >
           <Switch
             size={screens.xs ? "small" : "default"}
@@ -784,7 +806,11 @@ function Equeue() {
           />
 
           {!isEarlier(record?.date) && (
-            <Tag
+            <Button
+              size={screens.xs ? "small" : "middle"}
+              type="primary"
+              ghost
+              icon={<EditOutlined />}
               onClick={() => {
                 setEditId(record?.id);
                 setDrawer(true);
@@ -805,33 +831,27 @@ function Equeue() {
                   })),
                 });
               }}
-              color="geekblue"
-              className="th-pointer"
-              icon={<EditOutlined />}
-              style={{ 
-                margin: screens.xs ? '2px 0' : '0',
-                fontSize: screens.xs ? '12px' : '14px'
-              }}
             >
               {screens.xs ? "" : "Edit"}
-            </Tag>
+            </Button>
           )}
         </Space>
       ),
-      responsive: ['xs', 'sm', 'md', 'lg'],
     };
 
     return [...baseColumns, actionColumn];
   };
 
-  const isMobile = !screens.md;
+  const isMobile = screens.xs;
   
   return (
     <React.Fragment>
-      <div className="my-3">
-        {/* Header Section - Original UI but Responsive */}
+      <div className="my-3" style={{ padding: isMobile ? '0 4px' : '0' }}>
+        {/* Header Section - Fully Responsive */}
         <div className="d-flex justify-content-between align-items-center flex-column flex-md-row gap-2 mb-3">
-          <h5 className="mr-2 mb-2 mb-md-0">Manage E-Queue</h5>
+          <h5 className="mr-2 mb-2 mb-md-0" style={{ fontSize: isMobile ? '16px' : '18px' }}>
+            Manage E-Queue
+          </h5>
           <div className="d-flex align-items-center flex-wrap gap-2">
             <Button
               className="my-2"
@@ -853,47 +873,46 @@ function Equeue() {
               icon={<UserAddOutlined />}
               type="primary"
               size={isMobile ? "small" : "middle"}
+              block={isMobile}
             >
-              {isMobile ? "Add E-Queue" : "Add E-Queue"}
+              Add E-Queue
             </Button>
 
-            <div className={`${isMobile ? 'ms-2' : 'ml-3'}`}>
+            <div className={isMobile ? 'w-100 mt-2' : 'ml-3'}>
               <a
                 href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
                 target="__blank"
-                className="d-flex align-items-center"
+                className="d-flex align-items-center justify-content-center"
                 style={{ 
                   textDecoration: 'none',
                   color: 'inherit',
-                  fontSize: isMobile ? '14px' : '14px'
+                  fontSize: isMobile ? '13px' : '14px',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 <YoutubeFilled style={{ color: "#FE0000", marginRight: '6px' }} />
-                {isMobile ? "Help" : "Need Help?"}
+                Need Help?
               </a>
             </div>
           </div>
         </div>
         
-        {/* Doctor Filter Section */}
+        {/* Doctor Filter Section - Fully Responsive */}
         <div className="my-2">
           <Select
             placeholder="Select Doctor"
-            options={doctors?.map((each) => {
-              return {
-                label: each?.registration?.name,
-                value: each?.registration?.doctor,
-                key: each?.registration?.doctor,
-              };
-            })}
+            options={doctors?.map((each) => ({
+              label: each?.registration?.name,
+              value: each?.registration?.doctor,
+              key: each?.registration?.doctor,
+            }))}
             onChange={(e) => setSelectedDoctor(e)}
             showSearch
             filterOption={(input, option) =>
               (option?.label?.toLowerCase() ?? "").includes(input)
             }
             style={{ 
-              minWidth: isMobile ? "100%" : "200px",
-              width: isMobile ? "100%" : "auto"
+              width: "100%"
             }}
             allowClear
             onClear={() => {
@@ -903,26 +922,28 @@ function Equeue() {
           />
         </div>
         
-        {/* Table Section */}
+        {/* Table Section - Fully Responsive */}
         <div className="table-responsive">
           <Table
-            scroll={{ x: 'max-content' }}
+            scroll={{ x: isMobile ? 600 : 800 }}
             showHeader
             columns={getResponsiveColumns()}
             loading={loading}
             dataSource={allDateEqueueInfo}
             size={isMobile ? "small" : "middle"}
             pagination={{
-              position: screens.xs ? ['bottomCenter'] : ['bottomRight'],
+              position: isMobile ? ['bottomCenter'] : ['bottomRight'],
               size: isMobile ? "small" : "default",
               showSizeChanger: !isMobile,
               showQuickJumper: !isMobile,
+              simple: isMobile,
             }}
+            rowKey="id"
           />
         </div>
       </div>
       
-      {/* Edit Drawer */}
+      {/* Edit Drawer - Fully Responsive */}
       <Drawer
         footer={[
           <Button key="cancel" onClick={onCloseModal} size={isMobile ? "small" : "middle"}>
@@ -941,7 +962,7 @@ function Equeue() {
         open={drawer}
         onClose={onCloseModal}
         title="Edit E-Queue"
-        width={screens.xs ? "100%" : screens.sm ? "80%" : "520px"}
+        width={screens.xs ? "100%" : screens.sm ? "90%" : "520px"}
       >
         <Form
           form={formRef}
@@ -1022,7 +1043,6 @@ function Equeue() {
               </Form.Item>
             </Col>
             
-            {/* Breaks Section */}
             <Col xs={24}>
               <Form.Item label="Breaks">
                 <Form.List name="breaks">
@@ -1096,14 +1116,12 @@ function Equeue() {
         </Form>
       </Drawer>
       
-      {/* ADD EQUEUE */}
       <ExplicitEqueueModal
         open={showModal}
         onCloseModal={onCloseModal}
         callbackFunc={fetchEQueueInfo}
       />
       
-      {/* Remark Modal */}
       <Modal
         open={remarkModal}
         closeIcon={null}
@@ -1122,7 +1140,7 @@ function Equeue() {
             Submit
           </Button>,
         ]}
-        width={screens.xs ? "90%" : "520px"}
+        width={screens.xs ? "95%" : "520px"}
       >
         <Form
           ref={formRef}

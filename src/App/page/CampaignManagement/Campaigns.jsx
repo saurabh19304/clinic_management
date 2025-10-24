@@ -1489,6 +1489,8 @@
 // export default Campaigns;
 
 
+
+
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { 
   Card, Alert, Row, Col, Tag, Select, Switch, Typography, 
@@ -1704,8 +1706,8 @@ const Campaigns = () => {
       // Create updated campaign object
       const updatedCampaign = { ...selectedCampaign };
       
-      // Update template name and message
-      updatedCampaign.message_template__template_name = values.templateName;
+      // Template name is now read-only, so we don't update it
+      // updatedCampaign.message_template__template_name = values.templateName;
       updatedCampaign.message_template__message = values.message;
       
       // Update input fields if they exist
@@ -2341,15 +2343,11 @@ const Campaigns = () => {
                     label="Template Name"
                     rules={[{ required: true, message: 'Please enter template name' }]}
                   >
-                    <Input placeholder="Enter template name" />
-                  </Form.Item>
-                  
-                  <Form.Item
-                    name="message"
-                    label="Message"
-                    rules={[{ required: true, message: 'Please enter message' }]}
-                  >
-                    <TextArea rows={4} placeholder="Enter campaign message" />
+                    <Input 
+                      placeholder="Enter template name" 
+                      disabled={true} // Template name is now read-only
+                      style={{ backgroundColor: "#f5f5f5", cursor: "not-allowed" }}
+                    />
                   </Form.Item>
                   
                   {selectedCampaign.input_fields && selectedCampaign.input_fields.length > 0 && (

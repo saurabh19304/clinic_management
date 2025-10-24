@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import CommunicationDetails from "./CommunicationDetails";
 import ComposeMessage from "./ComposeMessage";
 import Campaigns from "./Campaigns";
+import CommunicationLogs from "./CommunicationLogs";
 
 const CampaignManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,6 +26,9 @@ const CampaignManagement = () => {
       </Tabs.TabPane>
       <Tabs.TabPane tab="Campaigns" key="3">
         <Campaigns />
+      </Tabs.TabPane>
+      <Tabs.TabPane tab="Communication Logs" key="4">
+        <CommunicationLogs />
       </Tabs.TabPane>
     </Tabs>
   );
