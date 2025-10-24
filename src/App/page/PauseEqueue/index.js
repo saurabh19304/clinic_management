@@ -8411,6 +8411,7 @@
 // export default PauseEqueue;
 
 
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -9184,13 +9185,13 @@ function PauseEqueue() {
     }
   };
 
-  // Responsive table columns
+  // Responsive table columns - FIXED VERSION
   const getResponsiveColumns = () => {
     const baseColumns = [
       {
-        title: isMobile ? "Patient" : "Patient Name",
+        title: "Patient Name",
         key: "patient__first_name",
-        width: isMobile ? 150 : 250,
+        width: isMobile ? 120 : 250,
         render: (data, i, j) => (
           <div className="">
             <Badge
@@ -9232,16 +9233,16 @@ function PauseEqueue() {
         ),
       },
       {
-        title: isMobile ? "Queue" : "Queue No",
+        title: "Queue No",
         key: "equeue_no",
         dataIndex: "equeue_no",
-        width: isMobile ? 60 : 80,
+        width: isMobile ? 80 : 100,
         render: (text) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</span>,
       },
       {
-        title: isMobile ? "Doctor" : "Doctor Name",
+        title: "Doctor Name",
         key: "doctor__first_name",
-        width: isMobile ? 100 : 150,
+        width: isMobile ? 120 : 150,
         render: (data, record, index) => (
           <span style={{ fontSize: isMobile ? '12px' : '14px' }}>
             Dr.{" "}
@@ -9252,9 +9253,9 @@ function PauseEqueue() {
         ),
       },
       {
-        title: isMobile ? "Time" : "Expected Time",
+        title: "Expected Time",
         key: "doctor_expected_visiting_time",
-        width: isMobile ? 80 : 120,
+        width: isMobile ? 100 : 120,
         render: (data) => (
           <span style={{ fontSize: isMobile ? '11px' : '14px' }}>
             {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
@@ -9264,7 +9265,7 @@ function PauseEqueue() {
       {
         title: "Action",
         key: "action",
-        width: isMobile ? 300 : 400,
+        width: isMobile ? 200 : 400,
         render: (data, record, index) =>
           data?.is_cancelled ? (
             <Tag color="red-inverse" style={{ fontSize: isMobile ? '10px' : '14px' }}>
@@ -9439,7 +9440,7 @@ function PauseEqueue() {
           icon={<i className="fas fa-cog mr-2"></i>}
           size={isMobile ? "small" : "middle"}
         >
-          {isMobile ? "Manage" : "Manage Equeue"}
+          {isMobile ? "Manage Equeue" : "Manage Equeue"}
         </Button>
       </div>
       <div className="my-3">
