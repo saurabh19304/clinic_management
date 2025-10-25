@@ -2492,8 +2492,7 @@
 // export default MessageComponentDrawer;
 
 
-
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Drawer,
   Radio,
@@ -2543,6 +2542,16 @@ import axios from "axios";
 const { Text } = Typography;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
+
+// Debounce utility function
+const debounce = (func, wait) => {
+  let timeout;
+  return function(...args) {
+    const context = this;
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func.apply(context, args), wait);
+  };
+};
 
 // Helper function to convert string to title case
 const toTitleCase = (str) => {
@@ -2686,51 +2695,51 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     };
   }, []);
 
-// Function to disable past dates for Medical Camp "From" field
-const disablePastDatesForMedicalCamp = (current) => {
-  // Disable dates before today (only allow today and future dates)
-  return current && current < dayjs().startOf('day');
-};
+  // Function to disable past dates for Medical Camp "From" field
+  const disablePastDatesForMedicalCamp = (current) => {
+    // Disable dates before today (only allow today and future dates)
+    return current && current < dayjs().startOf('day');
+  };
 
-// Function to disable past dates for scheduling (general use)
-const disabledDate = (current) => {
-  // Disable dates before today
-  return current && current < dayjs().startOf('day');
-};
+  // Function to disable past dates for scheduling (general use)
+  const disabledDate = (current) => {
+    // Disable dates before today
+    return current && current < dayjs().startOf('day');
+  };
 
-// Function to disable future dates for custom date range (past to present only)
-const disableFutureDates = (current) => {
-  // Disable dates after today (allow past to present only)
-  return current && current > dayjs().endOf('day');
-};
+  // Function to disable future dates for custom date range (past to present only)
+  const disableFutureDates = (current) => {
+    // Disable dates after today (allow past to present only)
+    return current && current > dayjs().endOf('day');
+  };
 
-// Function to validate future date for scheduling
-const validateFutureDate = (_, value) => {
-  if (!value) {
-    return Promise.reject(new Error('Please select a date'));
-  }
-  if (value && value < dayjs().startOf('day')) {
-    return Promise.reject(new Error('Please select a future date'));
-  }
-  return Promise.resolve();
-};
+  // Function to validate future date for scheduling
+  const validateFutureDate = (_, value) => {
+    if (!value) {
+      return Promise.reject(new Error('Please select a date'));
+    }
+    if (value && value < dayjs().startOf('day')) {
+      return Promise.reject(new Error('Please select a future date'));
+    }
+    return Promise.resolve();
+  };
 
-// NEW - only used by Clinic Closure "From" field
-const disableFromDates = (current) => {
-  // Disable dates before today (only allow today and future dates)
-  return current && (current < dayjs().startOf('day'));
-};
+  // NEW - only used by Clinic Closure "From" field
+  const disableFromDates = (current) => {
+    // Disable dates before today (only allow today and future dates)
+    return current && (current < dayjs().startOf('day'));
+  };
 
-// NEW - only used by Clinic Closure "To" field  
-const disableToDates = (current) => {
-  // Disable dates before the selected "From" date
-  const fromDate = form.getFieldValue('closure_from_date');
-  if (fromDate) {
-    return current && current < fromDate.startOf('day');
-  }
-  // If no from date selected, disable dates before today
-  return current && current < dayjs().startOf('day');
-};
+  // NEW - only used by Clinic Closure "To" field  
+  const disableToDates = (current) => {
+    // Disable dates before the selected "From" date
+    const fromDate = form.getFieldValue('closure_from_date');
+    if (fromDate) {
+      return current && current < fromDate.startOf('day');
+    }
+    // If no from date selected, disable dates before today
+    return current && current < dayjs().startOf('day');
+  };
 
   // Fetch template data from API
   const fetchTemplateData = async (templateId) => {
@@ -3128,6 +3137,116 @@ const disableToDates = (current) => {
     }
   };
 
+  // Create a debounced version of updateTemplate for text fields
+  const debouncedUpdateTemplate = useCallback(
+    debounce((values) => {
+      updateTemplate(values);
+    }, 300),
+    [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]
+  );
+
+  // Core function to update template preview
+  const updateTemplate = useCallback((values) => {
+    if (!selectedCampaign?.template) return;
+
+    let updatedTemplate = selectedCampaign.template;
+
+    // Replace newlines with <br/> for preview in all languages
+    updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
+
+    // Handle appointment confirmation template special case
+    if (isAppointmentConfirmationTemplate) {
+      const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
+      
+      updatedTemplate = updatedTemplate.replace(
+        /{arrival_time}/g,
+        `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
+      );
+      
+      if (values.mask_time !== undefined ? values.mask_time : maskTime) {
+        updatedTemplate = updatedTemplate.replace(
+          /{time}/g,
+          `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
+        );
+      } else {
+        updatedTemplate = updatedTemplate.replace(
+          /{time}/g,
+          `<strong style="color: black; font-weight: 600;">{time}</strong>`
+        );
+      }
+    }
+
+    // Wrap all other variables in <strong> tags
+    selectedCampaign?.input_fields?.forEach((field) => {
+      if (isAppointmentConfirmationTemplate && 
+          (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
+        return;
+      }
+      
+      let value = values[field.key];
+
+      if (value) {
+        if (field.type === "date") {
+          value = dayjs(value).format("DD-MM-YYYY");
+        } else if (field.type === "date_range" && Array.isArray(value)) {
+          const [startDate, endDate] = value;
+          const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
+          const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
+
+          updatedTemplate = updatedTemplate.replace(
+            /{start_date}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
+          );
+          updatedTemplate = updatedTemplate.replace(
+            /{end_date}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
+          );
+
+          value = `${formattedStartDate} to ${formattedEndDate}`;
+        } else if (field.type === "time") {
+          value = dayjs(value).format("HH:mm");
+        } else if (field.type === "time_range" && Array.isArray(value)) {
+          const [startTime, endTime] = value;
+          const formattedStartTime = dayjs(startTime).format("HH:mm");
+          const formattedEndTime = dayjs(endTime).format("HH:mm");
+
+          updatedTemplate = updatedTemplate.replace(
+            /{start_time}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
+          );
+          updatedTemplate = updatedTemplate.replace(
+            /{end_time}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
+          );
+
+          value = `${formattedStartTime} to ${formattedEndTime}`;
+        }
+      }
+
+      updatedTemplate = updatedTemplate.replace(
+        new RegExp(`{${field.key}}`, "g"),
+        `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
+      );
+    });
+
+    updatedTemplate = updatedTemplate.replace(
+      /{start_date}/g,
+      `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
+    );
+    updatedTemplate = updatedTemplate.replace(
+      /{end_date}/g,
+      `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
+    );
+
+    // Handle text between asterisks *text* (bold text)
+    updatedTemplate = updatedTemplate.replace(
+      /\*([^*]+)\*/g,
+      (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
+    );
+
+    setFilledTemplate(updatedTemplate);
+  }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
+
   useEffect(() => {
     if (selectedCampaign) {
       // Reset send button states when template changes
@@ -3397,7 +3516,7 @@ const disableToDates = (current) => {
         checkFormValidity();
       }, 100);
     }
-  }, [selectedCampaign, form]);
+  }, [selectedCampaign, form, updateTemplate]);
 
   // Reset states when drawer closes
   useEffect(() => {
@@ -3412,108 +3531,6 @@ const disableToDates = (current) => {
       setInsufficientCredits(false);
     }
   }, [visible]);
-
-  // Core function to update template preview
-  const updateTemplate = (values) => {
-    if (!selectedCampaign?.template) return;
-
-    let updatedTemplate = selectedCampaign.template;
-
-    // Replace newlines with <br/> for preview in all languages
-    updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-
-    // Handle appointment confirmation template special case
-    if (isAppointmentConfirmationTemplate) {
-      const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
-      
-      updatedTemplate = updatedTemplate.replace(
-        /{arrival_time}/g,
-        `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
-      );
-      
-      if (values.mask_time !== undefined ? values.mask_time : maskTime) {
-        updatedTemplate = updatedTemplate.replace(
-          /{time}/g,
-          `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
-        );
-      } else {
-        updatedTemplate = updatedTemplate.replace(
-          /{time}/g,
-          `<strong style="color: black; font-weight: 600;">{time}</strong>`
-        );
-      }
-    }
-
-    // Wrap all other variables in <strong> tags
-    selectedCampaign?.input_fields?.forEach((field) => {
-      if (isAppointmentConfirmationTemplate && 
-          (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
-        return;
-      }
-      
-      let value = values[field.key];
-
-      if (value) {
-        if (field.type === "date") {
-          value = dayjs(value).format("DD-MM-YYYY");
-        } else if (field.type === "date_range" && Array.isArray(value)) {
-          const [startDate, endDate] = value;
-          const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
-          const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
-
-          updatedTemplate = updatedTemplate.replace(
-            /{start_date}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
-          );
-          updatedTemplate = updatedTemplate.replace(
-            /{end_date}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
-          );
-
-          value = `${formattedStartDate} to ${formattedEndDate}`;
-        } else if (field.type === "time") {
-          value = dayjs(value).format("HH:mm");
-        } else if (field.type === "time_range" && Array.isArray(value)) {
-          const [startTime, endTime] = value;
-          const formattedStartTime = dayjs(startTime).format("HH:mm");
-          const formattedEndTime = dayjs(endTime).format("HH:mm");
-
-          updatedTemplate = updatedTemplate.replace(
-            /{start_time}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
-          );
-          updatedTemplate = updatedTemplate.replace(
-            /{end_time}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
-          );
-
-          value = `${formattedStartTime} to ${formattedEndTime}`;
-        }
-      }
-
-      updatedTemplate = updatedTemplate.replace(
-        new RegExp(`{${field.key}}`, "g"),
-        `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
-      );
-    });
-
-    updatedTemplate = updatedTemplate.replace(
-      /{start_date}/g,
-      `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
-    );
-    updatedTemplate = updatedTemplate.replace(
-      /{end_date}/g,
-      `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
-    );
-
-    // Handle text between asterisks *text* (bold text)
-    updatedTemplate = updatedTemplate.replace(
-      /\*([^*]+)\*/g,
-      (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
-    );
-
-    setFilledTemplate(updatedTemplate);
-  };
 
   // Handle button click for special templates
   const handleButtonClick = async () => {
@@ -3870,7 +3887,7 @@ const disableToDates = (current) => {
   };
 
   // Check form validity
-  const checkFormValidity = () => {
+  const checkFormValidity = useCallback(() => {
     try {
       // Get all form values
       const values = form.getFieldsValue();
@@ -3922,10 +3939,10 @@ const disableToDates = (current) => {
       console.error("Error validating form:", error);
       setIsFormValid(false);
     }
-  };
+  }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
 
   // Get language-specific text
-  const getLanguageText = (key) => {
+  const getLanguageText = useCallback((key) => {
     const texts = {
       hi: {
         save: "सहेजें",
@@ -4074,10 +4091,10 @@ const disableToDates = (current) => {
     };
     
     return texts[templateLanguage]?.[key] || texts.en[key];
-  };
+  }, [templateLanguage]);
 
   // Get template content based on template type
-  const getTemplateContent = (isWhatsApp) => {
+  const getTemplateContent = useCallback((isWhatsApp) => {
     if (loadingTemplateData) {
       return <Spin size="small" />;
     }
@@ -4087,10 +4104,10 @@ const disableToDates = (current) => {
     } else {
       return <div dangerouslySetInnerHTML={{ __html: smsPreview }} />;
     }
-  };
+  }, [loadingTemplateData, whatsappPreview, smsPreview]);
 
   // Preventive Follow Up Template Component
-  const PreventiveFollowUpTemplate = () => {
+  const renderPreventiveFollowUpTemplate = () => {
     return (
       <div style={{ 
         backgroundColor: "#f8f9fa", 
@@ -4157,7 +4174,7 @@ const disableToDates = (current) => {
   };
 
   // Clinic Closure Template Component
-  const ClinicClosureTemplate = () => {
+  const renderClinicClosureTemplate = () => {
     return (
       <div style={{ 
         backgroundColor: "#f8f9fa", 
@@ -4432,7 +4449,7 @@ const disableToDates = (current) => {
   };
 
   // Medical Camp Template Component
-  const MedicalCampTemplate = () => {
+  const renderMedicalCampTemplate = () => {
     return (
       <div style={{ 
         backgroundColor: "#f8f9fa", 
@@ -4462,7 +4479,20 @@ const disableToDates = (current) => {
           form={form}
           onFinish={handleFormSubmit}
           onValuesChange={(_, values) => {
-            updateTemplate(values);
+            // Check which fields changed to determine if we need to update immediately or debounce
+            const changedFields = Object.keys(values);
+            const hasTextField = changedFields.some(field => 
+              field === 'camp_clinic_name' || field === 'camp_address'
+            );
+            
+            if (hasTextField) {
+              // For text fields, use debounced update
+              debouncedUpdateTemplate(values);
+            } else {
+              // For other fields, update immediately
+              updateTemplate(values);
+            }
+            
             if (values.visit_range) setVisitRange(values.visit_range);
             if (values.send_type) setSendType(values.send_type);
             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
@@ -4908,13 +4938,13 @@ const disableToDates = (current) => {
         <Space direction="vertical" style={{ width: "100%" }} size="middle">
           
           {/* Preventive Follow Up Template - Only show for preventive follow up templates */}
-          {isPreventiveFollowUpTemplate && <PreventiveFollowUpTemplate />}
+          {isPreventiveFollowUpTemplate && renderPreventiveFollowUpTemplate()}
           
           {/* Clinic Closure Template - Only show for clinic closure templates */}
-          {isClinicClosureTemplate && <ClinicClosureTemplate />}
+          {isClinicClosureTemplate && renderClinicClosureTemplate()}
           
           {/* Medical Camp Template - Only show for medical camp templates */}
-          {isMedicalCampTemplate && <MedicalCampTemplate />}
+          {isMedicalCampTemplate && renderMedicalCampTemplate()}
 
           {/* Appointment Confirmation Section - Only show for appointment confirmation templates */}
           {isAppointmentConfirmationTemplate && (
