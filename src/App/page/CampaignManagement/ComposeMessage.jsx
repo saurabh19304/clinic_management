@@ -20,6 +20,8 @@
 //   CrownOutlined,
 //   ScheduleOutlined,
 //   SyncOutlined,
+//   SendOutlined,
+//   RocketOutlined,
 // } from "@ant-design/icons";
 // import axios from "axios";
 // import MessageComponentDrawer from "./MessageComponentDrawer";
@@ -41,6 +43,7 @@
 //   const [createAutomationModalVisible, setCreateAutomationModalVisible] = useState(false);
 //   const [automationForm] = Form.useForm();
 //   const [saving, setSaving] = useState(false);
+//   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
 //   // Pagination states
 //   const [currentPage, setCurrentPage] = useState(1);
@@ -74,6 +77,16 @@
 //     'English': 'en',
 //     'Marathi': 'mr',
 //   };
+
+//   // Detect screen size changes
+//   useEffect(() => {
+//     const handleResize = () => {
+//       setIsMobile(window.innerWidth < 768);
+//     };
+
+//     window.addEventListener("resize", handleResize);
+//     return () => window.removeEventListener("resize", handleResize);
+//   }, []);
 
 //   useEffect(() => {
 //     const handleLanguageChange = () => {
@@ -566,12 +579,12 @@
 //     }
 
 //     return (
-//       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "12px 0" }}>
+//       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: "12px 0" }}>
 //         {template.tags.map((tag, idx) => {
 //           let tagStyle = {
-//             padding: "4px 12px",
+//             padding: "3px 8px",
 //             borderRadius: "100px",
-//             fontSize: "12px",
+//             fontSize: isMobile ? "10px" : "12px",
 //             fontWeight: "500",
 //           };
 
@@ -614,13 +627,13 @@
 //   // Function to render automation badge
 //   const renderAutomationBadge = (level) => {
 //     let badgeStyle = {
-//       padding: "4px 8px",
+//       padding: "3px 6px",
 //       borderRadius: "6px",
-//       fontSize: "11px",
+//       fontSize: isMobile ? "9px" : "11px",
 //       fontWeight: "600",
 //       display: "flex",
 //       alignItems: "center",
-//       gap: "4px"
+//       gap: "3px"
 //     };
 
 //     if (level === "Very High") {
@@ -643,7 +656,7 @@
 
 //     return (
 //       <span style={badgeStyle}>
-//         <RobotOutlined style={{ fontSize: "12px" }} />
+//         <RobotOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />
 //         {level} Automation
 //       </span>
 //     );
@@ -652,13 +665,13 @@
 //   // Function to render category badge
 //   const renderCategoryBadge = (category) => {
 //     let badgeStyle = {
-//       padding: "4px 8px",
+//       padding: "3px 6px",
 //       borderRadius: "6px",
-//       fontSize: "11px",
+//       fontSize: isMobile ? "9px" : "11px",
 //       fontWeight: "600",
 //       display: "flex",
 //       alignItems: "center",
-//       gap: "4px"
+//       gap: "3px"
 //     };
 
 //     if (category === "Mandatory") {
@@ -681,9 +694,9 @@
 
 //     return (
 //       <span style={badgeStyle}>
-//         {category === "Mandatory" && <CrownOutlined style={{ fontSize: "12px" }} />}
-//         {category === "Utility" && <ThunderboltOutlined style={{ fontSize: "12px" }} />}
-//         {category === "Automation" && <SyncOutlined style={{ fontSize: "12px" }} />}
+//         {category === "Mandatory" && <CrownOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />}
+//         {category === "Utility" && <ThunderboltOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />}
+//         {category === "Automation" && <SyncOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />}
 //         {category}
 //       </span>
 //     );
@@ -694,7 +707,7 @@
 //     return (
 //       <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
 //         <div style={{ 
-//           width: "60px", 
+//           width: isMobile ? "40px" : "60px", 
 //           height: "6px", 
 //           backgroundColor: "#E5E7EB", 
 //           borderRadius: "3px",
@@ -707,7 +720,7 @@
 //             borderRadius: "3px"
 //           }}></div>
 //         </div>
-//         <span style={{ fontSize: "12px", fontWeight: "600", color: "#4B5563" }}>
+//         <span style={{ fontSize: isMobile ? "10px" : "12px", fontWeight: "600", color: "#4B5563" }}>
 //           {score}/10
 //         </span>
 //       </div>
@@ -720,43 +733,32 @@
 //       <div style={{ 
 //         background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
 //         color: "white",
-//         padding: "24px"
+//         padding: isMobile ? "16px" : "24px"
 //       }}>
-//         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-//           <div>
-//             <h1 style={{ fontSize: "24px", fontWeight: "700", margin: "0 0 8px 0" }}>
+//         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexDirection: isMobile ? "column" : "row" }}>
+//           <div style={{ marginBottom: isMobile ? "16px" : "0" }}>
+//             <h1 style={{ fontSize: isMobile ? "20px" : "24px", fontWeight: "700", margin: "0 0 8px 0" }}>
 //               Campaign Manager
 //             </h1>
-//             <p style={{ margin: 0, opacity: 0.9 }}>
+//             <p style={{ margin: 0, opacity: 0.9, fontSize: isMobile ? "14px" : "16px" }}>
 //               Manage automated communications and campaigns with advanced features
 //             </p>
 //           </div>
-//           {/* <div>
-//             <span style={{ 
-//               padding: "6px 12px", 
-//               backgroundColor: "rgba(255,255,255,0.2)", 
-//               borderRadius: "20px",
-//               fontSize: "14px",
-//               fontWeight: "500"
-//             }}>
-//               Doctor: {selectedDoctor} | Branch: {selectedBranch}
-//             </span>
-//           </div> */}
 //         </div>
 //       </div>
 
 //       {/* Tab Navigation */}
 //       <div style={{ backgroundColor: "white", borderBottom: "1px solid #E5E7EB" }}>
-//         <div style={{ padding: "0 24px" }}>
+//         <div style={{ padding: isMobile ? "0 16px" : "0 24px" }}>
 //           <div style={{ display: "flex", gap: "32px" }}>
 //           </div>
 //         </div>
 //       </div>
 
 //       {/* Search Section */}
-//       <div style={{ backgroundColor: "white", padding: "24px", borderBottom: "1px solid #E5E7EB" }}>
+//       <div style={{ backgroundColor: "white", padding: isMobile ? "16px" : "24px", borderBottom: "1px solid #E5E7EB" }}>
 //         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
-//           <div style={{ position: "relative", flex: "1", minWidth: "300px" }}>
+//           <div style={{ position: "relative", flex: "1", minWidth: isMobile ? "100%" : "300px" }}>
 //             <SearchOutlined style={{ 
 //               position: "absolute", 
 //               left: "12px", 
@@ -771,7 +773,7 @@
 //               style={{ 
 //                 paddingLeft: "36px",
 //                 borderRadius: "8px",
-//                 height: "40px"
+//                 height: isMobile ? "36px" : "40px"
 //               }}
 //             />
 //           </div>
@@ -779,24 +781,28 @@
 //       </div>
 
 //       {/* Stats Overview */}
-//       <div style={{ padding: "24px 24px 0 24px" }}>
-//         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "16px" }}>
+//       <div style={{ padding: isMobile ? "16px 16px 0 16px" : "24px 24px 0 24px" }}>
+//         <div style={{ 
+//           display: "grid", 
+//           gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(250px, 1fr))", 
+//           gap: "16px" 
+//         }}>
 //           <Card size="small" style={{ borderRadius: "12px", border: "1px solid #E5E7EB" }}>
 //             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 //               <div style={{ 
-//                 width: "40px", 
-//                 height: "40px", 
+//                 width: isMobile ? "36px" : "40px", 
+//                 height: isMobile ? "36px" : "40px", 
 //                 borderRadius: "10px", 
 //                 backgroundColor: "#E0F2FE",
 //                 display: "flex",
 //                 alignItems: "center",
 //                 justifyContent: "center"
 //               }}>
-//                 <RobotOutlined style={{ color: "#0C4A6E", fontSize: "18px" }} />
+//                 <RobotOutlined style={{ color: "#0C4A6E", fontSize: isMobile ? "16px" : "18px" }} />
 //               </div>
 //               <div>
-//                 <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "600" }}>12</h3>
-//                 <p style={{ margin: 0, color: "#6B7280", fontSize: "14px" }}>Active Automations</p>
+//                 <h3 style={{ margin: 0, fontSize: isMobile ? "16px" : "18px", fontWeight: "600" }}>12</h3>
+//                 <p style={{ margin: 0, color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>Active Automations</p>
 //               </div>
 //             </div>
 //           </Card>
@@ -804,19 +810,19 @@
 //           <Card size="small" style={{ borderRadius: "12px", border: "1px solid #E5E7EB" }}>
 //             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 //               <div style={{ 
-//                 width: "40px", 
-//                 height: "40px", 
+//                 width: isMobile ? "36px" : "40px", 
+//                 height: isMobile ? "36px" : "40px", 
 //                 borderRadius: "10px", 
 //                 backgroundColor: "#D1FAE5",
 //                 display: "flex",
 //                 alignItems: "center",
 //                 justifyContent: "center"
 //               }}>
-//                 <ThunderboltOutlined style={{ color: "#065F46", fontSize: "18px" }} />
+//                 <ThunderboltOutlined style={{ color: "#065F46", fontSize: isMobile ? "16px" : "18px" }} />
 //               </div>
 //               <div>
-//                 <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "600" }}>87%</h3>
-//                 <p style={{ margin: 0, color: "#6B7280", fontSize: "14px" }}>Automation Rate</p>
+//                 <h3 style={{ margin: 0, fontSize: isMobile ? "16px" : "18px", fontWeight: "600" }}>87%</h3>
+//                 <p style={{ margin: 0, color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>Automation Rate</p>
 //               </div>
 //             </div>
 //           </Card>
@@ -824,19 +830,19 @@
 //           <Card size="small" style={{ borderRadius: "12px", border: "1px solid #E5E7EB" }}>
 //             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 //               <div style={{ 
-//                 width: "40px", 
-//                 height: "40px", 
+//                 width: isMobile ? "36px" : "40px", 
+//                 height: isMobile ? "36px" : "40px", 
 //                 borderRadius: "10px", 
 //                 backgroundColor: "#FEF3C7",
 //                 display: "flex",
 //                 alignItems: "center",
 //                 justifyContent: "center"
 //               }}>
-//                 <ScheduleOutlined style={{ color: "#92400E", fontSize: "18px" }} />
+//                 <ScheduleOutlined style={{ color: "#92400E", fontSize: isMobile ? "16px" : "18px" }} />
 //               </div>
 //               <div>
-//                 <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "600" }}>24</h3>
-//                 <p style={{ margin: 0, color: "##6B7280", fontSize: "14px" }}>Scheduled Campaigns</p>
+//                 <h3 style={{ margin: 0, fontSize: isMobile ? "16px" : "18px", fontWeight: "600" }}>24</h3>
+//                 <p style={{ margin: 0, color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>Scheduled Campaigns</p>
 //               </div>
 //             </div>
 //           </Card>
@@ -844,12 +850,19 @@
 //       </div>
 
 //       {/* Main Content */}
-//       <div style={{ padding: "24px" }}>
-//         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-//           <h2 style={{ fontSize: "18px", fontWeight: "600", color: "#111827", margin: 0 }}>
+//       <div style={{ padding: isMobile ? "16px" : "24px" }}>
+//         <div style={{ 
+//           display: "flex", 
+//           justifyContent: "space-between", 
+//           alignItems: "center", 
+//           marginBottom: "16px",
+//           flexDirection: isMobile ? "column" : "row",
+//           gap: isMobile ? "8px" : "0"
+//         }}>
+//           <h2 style={{ fontSize: isMobile ? "16px" : "18px", fontWeight: "600", color: "#111827", margin: 0 }}>
 //             Message Templates & Campaigns
 //           </h2>
-//           <span style={{ color: "#6B7280", fontSize: "14px" }}>
+//           <span style={{ color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>
 //             {filteredTemplates.length} of {allTemplates.length} items
 //           </span>
 //         </div>
@@ -858,17 +871,21 @@
 //           {filteredTemplates.length === 0 ? (
 //             <div style={{ 
 //               textAlign: "center", 
-//               padding: "40px", 
+//               padding: isMobile ? "30px" : "40px", 
 //               backgroundColor: "white", 
 //               borderRadius: "12px",
 //               border: "1px solid #E5E7EB"
 //             }}>
-//               <p style={{ color: "#6B7280", fontSize: "16px", margin: 0 }}>
+//               <p style={{ color: "#6B7280", fontSize: isMobile ? "14px" : "16px", margin: 0 }}>
 //                 {searchQuery ? `No templates found for "${searchQuery}"` : "No templates available"}
 //               </p>
 //             </div>
 //           ) : (
-//             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(400px, 1fr))", gap: "20px" }}>
+//             <div style={{ 
+//               display: "grid", 
+//               gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(400px, 1fr))", 
+//               gap: isMobile ? "16px" : "20px" 
+//             }}>
 //               {filteredTemplates.map((template) => {
 //                 const isActive = template.branch_campaign_id
 //                   ? template.branch_campaign_active
@@ -879,6 +896,14 @@
 //                   template.updated_at
 //                 ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+//                 // Check if this is a Medical Camp or Clinic Closure template
+//                 const isMedicalCamp = template.partner_template_name === "medical_camp" || 
+//                                      template.template_name?.includes("Medical Camp");
+//                 const isClinicClosure = template.partner_template_name === "clinic_closure" || 
+//                                        template.template_name?.includes("Clinic Closure") ||
+//                                        template.template_name?.includes("Clinic/Hospital Closed");
+//                 const isSpecialTemplate = isMedicalCamp || isClinicClosure;
+
 //                 return (
 //                   <Card
 //                     key={template.id}
@@ -887,25 +912,46 @@
 //                       border: "1px solid #E5E7EB",
 //                       boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
 //                       overflow: "hidden",
-//                       cursor: "pointer",
+//                       cursor: isSpecialTemplate ? "default" : "pointer",
 //                       transition: "all 0.2s ease",
 //                       height: "100%",
 //                       display: "flex",
 //                       flexDirection: "column"
 //                     }}
-//                     bodyStyle={{ padding: "20px", flex: 1, display: "flex", flexDirection: "column" }}
-//                     hoverable
-//                     onClick={() => openDrawer(template)}
+//                     bodyStyle={{ 
+//                       padding: isMobile ? "16px" : "20px", 
+//                       flex: 1, 
+//                       display: "flex", 
+//                       flexDirection: "column" 
+//                     }}
+//                     hoverable={!isSpecialTemplate}
+//                     onClick={(e) => {
+//                       if (!isSpecialTemplate) {
+//                         openDrawer(template);
+//                       }
+//                     }}
 //                   >
-//                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+//                     <div style={{ 
+//                       display: "flex", 
+//                       justifyContent: "space-between", 
+//                       alignItems: "flex-start", 
+//                       marginBottom: "12px",
+//                       flexDirection: isMobile ? "column" : "row",
+//                       gap: isMobile ? "8px" : "0"
+//                     }}>
 //                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-//                         <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#111827", margin: 0 }}>
+//                         <h3 style={{ 
+//                           fontSize: isMobile ? "14px" : "16px", 
+//                           fontWeight: "600", 
+//                           color: "#111827", 
+//                           margin: 0 
+//                         }}>
 //                           {template.template_name}
 //                         </h3>
 //                         <span style={{
 //                           padding: "2px 8px",
 //                           borderRadius: "6px",
-//                           fontSize: "12px",
+//                           fontSize: isMobile ? "10px" : "12px",
 //                           fontWeight: "500",
 //                           backgroundColor: isActive ? "#DCFCE7" : "#FEE2E2",
 //                           color: isActive ? "#166534" : "#DC2626"
@@ -916,7 +962,7 @@
 //                           <span style={{
 //                             padding: "2px 8px",
 //                             borderRadius: "6px",
-//                             fontSize: "12px",
+//                             fontSize: isMobile ? "10px" : "12px",
 //                             fontWeight: "500",
 //                             backgroundColor: "#E0F2FE",
 //                             color: "#0C4A6E"
@@ -928,7 +974,7 @@
 //                           <span style={{
 //                             padding: "2px 8px",
 //                             borderRadius: "6px",
-//                             fontSize: "12px",
+//                             fontSize: isMobile ? "10px" : "12px",
 //                             fontWeight: "500",
 //                             backgroundColor: "#FEF3C7",
 //                             color: "#92400E"
@@ -943,7 +989,7 @@
 
 //                     <p style={{ 
 //                       color: "#4B5563",
-//                       fontSize: "14px",
+//                       fontSize: isMobile ? "12px" : "14px",
 //                       lineHeight: "1.5",
 //                       margin: "0 0 12px 0",
 //                       flex: 1
@@ -955,10 +1001,16 @@
 
 //                     <Divider style={{ margin: "12px 0" }} />
 
-//                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+//                     <div style={{ 
+//                       display: "flex", 
+//                       justifyContent: "space-between", 
+//                       alignItems: "center",
+//                       flexDirection: isMobile ? "column" : "row",
+//                       gap: isMobile ? "8px" : "0"
+//                     }}>
 //                       <div>
 //                         <p style={{ 
-//                           fontSize: "12px",
+//                           fontSize: isMobile ? "10px" : "12px",
 //                           color: "#6B7280",
 //                           margin: 0
 //                         }}>
@@ -966,11 +1018,88 @@
 //                         </p>
 //                       </div>
                       
-//                       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+//                       <div style={{ 
+//                         display: "flex", 
+//                         alignItems: "center", 
+//                         gap: isMobile ? "8px" : "12px",
+//                         flexDirection: isMobile ? "column" : "row"
+//                       }}>
 //                         {template.category && renderCategoryBadge(template.category)}
 //                         {template.utility_score && renderUtilityScore(template.utility_score)}
 //                       </div>
 //                     </div>
+
+//                     {/* Launch Campaign Button for Medical Camp and Clinic Closure templates */}
+//                     {isSpecialTemplate && (
+//                       <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
+//                         <Button
+//                           icon={<RocketOutlined style={{ fontSize: "22px", color: "#01549A" }} />}
+//                           onClick={(e) => {
+//                             e.stopPropagation();
+//                             openDrawer(template);
+//                           }}
+//                           style={{
+//                             backgroundColor: "#E0F2FE",
+//                             borderColor: "#7DD3FC",
+//                             border: "1px solid #7DD3FC",
+//                             borderRadius: "20px",
+//                             height: isMobile ? "32px" : "36px",
+//                             fontSize: isMobile ? "13px" : "14px",
+//                             fontWeight: "500",
+//                             color: "#0284C7",
+//                             display: "flex",
+//                             alignItems: "center",
+//                             justifyContent: "center",
+//                             gap: "6px",
+//                             paddingLeft: "16px",
+//                             paddingRight: "16px",
+//                             boxShadow: "none"
+//                           }}
+//                         >
+//                           Launch Campaign
+//                         </Button>
+//                       </div>
+//                     )}
+
+//                     {/* Active Button for other campaign templates */}
+//                     {!isSpecialTemplate && isActive && (
+//                       <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
+//                         <Button
+//                           icon={
+//                             <span style={{ 
+//                               fontSize: "16px", 
+//                               color: "#0284C7",
+//                               fontWeight: "bold"
+//                             }}>
+//                               +
+//                             </span>
+//                           }
+//                           onClick={(e) => {
+//                             e.stopPropagation();
+//                             openDrawer(template);
+//                           }}
+//                           style={{
+//                             backgroundColor: "#E0F2FE",
+//                             borderColor: "#7DD3FC",
+//                             border: "1px solid #7DD3FC",
+//                             borderRadius: "20px",
+//                             height: isMobile ? "32px" : "36px",
+//                             fontSize: isMobile ? "13px" : "14px",
+//                             fontWeight: "500",
+//                             color: "#0284C7",
+//                             display: "flex",
+//                             alignItems: "center",
+//                             justifyContent: "center",
+//                             gap: "6px",
+//                             paddingLeft: "16px",
+//                             paddingRight: "16px",
+//                             boxShadow: "none"
+//                           }}
+//                         >
+//                           Active
+//                         </Button>
+//                       </div>
+//                     )}
 
 //                     {/* Inactive banner */}
 //                     {!isActive &&
@@ -978,29 +1107,36 @@
 //                       template.branch_campaign_id !== false && (
 //                         <div style={{
 //                           marginTop: "16px",
-//                           padding: "12px 16px",
+//                           padding: isMobile ? "10px 12px" : "12px 16px",
 //                           background: "#FFFBEB",
 //                           border: "1px solid #FEF3C7",
 //                           borderRadius: "8px"
 //                         }}>
-//                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+//                           <div style={{ 
+//                             display: "flex", 
+//                             justifyContent: "space-between", 
+//                             alignItems: "center",
+//                             flexDirection: isMobile ? "column" : "row",
+//                             gap: isMobile ? "10px" : "0"
+//                           }}>
 //                             <p style={{ 
 //                               color: "#92400E",
-//                               fontSize: "13px",
+//                               fontSize: isMobile ? "11px" : "13px",
 //                               margin: 0,
-//                               fontWeight: "500"
+//                               fontWeight: "500",
+//                               textAlign: isMobile ? "center" : "left"
 //                             }}>
 //                               This campaign is no longer active. Re-open it?
 //                             </p>
 //                             <Space>
 //                               <Button
 //                                 type="primary"
-//                                 size="small"
+//                                 size={isMobile ? "small" : "middle"}
 //                                 style={{
 //                                   backgroundColor: "#10B981",
 //                                   borderColor: "#10B981",
 //                                   borderRadius: "6px",
-//                                   fontSize: "13px",
+//                                   fontSize: isMobile ? "11px" : "13px",
 //                                   fontWeight: "500"
 //                                 }}
 //                                 onClick={(e) => {
@@ -1011,12 +1147,12 @@
 //                                 Yes
 //                               </Button>
 //                               <Button
-//                                 size="small"
+//                                 size={isMobile ? "small" : "middle"}
 //                                 onClick={(e) => e.stopPropagation()}
 //                                 style={{ 
 //                                   borderColor: "#D1D5DB",
 //                                   borderRadius: "6px",
-//                                   fontSize: "13px"
+//                                   fontSize: isMobile ? "11px" : "13px"
 //                                 }}
 //                               >
 //                                 No
@@ -1041,6 +1177,7 @@
 //               pageSize={pageSize}
 //               onChange={handlePageChange}
 //               showSizeChanger={false}
+//               simple={isMobile}
 //             />
 //           </div>
 //         )}
@@ -1063,6 +1200,16 @@
 //           .ant-card:hover {
 //             transform: translateY(-2px);
 //             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+//           }
+          
+//           @media (max-width: 768px) {
+//             .ant-card-body {
+//               padding: 16px !important;
+//             }
+            
+//             .ant-btn {
+//               font-size: 12px;
+//             }
 //           }
 //         `}
 //       </style>
@@ -1095,6 +1242,10 @@ import {
   CrownOutlined,
   ScheduleOutlined,
   SyncOutlined,
+  SendOutlined,
+  RocketOutlined,
+  CheckOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
 import MessageComponentDrawer from "./MessageComponentDrawer";
@@ -1117,6 +1268,7 @@ const ComposeMessage = () => {
   const [automationForm] = Form.useForm();
   const [saving, setSaving] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [activatingTemplate, setActivatingTemplate] = useState(null); // Track which template is being activated
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -1364,7 +1516,7 @@ const ComposeMessage = () => {
           template_name: "Delay Reminder",
           language: "mr",
           description: "रुग्ण वेळेवर आला नाही - रुग्णाने नियोजित अपॉइंटमेंट वेळेपेक्षा उशीर येऊन अपॉइंटमेंटला दांत घातले आहे.",
-          template: "⏳ *अपॉइंटमेंट विलंब अलर्ट* ⏳\n\nनमस्कार {patient_name},\nआपली {doctor_name} यांच्यासोबत {clinic_name} येथे अपॉइंटमेंट उशीर झाली आहे.\nकृपया तात्काळ या.\n\n📞 मदत: {contact_number}\n\nवेलडन हेल्थ",
+          template: "⏳ *अपॉइंटमेंट विलंब अलर्ट* ⏳\n\nनमस्कार {patient_name},\nआपली {doctor_name} यांच्यासोबत {clinic_name} येथे अपॉइंटमेंट उशीर झाली आहे.\nकृपया तात्काळ या.\n\n📞 मदद: {contact_number}\n\nवेलडन हेल्थ",
           tags: ["Automation", "Mandatory", "Utility"],
         }
       ];
@@ -1552,6 +1704,114 @@ const ComposeMessage = () => {
       throw error;
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Function to activate a campaign
+  const handleActivateCampaign = async (templateId) => {
+    setActivatingTemplate(templateId);
+    try {
+      const response = await axios.put(
+        `/apiV1/message-template/${templateId}/`,
+        { status: true },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          timeout: 10000
+        }
+      );
+
+      if (response.status === 200) {
+        // Update the local state
+        setTemplates(prevTemplates => 
+          prevTemplates.map(template => 
+            template.id === templateId 
+              ? { ...template, status: true, branch_campaign_active: true }
+              : template
+          )
+        );
+        
+        setAllTemplates(prevAllTemplates => 
+          prevAllTemplates.map(template => 
+            template.id === templateId 
+              ? { ...template, status: true, branch_campaign_active: true }
+              : template
+          )
+        );
+        
+        // Update selectedTemplate if it's currently open
+        if (selectedTemplate && selectedTemplate.id === templateId) {
+          setSelectedTemplate(prev => ({
+            ...prev,
+            status: true,
+            branch_campaign_active: true
+          }));
+        }
+        
+        message.success("Campaign activated successfully!");
+      } else {
+        throw new Error(`Unexpected response status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Error activating campaign:", error);
+      message.error("Failed to activate campaign");
+    } finally {
+      setActivatingTemplate(null);
+    }
+  };
+
+  // Function to deactivate a campaign
+  const handleDeactivateCampaign = async (templateId) => {
+    setActivatingTemplate(templateId);
+    try {
+      const response = await axios.put(
+        `/apiV1/message-template/${templateId}/`,
+        { status: false },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          timeout: 10000
+        }
+      );
+
+      if (response.status === 200) {
+        // Update the local state
+        setTemplates(prevTemplates => 
+          prevTemplates.map(template => 
+            template.id === templateId 
+              ? { ...template, status: false, branch_campaign_active: false }
+              : template
+          )
+        );
+        
+        setAllTemplates(prevAllTemplates => 
+          prevAllTemplates.map(template => 
+            template.id === templateId 
+              ? { ...template, status: false, branch_campaign_active: false }
+              : template
+          )
+        );
+        
+        // Update selectedTemplate if it's currently open
+        if (selectedTemplate && selectedTemplate.id === templateId) {
+          setSelectedTemplate(prev => ({
+            ...prev,
+            status: false,
+            branch_campaign_active: false
+          }));
+        }
+        
+        message.success("Campaign deactivated successfully!");
+      } else {
+        throw new Error(`Unexpected response status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Error deactivating campaign:", error);
+      message.error("Failed to deactivate campaign");
+    } finally {
+      setActivatingTemplate(null);
     }
   };
 
@@ -1915,7 +2175,7 @@ const ComposeMessage = () => {
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: isMobile ? "16px" : "18px", fontWeight: "600" }}>24</h3>
-                <p style={{ margin: 0, color: "##6B7280", fontSize: isMobile ? "12px" : "14px" }}>Scheduled Campaigns</p>
+                <p style={{ margin: 0, color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>Scheduled Campaigns</p>
               </div>
             </div>
           </Card>
@@ -1969,19 +2229,30 @@ const ComposeMessage = () => {
                   template.updated_at
                 ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+                // Check if this is a Medical Camp or Clinic Closure template
+                const isMedicalCamp = template.partner_template_name === "medical_camp" || 
+                                     template.template_name?.includes("Medical Camp");
+                const isClinicClosure = template.partner_template_name === "clinic_closure" || 
+                                       template.template_name?.includes("Clinic Closure") ||
+                                       template.template_name?.includes("Clinic/Hospital Closed");
+                const isSpecialTemplate = isMedicalCamp || isClinicClosure;
+
                 return (
                   <Card
                     key={template.id}
                     style={{
                       borderRadius: "12px",
-                      border: "1px solid #E5E7EB",
-                      boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+                      border: isSpecialTemplate ? "2px solid #0284C7" : "1px solid #E5E7EB",
+                      boxShadow: isSpecialTemplate 
+                        ? "0 4px 12px rgba(2, 132, 199, 0.15)" 
+                        : "0 1px 3px rgba(0, 0, 0, 0.05)",
                       overflow: "hidden",
                       cursor: "pointer",
                       transition: "all 0.2s ease",
                       height: "100%",
                       display: "flex",
-                      flexDirection: "column"
+                      flexDirection: "column",
+                      position: "relative"
                     }}
                     bodyStyle={{ 
                       padding: isMobile ? "16px" : "20px", 
@@ -1992,6 +2263,28 @@ const ComposeMessage = () => {
                     hoverable
                     onClick={() => openDrawer(template)}
                   >
+                    {/* Special badge for special templates */}
+                    {isSpecialTemplate && (
+                      <div style={{
+                        position: "absolute",
+                        top: "12px",
+                        right: "12px",
+                        background: "linear-gradient(135deg, #0284C7 0%, #0369A1 100%)",
+                        color: "white",
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        fontSize: "10px",
+                        fontWeight: "600",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        zIndex: 1
+                      }}>
+                        <RocketOutlined style={{ fontSize: "10px" }} />
+                        SPECIAL
+                      </div>
+                    )}
+
                     <div style={{ 
                       display: "flex", 
                       justifyContent: "space-between", 
@@ -2088,6 +2381,130 @@ const ComposeMessage = () => {
                         {template.category && renderCategoryBadge(template.category)}
                         {template.utility_score && renderUtilityScore(template.utility_score)}
                       </div>
+                    </div>
+
+                    {/* Action buttons - consistent across all templates */}
+                    <div style={{ 
+                      marginTop: "16px", 
+                      display: "flex", 
+                      gap: "8px",
+                      flexDirection: isMobile ? "column" : "row"
+                    }}>
+                      {isSpecialTemplate && (
+                        <Button
+                          icon={<RocketOutlined style={{ fontSize: "14px" }} />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDrawer(template);
+                          }}
+                          style={{
+                            backgroundColor: "#0284C7",
+                            borderColor: "#0284C7",
+                            borderRadius: "8px",
+                            height: isMobile ? "36px" : "40px",
+                            fontSize: isMobile ? "13px" : "14px",
+                            fontWeight: "500",
+                            color: "white",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px",
+                            flex: 1,
+                            boxShadow: "0 2px 4px rgba(2, 132, 199, 0.2)"
+                          }}
+                        >
+                          Launch Campaign
+                        </Button>
+                      )}
+                      
+                      {isActive ? (
+                        <div style={{ display: "flex", gap: "8px", flex: 1 }}>
+                          <Button
+                            icon={<CheckOutlined style={{ fontSize: "14px" }} />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              // This button just shows the activated state
+                            }}
+                            style={{
+                              backgroundColor: "#10B981",
+                              borderColor: "#10B981",
+                              borderRadius: "8px",
+                              height: isMobile ? "36px" : "40px",
+                              fontSize: isMobile ? "13px" : "14px",
+                              fontWeight: "500",
+                              color: "white",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "6px",
+                              flex: 1,
+                              boxShadow: "0 2px 4px rgba(16, 185, 129, 0.2)"
+                            }}
+                          >
+                            Activated
+                          </Button>
+                          <Button
+                            icon={<CloseOutlined style={{ fontSize: "14px" }} />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeactivateCampaign(template.id);
+                            }}
+                            loading={activatingTemplate === template.id}
+                            style={{
+                              backgroundColor: "white",
+                              borderColor: "#EF4444",
+                              borderWidth: "2px",
+                              borderRadius: "8px",
+                              height: isMobile ? "36px" : "40px",
+                              fontSize: isMobile ? "13px" : "14px",
+                              fontWeight: "500",
+                              color: "#EF4444",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "6px",
+                              flex: 1,
+                              boxShadow: "none"
+                            }}
+                          >
+                            Deactivate
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          icon={
+                            <span style={{ 
+                              fontSize: "14px", 
+                              fontWeight: "bold"
+                            }}>
+                              +
+                            </span>
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleActivateCampaign(template.id);
+                          }}
+                          loading={activatingTemplate === template.id}
+                          style={{
+                            backgroundColor: isSpecialTemplate ? "white" : "#E0F2FE",
+                            borderColor: isSpecialTemplate ? "#0284C7" : "#7DD3FC",
+                            borderWidth: isSpecialTemplate ? "2px" : "1px",
+                            borderRadius: "8px",
+                            height: isMobile ? "36px" : "40px",
+                            fontSize: isMobile ? "13px" : "14px",
+                            fontWeight: "500",
+                            color: "#0284C7",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px",
+                            flex: 1,
+                            boxShadow: "none"
+                          }}
+                        >
+                          Active
+                        </Button>
+                      )}
                     </div>
 
                     {/* Inactive banner */}
