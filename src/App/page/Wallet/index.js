@@ -61,7 +61,7 @@ const WalletDashboard = () => {
           key: txn.id,
           date: new Date(txn.created_at).toLocaleDateString(),
           description:
-            txn.transaction_type === "deposit" ? "Wallet Recharge" : "Withdrawal",
+            txn.transaction_type === "Deposit" ? "Wallet Recharge" : "Withdrawal",
           type: txn.transaction_type,
           amount: txn.amount,
           status: txn.status,
