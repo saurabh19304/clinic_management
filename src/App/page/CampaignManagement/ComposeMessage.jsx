@@ -2114,7 +2114,7 @@ const ComposeMessage = () => {
       </div>
 
       {/* Stats Overview */}
-      <div style={{ padding: isMobile ? "16px 16px 0 16px" : "24px 24px 0 24px" }}>
+      {/* <div style={{ padding: isMobile ? "16px 16px 0 16px" : "24px 24px 0 24px" }}>
         <div style={{ 
           display: "grid", 
           gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(250px, 1fr))", 
@@ -2180,7 +2180,7 @@ const ComposeMessage = () => {
             </div>
           </Card>
         </div>
-      </div>
+      </div> */}
 
       {/* Main Content */}
       <div style={{ padding: isMobile ? "16px" : "24px" }}>
