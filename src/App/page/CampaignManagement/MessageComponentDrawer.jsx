@@ -5260,7 +5260,6 @@
 // export default MessageComponentDrawer;
 
 
-
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Drawer,
@@ -5812,6 +5811,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       
       // Get current form values
       const currentValues = form.getFieldsValue();
+      const currentSendType = currentValues.send_type || "now";
       
       // First, save the template settings
       if (isClinicClosureTemplate || isMedicalCampTemplate) {
@@ -5858,8 +5858,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         // Mark message as sent only after updating the count and if credits are sufficient
         setMessageSent(true);
         
-        // Show success message
-        message.success(`Message sent successfully to ${newCount} patients!`);
+        // Store the send type to display the correct status
+        setSendType(currentSendType);
+        
+        // Show success message based on send type
+        if (currentSendType === "later") {
+          message.success(`Message scheduled successfully to be sent to ${newCount} patients!`);
+        } else {
+          message.success(`Message sent successfully to ${newCount} patients!`);
+        }
       } else {
         throw new Error("Invalid payload for sending message");
       }
@@ -7669,214 +7676,89 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         onClose={onClose}
         open={visible}
         width={drawerWidth}
-        // footer={
-        //   <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-        //     {isSpecialTemplate ? (
-        //       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        //         {/* Credit Information - Show when message is sent or when we have count */}
-        //         {(messageSent || hasFetchedCount) && (
-        //           <div style={{ 
-        //             display: 'flex', 
-        //             flexDirection: 'column',
-        //             gap: '4px',
-        //             padding: '8px 12px',
-        //             backgroundColor: insufficientCredits ? '#fff2f0' : '#f8f9fa',
-        //             borderRadius: '6px',
-        //             border: `1px solid ${insufficientCredits ? '#ffccc7' : '#e9ecef'}`
-        //           }}>
-        //             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        //               <Text type="secondary" style={{ fontSize: '12px' }}>{getLanguageText('availableCredits')}:</Text>
-        //               <Text strong style={{ 
-        //                 fontSize: '12px', 
-        //                 color: insufficientCredits ? '#ff4d4f' : (availableCredit >= creditUsing ? '#52c41a' : '#ff4d4f')
-        //               }}>
-        //                 {availableCredit}
-        //               </Text>
-        //             </div>
-        //             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        //               <Text type="secondary" style={{ fontSize: '12px' }}>{getLanguageText('creditsRequired')}:</Text>
-        //               <Text strong style={{ fontSize: '12px' }}>{creditUsing}</Text>
-        //             </div>
-        //             {creditMessage && (
-        //               <div style={{ 
-        //                 display: 'flex', 
-        //                 alignItems: 'center',
-        //                 padding: '4px 8px',
-        //                 backgroundColor: insufficientCredits ? '#fff2f0' : (availableCredit >= creditUsing ? '#f6ffed' : '#fff2f0'),
-        //                 borderRadius: '4px',
-        //                 border: `1px solid ${insufficientCredits ? '#ffccc7' : (availableCredit >= creditUsing ? '#b7eb8f' : '#ffccc7')}`
-        //               }}>
-        //                 <InfoCircleOutlined style={{ 
-        //                   color: insufficientCredits ? '#ff4d4f' : (availableCredit >= creditUsing ? '#52c41a' : '#ff4d4f'),
-        //                   marginRight: '6px',
-        //                   fontSize: '12px'
-        //                 }} />
-        //                 <Text style={{ 
-        //                   fontSize: '11px',
-        //                   color: insufficientCredits ? '#ff4d4f' : (availableCredit >= creditUsing ? '#52c41a' : '#ff4d4f')
-        //                 }}>
-        //                   {creditMessage}
-        //                 </Text>
-        //               </div>
-        //             )}
-                    
-        //             {/* Warning message when credits are insufficient */}
-        //             {insufficientCredits && (
-        //               <div style={{ 
-        //                 display: 'flex', 
-        //                 alignItems: 'center',
-        //                 padding: '6px 8px',
-        //                 backgroundColor: '#fff2f0',
-        //                 borderRadius: '4px',
-        //                 border: '1px solid #ffccc7',
-        //                 marginTop: '4px'
-        //               }}>
-        //                 <InfoCircleOutlined style={{ 
-        //                   color: '#ff4d4f',
-        //                   marginRight: '6px',
-        //                   fontSize: '12px'
-        //                 }} />
-        //                 <Text style={{ 
-        //                   fontSize: '11px',
-        //                   color: '#ff4d4f',
-        //                   fontWeight: '500'
-        //                 }}>
-        //                   Insufficient credits. Please add more credits to send this message.
-        //                 </Text>
-        //               </div>
-        //             )}
-        //           </div>
-        //         )}
-                
-        //         {/* Send Button and Patient Count */}
-        //         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        //           {messageSent ? (
-        //             <Text style={{ fontStyle: 'italic', color: '#52c41a', fontSize: '14px' }}>
-        //               Sent to {patientCount} Selected Patients
-        //             </Text>
-        //           ) : hasFetchedCount ? (
-        //             <Text style={{ fontSize: '14px' }}>{patientCount} Selected Patients</Text>
-        //           ) : null}
-
-        //           <Button 
-        //             type="primary" 
-        //             onClick={handleButtonClick}
-        //             loading={isSending}
-        //             disabled={isButtonDisabled}
-        //             style={{
-        //               backgroundColor: insufficientCredits ? '#d9d9d9' : (messageSent ? '#52c41a' : '#1890ff'),
-        //               borderColor: insufficientCredits ? '#d9d9d9' : (messageSent ? '#52c41a' : '#1890ff'),
-        //               borderRadius: '20px',
-        //               display: 'flex',
-        //               alignItems: 'center',
-        //               justifyContent: 'center',
-        //               minWidth: '120px',
-        //               cursor: insufficientCredits ? 'not-allowed' : 'pointer',
-        //               flexShrink: 0
-        //             }}
-        //           >
-        //             {messageSent ? 'Done' : (hasFetchedCount ? 'Send' : 'Send')}
-        //             {!messageSent && !insufficientCredits && <SendOutlined style={{ marginLeft: '8px', color: 'white' }} />}
-        //           </Button>
-        //         </div>
-        //       </div>
-        //     ) : (
-        //       <Button 
-        //         type="primary" 
-        //         block 
-        //         onClick={handleButtonClick}
-        //         loading={saving || isSending}
-        //         disabled={isButtonDisabled}
-        //         style={buttonStyle}
-        //       >
-        //         {buttonText}
-        //         {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
-        //       </Button>
-        //     )}
-        //   </div>
-        // }
-        // Replace the existing footer section with this updated version
-footer={
-  <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-    {isSpecialTemplate ? (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        backgroundColor: '#ffffff',
-        padding: '12px 16px',
-        borderRadius: '6px'
-      }}>
-        {/* Left side - Text block */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-            <Text style={{ fontSize: '14px', color: '#000000' }}>
-              {messageSent ? `Sent ${patientCount} Selected Patients` : `${patientCount} Selected Patients`}
-            </Text>
-            {messageSent && (
-              <a href="#" style={{ 
-                fontSize: '12px', 
-                color: '#1890ff', 
-                marginLeft: '8px',
-                textDecoration: 'none'
+        footer={
+          <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
+            {isSpecialTemplate ? (
+              <div style={{ 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center',
+                backgroundColor: '#ffffff',
+                padding: '12px 16px',
+                borderRadius: '6px'
               }}>
-                View
-              </a>
+                {/* Left side - Text block */}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+                    <Text style={{ fontSize: '14px', color: '#000000' }}>
+                      {messageSent ? 
+                        (sendType === "later" ? `Scheduled ${patientCount} Selected Patients` : `Sent ${patientCount} Selected Patients`) : 
+                        `${patientCount} Selected Patients`}
+                    </Text>
+                    {messageSent && (
+                      <a href="#" style={{ 
+                        fontSize: '12px', 
+                        color: '#1890ff', 
+                        marginLeft: '8px',
+                        textDecoration: 'none'
+                      }}>
+                        View
+                      </a>
+                    )}
+                  </div>
+                  <div style={{ marginBottom: '4px' }}>
+                    <Text style={{ fontSize: '12px', color: '#52c41a' }}>
+                      Total available Credit -{availableCredit}
+                    </Text>
+                  </div>
+                  <div>
+                    <Text style={{ fontSize: '12px', color: '#52c41a' }}>
+                      Credit required -{creditUsing}
+                    </Text>
+                  </div>
+                </div>
+                
+                {/* Right side - Send button */}
+                <Button 
+                  type="primary" 
+                  onClick={handleButtonClick}
+                  loading={isSending}
+                  disabled={isButtonDisabled}
+                  style={{
+                    backgroundColor: '#003366',
+                    borderColor: '#003366',
+                    color: '#ffffff',
+                    borderRadius: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minWidth: '100px',
+                    height: '36px',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    cursor: insufficientCredits ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+                  }}
+                >
+                  {messageSent ? (sendType === "later" ? 'Scheduled' : 'Done') : 'Send'}
+                  {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
+                </Button>
+              </div>
+            ) : (
+              <Button 
+                type="primary" 
+                block 
+                onClick={handleButtonClick}
+                loading={saving || isSending}
+                disabled={isButtonDisabled}
+                style={buttonStyle}
+              >
+                {buttonText}
+                {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
+              </Button>
             )}
           </div>
-          <div style={{ marginBottom: '4px' }}>
-            <Text style={{ fontSize: '12px', color: '#52c41a' }}>
-              Total available Credit -{availableCredit}
-            </Text>
-          </div>
-          <div>
-            <Text style={{ fontSize: '12px', color: '#52c41a' }}>
-              Credit required -{creditUsing}
-            </Text>
-          </div>
-        </div>
-        
-        {/* Right side - Send button */}
-        <Button 
-          type="primary" 
-          onClick={handleButtonClick}
-          loading={isSending}
-          disabled={isButtonDisabled}
-          style={{
-            backgroundColor: '#003366',
-            borderColor: '#003366',
-            color: '#ffffff',
-            borderRadius: '4px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minWidth: '100px',
-            height: '36px',
-            fontSize: '14px',
-            fontWeight: '500',
-            cursor: insufficientCredits ? 'not-allowed' : 'pointer',
-            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
-          }}
-        >
-          {messageSent ? 'Done' : 'Send'}
-          {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
-        </Button>
-      </div>
-    ) : (
-      <Button 
-        type="primary" 
-        block 
-        onClick={handleButtonClick}
-        loading={saving || isSending}
-        disabled={isButtonDisabled}
-        style={buttonStyle}
-      >
-        {buttonText}
-        {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
-      </Button>
-    )}
-  </div>
-}
+        }
       >
         <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "auto" }}>
           <Space direction="vertical" style={{ width: "100%" }} size="middle">
