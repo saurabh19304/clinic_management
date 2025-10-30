@@ -1,4 +1,4 @@
-// import React, { useState, useEffect, useCallback, useMemo } from "react";
+// import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 // import {
 //   Drawer,
 //   Radio,
@@ -176,6 +176,13 @@
 //   // Modal state for date validation
 //   const [showToDateModal, setShowToDateModal] = useState(false);
 
+//   // Auto-fetch control state
+//   const [autoFetchCount, setAutoFetchCount] = useState(false);
+//   const [fetchCountTimeout, setFetchCountTimeout] = useState(null);
+  
+//   // Ref to track if component is mounted
+//   const isMountedRef = useRef(true);
+
 //   // Fetch doctor and branch IDs from localStorage
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
 //     if (typeof window !== 'undefined') {
@@ -190,6 +197,107 @@
 //     }
 //     return "212";
 //   });
+
+//   // Check form validity - MOVED UP before use
+//   const checkFormValidity = useCallback(() => {
+//     try {
+//       // Get all form values
+//       const values = form.getFieldsValue();
+      
+//       // Check if required fields are filled
+//       let isValid = true;
+      
+//       if (isMedicalCampTemplate) {
+//         // Check medical camp required fields
+//         if (!values.camp_date) isValid = false;
+//         if (!values.camp_time_start) isValid = false;
+//         if (!values.camp_time_end) isValid = false;
+//         if (!values.camp_clinic_name) isValid = false;
+//         if (!values.camp_address) isValid = false;
+//         if (!values.visit_range) isValid = false;
+//         if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
+//         if (!values.gender) isValid = false;
+//         if (!values.send_type) isValid = false;
+//         if (values.send_type === "later" && !values.send_date) isValid = false;
+//       } else if (isClinicClosureTemplate) {
+//         // Check clinic closure required fields
+//         if (!values.closure_from_date) isValid = false;
+//         if (!values.closure_to_date) isValid = false;
+//         if (!values.visit_range) isValid = false;
+//         if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
+//         if (!values.gender) isValid = false;
+//         if (!values.send_type) isValid = false;
+//         if (values.send_type === "later" && !values.send_date) isValid = false;
+        
+//         // Additional validation: check if from date is after to date
+//         if (values.closure_from_date && values.closure_to_date) {
+//           if (dayjs(values.closure_from_date).isAfter(dayjs(values.closure_to_date))) {
+//             isValid = false;
+//           }
+//         }
+//       } else if (isPreventiveFollowUpTemplate) {
+//         // Check preventive follow up required fields
+//         if (!values.followup_interval_days) isValid = false;
+//       } else if (isAppointmentConfirmationTemplate) {
+//         // Check appointment confirmation required fields
+//         if (values.arrival_minutes === undefined || values.arrival_minutes === null) isValid = false;
+//       } else if (isAppointmentReminderTemplate) {
+//         // Check appointment reminder required fields
+//         if (!values.send_type) isValid = false;
+//         if (!values.send_time) isValid = false;
+//       } else if (isFollowUpTemplate) {
+//         // Check follow up required fields
+//         if (values.followup_days_before === undefined || values.followup_days_before === null) isValid = false;
+//       } else if (isPrescriptionTemplate) {
+//         // Check prescription required fields
+//         if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
+//       }
+      
+//       setIsFormValid(isValid);
+//     } catch (error) {
+//       console.error("Error validating form:", error);
+//       setIsFormValid(false);
+//     }
+//   }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
+
+//   // Real-time update function for patient count and credits
+//   const updatePatientCountAndCredits = useCallback(
+//     debounce(async () => {
+//       if (!isMountedRef.current) return;
+      
+//       // Only update for Medical Camp and Clinic Closure templates
+//       if (!isMedicalCampTemplate && !isClinicClosureTemplate) return;
+      
+//       try {
+//         const values = form.getFieldsValue();
+//         const payload = buildPatientCountPayload(values);
+        
+//         if (!payload) return;
+        
+//         const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+        
+//         if (!isMountedRef.current) return;
+        
+//         const count = response.data.patient_count || 0;
+//         const availableCredit = response.data.available_credit || 0;
+//         const creditUsing = response.data.credit_using || 0;
+//         const creditMessage = response.data.message || "";
+        
+//         setPatientCount(count);
+//         setAvailableCredit(availableCredit);
+//         setCreditUsing(creditUsing);
+//         setCreditMessage(creditMessage);
+        
+//         // Check if credits are insufficient
+//         const isInsufficient = creditUsing > availableCredit;
+//         setInsufficientCredits(isInsufficient);
+//         setHasFetchedCount(true);
+//       } catch (error) {
+//         console.error("Error updating patient count:", error);
+//       }
+//     }, 300), // 300ms debounce for real-time updates
+//     [form, isMedicalCampTemplate, isClinicClosureTemplate]
+//   );
 
 //   // Handle responsive drawer width
 //   useEffect(() => {
@@ -537,7 +645,10 @@
 //       return count;
 //     } catch (error) {
 //       console.error("Error fetching patient count:", error);
-//       message.error("Failed to fetch patient count");
+//       // Don't show error message for auto-fetch to avoid spamming
+//       if (!autoFetchCount) {
+//         message.error("Failed to fetch patient count");
+//       }
 //       throw error;
 //     }
 //   };
@@ -707,6 +818,8 @@
 //     }
     
 //     checkFormValidity();
+//     // Trigger real-time update
+//     updatePatientCountAndCredits();
 //   };
 
 //   // Handle "To" date change with validation
@@ -730,6 +843,8 @@
 //     }
     
 //     checkFormValidity();
+//     // Trigger real-time update
+//     updatePatientCountAndCredits();
 //   };
 
 //   // Handle modal confirmation
@@ -744,14 +859,6 @@
 //       }
 //     }, 100);
 //   };
-
-//   // Create a debounced version of updateTemplate for text fields
-//   const debouncedUpdateTemplate = useCallback(
-//     debounce((values) => {
-//       updateTemplate(values);
-//     }, 300),
-//     [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]
-//   );
 
 //   // Core function to update template preview
 //   const updateTemplate = useCallback((values) => {
@@ -855,6 +962,80 @@
 //     setFilledTemplate(updatedTemplate);
 //   }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
 
+//   // Create a debounced version of updateTemplate for text fields
+//   const debouncedUpdateTemplate = useCallback(
+//     debounce((values) => {
+//       updateTemplate(values);
+//     }, 300),
+//     [updateTemplate]
+//   );
+
+//   // Handle form values change with real-time updates
+//   const handleFormValuesChange = useCallback((changedValues, allValues) => {
+//     // Check which fields changed to determine if we need to update immediately or debounce
+//     const changedFields = Object.keys(changedValues);
+//     const hasTextField = changedFields.some(field => 
+//       field === 'camp_clinic_name' || field === 'camp_address'
+//     );
+    
+//     if (hasTextField) {
+//       // For text fields, use debounced update
+//       debouncedUpdateTemplate(allValues);
+//     } else {
+//       // For other fields, update immediately
+//       updateTemplate(allValues);
+//     }
+    
+//     // Update state variables
+//     if (allValues.visit_range) setVisitRange(allValues.visit_range);
+//     if (allValues.send_type) setSendType(allValues.send_type);
+//     if (allValues.custom_date_range) setCustomDateRange(allValues.custom_date_range);
+    
+//     // Reset send button state when form changes
+//     setHasFetchedCount(false);
+//     setMessageSent(false);
+//     setPatientCount(0);
+//     setAvailableCredit(0);
+//     setCreditUsing(0);
+//     setCreditMessage("");
+//     setInsufficientCredits(false);
+    
+//     // Check form validity after values change
+//     checkFormValidity();
+    
+//     // Trigger real-time update for patient count and credits
+//     if ((isMedicalCampTemplate || isClinicClosureTemplate) && autoFetchCount) {
+//       updatePatientCountAndCredits();
+//     }
+//   }, [isMedicalCampTemplate, isClinicClosureTemplate, autoFetchCount, debouncedUpdateTemplate, updateTemplate, checkFormValidity, updatePatientCountAndCredits]);
+
+//   // Enable auto-fetch after initial form setup
+//   useEffect(() => {
+//     if ((isMedicalCampTemplate || isClinicClosureTemplate) && visible) {
+//       // Small delay to ensure form is properly initialized
+//       const timer = setTimeout(() => {
+//         setAutoFetchCount(true);
+//         // Initial fetch
+//         updatePatientCountAndCredits();
+//       }, 500);
+      
+//       return () => {
+//         clearTimeout(timer);
+//         // Clear any pending fetch timeout
+//         if (fetchCountTimeout) {
+//           clearTimeout(fetchCountTimeout);
+//         }
+//       };
+//     } else {
+//       setAutoFetchCount(false);
+//       // Clear any pending fetch timeout
+//       if (fetchCountTimeout) {
+//         clearTimeout(fetchCountTimeout);
+//         setFetchCountTimeout(null);
+//       }
+//     }
+//   }, [isMedicalCampTemplate, isClinicClosureTemplate, visible, updatePatientCountAndCredits]);
+
 //   useEffect(() => {
 //     if (selectedCampaign) {
 //       // Reset send button states when template changes
@@ -866,6 +1047,13 @@
 //       setCreditUsing(0);
 //       setCreditMessage("");
 //       setInsufficientCredits(false);
+//       setAutoFetchCount(false);
+      
+//       // Clear any pending fetch timeout
+//       if (fetchCountTimeout) {
+//         clearTimeout(fetchCountTimeout);
+//         setFetchCountTimeout(null);
+//       }
       
 //       // Check if this is a preventive follow up template
 //       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
@@ -1138,8 +1326,25 @@
 //       setCreditMessage("");
 //       setInsufficientCredits(false);
 //       setShowToDateModal(false);
+//       setAutoFetchCount(false);
+      
+//       // Clear any pending fetch timeout
+//       if (fetchCountTimeout) {
+//         clearTimeout(fetchCountTimeout);
+//         setFetchCountTimeout(null);
+//       }
 //     }
 //   }, [visible]);
+
+//   // Cleanup on unmount
+//   useEffect(() => {
+//     return () => {
+//       isMountedRef.current = false;
+//       if (fetchCountTimeout) {
+//         clearTimeout(fetchCountTimeout);
+//       }
+//     };
+//   }, []);
 
 //   // Handle button click for special templates
 //   const handleButtonClick = async () => {
@@ -1495,68 +1700,6 @@
 //     }
 //   };
 
-//   // Check form validity
-//   const checkFormValidity = useCallback(() => {
-//     try {
-//       // Get all form values
-//       const values = form.getFieldsValue();
-      
-//       // Check if required fields are filled
-//       let isValid = true;
-      
-//       if (isMedicalCampTemplate) {
-//         // Check medical camp required fields
-//         if (!values.camp_date) isValid = false;
-//         if (!values.camp_time_start) isValid = false;
-//         if (!values.camp_time_end) isValid = false;
-//         if (!values.camp_clinic_name) isValid = false;
-//         if (!values.camp_address) isValid = false;
-//         if (!values.visit_range) isValid = false;
-//         if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
-//         if (!values.gender) isValid = false;
-//         if (!values.send_type) isValid = false;
-//         if (values.send_type === "later" && !values.send_date) isValid = false;
-//       } else if (isClinicClosureTemplate) {
-//         // Check clinic closure required fields
-//         if (!values.closure_from_date) isValid = false;
-//         if (!values.closure_to_date) isValid = false;
-//         if (!values.visit_range) isValid = false;
-//         if (values.visit_range === "custom" && !values.custom_date_range) isValid = false;
-//         if (!values.gender) isValid = false;
-//         if (!values.send_type) isValid = false;
-//         if (values.send_type === "later" && !values.send_date) isValid = false;
-        
-//         // Additional validation: check if from date is after to date
-//         if (values.closure_from_date && values.closure_to_date) {
-//           if (dayjs(values.closure_from_date).isAfter(dayjs(values.closure_to_date))) {
-//             isValid = false;
-//           }
-//         }
-//       } else if (isPreventiveFollowUpTemplate) {
-//         // Check preventive follow up required fields
-//         if (!values.followup_interval_days) isValid = false;
-//       } else if (isAppointmentConfirmationTemplate) {
-//         // Check appointment confirmation required fields
-//         if (values.arrival_minutes === undefined || values.arrival_minutes === null) isValid = false;
-//       } else if (isAppointmentReminderTemplate) {
-//         // Check appointment reminder required fields
-//         if (!values.send_type) isValid = false;
-//         if (!values.send_time) isValid = false;
-//       } else if (isFollowUpTemplate) {
-//         // Check follow up required fields
-//         if (values.followup_days_before === undefined || values.followup_days_before === null) isValid = false;
-//       } else if (isPrescriptionTemplate) {
-//         // Check prescription required fields
-//         if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
-//       }
-      
-//       setIsFormValid(isValid);
-//     } catch (error) {
-//       console.error("Error validating form:", error);
-//       setIsFormValid(false);
-//     }
-//   }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
-
 //   // Get language-specific text
 //   const getLanguageText = useCallback((key) => {
 //     const texts = {
@@ -1827,25 +1970,7 @@
 //           layout="vertical"
 //           form={form}
 //           onFinish={handleFormSubmit}
-//           onValuesChange={(_, values) => {
-//             updateTemplate(values);
-//             handleClosureDateChange(values);
-//             if (values.send_type) setSendType(values.send_type);
-//             if (values.visit_range) setVisitRange(values.visit_range);
-//             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
-            
-//             // Reset send button state when form changes
-//             setHasFetchedCount(false);
-//             setMessageSent(false);
-//             setPatientCount(0);
-//             setAvailableCredit(0);
-//             setCreditUsing(0);
-//             setCreditMessage("");
-//             setInsufficientCredits(false);
-            
-//             // Check form validity after values change
-//             checkFormValidity();
-//           }}
+//           onValuesChange={handleFormValuesChange}
 //         >
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
@@ -1935,6 +2060,7 @@
 //               <Radio.Group onChange={(e) => {
 //                 setVisitRange(e.target.value);
 //                 checkFormValidity();
+//                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="all">All Patients</Radio>
@@ -1960,6 +2086,7 @@
 //                   onChange={(dates) => {
 //                     setCustomDateRange(dates);
 //                     checkFormValidity();
+//                     updatePatientCountAndCredits();
 //                   }}
 //                 />
 //               </Form.Item>
@@ -1970,7 +2097,10 @@
 //               label="Gender"
 //               rules={[{ required: true, message: "Please select gender" }]}
 //             >
-//               <Radio.Group onChange={() => checkFormValidity()}>
+//               <Radio.Group onChange={() => {
+//                 checkFormValidity();
+//                 updatePatientCountAndCredits();
+//               }}>
 //                 <Space>
 //                   <Radio value="all">All</Radio>
 //                   <Radio value="male">Male</Radio>
@@ -1991,7 +2121,10 @@
 //                       max={100} 
 //                       placeholder="Min Age" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
-//                       onChange={() => checkFormValidity()}
+//                       onChange={() => {
+//                         checkFormValidity();
+//                         updatePatientCountAndCredits();
+//                       }}
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -2002,7 +2135,10 @@
 //                       max={100} 
 //                       placeholder="Max Age" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
-//                       onChange={() => checkFormValidity()}
+//                       onChange={() => {
+//                         checkFormValidity();
+//                         updatePatientCountAndCredits();
+//                       }}
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -2024,6 +2160,7 @@
 //               <Radio.Group onChange={(e) => {
 //                 setSendType(e.target.value);
 //                 checkFormValidity();
+//                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
@@ -2044,7 +2181,10 @@
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
 //                   disabledDate={disabledDate}
-//                   onChange={() => checkFormValidity()}
+//                   onChange={() => {
+//                     checkFormValidity();
+//                     updatePatientCountAndCredits();
+//                   }}
 //                 />
 //               </Form.Item>
 //             )}
@@ -2084,37 +2224,7 @@
 //           layout="vertical"
 //           form={form}
 //           onFinish={handleFormSubmit}
-//           onValuesChange={(_, values) => {
-//             // Check which fields changed to determine if we need to update immediately or debounce
-//             const changedFields = Object.keys(values);
-//             const hasTextField = changedFields.some(field => 
-//               field === 'camp_clinic_name' || field === 'camp_address'
-//             );
-            
-//             if (hasTextField) {
-//               // For text fields, use debounced update
-//               debouncedUpdateTemplate(values);
-//             } else {
-//               // For other fields, update immediately
-//               updateTemplate(values);
-//             }
-            
-//             if (values.visit_range) setVisitRange(values.visit_range);
-//             if (values.send_type) setSendType(values.send_type);
-//             if (values.custom_date_range) setCustomDateRange(values.custom_date_range);
-            
-//             // Reset send button state when form changes
-//             setHasFetchedCount(false);
-//             setMessageSent(false);
-//             setPatientCount(0);
-//             setAvailableCredit(0);
-//             setCreditUsing(0);
-//             setCreditMessage("");
-//             setInsufficientCredits(false);
-            
-//             // Check form validity after values change
-//             checkFormValidity();
-//           }}
+//           onValuesChange={handleFormValuesChange}
 //         >
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
@@ -2134,7 +2244,10 @@
 //                     placeholder={getLanguageText('holdingCamp')}
 //                     suffixIcon={<CalendarOutlined />}
 //                     disabledDate={disabledDate}
-//                     onChange={() => checkFormValidity()}
+//                     onChange={() => {
+//                       checkFormValidity();
+//                       updatePatientCountAndCredits();
+//                     }}
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -2154,7 +2267,10 @@
 //                     suffixIcon={<ClockCircleOutlined />}
 //                     showNow={false}
 //                     needConfirm={false}
-//                     onChange={() => checkFormValidity()}
+//                     onChange={() => {
+//                       checkFormValidity();
+//                       updatePatientCountAndCredits();
+//                     }}
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -2171,7 +2287,10 @@
 //                     suffixIcon={<ClockCircleOutlined />}
 //                     showNow={false}
 //                     needConfirm={false}
-//                     onChange={() => checkFormValidity()}
+//                     onChange={() => {
+//                       checkFormValidity();
+//                       updatePatientCountAndCredits();
+//                     }}
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -2188,6 +2307,10 @@
 //                     placeholder={getLanguageText('clinicName')} 
 //                     prefix={<FileTextOutlined />}
 //                     style={{ borderRadius: "6px" }}
+//                     onChange={() => {
+//                       checkFormValidity();
+//                       updatePatientCountAndCredits();
+//                     }}
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -2204,6 +2327,10 @@
 //                     placeholder={getLanguageText('address')} 
 //                     prefix={<EnvironmentOutlined />}
 //                     style={{ borderRadius: "6px" }}
+//                     onChange={() => {
+//                       checkFormValidity();
+//                       updatePatientCountAndCredits();
+//                     }}
 //                   />
 //                 </Form.Item>
 //               </Col>
@@ -2224,6 +2351,7 @@
 //               <Radio.Group onChange={(e) => {
 //                 setVisitRange(e.target.value);
 //                 checkFormValidity();
+//                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="all">{getLanguageText('allPatients')}</Radio>
@@ -2249,6 +2377,7 @@
 //                   onChange={(dates) => {
 //                     setCustomDateRange(dates);
 //                     checkFormValidity();
+//                     updatePatientCountAndCredits();
 //                   }}
 //                 />
 //               </Form.Item>
@@ -2259,7 +2388,10 @@
 //               label={getLanguageText('gender')}
 //               rules={[{ required: true, message: "Please select gender" }]}
 //             >
-//               <Radio.Group onChange={() => checkFormValidity()}>
+//               <Radio.Group onChange={() => {
+//                 checkFormValidity();
+//                 updatePatientCountAndCredits();
+//               }}>
 //                 <Space>
 //                   <Radio value="all">{getLanguageText('all')}</Radio>
 //                   <Radio value="male">{getLanguageText('male')}</Radio>
@@ -2280,7 +2412,10 @@
 //                       max={100} 
 //                       placeholder="Min" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
-//                       onChange={() => checkFormValidity()}
+//                       onChange={() => {
+//                         checkFormValidity();
+//                         updatePatientCountAndCredits();
+//                       }}
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -2291,7 +2426,10 @@
 //                       max={100} 
 //                       placeholder="Max" 
 //                       style={{ width: "100%", borderRadius: "6px" }} 
-//                       onChange={() => checkFormValidity()}
+//                       onChange={() => {
+//                         checkFormValidity();
+//                         updatePatientCountAndCredits();
+//                       }}
 //                     />
 //                   </Form.Item>
 //                 </Col>
@@ -2313,6 +2451,7 @@
 //               <Radio.Group onChange={(e) => {
 //                 setSendType(e.target.value);
 //                 checkFormValidity();
+//                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space direction="vertical" style={{ width: "100%" }}>
 //                   <Radio value="now">{getLanguageText('sendNow')}</Radio>
@@ -2333,7 +2472,10 @@
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
 //                   disabledDate={disabledDate}
-//                   onChange={() => checkFormValidity()}
+//                   onChange={() => {
+//                     checkFormValidity();
+//                     updatePatientCountAndCredits();
+//                   }}
 //                 />
 //               </Form.Item>
 //             )}
@@ -2398,6 +2540,93 @@
 //     ? (!isFormValid || saving || isSending || insufficientCredits) 
 //     : (saving || isSending);
 
+//   // Render footer content
+//   const renderFooter = () => {
+//     if (isSpecialTemplate) {
+//       return (
+//         <div style={{ 
+//           display: 'flex', 
+//           justifyContent: 'space-between', 
+//           alignItems: 'center',
+//           backgroundColor: '#ffffff',
+//           padding: '12px 16px',
+//           borderRadius: '6px'
+//         }}>
+//           {/* Left side - Text block */}
+//           <div>
+//             <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+//               <Text style={{ fontSize: '14px', color: '#000000' }}>
+//                 {messageSent ? 
+//                   (sendType === "later" ? `Scheduled ${patientCount} Selected Patients` : `Sent ${patientCount} Selected Patients`) : 
+//                   `${patientCount} Selected Patients`}
+//               </Text>
+//               {messageSent && (
+//                 <a href="#" style={{ 
+//                   fontSize: '12px', 
+//                   color: '#1890ff', 
+//                   marginLeft: '8px',
+//                   textDecoration: 'none'
+//                 }}>
+//                   View
+//                 </a>
+//               )}
+//             </div>
+//             <div style={{ marginBottom: '4px' }}>
+//               <Text style={{ fontSize: '12px', color: '#52c41a' }}>
+//                 Total available Credit -{availableCredit}
+//               </Text>
+//             </div>
+//             <div>
+//               <Text style={{ fontSize: '12px', color: '#52c41a' }}>
+//                 Credit required -{creditUsing}
+//               </Text>
+//             </div>
+//           </div>
+          
+//           {/* Right side - Send button */}
+//           <Button 
+//             type="primary" 
+//             onClick={handleButtonClick}
+//             loading={isSending}
+//             disabled={isButtonDisabled}
+//             style={{
+//               backgroundColor: '#003366',
+//               borderColor: '#003366',
+//               color: '#ffffff',
+//               borderRadius: '4px',
+//               display: 'flex',
+//               alignItems: 'center',
+//               justifyContent: 'center',
+//               minWidth: '100px',
+//               height: '36px',
+//               fontSize: '14px',
+//               fontWeight: '500',
+//               cursor: insufficientCredits ? 'not-allowed' : 'pointer',
+//               boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+//             }}
+//           >
+//             {messageSent ? (sendType === "later" ? 'Scheduled' : 'Done') : 'Send'}
+//             {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
+//           </Button>
+//         </div>
+//       );
+//     } else {
+//       return (
+//         <Button 
+//           type="primary" 
+//           block 
+//           onClick={handleButtonClick}
+//           loading={saving || isSending}
+//           disabled={isButtonDisabled}
+//           style={buttonStyle}
+//         >
+//           {buttonText}
+//           {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
+//         </Button>
+//       );
+//     }
+//   };
+
 //   return (
 //     <>
 //       <Drawer
@@ -2416,85 +2645,7 @@
 //         width={drawerWidth}
 //         footer={
 //           <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-//             {isSpecialTemplate ? (
-//               <div style={{ 
-//                 display: 'flex', 
-//                 justifyContent: 'space-between', 
-//                 alignItems: 'center',
-//                 backgroundColor: '#ffffff',
-//                 padding: '12px 16px',
-//                 borderRadius: '6px'
-//               }}>
-//                 {/* Left side - Text block */}
-//                 <div>
-//                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-//                     <Text style={{ fontSize: '14px', color: '#000000' }}>
-//                       {messageSent ? 
-//                         (sendType === "later" ? `Scheduled ${patientCount} Selected Patients` : `Sent ${patientCount} Selected Patients`) : 
-//                         `${patientCount} Selected Patients`}
-//                     </Text>
-//                     {messageSent && (
-//                       <a href="#" style={{ 
-//                         fontSize: '12px', 
-//                         color: '#1890ff', 
-//                         marginLeft: '8px',
-//                         textDecoration: 'none'
-//                       }}>
-//                         View
-//                       </a>
-//                     )}
-//                   </div>
-//                   <div style={{ marginBottom: '4px' }}>
-//                     <Text style={{ fontSize: '12px', color: '#52c41a' }}>
-//                       Total available Credit -{availableCredit}
-//                     </Text>
-//                   </div>
-//                   <div>
-//                     <Text style={{ fontSize: '12px', color: '#52c41a' }}>
-//                       Credit required -{creditUsing}
-//                     </Text>
-//                   </div>
-//                 </div>
-                
-//                 {/* Right side - Send button */}
-//                 <Button 
-//                   type="primary" 
-//                   onClick={handleButtonClick}
-//                   loading={isSending}
-//                   disabled={isButtonDisabled}
-//                   style={{
-//                     backgroundColor: '#003366',
-//                     borderColor: '#003366',
-//                     color: '#ffffff',
-//                     borderRadius: '4px',
-//                     display: 'flex',
-//                     alignItems: 'center',
-//                     justifyContent: 'center',
-//                     minWidth: '100px',
-//                     height: '36px',
-//                     fontSize: '14px',
-//                     fontWeight: '500',
-//                     cursor: insufficientCredits ? 'not-allowed' : 'pointer',
-//                     boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
-//                   }}
-//                 >
-//                   {messageSent ? (sendType === "later" ? 'Scheduled' : 'Done') : 'Send'}
-//                   {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
-//                 </Button>
-//               </div>
-//             ) : (
-//               <Button 
-//                 type="primary" 
-//                 block 
-//                 onClick={handleButtonClick}
-//                 loading={saving || isSending}
-//                 disabled={isButtonDisabled}
-//                 style={buttonStyle}
-//               >
-//                 {buttonText}
-//                 {!showSentText && !hasFetchedCount && isSpecialTemplate && <ArrowRightOutlined style={{ color: 'white' }} />}
-//               </Button>
-//             )}
+//             {renderFooter()}
 //           </div>
 //         }
 //       >
@@ -2841,6 +2992,7 @@
 // export default MessageComponentDrawer;
 
 
+
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   Drawer,
@@ -2883,7 +3035,8 @@ import {
   SendOutlined,
   ArrowRightOutlined,
   CheckCircleOutlined,
-  ExclamationCircleOutlined
+  ExclamationCircleOutlined,
+  WarningOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import './MessageComponentDrawer.css';
@@ -3012,6 +3165,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [creditUsing, setCreditUsing] = useState(0);
   const [creditMessage, setCreditMessage] = useState("");
   const [insufficientCredits, setInsufficientCredits] = useState(false);
+  const [showInsufficientCreditWarning, setShowInsufficientCreditWarning] = useState(false);
 
   // Responsive state
   const [drawerWidth, setDrawerWidth] = useState(500);
@@ -3040,6 +3194,18 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
     return "212";
   });
+
+  // Time range validator function - MOVED INSIDE COMPONENT
+  const validateTimeRange = useCallback((_, value) => {
+    const startTime = form.getFieldValue('camp_time_start');
+    if (!value || !startTime) {
+      return Promise.resolve();
+    }
+    if (value.isBefore(startTime)) {
+      return Promise.reject(new Error("End time cannot be earlier than start time"));
+    }
+    return Promise.resolve();
+  }, [form]);
 
   // Check form validity - MOVED UP before use
   const checkFormValidity = useCallback(() => {
@@ -3134,6 +3300,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         // Check if credits are insufficient
         const isInsufficient = creditUsing > availableCredit;
         setInsufficientCredits(isInsufficient);
+        
+        // Show insufficient credit warning if credits are low or zero
+        if (availableCredit <= 0 || isInsufficient) {
+          setShowInsufficientCreditWarning(true);
+        } else {
+          setShowInsufficientCreditWarning(false);
+        }
+        
         setHasFetchedCount(true);
       } catch (error) {
         console.error("Error updating patient count:", error);
@@ -3484,6 +3658,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const isInsufficient = creditUsing > availableCredit;
       setInsufficientCredits(isInsufficient);
       
+      // Show insufficient credit warning if credits are low or zero
+      if (availableCredit <= 0 || isInsufficient) {
+        setShowInsufficientCreditWarning(true);
+      } else {
+        setShowInsufficientCreditWarning(false);
+      }
+      
       setHasFetchedCount(true);
       return count;
     } catch (error) {
@@ -3540,6 +3721,13 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         // Check if credits are insufficient
         const isInsufficient = creditUsing > availableCredit;
         setInsufficientCredits(isInsufficient);
+        
+        // Show insufficient credit warning if credits are low or zero
+        if (availableCredit <= 0 || isInsufficient) {
+          setShowInsufficientCreditWarning(true);
+        } else {
+          setShowInsufficientCreditWarning(false);
+        }
         
         // If credits are insufficient, don't mark as sent and show error
         if (isInsufficient) {
@@ -3842,6 +4030,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setCreditUsing(0);
     setCreditMessage("");
     setInsufficientCredits(false);
+    setShowInsufficientCreditWarning(false);
     
     // Check form validity after values change
     checkFormValidity();
@@ -3890,6 +4079,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setCreditUsing(0);
       setCreditMessage("");
       setInsufficientCredits(false);
+      setShowInsufficientCreditWarning(false);
       setAutoFetchCount(false);
       
       // Clear any pending fetch timeout
@@ -4168,6 +4358,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setCreditUsing(0);
       setCreditMessage("");
       setInsufficientCredits(false);
+      setShowInsufficientCreditWarning(false);
       setShowToDateModal(false);
       setAutoFetchCount(false);
       
@@ -4552,6 +4743,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         send: "भेजें",
         sending: "भेजा जा रहा है...",
         sent: "भेजा गया",
+        scheduled: "अनुसूचित",
+        schedule: "अनुसूचित करें",
         appointmentConfirmation: "अपॉइंटमेंट कन्फर्मेशन",
         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्स",
         followUp: "फॉलो-अप रिमाइंडर",
@@ -4593,6 +4786,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         pastDateError: "Please select a past or present date",
         availableCredits: "उपलब्ध क्रेडिट",
         creditsRequired: "आवश्यक क्रेडिट",
+        insufficientCredits: "अपर्याप्त क्रेडिट",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
       },
@@ -4602,6 +4796,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         send: "Send",
         sending: "Sending...",
         sent: "Sent",
+        scheduled: "Scheduled",
+        schedule: "Schedule",
         appointmentConfirmation: "Appointment Confirmation",
         appointmentReminder: "Appointment Reminder Settings",
         followUp: "Follow-Up Reminder",
@@ -4643,6 +4839,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         pastDateError: "Please select a past or present date",
         availableCredits: "Available Credits",
         creditsRequired: "Credits Required",
+        insufficientCredits: "Insufficient Credits",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
       },
@@ -4652,6 +4849,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         send: "पाठवा",
         sending: "पाठवत आहे...",
         sent: "पाठवले",
+        scheduled: "अनुसूचित",
+        schedule: "अनुसूचित करा",
         appointmentConfirmation: "अपॉइंटमेंट पुष्टीकरण",
         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्ज",
         followUp: "फॉलो-अप रिमाइंडर",
@@ -4693,6 +4892,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         pastDateError: "Please select a past or present date",
         availableCredits: "उपलब्ध क्रेडिट",
         creditsRequired: "आवश्यक क्रेडिट",
+        insufficientCredits: "अपर्याप्त क्रेडिट",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
       }
@@ -5037,8 +5237,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     );
   };
 
-  // Medical Camp Template Component
+  // Medical Camp Template Component with time validation
   const renderMedicalCampTemplate = () => {
+    // Get current start time from form
+    const startTime = form.getFieldValue('camp_time_start');
+    
     return (
       <div style={{ 
         backgroundColor: "#f8f9fa", 
@@ -5110,7 +5313,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     suffixIcon={<ClockCircleOutlined />}
                     showNow={false}
                     needConfirm={false}
-                    onChange={() => {
+                    onChange={(time) => {
+                      // Clear end time if it's before the new start time
+                      const endTime = form.getFieldValue('camp_time_end');
+                      if (endTime && time && endTime.isBefore(time)) {
+                        form.setFieldsValue({ camp_time_end: null });
+                      }
                       checkFormValidity();
                       updatePatientCountAndCredits();
                     }}
@@ -5121,7 +5329,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 <Form.Item
                   name="camp_time_end"
                   label=" "
-                  rules={[{ required: true, message: "Please select end time" }]}
+                  rules={[
+                    { required: true, message: "Please select end time" },
+                    { validator: validateTimeRange }
+                  ]}
                 >
                   <TimePicker 
                     style={{ width: "100%", borderRadius: "6px" }} 
@@ -5130,6 +5341,32 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     suffixIcon={<ClockCircleOutlined />}
                     showNow={false}
                     needConfirm={false}
+                    disabled={!startTime} // Disable until start time is selected
+                    disabledTime={() => {
+                      if (!startTime) return {};
+                      return {
+                        disabledHours: () => {
+                          const hours = [];
+                          for (let i = 0; i < startTime.hour(); i++) {
+                            hours.push(i);
+                          }
+                          return hours;
+                        },
+                        disabledMinutes: (selectedHour) => {
+                          if (selectedHour < startTime.hour()) {
+                            return Array.from({ length: 60 }, (_, i) => i);
+                          }
+                          if (selectedHour === startTime.hour()) {
+                            const minutes = [];
+                            for (let i = 0; i < startTime.minute(); i++) {
+                              minutes.push(i);
+                            }
+                            return minutes;
+                          }
+                          return [];
+                        }
+                      };
+                    }}
                     onChange={() => {
                       checkFormValidity();
                       updatePatientCountAndCredits();
@@ -5350,7 +5587,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         padding: '0 16px'
       };
     } else if (hasFetchedCount) {
-      buttonText = `${getLanguageText('send')} to ${patientCount} Patients`;
+      // Check if sendType is "later" to show "Schedule" instead of "Send"
+      const actionText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
+      buttonText = `${actionText} to ${patientCount} Patients`;
       buttonStyle = {
         backgroundColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
         borderColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
@@ -5360,7 +5599,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         padding: '0 16px'
       };
     } else {
-      buttonText = getLanguageText('send');
+      // Check if sendType is "later" to show "Schedule" instead of "Send"
+      buttonText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
       buttonStyle = {
         backgroundColor: '#1890ff',
         borderColor: '#1890ff',
@@ -5403,7 +5643,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   (sendType === "later" ? `Scheduled ${patientCount} Selected Patients` : `Sent ${patientCount} Selected Patients`) : 
                   `${patientCount} Selected Patients`}
               </Text>
-              {messageSent && (
+              {/* {messageSent && (
                 <a href="#" style={{ 
                   fontSize: '12px', 
                   color: '#1890ff', 
@@ -5412,8 +5652,27 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 }}>
                   View
                 </a>
-              )}
+              )} */}
             </div>
+            
+            {/* Show insufficient credit warning prominently */}
+            {showInsufficientCreditWarning && (
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                marginBottom: '4px',
+                backgroundColor: '#fff2f0',
+                padding: '6px 8px',
+                borderRadius: '4px',
+                border: '1px solid #ffccc7'
+              }}>
+                <WarningOutlined style={{ color: '#ff4d4f', marginRight: '6px' }} />
+                <Text style={{ fontSize: '12px', color: '#ff4d4f', fontWeight: '500' }}>
+                  {getLanguageText('insufficientCredits')}
+                </Text>
+              </div>
+            )}
+            
             <div style={{ marginBottom: '4px' }}>
               <Text style={{ fontSize: '12px', color: '#52c41a' }}>
                 Total available Credit -{availableCredit}
@@ -5448,7 +5707,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
             }}
           >
-            {messageSent ? (sendType === "later" ? 'Scheduled' : 'Done') : 'Send'}
+            {/* Show only "Scheduled" button for scheduled campaigns */}
+            {messageSent && sendType === "later" ? getLanguageText('scheduled') : 
+             messageSent ? 'Done' : 
+             (sendType === "later" ? getLanguageText('schedule') : getLanguageText('send'))}
             {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
           </Button>
         </div>
