@@ -3043,6 +3043,8 @@
 
 // export default Campaigns;
 
+
+
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   Card, Alert, Row, Col, Tag, Select, Switch, Typography,
@@ -3145,10 +3147,50 @@ const Campaigns = () => {
   const [sentCampaigns, setSentCampaigns] = useState([]);
   const [filteredSentCampaigns, setFilteredSentCampaigns] = useState([]);
 
-  // Add this helper function to validate dates (only present and future)
-  const disabledDate = (current) => {
+  // Add this helper function to validate dates for custom date range (past and present only)
+  const disabledCustomDate = (current) => {
+    // Can not select days after today for custom date range
+    return current && current > dayjs().endOf('day');
+  };
+
+  // Add this helper function to validate dates for other fields (present and future only)
+  const disabledFutureDate = (current) => {
     // Can not select days before today
     return current && current < dayjs().startOf('day');
+  };
+
+  // Helper function to validate end time for medical camp campaigns
+  const validateEndTime = (_, value) => {
+    const startTime = form.getFieldValue('camp_time_start');
+    
+    if (!value) {
+      return Promise.reject(new Error('Please select end time'));
+    }
+    
+    if (!startTime) {
+      return Promise.reject(new Error('Please select start time first'));
+    }
+    
+    const start = dayjs(startTime);
+    const end = dayjs(value);
+    
+    if (end.isBefore(start) || end.isSame(start)) {
+      return Promise.reject(new Error('End time cannot be earlier than or equal to start time'));
+    }
+    
+    return Promise.resolve();
+  };
+
+  // Helper function to disable end times that are before start time
+  const disabledEndTime = (current) => {
+    const startTime = form.getFieldValue('camp_time_start');
+    if (!startTime) {
+      // If no start time selected, disable all times
+      return true;
+    }
+    
+    const start = dayjs(startTime);
+    return current && (current.isBefore(start) || current.isSame(start));
   };
 
   // Helper function to check if campaign is sent - FIXED with null check
@@ -3533,6 +3575,18 @@ const Campaigns = () => {
         custom_date_start: null,
         custom_date_end: null
       });
+    }
+  };
+
+  // Handle start time change - clear end time if it becomes invalid
+  const handleStartTimeChange = (time) => {
+    const endTime = form.getFieldValue('camp_time_end');
+    if (time && endTime) {
+      const start = dayjs(time);
+      const end = dayjs(endTime);
+      if (end.isBefore(start) || end.isSame(start)) {
+        form.setFieldsValue({ camp_time_end: null });
+      }
     }
   };
 
@@ -4349,7 +4403,7 @@ const Campaigns = () => {
               )}
               
               {/* Show Delete button for scheduled campaigns (with ID) that are not sent */}
-              {selectedCampaign && selectedCampaign.id && !isSentCampaign(selectedCampaign) && (
+              {/* {selectedCampaign && selectedCampaign.id && !isSentCampaign(selectedCampaign) && (
                 <Popconfirm
                   title="Are you sure you want to delete this campaign?"
                   onConfirm={handleDeleteClick}
@@ -4364,7 +4418,7 @@ const Campaigns = () => {
                     Delete Campaign
                   </Button>
                 </Popconfirm>
-              )}
+              )} */}
             </>
           )
         }
@@ -4476,6 +4530,11 @@ const Campaigns = () => {
                       if (isClinicClosureCampaign(selectedCampaign)) {
                         handleClosureDateChange(changedValues, allValues);
                       }
+
+                      // Handle start time change for medical camp campaigns
+                      if (isMedicalCampCampaign(selectedCampaign) && changedValues.camp_time_start) {
+                        handleStartTimeChange(changedValues.camp_time_start);
+                      }
                     }}
                   >
                     <Form.Item
@@ -4495,9 +4554,8 @@ const Campaigns = () => {
                         <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
 
                         {filterInputFields(selectedCampaign.input_fields).map((field, index) => {
-                          // Skip custom date fields for medical camp if visit range is not custom
-                          if (isMedicalCampCampaign(selectedCampaign) &&
-                              (field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
+                          // Skip custom date fields for ALL campaigns if visit range is not custom
+                          if ((field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
                               visitRangeValue !== 'custom') {
                             return null;
                           }
@@ -4506,16 +4564,31 @@ const Campaigns = () => {
                             <Form.Item
                               key={index}
                               name={field.key}
-                              label={field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                              rules={[{ required: true, message: `Please enter ${field.key.replace(/_/g, ' ')}` }]}
+                              label={
+                                field.key === 'visit_range' 
+                                  ? 'Patient Visit Range' 
+                                  : field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                              }
+                              rules={[
+                                { required: true, message: `Please enter ${field.key.replace(/_/g, ' ')}` },
+                                // Add custom validation for end time in medical camp campaigns
+                                ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
+                                  ? [{ validator: validateEndTime }] 
+                                  : [])
+                              ]}
                             >
                               {field.type === 'date' ? (
                                 <DatePicker
                                   style={{ width: '100%' }}
                                   format="YYYY-MM-DD"
-                                  placeholder={`Select ${field.key.replace(/_/g, ' ')}`}
+                                  placeholder={`Select ${field.key === 'visit_range' ? 'Patient Visit Range' : field.key.replace(/_/g, ' ')}`}
                                   disabled={isClinicClosureCampaign(selectedCampaign) && field.key === 'closure_days'}
-                                  disabledDate={disabledDate} // Add this line
+                                  // Apply different date validation based on field type
+                                  disabledDate={
+                                    field.key === 'custom_date_start' || field.key === 'custom_date_end' 
+                                      ? disabledCustomDate // Past and present only for custom dates
+                                      : disabledFutureDate // Present and future only for other dates
+                                  }
                                 />
                               ) : field.type === 'time' ? (
                                 <TimePicker
@@ -4525,7 +4598,12 @@ const Campaigns = () => {
                                   use12Hours={true} // Added to enable 12-hour format with AM/PM
                                   showNow={false} // Remove "Now" button
                                   needConfirm={false} // Remove "OK" button
-                                  // Removed disabledTime prop to allow any time selection
+                                  // Apply time restrictions for end time in medical camp campaigns
+                                  disabledTime={
+                                    isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
+                                      ? disabledEndTime 
+                                      : undefined
+                                  }
                                 />
                               ) : field.type === 'number' ? (
                                 <InputNumber
@@ -4536,12 +4614,11 @@ const Campaigns = () => {
                                 />
                               ) : field.type === 'choice' || field.type === 'select' ? (
                                 <Select
-                                  placeholder={`Select ${field.key.replace(/_/g, ' ')}`}
+                                  placeholder={`Select ${field.key === 'visit_range' ? 'Patient Visit Range' : field.key.replace(/_/g, ' ')}`}
                                   onChange={field.key === 'visit_range' ? handleVisitRangeChange : undefined}
                                 >
                                   {field.key === 'send_type' && (
                                     <>
-                                      
                                       <Option value="later">Later</Option>
                                     </>
                                   )}
@@ -4586,8 +4663,8 @@ const Campaigns = () => {
                           </div>
                         )}
 
-                        {/* Add note about custom date fields for medical camp campaigns */}
-                        {isMedicalCampCampaign(selectedCampaign) && (
+                        {/* Add note about custom date fields for ALL campaigns */}
+                        {(isMedicalCampCampaign(selectedCampaign) || isClinicClosureCampaign(selectedCampaign)) && (
                           <div style={{
                             padding: "10px",
                             background: "#e6f7ff",
@@ -4597,7 +4674,23 @@ const Campaigns = () => {
                             color: "#1890ff"
                           }}>
                             <InfoCircleOutlined style={{ marginRight: "6px" }} />
-                            Note: Custom Date Start and Custom Date End fields will only appear when you select "Custom" as the visit range.
+                            Note: Custom Date Start and Custom Date End fields will only appear when you select "Custom" as the Patient Visit Range.
+                          </div>
+                        )}
+
+                        {/* Add note about time validation for medical camp campaigns */}
+                        {isMedicalCampCampaign(selectedCampaign) && (
+                          <div style={{
+                            padding: "10px",
+                            background: "#fff7e6",
+                            borderRadius: "6px",
+                            marginBottom: "16px",
+                            fontSize: "12px",
+                            color: "#fa8c16",
+                            border: "1px solid #ffd591"
+                          }}>
+                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
+                            Note: End time must be after start time. Please select start time first, then choose an end time that comes after it.
                           </div>
                         )}
                       </>
@@ -4650,9 +4743,8 @@ const Campaigns = () => {
                     <>
                       <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
                       {filterInputFields(selectedCampaign.input_fields).map((field, index) => {
-                        // Skip custom date fields for medical camp if visit range is not custom
-                        if (isMedicalCampCampaign(selectedCampaign) &&
-                            (field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
+                        // Skip custom date fields for ALL campaigns if visit range is not custom
+                        if ((field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
                             !isVisitRangeCustom(selectedCampaign)) {
                           return null;
                         }
@@ -4662,7 +4754,12 @@ const Campaigns = () => {
 
                         return (
                           <p key={index}>
-                            <strong>{field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:</strong> {
+                            <strong>
+                              {field.key === 'visit_range' 
+                                ? 'Patient Visit Range' 
+                                : field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                              }:
+                            </strong> {
                               field.type === 'date' && field.value
                                 ? dayjs(field.value).format('MMMM DD, YYYY')
                                 : field.type === 'time' && field.value
@@ -4724,7 +4821,7 @@ const Campaigns = () => {
           border-radius: 8px;
           font-weight: 600;
           height: 40px;
-          box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+          boxShadow: 0 4px 10px rgba(102, 126, 234, 0.3);
         }
 
         .ant-btn-primary:hover {
