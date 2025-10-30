@@ -4193,15 +4193,20 @@ const Campaigns = () => {
                         title={campaign.message_template__template_name}
                         description={
                           <div style={{ marginTop: "12px" }}>
-                            <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
-                              <SendOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                              <Text type="secondary">
-                                Sent: {campaign.last_sent_count}
-                              </Text>
-                            </div>
+                            {/* Only show sent count if it has a value */}
+                            {campaign.last_sent_count !== undefined && campaign.last_sent_count !== null && (
+                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                                <SendOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
+                                <Text type="secondary">
+                                  Sent: {campaign.last_sent_count}
+                                </Text>
+                              </div>
+                            )}
 
-                            {/* For clinic/hospital closure campaigns */}
-                            {isClinicClosureCampaign(campaign) && getInputFieldValue(campaign, 'closure_start_date') && (
+                            {/* For clinic/hospital closure campaigns - only show if dates have values */}
+                            {isClinicClosureCampaign(campaign) && 
+                             getInputFieldValue(campaign, 'closure_start_date') && 
+                             getInputFieldValue(campaign, 'closure_end_date') && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
@@ -4210,7 +4215,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For medical camp campaigns - show camp date and time */}
+                            {/* For medical camp campaigns - only show camp date if it has a value */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_date') && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -4220,8 +4225,10 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show camp time if available */}
-                            {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_time_start') && (
+                            {/* Show camp time only if it has a value */}
+                            {isMedicalCampCampaign(campaign) && 
+                             getInputFieldValue(campaign, 'camp_time_start') && 
+                             getInputFieldValue(campaign, 'camp_time_end') && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <TimeIcon style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
@@ -4230,7 +4237,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show clinic name for medical camp */}
+                            {/* Show clinic name only if it has a value */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_clinic_name') && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <EnvironmentOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -4241,7 +4248,9 @@ const Campaigns = () => {
                             )}
 
                             {/* For medical camp campaigns - only show custom dates if they exist and visit range is custom */}
-                            {isMedicalCampCampaign(campaign) && hasCustomDates(campaign) && isVisitRangeCustom(campaign) && (
+                            {isMedicalCampCampaign(campaign) && 
+                             hasCustomDates(campaign) && 
+                             isVisitRangeCustom(campaign) && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
@@ -4250,6 +4259,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
+                            {/* Show duration only if it has a value */}
                             {getInputFieldValue(campaign, 'closure_days') && (
                               <div style={{ display: "flex", alignItems: "center" }}>
                                 <ThunderboltOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -4625,17 +4635,17 @@ const Campaigns = () => {
                     <p><strong>Total Sent:</strong> {selectedCampaign.total_sent}</p>
                   )}
 
-                  {/* Display reserved amount in modal details */}
+                  {/* Display reserved amount only if it exists */}
                   {selectedCampaign.reserved_amount !== undefined && (
                     <p><strong>Reserved Amount:</strong> {selectedCampaign.reserved_amount.toFixed(2)} credits</p>
                   )}
 
-                  {/* Display campaign ID for debugging */}
+                  {/* Display campaign ID only if it exists */}
                   {selectedCampaign.id && (
                     <p><strong>Campaign ID:</strong> {selectedCampaign.id}</p>
                   )}
 
-                  {/* Display scheduled campaign specific data */}
+                  {/* Display campaign specific data only if input_fields exist */}
                   {selectedCampaign.input_fields && selectedCampaign.input_fields.length > 0 && (
                     <>
                       <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
@@ -4646,6 +4656,9 @@ const Campaigns = () => {
                             !isVisitRangeCustom(selectedCampaign)) {
                           return null;
                         }
+
+                        // Only display fields that have values
+                        if (!field.value) return null;
 
                         return (
                           <p key={index}>
@@ -4662,6 +4675,7 @@ const Campaigns = () => {
                     </>
                   )}
 
+                  {/* Display message only if it exists */}
                   {selectedCampaign.message_template__message && (
                     <p style={{ marginTop: "16px" }}><strong>Message:</strong> {selectedCampaign.message_template__message}</p>
                   )}
@@ -4710,7 +4724,7 @@ const Campaigns = () => {
           border-radius: 8px;
           font-weight: 600;
           height: 40px;
-          boxShadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+          box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
         }
 
         .ant-btn-primary:hover {
