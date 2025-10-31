@@ -691,7 +691,6 @@
 // export default CommunicationLogs;
 
 
-
 import React, { useState, useEffect } from 'react';
 
 const CommunicationLogs = () => {
@@ -760,7 +759,7 @@ const CommunicationLogs = () => {
   }, []);
 
   // Fetch data from API
-  const fetchData = async (isFailed = false) => {
+  const fetchData = async (isFailed = false, customFilter = null) => {
     setLoading(true);
     setError(null);
     
@@ -773,25 +772,30 @@ const CommunicationLogs = () => {
         baseUrl += '&is_failed=true';
       }
       
+      // Use custom filter if provided, otherwise use current state
+      const filter = customFilter || { dateFilter, customDateRange, searchTerm };
+      
       // Add date filter
-      if (dateFilter === 'Last 7 days') {
+      if (filter.dateFilter === 'Last 7 days') {
         baseUrl += '&date_filter=7_days';
-      } else if (dateFilter === 'Last 30 days') {
+      } else if (filter.dateFilter === 'Last 30 days') {
         baseUrl += '&date_filter=30_days';
-      } else if (dateFilter === 'Last 3 months') {
+      } else if (filter.dateFilter === 'Last 3 months') {
         baseUrl += '&date_filter=3_months';
-      } else if (dateFilter === 'Last 6 months') {
+      } else if (filter.dateFilter === 'Last 6 months') {
         baseUrl += '&date_filter=6_months';
-      } else if (dateFilter === 'Last year') {
+      } else if (filter.dateFilter === 'Last year') {
         baseUrl += '&date_filter=1_year';
-      } else if (dateFilter === 'Custom range' && customDateRange.start && customDateRange.end) {
-        baseUrl += `&date_filter=custom&start_date=${customDateRange.start}&end_date=${customDateRange.end}`;
+      } else if (filter.dateFilter === 'Custom range' && filter.customDateRange.start && filter.customDateRange.end) {
+        baseUrl += `&date_filter=custom&start_date=${filter.customDateRange.start}&end_date=${filter.customDateRange.end}`;
       }
       
       // Add search term if provided
-      if (searchTerm.trim()) {
-        baseUrl += `&search=${encodeURIComponent(searchTerm.trim())}`;
+      if (filter.searchTerm && filter.searchTerm.trim()) {
+        baseUrl += `&search=${encodeURIComponent(filter.searchTerm.trim())}`;
       }
+      
+      console.log('Fetching data from:', baseUrl); // Debug log
       
       const response = await fetch(baseUrl, {
         method: 'GET',
@@ -926,7 +930,7 @@ const CommunicationLogs = () => {
     if (authToken && selectedBranch) {
       fetchData(activeTab === 'failed');
     }
-  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm, customDateRange]);
+  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm]); // Removed customDateRange from dependencies
 
   // Get current data based on active tab
   const currentData = activeTab === 'all' ? patients : failedLogs;
@@ -993,10 +997,24 @@ const CommunicationLogs = () => {
   // Handle custom date range submission
   const handleCustomDateSubmit = () => {
     if (customDateRange.start && customDateRange.end) {
+      // Create a custom filter object with the new values
+      const customFilter = {
+        dateFilter: 'Custom range',
+        customDateRange: {
+          start: customDateRange.start,
+          end: customDateRange.end
+        },
+        searchTerm: searchTerm
+      };
+      
+      // Update the state
+      setDateFilter('Custom range');
       setShowCustomDateInput(false);
       setShowCalendar(false);
       setCurrentPage(1); // Reset to first page when changing date filter
-      fetchData(activeTab === 'failed');
+      
+      // Fetch data with the custom filter
+      fetchData(activeTab === 'failed', customFilter);
     }
   };
 
