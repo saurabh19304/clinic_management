@@ -1153,7 +1153,6 @@
 // export default FeedbackManager
 
 
-
 "use client"
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
@@ -1182,6 +1181,7 @@ import {
   Modal,
   List,
   Tag,
+  Collapse,
 } from "antd"
 import {
   SearchOutlined,
@@ -1198,6 +1198,9 @@ import {
   EyeFilled,
   EyeInvisibleFilled,
   FilterOutlined,
+  ArrowUpOutlined,
+  ArrowDownOutlined,
+  MinusOutlined,
 } from "@ant-design/icons"
 import axios from "axios"
 import { useAuth } from "../../../context/auth-context"
@@ -1205,6 +1208,7 @@ import { useAuth } from "../../../context/auth-context"
 const { Header, Content } = Layout
 const { Title, Text } = Typography
 const { TabPane } = Tabs
+const { Panel } = Collapse
 
 const FeedbackManager = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState([])
@@ -1221,6 +1225,7 @@ const FeedbackManager = () => {
   const [apiAvailable, setApiAvailable] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [isTablet, setIsTablet] = useState(false)
   
   // Initialize selectedDoctor from localStorage with fallback to "195"
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
@@ -1232,10 +1237,37 @@ const FeedbackManager = () => {
   
   const auth = useAuth()
 
-  // Detect mobile screen size
+  // Number formatting utilities
+  const formatNumber = (num, decimals = 1) => {
+    if (num === null || num === undefined || isNaN(num)) return "0";
+    return Number(num).toLocaleString('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+  };
+
+  const formatPercentage = (num) => {
+    if (num === null || num === undefined || isNaN(num)) return "0%";
+    return `${formatNumber(num)}%`;
+  };
+
+  const safeDivide = (numerator, denominator, defaultValue = 0) => {
+    if (denominator === 0 || isNaN(denominator) || isNaN(numerator)) return defaultValue;
+    return numerator / denominator;
+  };
+
+  const validateNumber = (value, min = 0, max = 5) => {
+    const num = Number(value);
+    if (isNaN(num)) return min;
+    return Math.max(min, Math.min(max, num));
+  };
+
+  // Detect screen size
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768)
+      const width = window.innerWidth
+      setIsMobile(width < 768)
+      setIsTablet(width >= 768 && width < 1024)
     }
     
     handleResize()
@@ -1247,8 +1279,14 @@ const FeedbackManager = () => {
   const calculateRecentRatingsAvg = (feedbacks) => {
     if (!feedbacks || feedbacks.length === 0) return 0;
     
-    const sum = feedbacks.reduce((total, feedback) => total + feedback.overall_rating, 0);
-    return parseFloat((sum / feedbacks.length).toFixed(1));
+    const validFeedbacks = feedbacks.filter(f => 
+      f && typeof f.overall_rating === 'number' && !isNaN(f.overall_rating)
+    );
+    
+    if (validFeedbacks.length === 0) return 0;
+    
+    const sum = validFeedbacks.reduce((total, feedback) => total + feedback.overall_rating, 0);
+    return parseFloat(safeDivide(sum, validFeedbacks.length, 0).toFixed(1));
   };
 
   // Download report function
@@ -1256,20 +1294,27 @@ const FeedbackManager = () => {
     setDownloading(true);
     
     try {
+      // Validate data before creating CSV
+      if (!filteredData || filteredData.length === 0) {
+        message.warning('No data available to download');
+        setDownloading(false);
+        return;
+      }
+      
       // Create CSV content
       const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
       
       const csvContent = [
         headers.join(','),
         ...filteredData.map(item => {
-          const maskedWordsCount = item.maskedWords.length;
+          const maskedWordsCount = item.maskedWords ? item.maskedWords.length : 0;
           const maskedStatus = item.isMasked ? `${maskedWordsCount} words masked` : 'No masking';
           
           return [
-            `"${item.date}"`,
-            `"${item.user.replace('Patient ', '')}"`,
-            item.rating,
-            `"${item.originalComment.replace(/"/g, '""')}"`,
+            `"${item.date || 'N/A'}"`,
+            `"${(item.user || 'N/A').replace('Patient ', '')}"`,
+            validateNumber(item.rating, 0, 5),
+            `"${(item.originalComment || item.comment || '').replace(/"/g, '""')}"`,
             item.public ? 'Public' : 'Private',
             maskedStatus
           ].join(',');
@@ -1325,6 +1370,13 @@ const FeedbackManager = () => {
         comprehensiveData = feedbackData;
       }
       
+      // Validate data before creating CSV
+      if (!comprehensiveData || comprehensiveData.length === 0) {
+        message.warning('No data available to download');
+        setDownloading(false);
+        return;
+      }
+      
       // Create comprehensive CSV content
       const headers = [
         'ID', 'Date', 'Patient ID', 'Rating', 'Comment', 
@@ -1334,13 +1386,13 @@ const FeedbackManager = () => {
       const csvContent = [
         headers.join(','),
         ...comprehensiveData.map(item => {
-          const maskedWordsCount = item.maskedWords?.length || 0;
+          const maskedWordsCount = item.maskedWords ? item.maskedWords.length : 0;
           
           return [
-            item.key,
-            `"${item.date}"`,
-            `"${item.user.replace('Patient ', '')}"`,
-            item.rating,
+            item.key || 'N/A',
+            `"${item.date || 'N/A'}"`,
+            `"${(item.user || 'N/A').replace('Patient ', '')}"`,
+            validateNumber(item.rating, 0, 5),
             `"${(item.originalComment || item.comment || '').replace(/"/g, '""')}"`,
             item.public ? 'Public' : 'Private',
             maskedWordsCount,
@@ -1415,22 +1467,33 @@ const FeedbackManager = () => {
 
   // Process API data or mock data
   const processApiData = (data) => {
+    // Validate data structure
+    if (!data) {
+      console.error("Invalid data structure received");
+      message.error("Invalid data received from server");
+      return;
+    }
+    
     // Recent feedback sidebar
-    setRecentFeedbacks(data.recent_feedbacks || [])
+    const validRecentFeedbacks = (data.recent_feedbacks || []).map(item => ({
+      ...item,
+      overall_rating: validateNumber(item.overall_rating, 0, 5)
+    }));
+    setRecentFeedbacks(validRecentFeedbacks)
     
     // Calculate recent ratings average
-    const recentRatingsAvg = calculateRecentRatingsAvg(data.recent_feedbacks);
+    const recentRatingsAvg = calculateRecentRatingsAvg(validRecentFeedbacks);
 
     // Feedback table - initialize with masked words
     const formattedData = (data.feedbacks?.all || []).map(item => ({
-      key: item.id.toString(),
-      date: new Date(item.created_at).toLocaleDateString(),
-      rating: item.overall_rating,
-      user: `Patient ${item.patient}`,
-      comment: item.comment,
-      public: true,
-      stars: item.overall_rating,
-      originalComment: item.comment,
+      key: item.id ? item.id.toString() : Math.random().toString(36).substring(2, 9),
+      date: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
+      rating: validateNumber(item.overall_rating, 0, 5),
+      user: item.patient ? `Patient ${item.patient}` : 'Unknown Patient',
+      comment: item.comment || '',
+      public: item.public !== undefined ? item.public : true,
+      stars: validateNumber(item.overall_rating, 0, 5),
+      originalComment: item.comment || '',
       isMasked: false,
       maskedWords: [],
       isRevealing: false,
@@ -1441,18 +1504,45 @@ const FeedbackManager = () => {
     setFeedbackData(formattedData)
     setFilteredData(formattedData)
 
-    // Stats
-    setStats({
-      overall_rating: data.overall_rating || 0,
-      positive_feedback_pct: data.positive_feedback_pct || 0,
-      positive_growth_pct: data.positive_growth_pct || 0,
+    // Stats with validation
+    const validStats = {
+      overall_rating: validateNumber(data.overall_rating, 0, 5),
+      positive_feedback_pct: validateNumber(data.positive_feedback_pct, 0, 100),
+      positive_growth_pct: validateNumber(data.positive_growth_pct, -100, 100),
       recent_ratings_avg: recentRatingsAvg,
-      response_rate: data.response_rate || 0,
-      total_ratings: data.feedback_statistics?.lifetime?.total_reviews || 0,
-    })
+      response_rate: validateNumber(data.response_rate, 0, 1),
+      total_ratings: Math.max(0, Math.floor(data.feedback_statistics?.lifetime?.total_reviews || 0)),
+    };
+    setStats(validStats)
 
-    // Feedback statistics
-    setFeedbackStats(data.feedback_statistics || {})
+    // Feedback statistics with validation
+    const validFeedbackStats = {
+      lifetime: {
+        total_reviews: Math.max(0, Math.floor(data.feedback_statistics?.lifetime?.total_reviews || 0)),
+        positive_pct: validateNumber(data.feedback_statistics?.lifetime?.positive_pct, 0, 100),
+        neutral_pct: validateNumber(data.feedback_statistics?.lifetime?.neutral_pct, 0, 100),
+        negative_pct: validateNumber(data.feedback_statistics?.lifetime?.negative_pct, 0, 100)
+      },
+      '365_days': {
+        total_reviews: Math.max(0, Math.floor(data.feedback_statistics?.['365_days']?.total_reviews || 0)),
+        positive_pct: validateNumber(data.feedback_statistics?.['365_days']?.positive_pct, 0, 100),
+        neutral_pct: validateNumber(data.feedback_statistics?.['365_days']?.neutral_pct, 0, 100),
+        negative_pct: validateNumber(data.feedback_statistics?.['365_days']?.negative_pct, 0, 100)
+      },
+      '90_days': {
+        total_reviews: Math.max(0, Math.floor(data.feedback_statistics?.['90_days']?.total_reviews || 0)),
+        positive_pct: validateNumber(data.feedback_statistics?.['90_days']?.positive_pct, 0, 100),
+        neutral_pct: validateNumber(data.feedback_statistics?.['90_days']?.neutral_pct, 0, 100),
+        negative_pct: validateNumber(data.feedback_statistics?.['90_days']?.negative_pct, 0, 100)
+      },
+      '30_days': {
+        total_reviews: Math.max(0, Math.floor(data.feedback_statistics?.['30_days']?.total_reviews || 0)),
+        positive_pct: validateNumber(data.feedback_statistics?.['30_days']?.positive_pct, 0, 100),
+        neutral_pct: validateNumber(data.feedback_statistics?.['30_days']?.neutral_pct, 0, 100),
+        negative_pct: validateNumber(data.feedback_statistics?.['30_days']?.negative_pct, 0, 100)
+      }
+    };
+    setFeedbackStats(validFeedbackStats)
   }
 
   // Mock data for demonstration when API is not available
@@ -1694,6 +1784,22 @@ const FeedbackManager = () => {
     return "#d9d9d9"
   }
 
+  // Get trend icon based on percentage change
+  const getTrendIcon = (value) => {
+    if (value > 0) return <ArrowUpOutlined className="text-green-500" />
+    if (value < 0) return <ArrowDownOutlined className="text-red-500" />
+    return <MinusOutlined className="text-gray-500" />
+  }
+
+  // Get color based on rating value
+  const getRatingColor = (rating) => {
+    if (rating >= 4.5) return "#52c41a"; // Excellent
+    if (rating >= 3.5) return "#a0d911"; // Good
+    if (rating >= 2.5) return "#faad14"; // Average
+    if (rating >= 1.5) return "#fa8c16"; // Poor
+    return "#ff4d4f"; // Very Poor
+  }
+
   // Render comment with clickable words
   const renderComment = (comment, record) => {
     const words = record.originalComment.split(' ')
@@ -1881,7 +1987,7 @@ const FeedbackManager = () => {
     const percentage = feedbackStats[period][`${type}_pct`] || 0;
     const totalReviews = feedbackStats[period].total_reviews || 0;
     
-    return Math.round((percentage / 100) * totalReviews);
+    return Math.round(safeDivide(percentage * totalReviews, 100, 0));
   };
 
   // Feedback statistics data in table format
@@ -1891,87 +1997,153 @@ const FeedbackManager = () => {
       type: 'Positive',
       color: '#52c41a',
       icon: <LikeOutlined />,
-      days30: `${feedbackStats?.['30_days']?.positive_pct || 0}% (${calculateFeedbackCount('30_days', 'positive')})`,
-      days90: `${feedbackStats?.['90_days']?.positive_pct || 0}% (${calculateFeedbackCount('90_days', 'positive')})`,
-      days365: `${feedbackStats?.['365_days']?.positive_pct || 0}% (${calculateFeedbackCount('365_days', 'positive')})`,
-      lifetime: `${feedbackStats?.lifetime?.positive_pct || 0}% (${calculateFeedbackCount('lifetime', 'positive')})`,
+      days30: `${formatPercentage(feedbackStats?.['30_days']?.positive_pct)} (${calculateFeedbackCount('30_days', 'positive')})`,
+      days90: `${formatPercentage(feedbackStats?.['90_days']?.positive_pct)} (${calculateFeedbackCount('90_days', 'positive')})`,
+      days365: `${formatPercentage(feedbackStats?.['365_days']?.positive_pct)} (${calculateFeedbackCount('365_days', 'positive')})`,
+      lifetime: `${formatPercentage(feedbackStats?.lifetime?.positive_pct)} (${calculateFeedbackCount('lifetime', 'positive')})`,
     },
     {
       key: '2',
       type: 'Neutral',
       color: '#faad14',
       icon: <MehOutlined />,
-      days30: `${feedbackStats?.['30_days']?.neutral_pct || 0}% (${calculateFeedbackCount('30_days', 'neutral')})`,
-      days90: `${feedbackStats?.['90_days']?.neutral_pct || 0}% (${calculateFeedbackCount('90_days', 'neutral')})`,
-      days365: `${feedbackStats?.['365_days']?.neutral_pct || 0}% (${calculateFeedbackCount('365_days', 'neutral')})`,
-      lifetime: `${feedbackStats?.lifetime?.neutral_pct || 0}% (${calculateFeedbackCount('lifetime', 'neutral')})`,
+      days30: `${formatPercentage(feedbackStats?.['30_days']?.neutral_pct)} (${calculateFeedbackCount('30_days', 'neutral')})`,
+      days90: `${formatPercentage(feedbackStats?.['90_days']?.neutral_pct)} (${calculateFeedbackCount('90_days', 'neutral')})`,
+      days365: `${formatPercentage(feedbackStats?.['365_days']?.neutral_pct)} (${calculateFeedbackCount('365_days', 'neutral')})`,
+      lifetime: `${formatPercentage(feedbackStats?.lifetime?.neutral_pct)} (${calculateFeedbackCount('lifetime', 'neutral')})`,
     },
     {
       key: '3',
       type: 'Negative',
       color: '#ff4d4f',
       icon: <DislikeOutlined />,
-      days30: `${feedbackStats?.['30_days']?.negative_pct || 0}% (${calculateFeedbackCount('30_days', 'negative')})`,
-      days90: `${feedbackStats?.['90_days']?.negative_pct || 0}% (${calculateFeedbackCount('90_days', 'negative')})`,
-      days365: `${feedbackStats?.['365_days']?.negative_pct || 0}% (${calculateFeedbackCount('365_days', 'negative')})`,
-      lifetime: `${feedbackStats?.lifetime?.negative_pct || 0}% (${calculateFeedbackCount('lifetime', 'negative')})`,
+      days30: `${formatPercentage(feedbackStats?.['30_days']?.negative_pct)} (${calculateFeedbackCount('30_days', 'negative')})`,
+      days90: `${formatPercentage(feedbackStats?.['90_days']?.negative_pct)} (${calculateFeedbackCount('90_days', 'negative')})`,
+      days365: `${formatPercentage(feedbackStats?.['365_days']?.negative_pct)} (${calculateFeedbackCount('365_days', 'negative')})`,
+      lifetime: `${formatPercentage(feedbackStats?.lifetime?.negative_pct)} (${calculateFeedbackCount('lifetime', 'negative')})`,
     },
   ];
 
-  const feedbackStatsColumns = [
-    {
-      title: 'Feedback Type',
-      dataIndex: 'type',
-      key: 'type',
-      render: (text, record) => (
-        <div className="flex items-center gap-2">
-          <div 
-            className="p-2 rounded-full text-white flex items-center justify-center"
-            style={{ backgroundColor: record.color, width: 32, height: 32 }}
-          >
-            {record.icon}
-          </div>
-          <Text strong>{text}</Text>
-        </div>
-      ),
-      responsive: ['md'],
-    },
-    {
-      title: '30 Days',
-      dataIndex: 'days30',
-      key: 'days30',
-      align: 'center',
-      responsive: ['lg'],
-    },
-    {
-      title: '90 Days',
-      dataIndex: 'days90',
-      key: 'days90',
-      align: 'center',
-      responsive: ['lg'],
-    },
-    {
-      title: '365 Days',
-      dataIndex: 'days365',
-      key: 'days365',
-      align: 'center',
-      responsive: ['md'],
-    },
-    {
-      title: 'Lifetime',
-      dataIndex: 'lifetime',
-      key: 'lifetime',
-      align: 'center',
-    },
-  ];
+  // Responsive table columns for feedback statistics
+  const getFeedbackStatsColumns = () => {
+    if (isMobile) {
+      // Mobile view - simplified columns
+      return [
+        {
+          title: 'Type',
+          dataIndex: 'type',
+          key: 'type',
+          render: (text, record) => (
+            <div className="flex items-center gap-2">
+              <div 
+                className="p-2 rounded-full text-white flex items-center justify-center"
+                style={{ backgroundColor: record.color, width: 32, height: 32 }}
+              >
+                {record.icon}
+              </div>
+              <Text strong>{text}</Text>
+            </div>
+          ),
+        },
+        {
+          title: 'Lifetime',
+          dataIndex: 'lifetime',
+          key: 'lifetime',
+          align: 'center',
+        },
+      ];
+    } else if (isTablet) {
+      // Tablet view - medium columns
+      return [
+        {
+          title: 'Feedback Type',
+          dataIndex: 'type',
+          key: 'type',
+          render: (text, record) => (
+            <div className="flex items-center gap-2">
+              <div 
+                className="p-2 rounded-full text-white flex items-center justify-center"
+                style={{ backgroundColor: record.color, width: 32, height: 32 }}
+              >
+                {record.icon}
+              </div>
+              <Text strong>{text}</Text>
+            </div>
+          ),
+        },
+        {
+          title: '30 Days',
+          dataIndex: 'days30',
+          key: 'days30',
+          align: 'center',
+        },
+        {
+          title: '365 Days',
+          dataIndex: 'days365',
+          key: 'days365',
+          align: 'center',
+        },
+        {
+          title: 'Lifetime',
+          dataIndex: 'lifetime',
+          key: 'lifetime',
+          align: 'center',
+        },
+      ];
+    } else {
+      // Desktop view - all columns
+      return [
+        {
+          title: 'Feedback Type',
+          dataIndex: 'type',
+          key: 'type',
+          render: (text, record) => (
+            <div className="flex items-center gap-2">
+              <div 
+                className="p-2 rounded-full text-white flex items-center justify-center"
+                style={{ backgroundColor: record.color, width: 32, height: 32 }}
+              >
+                {record.icon}
+              </div>
+              <Text strong>{text}</Text>
+            </div>
+          ),
+        },
+        {
+          title: '30 Days',
+          dataIndex: 'days30',
+          key: 'days30',
+          align: 'center',
+        },
+        {
+          title: '90 Days',
+          dataIndex: 'days90',
+          key: 'days90',
+          align: 'center',
+        },
+        {
+          title: '365 Days',
+          dataIndex: 'days365',
+          key: 'days365',
+          align: 'center',
+        },
+        {
+          title: 'Lifetime',
+          dataIndex: 'lifetime',
+          key: 'lifetime',
+          align: 'center',
+        },
+      ];
+    }
+  };
 
-  // Mobile statistics view
+  // Mobile statistics view with collapsible sections
   const renderMobileStats = () => {
     return (
-      <div className="space-y-4">
+      <Collapse accordion className="mb-4">
         {feedbackStatsTableData.map(item => (
-          <Card key={item.key} size="small" className="shadow-sm">
-            <div className="flex items-center justify-between mb-2">
+          <Panel 
+            header={
               <div className="flex items-center gap-2">
                 <div 
                   className="p-2 rounded-full text-white flex items-center justify-center"
@@ -1981,20 +2153,30 @@ const FeedbackManager = () => {
                 </div>
                 <Text strong>{item.type}</Text>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
+            } 
+            key={item.key}
+          >
+            <div className="space-y-2">
+              <div className="flex justify-between">
                 <Text type="secondary">30 Days:</Text>
-                <div className="font-medium">{item.days30}</div>
+                <Text className="font-medium">{item.days30}</Text>
               </div>
-              <div>
+              <div className="flex justify-between">
+                <Text type="secondary">90 Days:</Text>
+                <Text className="font-medium">{item.days90}</Text>
+              </div>
+              <div className="flex justify-between">
+                <Text type="secondary">365 Days:</Text>
+                <Text className="font-medium">{item.days365}</Text>
+              </div>
+              <div className="flex justify-between">
                 <Text type="secondary">Lifetime:</Text>
-                <div className="font-medium">{item.lifetime}</div>
+                <Text className="font-medium">{item.lifetime}</Text>
               </div>
             </div>
-          </Card>
+          </Panel>
         ))}
-      </div>
+      </Collapse>
     )
   }
 
@@ -2081,12 +2263,18 @@ const FeedbackManager = () => {
                         OVERALL RATING
                       </Text>
                       <div className="flex items-center gap-2 mt-1">
-                        <Statistic value={stats?.overall_rating || 0} precision={1} className="text-xl md:text-2xl font-semibold text-gray-800" />
-                        <StarFilled className="text-yellow-400 text-lg" style={{ color: '#ffcc00' }} />
+                        <Statistic 
+                          value={formatNumber(stats?.overall_rating, 1)} 
+                          className="text-xl md:text-2xl font-semibold" 
+                          style={{ color: getRatingColor(stats?.overall_rating) }}
+                        />
+                        <StarFilled className="text-lg" style={{ color: '#ffcc00' }} />
                       </div>
-                      <Text type="secondary" className="text-xs md:text-sm text-gray-500">
-                        {stats?.total_ratings || 0} total ratings
-                      </Text>
+                      <Tooltip title="Total number of ratings received">
+                        <Text type="secondary" className="text-xs md:text-sm text-gray-500">
+                          {formatNumber(stats?.total_ratings, 0)} total ratings
+                        </Text>
+                      </Tooltip>
                     </Card>
                   </motion.div>
                 </Col>
@@ -2098,12 +2286,23 @@ const FeedbackManager = () => {
                         POSITIVE FEEDBACK
                       </Text>
                       <div className="flex items-center gap-2 mt-1">
-                        <Statistic value={stats?.positive_feedback_pct || 0} suffix="%" precision={1} className="text-xl md:text-2xl font-semibold text-green-600" />
-                        <Text className="text-xs md:text-sm text-green-600 font-medium">+{stats?.positive_growth_pct || 0}%</Text>
+                        <Statistic 
+                          value={formatNumber(stats?.positive_feedback_pct, 1)} 
+                          suffix="%" 
+                          className="text-xl md:text-2xl font-semibold text-green-600" 
+                        />
+                        <div className="flex items-center">
+                          {getTrendIcon(stats?.positive_growth_pct)}
+                          <Text className="text-xs md:text-sm text-green-600 font-medium ml-1">
+                            {Math.abs(formatNumber(stats?.positive_growth_pct, 1))}%
+                          </Text>
+                        </div>
                       </div>
-                      <Text type="secondary" className="text-xs md:text-sm text-gray-500">
-                        From last month
-                      </Text>
+                      <Tooltip title="Change from last month">
+                        <Text type="secondary" className="text-xs md:text-sm text-gray-500">
+                          From last month
+                        </Text>
+                      </Tooltip>
                     </Card>
                   </motion.div>
                 </Col>
@@ -2114,7 +2313,11 @@ const FeedbackManager = () => {
                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
                         RECENT RATINGS
                       </Text>
-                      <Statistic value={stats?.recent_ratings_avg || 0} precision={1} className="text-xl md:text-2xl font-semibold mt-1 text-gray-800" />
+                      <Statistic 
+                        value={formatNumber(stats?.recent_ratings_avg, 1)} 
+                        className="text-xl md:text-2xl font-semibold mt-1" 
+                        style={{ color: getRatingColor(stats?.recent_ratings_avg) }}
+                      />
                       <div className="flex items-center">
                         <Rate 
                           disabled 
@@ -2124,9 +2327,11 @@ const FeedbackManager = () => {
                         />
                         <Text className="text-xs ml-2 text-gray-500">avg.</Text>
                       </div>
-                      <Text type="secondary" className="text-xs md:text-sm text-gray-500">
-                        Last {recentFeedbacks.length} reviews
-                      </Text>
+                      <Tooltip title={`Average of the last ${recentFeedbacks.length} reviews`}>
+                        <Text type="secondary" className="text-xs md:text-sm text-gray-500">
+                          Last {formatNumber(recentFeedbacks.length, 0)} reviews
+                        </Text>
+                      </Tooltip>
                     </Card>
                   </motion.div>
                 </Col>
@@ -2137,11 +2342,23 @@ const FeedbackManager = () => {
                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
                         RESPONSE RATE
                       </Text>
-                      <Statistic value={(stats?.response_rate || 0) * 100} suffix="%" precision={0} className="text-xl md:text-2xl font-semibold mt-1 text-amber-600" />
-                      <Progress percent={(stats?.response_rate || 0) * 100} size="small" status="active" showInfo={false} className="mt-1" />
-                      <Text type="secondary" className="text-xs md:text-sm text-gray-500">
-                        All issues addressed
-                      </Text>
+                      <Statistic 
+                        value={formatNumber((stats?.response_rate || 0) * 100, 0)} 
+                        suffix="%" 
+                        className="text-xl md:text-2xl font-semibold mt-1 text-amber-600" 
+                      />
+                      <Progress 
+                        percent={formatNumber((stats?.response_rate || 0) * 100, 0)} 
+                        size="small" 
+                        status="active" 
+                        showInfo={false} 
+                        className="mt-1" 
+                      />
+                      <Tooltip title="Percentage of issues that have been addressed">
+                        <Text type="secondary" className="text-xs md:text-sm text-gray-500">
+                          All issues addressed
+                        </Text>
+                      </Tooltip>
                     </Card>
                   </motion.div>
                 </Col>
@@ -2165,10 +2382,10 @@ const FeedbackManager = () => {
                 ) : (
                   <Table
                     dataSource={feedbackStatsTableData}
-                    columns={feedbackStatsColumns}
+                    columns={getFeedbackStatsColumns()}
                     pagination={false}
                     className="rounded-lg"
-                    scroll={{ x: true }}
+                    scroll={{ x: isTablet ? true : undefined }}
                   />
                 )}
               </Card>
@@ -2192,6 +2409,13 @@ const FeedbackManager = () => {
                   >
                     Download Report
                   </Button>
+                  <Button 
+                    icon={<DownloadOutlined />} 
+                    onClick={downloadComprehensiveReport}
+                    loading={downloading}
+                  >
+                    Comprehensive Report
+                  </Button>
                 </Space>
               </div>
 
@@ -2214,7 +2438,7 @@ const FeedbackManager = () => {
                   message={
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                       <Text strong className="text-blue-800">
-                        {selectedRowKeys.length} review{selectedRowKeys.length !== 1 ? 's' : ''} selected
+                        {formatNumber(selectedRowKeys.length, 0)} review{selectedRowKeys.length !== 1 ? 's' : ''} selected
                       </Text>
                       <Space wrap>
                         <Button 
@@ -2320,7 +2544,7 @@ const FeedbackManager = () => {
                         </div>
                         <div className="flex items-center gap-1">
                           <StarFilled className="text-xs" style={{ color: '#ffcc00' }} />
-                          <Text className="text-sm font-medium">{feedback.overall_rating}</Text>
+                          <Text className="text-sm font-medium">{formatNumber(feedback.overall_rating, 1)}</Text>
                         </div>
                       </motion.div>
                     ))

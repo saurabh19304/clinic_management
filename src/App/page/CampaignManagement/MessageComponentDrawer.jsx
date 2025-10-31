@@ -3172,6 +3172,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   
   // Modal state for date validation
   const [showToDateModal, setShowToDateModal] = useState(false);
+  const [showScheduleDateModal, setShowScheduleDateModal] = useState(false);
 
   // Auto-fetch control state
   const [autoFetchCount, setAutoFetchCount] = useState(false);
@@ -3357,6 +3358,74 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     if (value && value < dayjs().startOf('day')) {
       return Promise.reject(new Error('Please select a future date'));
     }
+    return Promise.resolve();
+  };
+
+  // NEW - Function to disable dates for "Schedule for Later" in Medical Camp
+  const disableScheduleDatesForMedicalCamp = (current) => {
+    // Disable dates before today (only allow future dates)
+    if (current && current < dayjs().startOf('day')) {
+      return true;
+    }
+    
+    // Also disable dates on or after the camp date
+    const campDate = form.getFieldValue('camp_date');
+    if (campDate && current && current.isAfter(campDate.subtract(1, 'day'))) {
+      return true;
+    }
+    
+    return false;
+  };
+
+  // NEW - Validator function for "Schedule for Later" date in Medical Camp
+  const validateScheduleDate = (_, value) => {
+    if (!value) {
+      return Promise.reject(new Error('Please select a date'));
+    }
+    if (value && value < dayjs().startOf('day')) {
+      return Promise.reject(new Error('Please select a future date'));
+    }
+    
+    // Check if the selected date is after the camp date
+    const campDate = form.getFieldValue('camp_date');
+    if (campDate && value && value.isAfter(campDate.subtract(1, 'day'))) {
+      return Promise.reject(new Error('Schedule date must be before the camp date'));
+    }
+    
+    return Promise.resolve();
+  };
+
+  // NEW - Function to disable dates for "Schedule for Later" in Clinic Closure
+  const disableScheduleDatesForClinicClosure = (current) => {
+    // Disable dates before today (only allow future dates)
+    if (current && current < dayjs().startOf('day')) {
+      return true;
+    }
+    
+    // Also disable dates on or after the closure start date
+    const closureFromDate = form.getFieldValue('closure_from_date');
+    if (closureFromDate && current && current.isAfter(closureFromDate.subtract(1, 'day'))) {
+      return true;
+    }
+    
+    return false;
+  };
+
+  // NEW - Validator function for "Schedule for Later" date in Clinic Closure
+  const validateClinicClosureScheduleDate = (_, value) => {
+    if (!value) {
+      return Promise.reject(new Error('Please select a date'));
+    }
+    if (value && value < dayjs().startOf('day')) {
+      return Promise.reject(new Error('Please select a future date'));
+    }
+    
+    // Check if the selected date is after the closure start date
+    const closureFromDate = form.getFieldValue('closure_from_date');
+    if (closureFromDate && value && value.isAfter(closureFromDate.subtract(1, 'day'))) {
+      return Promise.reject(new Error('Schedule date must be before the closure start date'));
+    }
+    
     return Promise.resolve();
   };
 
@@ -3891,6 +3960,19 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }, 100);
   };
 
+  // Handle schedule date modal confirmation
+  const handleScheduleDateModalOk = () => {
+    setShowScheduleDateModal(false);
+    
+    // Focus on the schedule date picker
+    setTimeout(() => {
+      const scheduleDateField = document.querySelector('[id*="send_date"]');
+      if (scheduleDateField) {
+        scheduleDateField.focus();
+      }
+    }, 100);
+  };
+
   // Core function to update template preview
   const updateTemplate = useCallback((values) => {
     if (!selectedCampaign?.template) return;
@@ -4360,6 +4442,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setInsufficientCredits(false);
       setShowInsufficientCreditWarning(false);
       setShowToDateModal(false);
+      setShowScheduleDateModal(false);
       setAutoFetchCount(false);
       
       // Clear any pending fetch timeout
@@ -4789,6 +4872,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         insufficientCredits: "अपर्याप्त क्रेडिट",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
+        scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+        selectScheduleDate: "Please select a valid schedule date",
       },
       en: {
         save: "Save",
@@ -4842,6 +4927,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         insufficientCredits: "Insufficient Credits",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
+        scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+        selectScheduleDate: "Please select a valid schedule date",
       },
       mr: {
         save: "जतन करा",
@@ -4895,6 +4982,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         insufficientCredits: "अपर्याप्त क्रेडिट",
         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
         selectToDate: "Please select a valid 'To' date",
+        scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+        selectScheduleDate: "Please select a valid schedule date",
       }
     };
     
@@ -5091,13 +5180,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
           {/* NEW: Patient Selection Section for Clinic Closure */}
           <div style={{ marginBottom: "24px" }}>
-            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
-              Select Patients to Notify
-            </Text>
+           
             
             <Form.Item
               name="visit_range"
-              label="Select patients who visited in last"
+              label={<strong>Select Patients who visited in last</strong>}
               rules={[{ required: true, message: "Please select visit range" }]}
             >
               <Radio.Group onChange={(e) => {
@@ -5216,14 +5303,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <Form.Item
                 name="send_date"
                 label={getLanguageText('selectDate')}
-                rules={[{ validator: validateFutureDate }]}
+                rules={[{ validator: validateClinicClosureScheduleDate }]}
               >
                 <DatePicker 
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
-                  disabledDate={disabledDate}
+                  disabledDate={disableScheduleDatesForClinicClosure}
                   onChange={() => {
                     checkFormValidity();
                     updatePatientCountAndCredits();
@@ -5544,14 +5631,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               <Form.Item
                 name="send_date"
                 label={getLanguageText('selectDate')}
-                rules={[{ validator: validateFutureDate }]}
+                rules={[{ validator: validateScheduleDate }]}
               >
                 <DatePicker 
                   style={{ width: "100%", borderRadius: "6px" }} 
                   format="YYYY-MM-DD"
                   placeholder={getLanguageText('selectDate')}
                   suffixIcon={<CalendarOutlined />}
-                  disabledDate={disabledDate}
+                  disabledDate={disableScheduleDatesForMedicalCamp}
                   onChange={() => {
                     checkFormValidity();
                     updatePatientCountAndCredits();
@@ -6088,6 +6175,26 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       >
         <div style={{ padding: '16px 0' }}>
           <Text>{getLanguageText('dateValidationError')}</Text>
+        </div>
+      </Modal>
+
+      {/* Modal for schedule date validation */}
+      <Modal
+        title={
+          <Space>
+            <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />
+            <span>Schedule Date Validation Error</span>
+          </Space>
+        }
+        open={showScheduleDateModal}
+        onOk={handleScheduleDateModalOk}
+        cancelButtonProps={{ style: { display: 'none' } }}
+        okText={getLanguageText('selectScheduleDate')}
+        closable={false}
+        maskClosable={false}
+      >
+        <div style={{ padding: '16px 0' }}>
+          <Text>{getLanguageText('scheduleDateError')}</Text>
         </div>
       </Modal>
     </>
