@@ -3043,7 +3043,6 @@
 
 // export default Campaigns;
 
-
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   Card, Alert, Row, Col, Tag, Select, Switch, Typography,
@@ -3054,6 +3053,8 @@ import {
 import axios from "axios";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
 import {
   CalendarOutlined,
   SendOutlined,
@@ -3086,8 +3087,10 @@ import {
 } from "@ant-design/icons";
 import { motion, AnimatePresence } from "framer-motion";
 
-// Extend dayjs with relativeTime plugin
+// Extend dayjs with plugins
 dayjs.extend(relativeTime);
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 const { Option } = Select;
 const { Title, Text } = Typography;
@@ -3289,6 +3292,17 @@ const Campaigns = () => {
     return inputFields.filter(field => 
       field.key !== 'age_min' && field.key !== 'age_max'
     );
+  };
+
+  // Helper function to format the sent date and time
+  const formatSentDateTime = (sentDateTime) => {
+    if (!sentDateTime) return null;
+    
+    // Parse the ISO date string and format it in a user-friendly way
+    const date = dayjs(sentDateTime);
+    
+    // Format as "MMM DD, YYYY at h:mm A" (e.g., "Oct 31, 2025 at 9:21 AM")
+    return date.format('MMM DD, YYYY at h:mm A');
   };
 
   // Wrap functions with useCallback to stabilize them
@@ -4358,12 +4372,22 @@ const Campaigns = () => {
                         title={campaign.message_template__template_name}
                         description={
                           <div style={{ marginTop: "12px" }}>
+                            {/* Display sent date and time */}
+                            {campaign.sent_time_and_date && (
+                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                                <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
+                                <Text type="secondary">
+                                  Sent: {formatSentDateTime(campaign.sent_time_and_date)}
+                                </Text>
+                              </div>
+                            )}
+
                             {/* Only show sent count if it has a value */}
                             {campaign.last_sent_count !== undefined && campaign.last_sent_count !== null && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <SendOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
-                                  Sent: {campaign.last_sent_count}
+                                  Sent Count: {campaign.last_sent_count}
                                 </Text>
                               </div>
                             )}
@@ -4594,6 +4618,30 @@ const Campaigns = () => {
               </Col>
             </Row>
 
+            {/* Display sent date and time in modal for sent campaigns */}
+            {isSentCampaign(selectedCampaign) && selectedCampaign.sent_time_and_date && (
+              <Row gutter={[24, 24]} style={{ marginTop: "16px" }}>
+                <Col span={12}>
+                  <Card
+                    size="small"
+                    bordered={false}
+                    style={{
+                      borderRadius: "12px",
+                      background: "linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%)",
+                      height: "100%"
+                    }}
+                  >
+                    <Statistic
+                      title="Sent Date & Time"
+                      value={formatSentDateTime(selectedCampaign.sent_time_and_date)}
+                      prefix={<CalendarOutlined />}
+                      valueStyle={{ color: "#1890ff", fontSize: "20px" }}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+            )}
+
             {/* Display reserved amount in modal for scheduled campaigns */}
             {selectedCampaign.reserved_amount !== undefined && (
               <Row gutter={[24, 24]} style={{ marginTop: "16px" }}>
@@ -4803,21 +4851,6 @@ const Campaigns = () => {
                           </div>
                         )}
 
-                        {/* Add note about custom date fields for ALL campaigns */}
-                        {/* {(isMedicalCampCampaign(selectedCampaign) || isClinicClosureCampaign(selectedCampaign)) && (
-                          <div style={{
-                            padding: "10px",
-                            background: "#e6f7ff",
-                            borderRadius: "6px",
-                            marginBottom: "16px",
-                            fontSize: "12px",
-                            color: "#1890ff"
-                          }}>
-                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
-                            Note: Custom Date Start and Custom Date End fields will only appear when you select "Custom" as the Patient Visit Range.
-                          </div>
-                        )} */}
-
                         {/* Add note about time validation for medical camp campaigns */}
                         {isMedicalCampCampaign(selectedCampaign) && (
                           <div style={{
@@ -4894,6 +4927,12 @@ const Campaigns = () => {
                   lineHeight: "1.6"
                 }}>
                   <p><strong>Template Name:</strong> {selectedCampaign.message_template__template_name}</p>
+                  
+                  {/* Display sent date and time for sent campaigns */}
+                  {isSentCampaign(selectedCampaign) && selectedCampaign.sent_time_and_date && (
+                    <p><strong>Sent Date & Time:</strong> {formatSentDateTime(selectedCampaign.sent_time_and_date)}</p>
+                  )}
+                  
                   {isSentCampaign(selectedCampaign) ? (
                     <p><strong>Sent Count:</strong> {selectedCampaign.last_sent_count}</p>
                   ) : selectedCampaign.total_sent !== undefined && (

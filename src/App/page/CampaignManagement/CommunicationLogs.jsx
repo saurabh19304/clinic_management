@@ -691,6 +691,7 @@
 // export default CommunicationLogs;
 
 
+
 import React, { useState, useEffect } from 'react';
 
 const CommunicationLogs = () => {
@@ -824,7 +825,7 @@ const CommunicationLogs = () => {
           mobile: item.contact,
           language: getLanguageFullName(item.language),
           channel: item.channel,
-          reason: item.reason || 'Unknown' // Assuming API might provide reason for failed logs
+          reason: item.failure_reason || 'Unknown' // Using failure_reason from API response
         }));
         
         setFailedLogs(transformedFailedLogs);
@@ -963,17 +964,19 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Get reason badge style
+  // Get reason badge style based on failure reason
   const getReasonStyle = (reason) => {
-    switch (reason) {
-      case 'Insufficient Balance':
-        return { backgroundColor: '#fff1f0', color: '#f5222d', border: '1px solid #ffa39e' };
-      case 'Invalid Number':
-        return { backgroundColor: '#fffbe6', color: '#faad14', border: '1px solid #ffe58f' };
-      case 'Network Error':
-        return { backgroundColor: '#f0f5ff', color: '#597ef7', border: '1px solid #adc6ff' };
-      default:
-        return { backgroundColor: '#f5f5f5', color: '#8c8c8c', border: '1px solid #d9d9d9' };
+    if (!reason) return { backgroundColor: '#f5f5f5', color: '#8c8c8c', border: '1px solid #d9d9d9' };
+    
+    // Check for specific failure reasons
+    if (reason.includes('Insufficient Credits')) {
+      return { backgroundColor: '#fff1f0', color: '#f5222d', border: '1px solid #ffa39e' };
+    } else if (reason.includes('Message undeliverable')) {
+      return { backgroundColor: '#fffbe6', color: '#faad14', border: '1px solid #ffe58f' };
+    } else if (reason.includes('Network Error')) {
+      return { backgroundColor: '#f0f5ff', color: '#597ef7', border: '1px solid #adc6ff' };
+    } else {
+      return { backgroundColor: '#f5f5f5', color: '#8c8c8c', border: '1px solid #d9d9d9' };
     }
   };
 

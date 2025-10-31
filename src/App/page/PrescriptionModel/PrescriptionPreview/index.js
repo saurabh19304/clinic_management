@@ -3129,28 +3129,34 @@ function PrescriptionPreview({
                           }}
                         >
                           <div style={{ fontSize: tableFont }}>Name</div>
-                        </td>
-                        <td style={{ width: "5%" }}>
-                          <div style={{ fontSize: tableFont }}>:</div>
-                        </td>
-                        <td style={{ textAlign: "start" }}>
-                          <div
+                      </td>
+                      <td style={{ width: "5%" }}>
+                        <div style={{ fontSize: tableFont }}>:</div>
+                      </td>
+                      <td style={{ textAlign: "start" }}>
+                        <div style={{ fontSize: tableFont, textTransform: "capitalize" }}>
+                          <span
                             style={{
-                              fontSize: tableFont,
-                              textTransform: "capitalize",
-                              fontweight: "bold",
+                              fontWeight: "700", // Bold for name
+                              color: "#000",
+                              marginRight: "4px",
                             }}
                           >
                             {[
-                              patient?.prefix
-                                ? mapPatientPrefix[patient?.prefix]
-                                : "",
+                              patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
                               patient?.first_name ?? "",
                               patient?.middle_name ?? "",
                               patient?.last_name ?? "",
-                            ]?.join(" ")}
-                            {patient?.contact && `(${patient?.contact})`}
-                          </div>
+                            ]
+                              ?.join(" ")
+                              ?.trim()}
+                          </span>
+                          {patient?.contact && (
+                            <span style={{ fontWeight: "500", color: "#000" }}>
+                              ({patient?.contact})
+                            </span>
+                          )}
+                        </div>
                         </td>
                       </tr>
                       <tr>
