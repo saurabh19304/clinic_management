@@ -3035,14 +3035,13 @@
 
 //         .ant-form-item-label > label {
 //           font-weight: 500;
-//         }
+//         }delete
 //       `}</style>
 //     </motion.div>
 //   );
 // };
 
 // export default Campaigns;
-
 
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
@@ -3179,6 +3178,90 @@ const Campaigns = () => {
     }
     
     return Promise.resolve();
+  };
+
+  // Helper function to validate send date for medical camp campaigns
+  const validateSendDate = (_, value) => {
+    const campDate = form.getFieldValue('camp_date');
+    
+    if (!value) {
+      return Promise.reject(new Error('Please select send date'));
+    }
+    
+    if (!campDate) {
+      return Promise.reject(new Error('Please select camp date first'));
+    }
+    
+    const send = dayjs(value);
+    const camp = dayjs(campDate);
+    const today = dayjs().startOf('day');
+    
+    if (send.isBefore(today)) {
+      return Promise.reject(new Error('Send date cannot be in the past'));
+    }
+    
+    if (send.isAfter(camp) || send.isSame(camp)) {
+      return Promise.reject(new Error('Send date must be before camp date'));
+    }
+    
+    return Promise.resolve();
+  };
+
+  // Helper function to validate send date for clinic closure campaigns
+  const validateSendDateForClosure = (_, value) => {
+    const closureStartDate = form.getFieldValue('closure_start_date');
+    
+    if (!value) {
+      return Promise.reject(new Error('Please select send date'));
+    }
+    
+    if (!closureStartDate) {
+      return Promise.reject(new Error('Please select closure start date first'));
+    }
+    
+    const send = dayjs(value);
+    const closureStart = dayjs(closureStartDate);
+    const today = dayjs().startOf('day');
+    
+    if (send.isBefore(today)) {
+      return Promise.reject(new Error('Send date cannot be in the past'));
+    }
+    
+    if (send.isAfter(closureStart) || send.isSame(closureStart)) {
+      return Promise.reject(new Error('Send date must be before closure start date'));
+    }
+    
+    return Promise.resolve();
+  };
+
+  // Helper function to disable send dates that are in the past or on/after camp date
+  const disabledSendDate = (current) => {
+    const campDate = form.getFieldValue('camp_date');
+    const today = dayjs().startOf('day');
+    
+    if (!campDate) {
+      // If no camp date selected, only allow dates from today onwards
+      return current && current < today;
+    }
+    
+    const camp = dayjs(campDate);
+    // Disable dates before today or on/after camp date
+    return current && (current < today || current.isAfter(camp) || current.isSame(camp));
+  };
+
+  // Helper function to disable send dates for clinic closure campaigns
+  const disabledSendDateForClosure = (current) => {
+    const closureStartDate = form.getFieldValue('closure_start_date');
+    const today = dayjs().startOf('day');
+    
+    if (!closureStartDate) {
+      // If no closure start date selected, only allow dates from today onwards
+      return current && current < today;
+    }
+    
+    const closureStart = dayjs(closureStartDate);
+    // Disable dates before today or on/after closure start date
+    return current && (current < today || current.isAfter(closureStart) || current.isSame(closureStart));
   };
 
   // Helper function to disable end times that are before start time
@@ -3586,6 +3669,34 @@ const Campaigns = () => {
       const end = dayjs(endTime);
       if (end.isBefore(start) || end.isSame(start)) {
         form.setFieldsValue({ camp_time_end: null });
+      }
+    }
+  };
+
+  // Handle camp date change - clear send date if it becomes invalid
+  const handleCampDateChange = (date) => {
+    const sendDate = form.getFieldValue('send_date');
+    if (date && sendDate) {
+      const camp = dayjs(date);
+      const send = dayjs(sendDate);
+      const today = dayjs().startOf('day');
+      
+      if (send.isBefore(today) || send.isAfter(camp) || send.isSame(camp)) {
+        form.setFieldsValue({ send_date: null });
+      }
+    }
+  };
+
+  // Handle closure start date change - clear send date if it becomes invalid
+  const handleClosureStartDateChange = (date) => {
+    const sendDate = form.getFieldValue('send_date');
+    if (date && sendDate) {
+      const closureStart = dayjs(date);
+      const send = dayjs(sendDate);
+      const today = dayjs().startOf('day');
+      
+      if (send.isBefore(today) || send.isAfter(closureStart) || send.isSame(closureStart)) {
+        form.setFieldsValue({ send_date: null });
       }
     }
   };
@@ -4058,21 +4169,21 @@ const Campaigns = () => {
                         >
                           View Details
                         </Button>,
-                        <Popconfirm
-                          title="Are you sure you want to delete this campaign?"
-                          onConfirm={() => deleteCampaign(campaign.id)}
-                          okText="Yes"
-                          cancelText="No"
-                        >
-                          <Button
-                            danger
-                            size="small"
-                            icon={<DeleteOutlined />}
-                            loading={deleteLoading}
-                          >
-                            Delete
-                          </Button>
-                        </Popconfirm>
+                        // <Popconfirm
+                        //   title="Are you sure you want to delete this campaign?"
+                        //   onConfirm={() => deleteCampaign(campaign.id)}
+                        //   okText="Yes"
+                        //   cancelText="No"
+                        // >
+                        //   <Button
+                        //     danger
+                        //     size="small"
+                        //     icon={<DeleteOutlined />}
+                        //     loading={deleteLoading}
+                        //   >
+                        //     Delete
+                        //   </Button>
+                        // </Popconfirm>
                       ]}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
@@ -4403,7 +4514,7 @@ const Campaigns = () => {
               )}
               
               {/* Show Delete button for scheduled campaigns (with ID) that are not sent */}
-              {/* {selectedCampaign && selectedCampaign.id && !isSentCampaign(selectedCampaign) && (
+              {selectedCampaign && selectedCampaign.id && !isSentCampaign(selectedCampaign) && (
                 <Popconfirm
                   title="Are you sure you want to delete this campaign?"
                   onConfirm={handleDeleteClick}
@@ -4418,7 +4529,7 @@ const Campaigns = () => {
                     Delete Campaign
                   </Button>
                 </Popconfirm>
-              )} */}
+              )}
             </>
           )
         }
@@ -4535,6 +4646,16 @@ const Campaigns = () => {
                       if (isMedicalCampCampaign(selectedCampaign) && changedValues.camp_time_start) {
                         handleStartTimeChange(changedValues.camp_time_start);
                       }
+
+                      // Handle camp date change for medical camp campaigns
+                      if (isMedicalCampCampaign(selectedCampaign) && changedValues.camp_date) {
+                        handleCampDateChange(changedValues.camp_date);
+                      }
+
+                      // Handle closure start date change for clinic closure campaigns
+                      if (isClinicClosureCampaign(selectedCampaign) && changedValues.closure_start_date) {
+                        handleClosureStartDateChange(changedValues.closure_start_date);
+                      }
                     }}
                   >
                     <Form.Item
@@ -4574,6 +4695,14 @@ const Campaigns = () => {
                                 // Add custom validation for end time in medical camp campaigns
                                 ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
                                   ? [{ validator: validateEndTime }] 
+                                  : []),
+                                // Add custom validation for send date in medical camp campaigns
+                                ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'send_date' 
+                                  ? [{ validator: validateSendDate }] 
+                                  : []),
+                                // Add custom validation for send date in clinic closure campaigns
+                                ...(isClinicClosureCampaign(selectedCampaign) && field.key === 'send_date' 
+                                  ? [{ validator: validateSendDateForClosure }] 
                                   : [])
                               ]}
                             >
@@ -4587,7 +4716,18 @@ const Campaigns = () => {
                                   disabledDate={
                                     field.key === 'custom_date_start' || field.key === 'custom_date_end' 
                                       ? disabledCustomDate // Past and present only for custom dates
+                                      : field.key === 'send_date' && isMedicalCampCampaign(selectedCampaign)
+                                      ? disabledSendDate // Send date must be between today and camp date
+                                      : field.key === 'send_date' && isClinicClosureCampaign(selectedCampaign)
+                                      ? disabledSendDateForClosure // Send date must be between today and closure start date
                                       : disabledFutureDate // Present and future only for other dates
+                                  }
+                                  onChange={
+                                    field.key === 'camp_date' && isMedicalCampCampaign(selectedCampaign)
+                                      ? handleCampDateChange
+                                      : field.key === 'closure_start_date' && isClinicClosureCampaign(selectedCampaign)
+                                      ? handleClosureStartDateChange
+                                      : undefined
                                   }
                                 />
                               ) : field.type === 'time' ? (
@@ -4664,7 +4804,7 @@ const Campaigns = () => {
                         )}
 
                         {/* Add note about custom date fields for ALL campaigns */}
-                        {(isMedicalCampCampaign(selectedCampaign) || isClinicClosureCampaign(selectedCampaign)) && (
+                        {/* {(isMedicalCampCampaign(selectedCampaign) || isClinicClosureCampaign(selectedCampaign)) && (
                           <div style={{
                             padding: "10px",
                             background: "#e6f7ff",
@@ -4676,7 +4816,7 @@ const Campaigns = () => {
                             <InfoCircleOutlined style={{ marginRight: "6px" }} />
                             Note: Custom Date Start and Custom Date End fields will only appear when you select "Custom" as the Patient Visit Range.
                           </div>
-                        )}
+                        )} */}
 
                         {/* Add note about time validation for medical camp campaigns */}
                         {isMedicalCampCampaign(selectedCampaign) && (
@@ -4691,6 +4831,38 @@ const Campaigns = () => {
                           }}>
                             <InfoCircleOutlined style={{ marginRight: "6px" }} />
                             Note: End time must be after start time. Please select start time first, then choose an end time that comes after it.
+                          </div>
+                        )}
+
+                        {/* Add note about send date validation for medical camp campaigns */}
+                        {isMedicalCampCampaign(selectedCampaign) && (
+                          <div style={{
+                            padding: "10px",
+                            background: "#fff7e6",
+                            borderRadius: "6px",
+                            marginBottom: "16px",
+                            fontSize: "12px",
+                            color: "#fa8c16",
+                            border: "1px solid #ffd591"
+                          }}>
+                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
+                            Note: Send date must be between today and camp date (cannot be in the past or on/after camp date). If you change the camp date, the send date will be cleared if it becomes invalid.
+                          </div>
+                        )}
+
+                        {/* Add note about send date validation for clinic closure campaigns */}
+                        {isClinicClosureCampaign(selectedCampaign) && (
+                          <div style={{
+                            padding: "10px",
+                            background: "#fff7e6",
+                            borderRadius: "6px",
+                            marginBottom: "16px",
+                            fontSize: "12px",
+                            color: "#fa8c16",
+                            border: "1px solid #ffd591"
+                          }}>
+                            <InfoCircleOutlined style={{ marginRight: "6px" }} />
+                            Note: Send date must be between today and closure start date (cannot be in the past or on/after closure start date). If you change the closure start date, the send date will be cleared if it becomes invalid.
                           </div>
                         )}
                       </>
@@ -4821,7 +4993,7 @@ const Campaigns = () => {
           border-radius: 8px;
           font-weight: 600;
           height: 40px;
-          boxShadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+          box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
         }
 
         .ant-btn-primary:hover {
