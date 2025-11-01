@@ -2409,13 +2409,13 @@ const FeedbackManager = () => {
                   >
                     Download Report
                   </Button>
-                  <Button 
+                  {/* <Button 
                     icon={<DownloadOutlined />} 
                     onClick={downloadComprehensiveReport}
                     loading={downloading}
                   >
                     Comprehensive Report
-                  </Button>
+                  </Button> */}
                 </Space>
               </div>
 
