@@ -3043,6 +3043,7 @@
 
 // export default Campaigns;
 
+
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   Card, Alert, Row, Col, Tag, Select, Switch, Typography,
@@ -3148,6 +3149,26 @@ const Campaigns = () => {
   // Sent campaigns state from API - NEW
   const [sentCampaigns, setSentCampaigns] = useState([]);
   const [filteredSentCampaigns, setFilteredSentCampaigns] = useState([]);
+
+  // Helper function to convert visit range abbreviation to full text
+  const formatVisitRange = (value) => {
+    if (!value) return '';
+    
+    switch(value) {
+      case '1m':
+        return '1 Month';
+      case '3m':
+        return '3 Months';
+      case '6m':
+        return '6 Months';
+      case '1y':
+        return '1 Year';
+      case 'custom':
+        return 'Custom Range';
+      default:
+        return value;
+    }
+  };
 
   // Add this helper function to validate dates for custom date range (past and present only)
   const disabledCustomDate = (current) => {
@@ -3294,15 +3315,25 @@ const Campaigns = () => {
     );
   };
 
-  // Helper function to format the sent date and time
+  // Helper function to format the sent date and time - UPDATED FORMAT
   const formatSentDateTime = (sentDateTime) => {
     if (!sentDateTime) return null;
     
-    // Parse the ISO date string and format it in a user-friendly way
+    // Parse the ISO date string and format it in the requested format
     const date = dayjs(sentDateTime);
     
-    // Format as "MMM DD, YYYY at h:mm A" (e.g., "Oct 31, 2025 at 9:21 AM")
-    return date.format('MMM DD, YYYY at h:mm A');
+    // Format as "MMMM DD, YYYY at h:mm A" (e.g., "November 02, 2025 at 2:51 PM")
+    return date.format('MMMM DD, YYYY [at] h:mm A');
+  };
+
+  // NEW: Helper function to filter input fields for display in Sent Campaigns
+  const filterInputFieldsForSentCampaigns = (inputFields) => {
+    if (!inputFields) return [];
+    return inputFields.filter(field => 
+      field.key !== 'age_min' && 
+      field.key !== 'age_max' &&
+      field.key !== 'send_date' 
+    );
   };
 
   // Wrap functions with useCallback to stabilize them
@@ -4218,6 +4249,16 @@ const Campaigns = () => {
                               </Text>
                             </div>
 
+                            {/* Display scheduled_count from API */}
+                            {campaign.scheduled_count !== undefined && (
+                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                                <SendOutlined style={{ marginRight: "8px", color: "#faad14" }} />
+                                <Text type="secondary">
+                                  Scheduled Count: {campaign.scheduled_count}
+                                </Text>
+                              </div>
+                            )}
+
                             {/* Display reserved amount */}
                             {campaign.reserved_amount !== undefined && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
@@ -4274,6 +4315,16 @@ const Campaigns = () => {
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
                                   Visit: {dayjs(getInputFieldValue(campaign, 'custom_date_start')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'custom_date_end')).format('MMM DD, YYYY')}
+                                </Text>
+                              </div>
+                            )}
+
+                            {/* Display visit range with full text */}
+                            {getInputFieldValue(campaign, 'visit_range') && (
+                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                                <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
+                                <Text type="secondary">
+                                  Patient Visit Range: {formatVisitRange(getInputFieldValue(campaign, 'visit_range'))}
                                 </Text>
                               </div>
                             )}
@@ -4372,7 +4423,7 @@ const Campaigns = () => {
                         title={campaign.message_template__template_name}
                         description={
                           <div style={{ marginTop: "12px" }}>
-                            {/* Display sent date and time */}
+                            {/* Display sent date and time with new format - REMOVED "Send Date" field */}
                             {campaign.sent_time_and_date && (
                               <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -4444,6 +4495,16 @@ const Campaigns = () => {
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
                                 <Text type="secondary">
                                   Visit: {dayjs(getInputFieldValue(campaign, 'custom_date_start')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'custom_date_end')).format('MMM DD, YYYY')}
+                                </Text>
+                              </div>
+                            )}
+
+                            {/* Display visit range with full text */}
+                            {getInputFieldValue(campaign, 'visit_range') && (
+                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                                <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
+                                <Text type="secondary">
+                                  Patient Visit Range: {formatVisitRange(getInputFieldValue(campaign, 'visit_range'))}
                                 </Text>
                               </div>
                             )}
@@ -4607,10 +4668,16 @@ const Campaigns = () => {
                   }}
                 >
                   <Statistic
-                    title={isSentCampaign(selectedCampaign) ? "Sent Count" : 
-                           selectedCampaign.total_sent !== undefined ? "Total Sent" : "Scheduled"}
-                    value={isSentCampaign(selectedCampaign) ? selectedCampaign.last_sent_count :
-                           selectedCampaign.total_sent || 0}
+                    title={
+                      isSentCampaign(selectedCampaign) ? "Sent Count" : 
+                      selectedCampaign.total_sent !== undefined ? "Total Sent" : 
+                      "Scheduled"
+                    }
+                    value={
+                      isSentCampaign(selectedCampaign) ? selectedCampaign.last_sent_count :
+                      selectedCampaign.total_sent !== undefined ? selectedCampaign.total_sent :
+                      selectedCampaign.scheduled_count || 0  // Show the actual scheduled count as the main value
+                    }
                     prefix={<SendOutlined />}
                     valueStyle={{ color: "#1890ff", fontSize: "24px" }}
                   />
@@ -4928,7 +4995,7 @@ const Campaigns = () => {
                 }}>
                   <p><strong>Template Name:</strong> {selectedCampaign.message_template__template_name}</p>
                   
-                  {/* Display sent date and time for sent campaigns */}
+                  {/* Display sent date and time for sent campaigns - REMOVED "Send Date" field */}
                   {isSentCampaign(selectedCampaign) && selectedCampaign.sent_time_and_date && (
                     <p><strong>Sent Date & Time:</strong> {formatSentDateTime(selectedCampaign.sent_time_and_date)}</p>
                   )}
@@ -4937,6 +5004,11 @@ const Campaigns = () => {
                     <p><strong>Sent Count:</strong> {selectedCampaign.last_sent_count}</p>
                   ) : selectedCampaign.total_sent !== undefined && (
                     <p><strong>Total Sent:</strong> {selectedCampaign.total_sent}</p>
+                  )}
+
+                  {/* Display scheduled_count for scheduled campaigns */}
+                  {selectedCampaign.scheduled_count !== undefined && (
+                    <p><strong>Scheduled Count:</strong> {selectedCampaign.scheduled_count}</p>
                   )}
 
                   {/* Display reserved amount only if it exists */}
@@ -4949,11 +5021,11 @@ const Campaigns = () => {
                     <p><strong>Campaign ID:</strong> {selectedCampaign.id}</p>
                   )}
 
-                  {/* Display campaign specific data only if input_fields exist */}
+                  {/* Display campaign specific data only if input_fields exist - FILTERED for sent campaigns */}
                   {selectedCampaign.input_fields && selectedCampaign.input_fields.length > 0 && (
                     <>
                       <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
-                      {filterInputFields(selectedCampaign.input_fields).map((field, index) => {
+                      {filterInputFieldsForSentCampaigns(selectedCampaign.input_fields).map((field, index) => {
                         // Skip custom date fields for ALL campaigns if visit range is not custom
                         if ((field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
                             !isVisitRangeCustom(selectedCampaign)) {
@@ -4971,7 +5043,9 @@ const Campaigns = () => {
                                 : field.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
                               }:
                             </strong> {
-                              field.type === 'date' && field.value
+                              field.key === 'visit_range' 
+                                ? formatVisitRange(field.value) // Use the helper function to format visit range
+                                : field.type === 'date' && field.value
                                 ? dayjs(field.value).format('MMMM DD, YYYY')
                                 : field.type === 'time' && field.value
                                 ? dayjs(field.value, ['h:mm A', 'HH:mm']).format('h:mm A') // Display in 12-hour format
@@ -5032,7 +5106,7 @@ const Campaigns = () => {
           border-radius: 8px;
           font-weight: 600;
           height: 40px;
-          box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+          boxShadow: 0 4px 10px rgba(102, 126, 234, 0.3);
         }
 
         .ant-btn-primary:hover {

@@ -3178,8 +3178,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [autoFetchCount, setAutoFetchCount] = useState(false);
   const [fetchCountTimeout, setFetchCountTimeout] = useState(null);
   
-  // Ref to track if component is mounted
+  // Refs to track component state
   const isMountedRef = useRef(true);
+  const prevTemplateIdRef = useRef(null);
+  const lastTemplateDataRef = useRef(null);
+  const drawerOpenedRef = useRef(false);
 
   // Fetch doctor and branch IDs from localStorage
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
@@ -3195,6 +3198,108 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
     return "212";
   });
+
+  // Core function to update template preview - MOVED UP
+  const updateTemplate = useCallback((values) => {
+    if (!selectedCampaign?.template) return;
+
+    let updatedTemplate = selectedCampaign.template;
+
+    // Replace newlines with <br/> for preview in all languages
+    updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
+
+    // Handle appointment confirmation template special case
+    if (isAppointmentConfirmationTemplate) {
+      const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
+      
+      updatedTemplate = updatedTemplate.replace(
+        /{arrival_time}/g,
+        `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
+      );
+      
+      if (values.mask_time !== undefined ? values.mask_time : maskTime) {
+        updatedTemplate = updatedTemplate.replace(
+          /{time}/g,
+          `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
+        );
+      } else {
+        updatedTemplate = updatedTemplate.replace(
+          /{time}/g,
+          `<strong style="color: black; font-weight: 600;">{time}</strong>`
+        );
+      }
+    }
+
+    // Wrap all other variables in <strong> tags
+    selectedCampaign?.input_fields?.forEach((field) => {
+      if (isAppointmentConfirmationTemplate && 
+          (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
+        return;
+      }
+      
+      let value = values[field.key];
+
+      if (value) {
+        if (field.type === "date") {
+          value = dayjs(value).format("DD-MM-YYYY");
+        } else if (field.type === "date_range" && Array.isArray(value)) {
+          const [startDate, endDate] = value;
+          const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
+          const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
+
+          updatedTemplate = updatedTemplate.replace(
+            /{start_date}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
+          );
+          updatedTemplate = updatedTemplate.replace(
+            /{end_date}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
+          );
+
+          value = `${formattedStartDate} to ${formattedEndDate}`;
+        } else if (field.type === "time") {
+          value = dayjs(value).format("HH:mm");
+        } else if (field.type === "time_range" && Array.isArray(value)) {
+          const [startTime, endTime] = value;
+          const formattedStartTime = dayjs(startTime).format("HH:mm");
+          const formattedEndTime = dayjs(endTime).format("HH:mm");
+
+          updatedTemplate = updatedTemplate.replace(
+            /{start_time}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
+          );
+          updatedTemplate = updatedTemplate.replace(
+            /{end_time}/g,
+            `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
+          );
+
+          value = `${formattedStartTime} to ${formattedEndTime}`;
+        }
+      }
+
+      updatedTemplate = updatedTemplate.replace(
+        new RegExp(`{${field.key}}`, "g"),
+        `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
+      );
+    });
+
+    updatedTemplate = updatedTemplate.replace(
+      /{start_date}/g,
+      `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
+    );
+    updatedTemplate = updatedTemplate.replace(
+      /{end_date}/g,
+      `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
+    );
+
+    // Handle text between asterisks *text* (bold text)
+    updatedTemplate = updatedTemplate.replace(
+      /\*([^*]+)\*/g,
+      (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
+    );
+
+    setFilledTemplate(updatedTemplate);
+  }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
 
   // Time range validator function - MOVED INSIDE COMPONENT
   const validateTimeRange = useCallback((_, value) => {
@@ -3269,6 +3374,92 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setIsFormValid(false);
     }
   }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
+
+  // Function to reset form to default values after sending/scheduling
+  const resetFormToDefaults = useCallback(() => {
+    // Clear any form errors first
+    form.resetFields();
+    
+    if (isClinicClosureTemplate) {
+      // Reset Clinic Closure form to defaults with empty fields
+      const defaultValues = {
+        // Leave date fields empty
+        closure_from_date: null,
+        closure_to_date: null,
+        days_of_closure: 0,
+        // Set the specific defaults you requested
+        visit_range: "all",
+        gender: "all",
+        age_range_start: 0,
+        age_range_end: 100,
+        send_type: "now",
+        // Leave schedule date empty
+        send_date: null
+      };
+      
+      // Set form values with a small delay to ensure reset is complete
+      setTimeout(() => {
+        form.setFieldsValue(defaultValues);
+        setVisitRange("all");
+        setSendType("now");
+        setDaysOfClosure(0);
+        setCustomDateRange(null);
+        
+        // Update template with default values
+        updateTemplate(defaultValues);
+        
+        // Check form validity after setting values
+        setTimeout(() => {
+          checkFormValidity();
+        }, 100);
+      }, 100);
+    } else if (isMedicalCampTemplate) {
+      // Reset Medical Camp form to defaults with empty fields
+      const defaultValues = {
+        // Leave date and time fields empty
+        camp_date: null,
+        camp_time_start: null,
+        camp_time_end: null,
+        // Clear text fields
+        camp_clinic_name: "",
+        camp_address: "",
+        // Set the specific defaults you requested
+        visit_range: "all",
+        gender: "all",
+        age_range_start: 0,
+        age_range_end: 100,
+        send_type: "now",
+        // Leave schedule date empty
+        send_date: null
+      };
+      
+      // Set form values with a small delay to ensure reset is complete
+      setTimeout(() => {
+        form.setFieldsValue(defaultValues);
+        setVisitRange("all");
+        setSendType("now");
+        setCustomDateRange(null);
+        
+        // Update template with default values
+        updateTemplate(defaultValues);
+        
+        // Check form validity after setting values
+        setTimeout(() => {
+          checkFormValidity();
+        }, 100);
+      }, 100);
+    }
+    
+    // Reset other states
+    setPatientCount(0);
+    setHasFetchedCount(false);
+    setMessageSent(false);
+    setAvailableCredit(0);
+    setCreditUsing(0);
+    setCreditMessage("");
+    setInsufficientCredits(false);
+    setShowInsufficientCreditWarning(false);
+  }, [form, isClinicClosureTemplate, isMedicalCampTemplate, updateTemplate, checkFormValidity]);
 
   // Real-time update function for patient count and credits
   const updatePatientCountAndCredits = useCallback(
@@ -3455,28 +3646,34 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/message-template/${templateId}/`);
       const templateData = response.data;
       
-      // Set template language
-      setTemplateLanguage(templateData.language || "en");
-      
-      // Set credits from API
-      setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
-      setSmsCredits(parseFloat(templateData.sms_credits) || 0);
-      
-      // Set WhatsApp preview - use the template field from API
-      const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
-      setWhatsappPreview(formattedWhatsapp);
-      
-      // Set SMS preview - use the sms_template field from API with highlighted variables
-      if (templateData.sms_template) {
-        const formattedSms = formatSmsTemplate(templateData.sms_template);
-        setSmsPreview(formattedSms);
-      } else {
-        // If no SMS template is available, show a message
-        setSmsPreview("<em>No SMS template available for this message type</em>");
+      // Only update state if the template data has actually changed
+      const templateDataStr = JSON.stringify(templateData);
+      if (templateDataStr !== lastTemplateDataRef.current) {
+        lastTemplateDataRef.current = templateDataStr;
+        
+        // Set template language
+        setTemplateLanguage(templateData.language || "en");
+        
+        // Set credits from API
+        setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
+        setSmsCredits(parseFloat(templateData.sms_credits) || 0);
+        
+        // Set WhatsApp preview - use the template field from API
+        const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
+        setWhatsappPreview(formattedWhatsapp);
+        
+        // Set SMS preview - use the sms_template field from API with highlighted variables
+        if (templateData.sms_template) {
+          const formattedSms = formatSmsTemplate(templateData.sms_template);
+          setSmsPreview(formattedSms);
+        } else {
+          // If no SMS template is available, show a message
+          setSmsPreview("<em>No SMS template available for this message type</em>");
+        }
+        
+        // Set filled template for the form
+        setFilledTemplate(formattedWhatsapp);
       }
-      
-      // Set filled template for the form
-      setFilledTemplate(formattedWhatsapp);
       
       return templateData;
     } catch (error) {
@@ -3506,8 +3703,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       
       return {
         template_name: "Clinic/Hospital Closed",
-        closure_start_date: dayjs(values.closure_from_date).format("YYYY-MM-DD"),
-        closure_end_date: dayjs(values.closure_to_date).format("YYYY-MM-DD"),
+        closure_start_date: values.closure_from_date ? dayjs(values.closure_from_date).format("YYYY-MM-DD") : null,
+        closure_end_date: values.closure_to_date ? dayjs(values.closure_to_date).format("YYYY-MM-DD") : null,
         visit_range: visitRange,
         custom_date_start: customDateStart,
         custom_date_end: customDateEnd,
@@ -3539,8 +3736,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
     if (isClinicClosureTemplate) {
       // Build input_fields according to the expected payload
-      const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
-      const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+      const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
+      const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
       const days = daysOfClosure;
       
       // Get patient selection values
@@ -3615,9 +3812,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       ];
     } else if (isMedicalCampTemplate) {
       // Build input_fields according to the sample payload
-      const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
-      const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
-      const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+      const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
+      const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
+      const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
       
       let customDateStart = null;
       let customDateEnd = null;
@@ -3816,6 +4013,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         } else {
           message.success(`Message sent successfully to ${newCount} patients!`);
         }
+        
+        // Reset form to defaults after successful send/schedule
+        setTimeout(() => {
+          resetFormToDefaults();
+        }, 2000);
       } else {
         throw new Error("Invalid payload for sending message");
       }
@@ -3973,108 +4175,6 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }, 100);
   };
 
-  // Core function to update template preview
-  const updateTemplate = useCallback((values) => {
-    if (!selectedCampaign?.template) return;
-
-    let updatedTemplate = selectedCampaign.template;
-
-    // Replace newlines with <br/> for preview in all languages
-    updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-
-    // Handle appointment confirmation template special case
-    if (isAppointmentConfirmationTemplate) {
-      const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
-      
-      updatedTemplate = updatedTemplate.replace(
-        /{arrival_time}/g,
-        `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
-      );
-      
-      if (values.mask_time !== undefined ? values.mask_time : maskTime) {
-        updatedTemplate = updatedTemplate.replace(
-          /{time}/g,
-          `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
-        );
-      } else {
-        updatedTemplate = updatedTemplate.replace(
-          /{time}/g,
-          `<strong style="color: black; font-weight: 600;">{time}</strong>`
-        );
-      }
-    }
-
-    // Wrap all other variables in <strong> tags
-    selectedCampaign?.input_fields?.forEach((field) => {
-      if (isAppointmentConfirmationTemplate && 
-          (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
-        return;
-      }
-      
-      let value = values[field.key];
-
-      if (value) {
-        if (field.type === "date") {
-          value = dayjs(value).format("DD-MM-YYYY");
-        } else if (field.type === "date_range" && Array.isArray(value)) {
-          const [startDate, endDate] = value;
-          const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
-          const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
-
-          updatedTemplate = updatedTemplate.replace(
-            /{start_date}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
-          );
-          updatedTemplate = updatedTemplate.replace(
-            /{end_date}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
-          );
-
-          value = `${formattedStartDate} to ${formattedEndDate}`;
-        } else if (field.type === "time") {
-          value = dayjs(value).format("HH:mm");
-        } else if (field.type === "time_range" && Array.isArray(value)) {
-          const [startTime, endTime] = value;
-          const formattedStartTime = dayjs(startTime).format("HH:mm");
-          const formattedEndTime = dayjs(endTime).format("HH:mm");
-
-          updatedTemplate = updatedTemplate.replace(
-            /{start_time}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
-          );
-          updatedTemplate = updatedTemplate.replace(
-            /{end_time}/g,
-            `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
-          );
-
-          value = `${formattedStartTime} to ${formattedEndTime}`;
-        }
-      }
-
-      updatedTemplate = updatedTemplate.replace(
-        new RegExp(`{${field.key}}`, "g"),
-        `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
-      );
-    });
-
-    updatedTemplate = updatedTemplate.replace(
-      /{start_date}/g,
-      `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
-    );
-    updatedTemplate = updatedTemplate.replace(
-      /{end_date}/g,
-      `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
-    );
-
-    // Handle text between asterisks *text* (bold text)
-    updatedTemplate = updatedTemplate.replace(
-      /\*([^*]+)\*/g,
-      (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
-    );
-
-    setFilledTemplate(updatedTemplate);
-  }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
-
   // Create a debounced version of updateTemplate for text fields
   const debouncedUpdateTemplate = useCallback(
     debounce((values) => {
@@ -4152,23 +4252,35 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   useEffect(() => {
     if (selectedCampaign) {
-      // Reset send button states when template changes
-      setPatientCount(0);
-      setHasFetchedCount(false);
-      setMessageSent(false);
-      setIsFormValid(false);
-      setAvailableCredit(0);
-      setCreditUsing(0);
-      setCreditMessage("");
-      setInsufficientCredits(false);
-      setShowInsufficientCreditWarning(false);
-      setAutoFetchCount(false);
+      const currentTemplateId = selectedCampaign.id;
+      const isSameTemplate = prevTemplateIdRef.current === currentTemplateId;
       
-      // Clear any pending fetch timeout
-      if (fetchCountTimeout) {
-        clearTimeout(fetchCountTimeout);
-        setFetchCountTimeout(null);
+      // Always reset states when the drawer is opened, even if it's the same template
+      if (visible && !drawerOpenedRef.current) {
+        // Reset send button states when drawer opens
+        setPatientCount(0);
+        setHasFetchedCount(false);
+        setMessageSent(false);
+        setIsFormValid(false);
+        setAvailableCredit(0);
+        setCreditUsing(0);
+        setCreditMessage("");
+        setInsufficientCredits(false);
+        setShowInsufficientCreditWarning(false);
+        setAutoFetchCount(false);
+        
+        // Clear any pending fetch timeout
+        if (fetchCountTimeout) {
+          clearTimeout(fetchCountTimeout);
+          setFetchCountTimeout(null);
+        }
+        
+        // Mark that the drawer has been opened
+        drawerOpenedRef.current = true;
       }
+      
+      // Update the previous template ID ref
+      prevTemplateIdRef.current = currentTemplateId;
       
       // Check if this is a preventive follow up template
       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
@@ -4214,220 +4326,125 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       // Fetch template data from API
       fetchTemplateData(selectedCampaign.id);
       
-      // Set form initial values based on template type
-      let initialValues = {};
-      
-      if (isPreventiveFollowUp) {
-        // Check if we have saved values for followup interval
-        const followupIntervalField = selectedCampaign.input_fields?.find(
-          field => field.key === "followup_interval_days"
-        );
+      // Only set form initial values if it's a different template or if the drawer was just opened
+      if (!isSameTemplate || (visible && !drawerOpenedRef.current)) {
+        // Set form initial values based on template type
+        let initialValues = {};
         
-        initialValues = {
-          followup_interval_days: followupIntervalField?.value || 14
-        };
-        setFollowupInterval(followupIntervalField?.value || 14);
-      } else if (isClinicClosure) {
-        // Check if we have saved values for clinic closure
-        const closureFromDateField = selectedCampaign.input_fields?.find(
-          field => field.key === "closure_start_date"
-        );
-        const closureToDateField = selectedCampaign.input_fields?.find(
-          field => field.key === "closure_end_date"
-        );
-        const sendTypeField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_type"
-        );
-        const sendDateField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_date"
-        );
-        
-        // Patient selection fields
-        const visitRangeField = selectedCampaign.input_fields?.find(
-          field => field.key === "visit_range"
-        );
-        const customDateStartField = selectedCampaign.input_fields?.find(
-          field => field.key === "custom_date_start"
-        );
-        const customDateEndField = selectedCampaign.input_fields?.find(
-          field => field.key === "custom_date_end"
-        );
-        const genderField = selectedCampaign.input_fields?.find(
-          field => field.key === "gender"
-        );
-        const ageRangeStartField = selectedCampaign.input_fields?.find(
-          field => field.key === "age_range_start"
-        );
-        const ageRangeEndField = selectedCampaign.input_fields?.find(
-          field => field.key === "age_range_end"
-        );
-
-        // Use saved values if available, otherwise use defaults
-        let fromDate = closureFromDateField?.value ? dayjs(closureFromDateField.value) : dayjs();
-        let toDate = closureToDateField?.value ? dayjs(closureToDateField.value) : dayjs().add(5, 'day');
-        let sendType = sendTypeField?.value || "now";
-        let sendDate = sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day');
-        
-        // Calculate days from the saved dates
-        const calculatedDays = toDate.diff(fromDate, 'day') + 1;
-        setDaysOfClosure(calculatedDays);
-        
-        initialValues = {
-          closure_from_date: fromDate,
-          closure_to_date: toDate,
-          days_of_closure: calculatedDays,
-          visit_range: visitRangeField?.value || "all",
-          gender: genderField?.value || "all",
-          age_range_start: ageRangeStartField?.value || 0,
-          age_range_end: ageRangeEndField?.value || 100,
-          send_type: sendType,
-          send_date: sendDate
-        };
-        
-        // Set custom date range if available
-        if (visitRangeField?.value === "custom" && customDateStartField?.value && customDateEndField?.value) {
-          initialValues.custom_date_range = [
-            dayjs(customDateStartField.value),
-            dayjs(customDateEndField.value)
-          ];
-          setCustomDateRange([
-            dayjs(customDateStartField.value),
-            dayjs(customDateEndField.value)
-          ]);
+        if (isPreventiveFollowUp) {
+          // Check if we have saved values for followup interval
+          const followupIntervalField = selectedCampaign.input_fields?.find(
+            field => field.key === "followup_interval_days"
+          );
+          
+          initialValues = {
+            followup_interval_days: followupIntervalField?.value || 14
+          };
+          setFollowupInterval(followupIntervalField?.value || 14);
+        } else if (isClinicClosure) {
+          // Always reset to default values when opening the drawer
+          initialValues = {
+            // Leave date fields empty
+            closure_from_date: null,
+            closure_to_date: null,
+            days_of_closure: 0,
+            // Set the specific defaults you requested
+            visit_range: "all",
+            gender: "all",
+            age_range_start: 0,
+            age_range_end: 100,
+            send_type: "now",
+            // Leave schedule date empty
+            send_date: null
+          };
+          
+          // Update state variables
+          setVisitRange("all");
+          setSendType("now");
+          setDaysOfClosure(0);
+          setCustomDateRange(null);
+        } else if (isMedicalCamp) {
+          // Always reset to default values when opening the drawer
+          initialValues = {
+            // Leave date and time fields empty
+            camp_date: null,
+            camp_time_start: null,
+            camp_time_end: null,
+            // Clear text fields
+            camp_clinic_name: "",
+            camp_address: "",
+            // Set the specific defaults you requested
+            visit_range: "all",
+            gender: "all",
+            age_range_start: 0,
+            age_range_end: 100,
+            send_type: "now",
+            // Leave schedule date empty
+            send_date: null
+          };
+          
+          // Update state variables
+          setVisitRange("all");
+          setSendType("now");
+          setCustomDateRange(null);
+        } else if (isFollowUp) {
+          const followDaysField = selectedCampaign.input_fields?.find(
+            field => field.key === "follow_days_before"
+          );
+          
+          initialValues = {
+            followup_days_before: followDaysField?.value || 2,
+            send_followup_reminder: true,
+            send_same_day_reminder: false
+          };
+        } else if (isAppointmentConfirmation) {
+          const arrivalTimeField = selectedCampaign.input_fields?.find(
+            field => field.key === "arrival_time"
+          );
+          const maskTimeField = selectedCampaign.input_fields?.find(
+            field => field.key === "mask_time_in_whatsapp"
+          );
+          
+          const initialArrivalMinutes = arrivalTimeField?.value || 15;
+          const initialMaskTime = maskTimeField?.value !== undefined ? maskTimeField.value : true;
+          
+          initialValues = {
+            arrival_minutes: initialArrivalMinutes,
+            mask_time: initialMaskTime
+          };
+          
+          setArrivalMinutes(initialArrivalMinutes);
+          setMaskTime(initialMaskTime);
+        } else if (isPrescription) {
+          initialValues = {
+            send_prescription_immediately: true,
+            include_medication_instructions: true,
+            include_next_appointment: false
+          };
+        } else if (isAppointmentReminder) {
+          const sendTypeField = selectedCampaign.input_fields?.find(
+            field => field.key === "send_type"
+          );
+          const sendTimeField = selectedCampaign.input_fields?.find(
+            field => field.key === "send_time"
+          );
+          
+          initialValues = {
+            send_type: sendTypeField?.value || "same_day",
+            send_time: sendTimeField?.value || "07:30"
+          };
         }
         
-        // Update state variables
-        setVisitRange(initialValues.visit_range);
-        setSendType(initialValues.send_type);
-      } else if (isMedicalCamp) {
-        // Check if we have saved values for medical camp
-        const campDateField = selectedCampaign.input_fields?.find(
-          field => field.key === "camp_date"
-        );
-        const campTimeStartField = selectedCampaign.input_fields?.find(
-          field => field.key === "camp_time_start"
-        );
-        const campTimeEndField = selectedCampaign.input_fields?.find(
-          field => field.key === "camp_time_end"
-        );
-        const campClinicNameField = selectedCampaign.input_fields?.find(
-          field => field.key === "camp_clinic_name"
-        );
-        const campAddressField = selectedCampaign.input_fields?.find(
-          field => field.key === "camp_address"
-        );
-        const visitRangeField = selectedCampaign.input_fields?.find(
-          field => field.key === "visit_range"
-        );
-        const customDateStartField = selectedCampaign.input_fields?.find(
-          field => field.key === "custom_date_start"
-        );
-        const customDateEndField = selectedCampaign.input_fields?.find(
-          field => field.key === "custom_date_end"
-        );
-        const genderField = selectedCampaign.input_fields?.find(
-          field => field.key === "gender"
-        );
-        const ageRangeStartField = selectedCampaign.input_fields?.find(
-          field => field.key === "age_range_start"
-        );
-        const ageRangeEndField = selectedCampaign.input_fields?.find(
-          field => field.key === "age_range_end"
-        );
-        const sendTypeField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_type"
-        );
-        const sendDateField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_date"
-        );
+        form.setFieldsValue(initialValues);
+        updateTemplate(initialValues);
         
-        // Use saved values if available, otherwise use defaults
-        initialValues = {
-          camp_date: campDateField?.value ? dayjs(campDateField.value) : dayjs(),
-          camp_time_start: campTimeStartField?.value ? dayjs(campTimeStartField.value, 'HH:mm') : dayjs().hour(9).minute(0),
-          camp_time_end: campTimeEndField?.value ? dayjs(campTimeEndField.value, 'HH:mm') : dayjs().hour(17).minute(0),
-          camp_clinic_name: campClinicNameField?.value || "",
-          camp_address: campAddressField?.value || "",
-          visit_range: visitRangeField?.value || "all",
-          gender: genderField?.value || "all",
-          age_range_start: ageRangeStartField?.value || 0,
-          age_range_end: ageRangeEndField?.value || 100,
-          send_type: sendTypeField?.value || "now",
-          send_date: sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day')
-        };
-        
-        // Set custom date range if available
-        if (visitRangeField?.value === "custom" && customDateStartField?.value && customDateEndField?.value) {
-          initialValues.custom_date_range = [
-            dayjs(customDateStartField.value),
-            dayjs(customDateEndField.value)
-          ];
-          setCustomDateRange([
-            dayjs(customDateStartField.value),
-            dayjs(customDateEndField.value)
-          ]);
-        }
-        
-        // Update state variables
-        setVisitRange(initialValues.visit_range);
-        setSendType(initialValues.send_type);
-      } else if (isFollowUp) {
-        const followDaysField = selectedCampaign.input_fields?.find(
-          field => field.key === "follow_days_before"
-        );
-        
-        initialValues = {
-          followup_days_before: followDaysField?.value || 2,
-          send_followup_reminder: true,
-          send_same_day_reminder: false
-        };
-      } else if (isAppointmentConfirmation) {
-        const arrivalTimeField = selectedCampaign.input_fields?.find(
-          field => field.key === "arrival_time"
-        );
-        const maskTimeField = selectedCampaign.input_fields?.find(
-          field => field.key === "mask_time_in_whatsapp"
-        );
-        
-        const initialArrivalMinutes = arrivalTimeField?.value || 15;
-        const initialMaskTime = maskTimeField?.value !== undefined ? maskTimeField.value : true;
-        
-        initialValues = {
-          arrival_minutes: initialArrivalMinutes,
-          mask_time: initialMaskTime
-        };
-        
-        setArrivalMinutes(initialArrivalMinutes);
-        setMaskTime(initialMaskTime);
-      } else if (isPrescription) {
-        initialValues = {
-          send_prescription_immediately: true,
-          include_medication_instructions: true,
-          include_next_appointment: false
-        };
-      } else if (isAppointmentReminder) {
-        const sendTypeField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_type"
-        );
-        const sendTimeField = selectedCampaign.input_fields?.find(
-          field => field.key === "send_time"
-        );
-        
-        initialValues = {
-          send_type: sendTypeField?.value || "same_day",
-          send_time: sendTimeField?.value || "07:30"
-        };
+        // Check form validity after setting initial values
+        setTimeout(() => {
+          checkFormValidity();
+        }, 100);
       }
-      
-      form.setFieldsValue(initialValues);
-      updateTemplate(initialValues);
-      
-      // Check form validity after setting initial values
-      setTimeout(() => {
-        checkFormValidity();
-      }, 100);
     }
-  }, [selectedCampaign, form, updateTemplate]);
+  }, [selectedCampaign, form, updateTemplate, checkFormValidity, visible]);
 
   // Reset states when drawer closes
   useEffect(() => {
@@ -4450,6 +4467,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         clearTimeout(fetchCountTimeout);
         setFetchCountTimeout(null);
       }
+      
+      // Reset template refs when drawer closes
+      prevTemplateIdRef.current = null;
+      lastTemplateDataRef.current = null;
+      drawerOpenedRef.current = false;
     }
   }, [visible]);
 
@@ -4520,8 +4542,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         ];
       } else if (isClinicClosureTemplate) {
         // Build input_fields according to the expected payload
-        const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
-        const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+        const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
+        const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
         const days = daysOfClosure;
         
         // Get patient selection values
@@ -4596,9 +4618,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         ];
       } else if (isMedicalCampTemplate) {
         // Build input_fields according to the sample payload
-        const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
-        const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
-        const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+        const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
+        const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
+        const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
         
         let customDateStart = null;
         let customDateEnd = null;
@@ -4874,6 +4896,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         selectToDate: "Please select a valid 'To' date",
         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
         selectScheduleDate: "Please select a valid schedule date",
+        ageNegativeError: "Age cannot be negative. Please enter a valid age.",
       },
       en: {
         save: "Save",
@@ -4929,6 +4952,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         selectToDate: "Please select a valid 'To' date",
         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
         selectScheduleDate: "Please select a valid schedule date",
+        ageNegativeError: "Age cannot be negative. Please enter a valid age.",
       },
       mr: {
         save: "जतन करा",
@@ -4984,6 +5008,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         selectToDate: "Please select a valid 'To' date",
         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
         selectScheduleDate: "Please select a valid schedule date",
+        ageNegativeError: "Age cannot be negative. Please enter a valid age.",
       }
     };
     
@@ -5180,11 +5205,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
           {/* NEW: Patient Selection Section for Clinic Closure */}
           <div style={{ marginBottom: "24px" }}>
-           
+            <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
+              {getLanguageText('selectPatients')}
+            </Text>
             
             <Form.Item
               name="visit_range"
-              label={<strong>Select Patients who visited in last</strong>}
               rules={[{ required: true, message: "Please select visit range" }]}
             >
               <Radio.Group onChange={(e) => {
@@ -5193,11 +5219,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 updatePatientCountAndCredits();
               }}>
                 <Space direction="vertical" style={{ width: "100%" }}>
-                  <Radio value="all">All Patients</Radio>
-                  <Radio value="3m">3 Months</Radio>
-                  <Radio value="6m">6 Months</Radio>
-                  <Radio value="1y">1 Year</Radio>
-                  <Radio value="custom">Date Range</Radio>
+                  <Radio value="all">{getLanguageText('allPatients')}</Radio>
+                  <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
+                  <Radio value="6m">{getLanguageText('sixMonth')}</Radio>
+                  <Radio value="1y">{getLanguageText('oneYear')}</Radio>
+                  <Radio value="custom">{getLanguageText('dateRange')}</Radio>
                 </Space>
               </Radio.Group>
             </Form.Item>
@@ -5224,7 +5250,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             
             <Form.Item
               name="gender"
-              label="Gender"
+              label={getLanguageText('gender')}
               rules={[{ required: true, message: "Please select gender" }]}
             >
               <Radio.Group onChange={() => {
@@ -5232,20 +5258,33 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 updatePatientCountAndCredits();
               }}>
                 <Space>
-                  <Radio value="all">All</Radio>
-                  <Radio value="male">Male</Radio>
-                  <Radio value="female">Female</Radio>
+                  <Radio value="all">{getLanguageText('all')}</Radio>
+                  <Radio value="male">{getLanguageText('male')}</Radio>
+                  <Radio value="female">{getLanguageText('female')}</Radio>
                 </Space>
               </Radio.Group>
             </Form.Item>
             
             <Form.Item
               name="age_range"
-              label="Age Range"
+              label={getLanguageText('ageRange')}
             >
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="age_range_start" noStyle>
+                  <Form.Item 
+                    name="age_range_start" 
+                    noStyle
+                    rules={[
+                      {
+                        validator: (_, value) => {
+                          if (value < 0) {
+                            return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+                          }
+                          return Promise.resolve();
+                        }
+                      }
+                    ]}
+                  >
                     <InputNumber 
                       min={0} 
                       max={100} 
@@ -5259,7 +5298,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="age_range_end" noStyle>
+                  <Form.Item 
+                    name="age_range_end" 
+                    noStyle
+                    rules={[
+                      {
+                        validator: (_, value) => {
+                          if (value < 0) {
+                            return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+                          }
+                          return Promise.resolve();
+                        }
+                      }
+                    ]}
+                  >
                     <InputNumber 
                       min={0} 
                       max={100} 
@@ -5280,7 +5332,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
           <div>
             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
-              {getLanguageText('sendType')}
+              {getLanguageText('scheduling')}
             </Text>
             
             <Form.Item
@@ -5573,7 +5625,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             >
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="age_range_start" noStyle>
+                  <Form.Item 
+                    name="age_range_start" 
+                    noStyle
+                    rules={[
+                      {
+                        validator: (_, value) => {
+                          if (value < 0) {
+                            return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+                          }
+                          return Promise.resolve();
+                        }
+                      }
+                    ]}
+                  >
                     <InputNumber 
                       min={0} 
                       max={100} 
@@ -5587,7 +5652,20 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <Form.Item name="age_range_end" noStyle>
+                  <Form.Item 
+                    name="age_range_end" 
+                    noStyle
+                    rules={[
+                      {
+                        validator: (_, value) => {
+                          if (value < 0) {
+                            return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+                          }
+                          return Promise.resolve();
+                        }
+                      }
+                    ]}
+                  >
                     <InputNumber 
                       min={0} 
                       max={100} 
