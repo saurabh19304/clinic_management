@@ -556,7 +556,6 @@
 // export default ClinicalRegistration;
 
 
-
 import React, { useEffect, useState } from "react";
 import {
   Card,
@@ -606,6 +605,7 @@ const ClinicalRegistration = () => {
     branch_name: "",
     address: "",
     state: "",
+    state_name: "", // Add state_name to store the display name
     district: "",
     city: "",
     pincode: "",
@@ -767,6 +767,12 @@ const ClinicalRegistration = () => {
     }));
   };
 
+  // Function to get state name by ID
+  const getStateNameById = (stateId) => {
+    const state = stateList.find(item => item.id === stateId);
+    return state ? state.name : stateId; // Return name if found, otherwise return the ID
+  };
+
   useEffect(() => {
     getRegistrationData();
     getStateList();
@@ -776,7 +782,15 @@ const ClinicalRegistration = () => {
 
   const handlePreviewClick = () => {
     let values = form.getFieldsValue();
-    setBranchValues(values);
+    
+    // Get state name for preview
+    const stateName = getStateNameById(values.state);
+    
+    setBranchValues(prev => ({
+      ...prev,
+      ...values,
+      state_name: stateName // Store the state name for display
+    }));
     setIsPreview(true);
   };
 
@@ -845,6 +859,20 @@ const ClinicalRegistration = () => {
         expiry_date: dayjs(data?.expiry_date)
       })
     }
+    
+    // Set branchValues with state name for preview
+    const stateName = getStateNameById(data?.state);
+    setBranchValues(prev => ({
+      ...prev,
+      state: data?.state,
+      state_name: stateName,
+      establishment_name: data?.establishment_name,
+      branch_name: data?.branch_name,
+      address: data?.address,
+      district: data?.district,
+      city: data?.city,
+      pincode: data?.pincode
+    }));
   };
 
   const handleSubmitDetails = () => {
@@ -949,7 +977,7 @@ const ClinicalRegistration = () => {
         {branchValues?.address && (
           <div className="">
             {branchValues?.address}, {branchValues?.city},{" "}
-            {branchValues?.district}, {branchValues?.state} -{" "}
+            {branchValues?.district}, {branchValues?.state_name} - {" "}
             {branchValues.pincode}
           </div>
         )}
@@ -958,14 +986,15 @@ const ClinicalRegistration = () => {
   };
 
   const stateOptions = stateList?.map((each) => (
-    <option id={each.id} value={each?.id}>
-      {each?.name}
-    </option>
+    <Select.Option key={each.id} value={each.id}>
+      {each.name}
+    </Select.Option>
   ));
+
   const registrationOptions = registrationTypes?.map((each) => (
-    <option id={each.id} value={each?.id}>
-      {each?.registration_type}
-    </option>
+    <Select.Option key={each.id} value={each.id}>
+      {each.registration_type}
+    </Select.Option>
   ));
 
   const user = JSON.parse(localStorage.getItem("user")) || {};
@@ -1100,28 +1129,29 @@ const ClinicalRegistration = () => {
               </Form.Item>
             </Col>
 
-          <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-  <Form.Item
-    name={"state"}
-    label="State"
-    rules={[{ required: "true", message: "Please select state" }]}
-  >
-    <Select
-      placeholder="Select State"
-      showSearch
-      filterOption={(input, option) =>
-        option.children.toLowerCase().includes(input.toLowerCase())
-      }
-      onChange={(e) => handleBranchValues("state", e)}
-    >
-      {stateList?.map((each) => (
-        <Select.Option key={each.id} value={each.id}>
-          {each.name}
-        </Select.Option>
-      ))}
-    </Select>
-  </Form.Item>
-</Col>
+            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+              <Form.Item
+                name={"state"}
+                label="State"
+                rules={[{ required: "true", message: "Please select state" }]}
+              >
+                <Select
+                  placeholder="Select State"
+                  showSearch
+                  filterOption={(input, option) =>
+                    option.children.toLowerCase().includes(input.toLowerCase())
+                  }
+                  onChange={(value) => {
+                    handleBranchValues("state", value);
+                    // Also update the state name in branchValues
+                    const stateName = getStateNameById(value);
+                    handleBranchValues("state_name", stateName);
+                  }}
+                >
+                  {stateOptions}
+                </Select>
+              </Form.Item>
+            </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
@@ -1278,41 +1308,6 @@ const ClinicalRegistration = () => {
             </Col>
           </Row>
         </Card>
-        {/* {isPreview && (
-          <Card
-            className="preview-card"
-            title={
-              <Space>
-                <Text strong>PREVIEW</Text>
-                <CloseOutlined
-                  onClick={() => setIsPreview(false)}
-                  className="close-icon"
-                />
-              </Space>
-            }
-            loading={loading}
-          >
-            <Space direction="vertical" size="small" className="preview-content">
-              <Title level={4} className="establishment-name">
-                {previewData?.establishment_name || "Establishment Name"}{' '}
-                {previewData?.branch || "Branch"}
-              </Title>
-              <Space className="address-line">
-                <EnvironmentOutlined />
-                <Text>
-                  {previewData?.address || "Address"},{' '}
-                  {previewData?.city || "City"},{' '}
-                  {previewData?.district || "District"} - {' '}
-                  {previewData?.pincode || "Pincode"}
-                </Text>
-              </Space>
-              <Space className="phone-line">
-                <PhoneOutlined />
-                <Text>{previewData?.phone || "Mobile No."}</Text>
-              </Space>
-            </Space>
-          </Card>
-        )} */}
         {isPreview && getBranchPreview()}
         <div className="d-flex justify-content-end m-4">
           <Form.Item>
