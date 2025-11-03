@@ -602,6 +602,7 @@
 
 
 
+
 import React, { useState, useEffect } from "react";
 import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip, Select } from "antd";
 import { EditOutlined, CheckOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
@@ -781,7 +782,8 @@ const AddCreditsModal = ({ visible, onClose }) => {
     if (!isValidAmount()) return;
     const baseAmount = getAmount();
     const netPayableAmount = calculateNetAmount();
-    if (baseAmount > 200000) {
+    // Changed from > 200000 to >= 200000
+    if (baseAmount >= 200000) {
       if (bankDetailsError) {
         bankForm.validateFields()
           .then(() => {
@@ -818,7 +820,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
   return (
     <Modal visible={visible} title="Amount to be added in Wallet" onCancel={onClose} footer={null} width={600}>
       <Space direction="vertical" style={{ width: "100%" }} size="middle">
-        {getAmount() > 200000 && <Alert message="Payments exceeding INR 200000 should be made via bank transfer." type="info" showIcon style={{ marginBottom: 16 }} />}
+        {getAmount() >= 200000 && <Alert message="Payments equal to or exceeding INR 200000 should be made via bank transfer." type="info" showIcon style={{ marginBottom: 16 }} />}
 
         <Text>Select a preset amount:</Text>
         <Space>
@@ -829,7 +831,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
           ))}
         </Space>
 
-        <Text>Or enter an additional custom amount:</Text>
+        <Text>Or enter an additional custom amount minimum ₹500:</Text>
         <Input placeholder="Enter additional amount" value={customAmount} onChange={handleCustomChange} type="number" prefix="₹" />
 
         <Divider />
@@ -847,7 +849,8 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
         <Divider />
 
-        {getAmount() > 200000 && (
+        {/* Changed from > 200000 to >= 200000 */}
+        {getAmount() >= 200000 && (
           <Card title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>} style={{ borderRadius: 8, border: "1px solid #d9d9d9" }}>
             <Spin spinning={loadingBankDetails}>
               {bankDetailsError ? (
