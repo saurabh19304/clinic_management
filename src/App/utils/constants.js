@@ -216,12 +216,16 @@ export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null) =>
 
 export const patientPrefixes = [
   {
-    label: "M/B/O",
-    value: "mbo",
+    label: "Dr.",
+    value: "dr",
   },
   {
-    label: "F/B/O",
-    value: "fbo",
+    label: "Mr.",
+    value: "mr",
+  },
+  {
+    label: "Mrs.",
+    value: "mrs",
   },
 ];
 
@@ -237,8 +241,9 @@ export const ALL_TRANSACTION_TYPE = [
 ];
 
 export const mapPatientPrefix = {
-  mbo: "M/B/O",
-  fbo: "F/B/O",
+  dr: "Dr.",
+  mr: "Mr.",
+  mrs: "Mrs.",
 };
 
 export const TRANSACTION_TYPE = [

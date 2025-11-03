@@ -2845,8 +2845,6 @@
 
 
 
-
-
 import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
@@ -2892,6 +2890,49 @@ function PrescriptionPreview({
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
+
+  // Helper function to format date with day of the week and calculate duration
+  const formatDateWithDay = (dateString, currentDate = new Date()) => {
+    if (!dateString) return "";
+    
+    let revisitDate;
+    
+    // Try to parse the revisit date in different formats
+    if (dateString.includes("/")) {
+      const parts = dateString.split("/");
+      if (parts[2] && parts[2].length === 4) {
+        revisitDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+      } else {
+        revisitDate = new Date(dateString);
+      }
+    } else {
+      revisitDate = new Date(dateString);
+    }
+    
+    // If revisit date is invalid, return the original string
+    if (isNaN(revisitDate.getTime())) {
+      return dateString;
+    }
+    
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const dayName = days[revisitDate.getDay()];
+    
+    // Format the date as DD MMM YYYY (03 Dec 2025)
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const formattedDate = `${revisitDate.getDate().toString().padStart(2, '0')} ${months[revisitDate.getMonth()]} ${revisitDate.getFullYear()}`;
+    
+    // Calculate days difference
+    const timeDiff = revisitDate.getTime() - currentDate.getTime();
+    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+    
+    if (daysDiff > 0) {
+      return `After ${daysDiff} day${daysDiff !== 1 ? 's' : ''} - ${formattedDate} (${dayName})`;
+    } else if (daysDiff === 0) {
+      return `Today - ${formattedDate} (${dayName})`;
+    } else {
+      return `${formattedDate} (${dayName})`;
+    }
   };
 
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -3545,7 +3586,7 @@ function PrescriptionPreview({
                 NEXT VISIT :
               </span>{" "}
               <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                {revisit}
+                {formatDateWithDay(revisit)} {/* Use the updated function here */}
                 {followupNote && (
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                     , {followupNote}

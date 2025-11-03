@@ -1765,6 +1765,7 @@ export default function PatientForm({
   const [calculatedAge, setCalculatedAge] = useState(null);
   const [isAgeFromDob, setIsAgeFromDob] = useState(false);
   const [ageDisplayValue, setAgeDisplayValue] = useState("0");
+  const [isAgeFieldFocused, setIsAgeFieldFocused] = useState(false);
 
   // Function to disable future dates in the DatePicker
   const disableFutureDates = (current) => {
@@ -1805,16 +1806,16 @@ export default function PatientForm({
     // Create display value in "X Years, Y Months, Z Days" format
     const parts = [];
     if (years > 0) {
-      parts.push(`${years} Year${years !== 1 ? 's' : ''}`);
+      parts.push(`${years}Y`);
     }
     if (months > 0) {
-      parts.push(`${months} Month${months !== 1 ? 's' : ''}`);
+      parts.push(`${months}M`);
     }
     if (days > 0 || (years === 0 && months === 0)) {
-      parts.push(`${days} Day${days !== 1 ? 's' : ''}`);
+      parts.push(`${days}D`);
     }
     
-    const displayValue = parts.join(', ');
+    const displayValue = parts.join(' ');
     
     setAgeDisplayValue(displayValue);
     setCalculatedAge({ years, months, days });
@@ -1939,8 +1940,8 @@ export default function PatientForm({
         <Card 
           title={
             <div className="d-flex align-items-center">
-              <UserOutlined className="me-2" />
-              <span className="mobile-card-title">New Patient Registration</span>
+              <UserOutlined className="me-1" />
+              <span className="mobile-card-title">New Patient</span>
             </div>
           }
           extra={
@@ -2006,21 +2007,21 @@ export default function PatientForm({
           >
             <div className="patient-form-section">
               <h4 className="form-section-title">
-                <UserOutlined className="me-2" />
-                <span>Personal Information</span>
+                <UserOutlined className="me-1" />
+                <span>Personal</span>
               </h4>
               
-              <Row gutter={[16, 16]}>
+              <Row gutter={[4, 4]}>
                 <Col xs={24} md={6}>
                   <div className="avatar-upload-section">
-                    <div className="text-center mb-3">
+                    <div className="text-center mb-1">
                       {selectedImage ? (
-                        <Avatar shape="square" src={selectedImage} size={100} />
+                        <Avatar shape="square" src={selectedImage} size={60} />
                       ) : (
                         <Avatar
                           shape="square"
                           icon={<UserOutlined />}
-                          size={100}
+                          size={60}
                           className="avatar-placeholder"
                         />
                       )}
@@ -2031,9 +2032,9 @@ export default function PatientForm({
                           <label
                             htmlFor="profile"
                             role="button"
-                            className="ant-btn ant-btn-primary ant-btn-sm px-3 py-1 text-white"
+                            className="ant-btn ant-btn-primary ant-btn-xs px-1 py-0 text-white"
                           >
-                            Upload Image
+                            Upload
                           </label>
                           <input
                             id="profile"
@@ -2053,7 +2054,7 @@ export default function PatientForm({
                           size="small"
                           danger
                         >
-                          Remove Image
+                          Remove
                         </Button>
                       )}
                     </div>
@@ -2061,10 +2062,10 @@ export default function PatientForm({
                 </Col>
                 
                 <Col xs={24} md={18}>
-                  <Row gutter={[16, 16]}>
+                  <Row gutter={[4, 4]}>
                     <Col xs={24} sm={6}>
-                      <Form.Item name={"prefix"} label={"Prefix"}>
-                        <Select placeholder="Select" allowClear>
+                      <Form.Item name={"prefix"} label={"Prefix"} className="compact-form-item">
+                        <Select placeholder="Select" allowClear size="small">
                           {patientPrefixes?.map(({ label, value }) => (
                             <Select.Option key={value} value={value}>{label}</Select.Option>
                           ))}
@@ -2072,21 +2073,21 @@ export default function PatientForm({
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={18}>
-                      <Form.Item
-                        name={"first_name"}
-                        label={"First Name"}
-                        normalize={(value) => value?.toUpperCase()}
-                        rules={[
-                          { required: true, message: "First name is required!" },
-                          {
-                            pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                            message:
-                              "Only alphabets, spaces, and special characters are allowed!",
-                          },
-                        ]}
-                      >
-                        <Input placeholder="Enter first name" size="large" />
-                      </Form.Item>
+                                          <Form.Item
+                      name={"first_name"}
+                      label={"First Name"}
+                      normalize={(value) => value?.toUpperCase()}
+                      rules={[
+                        { required: true, message: "First name is required!" },
+                        {
+                          pattern: /^[A-Za-z]+$/,
+                          message: "Only alphabetic characters are allowed!",
+                        },
+                      ]}
+                      className="compact-form-item"
+                    >
+                      <Input placeholder="First name" size="small" />
+                    </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
                       <Form.Item
@@ -2099,8 +2100,9 @@ export default function PatientForm({
                             message: "Only alphabets are allowed!",
                           },
                         ]}
+                        className="compact-form-item"
                       >
-                        <Input placeholder="Enter middle name" size="large" />
+                        <Input placeholder="Middle name" size="small" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
@@ -2114,8 +2116,9 @@ export default function PatientForm({
                             message: "Only alphabets are allowed!",
                           },
                         ]}
+                        className="compact-form-item"
                       >
-                        <Input placeholder="Enter last name" size="large" />
+                        <Input placeholder="Last name" size="small" />
                       </Form.Item>
                     </Col>
                   </Row>
@@ -2123,19 +2126,20 @@ export default function PatientForm({
               </Row>
             </div>
 
-            <Divider />
+            <Divider className="ultra-compact-divider" />
 
             <div className="patient-form-section">
               <h4 className="form-section-title">
-                <CalendarOutlined className="me-2" />
-                <span>Demographic Information</span>
+                <CalendarOutlined className="me-1" />
+                <span>Details</span>
               </h4>
               
-              <Row gutter={[16, 16]}>
+              <Row gutter={[4, 4]}>
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item 
                     name={"dob"} 
-                    label={"Date of Birth (Optional)"}
+                    label={"DOB (Optional)"}
+                    className="compact-form-item"
                     rules={[
                       ({ getFieldValue }) => ({
                         validator(_, value) {
@@ -2150,12 +2154,12 @@ export default function PatientForm({
                     <DatePicker 
                       format={"YYYY-MM-DD"} 
                       style={{ width: "100%" }} 
-                      size="large"
+                      size="small"
                       disabledDate={disableFutureDates}
                       onChange={(date) => {
                         calculateAge(date);
                       }}
-                      placeholder="Select date of birth"
+                      placeholder="Select DOB"
                     />
                   </Form.Item>
                 </Col>
@@ -2167,12 +2171,12 @@ export default function PatientForm({
                     rules={[
                       { 
                         required: true, 
-                        message: "Age is required! Either enter DOB or manually enter age." 
+                        message: "Age is required!" 
                       },
                       {
                         validator: (_, value) => {
                           if (value && (isNaN(value) || value < 0 || value > 150)) {
-                            return Promise.reject(new Error('Please enter a valid age between 0 and 150'));
+                            return Promise.reject(new Error('Please enter a valid age'));
                           }
                           return Promise.resolve();
                         },
@@ -2190,53 +2194,50 @@ export default function PatientForm({
                     </label>
                     <Input 
                       style={{ width: "100%" }} 
-                      size="large"
-                      placeholder={isAgeFromDob ? "Auto-calculated" : "Enter age in years"}
-                      value={ageDisplayValue}
+                      size="small"
+                      placeholder={isAgeFromDob ? "Auto" : "Enter age"}
+                      value={isAgeFieldFocused && ageDisplayValue === "0" ? "" : ageDisplayValue}
                       disabled={isAgeFromDob}
-                      addonAfter={isAgeFromDob ? "" : "years"}
-                      onChange={(e) => {
-                        // Only allow changes if not disabled (not from DOB)
-                        if (isAgeFromDob) return;
-                        
-                        // Only allow numbers
-                        const value = e.target.value.replace(/[^\d.]/g, '');
-                        // Ensure only one decimal point
-                        const parts = value.split('.');
-                        if (parts.length > 2) {
-                          return;
+                      addonAfter={isAgeFromDob ? "" : "yrs"}
+                      onFocus={() => {
+                        if (!isAgeFromDob) {
+                          setIsAgeFieldFocused(true);
+                          if (ageDisplayValue === "0") {
+                            setAgeDisplayValue("");
+                          }
                         }
-                        
-                        // Convert to number and update form
+                      }}
+                      onChange={(e) => {
+                        if (isAgeFromDob) return;
+                        const value = e.target.value.replace(/[^\d.]/g, '');
+                        const parts = value.split('.');
+                        if (parts.length > 2) return;
                         const numericValue = parseFloat(value);
                         if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
                           setAgeDisplayValue(value);
                           formRef.setFieldsValue({ age: numericValue });
-                          // Clear DOB when manually entering age
                           formRef.setFieldsValue({ dob: null });
                           setCalculatedAge(null);
+                        } else if (value === '') {
+                          setAgeDisplayValue("");
+                          formRef.setFieldsValue({ age: null });
                         }
                       }}
                       onBlur={(e) => {
-                        // Only process if not disabled (not from DOB)
+                        setIsAgeFieldFocused(false);
                         if (isAgeFromDob) return;
-                        
                         const value = e.target.value;
                         const numericValue = parseFloat(value);
-                        
                         if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
-                          // Convert decimal to years and months for display
                           const years = Math.floor(numericValue);
                           const months = Math.round((numericValue - years) * 12);
-                          
-                          let displayText = `${years} Year${years !== 1 ? 's' : ''}`;
+                          let displayText = `${years}Y`;
                           if (months > 0) {
-                            displayText += `, ${months} Month${months !== 1 ? 's' : ''}`;
+                            displayText += ` ${months}M`;
                           }
-                          
                           setAgeDisplayValue(displayText);
                           formRef.setFieldsValue({ age: numericValue });
-                        } else if (value === '') {
+                        } else if (value === '' || value === undefined) {
                           setAgeDisplayValue("0");
                           formRef.setFieldsValue({ age: 0 });
                         }
@@ -2245,9 +2246,7 @@ export default function PatientForm({
                     {isAgeFromDob && calculatedAge && (
                       <div className="age-source-indicator">
                         <CalculatorOutlined className="me-1" />
-                        <small className="text-muted">
-                          Age calculated from Date of Birth
-                        </small>
+                        <small>From DOB</small>
                       </div>
                     )}
                   </div>
@@ -2260,11 +2259,12 @@ export default function PatientForm({
                     rules={[
                       { required: true, message: "Gender is required!" }
                     ]}
+                    className="compact-form-item"
                   >
-                    <Radio.Group className="gender-radio-group">
+                    <Radio.Group className="gender-radio-group" size="small">
                       <Radio.Button value="male">Male</Radio.Button>
                       <Radio.Button value="female">Female</Radio.Button>
-                      <Radio.Button value="others">Other</Radio.Button>
+                      <Radio.Button value="others">Others</Radio.Button>
                     </Radio.Group>
                   </Form.Item>
                 </Col>
@@ -2272,26 +2272,26 @@ export default function PatientForm({
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item
                     name={"contact"}
-                    label={"Whatsapp Number"}
+                    label={"Mobile"}
                     rules={[
-                      { required: true, message: "Whatsapp number is required!" },
+                      { required: true, message: "Mobile is required!" },
                       {
                         pattern: /^\d{10}$/,
-                        message: "Must be exactly 10 digits!",
+                        message: "10 digits required!",
                       },
                     ]}
+                    className="compact-form-item"
                   >
                     <Input
                       maxLength={10}
                       style={{ width: "100%" }}
-                      placeholder="Enter 10-digit number"
-                      size="large"
+                      placeholder="10-digit number"
+                      size="small"
                       type="tel"
                       inputMode="numeric"
                       pattern="[0-9]*"
                       prefix={<PhoneOutlined />}
                       onChange={(e) => {
-                        // Allow only digits
                         const value = e.target.value.replace(/\D/g, "");
                         formRef.setFieldsValue({ contact: value });
                       }}
@@ -2302,47 +2302,49 @@ export default function PatientForm({
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item
                     name={"email"}
-                    label={"Email Address"}
+                    label={"Email"}
                     rules={[
                       {
                         type: "email",
-                        message: "Please enter a valid email address!",
+                        message: "Valid email required!",
                       },
                     ]}
+                    className="compact-form-item"
                   >
                     <Input 
                       style={{ width: "100%" }} 
-                      placeholder="Enter email address" 
-                      size="large"
+                      placeholder="Email address" 
+                      size="small"
                     />
                   </Form.Item>
                 </Col>
               </Row>
             </div>
 
-            <Divider />
+            <Divider className="ultra-compact-divider" />
 
             <div className="patient-form-section">
               <h4 className="form-section-title">
-                <span>Location Information</span>
+                <span>Location</span>
               </h4>
               
-              <Row gutter={[16, 16]}>
+              <Row gutter={[4, 4]}>
                 <Col xs={24} md={12}>
                   <Form.Item
                     label="City"
                     name="city"
+                    className="compact-form-item"
                     rules={[
                       {
                         pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                        message: "Only alphabets are allowed!",
+                        message: "Only alphabets allowed!",
                       },
                     ]}
                   >
                     <Input
                       style={{ width: "100%" }}
-                      placeholder="Enter city"
-                      size="large"
+                      placeholder="City"
+                      size="small"
                       value={selectedCity}
                       onChange={(e) => {
                         setSelectedCity(e.target.value);
@@ -2354,7 +2356,7 @@ export default function PatientForm({
                         <Spin size="small" />
                       ) : (
                         <div className="city-tags">
-                          {cityOptions.map((city) => (
+                          {cityOptions.slice(0, 6).map((city) => (
                             <Tag
                               key={city.id}
                               color={
@@ -2379,17 +2381,18 @@ export default function PatientForm({
                   <Form.Item
                     label="Address"
                     name="address"
+                    className="compact-form-item"
                     rules={[
                       {
                         max: 200,
-                        message: "Address cannot exceed 200 characters!",
+                        message: "Max 200 chars!",
                       },
                     ]}
                   >
                     <TextArea 
-                      rows={3} 
-                      placeholder="Enter complete address" 
-                      size="large"
+                      rows={2} 
+                      placeholder="Address" 
+                      size="small"
                       showCount 
                       maxLength={200}
                     />
@@ -2405,11 +2408,11 @@ export default function PatientForm({
               loading={loading}
               htmlType="submit"
               type="primary"
-              size="large"
+              size="small"
               icon={<RightOutlined />}
               className="submit-button"
             >
-              <span className="submit-text">Save & Continue</span>
+              <span className="submit-text">Save</span>
             </Button>
           </div>
         </Card>
@@ -2417,18 +2420,18 @@ export default function PatientForm({
         <Card 
           title={
             <div className="d-flex align-items-center">
-              <SearchOutlined className="me-2" />
-              <span className="mobile-card-title">Find Existing Patient</span>
+              <SearchOutlined className="me-1" />
+              <span className="mobile-card-title">Find Patient</span>
             </div>
           }
           className="patient-search-card"
         >
-          <Row gutter={[14, 10]}>
+          <Row gutter={[4, 4]}>
             <Col xs={24} sm={searchContact?.length === 10 ? 12 : 24}>
               <Input
                 style={{ width: "100%" }}
-                size="large"
-                placeholder="Search by mobile number"
+                size="small"
+                placeholder="Mobile number"
                 prefix={<PhoneOutlined rotate={90} />}
                 maxLength={10}
                 value={searchContact}
@@ -2445,8 +2448,8 @@ export default function PatientForm({
               <Col xs={24} sm={12}>
                 <Input
                   style={{ width: "100%" }}
-                  size="large"
-                  placeholder="Search by patient name"
+                  size="small"
+                  placeholder="Patient name"
                   prefix={<UserOutlined />}
                   value={searchName}
                   onChange={(e) => {
@@ -2459,11 +2462,11 @@ export default function PatientForm({
             )}
           </Row>
 
-          <div className="patient-list-container mt-3">
+          <div className="patient-list-container mt-1">
             {patientLoading ? (
-              <div className="text-center my-5">
-                <Spin size="large" />
-                <div className="mt-2">Searching patients...</div>
+              <div className="text-center my-2">
+                <Spin size="default" />
+                <div className="mt-1">Searching...</div>
               </div>
             ) : patientList?.length > 0 ? (
               <>
@@ -2480,7 +2483,7 @@ export default function PatientForm({
                       }}
                     >
                       <div className="patient-info">
-                        <Avatar src={each?.avatar} size={50} />
+                        <Avatar src={each?.avatar} size={32} />
                         <div className="patient-details">
                           <div className="patient-name">
                             {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
@@ -2492,7 +2495,7 @@ export default function PatientForm({
                           <div className="patient-contact">{each?.contact}</div>
                           {each?.last_appointment && (
                             <div className="patient-last-visit">
-                              Last visit: {dayjs(each.last_appointment).format('DD MMM YYYY')}
+                              {dayjs(each.last_appointment).format('DD MMM YYYY')}
                             </div>
                           )}
                         </div>
@@ -2505,16 +2508,16 @@ export default function PatientForm({
                 </div>
               </>
             ) : (
-              <div className="text-center mt-4">
+              <div className="text-center mt-2">
                 <Empty 
                   description={
                     searchContact.length === 10 
-                      ? "No patients found with this number" 
-                      : "Enter a mobile number to search"
+                      ? "No patients found" 
+                      : "Enter mobile number"
                   } 
                 />
                 {searchContact.length === 10 && (
-                  <div className="text-center mt-3">
+                  <div className="text-center mt-1">
                     <Button
                       onClick={(e) => {
                         e.preventDefault();
@@ -2527,11 +2530,11 @@ export default function PatientForm({
                         setAgeDisplayValue("0");
                       }}
                       type="primary"
-                      size="large"
+                      size="small"
                       icon={<UserAddOutlined />}
                       className="create-patient-button"
                     >
-                      <span className="create-patient-text">Create New Patient</span>
+                      <span className="create-patient-text">New Patient</span>
                     </Button>
                   </div>
                 )}
@@ -2553,18 +2556,18 @@ export default function PatientForm({
                 }}
               >
                 <div className="new-patient-content">
-                  <Avatar icon={<UserAddOutlined />} size={50} />
+                  <Avatar icon={<UserAddOutlined />} size={32} />
                   <div className="new-patient-details">
-                    <div className="new-patient-title">Create New Patient</div>
+                    <div className="new-patient-title">Create New</div>
                     <div className="new-patient-subtitle">
-                      {searchName && `Name: ${searchName}`} 
+                      {searchName && `${searchName}`} 
                       {searchName && searchContact && " • "}
-                      {searchContact && `Mobile: ${searchContact}`}
+                      {searchContact && `${searchContact}`}
                     </div>
                   </div>
                 </div>
                 <Tag color="blue" className="new-patient-tag">
-                  <span className="new-patient-tag-text">Create New</span>
+                  <span className="new-patient-tag-text">New</span>
                   <RightOutlined />
                 </Tag>
               </div>
@@ -2575,26 +2578,41 @@ export default function PatientForm({
 
       <style jsx>{`
         .patient-form-card {
-          border-radius: 8px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          border-radius: 6px;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
         }
         
         .patient-search-card {
-          border-radius: 8px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          border-radius: 6px;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
         }
         
         .form-section-title {
           color: #1890ff;
-          margin-bottom: 16px;
+          margin-bottom: 8px;
           font-weight: 600;
+          font-size: 13px;
+        }
+        
+        .ultra-compact-divider {
+          margin: 6px 0;
+        }
+        
+        .compact-form-item :global(.ant-form-item-label > label) {
+          font-size: 12px;
+          height: auto;
+          margin-bottom: 2px;
+        }
+        
+        .compact-form-item :global(.ant-form-item) {
+          margin-bottom: 8px;
         }
         
         .avatar-upload-section {
           text-align: center;
-          padding: 16px;
-          border: 2px dashed #d9d9d9;
-          border-radius: 8px;
+          padding: 8px;
+          border: 1px dashed #d9d9d9;
+          border-radius: 4px;
           background: #fafafa;
         }
         
@@ -2604,47 +2622,52 @@ export default function PatientForm({
         }
         
         .age-source-indicator {
-          margin-top: 4px;
-          padding: 4px 8px;
+          margin-top: 2px;
+          padding: 1px 4px;
           background: #f6ffed;
-          border-radius: 4px;
+          border-radius: 2px;
           border: 1px solid #b7eb8f;
           color: #52c41a;
-          font-size: 12px;
+          font-size: 10px;
         }
         
         .gender-radio-group {
           width: 100%;
         }
         
-        .gender-radio-group .ant-radio-button-wrapper {
+        .gender-radio-group :global(.ant-radio-button-wrapper) {
           flex: 1;
           text-align: center;
+          padding: 0 8px;
+          font-size: 12px;
         }
         
         .city-tags-container {
-          margin-top: 8px;
+          margin-top: 4px;
         }
         
         .city-tags {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
+          gap: 4px;
         }
         
         .city-tag {
           cursor: pointer;
           transition: all 0.3s;
+          font-size: 10px;
+          padding: 0 4px;
+          line-height: 16px;
         }
         
         .form-actions {
           text-align: right;
-          padding-top: 16px;
+          padding-top: 8px;
           border-top: 1px solid #f0f0f0;
         }
         
         .patient-list-container {
-          max-height: 400px;
+          max-height: 280px;
           overflow-y: auto;
         }
         
@@ -2652,23 +2675,23 @@ export default function PatientForm({
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 12px 16px;
-          margin-bottom: 8px;
+          padding: 6px 8px;
+          margin-bottom: 4px;
           border: 1px solid #e8e8e8;
-          border-radius: 8px;
+          border-radius: 4px;
           cursor: pointer;
           transition: all 0.3s;
         }
         
         .patient-item:hover {
           border-color: #1890ff;
-          box-shadow: 0 2px 8px rgba(24, 144, 255, 0.1);
+          box-shadow: 0 1px 4px rgba(24, 144, 255, 0.1);
         }
         
         .patient-info {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 8px;
         }
         
         .patient-details {
@@ -2677,38 +2700,38 @@ export default function PatientForm({
         
         .patient-name {
           font-weight: 500;
-          font-size: 14px;
+          font-size: 13px;
         }
         
         .patient-gender {
           color: #666;
-          margin-left: 4px;
+          margin-left: 2px;
         }
         
         .patient-contact {
           color: #666;
-          font-size: 13px;
+          font-size: 11px;
         }
         
         .patient-last-visit {
           color: #999;
-          font-size: 12px;
-          margin-top: 2px;
+          font-size: 10px;
+          margin-top: 1px;
         }
         
         .patient-arrow {
           color: #1890ff;
-          font-size: 18px;
+          font-size: 14px;
         }
         
         .new-patient-option {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 16px;
-          margin-top: 16px;
-          border: 2px dashed #1890ff;
-          border-radius: 8px;
+          padding: 8px;
+          margin-top: 8px;
+          border: 1px dashed #1890ff;
+          border-radius: 4px;
           background: #f0f8ff;
           cursor: pointer;
           transition: all 0.3s;
@@ -2722,7 +2745,7 @@ export default function PatientForm({
         .new-patient-content {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 8px;
         }
         
         .new-patient-details {
@@ -2732,25 +2755,27 @@ export default function PatientForm({
         .new-patient-title {
           font-weight: 500;
           color: #1890ff;
+          font-size: 13px;
         }
         
         .new-patient-subtitle {
           color: #666;
-          font-size: 13px;
+          font-size: 11px;
         }
         
         .new-patient-tag {
           font-weight: 500;
+          font-size: 11px;
         }
         
         /* Mobile responsive styles */
         @media (max-width: 576px) {
           .mobile-card-title {
-            font-size: 16px;
+            font-size: 14px;
           }
           
           .mobile-back-button {
-            padding: 0 8px;
+            padding: 0 4px;
           }
           
           .mobile-back-text {
@@ -2770,31 +2795,31 @@ export default function PatientForm({
           }
           
           .patient-item {
-            padding: 10px;
+            padding: 6px;
           }
           
           .patient-info {
-            gap: 8px;
+            gap: 6px;
           }
           
           .patient-name {
-            font-size: 13px;
+            font-size: 12px;
             word-break: break-word;
           }
           
           .patient-contact {
-            font-size: 12px;
-          }
-          
-          .patient-last-visit {
             font-size: 11px;
           }
           
+          .patient-last-visit {
+            font-size: 10px;
+          }
+          
           .new-patient-option {
-            padding: 12px;
+            padding: 8px;
             flex-direction: column;
             align-items: flex-start;
-            gap: 10px;
+            gap: 6px;
           }
           
           .new-patient-content {
@@ -2802,28 +2827,50 @@ export default function PatientForm({
           }
           
           .new-patient-title {
-            font-size: 14px;
+            font-size: 12px;
           }
           
           .new-patient-subtitle {
-            font-size: 12px;
-          }
-          
-          .city-tag {
-            font-size: 12px;
-            padding: 2px 6px;
-          }
-          
-          .age-source-indicator {
             font-size: 11px;
           }
           
+          .city-tag {
+            font-size: 9px;
+            padding: 0 3px;
+            line-height: 14px;
+          }
+          
+          .age-source-indicator {
+            font-size: 9px;
+          }
+          
           .form-section-title {
-            font-size: 14px;
+            font-size: 12px;
+            margin-bottom: 6px;
           }
           
           .patient-list-container {
-            max-height: 300px;
+            max-height: 250px;
+          }
+          
+          .ultra-compact-divider {
+            margin: 4px 0;
+          }
+          
+          .avatar-upload-section {
+            padding: 6px;
+          }
+          
+          .form-actions {
+            padding-top: 6px;
+          }
+          
+          .compact-form-item :global(.ant-form-item-label > label) {
+            font-size: 11px;
+          }
+          
+          .compact-form-item :global(.ant-form-item) {
+            margin-bottom: 6px;
           }
         }
         
@@ -2838,6 +2885,37 @@ export default function PatientForm({
           
           .new-patient-tag-text {
             display: none;
+          }
+          
+          .form-section-title {
+            font-size: 11px;
+          }
+          
+          .patient-name {
+            font-size: 11px;
+          }
+          
+          .patient-contact {
+            font-size: 10px;
+          }
+          
+          .patient-last-visit {
+            font-size: 9px;
+          }
+          
+          .city-tag {
+            font-size: 8px;
+            padding: 0 2px;
+            line-height: 12px;
+          }
+          
+          .age-source-indicator {
+            font-size: 8px;
+            padding: 1px 2px;
+          }
+          
+          .patient-list-container {
+            max-height: 220px;
           }
         }
       `}</style>
