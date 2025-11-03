@@ -628,7 +628,6 @@
 // }
 
 
-
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -839,7 +838,7 @@ export default function PatientForm({
           title={
             <div className="d-flex align-items-center">
               <UserOutlined className="me-2" />
-              <span>New Patient Registration</span>
+              <span className="mobile-card-title">New Patient Registration</span>
             </div>
           }
           extra={
@@ -878,8 +877,9 @@ export default function PatientForm({
                   setCalculatedAge({ years: null, months: null });
                 }
               }}
+              className="mobile-back-button"
             >
-              Back to Search
+              <span className="mobile-back-text">Back</span>
             </Button>
           }
           className="patient-form-card"
@@ -898,7 +898,7 @@ export default function PatientForm({
             <div className="patient-form-section">
               <h4 className="form-section-title">
                 <UserOutlined className="me-2" />
-                Personal Information
+                <span>Personal Information</span>
               </h4>
               
               <Row gutter={[16, 16]}>
@@ -1019,7 +1019,7 @@ export default function PatientForm({
             <div className="patient-form-section">
               <h4 className="form-section-title">
                 <CalendarOutlined className="me-2" />
-                Demographic Information
+                <span>Demographic Information</span>
               </h4>
               
               <Row gutter={[16, 16]}>
@@ -1095,6 +1095,9 @@ export default function PatientForm({
                   <Form.Item
                     name={"gender"}
                     label={"Gender"}
+                    rules={[
+                      { required: true, message: "Gender is required!" }
+                    ]}
                   >
                     <Radio.Group className="gender-radio-group">
                       <Radio.Button value="male">Male</Radio.Button>
@@ -1159,7 +1162,7 @@ export default function PatientForm({
 
             <div className="patient-form-section">
               <h4 className="form-section-title">
-                Location Information
+                <span>Location Information</span>
               </h4>
               
               <Row gutter={[16, 16]}>
@@ -1242,8 +1245,9 @@ export default function PatientForm({
               type="primary"
               size="large"
               icon={<RightOutlined />}
+              className="submit-button"
             >
-              Save & Continue
+              <span className="submit-text">Save & Continue</span>
             </Button>
           </div>
         </Card>
@@ -1252,13 +1256,13 @@ export default function PatientForm({
           title={
             <div className="d-flex align-items-center">
               <SearchOutlined className="me-2" />
-              <span>Find Existing Patient</span>
+              <span className="mobile-card-title">Find Existing Patient</span>
             </div>
           }
           className="patient-search-card"
         >
           <Row gutter={[14, 10]}>
-            <Col span={searchContact?.length === 10 ? 12 : 24}>
+            <Col xs={24} sm={searchContact?.length === 10 ? 12 : 24}>
               <Input
                 style={{ width: "100%" }}
                 size="large"
@@ -1276,7 +1280,7 @@ export default function PatientForm({
               />
             </Col>
             {searchContact?.length === 10 && (
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Input
                   style={{ width: "100%" }}
                   size="large"
@@ -1361,8 +1365,9 @@ export default function PatientForm({
                       type="primary"
                       size="large"
                       icon={<UserAddOutlined />}
+                      className="create-patient-button"
                     >
-                      Create New Patient
+                      <span className="create-patient-text">Create New Patient</span>
                     </Button>
                   </div>
                 )}
@@ -1393,7 +1398,8 @@ export default function PatientForm({
                   </div>
                 </div>
                 <Tag color="blue" className="new-patient-tag">
-                  Create New <RightOutlined />
+                  <span className="new-patient-tag-text">Create New</span>
+                  <RightOutlined />
                 </Tag>
               </div>
             )}
@@ -1579,6 +1585,109 @@ export default function PatientForm({
         
         .new-patient-tag {
           font-weight: 500;
+        }
+        
+        /* Mobile responsive styles */
+        @media (max-width: 576px) {
+          .mobile-card-title {
+            font-size: 16px;
+          }
+          
+          .mobile-back-button {
+            padding: 0 8px;
+          }
+          
+          .mobile-back-text {
+            display: none;
+          }
+          
+          .submit-text {
+            display: inline;
+          }
+          
+          .create-patient-text {
+            display: inline;
+          }
+          
+          .new-patient-tag-text {
+            display: inline;
+          }
+          
+          .patient-item {
+            padding: 10px;
+          }
+          
+          .patient-info {
+            gap: 8px;
+          }
+          
+          .patient-name {
+            font-size: 13px;
+            word-break: break-word;
+          }
+          
+          .patient-contact {
+            font-size: 12px;
+          }
+          
+          .patient-last-visit {
+            font-size: 11px;
+          }
+          
+          .new-patient-option {
+            padding: 12px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+          }
+          
+          .new-patient-content {
+            width: 100%;
+          }
+          
+          .new-patient-title {
+            font-size: 14px;
+          }
+          
+          .new-patient-subtitle {
+            font-size: 12px;
+          }
+          
+          .city-tag {
+            font-size: 12px;
+            padding: 2px 6px;
+          }
+          
+          .age-badge {
+            font-size: 12px;
+            padding: 6px 8px;
+          }
+          
+          .age-placeholder {
+            font-size: 12px;
+          }
+          
+          .form-section-title {
+            font-size: 14px;
+          }
+          
+          .patient-list-container {
+            max-height: 300px;
+          }
+        }
+        
+        @media (max-width: 400px) {
+          .submit-text {
+            display: none;
+          }
+          
+          .create-patient-text {
+            display: none;
+          }
+          
+          .new-patient-tag-text {
+            display: none;
+          }
         }
       `}</style>
     </React.Fragment>
