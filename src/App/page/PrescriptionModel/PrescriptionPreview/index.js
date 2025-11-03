@@ -3606,7 +3606,10 @@ function PrescriptionPreview({
                             result += ` ${inv.unit.trim()}`;
                           }
                           
-                          // Reference range excluded from display
+              //             // Reference range excluded from display
+              //             if (inv.reference_range && inv.reference_range.trim()) {
+              //   result += ` (Ref: ${inv.reference_range.trim()})`;
+              // }
                         }
                         return result;
                       })

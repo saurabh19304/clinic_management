@@ -11775,8 +11775,8 @@ const loadLastCaseData = useCallback(async () => {
       investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
-        unit: inv.unit
-        // ref_range excluded from preview
+        unit: inv.unit,
+       // ref_range: inv.ref_range,
       })),
       next_follow_up: days
         ? `After ${days} days`
@@ -14186,6 +14186,9 @@ const renderSymptomTags = useCallback(() => {
                               const isComplete = inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
                               // Build display text with parameter, unit, and ref_range
                               let displayText = capitalizeFirstLetter(inv.parameter);
+                               if (inv.result && inv.result.trim()) {
+                                displayText += `: ${inv.result.trim()}`;
+                              }
                               if (inv.unit && inv.unit.trim()) {
                                 displayText += ` (${inv.unit.trim()})`;
                               }
