@@ -91,8 +91,519 @@
 // export default AddCreditsModal;
 
 
+
+// import React, { useState, useEffect } from "react";
+// import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip } from "antd";
+// import { EditOutlined, CheckOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
+// import usePayment from "../../../shared/hooks/usePayment";
+// import axios from "axios";
+
+// const { Text, Title } = Typography;
+
+// const AddCreditsModal = ({ visible, onClose }) => {
+//   const [selectedAmount, setSelectedAmount] = useState(null);
+//   const [customAmount, setCustomAmount] = useState("");
+//   const [billingDetails, setBillingDetails] = useState(null);
+//   const [bankDetails, setBankDetails] = useState(null);
+//   const [loadingBillingDetails, setLoadingBillingDetails] = useState(false);
+//   const [loadingBankDetails, setLoadingBankDetails] = useState(false);
+//   const [bankDetailsError, setBankDetailsError] = useState(null);
+//   const [editMode, setEditMode] = useState(false);
+//   const [form] = Form.useForm();
+//   const [bankForm] = Form.useForm();
+//   const presetAmounts = [5000, 10000, 20000];
+
+//   const { onPay, paymentLoading, statusLoading, paymentDetails, currentStep } =
+//     usePayment(onClose);
+
+//   useEffect(() => {
+//     if (visible) {
+//       fetchBillingDetails();
+//       fetchBankDetails();
+//     }
+//   }, [visible]);
+
+//   const fetchBillingDetails = async () => {
+//     setLoadingBillingDetails(true);
+//     try {
+//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+//       if (data && data.length > 0) {
+//         setBillingDetails(data[0]);
+//         form.setFieldsValue({
+//           houseNo: data[0].address || "",
+//           area: data[0].city || "",
+//           landmark: "",
+//           town: data[0].city || "",
+//           pinCode: data[0].pincode || "",
+//           state: data[0].district || ""
+//         });
+//       }
+//     } catch (error) {
+//       console.error("Error fetching billing details:", error);
+//     } finally {
+//       setLoadingBillingDetails(false);
+//     }
+//   };
+
+//   const fetchBankDetails = async () => {
+//     setLoadingBankDetails(true);
+//     setBankDetailsError(null);
+//     try {
+//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+//       if (data && data.length > 0) {
+//         setBankDetails(data[0]);
+//         setBankDetailsError(null);
+//       } else {
+//         setBankDetails(null);
+//         setBankDetailsError("No bank details found. Please enter them manually to proceed.");
+//       }
+//     } catch (error) {
+//       console.error("Error fetching bank details:", error);
+//       setBankDetails(null);
+//       setBankDetailsError("Failed to fetch bank details. Please enter them manually to proceed.");
+//     } finally {
+//       setLoadingBankDetails(false);
+//     }
+//   };
+
+//   // MODIFIED: This function now only sets the preset amount.
+//   const handlePresetClick = (amount) => {
+//     setSelectedAmount(amount);
+//     // setCustomAmount(""); // <-- REMOVED: No longer clears the custom amount
+//   };
+
+//   // MODIFIED: This function now only updates the custom amount and prevents negative values.
+//   const handleCustomChange = (e) => {
+//     const value = e.target.value;
+//     // Allow empty string or a non-negative number to be entered
+//     if (value === '' || parseFloat(value) >= 0) {
+//       // setSelectedAmount(null); // <-- REMOVED: No longer clears the preset amount
+//       setCustomAmount(value);
+//     }
+//   };
+
+//   // MODIFIED: This function now returns the sum of the preset and custom amounts.
+//   const getAmount = () => {
+//     const preset = selectedAmount !== null ? selectedAmount : 0;
+//     const custom = parseFloat(customAmount);
+//     const customValue = isNaN(custom) ? 0 : custom;
+//     return preset + customValue;
+//   };
+
+//   const calculateTax = () => {
+//     const amount = getAmount();
+//     return amount * 0.18;
+//   };
+
+//   const calculateNetAmount = () => {
+//     const amount = getAmount();
+//     const tax = calculateTax();
+//     return amount + tax;
+//   };
+
+//   const isValidAmount = () => {
+//     return getAmount() >= 500;
+//   };
+
+//   const handleEdit = () => {
+//     setEditMode(true);
+//   };
+
+//   const handleSave = () => {
+//     form.validateFields()
+//       .then(values => {
+//         setBillingDetails({
+//           ...billingDetails,
+//           address: values.houseNo,
+//           city: values.area,
+//           pincode: values.pinCode,
+//           district: values.state
+//         });
+//         setEditMode(false);
+//       })
+//       .catch(errorInfo => {
+//         console.log('Validation failed:', errorInfo);
+//       });
+//   };
+
+//   const handleCancel = () => {
+//     setEditMode(false);
+//     if (billingDetails) {
+//       form.setFieldsValue({
+//         houseNo: billingDetails.address || "",
+//         area: billingDetails.city || "",
+//         landmark: "",
+//         town: billingDetails.city || "",
+//         pinCode: billingDetails.pincode || "",
+//         state: billingDetails.district || ""
+//       });
+//     }
+//   };
+
+//   const copyToClipboard = (text, field) => {
+//     navigator.clipboard.writeText(text).then(() => {
+//       message.success(`${field} copied to clipboard!`);
+//     }).catch(err => {
+//       console.error('Failed to copy: ', err);
+//       message.error('Failed to copy to clipboard');
+//     });
+//   };
+
+//   const handleProceed = (e) => {
+//     e.preventDefault();
+//     if (!isValidAmount()) {
+//       return;
+//     }
+
+//     const baseAmount = getAmount();
+//     const netPayableAmount = calculateNetAmount();
+
+//     if (baseAmount > 200000) {
+//       if (bankDetailsError) {
+//         bankForm.validateFields()
+//           .then(values => {
+//             console.log("Proceeding with manual bank details:", values);
+//             onPay(netPayableAmount);
+//             setSelectedAmount(null);
+//             setCustomAmount("");
+//             bankForm.resetFields();
+//           })
+//           .catch(errorInfo => {
+//             console.log('Bank details validation failed:', errorInfo);
+//           });
+//       } else {
+//         onPay(netPayableAmount);
+//         setSelectedAmount(null);
+//         setCustomAmount("");
+//       }
+//     } else {
+//       onPay(netPayableAmount);
+//       setSelectedAmount(null);
+//       setCustomAmount("");
+//     }
+//   };
+
+//   return (
+//     <Modal
+//       visible={visible}
+//       title="Amount to be added in Wallet"
+//       onCancel={onClose}
+//       footer={null}
+//       width={600}
+//     >
+//       <Space direction="vertical" style={{ width: "100%" }} size="middle">
+//         {getAmount() > 200000 && (
+//           <Alert
+//             message="Payments exceeding INR 200000 should be made via bank transfer."
+//             type="info"
+//             showIcon
+//             style={{ marginBottom: 16 }}
+//           />
+//         )}
+        
+//         <Text>Select a preset amount:</Text>
+//         <Space>
+//           {presetAmounts.map((amount) => (
+//             <Button
+//               key={amount}
+//               type={selectedAmount === amount ? "primary" : "default"}
+//               onClick={() => handlePresetClick(amount)}
+//             >
+//               +{amount}
+//             </Button>
+//           ))}
+//         </Space>
+        
+//         {/* MODIFIED: Updated placeholder text for clarity */}
+//         <Text>Or enter an additional custom amount:</Text>
+//         <Input
+//           placeholder="Enter additional amount"
+//           value={customAmount}
+//           onChange={handleCustomChange}
+//           type="number"
+//           prefix="₹"
+//         />
+        
+//         <Divider />
+        
+//         <Space direction="vertical" style={{ width: "100%" }}>
+//           <div style={{ display: "flex", justifyContent: "space-between" }}>
+//             <Text>Tax (GST - 18%)</Text>
+//             <Text>₹{calculateTax().toFixed(2)}</Text>
+//           </div>
+          
+//           <div style={{ display: "flex", justifyContent: "space-between" }}>
+//             <Text strong>Net Amount Payable (Including tax)</Text>
+//             <Text strong>₹{calculateNetAmount().toFixed(2)}</Text>
+//           </div>
+//         </Space>
+        
+//         <Divider />
+        
+//         {getAmount() > 200000 && (
+//           <Card 
+//             title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>}
+//             style={{ borderRadius: "8px", border: "1px solid #d9d9d9" }}
+//           >
+//             <Spin spinning={loadingBankDetails}>
+//               {bankDetailsError ? (
+//                 <Form
+//                   form={bankForm}
+//                   layout="vertical"
+//                   style={{ width: "100%" }}
+//                 >
+//                   <Form.Item
+//                     label="Bank Name"
+//                     name="bank_name"
+//                     rules={[{ required: true, message: 'Please input bank name!' }]}
+//                   >
+//                     <Input placeholder="e.g., Bank of India" />
+//                   </Form.Item>
+//                   <Form.Item
+//                     label="Account Name"
+//                     name="account_name"
+//                     rules={[{ required: true, message: 'Please input account name!' }]}
+//                   >
+//                     <Input placeholder="e.g., Welldone Healthcare Private Limited" />
+//                   </Form.Item>
+//                   <Form.Item
+//                     label="Account Number"
+//                     name="account_number"
+//                     rules={[{ required: true, message: 'Please input account number!' }]}
+//                   >
+//                     <Input placeholder="e.g., 082720110000288" />
+//                   </Form.Item>
+//                   <Form.Item
+//                     label="IFSC/SWIFT Code"
+//                     name="ifsc_code"
+//                     rules={[{ required: true, message: 'Please input IFSC/SWIFT code!' }]}
+//                   >
+//                     <Input placeholder="e.g., BKID0000827" />
+//                   </Form.Item>
+//                   <Form.Item
+//                     label="Branch Address"
+//                     name="branch_address"
+//                     rules={[{ required: true, message: 'Please input branch address!' }]}
+//                   >
+//                     <Input placeholder="e.g., Sakri, Dhule, Maharashtra - 424304" />
+//                   </Form.Item>
+//                 </Form>
+//               ) : bankDetails ? (
+//                 <Space direction="vertical" style={{ width: "100%" }}>
+//                   <div style={{ display: "flex", alignItems: "center" }}>
+//                     <Text strong style={{ width: "140px" }}>Bank Name:</Text>
+//                     <Input value={bankDetails.bank_name} readOnly style={{ flex: 1 }} />
+//                   </div>
+//                   <div style={{ display: "flex", alignItems: "center" }}>
+//                     <Text strong style={{ width: "140px" }}>Account Name:</Text>
+//                     <Input 
+//                       value={bankDetails.account_name} 
+//                       readOnly 
+//                       style={{ flex: 1 }} 
+//                       suffix={
+//                         <Tooltip title="Copy">
+//                           <Button 
+//                             type="text" 
+//                             icon={<CopyOutlined />} 
+//                             onClick={() => copyToClipboard(bankDetails.account_name, "Account Name")}
+//                             style={{ color: "#1890ff" }}
+//                           />
+//                         </Tooltip>
+//                       }
+//                     />
+//                   </div>
+//                   <div style={{ display: "flex", alignItems: "center" }}>
+//                     <Text strong style={{ width: "140px" }}>Account Number:</Text>
+//                     <Input 
+//                       value={bankDetails.account_number} 
+//                       readOnly 
+//                       style={{ flex: 1 }} 
+//                       suffix={
+//                         <Tooltip title="Copy">
+//                           <Button 
+//                             type="text" 
+//                             icon={<CopyOutlined />} 
+//                             onClick={() => copyToClipboard(bankDetails.account_number, "Account Number")}
+//                             style={{ color: "#1890ff" }}
+//                           />
+//                         </Tooltip>
+//                       }
+//                     />
+//                   </div>
+//                   <div style={{ display: "flex", alignItems: "center" }}>
+//                     <Text strong style={{ width: "140px" }}>IFSC/SWIFT Code:</Text>
+//                     <Input 
+//                       value={bankDetails.ifsc_code} 
+//                       readOnly 
+//                       style={{ flex: 1 }} 
+//                       suffix={
+//                         <Tooltip title="Copy">
+//                           <Button 
+//                             type="text" 
+//                             icon={<CopyOutlined />} 
+//                             onClick={() => copyToClipboard(bankDetails.ifsc_code, "IFSC/SWIFT Code")}
+//                             style={{ color: "#1890ff" }}
+//                           />
+//                         </Tooltip>
+//                       }
+//                     />
+//                   </div>
+//                   <div style={{ display: "flex", alignItems: "center" }}>
+//                     <Text strong style={{ width: "140px" }}>Branch Address:</Text>
+//                     <Input value={bankDetails.branch_address} readOnly style={{ flex: 1 }} />
+//                   </div>
+//                 </Space>
+//               ) : (
+//                  <Text type="secondary">Loading bank details...</Text>
+//               )}
+//             </Spin>
+//           </Card>
+//         )}
+        
+//         <Card 
+//           title={
+//             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+//               <Title level={5} style={{ margin: 0 }}>Billing Details</Title>
+//               {!editMode ? (
+//                 <Button 
+//                   type="text" 
+//                   icon={<EditOutlined />} 
+//                   onClick={handleEdit}
+//                   style={{ color: "#1890ff" }}
+//                 />
+//               ) : (
+//                 <Space>
+//                   <Button 
+//                     type="text" 
+//                     icon={<CheckOutlined />} 
+//                     onClick={handleSave}
+//                     style={{ color: "#52c41a" }}
+//                   />
+//                   <Button 
+//                     type="text" 
+//                     icon={<CloseOutlined />} 
+//                     onClick={handleCancel}
+//                     style={{ color: "#f5222d" }}
+//                   />
+//                 </Space>
+//               )}
+//             </div>
+//           }
+//           style={{ borderRadius: "8px", border: "1px solid #d9d9d9" }}
+//         >
+//           <Spin spinning={loadingBillingDetails}>
+//             {!editMode ? (
+//               billingDetails ? (
+//                 <Space direction="vertical" style={{ width: "100%" }}>
+//                   <Text><strong>Address:</strong> {billingDetails.address}</Text>
+//                   <Text><strong>City:</strong> {billingDetails.city}</Text>
+//                   <Text><strong>District:</strong> {billingDetails.district}</Text>
+//                   <Text><strong>Pincode:</strong> {billingDetails.pincode}</Text>
+//                   <Text><strong>Phone:</strong> {billingDetails.phone}</Text>
+//                   <Text><strong>Email:</strong> {billingDetails.email}</Text>
+//                 </Space>
+//               ) : (
+//                 <Text type="secondary">No billing details available</Text>
+//               )
+//             ) : (
+//               <Form
+//                 form={form}
+//                 layout="vertical"
+//                 style={{ width: "100%" }}
+//               >
+//                 <Row gutter={[16, 0]}>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label={<span>House No./Building/Apartment<span style={{ color: "red" }}> *</span></span>}
+//                       name="houseNo"
+//                       rules={[{ required: true, message: "This field is required" }]}
+//                     >
+//                       <Input placeholder="Enter house/building number" />
+//                     </Form.Item>
+//                   </Col>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label={<span>Area/Colony/Street/Sector/Village<span style={{ color: "red" }}> *</span></span>}
+//                       name="area"
+//                       rules={[{ required: true, message: "This field is required" }]}
+//                     >
+//                       <Input placeholder="Enter area/colony/street" />
+//                     </Form.Item>
+//                   </Col>
+//                 </Row>
+//                 <Row gutter={[16, 0]}>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label="Landmark"
+//                       name="landmark"
+//                     >
+//                       <Input placeholder="Enter landmark (optional)" />
+//                     </Form.Item>
+//                   </Col>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label={<span>Town/City<span style={{ color: "red" }}> *</span></span>}
+//                       name="town"
+//                       rules={[{ required: true, message: "This field is required" }]}
+//                     >
+//                       <Input placeholder="Enter town/city" />
+//                     </Form.Item>
+//                   </Col>
+//                 </Row>
+//                 <Row gutter={[16, 0]}>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label={<span>Pin Code<span style={{ color: "red" }}> *</span></span>}
+//                       name="pinCode"
+//                       rules={[
+//                         { required: true, message: "This field is required" },
+//                         { pattern: /^[0-9]{6}$/, message: "Please enter a valid 6-digit pin code" }
+//                       ]}
+//                     >
+//                       <Input placeholder="Enter 6-digit pin code" maxLength={6} />
+//                     </Form.Item>
+//                   </Col>
+//                   <Col xs={24} sm={12}>
+//                     <Form.Item
+//                       label={<span>State/Province/Region<span style={{ color: "red" }}> *</span></span>}
+//                       name="state"
+//                       rules={[{ required: true, message: "This field is required" }]}
+//                     >
+//                       <Input placeholder="Enter state/province" />
+//                     </Form.Item>
+//                   </Col>
+//                 </Row>
+//               </Form>
+//             )}
+//           </Spin>
+//         </Card>
+        
+//         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+//           <Space>
+//             <Button onClick={onClose}>
+//               Cancel
+//             </Button>
+//             <Button
+//               type="primary"
+//               onClick={handleProceed}
+//               disabled={!isValidAmount()}
+//               loading={statusLoading || paymentLoading}
+//             >
+//               Proceed to Pay
+//             </Button>
+//           </Space>
+//         </div>
+//       </Space>
+//     </Modal>
+//   );
+// };
+
+// export default AddCreditsModal;
+
+
+
 import React, { useState, useEffect } from "react";
-import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip } from "antd";
+import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip, Select } from "antd";
 import { EditOutlined, CheckOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
 import usePayment from "../../../shared/hooks/usePayment";
 import axios from "axios";
@@ -104,24 +615,30 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const [customAmount, setCustomAmount] = useState("");
   const [billingDetails, setBillingDetails] = useState(null);
   const [bankDetails, setBankDetails] = useState(null);
+  const [states, setStates] = useState([]);
+  const [allStates, setAllStates] = useState([]); // Store all states including inactive ones
   const [loadingBillingDetails, setLoadingBillingDetails] = useState(false);
   const [loadingBankDetails, setLoadingBankDetails] = useState(false);
-  const [bankDetailsError, setBankDetailsError] = useState(null); // New state for API error
+  const [bankDetailsError, setBankDetailsError] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [form] = Form.useForm();
-  const [bankForm] = Form.useForm(); // New form instance for bank details
+  const [bankForm] = Form.useForm();
   const presetAmounts = [5000, 10000, 20000];
 
-  const { onPay, paymentLoading, statusLoading, paymentDetails, currentStep } =
-    usePayment(onClose);
+  const { onPay, paymentLoading, statusLoading } = usePayment(onClose);
 
-  // Fetch details when modal becomes visible
   useEffect(() => {
     if (visible) {
+      fetchStates();
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    if (visible && allStates.length > 0) {
       fetchBillingDetails();
       fetchBankDetails();
     }
-  }, [visible]);
+  }, [visible, allStates.length]);
 
   const fetchBillingDetails = async () => {
     setLoadingBillingDetails(true);
@@ -129,13 +646,20 @@ const AddCreditsModal = ({ visible, onClose }) => {
       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
       if (data && data.length > 0) {
         setBillingDetails(data[0]);
+        
+        // Find state name by ID for display - use allStates to include inactive states
+        const stateId = data[0].state;
+        const stateObj = allStates.find(state => state.id === stateId);
+        const stateName = stateObj ? stateObj.name : "";
+        
         form.setFieldsValue({
           houseNo: data[0].address || "",
           area: data[0].city || "",
           landmark: "",
           town: data[0].city || "",
           pinCode: data[0].pincode || "",
-          state: data[0].district || ""
+          state: stateName, // Use state name instead of ID
+          district: data[0].district || ""
         });
       }
     } catch (error) {
@@ -147,14 +671,13 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
   const fetchBankDetails = async () => {
     setLoadingBankDetails(true);
-    setBankDetailsError(null); // Reset error state on new attempt
+    setBankDetailsError(null);
     try {
       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
       if (data && data.length > 0) {
         setBankDetails(data[0]);
-        setBankDetailsError(null); // Ensure error is null on success
+        setBankDetailsError(null);
       } else {
-        // Handle case where API returns empty array
         setBankDetails(null);
         setBankDetailsError("No bank details found. Please enter them manually to proceed.");
       }
@@ -167,52 +690,58 @@ const AddCreditsModal = ({ visible, onClose }) => {
     }
   };
 
-  // ... (handlePresetClick, handleCustomChange, getAmount, calculateTax, calculateNetAmount, isValidAmount remain the same)
+  const fetchStates = async () => {
+    try {
+      const { data } = await axios.get("https://apidemo.welldonehealth.in/apiV1/state/");
+      setAllStates(data); // Store all states including inactive
+      setStates(data.filter(st => st.status)); // Store only active states for dropdown
+    } catch (err) {
+      console.error("Error fetching states", err);
+      setAllStates([]);
+      setStates([]);
+    }
+  };
+
   const handlePresetClick = (amount) => {
     setSelectedAmount(amount);
-    setCustomAmount("");
   };
 
   const handleCustomChange = (e) => {
-    setSelectedAmount(null);
-    setCustomAmount(e.target.value);
+    const value = e.target.value;
+    if (value === '' || parseFloat(value) >= 0) {
+      setCustomAmount(value);
+    }
   };
 
   const getAmount = () => {
-    if (selectedAmount !== null) return selectedAmount;
-    const parsed = parseFloat(customAmount);
-    return isNaN(parsed) ? 0 : parsed;
+    const preset = selectedAmount !== null ? selectedAmount : 0;
+    const custom = parseFloat(customAmount);
+    const customValue = isNaN(custom) ? 0 : custom;
+    return preset + customValue;
   };
 
-  const calculateTax = () => {
-    const amount = getAmount();
-    return amount * 0.18;
-  };
+  const calculateTax = () => getAmount() * 0.18;
 
-  const calculateNetAmount = () => {
-    const amount = getAmount();
-    const tax = calculateTax();
-    return amount + tax;
-  };
+  const calculateNetAmount = () => getAmount() + calculateTax();
 
-  const isValidAmount = () => {
-    return getAmount() >= 500;
-  };
+  const isValidAmount = () => getAmount() >= 500;
 
-  // ... (handleEdit, handleSave, handleCancel, copyToClipboard remain the same)
-  const handleEdit = () => {
-    setEditMode(true);
-  };
+  const handleEdit = () => setEditMode(true);
 
   const handleSave = () => {
     form.validateFields()
       .then(values => {
+        // Find state ID by name for storage - search in allStates
+        const stateObj = allStates.find(state => state.name === values.state);
+        const stateId = stateObj ? stateObj.id : values.state;
+        
         setBillingDetails({
           ...billingDetails,
           address: values.houseNo,
           city: values.area,
           pincode: values.pinCode,
-          district: values.state
+          state: stateId, // Store the ID for API compatibility
+          district: values.district
         });
         setEditMode(false);
       })
@@ -224,277 +753,193 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const handleCancel = () => {
     setEditMode(false);
     if (billingDetails) {
+      // Find state name by ID for display - use allStates to include inactive states
+      const stateId = billingDetails.state;
+      const stateObj = allStates.find(state => state.id === stateId);
+      const stateName = stateObj ? stateObj.name : "";
+      
       form.setFieldsValue({
         houseNo: billingDetails.address || "",
         area: billingDetails.city || "",
         landmark: "",
         town: billingDetails.city || "",
         pinCode: billingDetails.pincode || "",
-        state: billingDetails.district || ""
+        state: stateName, // Use state name for display
+        district: billingDetails.district || ""
       });
     }
   };
 
   const copyToClipboard = (text, field) => {
-    navigator.clipboard.writeText(text).then(() => {
-      message.success(`${field} copied to clipboard!`);
-    }).catch(err => {
-      console.error('Failed to copy: ', err);
-      message.error('Failed to copy to clipboard');
-    });
+    navigator.clipboard.writeText(text)
+      .then(() => message.success(`${field} copied to clipboard!`))
+      .catch(() => message.error('Failed to copy to clipboard'));
   };
 
-  // MODIFIED handleProceed
   const handleProceed = (e) => {
     e.preventDefault();
-    if (!isValidAmount()) {
-      return;
-    }
-
-    const amount = getAmount();
-
-    // If amount is for bank transfer
-    if (amount > 200000) {
-      // If API failed, validate the user-filled form
+    if (!isValidAmount()) return;
+    const baseAmount = getAmount();
+    const netPayableAmount = calculateNetAmount();
+    if (baseAmount > 200000) {
       if (bankDetailsError) {
         bankForm.validateFields()
-          .then(values => {
-            // Form is valid, proceed with payment
-            // You might want to pass these bank details to the payment hook
-            console.log("Proceeding with manual bank details:", values);
-            onPay(amount);
-            // Reset state after closing
+          .then(() => {
+            onPay(netPayableAmount);
             setSelectedAmount(null);
             setCustomAmount("");
             bankForm.resetFields();
           })
-          .catch(errorInfo => {
-            // Validation failed, Ant Design will show errors
-            console.log('Bank details validation failed:', errorInfo);
-          });
+          .catch(console.log);
       } else {
-        // API was successful, proceed directly
-        onPay(amount);
+        onPay(netPayableAmount);
         setSelectedAmount(null);
         setCustomAmount("");
       }
     } else {
-      // Normal online payment
-      onPay(amount);
+      onPay(netPayableAmount);
       setSelectedAmount(null);
       setCustomAmount("");
     }
   };
 
+  // Display State name by id or name in preview - use allStates to include inactive states
+  const getDisplayStateName = (stateValue) => {
+    if (!stateValue) return "";
+    if (typeof stateValue === "string" && isNaN(Number(stateValue))) {
+      // Already a name
+      return stateValue;
+    }
+    // Try find by id in allStates (including inactive)
+    const found = allStates.find(st => st.id === Number(stateValue));
+    return found ? found.name : String(stateValue);
+  };
+
   return (
-    <Modal
-      visible={visible}
-      title="Amount to be added in Wallet"
-      onCancel={onClose}
-      footer={null}
-      width={600}
-    >
+    <Modal visible={visible} title="Amount to be added in Wallet" onCancel={onClose} footer={null} width={600}>
       <Space direction="vertical" style={{ width: "100%" }} size="middle">
-        <Alert
-          message="Payments exceeding INR 200000 should be made via bank transfer."
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-        />
-        
+        {getAmount() > 200000 && <Alert message="Payments exceeding INR 200000 should be made via bank transfer." type="info" showIcon style={{ marginBottom: 16 }} />}
+
         <Text>Select a preset amount:</Text>
         <Space>
-          {presetAmounts.map((amount) => (
-            <Button
-              key={amount}
-              type={selectedAmount === amount ? "primary" : "default"}
-              onClick={() => handlePresetClick(amount)}
-            >
+          {presetAmounts.map(amount => (
+            <Button key={amount} type={selectedAmount === amount ? "primary" : "default"} onClick={() => handlePresetClick(amount)}>
               +{amount}
             </Button>
           ))}
         </Space>
-        
-        <Text>Or enter a custom amount (minimum 500):</Text>
-        <Input
-          placeholder="Enter amount"
-          value={customAmount}
-          onChange={handleCustomChange}
-          type="number"
-          prefix="₹"
-        />
-        
+
+        <Text>Or enter an additional custom amount:</Text>
+        <Input placeholder="Enter additional amount" value={customAmount} onChange={handleCustomChange} type="number" prefix="₹" />
+
         <Divider />
-        
+
         <Space direction="vertical" style={{ width: "100%" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <Text>Tax (GST - 18%)</Text>
             <Text>₹{calculateTax().toFixed(2)}</Text>
           </div>
-          
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <Text strong>Net Amount Payable (Including tax)</Text>
             <Text strong>₹{calculateNetAmount().toFixed(2)}</Text>
           </div>
         </Space>
-        
+
         <Divider />
-        
-        {/* Bank Details Section - Conditionally Rendered */}
+
         {getAmount() > 200000 && (
-          <Card 
-            title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>}
-            style={{ borderRadius: "8px", border: "1px solid #d9d9d9" }}
-          >
+          <Card title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>} style={{ borderRadius: 8, border: "1px solid #d9d9d9" }}>
             <Spin spinning={loadingBankDetails}>
               {bankDetailsError ? (
-                // Show editable form if API failed
-                <Form
-                  form={bankForm}
-                  layout="vertical"
-                  style={{ width: "100%" }}
-                >
-                  <Form.Item
-                    label="Bank Name"
-                    name="bank_name"
-                    rules={[{ required: true, message: 'Please input bank name!' }]}
-                  >
+                <Form form={bankForm} layout="vertical" style={{ width: "100%" }}>
+                  <Form.Item label="Bank Name" name="bank_name" rules={[{ required: true, message: "Please input bank name!" }]}>
                     <Input placeholder="e.g., Bank of India" />
                   </Form.Item>
-                  <Form.Item
-                    label="Account Name"
-                    name="account_name"
-                    rules={[{ required: true, message: 'Please input account name!' }]}
-                  >
+                  <Form.Item label="Account Name" name="account_name" rules={[{ required: true, message: "Please input account name!" }]}>
                     <Input placeholder="e.g., Welldone Healthcare Private Limited" />
                   </Form.Item>
-                  <Form.Item
-                    label="Account Number"
-                    name="account_number"
-                    rules={[{ required: true, message: 'Please input account number!' }]}
-                  >
+                  <Form.Item label="Account Number" name="account_number" rules={[{ required: true, message: "Please input account number!" }]}>
                     <Input placeholder="e.g., 082720110000288" />
                   </Form.Item>
-                  <Form.Item
-                    label="IFSC/SWIFT Code"
-                    name="ifsc_code"
-                    rules={[{ required: true, message: 'Please input IFSC/SWIFT code!' }]}
-                  >
+                  <Form.Item label="IFSC/SWIFT Code" name="ifsc_code" rules={[{ required: true, message: "Please input IFSC/SWIFT code!" }]}>
                     <Input placeholder="e.g., BKID0000827" />
                   </Form.Item>
-                  <Form.Item
-                    label="Branch Address"
-                    name="branch_address"
-                    rules={[{ required: true, message: 'Please input branch address!' }]}
-                  >
+                  <Form.Item label="Branch Address" name="branch_address" rules={[{ required: true, message: "Please input branch address!" }]}>
                     <Input placeholder="e.g., Sakri, Dhule, Maharashtra - 424304" />
                   </Form.Item>
                 </Form>
               ) : bankDetails ? (
-                // Show read-only details if API succeeded
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: "140px" }}>Bank Name:</Text>
+                    <Text strong style={{ width: 140 }}>Bank Name:</Text>
                     <Input value={bankDetails.bank_name} readOnly style={{ flex: 1 }} />
                   </div>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: "140px" }}>Account Name:</Text>
-                    <Input 
-                      value={bankDetails.account_name} 
-                      readOnly 
-                      style={{ flex: 1 }} 
+                    <Text strong style={{ width: 140 }}>Account Name:</Text>
+                    <Input
+                      value={bankDetails.account_name}
+                      readOnly
+                      style={{ flex: 1 }}
                       suffix={
                         <Tooltip title="Copy">
-                          <Button 
-                            type="text" 
-                            icon={<CopyOutlined />} 
-                            onClick={() => copyToClipboard(bankDetails.account_name, "Account Name")}
-                            style={{ color: "#1890ff" }}
-                          />
+                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.account_name, "Account Name")} style={{ color: "#1890ff" }} />
                         </Tooltip>
                       }
                     />
                   </div>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: "140px" }}>Account Number:</Text>
-                    <Input 
-                      value={bankDetails.account_number} 
-                      readOnly 
-                      style={{ flex: 1 }} 
+                    <Text strong style={{ width: 140 }}>Account Number:</Text>
+                    <Input
+                      value={bankDetails.account_number}
+                      readOnly
+                      style={{ flex: 1 }}
                       suffix={
                         <Tooltip title="Copy">
-                          <Button 
-                            type="text" 
-                            icon={<CopyOutlined />} 
-                            onClick={() => copyToClipboard(bankDetails.account_number, "Account Number")}
-                            style={{ color: "#1890ff" }}
-                          />
+                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.account_number, "Account Number")} style={{ color: "#1890ff" }} />
                         </Tooltip>
                       }
                     />
                   </div>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: "140px" }}>IFSC/SWIFT Code:</Text>
-                    <Input 
-                      value={bankDetails.ifsc_code} 
-                      readOnly 
-                      style={{ flex: 1 }} 
+                    <Text strong style={{ width: 140 }}>IFSC/SWIFT Code:</Text>
+                    <Input
+                      value={bankDetails.ifsc_code}
+                      readOnly
+                      style={{ flex: 1 }}
                       suffix={
                         <Tooltip title="Copy">
-                          <Button 
-                            type="text" 
-                            icon={<CopyOutlined />} 
-                            onClick={() => copyToClipboard(bankDetails.ifsc_code, "IFSC/SWIFT Code")}
-                            style={{ color: "#1890ff" }}
-                          />
+                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.ifsc_code, "IFSC/SWIFT Code")} style={{ color: "#1890ff" }} />
                         </Tooltip>
                       }
                     />
                   </div>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: "140px" }}>Branch Address:</Text>
+                    <Text strong style={{ width: 140 }}>Branch Address:</Text>
                     <Input value={bankDetails.branch_address} readOnly style={{ flex: 1 }} />
                   </div>
                 </Space>
               ) : (
-                 // Initial state or if data is null without an explicit error
-                 <Text type="secondary">Loading bank details...</Text>
+                <Text type="secondary">Loading bank details...</Text>
               )}
             </Spin>
           </Card>
         )}
-        
-        {/* Billing Details Section - Unchanged */}
-        <Card 
+
+        <Card
           title={
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Title level={5} style={{ margin: 0 }}>Billing Details</Title>
               {!editMode ? (
-                <Button 
-                  type="text" 
-                  icon={<EditOutlined />} 
-                  onClick={handleEdit}
-                  style={{ color: "#1890ff" }}
-                />
+                <Button type="text" icon={<EditOutlined />} onClick={handleEdit} style={{ color: "#1890ff" }} />
               ) : (
                 <Space>
-                  <Button 
-                    type="text" 
-                    icon={<CheckOutlined />} 
-                    onClick={handleSave}
-                    style={{ color: "#52c41a" }}
-                  />
-                  <Button 
-                    type="text" 
-                    icon={<CloseOutlined />} 
-                    onClick={handleCancel}
-                    style={{ color: "#f5222d" }}
-                  />
+                  <Button type="text" icon={<CheckOutlined />} onClick={handleSave} style={{ color: "#52c41a" }} />
+                  <Button type="text" icon={<CloseOutlined />} onClick={handleCancel} style={{ color: "#f5222d" }} />
                 </Space>
               )}
             </div>
           }
-          style={{ borderRadius: "8px", border: "1px solid #d9d9d9" }}
+          style={{ borderRadius: 8, border: "1px solid #d9d9d9" }}
         >
           <Spin spinning={loadingBillingDetails}>
             {!editMode ? (
@@ -502,8 +947,9 @@ const AddCreditsModal = ({ visible, onClose }) => {
                 <Space direction="vertical" style={{ width: "100%" }}>
                   <Text><strong>Address:</strong> {billingDetails.address}</Text>
                   <Text><strong>City:</strong> {billingDetails.city}</Text>
-                  <Text><strong>District:</strong> {billingDetails.district}</Text>
+                  <Text><strong>District Name:</strong> {billingDetails.district}</Text>
                   <Text><strong>Pincode:</strong> {billingDetails.pincode}</Text>
+                  <Text><strong>State:</strong> {getDisplayStateName(billingDetails.state)}</Text>
                   <Text><strong>Phone:</strong> {billingDetails.phone}</Text>
                   <Text><strong>Email:</strong> {billingDetails.email}</Text>
                 </Space>
@@ -511,11 +957,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
                 <Text type="secondary">No billing details available</Text>
               )
             ) : (
-              <Form
-                form={form}
-                layout="vertical"
-                style={{ width: "100%" }}
-              >
+              <Form form={form} layout="vertical" style={{ width: "100%" }}>
                 <Row gutter={[16, 0]}>
                   <Col xs={24} sm={12}>
                     <Form.Item
@@ -538,10 +980,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
                 </Row>
                 <Row gutter={[16, 0]}>
                   <Col xs={24} sm={12}>
-                    <Form.Item
-                      label="Landmark"
-                      name="landmark"
-                    >
+                    <Form.Item label="Landmark" name="landmark">
                       <Input placeholder="Enter landmark (optional)" />
                     </Form.Item>
                   </Col>
@@ -556,7 +995,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
                   </Col>
                 </Row>
                 <Row gutter={[16, 0]}>
-                  <Col xs={24} sm={12}>
+                  <Col xs={24} sm={8}>
                     <Form.Item
                       label={<span>Pin Code<span style={{ color: "red" }}> *</span></span>}
                       name="pinCode"
@@ -568,12 +1007,35 @@ const AddCreditsModal = ({ visible, onClose }) => {
                       <Input placeholder="Enter 6-digit pin code" maxLength={6} />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} sm={12}>
+                  <Col xs={24} sm={8}>
                     <Form.Item
-                      label="State/Province/Region"
-                      name="state"
+                      label={<span>District Name<span style={{ color: "red" }}> *</span></span>}
+                      name="district"
+                      rules={[{ required: true, message: "This field is required" }]}
                     >
-                      <Input placeholder="Enter state/province (optional)" />
+                      <Input placeholder="Enter district name" />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={8}>
+                    <Form.Item
+                      label={<span>State/Province/Region<span style={{ color: "red" }}> *</span></span>}
+                      name="state"
+                      rules={[{ required: true, message: "This field is required" }]}
+                    >
+                      <Select
+                        showSearch
+                        placeholder="Select state"
+                        optionFilterProp="children"
+                        filterOption={(input, option) =>
+                          option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
+                        }
+                      >
+                        {states.map(state => (
+                          <Select.Option key={state.id} value={state.name}>
+                            {state.name}
+                          </Select.Option>
+                        ))}
+                      </Select>
                     </Form.Item>
                   </Col>
                 </Row>
@@ -581,18 +1043,11 @@ const AddCreditsModal = ({ visible, onClose }) => {
             )}
           </Spin>
         </Card>
-        
+
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
           <Space>
-            <Button onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="primary"
-              onClick={handleProceed}
-              disabled={!isValidAmount()}
-              loading={statusLoading || paymentLoading}
-            >
+            <Button onClick={onClose}>Cancel</Button>
+            <Button type="primary" onClick={handleProceed} disabled={!isValidAmount()} loading={statusLoading || paymentLoading}>
               Proceed to Pay
             </Button>
           </Space>
