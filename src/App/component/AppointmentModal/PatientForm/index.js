@@ -628,6 +628,1073 @@
 // }
 
 
+// import {
+//   PhoneOutlined,
+//   RightCircleFilled,
+//   RightOutlined,
+//   LeftOutlined,
+//   SearchOutlined,
+//   UserAddOutlined,
+//   UserOutlined,
+//   CalendarOutlined,
+//   CalculatorOutlined,
+// } from "@ant-design/icons";
+// import {
+//   Avatar,
+//   Button,
+//   Col,
+//   DatePicker,
+//   Empty,
+//   Form,
+//   Input,
+//   InputNumber,
+//   Row,
+//   Select,
+//   Space,
+//   Spin,
+//   Tag,
+//   message,
+//   Radio,
+//   Modal,
+//   Card,
+//   Divider,
+// } from "antd";
+// import TextArea from "antd/es/input/TextArea";
+// import React, { useEffect, useRef, useState } from "react";
+// import { useData } from "../../../../context/data-context";
+// import { useAuth } from "../../../../context/auth-context";
+// import axios from "axios";
+// import dayjs from "dayjs";
+// import { patientPrefixes } from "../../../utils/constants";
+// import { set } from "lodash";
+
+// export default function PatientForm({
+//   setPatientDetails,
+//   contact,
+//   searchContact = "",
+//   setSearchContact = () => {},
+//   searchName = "",
+//   setSearchName = () => {},
+//   patientList = [],
+//   setPatientList = () => {},
+//   patientLoading = false,
+//   setPatientLoading = () => {},
+// }) {
+//   const [formRef] = Form.useForm();
+//   const [avatar, setAvatar] = useState();
+//   const [selectedImage, setSelectedImage] = useState(null);
+//   const [medicalHistory, setMedicalHistory] = useState([]);
+//   const [loading, setLoading] = useState(false);
+//   const dataValue = useData();
+//   const authData = useAuth();
+//   const storedData = dataValue?.dataState;
+//   const currUserData = authData?.currUser;
+//   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+//   // Remove local patient list states as they're now passed as props
+//   const [newPatientForm, setNewPatientForm] = useState(false);
+//   const [cityOptions, setCityOptions] = useState([]);
+//   const [loadingCities, setLoadingCities] = useState(false);
+//   const [selectedCity, setSelectedCity] = useState("");
+//   const [calculatedAge, setCalculatedAge] = useState({ years: null, months: null });
+
+//   // Function to disable future dates in the DatePicker
+//   const disableFutureDates = (current) => {
+//     // Get today's date at the start of the day (midnight)
+//     const today = dayjs().startOf('day');
+//     // Disable any date that is after today
+//     return current && current > today;
+//   };
+
+//   // Calculate age from date of birth
+//   const calculateAge = (dob) => {
+//     if (!dob) {
+//       setCalculatedAge({ years: null, months: null });
+//       return;
+//     }
+    
+//     const birthDate = dayjs(dob);
+//     const today = dayjs();
+    
+//     let years = today.diff(birthDate, 'year');
+//     let months = today.diff(birthDate, 'month') % 12;
+    
+//     // Adjust for cases where the birthday hasn't occurred this month yet
+//     if (today.date() < birthDate.date()) {
+//       months--;
+//       if (months < 0) {
+//         years--;
+//         months = 11;
+//       }
+//     }
+    
+//     setCalculatedAge({ years, months });
+//   };
+
+//   const handlePhotoChange = (event) => {
+//     const file = event.target.files[0];
+//     setAvatar(file);
+//     let allowedExtension = ["image/jpeg", "image/jpg", "image/png"];
+//     let imgType = event.target?.files[0]?.type;
+//     if (allowedExtension.indexOf(imgType) === -1) {
+//       message.error("Only image(.jpeg, .jpg, .png) is acceptable!");
+//       return;
+//     }
+//     setSelectedImage(URL.createObjectURL(file));
+//   };
+  
+//   const onSubmit = (values) => {
+//     const { selectedBranch } = storedData;
+//     setLoading(true);
+//     const payload = {
+//       ...values,
+//       medical_history: medicalHistory,
+//       branch: selectedBranch,
+//       dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
+//     };
+//     var formData = new FormData();
+
+//     for (var key in payload) {
+//       if (!!payload[key]) {
+//         formData.append(key, payload[key]);
+//       }
+//     }
+//     if (avatar) {
+//       formData.append("avatar", avatar, avatar.name);
+//     }
+//     axios
+//       .post("/apiV1/clinic-patient/", formData)
+//       .then((res) => {
+//         setPatientDetails(res?.data);
+//         formRef.resetFields();
+//         // handleNext();
+//       })
+//       .catch((err) => {
+//         message.error(err?.response?.data?.message ?? "Something went wrong!");
+//         console.log(err, "err");
+//       })
+//       .finally(() => {
+//         setLoading(false);
+//       });
+//   };
+
+//   const handleSearchPatient = (params = {}) => {
+//     if (searchContact?.length > 0) {
+//       setPatientLoading(true);
+//       axios
+//         .get(`/apiV1/patient-basic-info/`, { params: { ...params } })
+//         .then((res) => {
+//           setPatientList(res?.data?.result);
+//         })
+//         .catch((err) => {
+//           message.error(
+//             err?.response?.data?.message ?? "Something went wrong!"
+//           );
+//         })
+//         .finally(() => {
+//           setPatientLoading(false);
+//         });
+//     } else {
+//       message.error("Search cannot be empty");
+//     }
+//   };
+
+//   useEffect(() => {
+//     if (searchContact?.length === 10) {
+//       handleSearchPatient({ contact: searchContact });
+//     } else if (searchContact?.length === 0) {
+//       setPatientList([]);
+//     }
+//   }, [searchContact]);
+  
+//   useEffect(() => {
+//     if (searchName?.length > 0 && searchContact?.length === 10) {
+//       const timeoutId = setTimeout(() => {
+//         handleSearchPatient({ search: searchName, contact: searchContact });
+//       }, 300); // Debounce search by 300ms
+//       return () => clearTimeout(timeoutId);
+//     }
+//   }, [searchName, searchContact]);
+
+//   useEffect(() => {
+//     const fetchCities = async () => {
+//       setLoadingCities(true);
+//       try {
+//         const response = await axios.get("/apiV1/clinic-patient-city/");
+//         setCityOptions(response.data?.result || []);
+//       } catch (error) {
+//         message.error("Failed to fetch cities");
+//       } finally {
+//         setLoadingCities(false);
+//       }
+//     };
+
+//     fetchCities();
+//   }, []);
+
+//   return (
+//     <React.Fragment>
+//       {newPatientForm ? (
+//         <Card 
+//           title={
+//             <div className="d-flex align-items-center">
+//               <UserOutlined className="me-2" />
+//               <span className="mobile-card-title">New Patient Registration</span>
+//             </div>
+//           }
+//           extra={
+//             <Button 
+//               type="text" 
+//               icon={<LeftOutlined />}
+//               onClick={() => {
+//                 const formValues = formRef.getFieldsValue();
+//                 const hasFormData = Object.values(formValues).some(value => 
+//                   value !== undefined && value !== null && value !== ""
+//                 );
+
+//                 if (hasFormData || selectedImage || medicalHistory.length > 0) {
+//                   Modal.confirm({
+//                     title: 'Discard Changes?',
+//                     content: 'Are you sure you want to go back? All entered information will be lost.',
+//                     okText: 'Yes, Go Back',
+//                     cancelText: 'Stay Here',
+//                     onOk: () => {
+//                       setNewPatientForm(false);
+//                       formRef.resetFields();
+//                       setSelectedImage(null);
+//                       setAvatar(null);
+//                       setMedicalHistory([]);
+//                       setSelectedCity("");
+//                       setCalculatedAge({ years: null, months: null });
+//                     },
+//                   });
+//                 } else {
+//                   setNewPatientForm(false);
+//                   formRef.resetFields();
+//                   setSelectedImage(null);
+//                   setAvatar(null);
+//                   setMedicalHistory([]);
+//                   setSelectedCity("");
+//                   setCalculatedAge({ years: null, months: null });
+//                 }
+//               }}
+//               className="mobile-back-button"
+//             >
+//               <span className="mobile-back-text">Back</span>
+//             </Button>
+//           }
+//           className="patient-form-card"
+//         >
+//           <Form
+//             onFinish={(values) => {
+//               onSubmit(values);
+//             }}
+//             form={formRef}
+//             id="patientForm"
+//             layout="vertical"
+//             initialValues={{
+//               contact: contact,
+//             }}
+//           >
+//             <div className="patient-form-section">
+//               <h4 className="form-section-title">
+//                 <UserOutlined className="me-2" />
+//                 <span>Personal Information</span>
+//               </h4>
+              
+//               <Row gutter={[16, 16]}>
+//                 <Col xs={24} md={6}>
+//                   <div className="avatar-upload-section">
+//                     <div className="text-center mb-3">
+//                       {selectedImage ? (
+//                         <Avatar shape="square" src={selectedImage} size={100} />
+//                       ) : (
+//                         <Avatar
+//                           shape="square"
+//                           icon={<UserOutlined />}
+//                           size={100}
+//                           className="avatar-placeholder"
+//                         />
+//                       )}
+//                     </div>
+//                     <div className="text-center">
+//                       {!selectedImage ? (
+//                         <>
+//                           <label
+//                             htmlFor="profile"
+//                             role="button"
+//                             className="ant-btn ant-btn-primary ant-btn-sm px-3 py-1 text-white"
+//                           >
+//                             Upload Image
+//                           </label>
+//                           <input
+//                             id="profile"
+//                             className="d-none"
+//                             type="file"
+//                             accept="image/png, image/jpg, image/jpeg"
+//                             onChange={handlePhotoChange}
+//                           />
+//                         </>
+//                       ) : (
+//                         <Button
+//                           onClick={(e) => {
+//                             e.preventDefault();
+//                             setSelectedImage(null);
+//                           }}
+//                           type="default"
+//                           size="small"
+//                           danger
+//                         >
+//                           Remove Image
+//                         </Button>
+//                       )}
+//                     </div>
+//                   </div>
+//                 </Col>
+                
+//                 <Col xs={24} md={18}>
+//                   <Row gutter={[16, 16]}>
+//                     <Col xs={24} sm={6}>
+//                       <Form.Item name={"prefix"} label={"Prefix"}>
+//                         <Select placeholder="Select" allowClear>
+//                           {patientPrefixes?.map(({ label, value }) => (
+//                             <Select.Option key={value} value={value}>{label}</Select.Option>
+//                           ))}
+//                         </Select>
+//                       </Form.Item>
+//                     </Col>
+//                     <Col xs={24} sm={18}>
+//                       <Form.Item
+//                         name={"first_name"}
+//                         label={"First Name"}
+//                         normalize={(value) => value?.toUpperCase()}
+//                         rules={[
+//                           { required: true, message: "First name is required!" },
+//                           {
+//                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+//                             message:
+//                               "Only alphabets, spaces, and special characters are allowed!",
+//                           },
+//                         ]}
+//                       >
+//                         <Input placeholder="Enter first name" size="large" />
+//                       </Form.Item>
+//                     </Col>
+//                     <Col xs={24} sm={12}>
+//                       <Form.Item
+//                         name={"middle_name"}
+//                         label={"Middle Name"}
+//                         normalize={(value) => value?.toUpperCase()}
+//                         rules={[
+//                           {
+//                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+//                             message: "Only alphabets are allowed!",
+//                           },
+//                         ]}
+//                       >
+//                         <Input placeholder="Enter middle name" size="large" />
+//                       </Form.Item>
+//                     </Col>
+//                     <Col xs={24} sm={12}>
+//                       <Form.Item
+//                         name={"last_name"}
+//                         label={"Last Name"}
+//                         normalize={(value) => value?.toUpperCase()}
+//                         rules={[
+//                           {
+//                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+//                             message: "Only alphabets are allowed!",
+//                           },
+//                         ]}
+//                       >
+//                         <Input placeholder="Enter last name" size="large" />
+//                       </Form.Item>
+//                     </Col>
+//                   </Row>
+//                 </Col>
+//               </Row>
+//             </div>
+
+//             <Divider />
+
+//             <div className="patient-form-section">
+//               <h4 className="form-section-title">
+//                 <CalendarOutlined className="me-2" />
+//                 <span>Demographic Information</span>
+//               </h4>
+              
+//               <Row gutter={[16, 16]}>
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item 
+//                     name={"dob"} 
+//                     label={"Date of Birth"}
+//                     rules={[
+//                       { required: true, message: "Date of Birth is required!" },
+//                       ({ getFieldValue }) => ({
+//                         validator(_, value) {
+//                           if (value && dayjs(value).isAfter(dayjs().startOf('day'))) {
+//                             return Promise.reject(new Error('Date of Birth cannot be in the future!'));
+//                           }
+//                           return Promise.resolve();
+//                         },
+//                       }),
+//                     ]}
+//                   >
+//                     <DatePicker 
+//                       format={"YYYY-MM-DD"} 
+//                       style={{ width: "100%" }} 
+//                       size="large"
+//                       disabledDate={disableFutureDates}
+//                       onChange={(date) => {
+//                         calculateAge(date);
+//                         // Clear manual age input when DOB is selected
+//                         formRef.setFieldsValue({ age: undefined });
+//                       }}
+//                       placeholder="Select date of birth"
+//                     />
+//                   </Form.Item>
+//                 </Col>
+                
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item label={"Calculated Age"}>
+//                     <div className="age-display">
+//                       {calculatedAge.years !== null ? (
+//                         <div className="age-badge">
+//                           <CalculatorOutlined className="me-1" />
+//                           <span>
+//                             {calculatedAge.years} years 
+//                             {calculatedAge.months > 0 && `, ${calculatedAge.months} months`}
+//                           </span>
+//                         </div>
+//                       ) : (
+//                         <div className="age-placeholder">
+//                           Age will appear after selecting DOB
+//                         </div>
+//                       )}
+//                     </div>
+//                   </Form.Item>
+//                 </Col>
+                
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item name={"age"} label={"Manual Age (if DOB unknown)"}>
+//                     <InputNumber 
+//                       style={{ width: "100%" }} 
+//                       size="large"
+//                       placeholder="Enter age"
+//                       min={0}
+//                       max={150}
+//                       onChange={() => {
+//                         // Clear DOB when manual age is entered
+//                         formRef.setFieldsValue({ dob: null });
+//                         setCalculatedAge({ years: null, months: null });
+//                       }}
+//                     />
+//                   </Form.Item>
+//                 </Col>
+                
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item
+//                     name={"gender"}
+//                     label={"Gender"}
+//                     rules={[
+//                       { required: true, message: "Gender is required!" }
+//                     ]}
+//                   >
+//                     <Radio.Group className="gender-radio-group">
+//                       <Radio.Button value="male">Male</Radio.Button>
+//                       <Radio.Button value="female">Female</Radio.Button>
+//                       <Radio.Button value="others">Other</Radio.Button>
+//                     </Radio.Group>
+//                   </Form.Item>
+//                 </Col>
+                
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item
+//                     name={"contact"}
+//                     label={"Whatsapp Number"}
+//                     rules={[
+//                       { required: true, message: "Whatsapp number is required!" },
+//                       {
+//                         pattern: /^\d{10}$/,
+//                         message: "Must be exactly 10 digits!",
+//                       },
+//                     ]}
+//                   >
+//                     <Input
+//                       maxLength={10}
+//                       style={{ width: "100%" }}
+//                       placeholder="Enter 10-digit number"
+//                       size="large"
+//                       type="tel"
+//                       inputMode="numeric"
+//                       pattern="[0-9]*"
+//                       prefix={<PhoneOutlined />}
+//                       onChange={(e) => {
+//                         // Allow only digits
+//                         const value = e.target.value.replace(/\D/g, "");
+//                         formRef.setFieldsValue({ contact: value });
+//                       }}
+//                     />
+//                   </Form.Item>
+//                 </Col>
+                
+//                 <Col xs={24} sm={12} md={8}>
+//                   <Form.Item
+//                     name={"email"}
+//                     label={"Email Address"}
+//                     rules={[
+//                       {
+//                         type: "email",
+//                         message: "Please enter a valid email address!",
+//                       },
+//                     ]}
+//                   >
+//                     <Input 
+//                       style={{ width: "100%" }} 
+//                       placeholder="Enter email address" 
+//                       size="large"
+//                     />
+//                   </Form.Item>
+//                 </Col>
+//               </Row>
+//             </div>
+
+//             <Divider />
+
+//             <div className="patient-form-section">
+//               <h4 className="form-section-title">
+//                 <span>Location Information</span>
+//               </h4>
+              
+//               <Row gutter={[16, 16]}>
+//                 <Col xs={24} md={12}>
+//                   <Form.Item
+//                     label="City"
+//                     name="city"
+//                     rules={[
+//                       {
+//                         pattern: /^[\p{L}\p{M}\s.'-]+$/u,
+//                         message: "Only alphabets are allowed!",
+//                       },
+//                     ]}
+//                   >
+//                     <Input
+//                       style={{ width: "100%" }}
+//                       placeholder="Enter city"
+//                       size="large"
+//                       value={selectedCity}
+//                       onChange={(e) => {
+//                         setSelectedCity(e.target.value);
+//                         formRef.setFieldsValue({ city: e.target.value });
+//                       }}
+//                     />
+//                     <div className="city-tags-container">
+//                       {loadingCities ? (
+//                         <Spin size="small" />
+//                       ) : (
+//                         <div className="city-tags">
+//                           {cityOptions.map((city) => (
+//                             <Tag
+//                               key={city.id}
+//                               color={
+//                                 selectedCity === city.name ? "blue" : "default"
+//                               }
+//                               className="city-tag"
+//                               onClick={() => {
+//                                 setSelectedCity(city.name);
+//                                 formRef.setFieldsValue({ city: city.name });
+//                               }}
+//                             >
+//                               {city?.name}
+//                             </Tag>
+//                           ))}
+//                         </div>
+//                       )}
+//                     </div>
+//                   </Form.Item>
+//                 </Col>
+
+//                 <Col xs={24} md={12}>
+//                   <Form.Item
+//                     label="Address"
+//                     name="address"
+//                     rules={[
+//                       {
+//                         max: 200,
+//                         message: "Address cannot exceed 200 characters!",
+//                       },
+//                     ]}
+//                   >
+//                     <TextArea 
+//                       rows={3} 
+//                       placeholder="Enter complete address" 
+//                       size="large"
+//                       showCount 
+//                       maxLength={200}
+//                     />
+//                   </Form.Item>
+//                 </Col>
+//               </Row>
+//             </div>
+//           </Form>
+          
+//           <div className="form-actions">
+//             <Button
+//               form="patientForm"
+//               loading={loading}
+//               htmlType="submit"
+//               type="primary"
+//               size="large"
+//               icon={<RightOutlined />}
+//               className="submit-button"
+//             >
+//               <span className="submit-text">Save & Continue</span>
+//             </Button>
+//           </div>
+//         </Card>
+//       ) : (
+//         <Card 
+//           title={
+//             <div className="d-flex align-items-center">
+//               <SearchOutlined className="me-2" />
+//               <span className="mobile-card-title">Find Existing Patient</span>
+//             </div>
+//           }
+//           className="patient-search-card"
+//         >
+//           <Row gutter={[14, 10]}>
+//             <Col xs={24} sm={searchContact?.length === 10 ? 12 : 24}>
+//               <Input
+//                 style={{ width: "100%" }}
+//                 size="large"
+//                 placeholder="Search by mobile number"
+//                 prefix={<PhoneOutlined rotate={90} />}
+//                 maxLength={10}
+//                 value={searchContact}
+//                 onChange={(e) => {
+//                   const value = e.target.value.replace(/\D/g, "");
+//                   setSearchContact(value);
+//                 }}
+//                 type="tel"
+//                 inputMode="numeric"
+//                 pattern="[0-9]*"
+//               />
+//             </Col>
+//             {searchContact?.length === 10 && (
+//               <Col xs={24} sm={12}>
+//                 <Input
+//                   style={{ width: "100%" }}
+//                   size="large"
+//                   placeholder="Search by patient name"
+//                   prefix={<UserOutlined />}
+//                   value={searchName}
+//                   onChange={(e) => {
+//                     setSearchName(e.target.value);
+//                   }}
+//                   lang="auto"
+//                   dir="auto"
+//                 />
+//               </Col>
+//             )}
+//           </Row>
+
+//           <div className="patient-list-container mt-3">
+//             {patientLoading ? (
+//               <div className="text-center my-5">
+//                 <Spin size="large" />
+//                 <div className="mt-2">Searching patients...</div>
+//               </div>
+//             ) : patientList?.length > 0 ? (
+//               <>
+//                 <div className="patient-list">
+//                   {patientList?.map((each) => (
+//                     <div
+//                       key={each?.id}
+//                       className="patient-item"
+//                       onClick={() => {
+//                         setPatientDetails({
+//                           id: each?.id,
+//                           last_appointment: each?.last_appointment,
+//                         });
+//                       }}
+//                     >
+//                       <div className="patient-info">
+//                         <Avatar src={each?.avatar} size={50} />
+//                         <div className="patient-details">
+//                           <div className="patient-name">
+//                             {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
+//                             {each?.last_name ?? ""} 
+//                             <span className="patient-gender">
+//                               ({each?.gender?.substring(0, 1)?.toUpperCase()})
+//                             </span>
+//                           </div>
+//                           <div className="patient-contact">{each?.contact}</div>
+//                           {each?.last_appointment && (
+//                             <div className="patient-last-visit">
+//                               Last visit: {dayjs(each.last_appointment).format('DD MMM YYYY')}
+//                             </div>
+//                           )}
+//                         </div>
+//                       </div>
+//                       <RightCircleFilled
+//                         className="patient-arrow"
+//                       />
+//                     </div>
+//                   ))}
+//                 </div>
+//               </>
+//             ) : (
+//               <div className="text-center mt-4">
+//                 <Empty 
+//                   description={
+//                     searchContact.length === 10 
+//                       ? "No patients found with this number" 
+//                       : "Enter a mobile number to search"
+//                   } 
+//                 />
+//                 {searchContact.length === 10 && (
+//                   <div className="text-center mt-3">
+//                     <Button
+//                       onClick={(e) => {
+//                         e.preventDefault();
+//                         setNewPatientForm(true);
+//                         formRef.setFieldsValue({
+//                           contact: searchContact,
+//                           first_name: searchName,
+//                         });
+//                       }}
+//                       type="primary"
+//                       size="large"
+//                       icon={<UserAddOutlined />}
+//                       className="create-patient-button"
+//                     >
+//                       <span className="create-patient-text">Create New Patient</span>
+//                     </Button>
+//                   </div>
+//                 )}
+//               </div>
+//             )}
+            
+//             {patientList?.length > 0 && searchContact.length === 10 && (
+//               <div
+//                 className="new-patient-option"
+//                 onClick={(e) => {
+//                   e.preventDefault();
+//                   setNewPatientForm(true);
+//                   formRef.setFieldsValue({
+//                     contact: searchContact,
+//                     first_name: searchName,
+//                   });
+//                 }}
+//               >
+//                 <div className="new-patient-content">
+//                   <Avatar icon={<UserAddOutlined />} size={50} />
+//                   <div className="new-patient-details">
+//                     <div className="new-patient-title">Create New Patient</div>
+//                     <div className="new-patient-subtitle">
+//                       {searchName && `Name: ${searchName}`} 
+//                       {searchName && searchContact && " • "}
+//                       {searchContact && `Mobile: ${searchContact}`}
+//                     </div>
+//                   </div>
+//                 </div>
+//                 <Tag color="blue" className="new-patient-tag">
+//                   <span className="new-patient-tag-text">Create New</span>
+//                   <RightOutlined />
+//                 </Tag>
+//               </div>
+//             )}
+//           </div>
+//         </Card>
+//       )}
+
+//       <style jsx>{`
+//         .patient-form-card {
+//           border-radius: 8px;
+//           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+//         }
+        
+//         .patient-search-card {
+//           border-radius: 8px;
+//           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+//         }
+        
+//         .form-section-title {
+//           color: #1890ff;
+//           margin-bottom: 16px;
+//           font-weight: 600;
+//         }
+        
+//         .avatar-upload-section {
+//           text-align: center;
+//           padding: 16px;
+//           border: 2px dashed #d9d9d9;
+//           border-radius: 8px;
+//           background: #fafafa;
+//         }
+        
+//         .avatar-placeholder {
+//           background: #e6f7ff;
+//           color: #1890ff;
+//         }
+        
+//         .age-display {
+//           min-height: 40px;
+//           display: flex;
+//           align-items: center;
+//         }
+        
+//         .age-badge {
+//           padding: 8px 12px;
+//           background: #f6ffed;
+//           border: 1px solid #b7eb8f;
+//           border-radius: 6px;
+//           color: #52c41a;
+//           font-weight: 500;
+//         }
+        
+//         .age-placeholder {
+//           color: #bfbfbf;
+//           font-style: italic;
+//         }
+        
+//         .gender-radio-group {
+//           width: 100%;
+//         }
+        
+//         .gender-radio-group .ant-radio-button-wrapper {
+//           flex: 1;
+//           text-align: center;
+//         }
+        
+//         .city-tags-container {
+//           margin-top: 8px;
+//         }
+        
+//         .city-tags {
+//           display: flex;
+//           flex-wrap: wrap;
+//           gap: 8px;
+//         }
+        
+//         .city-tag {
+//           cursor: pointer;
+//           transition: all 0.3s;
+//         }
+        
+//         .form-actions {
+//           text-align: right;
+//           padding-top: 16px;
+//           border-top: 1px solid #f0f0f0;
+//         }
+        
+//         .patient-list-container {
+//           max-height: 400px;
+//           overflow-y: auto;
+//         }
+        
+//         .patient-item {
+//           display: flex;
+//           justify-content: space-between;
+//           align-items: center;
+//           padding: 12px 16px;
+//           margin-bottom: 8px;
+//           border: 1px solid #e8e8e8;
+//           border-radius: 8px;
+//           cursor: pointer;
+//           transition: all 0.3s;
+//         }
+        
+//         .patient-item:hover {
+//           border-color: #1890ff;
+//           box-shadow: 0 2px 8px rgba(24, 144, 255, 0.1);
+//         }
+        
+//         .patient-info {
+//           display: flex;
+//           align-items: center;
+//           gap: 12px;
+//         }
+        
+//         .patient-details {
+//           flex: 1;
+//         }
+        
+//         .patient-name {
+//           font-weight: 500;
+//           font-size: 14px;
+//         }
+        
+//         .patient-gender {
+//           color: #666;
+//           margin-left: 4px;
+//         }
+        
+//         .patient-contact {
+//           color: #666;
+//           font-size: 13px;
+//         }
+        
+//         .patient-last-visit {
+//           color: #999;
+//           font-size: 12px;
+//           margin-top: 2px;
+//         }
+        
+//         .patient-arrow {
+//           color: #1890ff;
+//           font-size: 18px;
+//         }
+        
+//         .new-patient-option {
+//           display: flex;
+//           justify-content: space-between;
+//           align-items: center;
+//           padding: 16px;
+//           margin-top: 16px;
+//           border: 2px dashed #1890ff;
+//           border-radius: 8px;
+//           background: #f0f8ff;
+//           cursor: pointer;
+//           transition: all 0.3s;
+//         }
+        
+//         .new-patient-option:hover {
+//           background: #e6f7ff;
+//           border-color: #40a9ff;
+//         }
+        
+//         .new-patient-content {
+//           display: flex;
+//           align-items: center;
+//           gap: 12px;
+//         }
+        
+//         .new-patient-details {
+//           flex: 1;
+//         }
+        
+//         .new-patient-title {
+//           font-weight: 500;
+//           color: #1890ff;
+//         }
+        
+//         .new-patient-subtitle {
+//           color: #666;
+//           font-size: 13px;
+//         }
+        
+//         .new-patient-tag {
+//           font-weight: 500;
+//         }
+        
+//         /* Mobile responsive styles */
+//         @media (max-width: 576px) {
+//           .mobile-card-title {
+//             font-size: 16px;
+//           }
+          
+//           .mobile-back-button {
+//             padding: 0 8px;
+//           }
+          
+//           .mobile-back-text {
+//             display: none;
+//           }
+          
+//           .submit-text {
+//             display: inline;
+//           }
+          
+//           .create-patient-text {
+//             display: inline;
+//           }
+          
+//           .new-patient-tag-text {
+//             display: inline;
+//           }
+          
+//           .patient-item {
+//             padding: 10px;
+//           }
+          
+//           .patient-info {
+//             gap: 8px;
+//           }
+          
+//           .patient-name {
+//             font-size: 13px;
+//             word-break: break-word;
+//           }
+          
+//           .patient-contact {
+//             font-size: 12px;
+//           }
+          
+//           .patient-last-visit {
+//             font-size: 11px;
+//           }
+          
+//           .new-patient-option {
+//             padding: 12px;
+//             flex-direction: column;
+//             align-items: flex-start;
+//             gap: 10px;
+//           }
+          
+//           .new-patient-content {
+//             width: 100%;
+//           }
+          
+//           .new-patient-title {
+//             font-size: 14px;
+//           }
+          
+//           .new-patient-subtitle {
+//             font-size: 12px;
+//           }
+          
+//           .city-tag {
+//             font-size: 12px;
+//             padding: 2px 6px;
+//           }
+          
+//           .age-badge {
+//             font-size: 12px;
+//             padding: 6px 8px;
+//           }
+          
+//           .age-placeholder {
+//             font-size: 12px;
+//           }
+          
+//           .form-section-title {
+//             font-size: 14px;
+//           }
+          
+//           .patient-list-container {
+//             max-height: 300px;
+//           }
+//         }
+        
+//         @media (max-width: 400px) {
+//           .submit-text {
+//             display: none;
+//           }
+          
+//           .create-patient-text {
+//             display: none;
+//           }
+          
+//           .new-patient-tag-text {
+//             display: none;
+//           }
+//         }
+//       `}</style>
+//     </React.Fragment>
+//   );
+// }
+
+
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -695,7 +1762,9 @@ export default function PatientForm({
   const [cityOptions, setCityOptions] = useState([]);
   const [loadingCities, setLoadingCities] = useState(false);
   const [selectedCity, setSelectedCity] = useState("");
-  const [calculatedAge, setCalculatedAge] = useState({ years: null, months: null });
+  const [calculatedAge, setCalculatedAge] = useState(null);
+  const [isAgeFromDob, setIsAgeFromDob] = useState(false);
+  const [ageDisplayValue, setAgeDisplayValue] = useState("0");
 
   // Function to disable future dates in the DatePicker
   const disableFutureDates = (current) => {
@@ -708,7 +1777,10 @@ export default function PatientForm({
   // Calculate age from date of birth
   const calculateAge = (dob) => {
     if (!dob) {
-      setCalculatedAge({ years: null, months: null });
+      setCalculatedAge(null);
+      setIsAgeFromDob(false);
+      setAgeDisplayValue("0");
+      formRef.setFieldsValue({ age: 0 });
       return;
     }
     
@@ -717,17 +1789,40 @@ export default function PatientForm({
     
     let years = today.diff(birthDate, 'year');
     let months = today.diff(birthDate, 'month') % 12;
+    let days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
     
-    // Adjust for cases where the birthday hasn't occurred this month yet
-    if (today.date() < birthDate.date()) {
+    // Adjust for negative days
+    if (days < 0) {
       months--;
       if (months < 0) {
         years--;
         months = 11;
       }
+      // Recalculate days with adjusted months
+      days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
     }
     
-    setCalculatedAge({ years, months });
+    // Create display value in "X Years, Y Months, Z Days" format
+    const parts = [];
+    if (years > 0) {
+      parts.push(`${years} Year${years !== 1 ? 's' : ''}`);
+    }
+    if (months > 0) {
+      parts.push(`${months} Month${months !== 1 ? 's' : ''}`);
+    }
+    if (days > 0 || (years === 0 && months === 0)) {
+      parts.push(`${days} Day${days !== 1 ? 's' : ''}`);
+    }
+    
+    const displayValue = parts.join(', ');
+    
+    setAgeDisplayValue(displayValue);
+    setCalculatedAge({ years, months, days });
+    setIsAgeFromDob(true);
+    
+    // Store numeric value for form submission (years + months/12 + days/365)
+    const numericValue = years + (months / 12) + (days / 365);
+    formRef.setFieldsValue({ age: numericValue });
   };
 
   const handlePhotoChange = (event) => {
@@ -750,6 +1845,8 @@ export default function PatientForm({
       medical_history: medicalHistory,
       branch: selectedBranch,
       dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
+      // Ensure age is a number
+      age: values.age ? parseFloat(values.age) : 0,
     };
     var formData = new FormData();
 
@@ -831,6 +1928,11 @@ export default function PatientForm({
     fetchCities();
   }, []);
 
+  // Initialize form with age set to 0
+  useEffect(() => {
+    formRef.setFieldsValue({ age: 0 });
+  }, [formRef]);
+
   return (
     <React.Fragment>
       {newPatientForm ? (
@@ -848,7 +1950,7 @@ export default function PatientForm({
               onClick={() => {
                 const formValues = formRef.getFieldsValue();
                 const hasFormData = Object.values(formValues).some(value => 
-                  value !== undefined && value !== null && value !== ""
+                  value !== undefined && value !== null && value !== "" && value !== 0
                 );
 
                 if (hasFormData || selectedImage || medicalHistory.length > 0) {
@@ -860,21 +1962,27 @@ export default function PatientForm({
                     onOk: () => {
                       setNewPatientForm(false);
                       formRef.resetFields();
+                      formRef.setFieldsValue({ age: 0 });
                       setSelectedImage(null);
                       setAvatar(null);
                       setMedicalHistory([]);
                       setSelectedCity("");
-                      setCalculatedAge({ years: null, months: null });
+                      setCalculatedAge(null);
+                      setIsAgeFromDob(false);
+                      setAgeDisplayValue("0");
                     },
                   });
                 } else {
                   setNewPatientForm(false);
                   formRef.resetFields();
-                  setSelectedImage(null);
-                  setAvatar(null);
-                  setMedicalHistory([]);
-                  setSelectedCity("");
-                  setCalculatedAge({ years: null, months: null });
+                  formRef.setFieldsValue({ age: 0 });
+                      setSelectedImage(null);
+                      setAvatar(null);
+                      setMedicalHistory([]);
+                      setSelectedCity("");
+                      setCalculatedAge(null);
+                      setIsAgeFromDob(false);
+                      setAgeDisplayValue("0");
                 }
               }}
               className="mobile-back-button"
@@ -893,6 +2001,7 @@ export default function PatientForm({
             layout="vertical"
             initialValues={{
               contact: contact,
+              age: 0,
             }}
           >
             <div className="patient-form-section">
@@ -1026,9 +2135,8 @@ export default function PatientForm({
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item 
                     name={"dob"} 
-                    label={"Date of Birth"}
+                    label={"Date of Birth (Optional)"}
                     rules={[
-                      { required: true, message: "Date of Birth is required!" },
                       ({ getFieldValue }) => ({
                         validator(_, value) {
                           if (value && dayjs(value).isAfter(dayjs().startOf('day'))) {
@@ -1046,8 +2154,6 @@ export default function PatientForm({
                       disabledDate={disableFutureDates}
                       onChange={(date) => {
                         calculateAge(date);
-                        // Clear manual age input when DOB is selected
-                        formRef.setFieldsValue({ age: undefined });
                       }}
                       placeholder="Select date of birth"
                     />
@@ -1055,40 +2161,96 @@ export default function PatientForm({
                 </Col>
                 
                 <Col xs={24} sm={12} md={8}>
-                  <Form.Item label={"Calculated Age"}>
-                    <div className="age-display">
-                      {calculatedAge.years !== null ? (
-                        <div className="age-badge">
-                          <CalculatorOutlined className="me-1" />
-                          <span>
-                            {calculatedAge.years} years 
-                            {calculatedAge.months > 0 && `, ${calculatedAge.months} months`}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="age-placeholder">
-                          Age will appear after selecting DOB
-                        </div>
-                      )}
-                    </div>
+                  {/* Hidden field for form validation and submission */}
+                  <Form.Item
+                    name="age"
+                    rules={[
+                      { 
+                        required: true, 
+                        message: "Age is required! Either enter DOB or manually enter age." 
+                      },
+                      {
+                        validator: (_, value) => {
+                          if (value && (isNaN(value) || value < 0 || value > 150)) {
+                            return Promise.reject(new Error('Please enter a valid age between 0 and 150'));
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                    style={{ display: 'none' }}
+                  >
+                    <Input />
                   </Form.Item>
-                </Col>
-                
-                <Col xs={24} sm={12} md={8}>
-                  <Form.Item name={"age"} label={"Manual Age (if DOB unknown)"}>
-                    <InputNumber 
+                  
+                  {/* Visible input for display */}
+                  <div>
+                    <label className="ant-form-item-label">
+                      <span>Age *</span>
+                    </label>
+                    <Input 
                       style={{ width: "100%" }} 
                       size="large"
-                      placeholder="Enter age"
-                      min={0}
-                      max={150}
-                      onChange={() => {
-                        // Clear DOB when manual age is entered
-                        formRef.setFieldsValue({ dob: null });
-                        setCalculatedAge({ years: null, months: null });
+                      placeholder={isAgeFromDob ? "Auto-calculated" : "Enter age in years"}
+                      value={ageDisplayValue}
+                      disabled={isAgeFromDob}
+                      addonAfter={isAgeFromDob ? "" : "years"}
+                      onChange={(e) => {
+                        // Only allow changes if not disabled (not from DOB)
+                        if (isAgeFromDob) return;
+                        
+                        // Only allow numbers
+                        const value = e.target.value.replace(/[^\d.]/g, '');
+                        // Ensure only one decimal point
+                        const parts = value.split('.');
+                        if (parts.length > 2) {
+                          return;
+                        }
+                        
+                        // Convert to number and update form
+                        const numericValue = parseFloat(value);
+                        if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
+                          setAgeDisplayValue(value);
+                          formRef.setFieldsValue({ age: numericValue });
+                          // Clear DOB when manually entering age
+                          formRef.setFieldsValue({ dob: null });
+                          setCalculatedAge(null);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        // Only process if not disabled (not from DOB)
+                        if (isAgeFromDob) return;
+                        
+                        const value = e.target.value;
+                        const numericValue = parseFloat(value);
+                        
+                        if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
+                          // Convert decimal to years and months for display
+                          const years = Math.floor(numericValue);
+                          const months = Math.round((numericValue - years) * 12);
+                          
+                          let displayText = `${years} Year${years !== 1 ? 's' : ''}`;
+                          if (months > 0) {
+                            displayText += `, ${months} Month${months !== 1 ? 's' : ''}`;
+                          }
+                          
+                          setAgeDisplayValue(displayText);
+                          formRef.setFieldsValue({ age: numericValue });
+                        } else if (value === '') {
+                          setAgeDisplayValue("0");
+                          formRef.setFieldsValue({ age: 0 });
+                        }
                       }}
                     />
-                  </Form.Item>
+                    {isAgeFromDob && calculatedAge && (
+                      <div className="age-source-indicator">
+                        <CalculatorOutlined className="me-1" />
+                        <small className="text-muted">
+                          Age calculated from Date of Birth
+                        </small>
+                      </div>
+                    )}
+                  </div>
                 </Col>
                 
                 <Col xs={24} sm={12} md={8}>
@@ -1360,7 +2522,9 @@ export default function PatientForm({
                         formRef.setFieldsValue({
                           contact: searchContact,
                           first_name: searchName,
+                          age: 0,
                         });
+                        setAgeDisplayValue("0");
                       }}
                       type="primary"
                       size="large"
@@ -1383,7 +2547,9 @@ export default function PatientForm({
                   formRef.setFieldsValue({
                     contact: searchContact,
                     first_name: searchName,
+                    age: 0,
                   });
+                  setAgeDisplayValue("0");
                 }}
               >
                 <div className="new-patient-content">
@@ -1437,24 +2603,14 @@ export default function PatientForm({
           color: #1890ff;
         }
         
-        .age-display {
-          min-height: 40px;
-          display: flex;
-          align-items: center;
-        }
-        
-        .age-badge {
-          padding: 8px 12px;
+        .age-source-indicator {
+          margin-top: 4px;
+          padding: 4px 8px;
           background: #f6ffed;
+          border-radius: 4px;
           border: 1px solid #b7eb8f;
-          border-radius: 6px;
           color: #52c41a;
-          font-weight: 500;
-        }
-        
-        .age-placeholder {
-          color: #bfbfbf;
-          font-style: italic;
+          font-size: 12px;
         }
         
         .gender-radio-group {
@@ -1658,13 +2814,8 @@ export default function PatientForm({
             padding: 2px 6px;
           }
           
-          .age-badge {
-            font-size: 12px;
-            padding: 6px 8px;
-          }
-          
-          .age-placeholder {
-            font-size: 12px;
+          .age-source-indicator {
+            font-size: 11px;
           }
           
           .form-section-title {
