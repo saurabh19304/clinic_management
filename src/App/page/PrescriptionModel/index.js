@@ -18912,16 +18912,27 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }),
       summary: summaries,
       summary_file: summaryFile,
-     // FINDINGS SECTION (separate from observations)
-  findings: findings || [],
-  findings_file: findingsFile,
+
+       // FINDINGS SECTION (separate from observations)
+//   findings: findings || [],
+//   findings_file: findingsFile,
   
-  // OBSERVATIONS SECTION (separate from findings)
-  observations: observations || [],
-  observation_file: [], // Keep for backward compatibility
+//   // OBSERVATIONS SECTION (separate from findings)
+//   observations: observations || [],
+//   observation_file: [], // Keep for backward compatibility
   
-  // Backward compatibility - map findings to observation_str
-  observation_str: [findings || []],
+//   // Backward compatibility - map findings to observation_str
+//   observation_str: [findings || []],
+
+     // 🔥 CRITICAL FIX: Properly include findings and observations
+    findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
+    findings_file: findingsFile,
+    observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
+    observation_file: observationFile || [],
+    
+    // Keep backward compatibility
+    observation_str: [Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : []],
+    
   
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
@@ -19025,6 +19036,8 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     selectedSymptoms, 
     symptomFile, 
     symptomSeverityData, 
+    observations,
+    observationFile,
     findings, 
     findingsFile, 
     summaries, 
@@ -19692,12 +19705,14 @@ const loadLastCaseData = useCallback(async () => {
   const fetchPrescriptionHistory = useCallback((params = {}) => {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
+      
       .then((res) => {
         if (res.data.length > 0) {
           setHistory(res?.data);
         } else {
           setNoData(true);
         }
+        console.log("Prescription History Data:", res?.data);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");

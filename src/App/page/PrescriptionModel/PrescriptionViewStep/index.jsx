@@ -513,6 +513,8 @@
 
 // export default PrescriptionViewStep;
 
+
+
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import "../index.css";
@@ -590,6 +592,8 @@ function PrescriptionViewStep({
   console.log('Is array:', Array.isArray(advice));
   console.log('Translated advice state:', translatedData.advice);
   console.log('=== END DEBUG ===');
+  console.log('Findings data:', findings);
+  console.log('Observations data:', observations);
 
   useEffect(() => {
     // Translate prescription

@@ -1113,7 +1113,6 @@
 // export default AddCreditsModal;
 
 
-
 import React, { useState, useEffect } from "react";
 import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip, Select } from "antd";
 import { EditOutlined, CheckOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
@@ -1131,10 +1130,8 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const [allStates, setAllStates] = useState([]); // Store all states including inactive ones
   const [loadingBillingDetails, setLoadingBillingDetails] = useState(false);
   const [loadingBankDetails, setLoadingBankDetails] = useState(false);
-  const [bankDetailsError, setBankDetailsError] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [form] = Form.useForm();
-  const [bankForm] = Form.useForm();
   const presetAmounts = [5000, 10000, 20000];
 
   // Default bank details for watermark values
@@ -1160,13 +1157,6 @@ const AddCreditsModal = ({ visible, onClose }) => {
       fetchBankDetails();
     }
   }, [visible, allStates.length]);
-
-  // Initialize bank form with default values when there's an error
-  useEffect(() => {
-    if (bankDetailsError) {
-      bankForm.setFieldsValue(defaultBankDetails);
-    }
-  }, [bankDetailsError, bankForm]);
 
   const fetchBillingDetails = async () => {
     setLoadingBillingDetails(true);
@@ -1199,20 +1189,18 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
   const fetchBankDetails = async () => {
     setLoadingBankDetails(true);
-    setBankDetailsError(null);
     try {
       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
       if (data && data.length > 0) {
         setBankDetails(data[0]);
-        setBankDetailsError(null);
       } else {
-        setBankDetails(null);
-        setBankDetailsError("No bank details found. Please enter them manually to proceed.");
+        // Use default bank details if no data is found
+        setBankDetails(defaultBankDetails);
       }
     } catch (error) {
       console.error("Error fetching bank details:", error);
-      setBankDetails(null);
-      setBankDetailsError("Failed to fetch bank details. Please enter them manually to proceed.");
+      // Use default bank details if there's an error
+      setBankDetails(defaultBankDetails);
     } finally {
       setLoadingBankDetails(false);
     }
@@ -1311,20 +1299,9 @@ const AddCreditsModal = ({ visible, onClose }) => {
     const netPayableAmount = calculateNetAmount();
     // Changed from > 200000 to >= 200000
     if (baseAmount >= 200000) {
-      if (bankDetailsError) {
-        bankForm.validateFields()
-          .then(() => {
-            onPay(netPayableAmount);
-            setSelectedAmount(null);
-            setCustomAmount("");
-            bankForm.resetFields();
-          })
-          .catch(console.log);
-      } else {
-        onPay(netPayableAmount);
-        setSelectedAmount(null);
-        setCustomAmount("");
-      }
+      onPay(netPayableAmount);
+      setSelectedAmount(null);
+      setCustomAmount("");
     } else {
       onPay(netPayableAmount);
       setSelectedAmount(null);
@@ -1393,112 +1370,73 @@ const AddCreditsModal = ({ visible, onClose }) => {
         {getAmount() >= 200000 && (
           <Card title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>} style={{ borderRadius: 8, border: "1px solid #d9d9d9" }}>
             <Spin spinning={loadingBankDetails}>
-              {bankDetailsError ? (
-                <Form form={bankForm} layout="vertical" style={{ width: "100%" }} initialValues={defaultBankDetails}>
-                  <Form.Item label="Bank Name" name="bank_name" rules={[{ required: true, message: "Please input bank name!" }]}>
-                    <Input 
-                      placeholder="e.g., Bank of India"
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(defaultBankDetails.bank_name, "Bank Name")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </Form.Item>
-                  <Form.Item label="Account Name" name="account_name" rules={[{ required: true, message: "Please input account name!" }]}>
-                    <Input 
-                      placeholder="e.g., Welldone Healthcare Private Limited"
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(defaultBankDetails.account_name, "Account Name")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </Form.Item>
-                  <Form.Item label="Account Number" name="account_number" rules={[{ required: true, message: "Please input account number!" }]}>
-                    <Input 
-                      placeholder="e.g., 082720110000288"
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(defaultBankDetails.account_number, "Account Number")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </Form.Item>
-                  <Form.Item label="IFSC/SWIFT Code" name="ifsc_code" rules={[{ required: true, message: "Please input IFSC/SWIFT code!" }]}>
-                    <Input 
-                      placeholder="e.g., BKID0000827"
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(defaultBankDetails.ifsc_code, "IFSC/SWIFT Code")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </Form.Item>
-                  <Form.Item label="Branch Address" name="branch_address" rules={[{ required: true, message: "Please input branch address!" }]}>
-                    <Input 
-                      placeholder="e.g., Sakri, Dhule, Maharashtra - 424304"
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(defaultBankDetails.branch_address, "Branch Address")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </Form.Item>
-                </Form>
-              ) : bankDetails ? (
-                <Space direction="vertical" style={{ width: "100%" }}>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: 140 }}>Bank Name:</Text>
-                    <Input value={bankDetails.bank_name} readOnly style={{ flex: 1 }} />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: 140 }}>Account Name:</Text>
-                    <Input
-                      value={bankDetails.account_name}
-                      readOnly
-                      style={{ flex: 1 }}
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.account_name, "Account Name")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: 140 }}>Account Number:</Text>
-                    <Input
-                      value={bankDetails.account_number}
-                      readOnly
-                      style={{ flex: 1 }}
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.account_number, "Account Number")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: 140 }}>IFSC/SWIFT Code:</Text>
-                    <Input
-                      value={bankDetails.ifsc_code}
-                      readOnly
-                      style={{ flex: 1 }}
-                      suffix={
-                        <Tooltip title="Copy">
-                          <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails.ifsc_code, "IFSC/SWIFT Code")} style={{ color: "#1890ff" }} />
-                        </Tooltip>
-                      }
-                    />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <Text strong style={{ width: 140 }}>Branch Address:</Text>
-                    <Input value={bankDetails.branch_address} readOnly style={{ flex: 1 }} />
-                  </div>
-                </Space>
-              ) : (
-                <Text type="secondary">Loading bank details...</Text>
-              )}
+              <Space direction="vertical" style={{ width: "100%" }}>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <Text strong style={{ width: 140 }}>Bank Name:</Text>
+                  <Input
+                    value={bankDetails?.bank_name || defaultBankDetails.bank_name}
+                    readOnly
+                    style={{ flex: 1 }}
+                    suffix={
+                      <Tooltip title="Copy">
+                        <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails?.bank_name || defaultBankDetails.bank_name, "Bank Name")} style={{ color: "#1890ff" }} />
+                      </Tooltip>
+                    }
+                  />
+                </div>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <Text strong style={{ width: 140 }}>Account Name:</Text>
+                  <Input
+                    value={bankDetails?.account_name || defaultBankDetails.account_name}
+                    readOnly
+                    style={{ flex: 1 }}
+                    suffix={
+                      <Tooltip title="Copy">
+                        <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails?.account_name || defaultBankDetails.account_name, "Account Name")} style={{ color: "#1890ff" }} />
+                      </Tooltip>
+                    }
+                  />
+                </div>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <Text strong style={{ width: 140 }}>Account Number:</Text>
+                  <Input
+                    value={bankDetails?.account_number || defaultBankDetails.account_number}
+                    readOnly
+                    style={{ flex: 1 }}
+                    suffix={
+                      <Tooltip title="Copy">
+                        <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails?.account_number || defaultBankDetails.account_number, "Account Number")} style={{ color: "#1890ff" }} />
+                      </Tooltip>
+                    }
+                  />
+                </div>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <Text strong style={{ width: 140 }}>IFSC/SWIFT Code:</Text>
+                  <Input
+                    value={bankDetails?.ifsc_code || defaultBankDetails.ifsc_code}
+                    readOnly
+                    style={{ flex: 1 }}
+                    suffix={
+                      <Tooltip title="Copy">
+                        <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails?.ifsc_code || defaultBankDetails.ifsc_code, "IFSC/SWIFT Code")} style={{ color: "#1890ff" }} />
+                      </Tooltip>
+                    }
+                  />
+                </div>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <Text strong style={{ width: 140 }}>Branch Address:</Text>
+                  <Input
+                    value={bankDetails?.branch_address || defaultBankDetails.branch_address}
+                    readOnly
+                    style={{ flex: 1 }}
+                    suffix={
+                      <Tooltip title="Copy">
+                        <Button type="text" icon={<CopyOutlined />} onClick={() => copyToClipboard(bankDetails?.branch_address || defaultBankDetails.branch_address, "Branch Address")} style={{ color: "#1890ff" }} />
+                      </Tooltip>
+                    }
+                  />
+                </div>
+              </Space>
             </Spin>
           </Card>
         )}
