@@ -40,7 +40,8 @@
 //   SendOutlined,
 //   ArrowRightOutlined,
 //   CheckCircleOutlined,
-//   ExclamationCircleOutlined
+//   ExclamationCircleOutlined,
+//   WarningOutlined
 // } from "@ant-design/icons";
 // import dayjs from "dayjs";
 // import './MessageComponentDrawer.css';
@@ -169,19 +170,24 @@
 //   const [creditUsing, setCreditUsing] = useState(0);
 //   const [creditMessage, setCreditMessage] = useState("");
 //   const [insufficientCredits, setInsufficientCredits] = useState(false);
+//   const [showInsufficientCreditWarning, setShowInsufficientCreditWarning] = useState(false);
 
 //   // Responsive state
 //   const [drawerWidth, setDrawerWidth] = useState(500);
   
 //   // Modal state for date validation
 //   const [showToDateModal, setShowToDateModal] = useState(false);
+//   const [showScheduleDateModal, setShowScheduleDateModal] = useState(false);
 
 //   // Auto-fetch control state
 //   const [autoFetchCount, setAutoFetchCount] = useState(false);
 //   const [fetchCountTimeout, setFetchCountTimeout] = useState(null);
   
-//   // Ref to track if component is mounted
+//   // Refs to track component state
 //   const isMountedRef = useRef(true);
+//   const prevTemplateIdRef = useRef(null);
+//   const lastTemplateDataRef = useRef(null);
+//   const drawerOpenedRef = useRef(false);
 
 //   // Fetch doctor and branch IDs from localStorage
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
@@ -197,6 +203,120 @@
 //     }
 //     return "212";
 //   });
+
+//   // Core function to update template preview - MOVED UP
+//   const updateTemplate = useCallback((values) => {
+//     if (!selectedCampaign?.template) return;
+
+//     let updatedTemplate = selectedCampaign.template;
+
+//     // Replace newlines with <br/> for preview in all languages
+//     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
+
+//     // Handle appointment confirmation template special case
+//     if (isAppointmentConfirmationTemplate) {
+//       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
+      
+//       updatedTemplate = updatedTemplate.replace(
+//         /{arrival_time}/g,
+//         `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
+//       );
+      
+//       if (values.mask_time !== undefined ? values.mask_time : maskTime) {
+//         updatedTemplate = updatedTemplate.replace(
+//           /{time}/g,
+//           `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
+//         );
+//       } else {
+//         updatedTemplate = updatedTemplate.replace(
+//           /{time}/g,
+//           `<strong style="color: black; font-weight: 600;">{time}</strong>`
+//         );
+//       }
+//     }
+
+//     // Wrap all other variables in <strong> tags
+//     selectedCampaign?.input_fields?.forEach((field) => {
+//       if (isAppointmentConfirmationTemplate && 
+//           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
+//         return;
+//       }
+      
+//       let value = values[field.key];
+
+//       if (value) {
+//         if (field.type === "date") {
+//           value = dayjs(value).format("DD-MM-YYYY");
+//         } else if (field.type === "date_range" && Array.isArray(value)) {
+//           const [startDate, endDate] = value;
+//           const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
+//           const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
+
+//           updatedTemplate = updatedTemplate.replace(
+//             /{start_date}/g,
+//             `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
+//           );
+//           updatedTemplate = updatedTemplate.replace(
+//             /{end_date}/g,
+//             `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
+//           );
+
+//           value = `${formattedStartDate} to ${formattedEndDate}`;
+//         } else if (field.type === "time") {
+//           value = dayjs(value).format("HH:mm");
+//         } else if (field.type === "time_range" && Array.isArray(value)) {
+//           const [startTime, endTime] = value;
+//           const formattedStartTime = dayjs(startTime).format("HH:mm");
+//           const formattedEndTime = dayjs(endTime).format("HH:mm");
+
+//           updatedTemplate = updatedTemplate.replace(
+//             /{start_time}/g,
+//             `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
+//           );
+//           updatedTemplate = updatedTemplate.replace(
+//             /{end_time}/g,
+//             `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
+//           );
+
+//           value = `${formattedStartTime} to ${formattedEndTime}`;
+//         }
+//       }
+
+//       updatedTemplate = updatedTemplate.replace(
+//         new RegExp(`{${field.key}}`, "g"),
+//         `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
+//       );
+//     });
+
+//     updatedTemplate = updatedTemplate.replace(
+//       /{start_date}/g,
+//       `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
+//     );
+//     updatedTemplate = updatedTemplate.replace(
+//       /{end_date}/g,
+//       `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
+//     );
+
+//     // Handle text between asterisks *text* (bold text)
+//     updatedTemplate = updatedTemplate.replace(
+//       /\*([^*]+)\*/g,
+//       (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
+//     );
+
+//     setFilledTemplate(updatedTemplate);
+//   }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
+
+//   // Time range validator function - MOVED INSIDE COMPONENT
+//   const validateTimeRange = useCallback((_, value) => {
+//     const startTime = form.getFieldValue('camp_time_start');
+//     if (!value || !startTime) {
+//       return Promise.resolve();
+//     }
+//     if (value.isBefore(startTime)) {
+//       return Promise.reject(new Error("End time cannot be earlier than start time"));
+//     }
+//     return Promise.resolve();
+//   }, [form]);
 
 //   // Check form validity - MOVED UP before use
 //   const checkFormValidity = useCallback(() => {
@@ -260,6 +380,92 @@
 //     }
 //   }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
 
+//   // Function to reset form to default values after sending/scheduling
+//   const resetFormToDefaults = useCallback(() => {
+//     // Clear any form errors first
+//     form.resetFields();
+    
+//     if (isClinicClosureTemplate) {
+//       // Reset Clinic Closure form to defaults with empty fields
+//       const defaultValues = {
+//         // Leave date fields empty
+//         closure_from_date: null,
+//         closure_to_date: null,
+//         days_of_closure: 0,
+//         // Set the specific defaults you requested
+//         visit_range: "all",
+//         gender: "all",
+//         age_range_start: 0,
+//         age_range_end: 100,
+//         send_type: "now",
+//         // Leave schedule date empty
+//         send_date: null
+//       };
+      
+//       // Set form values with a small delay to ensure reset is complete
+//       setTimeout(() => {
+//         form.setFieldsValue(defaultValues);
+//         setVisitRange("all");
+//         setSendType("now");
+//         setDaysOfClosure(0);
+//         setCustomDateRange(null);
+        
+//         // Update template with default values
+//         updateTemplate(defaultValues);
+        
+//         // Check form validity after setting values
+//         setTimeout(() => {
+//           checkFormValidity();
+//         }, 100);
+//       }, 100);
+//     } else if (isMedicalCampTemplate) {
+//       // Reset Medical Camp form to defaults with empty fields
+//       const defaultValues = {
+//         // Leave date and time fields empty
+//         camp_date: null,
+//         camp_time_start: null,
+//         camp_time_end: null,
+//         // Clear text fields
+//         camp_clinic_name: "",
+//         camp_address: "",
+//         // Set the specific defaults you requested
+//         visit_range: "all",
+//         gender: "all",
+//         age_range_start: 0,
+//         age_range_end: 100,
+//         send_type: "now",
+//         // Leave schedule date empty
+//         send_date: null
+//       };
+      
+//       // Set form values with a small delay to ensure reset is complete
+//       setTimeout(() => {
+//         form.setFieldsValue(defaultValues);
+//         setVisitRange("all");
+//         setSendType("now");
+//         setCustomDateRange(null);
+        
+//         // Update template with default values
+//         updateTemplate(defaultValues);
+        
+//         // Check form validity after setting values
+//         setTimeout(() => {
+//           checkFormValidity();
+//         }, 100);
+//       }, 100);
+//     }
+    
+//     // Reset other states
+//     setPatientCount(0);
+//     setHasFetchedCount(false);
+//     setMessageSent(false);
+//     setAvailableCredit(0);
+//     setCreditUsing(0);
+//     setCreditMessage("");
+//     setInsufficientCredits(false);
+//     setShowInsufficientCreditWarning(false);
+//   }, [form, isClinicClosureTemplate, isMedicalCampTemplate, updateTemplate, checkFormValidity]);
+
 //   // Real-time update function for patient count and credits
 //   const updatePatientCountAndCredits = useCallback(
 //     debounce(async () => {
@@ -291,6 +497,14 @@
 //         // Check if credits are insufficient
 //         const isInsufficient = creditUsing > availableCredit;
 //         setInsufficientCredits(isInsufficient);
+        
+//         // Show insufficient credit warning if credits are low or zero
+//         if (availableCredit <= 0 || isInsufficient) {
+//           setShowInsufficientCreditWarning(true);
+//         } else {
+//           setShowInsufficientCreditWarning(false);
+//         }
+        
 //         setHasFetchedCount(true);
 //       } catch (error) {
 //         console.error("Error updating patient count:", error);
@@ -343,6 +557,74 @@
 //     return Promise.resolve();
 //   };
 
+//   // NEW - Function to disable dates for "Schedule for Later" in Medical Camp
+//   const disableScheduleDatesForMedicalCamp = (current) => {
+//     // Disable dates before today (only allow future dates)
+//     if (current && current < dayjs().startOf('day')) {
+//       return true;
+//     }
+    
+//     // Also disable dates on or after the camp date
+//     const campDate = form.getFieldValue('camp_date');
+//     if (campDate && current && current.isAfter(campDate.subtract(1, 'day'))) {
+//       return true;
+//     }
+    
+//     return false;
+//   };
+
+//   // NEW - Validator function for "Schedule for Later" date in Medical Camp
+//   const validateScheduleDate = (_, value) => {
+//     if (!value) {
+//       return Promise.reject(new Error('Please select a date'));
+//     }
+//     if (value && value < dayjs().startOf('day')) {
+//       return Promise.reject(new Error('Please select a future date'));
+//     }
+    
+//     // Check if the selected date is after the camp date
+//     const campDate = form.getFieldValue('camp_date');
+//     if (campDate && value && value.isAfter(campDate.subtract(1, 'day'))) {
+//       return Promise.reject(new Error('Schedule date must be before the camp date'));
+//     }
+    
+//     return Promise.resolve();
+//   };
+
+//   // NEW - Function to disable dates for "Schedule for Later" in Clinic Closure
+//   const disableScheduleDatesForClinicClosure = (current) => {
+//     // Disable dates before today (only allow future dates)
+//     if (current && current < dayjs().startOf('day')) {
+//       return true;
+//     }
+    
+//     // Also disable dates on or after the closure start date
+//     const closureFromDate = form.getFieldValue('closure_from_date');
+//     if (closureFromDate && current && current.isAfter(closureFromDate.subtract(1, 'day'))) {
+//       return true;
+//     }
+    
+//     return false;
+//   };
+
+//   // NEW - Validator function for "Schedule for Later" date in Clinic Closure
+//   const validateClinicClosureScheduleDate = (_, value) => {
+//     if (!value) {
+//       return Promise.reject(new Error('Please select a date'));
+//     }
+//     if (value && value < dayjs().startOf('day')) {
+//       return Promise.reject(new Error('Please select a future date'));
+//     }
+    
+//     // Check if the selected date is after the closure start date
+//     const closureFromDate = form.getFieldValue('closure_from_date');
+//     if (closureFromDate && value && value.isAfter(closureFromDate.subtract(1, 'day'))) {
+//       return Promise.reject(new Error('Schedule date must be before the closure start date'));
+//     }
+    
+//     return Promise.resolve();
+//   };
+
 //   // NEW - only used by Clinic Closure "From" field
 //   const disableFromDates = (current) => {
 //     // Disable dates before today (only allow today and future dates)
@@ -369,28 +651,34 @@
 //       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/message-template/${templateId}/`);
 //       const templateData = response.data;
       
-//       // Set template language
-//       setTemplateLanguage(templateData.language || "en");
-      
-//       // Set credits from API
-//       setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
-//       setSmsCredits(parseFloat(templateData.sms_credits) || 0);
-      
-//       // Set WhatsApp preview - use the template field from API
-//       const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
-//       setWhatsappPreview(formattedWhatsapp);
-      
-//       // Set SMS preview - use the sms_template field from API with highlighted variables
-//       if (templateData.sms_template) {
-//         const formattedSms = formatSmsTemplate(templateData.sms_template);
-//         setSmsPreview(formattedSms);
-//       } else {
-//         // If no SMS template is available, show a message
-//         setSmsPreview("<em>No SMS template available for this message type</em>");
+//       // Only update state if the template data has actually changed
+//       const templateDataStr = JSON.stringify(templateData);
+//       if (templateDataStr !== lastTemplateDataRef.current) {
+//         lastTemplateDataRef.current = templateDataStr;
+        
+//         // Set template language
+//         setTemplateLanguage(templateData.language || "en");
+        
+//         // Set credits from API
+//         setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
+//         setSmsCredits(parseFloat(templateData.sms_credits) || 0);
+        
+//         // Set WhatsApp preview - use the template field from API
+//         const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
+//         setWhatsappPreview(formattedWhatsapp);
+        
+//         // Set SMS preview - use the sms_template field from API with highlighted variables
+//         if (templateData.sms_template) {
+//           const formattedSms = formatSmsTemplate(templateData.sms_template);
+//           setSmsPreview(formattedSms);
+//         } else {
+//           // If no SMS template is available, show a message
+//           setSmsPreview("<em>No SMS template available for this message type</em>");
+//         }
+        
+//         // Set filled template for the form
+//         setFilledTemplate(formattedWhatsapp);
 //       }
-      
-//       // Set filled template for the form
-//       setFilledTemplate(formattedWhatsapp);
       
 //       return templateData;
 //     } catch (error) {
@@ -420,8 +708,8 @@
       
 //       return {
 //         template_name: "Clinic/Hospital Closed",
-//         closure_start_date: dayjs(values.closure_from_date).format("YYYY-MM-DD"),
-//         closure_end_date: dayjs(values.closure_to_date).format("YYYY-MM-DD"),
+//         closure_start_date: values.closure_from_date ? dayjs(values.closure_from_date).format("YYYY-MM-DD") : null,
+//         closure_end_date: values.closure_to_date ? dayjs(values.closure_to_date).format("YYYY-MM-DD") : null,
 //         visit_range: visitRange,
 //         custom_date_start: customDateStart,
 //         custom_date_end: customDateEnd,
@@ -453,8 +741,8 @@
 
 //     if (isClinicClosureTemplate) {
 //       // Build input_fields according to the expected payload
-//       const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
-//       const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+//       const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
+//       const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
 //       const days = daysOfClosure;
       
 //       // Get patient selection values
@@ -529,9 +817,9 @@
 //       ];
 //     } else if (isMedicalCampTemplate) {
 //       // Build input_fields according to the sample payload
-//       const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
-//       const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
-//       const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+//       const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
+//       const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
+//       const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
       
 //       let customDateStart = null;
 //       let customDateEnd = null;
@@ -641,6 +929,13 @@
 //       const isInsufficient = creditUsing > availableCredit;
 //       setInsufficientCredits(isInsufficient);
       
+//       // Show insufficient credit warning if credits are low or zero
+//       if (availableCredit <= 0 || isInsufficient) {
+//         setShowInsufficientCreditWarning(true);
+//       } else {
+//         setShowInsufficientCreditWarning(false);
+//       }
+      
 //       setHasFetchedCount(true);
 //       return count;
 //     } catch (error) {
@@ -698,6 +993,13 @@
 //         const isInsufficient = creditUsing > availableCredit;
 //         setInsufficientCredits(isInsufficient);
         
+//         // Show insufficient credit warning if credits are low or zero
+//         if (availableCredit <= 0 || isInsufficient) {
+//           setShowInsufficientCreditWarning(true);
+//         } else {
+//           setShowInsufficientCreditWarning(false);
+//         }
+        
 //         // If credits are insufficient, don't mark as sent and show error
 //         if (isInsufficient) {
 //           message.error("Cannot send message: Insufficient credits available");
@@ -716,6 +1018,11 @@
 //         } else {
 //           message.success(`Message sent successfully to ${newCount} patients!`);
 //         }
+        
+//         // Reset form to defaults after successful send/schedule
+//         setTimeout(() => {
+//           resetFormToDefaults();
+//         }, 2000);
 //       } else {
 //         throw new Error("Invalid payload for sending message");
 //       }
@@ -860,107 +1167,18 @@
 //     }, 100);
 //   };
 
-//   // Core function to update template preview
-//   const updateTemplate = useCallback((values) => {
-//     if (!selectedCampaign?.template) return;
-
-//     let updatedTemplate = selectedCampaign.template;
-
-//     // Replace newlines with <br/> for preview in all languages
-//     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
-
-//     // Handle appointment confirmation template special case
-//     if (isAppointmentConfirmationTemplate) {
-//       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
-      
-//       updatedTemplate = updatedTemplate.replace(
-//         /{arrival_time}/g,
-//         `<strong style="color: black; font-weight: 600;">{${arrivalTimeValue} minutes}</strong>`
-//       );
-      
-//       if (values.mask_time !== undefined ? values.mask_time : maskTime) {
-//         updatedTemplate = updatedTemplate.replace(
-//           /{time}/g,
-//           `<strong style="color: black; font-weight: 600;">{[Time]}</strong>`
-//         );
-//       } else {
-//         updatedTemplate = updatedTemplate.replace(
-//           /{time}/g,
-//           `<strong style="color: black; font-weight: 600;">{time}</strong>`
-//         );
+//   // Handle schedule date modal confirmation
+//   const handleScheduleDateModalOk = () => {
+//     setShowScheduleDateModal(false);
+    
+//     // Focus on the schedule date picker
+//     setTimeout(() => {
+//       const scheduleDateField = document.querySelector('[id*="send_date"]');
+//       if (scheduleDateField) {
+//         scheduleDateField.focus();
 //       }
-//     }
-
-//     // Wrap all other variables in <strong> tags
-//     selectedCampaign?.input_fields?.forEach((field) => {
-//       if (isAppointmentConfirmationTemplate && 
-//           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
-//         return;
-//       }
-      
-//       let value = values[field.key];
-
-//       if (value) {
-//         if (field.type === "date") {
-//           value = dayjs(value).format("DD-MM-YYYY");
-//         } else if (field.type === "date_range" && Array.isArray(value)) {
-//           const [startDate, endDate] = value;
-//           const formattedStartDate = dayjs(startDate).format("DD-MM-YYYY");
-//           const formattedEndDate = dayjs(endDate).format("DD-MM-YYYY");
-
-//           updatedTemplate = updatedTemplate.replace(
-//             /{start_date}/g,
-//             `<strong style="color: black; font-weight: 600;">{${formattedStartDate}}</strong>`
-//           );
-//           updatedTemplate = updatedTemplate.replace(
-//             /{end_date}/g,
-//             `<strong style="color: black; font-weight: 600;">{${formattedEndDate}}</strong>`
-//           );
-
-//           value = `${formattedStartDate} to ${formattedEndDate}`;
-//         } else if (field.type === "time") {
-//           value = dayjs(value).format("HH:mm");
-//         } else if (field.type === "time_range" && Array.isArray(value)) {
-//           const [startTime, endTime] = value;
-//           const formattedStartTime = dayjs(startTime).format("HH:mm");
-//           const formattedEndTime = dayjs(endTime).format("HH:mm");
-
-//           updatedTemplate = updatedTemplate.replace(
-//             /{start_time}/g,
-//             `<strong style="color: black; font-weight: 600;">{${formattedStartTime}}</strong>`
-//           );
-//           updatedTemplate = updatedTemplate.replace(
-//             /{end_time}/g,
-//             `<strong style="color: black; font-weight: 600;">{${formattedEndTime}}</strong>`
-//           );
-
-//           value = `${formattedStartTime} to ${formattedEndTime}`;
-//         }
-//       }
-
-//       updatedTemplate = updatedTemplate.replace(
-//         new RegExp(`{${field.key}}`, "g"),
-//         `<strong style="color: black; font-weight: 600;">{${value || field.key}}</strong>`
-//       );
-//     });
-
-//     updatedTemplate = updatedTemplate.replace(
-//       /{start_date}/g,
-//       `<strong style="color: black; font-weight: 600;">{start_date}</strong>`
-//     );
-//     updatedTemplate = updatedTemplate.replace(
-//       /{end_date}/g,
-//       `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
-//     );
-
-//     // Handle text between asterisks *text* (bold text)
-//     updatedTemplate = updatedTemplate.replace(
-//       /\*([^*]+)\*/g,
-//       (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
-//     );
-
-//     setFilledTemplate(updatedTemplate);
-//   }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
+//     }, 100);
+//   };
 
 //   // Create a debounced version of updateTemplate for text fields
 //   const debouncedUpdateTemplate = useCallback(
@@ -999,6 +1217,7 @@
 //     setCreditUsing(0);
 //     setCreditMessage("");
 //     setInsufficientCredits(false);
+//     setShowInsufficientCreditWarning(false);
     
 //     // Check form validity after values change
 //     checkFormValidity();
@@ -1038,22 +1257,35 @@
 
 //   useEffect(() => {
 //     if (selectedCampaign) {
-//       // Reset send button states when template changes
-//       setPatientCount(0);
-//       setHasFetchedCount(false);
-//       setMessageSent(false);
-//       setIsFormValid(false);
-//       setAvailableCredit(0);
-//       setCreditUsing(0);
-//       setCreditMessage("");
-//       setInsufficientCredits(false);
-//       setAutoFetchCount(false);
+//       const currentTemplateId = selectedCampaign.id;
+//       const isSameTemplate = prevTemplateIdRef.current === currentTemplateId;
       
-//       // Clear any pending fetch timeout
-//       if (fetchCountTimeout) {
-//         clearTimeout(fetchCountTimeout);
-//         setFetchCountTimeout(null);
+//       // Always reset states when the drawer is opened, even if it's the same template
+//       if (visible && !drawerOpenedRef.current) {
+//         // Reset send button states when drawer opens
+//         setPatientCount(0);
+//         setHasFetchedCount(false);
+//         setMessageSent(false);
+//         setIsFormValid(false);
+//         setAvailableCredit(0);
+//         setCreditUsing(0);
+//         setCreditMessage("");
+//         setInsufficientCredits(false);
+//         setShowInsufficientCreditWarning(false);
+//         setAutoFetchCount(false);
+        
+//         // Clear any pending fetch timeout
+//         if (fetchCountTimeout) {
+//           clearTimeout(fetchCountTimeout);
+//           setFetchCountTimeout(null);
+//         }
+        
+//         // Mark that the drawer has been opened
+//         drawerOpenedRef.current = true;
 //       }
+      
+//       // Update the previous template ID ref
+//       prevTemplateIdRef.current = currentTemplateId;
       
 //       // Check if this is a preventive follow up template
 //       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
@@ -1099,220 +1331,125 @@
 //       // Fetch template data from API
 //       fetchTemplateData(selectedCampaign.id);
       
-//       // Set form initial values based on template type
-//       let initialValues = {};
-      
-//       if (isPreventiveFollowUp) {
-//         // Check if we have saved values for followup interval
-//         const followupIntervalField = selectedCampaign.input_fields?.find(
-//           field => field.key === "followup_interval_days"
-//         );
+//       // Only set form initial values if it's a different template or if the drawer was just opened
+//       if (!isSameTemplate || (visible && !drawerOpenedRef.current)) {
+//         // Set form initial values based on template type
+//         let initialValues = {};
         
-//         initialValues = {
-//           followup_interval_days: followupIntervalField?.value || 14
-//         };
-//         setFollowupInterval(followupIntervalField?.value || 14);
-//       } else if (isClinicClosure) {
-//         // Check if we have saved values for clinic closure
-//         const closureFromDateField = selectedCampaign.input_fields?.find(
-//           field => field.key === "closure_start_date"
-//         );
-//         const closureToDateField = selectedCampaign.input_fields?.find(
-//           field => field.key === "closure_end_date"
-//         );
-//         const sendTypeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_type"
-//         );
-//         const sendDateField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_date"
-//         );
-        
-//         // Patient selection fields
-//         const visitRangeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "visit_range"
-//         );
-//         const customDateStartField = selectedCampaign.input_fields?.find(
-//           field => field.key === "custom_date_start"
-//         );
-//         const customDateEndField = selectedCampaign.input_fields?.find(
-//           field => field.key === "custom_date_end"
-//         );
-//         const genderField = selectedCampaign.input_fields?.find(
-//           field => field.key === "gender"
-//         );
-//         const ageRangeStartField = selectedCampaign.input_fields?.find(
-//           field => field.key === "age_range_start"
-//         );
-//         const ageRangeEndField = selectedCampaign.input_fields?.find(
-//           field => field.key === "age_range_end"
-//         );
-
-//         // Use saved values if available, otherwise use defaults
-//         let fromDate = closureFromDateField?.value ? dayjs(closureFromDateField.value) : dayjs();
-//         let toDate = closureToDateField?.value ? dayjs(closureToDateField.value) : dayjs().add(5, 'day');
-//         let sendType = sendTypeField?.value || "now";
-//         let sendDate = sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day');
-        
-//         // Calculate days from the saved dates
-//         const calculatedDays = toDate.diff(fromDate, 'day') + 1;
-//         setDaysOfClosure(calculatedDays);
-        
-//         initialValues = {
-//           closure_from_date: fromDate,
-//           closure_to_date: toDate,
-//           days_of_closure: calculatedDays,
-//           visit_range: visitRangeField?.value || "all",
-//           gender: genderField?.value || "all",
-//           age_range_start: ageRangeStartField?.value || 0,
-//           age_range_end: ageRangeEndField?.value || 100,
-//           send_type: sendType,
-//           send_date: sendDate
-//         };
-        
-//         // Set custom date range if available
-//         if (visitRangeField?.value === "custom" && customDateStartField?.value && customDateEndField?.value) {
-//           initialValues.custom_date_range = [
-//             dayjs(customDateStartField.value),
-//             dayjs(customDateEndField.value)
-//           ];
-//           setCustomDateRange([
-//             dayjs(customDateStartField.value),
-//             dayjs(customDateEndField.value)
-//           ]);
+//         if (isPreventiveFollowUp) {
+//           // Check if we have saved values for followup interval
+//           const followupIntervalField = selectedCampaign.input_fields?.find(
+//             field => field.key === "followup_interval_days"
+//           );
+          
+//           initialValues = {
+//             followup_interval_days: followupIntervalField?.value || 14
+//           };
+//           setFollowupInterval(followupIntervalField?.value || 14);
+//         } else if (isClinicClosure) {
+//           // Always reset to default values when opening the drawer
+//           initialValues = {
+//             // Leave date fields empty
+//             closure_from_date: null,
+//             closure_to_date: null,
+//             days_of_closure: 0,
+//             // Set the specific defaults you requested
+//             visit_range: "all",
+//             gender: "all",
+//             age_range_start: 0,
+//             age_range_end: 100,
+//             send_type: "now",
+//             // Leave schedule date empty
+//             send_date: null
+//           };
+          
+//           // Update state variables
+//           setVisitRange("all");
+//           setSendType("now");
+//           setDaysOfClosure(0);
+//           setCustomDateRange(null);
+//         } else if (isMedicalCamp) {
+//           // Always reset to default values when opening the drawer
+//           initialValues = {
+//             // Leave date and time fields empty
+//             camp_date: null,
+//             camp_time_start: null,
+//             camp_time_end: null,
+//             // Clear text fields
+//             camp_clinic_name: "",
+//             camp_address: "",
+//             // Set the specific defaults you requested
+//             visit_range: "all",
+//             gender: "all",
+//             age_range_start: 0,
+//             age_range_end: 100,
+//             send_type: "now",
+//             // Leave schedule date empty
+//             send_date: null
+//           };
+          
+//           // Update state variables
+//           setVisitRange("all");
+//           setSendType("now");
+//           setCustomDateRange(null);
+//         } else if (isFollowUp) {
+//           const followDaysField = selectedCampaign.input_fields?.find(
+//             field => field.key === "follow_days_before"
+//           );
+          
+//           initialValues = {
+//             followup_days_before: followDaysField?.value || 2,
+//             send_followup_reminder: true,
+//             send_same_day_reminder: false
+//           };
+//         } else if (isAppointmentConfirmation) {
+//           const arrivalTimeField = selectedCampaign.input_fields?.find(
+//             field => field.key === "arrival_time"
+//           );
+//           const maskTimeField = selectedCampaign.input_fields?.find(
+//             field => field.key === "mask_time_in_whatsapp"
+//           );
+          
+//           const initialArrivalMinutes = arrivalTimeField?.value || 15;
+//           const initialMaskTime = maskTimeField?.value !== undefined ? maskTimeField.value : true;
+          
+//           initialValues = {
+//             arrival_minutes: initialArrivalMinutes,
+//             mask_time: initialMaskTime
+//           };
+          
+//           setArrivalMinutes(initialArrivalMinutes);
+//           setMaskTime(initialMaskTime);
+//         } else if (isPrescription) {
+//           initialValues = {
+//             send_prescription_immediately: true,
+//             include_medication_instructions: true,
+//             include_next_appointment: false
+//           };
+//         } else if (isAppointmentReminder) {
+//           const sendTypeField = selectedCampaign.input_fields?.find(
+//             field => field.key === "send_type"
+//           );
+//           const sendTimeField = selectedCampaign.input_fields?.find(
+//             field => field.key === "send_time"
+//           );
+          
+//           initialValues = {
+//             send_type: sendTypeField?.value || "same_day",
+//             send_time: sendTimeField?.value || "07:30"
+//           };
 //         }
         
-//         // Update state variables
-//         setVisitRange(initialValues.visit_range);
-//         setSendType(initialValues.send_type);
-//       } else if (isMedicalCamp) {
-//         // Check if we have saved values for medical camp
-//         const campDateField = selectedCampaign.input_fields?.find(
-//           field => field.key === "camp_date"
-//         );
-//         const campTimeStartField = selectedCampaign.input_fields?.find(
-//           field => field.key === "camp_time_start"
-//         );
-//         const campTimeEndField = selectedCampaign.input_fields?.find(
-//           field => field.key === "camp_time_end"
-//         );
-//         const campClinicNameField = selectedCampaign.input_fields?.find(
-//           field => field.key === "camp_clinic_name"
-//         );
-//         const campAddressField = selectedCampaign.input_fields?.find(
-//           field => field.key === "camp_address"
-//         );
-//         const visitRangeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "visit_range"
-//         );
-//         const customDateStartField = selectedCampaign.input_fields?.find(
-//           field => field.key === "custom_date_start"
-//         );
-//         const customDateEndField = selectedCampaign.input_fields?.find(
-//           field => field.key === "custom_date_end"
-//         );
-//         const genderField = selectedCampaign.input_fields?.find(
-//           field => field.key === "gender"
-//         );
-//         const ageRangeStartField = selectedCampaign.input_fields?.find(
-//           field => field.key === "age_range_start"
-//         );
-//         const ageRangeEndField = selectedCampaign.input_fields?.find(
-//           field => field.key === "age_range_end"
-//         );
-//         const sendTypeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_type"
-//         );
-//         const sendDateField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_date"
-//         );
+//         form.setFieldsValue(initialValues);
+//         updateTemplate(initialValues);
         
-//         // Use saved values if available, otherwise use defaults
-//         initialValues = {
-//           camp_date: campDateField?.value ? dayjs(campDateField.value) : dayjs(),
-//           camp_time_start: campTimeStartField?.value ? dayjs(campTimeStartField.value, 'HH:mm') : dayjs().hour(9).minute(0),
-//           camp_time_end: campTimeEndField?.value ? dayjs(campTimeEndField.value, 'HH:mm') : dayjs().hour(17).minute(0),
-//           camp_clinic_name: campClinicNameField?.value || "",
-//           camp_address: campAddressField?.value || "",
-//           visit_range: visitRangeField?.value || "all",
-//           gender: genderField?.value || "all",
-//           age_range_start: ageRangeStartField?.value || 0,
-//           age_range_end: ageRangeEndField?.value || 100,
-//           send_type: sendTypeField?.value || "now",
-//           send_date: sendDateField?.value ? dayjs(sendDateField.value) : dayjs().add(1, 'day')
-//         };
-        
-//         // Set custom date range if available
-//         if (visitRangeField?.value === "custom" && customDateStartField?.value && customDateEndField?.value) {
-//           initialValues.custom_date_range = [
-//             dayjs(customDateStartField.value),
-//             dayjs(customDateEndField.value)
-//           ];
-//           setCustomDateRange([
-//             dayjs(customDateStartField.value),
-//             dayjs(customDateEndField.value)
-//           ]);
-//         }
-        
-//         // Update state variables
-//         setVisitRange(initialValues.visit_range);
-//         setSendType(initialValues.send_type);
-//       } else if (isFollowUp) {
-//         const followDaysField = selectedCampaign.input_fields?.find(
-//           field => field.key === "follow_days_before"
-//         );
-        
-//         initialValues = {
-//           followup_days_before: followDaysField?.value || 2,
-//           send_followup_reminder: true,
-//           send_same_day_reminder: false
-//         };
-//       } else if (isAppointmentConfirmation) {
-//         const arrivalTimeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "arrival_time"
-//         );
-//         const maskTimeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "mask_time_in_whatsapp"
-//         );
-        
-//         const initialArrivalMinutes = arrivalTimeField?.value || 15;
-//         const initialMaskTime = maskTimeField?.value !== undefined ? maskTimeField.value : true;
-        
-//         initialValues = {
-//           arrival_minutes: initialArrivalMinutes,
-//           mask_time: initialMaskTime
-//         };
-        
-//         setArrivalMinutes(initialArrivalMinutes);
-//         setMaskTime(initialMaskTime);
-//       } else if (isPrescription) {
-//         initialValues = {
-//           send_prescription_immediately: true,
-//           include_medication_instructions: true,
-//           include_next_appointment: false
-//         };
-//       } else if (isAppointmentReminder) {
-//         const sendTypeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_type"
-//         );
-//         const sendTimeField = selectedCampaign.input_fields?.find(
-//           field => field.key === "send_time"
-//         );
-        
-//         initialValues = {
-//           send_type: sendTypeField?.value || "same_day",
-//           send_time: sendTimeField?.value || "07:30"
-//         };
+//         // Check form validity after setting initial values
+//         setTimeout(() => {
+//           checkFormValidity();
+//         }, 100);
 //       }
-      
-//       form.setFieldsValue(initialValues);
-//       updateTemplate(initialValues);
-      
-//       // Check form validity after setting initial values
-//       setTimeout(() => {
-//         checkFormValidity();
-//       }, 100);
 //     }
-//   }, [selectedCampaign, form, updateTemplate]);
+//   }, [selectedCampaign, form, updateTemplate, checkFormValidity, visible]);
 
 //   // Reset states when drawer closes
 //   useEffect(() => {
@@ -1325,7 +1462,9 @@
 //       setCreditUsing(0);
 //       setCreditMessage("");
 //       setInsufficientCredits(false);
+//       setShowInsufficientCreditWarning(false);
 //       setShowToDateModal(false);
+//       setShowScheduleDateModal(false);
 //       setAutoFetchCount(false);
       
 //       // Clear any pending fetch timeout
@@ -1333,6 +1472,11 @@
 //         clearTimeout(fetchCountTimeout);
 //         setFetchCountTimeout(null);
 //       }
+      
+//       // Reset template refs when drawer closes
+//       prevTemplateIdRef.current = null;
+//       lastTemplateDataRef.current = null;
+//       drawerOpenedRef.current = false;
 //     }
 //   }, [visible]);
 
@@ -1403,8 +1547,8 @@
 //         ];
 //       } else if (isClinicClosureTemplate) {
 //         // Build input_fields according to the expected payload
-//         const closureFromDate = dayjs(values.closure_from_date).format('YYYY-MM-DD');
-//         const closureToDate = dayjs(values.closure_to_date).format('YYYY-MM-DD');
+//         const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
+//         const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
 //         const days = daysOfClosure;
         
 //         // Get patient selection values
@@ -1479,9 +1623,9 @@
 //         ];
 //       } else if (isMedicalCampTemplate) {
 //         // Build input_fields according to the sample payload
-//         const campDate = dayjs(values.camp_date).format('YYYY-MM-DD');
-//         const campTimeStart = dayjs(values.camp_time_start).format('HH:mm');
-//         const campTimeEnd = dayjs(values.camp_time_end).format('HH:mm');
+//         const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
+//         const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
+//         const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
         
 //         let customDateStart = null;
 //         let customDateEnd = null;
@@ -1709,6 +1853,8 @@
 //         send: "भेजें",
 //         sending: "भेजा जा रहा है...",
 //         sent: "भेजा गया",
+//         scheduled: "अनुसूचित",
+//         schedule: "अनुसूचित करें",
 //         appointmentConfirmation: "अपॉइंटमेंट कन्फर्मेशन",
 //         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्स",
 //         followUp: "फॉलो-अप रिमाइंडर",
@@ -1750,8 +1896,12 @@
 //         pastDateError: "Please select a past or present date",
 //         availableCredits: "उपलब्ध क्रेडिट",
 //         creditsRequired: "आवश्यक क्रेडिट",
+//         insufficientCredits: "अपर्याप्त क्रेडिट",
 //         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
 //         selectToDate: "Please select a valid 'To' date",
+//         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+//         selectScheduleDate: "Please select a valid schedule date",
+//         ageNegativeError: "Age cannot be negative. Please enter a valid age.",
 //       },
 //       en: {
 //         save: "Save",
@@ -1759,6 +1909,8 @@
 //         send: "Send",
 //         sending: "Sending...",
 //         sent: "Sent",
+//         scheduled: "Scheduled",
+//         schedule: "Schedule",
 //         appointmentConfirmation: "Appointment Confirmation",
 //         appointmentReminder: "Appointment Reminder Settings",
 //         followUp: "Follow-Up Reminder",
@@ -1800,8 +1952,12 @@
 //         pastDateError: "Please select a past or present date",
 //         availableCredits: "Available Credits",
 //         creditsRequired: "Credits Required",
+//         insufficientCredits: "Insufficient Credits",
 //         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
 //         selectToDate: "Please select a valid 'To' date",
+//         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+//         selectScheduleDate: "Please select a valid schedule date",
+//         ageNegativeError: "Age cannot be negative. Please enter a valid age.",
 //       },
 //       mr: {
 //         save: "जतन करा",
@@ -1809,6 +1965,8 @@
 //         send: "पाठवा",
 //         sending: "पाठवत आहे...",
 //         sent: "पाठवले",
+//         scheduled: "अनुसूचित",
+//         schedule: "अनुसूचित करा",
 //         appointmentConfirmation: "अपॉइंटमेंट पुष्टीकरण",
 //         appointmentReminder: "अपॉइंटमेंट रिमाइंडर सेटिंग्ज",
 //         followUp: "फॉलो-अप रिमाइंडर",
@@ -1850,8 +2008,12 @@
 //         pastDateError: "Please select a past or present date",
 //         availableCredits: "उपलब्ध क्रेडिट",
 //         creditsRequired: "आवश्यक क्रेडिट",
+//         insufficientCredits: "अपर्याप्त क्रेडिट",
 //         dateValidationError: "The 'To' date must be after the 'From' date. Please select a valid 'To' date.",
 //         selectToDate: "Please select a valid 'To' date",
+//         scheduleDateError: "Schedule date must be before the closure start date. Please select a valid date.",
+//         selectScheduleDate: "Please select a valid schedule date",
+//         ageNegativeError: "Age cannot be negative. Please enter a valid age.",
 //       }
 //     };
     
@@ -2049,12 +2211,11 @@
 //           {/* NEW: Patient Selection Section for Clinic Closure */}
 //           <div style={{ marginBottom: "24px" }}>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
-//               Select Patients to Notify
+//               {getLanguageText('selectPatients')}
 //             </Text>
             
 //             <Form.Item
 //               name="visit_range"
-//               label="Select patients who visited in last"
 //               rules={[{ required: true, message: "Please select visit range" }]}
 //             >
 //               <Radio.Group onChange={(e) => {
@@ -2063,11 +2224,11 @@
 //                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space direction="vertical" style={{ width: "100%" }}>
-//                   <Radio value="all">All Patients</Radio>
-//                   <Radio value="3m">3 Months</Radio>
-//                   <Radio value="6m">6 Months</Radio>
-//                   <Radio value="1y">1 Year</Radio>
-//                   <Radio value="custom">Date Range</Radio>
+//                   <Radio value="all">{getLanguageText('allPatients')}</Radio>
+//                   <Radio value="3m">{getLanguageText('threeMonth')}</Radio>
+//                   <Radio value="6m">{getLanguageText('sixMonth')}</Radio>
+//                   <Radio value="1y">{getLanguageText('oneYear')}</Radio>
+//                   <Radio value="custom">{getLanguageText('dateRange')}</Radio>
 //                 </Space>
 //               </Radio.Group>
 //             </Form.Item>
@@ -2094,7 +2255,7 @@
             
 //             <Form.Item
 //               name="gender"
-//               label="Gender"
+//               label={getLanguageText('gender')}
 //               rules={[{ required: true, message: "Please select gender" }]}
 //             >
 //               <Radio.Group onChange={() => {
@@ -2102,20 +2263,33 @@
 //                 updatePatientCountAndCredits();
 //               }}>
 //                 <Space>
-//                   <Radio value="all">All</Radio>
-//                   <Radio value="male">Male</Radio>
-//                   <Radio value="female">Female</Radio>
+//                   <Radio value="all">{getLanguageText('all')}</Radio>
+//                   <Radio value="male">{getLanguageText('male')}</Radio>
+//                   <Radio value="female">{getLanguageText('female')}</Radio>
 //                 </Space>
 //               </Radio.Group>
 //             </Form.Item>
             
 //             <Form.Item
 //               name="age_range"
-//               label="Age Range"
+//               label={getLanguageText('ageRange')}
 //             >
 //               <Row gutter={[16, 16]}>
 //                 <Col xs={24} sm={12}>
-//                   <Form.Item name="age_range_start" noStyle>
+//                   <Form.Item 
+//                     name="age_range_start" 
+//                     noStyle
+//                     rules={[
+//                       {
+//                         validator: (_, value) => {
+//                           if (value < 0) {
+//                             return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+//                           }
+//                           return Promise.resolve();
+//                         }
+//                       }
+//                     ]}
+//                   >
 //                     <InputNumber 
 //                       min={0} 
 //                       max={100} 
@@ -2129,7 +2303,20 @@
 //                   </Form.Item>
 //                 </Col>
 //                 <Col xs={24} sm={12}>
-//                   <Form.Item name="age_range_end" noStyle>
+//                   <Form.Item 
+//                     name="age_range_end" 
+//                     noStyle
+//                     rules={[
+//                       {
+//                         validator: (_, value) => {
+//                           if (value < 0) {
+//                             return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+//                           }
+//                           return Promise.resolve();
+//                         }
+//                       }
+//                     ]}
+//                   >
 //                     <InputNumber 
 //                       min={0} 
 //                       max={100} 
@@ -2150,7 +2337,7 @@
 
 //           <div>
 //             <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "16px" }}>
-//               {getLanguageText('sendType')}
+//               {getLanguageText('scheduling')}
 //             </Text>
             
 //             <Form.Item
@@ -2173,14 +2360,14 @@
 //               <Form.Item
 //                 name="send_date"
 //                 label={getLanguageText('selectDate')}
-//                 rules={[{ validator: validateFutureDate }]}
+//                 rules={[{ validator: validateClinicClosureScheduleDate }]}
 //               >
 //                 <DatePicker 
 //                   style={{ width: "100%", borderRadius: "6px" }} 
 //                   format="YYYY-MM-DD"
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
-//                   disabledDate={disabledDate}
+//                   disabledDate={disableScheduleDatesForClinicClosure}
 //                   onChange={() => {
 //                     checkFormValidity();
 //                     updatePatientCountAndCredits();
@@ -2194,8 +2381,11 @@
 //     );
 //   };
 
-//   // Medical Camp Template Component
+//   // Medical Camp Template Component with time validation
 //   const renderMedicalCampTemplate = () => {
+//     // Get current start time from form
+//     const startTime = form.getFieldValue('camp_time_start');
+    
 //     return (
 //       <div style={{ 
 //         backgroundColor: "#f8f9fa", 
@@ -2267,7 +2457,12 @@
 //                     suffixIcon={<ClockCircleOutlined />}
 //                     showNow={false}
 //                     needConfirm={false}
-//                     onChange={() => {
+//                     onChange={(time) => {
+//                       // Clear end time if it's before the new start time
+//                       const endTime = form.getFieldValue('camp_time_end');
+//                       if (endTime && time && endTime.isBefore(time)) {
+//                         form.setFieldsValue({ camp_time_end: null });
+//                       }
 //                       checkFormValidity();
 //                       updatePatientCountAndCredits();
 //                     }}
@@ -2278,7 +2473,10 @@
 //                 <Form.Item
 //                   name="camp_time_end"
 //                   label=" "
-//                   rules={[{ required: true, message: "Please select end time" }]}
+//                   rules={[
+//                     { required: true, message: "Please select end time" },
+//                     { validator: validateTimeRange }
+//                   ]}
 //                 >
 //                   <TimePicker 
 //                     style={{ width: "100%", borderRadius: "6px" }} 
@@ -2287,6 +2485,32 @@
 //                     suffixIcon={<ClockCircleOutlined />}
 //                     showNow={false}
 //                     needConfirm={false}
+//                     disabled={!startTime} // Disable until start time is selected
+//                     disabledTime={() => {
+//                       if (!startTime) return {};
+//                       return {
+//                         disabledHours: () => {
+//                           const hours = [];
+//                           for (let i = 0; i < startTime.hour(); i++) {
+//                             hours.push(i);
+//                           }
+//                           return hours;
+//                         },
+//                         disabledMinutes: (selectedHour) => {
+//                           if (selectedHour < startTime.hour()) {
+//                             return Array.from({ length: 60 }, (_, i) => i);
+//                           }
+//                           if (selectedHour === startTime.hour()) {
+//                             const minutes = [];
+//                             for (let i = 0; i < startTime.minute(); i++) {
+//                               minutes.push(i);
+//                             }
+//                             return minutes;
+//                           }
+//                           return [];
+//                         }
+//                       };
+//                     }}
 //                     onChange={() => {
 //                       checkFormValidity();
 //                       updatePatientCountAndCredits();
@@ -2406,7 +2630,20 @@
 //             >
 //               <Row gutter={[16, 16]}>
 //                 <Col xs={24} sm={12}>
-//                   <Form.Item name="age_range_start" noStyle>
+//                   <Form.Item 
+//                     name="age_range_start" 
+//                     noStyle
+//                     rules={[
+//                       {
+//                         validator: (_, value) => {
+//                           if (value < 0) {
+//                             return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+//                           }
+//                           return Promise.resolve();
+//                         }
+//                       }
+//                     ]}
+//                   >
 //                     <InputNumber 
 //                       min={0} 
 //                       max={100} 
@@ -2420,7 +2657,20 @@
 //                   </Form.Item>
 //                 </Col>
 //                 <Col xs={24} sm={12}>
-//                   <Form.Item name="age_range_end" noStyle>
+//                   <Form.Item 
+//                     name="age_range_end" 
+//                     noStyle
+//                     rules={[
+//                       {
+//                         validator: (_, value) => {
+//                           if (value < 0) {
+//                             return Promise.reject(new Error(getLanguageText('ageNegativeError')));
+//                           }
+//                           return Promise.resolve();
+//                         }
+//                       }
+//                     ]}
+//                   >
 //                     <InputNumber 
 //                       min={0} 
 //                       max={100} 
@@ -2464,14 +2714,14 @@
 //               <Form.Item
 //                 name="send_date"
 //                 label={getLanguageText('selectDate')}
-//                 rules={[{ validator: validateFutureDate }]}
+//                 rules={[{ validator: validateScheduleDate }]}
 //               >
 //                 <DatePicker 
 //                   style={{ width: "100%", borderRadius: "6px" }} 
 //                   format="YYYY-MM-DD"
 //                   placeholder={getLanguageText('selectDate')}
 //                   suffixIcon={<CalendarOutlined />}
-//                   disabledDate={disabledDate}
+//                   disabledDate={disableScheduleDatesForMedicalCamp}
 //                   onChange={() => {
 //                     checkFormValidity();
 //                     updatePatientCountAndCredits();
@@ -2507,7 +2757,9 @@
 //         padding: '0 16px'
 //       };
 //     } else if (hasFetchedCount) {
-//       buttonText = `${getLanguageText('send')} to ${patientCount} Patients`;
+//       // Check if sendType is "later" to show "Schedule" instead of "Send"
+//       const actionText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
+//       buttonText = `${actionText} to ${patientCount} Patients`;
 //       buttonStyle = {
 //         backgroundColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
 //         borderColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
@@ -2517,7 +2769,8 @@
 //         padding: '0 16px'
 //       };
 //     } else {
-//       buttonText = getLanguageText('send');
+//       // Check if sendType is "later" to show "Schedule" instead of "Send"
+//       buttonText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
 //       buttonStyle = {
 //         backgroundColor: '#1890ff',
 //         borderColor: '#1890ff',
@@ -2560,7 +2813,7 @@
 //                   (sendType === "later" ? `Scheduled ${patientCount} Selected Patients` : `Sent ${patientCount} Selected Patients`) : 
 //                   `${patientCount} Selected Patients`}
 //               </Text>
-//               {messageSent && (
+//               {/* {messageSent && (
 //                 <a href="#" style={{ 
 //                   fontSize: '12px', 
 //                   color: '#1890ff', 
@@ -2569,8 +2822,27 @@
 //                 }}>
 //                   View
 //                 </a>
-//               )}
+//               )} */}
 //             </div>
+            
+//             {/* Show insufficient credit warning prominently */}
+//             {showInsufficientCreditWarning && (
+//               <div style={{ 
+//                 display: 'flex', 
+//                 alignItems: 'center', 
+//                 marginBottom: '4px',
+//                 backgroundColor: '#fff2f0',
+//                 padding: '6px 8px',
+//                 borderRadius: '4px',
+//                 border: '1px solid #ffccc7'
+//               }}>
+//                 <WarningOutlined style={{ color: '#ff4d4f', marginRight: '6px' }} />
+//                 <Text style={{ fontSize: '12px', color: '#ff4d4f', fontWeight: '500' }}>
+//                   {getLanguageText('insufficientCredits')}
+//                 </Text>
+//               </div>
+//             )}
+            
 //             <div style={{ marginBottom: '4px' }}>
 //               <Text style={{ fontSize: '12px', color: '#52c41a' }}>
 //                 Total available Credit -{availableCredit}
@@ -2605,7 +2877,10 @@
 //               boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
 //             }}
 //           >
-//             {messageSent ? (sendType === "later" ? 'Scheduled' : 'Done') : 'Send'}
+//             {/* Show only "Scheduled" button for scheduled campaigns */}
+//             {messageSent && sendType === "later" ? getLanguageText('scheduled') : 
+//              messageSent ? 'Done' : 
+//              (sendType === "later" ? getLanguageText('schedule') : getLanguageText('send'))}
 //             {!messageSent && !insufficientCredits && <ArrowRightOutlined style={{ marginLeft: '6px' }} />}
 //           </Button>
 //         </div>
@@ -2985,6 +3260,26 @@
 //           <Text>{getLanguageText('dateValidationError')}</Text>
 //         </div>
 //       </Modal>
+
+//       {/* Modal for schedule date validation */}
+//       <Modal
+//         title={
+//           <Space>
+//             <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />
+//             <span>Schedule Date Validation Error</span>
+//           </Space>
+//         }
+//         open={showScheduleDateModal}
+//         onOk={handleScheduleDateModalOk}
+//         cancelButtonProps={{ style: { display: 'none' } }}
+//         okText={getLanguageText('selectScheduleDate')}
+//         closable={false}
+//         maskClosable={false}
+//       >
+//         <div style={{ padding: '16px 0' }}>
+//           <Text>{getLanguageText('scheduleDateError')}</Text>
+//         </div>
+//       </Modal>
 //     </>
 //   );
 // };
@@ -3361,8 +3656,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         if (!values.send_type) isValid = false;
         if (!values.send_time) isValid = false;
       } else if (isFollowUpTemplate) {
-        // Check follow up required fields
-        if (values.followup_days_before === undefined || values.followup_days_before === null) isValid = false;
+        // Follow-up template is always valid
+        isValid = true;
       } else if (isPrescriptionTemplate) {
         // Check prescription required fields
         if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
@@ -4388,15 +4683,33 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           setSendType("now");
           setCustomDateRange(null);
         } else if (isFollowUp) {
+          // Check if we have saved values for follow-up settings
           const followDaysField = selectedCampaign.input_fields?.find(
             field => field.key === "follow_days_before"
           );
           
           initialValues = {
-            followup_days_before: followDaysField?.value || 2,
             send_followup_reminder: true,
+            followup_days_before: 0,
             send_same_day_reminder: false
           };
+          
+          // If we have saved values, restore them
+          if (followDaysField && Array.isArray(followDaysField.value)) {
+            const savedValues = followDaysField.value;
+            
+            // First value: days before follow-up
+            if (savedValues.length > 0) {
+              // If the first value is 0, it means "send message" is unchecked
+              initialValues.send_followup_reminder = savedValues[0] > 0;
+              initialValues.followup_days_before = savedValues[0];
+            }
+            
+            // Second value: same day reminder (2 means checked, 0 means unchecked)
+            if (savedValues.length > 1) {
+              initialValues.send_same_day_reminder = savedValues[1] === 2;
+            }
+          }
         } else if (isAppointmentConfirmation) {
           const arrivalTimeField = selectedCampaign.input_fields?.find(
             field => field.key === "arrival_time"
@@ -4697,11 +5010,24 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isFollowUpTemplate) {
+        // Build the value array based on the form values
+        const valueArray = [];
+        
+        // First option: Send a message X days before follow-up
+        if (values.send_followup_reminder) {
+          valueArray.push(values.followup_days_before || 0);
+        } else {
+          valueArray.push(0); // Default to 0 if not sending
+        }
+        
+        // Second option: Send message early morning on same day
+        valueArray.push(values.send_same_day_reminder ? 2 : 0);
+        
         inputFields = [
           {
             key: "follow_days_before",
-            type: "number",
-            value: values.followup_days_before || 0
+            type: "list",
+            value: valueArray
           }
         ];
       } else if (isPrescriptionTemplate) {
@@ -6132,10 +6458,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                       
                       <Form.Item
                         name="followup_days_before"
-                        initialValue={2}
+                        initialValue={0}
                         style={{ marginBottom: 0, width: "100px" }}
                       >
                         <Select onChange={() => checkFormValidity()}>
+                           <Option value={0}>0</Option>
                           <Option value={1}>1 Day</Option>
                           <Option value={2}>2 Days</Option>
                           <Option value={3}>3 Days</Option>
