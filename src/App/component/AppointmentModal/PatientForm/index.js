@@ -1694,7 +1694,6 @@
 //   );
 // }
 
-
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -2011,17 +2010,17 @@ export default function PatientForm({
                 <span>Personal</span>
               </h4>
               
-              <Row gutter={[4, 4]}>
+              <Row gutter={[8, 12]}>
                 <Col xs={24} md={6}>
                   <div className="avatar-upload-section">
-                    <div className="text-center mb-1">
+                    <div className="text-center mb-2">
                       {selectedImage ? (
-                        <Avatar shape="square" src={selectedImage} size={60} />
+                        <Avatar shape="square" src={selectedImage} size={80} />
                       ) : (
                         <Avatar
                           shape="square"
                           icon={<UserOutlined />}
-                          size={60}
+                          size={80}
                           className="avatar-placeholder"
                         />
                       )}
@@ -2032,7 +2031,7 @@ export default function PatientForm({
                           <label
                             htmlFor="profile"
                             role="button"
-                            className="ant-btn ant-btn-primary ant-btn-xs px-1 py-0 text-white"
+                            className="ant-btn ant-btn-primary ant-btn-sm px-2 py-1 text-white"
                           >
                             Upload
                           </label>
@@ -2062,10 +2061,10 @@ export default function PatientForm({
                 </Col>
                 
                 <Col xs={24} md={18}>
-                  <Row gutter={[4, 4]}>
+                  <Row gutter={[8, 12]}>
                     <Col xs={24} sm={6}>
                       <Form.Item name={"prefix"} label={"Prefix"} className="compact-form-item">
-                        <Select placeholder="Select" allowClear size="small">
+                        <Select placeholder="Select" allowClear size="middle">
                           {patientPrefixes?.map(({ label, value }) => (
                             <Select.Option key={value} value={value}>{label}</Select.Option>
                           ))}
@@ -2086,7 +2085,7 @@ export default function PatientForm({
                       ]}
                       className="compact-form-item"
                     >
-                      <Input placeholder="First name" size="small" />
+                      <Input placeholder="First name" size="middle" />
                     </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
@@ -2102,7 +2101,7 @@ export default function PatientForm({
                         ]}
                         className="compact-form-item"
                       >
-                        <Input placeholder="Middle name" size="small" />
+                        <Input placeholder="Middle name" size="middle" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
@@ -2118,7 +2117,7 @@ export default function PatientForm({
                         ]}
                         className="compact-form-item"
                       >
-                        <Input placeholder="Last name" size="small" />
+                        <Input placeholder="Last name" size="middle" />
                       </Form.Item>
                     </Col>
                   </Row>
@@ -2126,7 +2125,7 @@ export default function PatientForm({
               </Row>
             </div>
 
-            <Divider className="ultra-compact-divider" />
+            <Divider className="form-divider" />
 
             <div className="patient-form-section">
               <h4 className="form-section-title">
@@ -2134,7 +2133,7 @@ export default function PatientForm({
                 <span>Details</span>
               </h4>
               
-              <Row gutter={[4, 4]}>
+              <Row gutter={[8, 12]}>
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item 
                     name={"dob"} 
@@ -2154,7 +2153,7 @@ export default function PatientForm({
                     <DatePicker 
                       format={"YYYY-MM-DD"} 
                       style={{ width: "100%" }} 
-                      size="small"
+                      size="middle"
                       disabledDate={disableFutureDates}
                       onChange={(date) => {
                         calculateAge(date);
@@ -2194,7 +2193,7 @@ export default function PatientForm({
                     </label>
                     <Input 
                       style={{ width: "100%" }} 
-                      size="small"
+                      size="middle"
                       placeholder={isAgeFromDob ? "Auto" : "Enter age"}
                       value={isAgeFieldFocused && ageDisplayValue === "0" ? "" : ageDisplayValue}
                       disabled={isAgeFromDob}
@@ -2261,7 +2260,7 @@ export default function PatientForm({
                     ]}
                     className="compact-form-item"
                   >
-                    <Radio.Group className="gender-radio-group" size="small">
+                    <Radio.Group className="gender-radio-group" size="middle">
                       <Radio.Button value="male">Male</Radio.Button>
                       <Radio.Button value="female">Female</Radio.Button>
                       <Radio.Button value="others">Others</Radio.Button>
@@ -2284,9 +2283,9 @@ export default function PatientForm({
                   >
                     <Input
                       maxLength={10}
-                      style={{ width: "100%" }}
+                      style={{ width: "100%" }} 
                       placeholder="10-digit number"
-                      size="small"
+                      size="middle"
                       type="tel"
                       inputMode="numeric"
                       pattern="[0-9]*"
@@ -2314,21 +2313,21 @@ export default function PatientForm({
                     <Input 
                       style={{ width: "100%" }} 
                       placeholder="Email address" 
-                      size="small"
+                      size="middle"
                     />
                   </Form.Item>
                 </Col>
               </Row>
             </div>
 
-            <Divider className="ultra-compact-divider" />
+            <Divider className="form-divider" />
 
             <div className="patient-form-section">
               <h4 className="form-section-title">
                 <span>Location</span>
               </h4>
               
-              <Row gutter={[4, 4]}>
+              <Row gutter={[8, 12]}>
                 <Col xs={24} md={12}>
                   <Form.Item
                     label="City"
@@ -2344,7 +2343,7 @@ export default function PatientForm({
                     <Input
                       style={{ width: "100%" }}
                       placeholder="City"
-                      size="small"
+                      size="middle"
                       value={selectedCity}
                       onChange={(e) => {
                         setSelectedCity(e.target.value);
@@ -2390,9 +2389,9 @@ export default function PatientForm({
                     ]}
                   >
                     <TextArea 
-                      rows={2} 
+                      rows={3} 
                       placeholder="Address" 
-                      size="small"
+                      size="middle"
                       showCount 
                       maxLength={200}
                     />
@@ -2408,7 +2407,7 @@ export default function PatientForm({
               loading={loading}
               htmlType="submit"
               type="primary"
-              size="small"
+              size="middle"
               icon={<RightOutlined />}
               className="submit-button"
             >
@@ -2426,11 +2425,11 @@ export default function PatientForm({
           }
           className="patient-search-card"
         >
-          <Row gutter={[4, 4]}>
+          <Row gutter={[8, 12]}>
             <Col xs={24} sm={searchContact?.length === 10 ? 12 : 24}>
               <Input
                 style={{ width: "100%" }}
-                size="small"
+                size="middle"
                 placeholder="Mobile number"
                 prefix={<PhoneOutlined rotate={90} />}
                 maxLength={10}
@@ -2448,7 +2447,7 @@ export default function PatientForm({
               <Col xs={24} sm={12}>
                 <Input
                   style={{ width: "100%" }}
-                  size="small"
+                  size="middle"
                   placeholder="Patient name"
                   prefix={<UserOutlined />}
                   value={searchName}
@@ -2462,11 +2461,11 @@ export default function PatientForm({
             )}
           </Row>
 
-          <div className="patient-list-container mt-1">
+          <div className="patient-list-container mt-2">
             {patientLoading ? (
-              <div className="text-center my-2">
+              <div className="text-center my-3">
                 <Spin size="default" />
-                <div className="mt-1">Searching...</div>
+                <div className="mt-2">Searching...</div>
               </div>
             ) : patientList?.length > 0 ? (
               <>
@@ -2483,7 +2482,7 @@ export default function PatientForm({
                       }}
                     >
                       <div className="patient-info">
-                        <Avatar src={each?.avatar} size={32} />
+                        <Avatar src={each?.avatar} size={40} />
                         <div className="patient-details">
                           <div className="patient-name">
                             {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
@@ -2508,7 +2507,7 @@ export default function PatientForm({
                 </div>
               </>
             ) : (
-              <div className="text-center mt-2">
+              <div className="text-center mt-3">
                 <Empty 
                   description={
                     searchContact.length === 10 
@@ -2517,7 +2516,7 @@ export default function PatientForm({
                   } 
                 />
                 {searchContact.length === 10 && (
-                  <div className="text-center mt-1">
+                  <div className="text-center mt-2">
                     <Button
                       onClick={(e) => {
                         e.preventDefault();
@@ -2530,7 +2529,7 @@ export default function PatientForm({
                         setAgeDisplayValue("0");
                       }}
                       type="primary"
-                      size="small"
+                      size="middle"
                       icon={<UserAddOutlined />}
                       className="create-patient-button"
                     >
@@ -2556,7 +2555,7 @@ export default function PatientForm({
                 }}
               >
                 <div className="new-patient-content">
-                  <Avatar icon={<UserAddOutlined />} size={32} />
+                  <Avatar icon={<UserAddOutlined />} size={40} />
                   <div className="new-patient-details">
                     <div className="new-patient-title">Create New</div>
                     <div className="new-patient-subtitle">
@@ -2589,28 +2588,44 @@ export default function PatientForm({
         
         .form-section-title {
           color: #1890ff;
-          margin-bottom: 8px;
+          margin-bottom: 12px;
           font-weight: 600;
-          font-size: 13px;
+          font-size: 14px;
         }
         
-        .ultra-compact-divider {
-          margin: 6px 0;
+        .form-divider {
+          margin: 12px 0;
         }
         
         .compact-form-item :global(.ant-form-item-label > label) {
-          font-size: 12px;
+          font-size: 13px;
           height: auto;
-          margin-bottom: 2px;
+          margin-bottom: 4px;
         }
         
         .compact-form-item :global(.ant-form-item) {
-          margin-bottom: 8px;
+          margin-bottom: 12px;
+        }
+        
+        .compact-form-item :global(.ant-input),
+        .compact-form-item :global(.ant-select-selector),
+        .compact-form-item :global(.ant-picker) {
+          padding: 8px 11px;
+          min-height: 36px;
+        }
+        
+        .compact-form-item :global(.ant-input-number) {
+          width: 100%;
+        }
+        
+        .compact-form-item :global(.ant-input-number-input) {
+          padding: 0 11px;
+          height: 36px;
         }
         
         .avatar-upload-section {
           text-align: center;
-          padding: 8px;
+          padding: 12px;
           border: 1px dashed #d9d9d9;
           border-radius: 4px;
           background: #fafafa;
@@ -2622,13 +2637,13 @@ export default function PatientForm({
         }
         
         .age-source-indicator {
-          margin-top: 2px;
-          padding: 1px 4px;
+          margin-top: 4px;
+          padding: 2px 6px;
           background: #f6ffed;
           border-radius: 2px;
           border: 1px solid #b7eb8f;
           color: #52c41a;
-          font-size: 10px;
+          font-size: 11px;
         }
         
         .gender-radio-group {
@@ -2639,35 +2654,37 @@ export default function PatientForm({
           flex: 1;
           text-align: center;
           padding: 0 8px;
-          font-size: 12px;
+          font-size: 13px;
+          height: 36px;
+          line-height: 34px;
         }
         
         .city-tags-container {
-          margin-top: 4px;
+          margin-top: 6px;
         }
         
         .city-tags {
           display: flex;
           flex-wrap: wrap;
-          gap: 4px;
+          gap: 6px;
         }
         
         .city-tag {
           cursor: pointer;
           transition: all 0.3s;
-          font-size: 10px;
-          padding: 0 4px;
-          line-height: 16px;
+          font-size: 11px;
+          padding: 0 6px;
+          line-height: 20px;
         }
         
         .form-actions {
           text-align: right;
-          padding-top: 8px;
+          padding-top: 12px;
           border-top: 1px solid #f0f0f0;
         }
         
         .patient-list-container {
-          max-height: 280px;
+          max-height: 300px;
           overflow-y: auto;
         }
         
@@ -2675,8 +2692,8 @@ export default function PatientForm({
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 6px 8px;
-          margin-bottom: 4px;
+          padding: 10px 12px;
+          margin-bottom: 8px;
           border: 1px solid #e8e8e8;
           border-radius: 4px;
           cursor: pointer;
@@ -2691,7 +2708,7 @@ export default function PatientForm({
         .patient-info {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
         }
         
         .patient-details {
@@ -2700,36 +2717,36 @@ export default function PatientForm({
         
         .patient-name {
           font-weight: 500;
-          font-size: 13px;
+          font-size: 14px;
         }
         
         .patient-gender {
           color: #666;
-          margin-left: 2px;
+          margin-left: 4px;
         }
         
         .patient-contact {
           color: #666;
-          font-size: 11px;
+          font-size: 12px;
         }
         
         .patient-last-visit {
           color: #999;
-          font-size: 10px;
-          margin-top: 1px;
+          font-size: 11px;
+          margin-top: 2px;
         }
         
         .patient-arrow {
           color: #1890ff;
-          font-size: 14px;
+          font-size: 16px;
         }
         
         .new-patient-option {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 8px;
-          margin-top: 8px;
+          padding: 10px;
+          margin-top: 10px;
           border: 1px dashed #1890ff;
           border-radius: 4px;
           background: #f0f8ff;
@@ -2745,7 +2762,7 @@ export default function PatientForm({
         .new-patient-content {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
         }
         
         .new-patient-details {
@@ -2755,17 +2772,17 @@ export default function PatientForm({
         .new-patient-title {
           font-weight: 500;
           color: #1890ff;
-          font-size: 13px;
+          font-size: 14px;
         }
         
         .new-patient-subtitle {
           color: #666;
-          font-size: 11px;
+          font-size: 12px;
         }
         
         .new-patient-tag {
           font-weight: 500;
-          font-size: 11px;
+          font-size: 12px;
         }
         
         /* Mobile responsive styles */
@@ -2795,15 +2812,15 @@ export default function PatientForm({
           }
           
           .patient-item {
-            padding: 6px;
+            padding: 8px;
           }
           
           .patient-info {
-            gap: 6px;
+            gap: 8px;
           }
           
           .patient-name {
-            font-size: 12px;
+            font-size: 13px;
             word-break: break-word;
           }
           
@@ -2819,7 +2836,7 @@ export default function PatientForm({
             padding: 8px;
             flex-direction: column;
             align-items: flex-start;
-            gap: 6px;
+            gap: 8px;
           }
           
           .new-patient-content {
@@ -2827,7 +2844,7 @@ export default function PatientForm({
           }
           
           .new-patient-title {
-            font-size: 12px;
+            font-size: 13px;
           }
           
           .new-patient-subtitle {
@@ -2835,42 +2852,59 @@ export default function PatientForm({
           }
           
           .city-tag {
-            font-size: 9px;
-            padding: 0 3px;
-            line-height: 14px;
+            font-size: 10px;
+            padding: 0 4px;
+            line-height: 18px;
           }
           
           .age-source-indicator {
-            font-size: 9px;
+            font-size: 10px;
           }
           
           .form-section-title {
-            font-size: 12px;
-            margin-bottom: 6px;
+            font-size: 13px;
+            margin-bottom: 10px;
           }
           
           .patient-list-container {
-            max-height: 250px;
+            max-height: 260px;
           }
           
-          .ultra-compact-divider {
-            margin: 4px 0;
+          .form-divider {
+            margin: 10px 0;
           }
           
           .avatar-upload-section {
-            padding: 6px;
+            padding: 8px;
           }
           
           .form-actions {
-            padding-top: 6px;
+            padding-top: 10px;
           }
           
           .compact-form-item :global(.ant-form-item-label > label) {
-            font-size: 11px;
+            font-size: 12px;
           }
           
           .compact-form-item :global(.ant-form-item) {
-            margin-bottom: 6px;
+            margin-bottom: 10px;
+          }
+          
+          .compact-form-item :global(.ant-input),
+          .compact-form-item :global(.ant-select-selector),
+          .compact-form-item :global(.ant-picker) {
+            padding: 6px 8px;
+            min-height: 32px;
+          }
+          
+          .compact-form-item :global(.ant-input-number-input) {
+            height: 32px;
+          }
+          
+          .gender-radio-group :global(.ant-radio-button-wrapper) {
+            height: 32px;
+            line-height: 30px;
+            font-size: 12px;
           }
         }
         
@@ -2888,11 +2922,11 @@ export default function PatientForm({
           }
           
           .form-section-title {
-            font-size: 11px;
+            font-size: 12px;
           }
           
           .patient-name {
-            font-size: 11px;
+            font-size: 12px;
           }
           
           .patient-contact {
@@ -2904,18 +2938,35 @@ export default function PatientForm({
           }
           
           .city-tag {
-            font-size: 8px;
-            padding: 0 2px;
-            line-height: 12px;
+            font-size: 9px;
+            padding: 0 3px;
+            line-height: 16px;
           }
           
           .age-source-indicator {
-            font-size: 8px;
-            padding: 1px 2px;
+            font-size: 9px;
+            padding: 1px 4px;
           }
           
           .patient-list-container {
-            max-height: 220px;
+            max-height: 240px;
+          }
+          
+          .compact-form-item :global(.ant-input),
+          .compact-form-item :global(.ant-select-selector),
+          .compact-form-item :global(.ant-picker) {
+            padding: 5px 7px;
+            min-height: 30px;
+          }
+          
+          .compact-form-item :global(.ant-input-number-input) {
+            height: 30px;
+          }
+          
+          .gender-radio-group :global(.ant-radio-button-wrapper) {
+            height: 30px;
+            line-height: 28px;
+            font-size: 11px;
           }
         }
       `}</style>
