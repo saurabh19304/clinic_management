@@ -2622,7 +2622,6 @@
 
 // export default VitalModal;
 
-
 import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import {
   DeleteOutlined,
@@ -2708,10 +2707,76 @@ function VitalModal({
   // Add a new state to track all uploaded files (both historical and newly uploaded)
   const [allUploadedFiles, setAllUploadedFiles] = useState([...fileHistory]);
   
+  // New state to track viewed files
+  const [viewedFiles, setViewedFiles] = useState(new Set());
+  
   // Update allUploadedFiles when fileHistory changes
   useEffect(() => {
     setAllUploadedFiles([...fileHistory]);
   }, [fileHistory]);
+
+  // Helper function to generate unique file identifier
+  const getFileIdentifier = (file, index) => {
+    if (typeof file?.file === 'string') {
+      return `${file.file}_${file.date || index}`;
+    } else if (file?.file && typeof file.file === 'object') {
+      const url = file.file.url || file.file.src || file.file.path || file.file.href;
+      return `${url}_${file.date || index}`;
+    }
+    return `file_${index}`;
+  };
+
+  // Helper function to mark file as viewed
+  const markFileAsViewed = (fileIdentifier) => {
+    setViewedFiles(prev => new Set([...prev, fileIdentifier]));
+  };
+
+  // Helper function to check if file has been viewed
+  const isFileViewed = (fileIdentifier) => {
+    return viewedFiles.has(fileIdentifier);
+  };
+
+  // Function to handle marking files as opened
+  const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
+    try {
+      // Find the file in allUploadedFiles
+      const fileToUpdate = allUploadedFiles[fileIndex];
+      
+      if (!fileToUpdate) return;
+      
+      // Create a copy of the files array with the updated file
+      const updatedFiles = allUploadedFiles.map((file, index) => {
+        if (index === fileIndex) {
+          return {
+            ...file,
+            is_opened: true,
+            highlight: true
+          };
+        }
+        return file;
+      });
+      
+      // Prepare the data for the PUT request
+      const putData = {
+        files: updatedFiles
+      };
+      
+      // Send PUT request
+      await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, putData);
+      
+      // Refresh the file list
+      if (fetchExtraFiles) {
+        fetchExtraFiles();
+      }
+      
+      // Update local state to show immediate feedback
+      setAllUploadedFiles(updatedFiles);
+      
+    } catch (error) {
+      console.error('Error marking file as opened:', error);
+      message.error('Failed to update file status');
+    }
+  };
 
   // Memoize fetchVitals with useCallback but without form dependency
   const fetchVitals = useCallback(() => {
@@ -3209,6 +3274,18 @@ function VitalModal({
       return;
     }
     handleDirectFileUpload(uploadFileList);
+  };
+
+  // Clear form and file list
+  const handleClear = () => {
+    if (activeTab === "1") {
+      form.resetFields();
+      setMedicalHistory([]);
+      setMedicalHistoryInput("");
+      setBmi(null);
+    } else if (activeTab === "2") {
+      setUploadFileList([]);
+    }
   };
 
   const {
@@ -3761,31 +3838,61 @@ function VitalModal({
                   const fileName = item.file_name || item.file?.name || `File ${index + 1}`;
                   const displayName = fileName.length > 25 ? `${fileName.substring(0, 22)}...` : fileName;
                   const uploadDate = item.date || 'Unknown date';
+                  const fileIdentifier = getFileIdentifier(item, index);
+                  const isViewed = isFileViewed(fileIdentifier);
                   
                   return (
-                    <div key={index} className="uploaded-file-item" style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '8px 0',
-                      borderBottom: '1px solid #f0f0f0'
-                    }}>
+                    <div 
+                      key={index} 
+                      className={`uploaded-file-item ${item.highlight ? 'highlighted-file' : ''}`}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 0',
+                        borderBottom: '1px solid #f0f0f0',
+                        backgroundColor: item.highlight ? '#e6f7ff' : 'transparent',
+                        borderLeft: item.highlight ? '3px solid #1890ff' : 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                    >
                       <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
                         <FileOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: '500' }}>{displayName}</div>
+                          <div 
+                            style={{ 
+                              fontWeight: isViewed || item.is_opened ? 'normal' : 'bold',
+                              color: isViewed || item.is_opened ? '#666' : '#000'
+                            }}
+                          >
+                            {displayName}
+                          </div>
                           <div style={{ fontSize: '12px', color: '#666' }}>{uploadDate}</div>
                         </div>
                       </div>
                       <Button 
                         type="text" 
                         icon={<EyeOutlined />} 
-                        onClick={() => {
+                        onClick={async () => {
                           // Handle file view
+                          let fileUrl = null;
+                          
                           if (item.file_url) {
-                            window.open(item.file_url, '_blank');
+                            fileUrl = item.file_url;
                           } else if (item.file && item.file.url) {
-                            window.open(item.file.url, '_blank');
+                            fileUrl = item.file.url;
+                          } else if (typeof item?.file === 'string') {
+                            fileUrl = item.file;
+                          }
+                          
+                          if (fileUrl) {
+                            markFileAsViewed(fileIdentifier);
+                            
+                            // Mark the file as opened in the backend
+                            await handleMarkFileAsOpened(index, fileIdentifier);
+                            
+                            // Open the file in a new window
+                            window.open(fileUrl, '_blank');
                           }
                         }}
                         style={{ color: '#1890ff' }}
@@ -3808,12 +3915,7 @@ function VitalModal({
     const baseButtons = [
       <Button
         danger
-        onClick={() => {
-          form.resetFields();
-          if (activeTab === "2") {
-            setUploadFileList([]);
-          }
-        }}
+        onClick={handleClear}
         icon={<DeleteOutlined />}
         key="clear"
       >

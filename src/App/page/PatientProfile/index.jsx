@@ -389,7 +389,8 @@ function PatientProfile() {
                         revisit={prescription?.next_follow_up || "No Follow Up"}
                         advice={prescription?.advice}
                         layout={dataValue?.dataState?.prescriptionLayout}
-                        observation={prescription?.observation}
+                        findings={prescription?.findings}
+                        observations={prescription?.observations}
                         symptoms={prescription?.symptoms}
                         date={dayjs(history[i]?.created_at).format(
                           "D MMMM, YYYY"
@@ -428,7 +429,8 @@ function PatientProfile() {
               tests={prescription?.lab_test?.map((e) => e.name)}
               revisit={prescription?.next_follow_up || "No Follow Up"}
               advice={prescription?.advice}
-              observation={prescription?.observation}
+              findings={prescription?.findings}
+              observations={prescription?.observations}
               symptoms={prescription?.symptoms}
               date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
               image={
