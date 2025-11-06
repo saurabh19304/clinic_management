@@ -371,7 +371,6 @@
 
 
 
-
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -433,6 +432,12 @@ export default function AppointmentForm({
   const [returningExpired, setReturningExpired] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
   const [form] = Form.useForm();
+
+  // Default options that should always appear at the top
+  const defaultOptions = [
+    { id: 'default-1', symptomes: 'General Consultation' },
+    { id: 'default-2', symptomes: 'Follow-up' }
+  ];
 
   useEffect(() => {
     if (selectedDoctor) {
@@ -557,7 +562,7 @@ export default function AppointmentForm({
 
   // Alternative solution using mode="tags" - simpler approach
   const handleSelectChange = async (value) => {
-    if (value && !symptoms.find(s => s.symptomes === value)) {
+    if (value && !symptoms.find(s => s.symptomes === value) && !defaultOptions.find(o => o.symptomes === value)) {
       // This is a custom value not in the options
       try {
         await addNewSymptom(value);
@@ -752,11 +757,26 @@ export default function AppointmentForm({
                   </>
                 )}
               >
+                {/* Always show default options at the top */}
+                {defaultOptions.map((option) => (
+                  <Option key={option.id} value={option.symptomes}>
+                    {option.symptomes}
+                  </Option>
+                ))}
+                
+                {/* Add a divider to separate default options from symptoms */}
+                <Option disabled className="select-divider">
+                  ───────────
+                </Option>
+                
+                {/* Show symptoms from API */}
                 {symptoms.map((symptom) => (
                   <Option key={symptom.id} value={symptom.symptomes}>
                     {symptom.symptomes}
                   </Option>
                 ))}
+                
+                {/* Show custom symptoms */}
                 {customSymptoms.map((symptom, index) => (
                   <Option key={`custom-${index}`} value={symptom}>
                     {symptom} (new)

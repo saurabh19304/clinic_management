@@ -527,14 +527,13 @@
 // export default Equeue;
 
 
-
-
 import {
   EditOutlined,
   MinusCircleOutlined,
   PlusOutlined,
   UserAddOutlined,
   YoutubeFilled,
+  CalendarOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -555,6 +554,8 @@ import {
   TimePicker,
   message,
   Grid,
+  List,
+  Divider,
 } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../context/data-context";
@@ -568,6 +569,7 @@ const { useBreakpoint } = Grid;
 
 function Equeue() {
   const [formRef] = useForm();
+  const [holidayFormRef] = useForm();
   const dataValue = useData();
   const screens = useBreakpoint();
   const [showModal, setShowModal] = useState(false);
@@ -575,6 +577,12 @@ function Equeue() {
   const [allDateEqueueInfo, setAllDateEqueueInfo] = useState([]);
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const [remarkModal, setRemarkModal] = useState(false);
+  const [holidayModalVisible, setHolidayModalVisible] = useState(false);
+  const [manageHolidayModalVisible, setManageHolidayModalVisible] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(dayjs().month());
+  const [currentYear, setCurrentYear] = useState(dayjs().year());
+  const [doctorHolidays, setDoctorHolidays] = useState([]);
+  const [holidayEditId, setHolidayEditId] = useState(null);
 
   const [editId, setEditId] = useState();
   const [drawer, setDrawer] = useState(false);
@@ -583,7 +591,35 @@ function Equeue() {
   const [selectedDoctor, setSelectedDoctor] = useState();
   const storedData = dataValue?.dataState;
 
-  const { selectedBranch } = storedData;
+  const { selectedBranch, selectedDoctor: contextDoctor } = storedData;
+
+  // Get doctor ID from local storage or context
+  useEffect(() => {
+    let doctorId = null;
+    
+    // Try to get from localStorage first
+    try {
+      const localDoctorId = localStorage.getItem('doctorId');
+      if (localDoctorId) {
+        doctorId = parseInt(localDoctorId);
+      }
+    } catch (error) {
+      console.error('Error getting doctorId from localStorage:', error);
+    }
+    
+    // Fallback to context if localStorage doesn't work
+    if (!doctorId && contextDoctor) {
+      doctorId = contextDoctor;
+    }
+    
+    // Set the selected doctor if we have a valid ID
+    if (doctorId && !isNaN(doctorId)) {
+      setSelectedDoctor(doctorId);
+    } else {
+      console.error('No valid doctor ID found');
+      message.error('No valid doctor ID found. Please log in again.');
+    }
+  }, [contextDoctor]);
 
   const fetchDoctors = (params = {}) => {
     axios
@@ -597,9 +633,12 @@ function Equeue() {
   };
 
   useEffect(() => {
-    fetchEQueueInfo({
-      doctor: selectedDoctor,
-    });
+    if (selectedDoctor) {
+      fetchEQueueInfo({
+        doctor: selectedDoctor,
+      });
+      fetchDoctorHolidays(selectedDoctor);
+    }
   }, [selectedDoctor]);
 
   useEffect(() => {
@@ -623,9 +662,108 @@ function Equeue() {
       });
   };
 
+  // Fetch doctor holidays
+  const fetchDoctorHolidays = (doctorId) => {
+    if (!doctorId) {
+      console.error('No doctor ID provided for fetching holidays');
+      return;
+    }
+    
+    setLoading(true);
+    axios
+      .get(`apiV1/doctor-holiday/`, { params: { doctor: doctorId } })
+      .then((res) => {
+        setDoctorHolidays(res?.data || []);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Failed to fetch holidays!");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  // Create or update doctor holiday
+  const saveDoctorHoliday = (values) => {
+    if (!selectedDoctor) {
+      message.error("No doctor selected. Please refresh the page and try again.");
+      return;
+    }
+    
+    setLoading(true);
+    const payload = {
+      doctor: selectedDoctor, // Ensure doctor is included
+      start_date: values.start_date.format('YYYY-MM-DD'),
+      end_date: values.end_date.format('YYYY-MM-DD'),
+      reason: values.reason,
+    };
+
+    console.log('Sending holiday payload:', payload); // For debugging
+
+    // Updated URL to include doctor ID as query parameter
+    const baseUrl = `apiV1/doctor-holiday/`;
+    const urlWithDoctorParam = `${baseUrl}?doctor=${selectedDoctor}`;
+    
+    // Updated PUT request URL to match the specification
+    const request = holidayEditId 
+      ? axios.put(urlWithDoctorParam, { ...payload, id: holidayEditId })
+      : axios.post(urlWithDoctorParam, payload);
+
+    request
+      .then((res) => {
+        message.success(`Holiday ${holidayEditId ? 'updated' : 'created'} successfully!`);
+        fetchDoctorHolidays(selectedDoctor);
+        setManageHolidayModalVisible(false);
+        holidayFormRef.resetFields();
+        setHolidayEditId(null);
+      })
+      .catch((err) => {
+        console.error('Holiday API error:', err.response?.data); // For debugging
+        if (err.response?.data?.doctor) {
+          message.error("Doctor field is required");
+        } else {
+          message.error(err?.response?.data?.message ?? "Failed to save holiday!");
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  // Check if a date is a holiday
+  const isHoliday = (date) => {
+    if (!doctorHolidays.length) return false;
+    
+    const checkDate = dayjs(date).format('YYYY-MM-DD');
+    return doctorHolidays.some(holiday => {
+      const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
+      const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
+      return checkDate >= start && checkDate <= end;
+    });
+  };
+
+  // Get holiday info for a date
+  const getHolidayInfo = (date) => {
+    if (!doctorHolidays.length) return null;
+    
+    const checkDate = dayjs(date).format('YYYY-MM-DD');
+    return doctorHolidays.find(holiday => {
+      const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
+      const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
+      return checkDate >= start && checkDate <= end;
+    });
+  };
+
   const editEqueue = (values) => {
     if (values?.limit > 200) {
       message.error("Appointment limit cannot exceed 200!");
+      return;
+    }
+    
+    // Check if the date is a holiday
+    if (isHoliday(values.date)) {
+      const holidayInfo = getHolidayInfo(values.date);
+      message.error(`Cannot create e-queue on ${dayjs(values.date).format('DD MMM YYYY')} due to holiday: ${holidayInfo.reason}`);
       return;
     }
     
@@ -693,6 +831,57 @@ function Equeue() {
     return inputDate.isBefore(today, "day");
   }
 
+  // Navigation handlers for the calendar
+  const handlePrevMonth = () => {
+    if (currentMonth === 0) {
+      setCurrentMonth(11);
+      setCurrentYear(currentYear - 1);
+    } else {
+      setCurrentMonth(currentMonth - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (currentMonth === 11) {
+      setCurrentMonth(0);
+      setCurrentYear(currentYear + 1);
+    } else {
+      setCurrentMonth(currentMonth + 1);
+    }
+  };
+
+  const handlePrevYear = () => {
+    setCurrentYear(currentYear - 1);
+  };
+
+  const handleNextYear = () => {
+    setCurrentYear(currentYear + 1);
+  };
+
+  // Custom date cell renderer for calendar - FIXED: Removed duplicate date rendering
+  const dateCellRender = (value) => {
+    const holidayInfo = getHolidayInfo(value);
+    if (holidayInfo) {
+      return (
+        <div className="holiday-indicator" style={{ 
+          backgroundColor: '#ff4d4f', 
+          color: 'white', 
+          fontSize: '10px', 
+          padding: '1px 3px', 
+          borderRadius: '2px',
+          marginTop: '2px',
+          textAlign: 'center',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}>
+          Holiday
+        </div>
+      );
+    }
+    return null;
+  };
+
   const getResponsiveColumns = () => {
     const baseColumns = [
       {
@@ -700,11 +889,27 @@ function Equeue() {
         key: "date",
         dataIndex: "date",
         width: screens.xs ? 90 : 120,
-        render: (date) => (
-          <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
-            {dayjs(date).format("DD MMM YYYY")}
-          </span>
-        ),
+        render: (date) => {
+          const holidayInfo = getHolidayInfo(date);
+          return (
+            <div>
+              <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
+                {dayjs(date).format("DD MMM YYYY")}
+              </span>
+              {holidayInfo && (
+                <Tag color="red" style={{ 
+                  marginLeft: '2px', 
+                  fontSize: '9px', 
+                  padding: '0 4px',
+                  display: 'block',
+                  marginTop: '2px'
+                }}>
+                  Holiday
+                </Tag>
+              )}
+            </div>
+          );
+        },
       },
       {
         title: "Doctor",
@@ -770,14 +975,27 @@ function Equeue() {
         key: "is_active",
         dataIndex: "is_active",
         width: screens.xs ? 60 : 80,
-        render: (isActive) => (
-          <Tag 
-            color={isActive ? "green" : "red"}
-            style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
-          >
-            {isActive ? "Active" : "Paused"}
-          </Tag>
-        ),
+        render: (isActive, record) => {
+          const holidayInfo = getHolidayInfo(record.date);
+          if (holidayInfo) {
+            return (
+              <Tag 
+                color="orange"
+                style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
+              >
+                Holiday
+              </Tag>
+            );
+          }
+          return (
+            <Tag 
+              color={isActive ? "green" : "red"}
+              style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
+            >
+              {isActive ? "Active" : "Paused"}
+            </Tag>
+          );
+        },
       },
     ];
 
@@ -785,58 +1003,66 @@ function Equeue() {
       title: "Action",
       key: "action",
       width: screens.xs ? 100 : 150,
-      render: (record) => (
-        <Space 
-          direction={screens.xs ? "vertical" : "horizontal"} 
-          size={screens.xs ? 2 : 4}
-        >
-          <Switch
-            size={screens.xs ? "small" : "default"}
-            onChange={() => {
-              if (record?.is_active) {
-                setRemarkModal(true);
-                setEditId(record?.id);
-              } else {
-                changeStatus(record?.id, !record?.is_active);
-              }
-            }}
-            checkedChildren={screens.xs ? "A" : "Active"}
-            unCheckedChildren={screens.xs ? "P" : "Paused"}
-            checked={record?.is_active}
-          />
-
-          {!isEarlier(record?.date) && (
-            <Button
-              size={screens.xs ? "small" : "middle"}
-              type="primary"
-              ghost
-              icon={<EditOutlined />}
-              onClick={() => {
-                setEditId(record?.id);
-                setDrawer(true);
-                formRef.setFieldsValue({
-                  limit: record?.limit,
-                  average_time: record?.average_time,
-                  doctor_visiting_time: dayjs(
-                    record?.doctor_visiting_time,
-                    "HH:mm"
-                  ),
-                  doctor_closing_time: dayjs(
-                    record?.doctor_closing_time,
-                    "HH:mm"
-                  ),
-                  breaks: record?.break_times?.map((slot) => ({
-                    start: dayjs(slot?.start, "HH:mm"),
-                    end: dayjs(slot?.end, "HH:mm"),
-                  })),
-                });
+      render: (record) => {
+        const holidayInfo = getHolidayInfo(record.date);
+        return (
+          <Space 
+            direction={screens.xs ? "vertical" : "horizontal"} 
+            size={screens.xs ? 2 : 4}
+          >
+            <Switch
+              size={screens.xs ? "small" : "default"}
+              onChange={() => {
+                if (holidayInfo) {
+                  message.error(`Cannot change status during holiday: ${holidayInfo.reason}`);
+                  return;
+                }
+                if (record?.is_active) {
+                  setRemarkModal(true);
+                  setEditId(record?.id);
+                } else {
+                  changeStatus(record?.id, !record?.is_active);
+                }
               }}
-            >
-              {screens.xs ? "" : "Edit"}
-            </Button>
-          )}
-        </Space>
-      ),
+              checkedChildren={screens.xs ? "A" : "Active"}
+              unCheckedChildren={screens.xs ? "P" : "Paused"}
+              checked={record?.is_active}
+              disabled={!!holidayInfo}
+            />
+
+            {!isEarlier(record?.date) && !holidayInfo && (
+              <Button
+                size={screens.xs ? "small" : "middle"}
+                type="primary"
+                ghost
+                icon={<EditOutlined />}
+                onClick={() => {
+                  setEditId(record?.id);
+                  setDrawer(true);
+                  formRef.setFieldsValue({
+                    limit: record?.limit,
+                    average_time: record?.average_time,
+                    doctor_visiting_time: dayjs(
+                      record?.doctor_visiting_time,
+                      "HH:mm"
+                    ),
+                    doctor_closing_time: dayjs(
+                      record?.doctor_closing_time,
+                      "HH:mm"
+                    ),
+                    breaks: record?.break_times?.map((slot) => ({
+                      start: dayjs(slot?.start, "HH:mm"),
+                      end: dayjs(slot?.end, "HH:mm"),
+                    })),
+                  });
+                }}
+              >
+                {screens.xs ? "" : "Edit"}
+              </Button>
+            )}
+          </Space>
+        );
+      },
     };
 
     return [...baseColumns, actionColumn];
@@ -856,6 +1082,10 @@ function Equeue() {
             <Button
               className="my-2"
               onClick={() => {
+                if (!selectedDoctor) {
+                  message.error("No doctor selected. Please refresh the page and try again.");
+                  return;
+                }
                 setShowModal(true);
                 formRef.setFieldsValue({
                   limit: lastEqueueData?.limit || 50,
@@ -876,6 +1106,38 @@ function Equeue() {
               block={isMobile}
             >
               Add E-Queue
+            </Button>
+
+            <Button
+              className="my-2"
+              onClick={() => setHolidayModalVisible(true)}
+              icon={<CalendarOutlined />}
+              type="default"
+              size={isMobile ? "small" : "middle"}
+              block={isMobile}
+            >
+              Holiday Calendar
+            </Button>
+
+            <Button
+              className="my-2"
+              onClick={() => {
+                if (!selectedDoctor) {
+                  message.error("No doctor selected. Please refresh the page and try again.");
+                  return;
+                }
+                setManageHolidayModalVisible(true);
+                // Set the doctor value in the form when opening the modal
+                holidayFormRef.setFieldsValue({
+                  doctor: selectedDoctor
+                });
+              }}
+              icon={<CalendarOutlined />}
+              type="default"
+              size={isMobile ? "small" : "middle"}
+              block={isMobile}
+            >
+              Manage Holidays
             </Button>
 
             <div className={isMobile ? 'w-100 mt-2' : 'ml-3'}>
@@ -919,6 +1181,7 @@ function Equeue() {
               setSelectedDoctor();
             }}
             size={isMobile ? "small" : "middle"}
+            value={selectedDoctor}
           />
         </div>
         
@@ -1074,9 +1337,7 @@ function Equeue() {
                             <Form.Item
                               {...restField}
                               name={[name, "end"]}
-                              rules={[
-                                { required: true, message: "Enter end time!" },
-                              ]}
+                              rules={[{ required: true, message: "Enter end time!" }]}
                             >
                               <TimePicker
                                 use12Hours
@@ -1116,10 +1377,201 @@ function Equeue() {
         </Form>
       </Drawer>
       
+      {/* Holiday Calendar Modal - FIXED: Improved responsiveness and removed duplicate dates */}
+      <Modal
+        title="Holiday Calendar"
+        open={holidayModalVisible}
+        onCancel={() => setHolidayModalVisible(false)}
+        footer={null}
+        width={screens.xs ? "95%" : "800px"}
+        centered
+        styles={{
+          body: { padding: screens.xs ? '12px' : '24px' }
+        }}
+      >
+        <div style={{ marginBottom: 16 }}>
+          <Row justify="space-between" align="middle" gutter={[8, 8]}>
+            <Col xs={24} sm={8}>
+              <Space size="small" wrap>
+                <Button 
+                  onClick={handlePrevYear} 
+                  style={{ cursor: 'pointer' }}
+                  size={isMobile ? "small" : "middle"}
+                >
+                  ◀ Year
+                </Button>
+                <Button 
+                  onClick={handlePrevMonth} 
+                  style={{ cursor: 'pointer' }}
+                  size={isMobile ? "small" : "middle"}
+                >
+                  ◀ Month
+                </Button>
+              </Space>
+            </Col>
+            <Col xs={24} sm={8} style={{ textAlign: 'center' }}>
+              <h4 style={{ margin: 0, fontSize: isMobile ? '16px' : '18px' }}>
+                {dayjs().month(currentMonth).format('MMMM')} {currentYear}
+              </h4>
+            </Col>
+            <Col xs={24} sm={8} style={{ textAlign: 'right' }}>
+              <Space size="small" wrap>
+                <Button 
+                  onClick={handleNextMonth} 
+                  style={{ cursor: 'pointer' }}
+                  size={isMobile ? "small" : "middle"}
+                >
+                  Month ▶
+                </Button>
+                <Button 
+                  onClick={handleNextYear} 
+                  style={{ cursor: 'pointer' }}
+                  size={isMobile ? "small" : "middle"}
+                >
+                  Year ▶
+                </Button>
+              </Space>
+            </Col>
+          </Row>
+        </div>
+        <div style={{ overflow: 'auto' }}>
+          <Calendar 
+            value={dayjs().year(currentYear).month(currentMonth)}
+            fullscreen={false}
+            dateCellRender={dateCellRender}
+            style={{ 
+              width: '100%',
+              minWidth: isMobile ? '280px' : 'auto'
+            }}
+          />
+        </div>
+      </Modal>
+
+      {/* Manage Holidays Modal */}
+      <Modal
+        title="Manage Doctor Holidays"
+        open={manageHolidayModalVisible}
+        onCancel={() => {
+          setManageHolidayModalVisible(false);
+          holidayFormRef.resetFields();
+          setHolidayEditId(null);
+        }}
+        footer={null}
+        width={screens.xs ? "95%" : "800px"}
+        centered
+        styles={{
+          body: { padding: screens.xs ? '12px' : '24px' }
+        }}
+      >
+        <div style={{ marginBottom: 16 }}>
+          <Form
+            form={holidayFormRef}
+            layout="vertical"
+            onFinish={saveDoctorHoliday}
+            initialValues={{
+              doctor: selectedDoctor, // Set initial value for doctor
+            }}
+          >
+            {/* Add a hidden field for doctor to ensure it's always included */}
+            <Form.Item name="doctor" hidden>
+              <Input />
+            </Form.Item>
+            
+            <Row gutter={[16, 8]}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="start_date"
+                  label="Start Date"
+                  rules={[{ required: true, message: "Please select start date!" }]}
+                >
+                  <DatePicker 
+                    style={{ width: "100%" }}
+                    size={isMobile ? "small" : "middle"}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="end_date"
+                  label="End Date"
+                  rules={[{ required: true, message: "Please select end date!" }]}
+                >
+                  <DatePicker 
+                    style={{ width: "100%" }}
+                    size={isMobile ? "small" : "middle"}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24}>
+                <Form.Item
+                  name="reason"
+                  label="Reason"
+                  rules={[{ required: true, message: "Please enter reason!" }]}
+                >
+                  <Input.TextArea 
+                    rows={2} 
+                    size={isMobile ? "small" : "middle"}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24}>
+                <Form.Item>
+                  <Button 
+                    type="primary" 
+                    htmlType="submit" 
+                    loading={loading}
+                    size={isMobile ? "small" : "middle"}
+                  >
+                    {holidayEditId ? "Update Holiday" : "Add Holiday"}
+                  </Button>
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+        </div>
+        
+        <Divider />
+        
+        <List
+          header={<div>Holiday List</div>}
+          bordered
+          dataSource={doctorHolidays}
+          renderItem={(item) => (
+            <List.Item
+              actions={[
+                <Button
+                  type="link"
+                  size={isMobile ? "small" : "middle"}
+                  onClick={() => {
+                    setHolidayEditId(item.id);
+                    holidayFormRef.setFieldsValue({
+                      doctor: selectedDoctor, // Ensure doctor is set
+                      start_date: dayjs(item.start_date),
+                      end_date: dayjs(item.end_date),
+                      reason: item.reason,
+                    });
+                  }}
+                >
+                  Edit
+                </Button>
+              ]}
+            >
+              <List.Item.Meta
+                title={`${dayjs(item.start_date).format('DD MMM YYYY')} - ${dayjs(item.end_date).format('DD MMM YYYY')}`}
+                description={item.reason}
+              />
+            </List.Item>
+          )}
+        />
+      </Modal>
+      
       <ExplicitEqueueModal
         open={showModal}
         onCloseModal={onCloseModal}
         callbackFunc={fetchEQueueInfo}
+        selectedDoctor={selectedDoctor}
+        isHoliday={isHoliday}
+        getHolidayInfo={getHolidayInfo}
       />
       
       <Modal
