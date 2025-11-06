@@ -115,6 +115,52 @@ function PatientProfile() {
         setHistoryLoading(false);
       });
   };
+
+  const handleRestoreSection = (section, prescription) => {
+    const payload = { section };
+    switch (section) {
+      case 'symptoms': {
+        payload.symptoms_data = prescription?.symptoms_data || [];
+        payload.symptoms_json = prescription?.symptoms_json || [];
+        break;
+      }
+      case 'observations': {
+        const flat = Array.isArray(prescription?.observation) ? prescription.observation : [];
+        const nested = Array.isArray(prescription?.observation_str) ? prescription.observation_str.flat() : [];
+        payload.observations = (flat?.length ? flat : nested) || [];
+        break;
+      }
+      case 'diagnosis': {
+        payload.diagnosis_data = prescription?.diagnosis_data || [];
+        break;
+      }
+      case 'medicines': {
+        payload.medicine_data = prescription?.medicine_data || [];
+        payload.medicine_json = prescription?.medicine_json || [];
+        break;
+      }
+      case 'investigations': {
+        payload.investigation = prescription?.investigation || [];
+        break;
+      }
+      case 'advice': {
+        payload.advice = prescription?.advice || '';
+        break;
+      }
+      case 'instruction': {
+        payload.instruction = prescription?.instruction || '';
+        break;
+      }
+      case 'followup': {
+        payload.next_follow_up = prescription?.next_follow_up || null;
+        payload.followup_note = prescription?.followup_note || null;
+        break;
+      }
+      default: break;
+    }
+    navigate(`/prescription`, { state: { restoreSection: payload, patient } });
+  };
+
   const columns = [
     {
       title: "Patient Name",
@@ -403,6 +449,7 @@ function PatientProfile() {
                           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
                         }
                         pageSize={pageSize}
+                        onRestoreSection={(section) => handleRestoreSection(section, prescription)}
                       />
                     )}
                   </body>
