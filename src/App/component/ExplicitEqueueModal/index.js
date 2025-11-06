@@ -480,7 +480,6 @@
 
 
 
-
 import {
   Button,
   Col,
@@ -492,6 +491,8 @@ import {
   Select,
   TimePicker,
   message,
+  Tooltip,
+  Tag,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
@@ -503,6 +504,7 @@ import {
   YoutubeFilled,
   PlusOutlined,
   MinusCircleOutlined,
+  CalendarOutlined,
 } from "@ant-design/icons";
 
 const { RangePicker } = DatePicker;
@@ -518,6 +520,7 @@ const ExplicitEqueueModal = ({
   const { selectedDoctor, selectedBranch } = storedData;
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [doctorHolidays, setDoctorHolidays] = useState([]);
   const [formRef] = useForm();
   const doctorInputValue = Form.useWatch("doctor", formRef);
   const [dateRange, setDateRange] = useState([]);
@@ -544,10 +547,49 @@ const ExplicitEqueueModal = ({
       formRef.resetFields(["date"]);
       setDateRange([]);
       fetchEQueueInfo();
+      fetchDoctorHolidays(doctorInputValue);
     } else {
       setEqueueCreatedFor([]);
+      setDoctorHolidays([]);
     }
   }, [doctorInputValue]);
+
+  // Fetch doctor holidays
+  const fetchDoctorHolidays = (doctorId) => {
+    axios
+      .get(`apiV1/doctor-holiday/`, { params: { doctor: doctorId } })
+      .then((res) => {
+        setDoctorHolidays(res?.data || []);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Failed to fetch holidays!");
+        setDoctorHolidays([]);
+      });
+  };
+
+  // Check if a date is a holiday
+  const isHoliday = (date) => {
+    if (!date || !doctorHolidays.length) return false;
+    
+    const checkDate = dayjs(date).format('YYYY-MM-DD');
+    return doctorHolidays.some(holiday => {
+      const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
+      const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
+      return checkDate >= start && checkDate <= end;
+    });
+  };
+
+  // Get holiday info for a date
+  const getHolidayInfo = (date) => {
+    if (!date || !doctorHolidays.length) return null;
+    
+    const checkDate = dayjs(date).format('YYYY-MM-DD');
+    return doctorHolidays.find(holiday => {
+      const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
+      const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
+      return checkDate >= start && checkDate <= end;
+    });
+  };
 
   // Set default date range when modal opens and doctor is selected
   useEffect(() => {
@@ -555,22 +597,24 @@ const ExplicitEqueueModal = ({
       const today = dayjs().startOf('day');
       const endDate = today.add(14, 'day'); // 15 days total (today + 14 days)
       
-      // Check if today is already booked
+      // Check if today is already booked or is a holiday
       const isTodayBooked = equeueCreatedFor.some(date => 
         dayjs(date).isSame(today, 'day')
       );
+      const isTodayHoliday = isHoliday(today);
       
-      // If today is booked, find the next available date
+      // If today is booked or a holiday, find the next available date
       let startDate = today;
-      if (isTodayBooked) {
+      if (isTodayBooked || isTodayHoliday) {
         let foundAvailableDate = false;
-        for (let i = 1; i <= 15; i++) {
+        for (let i = 1; i <= 30; i++) { // Extended search to 30 days
           const testDate = today.add(i, 'day');
           const isDateBooked = equeueCreatedFor.some(date => 
             dayjs(date).isSame(testDate, 'day')
           );
+          const isDateHoliday = isHoliday(testDate);
           
-          if (!isDateBooked) {
+          if (!isDateBooked && !isDateHoliday) {
             startDate = testDate;
             foundAvailableDate = true;
             break;
@@ -578,7 +622,7 @@ const ExplicitEqueueModal = ({
         }
         
         if (!foundAvailableDate) {
-          message.warning("No available dates in the next 15 days");
+          message.warning("No available dates in the next 30 days");
           return;
         }
       }
@@ -601,7 +645,7 @@ const ExplicitEqueueModal = ({
       
       modalInitialized.current = true;
     }
-  }, [open, doctorInputValue, equeueCreatedFor, isMobile, formRef]);
+  }, [open, doctorInputValue, equeueCreatedFor, doctorHolidays, isMobile, formRef]);
 
   const fetchEQueueInfo = () => {
     axios
@@ -702,6 +746,11 @@ const ExplicitEqueueModal = ({
     
     // Disable dates that already have E-Queue created
     if (equeueCreatedFor.some((date) => current.isSame(dayjs(date), "day"))) {
+      return true;
+    }
+    
+    // Disable dates that are holidays
+    if (isHoliday(current)) {
       return true;
     }
     
@@ -833,6 +882,27 @@ const ExplicitEqueueModal = ({
       return;
     }
 
+    // Check for holidays in the selected range
+    const holidaysInRange = [];
+    for (
+      let currentDate = startDate;
+      currentDate.isBefore(endDate) || currentDate.isSame(endDate, 'day');
+      currentDate = currentDate.add(1, "day")
+    ) {
+      const holidayInfo = getHolidayInfo(currentDate);
+      if (holidayInfo) {
+        holidaysInRange.push({
+          date: currentDate.format('DD MMM YYYY'),
+          reason: holidayInfo.reason
+        });
+      }
+    }
+
+    if (holidaysInRange.length > 0) {
+      message.error(`Cannot create E-Queue for the following holidays: ${holidaysInRange.map(h => `${h.date} (${h.reason})`).join(', ')}`);
+      return;
+    }
+
     const formData = [];
 
     // Generate E-Queue for each date in the range
@@ -862,6 +932,29 @@ const ExplicitEqueueModal = ({
       .catch((err) => {
         message.error(err?.response?.data ?? "Something went wrong!");
       });
+  };
+
+  // Custom date cell renderer for RangePicker
+  const dateRender = (current) => {
+    const holidayInfo = getHolidayInfo(current);
+    if (holidayInfo) {
+      return (
+        <div className="ant-picker-cell-inner">
+          <Tooltip title={`Holiday: ${holidayInfo.reason}`}>
+            <div className="ant-picker-cell-inner-content" style={{ color: '#ff4d4f' }}>
+              {current.date()}
+            </div>
+          </Tooltip>
+        </div>
+      );
+    }
+    return (
+      <div className="ant-picker-cell-inner">
+        <div className="ant-picker-cell-inner-content">
+          {current.date()}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -981,6 +1074,13 @@ const ExplicitEqueueModal = ({
                       Selected: {dateRange[1].diff(dateRange[0], 'days') + 1} days
                     </span>
                   )}
+                  {doctorHolidays.length > 0 && (
+                    <div style={{ marginTop: '4px' }}>
+                      <Tag color="red" icon={<CalendarOutlined />}>
+                        {doctorHolidays.length} holiday{doctorHolidays.length > 1 ? 's' : ''} found
+                      </Tag>
+                    </div>
+                  )}
                 </div>
               }
             >
@@ -999,6 +1099,7 @@ const ExplicitEqueueModal = ({
                       size={isMobile ? "small" : "middle"}
                       onChange={handleMobileStartDateChange}
                       defaultPickerValue={dayjs()}
+                      dateRender={dateRender}
                     />
                   </Form.Item>
                   <Form.Item
@@ -1014,6 +1115,7 @@ const ExplicitEqueueModal = ({
                       size={isMobile ? "small" : "middle"}
                       onChange={handleMobileEndDateChange}
                       defaultPickerValue={dayjs().add(14, 'day')}
+                      dateRender={dateRender}
                     />
                   </Form.Item>
                 </div>
@@ -1032,6 +1134,7 @@ const ExplicitEqueueModal = ({
                     value={dateRange}
                     size={isMobile ? "small" : "middle"}
                     defaultPickerValue={[dayjs(), dayjs().add(14, 'day')]}
+                    dateRender={dateRender}
                   />
                 </Form.Item>
               )}

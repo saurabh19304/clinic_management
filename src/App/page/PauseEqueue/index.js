@@ -9899,6 +9899,7 @@
 // export default PauseEqueue;
 
 
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -9977,6 +9978,7 @@ const { Dragger } = Upload;
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
 const { useBreakpoint } = Grid;
+const { Option } = Select;
 
 function PauseEqueue() {
   const dataValue = useData();
@@ -10021,8 +10023,9 @@ function PauseEqueue() {
 
   const [equeueTvModal, setEqueueTvModal] = useState(false);
   
-  // Add state for server time
+  // Add state for server time - updated to store both dayjs object and formatted time
   const [serverTime, setServerTime] = useState(null);
+  const [serverTimeFormatted, setServerTimeFormatted] = useState(null);
   
   // EHR Upload State - matching VitalModal implementation exactly
   const [ehrModal, setEhrModal] = useState({
@@ -10067,17 +10070,22 @@ function PauseEqueue() {
   // Add a ref to track if we've already fetched data
   const hasFetchedData = useRef(false);
 
-  // Function to fetch server time
+  // Function to fetch server time - updated to handle the new API response format
   const fetchServerTime = useCallback(() => {
     axios
       .get('/apiV1/current-time/')
       .then((res) => {
-        setServerTime(dayjs(res.data.dateTime));
+        // Store both the dayjs object for comparison and the formatted time for display
+        const timeData = res.data;
+        setServerTime(dayjs(timeData.dateTime));
+        setServerTimeFormatted(timeData.time); // Use the time directly from API
       })
       .catch((error) => {
         console.error("Error fetching server time:", error);
         // Fallback to local time if server time fails
-        setServerTime(dayjs());
+        const localTime = dayjs();
+        setServerTime(localTime);
+        setServerTimeFormatted(localTime.format('hh:mm A'));
       });
   }, []);
 
@@ -10181,14 +10189,11 @@ function PauseEqueue() {
     return serverTime.isAfter(bufferTime);
   };
 
-  // Format time string for display
+  // Format time string for display - FIXED
   const formatTimeForDisplay = (timeString) => {
-    if (!timeString) return 'Not set';
-    
-    const expectedTime = parseTimeString(timeString);
-    if (!expectedTime) return 'Invalid time';
-    
-    return expectedTime.format('HH:mm A');
+    // Since the API already returns time in 12-hour format (e.g., "03:25 PM"),
+    // we can just return it as-is without additional parsing
+    return timeString || 'Not set';
   };
 
   // Handle delay patient action - UPDATED VERSION
@@ -10214,7 +10219,7 @@ function PauseEqueue() {
                 <strong>Expected Time:</strong> {formatTimeForDisplay(patient.doctor_expected_visiting_time)}
               </p>
               <p style={{ margin: '4px 0', fontSize: '14px' }}>
-                <strong>Current Time:</strong> {serverTime ? serverTime.format('HH:mm A') : 'Loading...'}
+                <strong>Current Time:</strong> {serverTimeFormatted || 'Loading...'}
               </p>
             </div>
             <p style={{ fontSize: '13px', color: '#666' }}>
@@ -11043,13 +11048,22 @@ function PauseEqueue() {
           title: "Doctor Name",
           key: "doctor__first_name",
           width: 150,
-          render: (data, record, index) => (
-            <span style={{ fontSize: '14px' }}>
-              Dr.{" "}
-              {data?.doctor__first_name ?? ""}
-              {" "}
-              {data?.doctor__last_name ?? ""}
-            </span>
+          render: (text, record, index) => (
+            <div className="d-flex align-items-center">
+              {record?.doctor_image ? (
+                <Avatar src={record?.doctor_image} size="small" className="mr-2" />
+              ) : (
+                <Avatar size="small" className="mr-2">
+                  {record?.doctor__first_name?.substring(0, 1)}
+                </Avatar>
+              )}
+              <span style={{ fontSize: '14px' }}>
+                Dr.{" "}
+                {record?.doctor__first_name ?? ""}
+                {" "}
+                {record?.doctor__last_name ?? ""}
+              </span>
+            </div>
           ),
         },
         {
@@ -11243,25 +11257,33 @@ function PauseEqueue() {
           <Col xs={24} sm={12} md={8}>
             <Select
               placeholder="Select Doctor"
-              options={doctors?.map((each) => {
-                return {
-                  label: each?.registration?.name,
-                  value: each?.registration?.doctor,
-                  key: each?.registration?.doctor,
-                };
-              })}
-              onChange={(e) => setSelectedDoctor(e)}
-              showSearch
-              filterOption={(input, option) =>
-                (option?.label?.toLowerCase() ?? "").includes(input)
-              }
               style={{ width: "100%" }}
               allowClear
               onClear={() => {
                 setSelectedDoctor();
               }}
+              onChange={(e) => setSelectedDoctor(e)}
+              showSearch
+              filterOption={(input, option) =>
+                (option?.label?.toLowerCase() ?? "").includes(input)
+              }
               size={isMobile ? "small" : "middle"}
-            />
+            >
+              {doctors?.map((doctor) => (
+                <Option key={doctor?.registration?.doctor} value={doctor?.registration?.doctor}>
+                  <div className="d-flex align-items-center">
+                    {doctor?.registration?.profile_picture ? (
+                      <Avatar src={doctor?.registration?.profile_picture} size="small" className="mr-2" />
+                    ) : (
+                      <Avatar size="small" className="mr-2">
+                        {doctor?.registration?.name?.substring(0, 1)}
+                      </Avatar>
+                    )}
+                    <span>{doctor?.registration?.name}</span>
+                  </div>
+                </Option>
+              ))}
+            </Select>
           </Col>
           <Col xs={24} sm={12} md={8}>
             <DatePicker
@@ -11655,7 +11677,7 @@ function PauseEqueue() {
               <strong>Expected:</strong> {formatTimeForDisplay(delayConfirmationModal.patient?.doctor_expected_visiting_time)}
             </p>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
-              <strong>Current:</strong> {serverTime ? serverTime.format('HH:mm A') : 'Loading...'}
+              <strong>Current:</strong> {serverTimeFormatted || 'Loading...'}
             </p>
           </div>
         </div>
