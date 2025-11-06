@@ -9899,9 +9899,6 @@
 // export default PauseEqueue;
 
 
-
-
-
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -10024,6 +10021,9 @@ function PauseEqueue() {
 
   const [equeueTvModal, setEqueueTvModal] = useState(false);
   
+  // Add state for server time
+  const [serverTime, setServerTime] = useState(null);
+  
   // EHR Upload State - matching VitalModal implementation exactly
   const [ehrModal, setEhrModal] = useState({
     open: false,
@@ -10033,6 +10033,7 @@ function PauseEqueue() {
     allUploadedFiles: [],
     fileUploadLoading: false,
     filesLoading: false,
+    recordId: null, // Add recordId to track the EHR record ID
   });
 
   // Delay Confirmation Modal State
@@ -10066,9 +10067,30 @@ function PauseEqueue() {
   // Add a ref to track if we've already fetched data
   const hasFetchedData = useRef(false);
 
+  // Function to fetch server time
+  const fetchServerTime = useCallback(() => {
+    axios
+      .get('/apiV1/current-time/')
+      .then((res) => {
+        setServerTime(dayjs(res.data.dateTime));
+      })
+      .catch((error) => {
+        console.error("Error fetching server time:", error);
+        // Fallback to local time if server time fails
+        setServerTime(dayjs());
+      });
+  }, []);
+
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
-  }, []);
+    // Fetch server time initially
+    fetchServerTime();
+    
+    // Set up interval to update server time every minute
+    const intervalId = setInterval(fetchServerTime, 60000);
+    
+    return () => clearInterval(intervalId);
+  }, [fetchServerTime]);
 
   useEffect(() => {
     // Only fetch if we have a selected date and haven't fetched yet
@@ -10123,33 +10145,40 @@ function PauseEqueue() {
       });
   };
 
-  // Parse time string in format "11:07:42.127225" to dayjs object
+  // Parse time string in format "10:00 AM" to dayjs object - FIXED
   const parseTimeString = (timeString) => {
     if (!timeString) return null;
     
-    // Extract just the time part (HH:mm:ss) and ignore milliseconds
-    const timePart = timeString.split('.')[0];
-    const [hours, minutes, seconds] = timePart.split(':');
-    
-    // Create a dayjs object with today's date and the specific time
-    return dayjs().set('hour', parseInt(hours))
-                   .set('minute', parseInt(minutes))
-                   .set('second', parseInt(seconds))
-                   .set('millisecond', 0);
+    // Handle the "10:00 AM" format from the API
+    try {
+      return dayjs(timeString, "hh:mm A");
+    } catch (error) {
+      console.error("Error parsing time string:", error);
+      return null;
+    }
   };
 
-  // Check if patient has exceeded expected time
+  // Check if patient has exceeded expected time - UPDATED
   const hasPatientExceededExpectedTime = (patient) => {
-    if (!patient?.doctor_expected_visiting_time) {
-      return false; // No expected time set, consider as not exceeded
+    if (!patient?.doctor_expected_visiting_time || !serverTime) {
+      return false; // No expected time set or no server time, consider as not exceeded
     }
     
-    const currentTime = dayjs();
     const expectedTime = parseTimeString(patient.doctor_expected_visiting_time);
     
     if (!expectedTime) return false;
     
-    return currentTime.isAfter(expectedTime);
+    // Set the expected time to today's date for proper comparison
+    const todayExpectedTime = serverTime
+      .hour(expectedTime.hour())
+      .minute(expectedTime.minute())
+      .second(0)
+      .millisecond(0);
+    
+    // Add a buffer of 5 minutes to account for slight delays
+    const bufferTime = todayExpectedTime.add(5, 'minute');
+    
+    return serverTime.isAfter(bufferTime);
   };
 
   // Format time string for display
@@ -10185,7 +10214,7 @@ function PauseEqueue() {
                 <strong>Expected Time:</strong> {formatTimeForDisplay(patient.doctor_expected_visiting_time)}
               </p>
               <p style={{ margin: '4px 0', fontSize: '14px' }}>
-                <strong>Current Time:</strong> {dayjs().format('HH:mm A')}
+                <strong>Current Time:</strong> {serverTime ? serverTime.format('HH:mm A') : 'Loading...'}
               </p>
             </div>
             <p style={{ fontSize: '13px', color: '#666' }}>
@@ -10414,6 +10443,7 @@ function PauseEqueue() {
       allUploadedFiles: [],
       fileUploadLoading: false,
       filesLoading: true,
+      recordId: null,
     });
     fetchEHRFiles(patientId);
   };
@@ -10427,6 +10457,7 @@ function PauseEqueue() {
       allUploadedFiles: [],
       fileUploadLoading: false,
       filesLoading: false,
+      recordId: null,
     });
   };
 
@@ -10440,9 +10471,15 @@ function PauseEqueue() {
         
         // Handle different response structures
         let files = [];
+        let recordId = null;
+        
         if (Array.isArray(res.data)) {
-          files = res.data.flatMap(record => record.files || []);
+          if (res.data.length > 0) {
+            recordId = res.data[0].id;
+            files = res.data.flatMap(record => record.files || []);
+          }
         } else if (res.data.files) {
+          recordId = res.data.id;
           files = res.data.files;
         }
         
@@ -10450,6 +10487,7 @@ function PauseEqueue() {
         setEhrModal(prev => ({
           ...prev,
           allUploadedFiles: files,
+          recordId: recordId,
           filesLoading: false,
         }));
       })
@@ -10495,16 +10533,14 @@ function PauseEqueue() {
       const ehrFormData = { files: [...uploadedFiles, ...ehrModal.allUploadedFiles] };
 
       // Check if we have existing EHR records for this patient
-      const existingRecords = await axios.get(`apiV1/electronics-health-record/?patient=${ehrModal.patient}`);
-      
-      if (existingRecords.data.length > 0) {
-        // Update the first existing record
-        const recordId = existingRecords.data[0].id;
-        await axios.put(`/apiV1/electronics-health-record/${recordId}/`, ehrFormData);
+      if (ehrModal.recordId) {
+        // Update the existing record
+        await axios.put(`/apiV1/electronics-health-record/${ehrModal.recordId}/`, ehrFormData);
       } else {
         // Create a new record
         ehrFormData.patient = ehrModal.patient;
-        await axios.post(`/apiV1/electronics-health-record/`, ehrFormData);
+        const response = await axios.post(`/apiV1/electronics-health-record/`, ehrFormData);
+        setEhrModal(prev => ({ ...prev, recordId: response.data.id }));
       }
 
       message.success("Files uploaded successfully!");
@@ -10531,6 +10567,73 @@ function PauseEqueue() {
       return;
     }
     handleDirectFileUpload(ehrModal.uploadFileList);
+  };
+
+  // Helper function to generate unique file identifier
+  const getFileIdentifier = (file, index) => {
+    if (typeof file?.file === 'string') {
+      return `${file.file}_${file.date || index}`;
+    } else if (file?.file && typeof file.file === 'object') {
+      const url = file.file.url || file.file.src || file.file.path || file.file.href;
+      return `${url}_${file.date || index}`;
+    }
+    return `file_${index}`;
+  };
+
+  // Helper function to mark file as viewed
+  const markFileAsViewed = (fileIdentifier) => {
+    setEhrModal(prev => {
+      const newViewedFiles = new Set(prev.viewedFiles || []);
+      newViewedFiles.add(fileIdentifier);
+      return { ...prev, viewedFiles: newViewedFiles };
+    });
+  };
+
+  // Helper function to check if file has been viewed
+  const isFileViewed = (fileIdentifier) => {
+    return ehrModal.viewedFiles?.has(fileIdentifier) || false;
+  };
+
+  // Function to handle marking files as opened
+  const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
+    try {
+      // Find the file in allUploadedFiles
+      const fileToUpdate = ehrModal.allUploadedFiles[fileIndex];
+      
+      if (!fileToUpdate) return;
+      
+      // Create a copy of the files array with the updated file
+      const updatedFiles = ehrModal.allUploadedFiles.map((file, index) => {
+        if (index === fileIndex) {
+          return {
+            ...file,
+            is_opened: true,
+            highlight: true
+          };
+        }
+        return file;
+      });
+      
+      // Prepare the data for the PUT request
+      const putData = {
+        files: updatedFiles
+      };
+      
+      // Send PUT request
+      await axios.put(`/apiV1/electronics-health-record/${ehrModal.recordId}/`, putData);
+      
+      // Update local state to show immediate feedback
+      setEhrModal(prev => ({
+        ...prev,
+        allUploadedFiles: updatedFiles
+      }));
+      
+      message.success("File status updated successfully!");
+      
+    } catch (error) {
+      console.error('Error marking file as opened:', error);
+      message.error('Failed to update file status');
+    }
   };
 
   // Enhanced file URL extraction function with comprehensive checking
@@ -11440,30 +11543,50 @@ function PauseEqueue() {
                   const displayName = fileName.length > 25 ? `${fileName.substring(0, 22)}...` : fileName;
                   const uploadDate = item.date || 'Unknown date';
                   const fileUrl = getFileUrl(item);
+                  const fileIdentifier = getFileIdentifier(item, index);
+                  const isViewed = isFileViewed(fileIdentifier);
                   
                   return (
-                    <div key={index} className="uploaded-file-item" style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '8px 12px',
-                      border: '1px solid #f0f0f0',
-                      borderRadius: '6px',
-                      marginBottom: '8px',
-                      backgroundColor: '#fafafa'
-                    }}>
+                    <div 
+                      key={index} 
+                      className={`uploaded-file-item ${item.highlight ? 'highlighted-file' : ''}`}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 12px',
+                        border: '1px solid #f0f0f0',
+                        borderRadius: '6px',
+                        marginBottom: '8px',
+                        backgroundColor: item.highlight ? '#e6f7ff' : '#fafafa',
+                        borderLeft: item.highlight ? '3px solid #1890ff' : 'none',
+                        transition: 'all 0.3s ease'
+                      }}
+                    >
                       <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
                         <FileOutlined style={{ marginRight: '12px', color: '#1890ff', fontSize: '16px' }} />
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: '500', fontSize: '14px' }}>{displayName}</div>
+                          <div 
+                            style={{ 
+                              fontWeight: isViewed || item.is_opened ? 'normal' : 'bold',
+                              color: isViewed || item.is_opened ? '#666' : '#000'
+                            }}
+                          >
+                            {displayName}
+                          </div>
                           <div style={{ fontSize: '12px', color: '#666' }}>Uploaded: {uploadDate}</div>
                         </div>
                       </div>
                       <Button 
                         type="link" 
                         icon={<EyeOutlined />} 
-                        onClick={() => {
+                        onClick={async () => {
                           if (fileUrl) {
+                            markFileAsViewed(fileIdentifier);
+                            
+                            // Mark the file as opened in the backend
+                            await handleMarkFileAsOpened(index, fileIdentifier);
+                            
                             window.open(fileUrl, '_blank');
                           } else {
                             // Show debug information to help identify the issue
@@ -11532,7 +11655,7 @@ function PauseEqueue() {
               <strong>Expected:</strong> {formatTimeForDisplay(delayConfirmationModal.patient?.doctor_expected_visiting_time)}
             </p>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
-              <strong>Current:</strong> {dayjs().format('HH:mm A')}
+              <strong>Current:</strong> {serverTime ? serverTime.format('HH:mm A') : 'Loading...'}
             </p>
           </div>
         </div>
