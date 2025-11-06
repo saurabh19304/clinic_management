@@ -103,7 +103,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               }}
               href="/abha"
             >
-              <img
+              {/* <img
                 style={{
                   width: "42px",
                   height: "42px",
@@ -116,7 +116,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 fontSize: "16px",
                 color: "#003366",
                 display: window.innerWidth < 840 ? "none" : "inline",
-              }}>Create ABHA</span>
+              }}>Create ABHA</span> */}
             </a>
             <div style={{ padding: "4px 15px" }} role="button" onClick={() => setProfileDrawerOpen(true)}>
               <Avatar
