@@ -713,7 +713,7 @@ export default function AppointmentForm({
             <Form.Item
               label="What's The Reason for Your Visit?"
               name="other_reason"
-              rules={[{ required: true, message: "Reason is required!" }]}
+              rules={[{ required: false, message: "Reason is required!" }]}
             >
               <Select
                 showSearch
@@ -769,7 +769,7 @@ export default function AppointmentForm({
             <Form.Item
               label="Have the patient seen these Doctors?"
               name="reason"
-              rules={[{ required: true, message: "Please select an option!" }]}
+              rules={[{ required: false, message: "Please select an option!" }]}
             >
               <Radio.Group>
                 <Radio value={"general_consultation"}>First Time</Radio>
