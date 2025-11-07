@@ -1,8 +1,3 @@
-
-
-
-
-
 import {
   CalendarOutlined,
   LeftOutlined,
