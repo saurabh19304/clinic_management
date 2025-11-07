@@ -162,7 +162,8 @@ function printPrescription({
         investigations={prescriptionDetails?.investigations || []}
         revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
         advice={prescriptionDetails?.advice?.filter((each) => each?.length > 0)}
-        observation={prescriptionDetails?.observation}
+        findings={prescriptionDetails?.findings}
+        observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
         followupNote={prescriptionDetails?.followup_note}
         medicinalNote={prescriptionDetails?.medicinalNote}

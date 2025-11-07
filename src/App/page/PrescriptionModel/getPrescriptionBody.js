@@ -237,13 +237,7 @@ export default function getPrescriptionBody({
     />
   );
   
-  console.log('=== RENDERED HTML DEBUG ===');
-  console.log('HTML length:', body.length);
-  console.log('HTML contains FINDINGS:', body.includes('FINDINGS'));
-  console.log('HTML contains OBSERVATIONS:', body.includes('OBSERVATIONS'));
-  console.log('HTML contains findings:', body.includes('findings'));
-  console.log('HTML contains observations:', body.includes('observations'));
-  
+
   // More specific checks for the actual content
   if (prescriptionDetails?.findings) {
     const findingsContent = Array.isArray(prescriptionDetails.findings) 
@@ -259,7 +253,6 @@ export default function getPrescriptionBody({
     console.log('HTML contains actual observations content:', body.includes(observationsContent.substring(0, 20)));
   }
   
-  console.log('=== END RENDERED HTML DEBUG ===');
 
   const html = `<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Document</title> <style>
     /* Apply print-specific styles here */

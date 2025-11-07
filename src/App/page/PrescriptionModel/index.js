@@ -24607,6 +24607,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
         // Compatibility: also send full medicine rows at top level aliases some backends expect
         medicine_details: (Array.isArray(prescription) ? prescription : []),
         medicine_data: (Array.isArray(prescription) ? prescription : []),
+        medical_note: medicinalNote?.note || '',
         // Symptoms & Diagnosis
         symptoms: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
         // Additional symptom fields for backend compatibility and draft restore
@@ -24680,7 +24681,9 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       findings: findings || [],
       findings_data: findings || [],
       observations: observations || [],
-      observations_data: observations || [],
+      //observations_data: observations || [],
+      //observations_data: [observations] || [[]],
+      observations_data: observations || [[]],
         summary: (summaries || []).join(" "),
         // Lab tests (and diagnostics alias for backend compatibility)
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
