@@ -170,7 +170,8 @@ function printPrescription({
         investigations={prescriptionDetails?.investigations || []}
         revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
         advice={prescriptionDetails?.advice}
-        observation={prescriptionDetails?.observation}
+        findings={prescriptionDetails?.findings}
+        observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
         date={date}
         image={

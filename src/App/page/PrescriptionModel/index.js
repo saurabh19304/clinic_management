@@ -24681,7 +24681,9 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       findings: findings || [],
       findings_data: findings || [],
       observations: observations || [],
-      observations_data: observations || [],
+      //observations_data: observations || [],
+      //observations_data: [observations] || [[]],
+      observations_data: observations || [[]],
         summary: (summaries || []).join(" "),
         // Lab tests (and diagnostics alias for backend compatibility)
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
