@@ -37,9 +37,7 @@
 //     selectedDoctorDetails,
 //     appointmentCounter,
 //   } = storedData;
-//   const [selectedDate, setSelectedDate] = useState(
-//     now()
-//   );
+//   const [selectedDate, setSelectedDate] = useState(now());
 //   const [selectedTab, setSelectedTab] = useState(
 //     location?.state?.selectedTab ?? "Queue"
 //   );
@@ -190,9 +188,10 @@
 //       })
 //       .then((res) => {
 //         setQueueData(res.data);
+        
 //         let in_queue = [
-//           ...res.data?.accepted?.filter((e) => !e.is_prescription_generated),
-//           ...res.data?.equeue,
+//           ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
+//           ...(res.data?.equeue || []),
 //         ];
 //         setInQueue([...in_queue]);
 //         const searchParams = new URLSearchParams(location.search);
@@ -218,7 +217,7 @@
 //             handleSelectPatient(selectedDetail);
 //           }
 //         }
-//         const recentList = res?.data?.accepted?.filter(
+//         const recentList = (res.data?.accepted || [])?.filter(
 //           (e) => e.is_prescription_generated
 //         );
 //         if (selectedTab == "Recent") {
@@ -243,7 +242,7 @@
 //           }
 //         }
 //         setRecent(recentList);
-//         setDelay([...res?.data?.delayed]);
+//         setDelay([...(res.data?.delayed || [])]);
 //       })
 //       .catch((error) => {
 //         console.log(error, error?.response?.data?.message);
@@ -748,6 +747,8 @@
 // }
 
 // export default PatientProfile;
+
+
 
 
 

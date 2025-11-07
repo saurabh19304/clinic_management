@@ -593,7 +593,8 @@ function PrescriptionHistory({
                   advice={prescriptionDetails?.advice?.filter(
                     (e) => e?.length > 0
                   )}
-                  observation={prescriptionDetails?.observation}
+                  findings={prescriptionDetails?.findings}
+                  observations={prescriptionDetails?.observations}
                   symptoms={
                     prescriptionDetails?.symptom_with_severity ??
                     prescriptionDetails?.symptoms
