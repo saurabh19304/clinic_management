@@ -7694,7 +7694,7 @@ const handleMedicineSearch = async (searchTerm) => {
     name="weight"
     rules={[
       {
-        required: true,
+        required: false,
         message: "Please enter a valid positive number",
       },
       {
