@@ -21,7 +21,7 @@ import Logo from "../../assest/images/welldone.png"
 
 // Configure axios with proper base URL for iOS compatibility
 const api = axios.create({
-  baseURL: window.location.origin, // Use current origin as base
+  baseURL: "https://apidemo.welldonehealth.in",
   timeout: 30000, // 30 seconds timeout for iOS
   headers: {
     'Content-Type': 'application/json',
