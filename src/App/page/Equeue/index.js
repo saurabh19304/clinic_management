@@ -1,4 +1,3 @@
-
 import {
   EditOutlined,
   MinusCircleOutlined,
@@ -71,6 +70,22 @@ function Equeue() {
   const disabledDate = (current) => {
     // Can not select days before today
     return current && current < dayjs().startOf('day');
+  };
+
+  // Function to disable end dates before start date
+  const disabledEndDate = (current) => {
+    // Can't select days before today
+    if (current && current < dayjs().startOf('day')) {
+      return true;
+    }
+    
+    // Can't select days before start date
+    const startDate = holidayFormRef.getFieldValue('start_date');
+    if (startDate && current) {
+      return current.isBefore(startDate, 'day');
+    }
+    
+    return false;
   };
 
   // Get doctor ID from local storage or context
@@ -985,6 +1000,10 @@ function Equeue() {
                     style={{ width: "100%" }}
                     size={isMobile ? "small" : "middle"}
                     disabledDate={disabledDate}
+                    onChange={() => {
+                      // Clear end date when start date changes to avoid validation issues
+                      holidayFormRef.setFieldsValue({ end_date: null });
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -992,12 +1011,26 @@ function Equeue() {
                 <Form.Item
                   name="end_date"
                   label="End Date"
-                  rules={[{ required: true, message: "Please select end date!" }]}
+                  dependencies={['start_date']}
+                  rules={[
+                    { required: true, message: "Please select end date!" },
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        if (!value || !getFieldValue('start_date')) {
+                          return Promise.resolve();
+                        }
+                        if (value.isBefore(getFieldValue('start_date'), 'day')) {
+                          return Promise.reject(new Error('End date must be after start date!'));
+                        }
+                        return Promise.resolve();
+                      },
+                    }),
+                  ]}
                 >
                   <DatePicker 
                     style={{ width: "100%" }}
                     size={isMobile ? "small" : "middle"}
-                    disabledDate={disabledDate}
+                    disabledDate={disabledEndDate}
                   />
                 </Form.Item>
               </Col>
