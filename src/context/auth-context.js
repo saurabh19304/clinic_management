@@ -1,9 +1,11 @@
+
 import { message, notification } from "antd";
 import axios from "axios";
 import jwtDecode from "jwt-decode";
 import { createContext, useContext, useReducer, useState } from "react";
 import { useEffect } from "react";
-import { getTimestamp }  from "../App/utils/timeProvider"
+import { getTimestamp } from "../App/utils/timeProvider";
+
 const AuthContext = createContext();
 
 const dataReducer = (state, action) => {
@@ -13,22 +15,15 @@ const dataReducer = (state, action) => {
       localStorage.setItem(payload.key, JSON.stringify(payload.value));
       return { ...state, [payload.key]: payload.value };
     default:
-      return state; // <-- Fix: return current state, not {}
+      return state;
   }
 };
 
 // Utility function to check if the device is a tablet
 const isTablet = () => {
   const userAgent = navigator.userAgent.toLowerCase();
-
-  // Simple tablet detection
   const isTabletDevice = /(tablet|ipad|playbook|silk)|(android(?!.*mobile))/i.test(userAgent);
-
-  // Additional check for iPads with newer iOS that identify as Macintosh
-  const isIpadOS = navigator.maxTouchPoints &&
-    navigator.maxTouchPoints > 2 &&
-    /MacIntel/.test(navigator.platform);
-
+  const isIpadOS = navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform);
   return isTabletDevice || isIpadOS;
 };
 
@@ -37,26 +32,40 @@ const setCrossPlatformCookie = (name, value, days = 7) => {
   const expires = days ? `; max-age=${days * 24 * 60 * 60}` : '';
   const secureFlag = window.location.protocol === 'https:' ? '; secure' : '';
   const sameSite = isTablet() ? '; SameSite=None' : '; SameSite=Lax';
-
   document.cookie = `${name}=${value || ''}; path=/${expires}${sameSite}${secureFlag}`;
 };
 
+/**
+ * Calculates the timestamp for the upcoming 01:00 AM.
+ * If the current time is before 01:00 AM, it returns today's 01:00 AM.
+ * If the current time is after 01:00 AM, it returns tomorrow's 01:00 AM.
+ * @returns {number} The timestamp of the next 01:00 AM.
+ */
+const getNext1AMTimestamp = () => {
+  const now = new Date();
+  const oneAM = new Date(now);
+  oneAM.setHours(1, 0, 0, 0); // Set time to 01:00:00
+
+  // If it's already past 01:00 AM today, set it to 01:00 AM tomorrow
+  if (now.getTime() > oneAM.getTime()) {
+    oneAM.setDate(oneAM.getDate() + 1);
+  }
+
+  return oneAM.getTime();
+};
+
 const AuthProvider = ({ children }) => {
-  // Get token from either cookie or localStorage (fallback)
   const cookieToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
   const localStorageToken = localStorage.getItem('authToken');
-
-  // Use cookie by default, but fall back to localStorage on tablets where cookies might be restricted
   const localAuthToken = cookieToken || localStorageToken;
   const localCurrentUser = JSON.parse(localStorage.getItem("user"));
 
   const [token, setToken] = useState(localAuthToken);
   const [currUser, setCurrUser] = useState(localCurrentUser);
   const [changePassword, setChangePassword] = useState(false);
-
   const [loginLoading, setLoginLoading] = useState(false);
 
   const getCurrentUser = async (authToken) => {
@@ -101,9 +110,11 @@ const AuthProvider = ({ children }) => {
       setCurrUser(currUserResponse?.data);
       if (loginResponse?.data?.access && currUserResponse) {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
-
-        // Fallback to localStorage as well to ensure authentication works on tablets
         localStorage.setItem('authToken', loginResponse?.data?.access);
+
+        // Set the fixed expiry at 01:00 AM
+        const expiryTime = getNext1AMTimestamp();
+        localStorage.setItem('fixedTokenExpiry', expiryTime.toString());
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
@@ -119,12 +130,10 @@ const AuthProvider = ({ children }) => {
         }
         if (currUserResponse?.data?.default_branch) {
           let branchDetails = currUserResponse?.data?.default_branch;
-          //ADDING SERVICES CHARGES
           if (currUserResponse?.data?.service_charges) {
             branchDetails.service_charges =
               currUserResponse?.data?.service_charges;
           }
-          //ADDING DEFAULT SELECTED  BRANCH
           localStorage.setItem(
             "selectedBranch",
             JSON.stringify(branchDetails?.id ?? "")
@@ -152,40 +161,6 @@ const AuthProvider = ({ children }) => {
     }
   };
 
-  // Function to handle token expiry
-  const handleTokenExpiry = () => {
-    if (token) {
-      try {
-        const decodedToken = jwtDecode(token);
-        const expiryTime = decodedToken.exp * 1000; // Convert expiry to milliseconds
-        const currentTime = getTimestamp(); // Get current time in milliseconds
-
-        if (expiryTime < currentTime) {
-          // Token already expired, log out immediately and redirect to login
-          logoutHandler();
-        } else {
-          // Set a timeout to log out when the token expires
-          const timeUntilExpiry = expiryTime - currentTime;
-          const timeInMinutes = Math.floor(timeUntilExpiry / 60000);
-          console.log("Token will expire in:", timeInMinutes, "minutes");
-          setTimeout(() => {
-            // Token expired, log out and redirect to login
-            logoutHandler();
-          }, timeUntilExpiry);
-        }
-      } catch (error) {
-        // If token is invalid and can't be decoded, clear and redirect
-        console.error("Invalid token:", error);
-        clearTokenAndRedirect();
-      }
-    }
-  };
-
-  // Use useEffect to monitor token changes and handle expiry
-  useEffect(() => {
-    handleTokenExpiry();
-  }, [token]); // Re-run when the token changes
-
   const refetchCurrentUser = async () => {
     try {
       const cookieToken = document.cookie.replace(
@@ -200,7 +175,6 @@ const AuthProvider = ({ children }) => {
 
       if (accessToken) {
         setCrossPlatformCookie('token', accessToken);
-        // Fallback to localStorage as well
         localStorage.setItem('authToken', accessToken);
       }
       if (currUserResponse?.data) {
@@ -217,12 +191,10 @@ const AuthProvider = ({ children }) => {
         }
         if (currUserResponse?.data?.default_branch) {
           let branchDetails = currUserResponse?.data?.default_branch;
-          //ADDING SERVICES CHARGES
           if (currUserResponse?.data?.service_charges) {
             branchDetails.service_charges =
               currUserResponse?.data?.service_charges;
           }
-          //ADDING DEFAULT SELECTED  BRANCH
           localStorage.setItem(
             "selectedBranch",
             JSON.stringify(branchDetails?.id ?? "")
@@ -249,7 +221,6 @@ const AuthProvider = ({ children }) => {
   const otpHandler = async (value) => {
     setLoginLoading(true);
     try {
-      // const loginResponse = await axios.post(`/token/`, value);
       const currUserResponse = await getCurrentUser(value);
       setToken(value);
       setCurrUser(currUserResponse?.data);
@@ -269,12 +240,10 @@ const AuthProvider = ({ children }) => {
         }
         if (currUserResponse?.data?.default_branch) {
           let branchDetails = currUserResponse?.data?.default_branch;
-          //ADDING SERVICES CHARGES
           if (currUserResponse?.data?.service_charges) {
             branchDetails.service_charges =
               currUserResponse?.data?.service_charges;
           }
-          //ADDING DEFAULT SELECTED  BRANCH
           localStorage.setItem(
             "selectedBranch",
             JSON.stringify(branchDetails?.id ?? "")
@@ -286,8 +255,12 @@ const AuthProvider = ({ children }) => {
         }
       }
       setCrossPlatformCookie('token', value);
-      // Fallback to localStorage as well
       localStorage.setItem('authToken', value);
+
+      // Set the fixed expiry at 01:00 AM
+      const expiryTime = getNext1AMTimestamp();
+      localStorage.setItem('fixedTokenExpiry', expiryTime.toString());
+
       window.location.reload();
     } catch (error) {
       notification.error({
@@ -313,10 +286,7 @@ const AuthProvider = ({ children }) => {
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
     document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
 
-    // Also remove the localStorage backup
-    localStorage.removeItem('authToken');
-
-    // Clear browser cache for current page (doesn't clear all cache)
+    // Clear browser cache for current page
     if (window.caches) {
       caches.keys().then(function (names) {
         for (let name of names) {
@@ -325,7 +295,7 @@ const AuthProvider = ({ children }) => {
       });
     }
 
-    // Redirect to login page (current implementation was missing this)
+    // Redirect to login page
     window.location.href = '/login';
   };
 
@@ -342,7 +312,6 @@ const AuthProvider = ({ children }) => {
         })
         .catch((err) => {
           console.log("Something went wrong!", err);
-          // Still redirect to login in case of error
           clearTokenAndRedirect();
         })
         .finally(() => {
@@ -357,41 +326,45 @@ const AuthProvider = ({ children }) => {
     setChangePassword(!changePassword);
   };
 
-  // Check for expired token on component mount and during render
-  useEffect(() => {
-    if (token) {
-      try {
-        const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 < getTimestamp()) {
-          // Token is expired, clear and redirect
-          clearTokenAndRedirect();
-        }
-      } catch (error) {
-        // If token is invalid, clear and redirect
-        console.error("Invalid token:", error);
-        clearTokenAndRedirect();
-      }
-    }
-  }, []);
-
   // Check token expiry on mount and on token change
   useEffect(() => {
     if (token) {
-      try {
-        const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 < getTimestamp()) {
+      // First, check for our new fixed expiry time
+      const fixedExpiryTime = localStorage.getItem('fixedTokenExpiry');
+
+      if (fixedExpiryTime) {
+        // Fixed-time expiry logic
+        const currentTime = getTimestamp();
+        const expiryTime = parseInt(fixedExpiryTime);
+
+        if (expiryTime < currentTime) {
+          // Token expired, clear and redirect
           clearTokenAndRedirect();
         } else {
-          // Set timeout for future expiry
-          const timeUntilExpiry = decodedToken.exp * 1000 - getTimestamp();
+          // Set timeout for future expiry at 01:00 AM
+          const timeUntilExpiry = expiryTime - currentTime;
           const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
           return () => clearTimeout(timeoutId);
         }
-      } catch (error) {
-        clearTokenAndRedirect();
+      } else {
+        // Fallback to JWT's relative expiry if fixed time is not set
+        try {
+          const decodedToken = jwtDecode(token);
+          if (decodedToken.exp * 1000 < getTimestamp()) {
+            clearTokenAndRedirect();
+          } else {
+            const timeUntilExpiry = decodedToken.exp * 1000 - getTimestamp();
+            const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
+            return () => clearTimeout(timeoutId);
+          }
+        } catch (error) {
+          // If token is invalid, clear and redirect
+          console.error("Invalid token:", error);
+          clearTokenAndRedirect();
+        }
       }
     }
-  }, [token]);
+  }, [token]); // Dependency array ensures this runs when token changes
 
   const [dataState, dispatch] = useReducer(dataReducer, currUser);
 
