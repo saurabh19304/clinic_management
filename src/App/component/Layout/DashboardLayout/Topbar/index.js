@@ -1,3 +1,5 @@
+
+
 import React, { useEffect, useState } from "react";
 import { CalendarOutlined, FilterOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import { Layout, Button, Avatar, Space, Drawer, Flex } from "antd";
@@ -103,7 +105,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               }}
               href="/abha"
             >
-              {/* <img
+              <img
                 style={{
                   width: "42px",
                   height: "42px",
@@ -116,7 +118,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 fontSize: "16px",
                 color: "#003366",
                 display: window.innerWidth < 840 ? "none" : "inline",
-              }}>Create ABHA</span> */}
+              }}>Create ABHA</span>
             </a>
             <div style={{ padding: "4px 15px" }} role="button" onClick={() => setProfileDrawerOpen(true)}>
               <Avatar
@@ -216,7 +218,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               <Avatar
                 size={48}
                 style={{ backgroundColor: "#87d068", marginBottom: '12px' }}
-                icon={authValue?.currUser?.name.slice(0,1) || <UserOutlined />}
+                // FIX: Added optional chaining before .slice()
+                icon={authValue?.currUser?.name?.slice(0,1) || <UserOutlined />}
               />
               <Flex className="flex-column" align="start" style={{ marginLeft: '12px' }}>
                 <div style={{ fontWeight: 500, fontSize: '16px' }}>{authValue?.currUser?.name}</div>
