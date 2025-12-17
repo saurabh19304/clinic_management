@@ -10,6 +10,8 @@ const CommunicationLogs = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('Last 30 days'); // Default to Last 30 days
   const [showCalendar, setShowCalendar] = useState(false);
+  const [customDate, setCustomDate] = useState(''); // Store custom date
+  const [showCustomDatePicker, setShowCustomDatePicker] = useState(false); // Control custom date picker visibility
   const [totalItems, setTotalItems] = useState(0);
   const [authToken, setAuthToken] = useState(''); // State for storing the auth token
   const [showTokenInput, setShowTokenInput] = useState(false); // Control token input visibility
@@ -79,6 +81,8 @@ const CommunicationLogs = () => {
         baseUrl += '&date_filter=1_day';
       } else if (dateFilter === 'Last 30 days') {
         baseUrl += '&date_filter=30_days';
+      } else if (dateFilter === 'Custom Date' && customDate) {
+        baseUrl += `&date_filter=custom&date=${customDate}`;
       }
       
       // Add search term if provided
@@ -221,7 +225,7 @@ const CommunicationLogs = () => {
     if (authToken && selectedBranch) {
       fetchData(activeTab === 'failed');
     }
-  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm]);
+  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm, customDate]);
 
   // Get current data based on active tab
   const currentData = activeTab === 'all' ? patients : failedLogs;
@@ -275,10 +279,11 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Date filter options - only Today and Last 30 days
+  // Date filter options - now includes Custom Date
   const dateOptions = [
     'Today',
-    'Last 30 days'
+    'Last 30 days',
+    'Custom Date'
   ];
 
   // WhatsApp Icon SVG Component
@@ -381,7 +386,6 @@ const CommunicationLogs = () => {
               onFocus={(e) => e.target.style.borderColor = '#40a9ff'}
               onBlur={(e) => e.target.style.borderColor = '#d9d9d9'}
             />
-          
           </div>
         </div>
 
@@ -420,7 +424,8 @@ const CommunicationLogs = () => {
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            {dateFilter}
+            {dateFilter === 'Custom Date' && customDate ? 
+              customDate : dateFilter}
             <svg 
               width="12" 
               height="12" 
@@ -453,9 +458,14 @@ const CommunicationLogs = () => {
                 <div
                   key={option}
                   onClick={() => {
-                    setDateFilter(option);
-                    setShowCalendar(false);
-                    setCurrentPage(1); // Reset to first page when changing date filter
+                    if (option === 'Custom Date') {
+                      setShowCustomDatePicker(true);
+                      setShowCalendar(false);
+                    } else {
+                      setDateFilter(option);
+                      setShowCalendar(false);
+                      setCurrentPage(1); // Reset to first page when changing date filter
+                    }
                   }}
                   style={{
                     padding: '10px 16px',
@@ -475,6 +485,104 @@ const CommunicationLogs = () => {
           )}
         </div>
       </div>
+
+      {/* Custom Date Picker Modal */}
+      {showCustomDatePicker && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            backgroundColor: '#ffffff',
+            padding: '20px',
+            borderRadius: '8px',
+            width: isMobile ? '90%' : '400px',
+            maxWidth: '400px'
+          }}>
+            <h3 style={{
+              fontSize: '18px',
+              fontWeight: '600',
+              marginBottom: '16px',
+              color: '#262626'
+            }}>
+              Select Custom Date
+            </h3>
+            <input
+              type="date"
+              value={customDate}
+              onChange={(e) => setCustomDate(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px',
+                border: '1px solid #d9d9d9',
+                borderRadius: '6px',
+                fontSize: '14px',
+                marginBottom: '16px',
+                outline: 'none'
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#40a9ff'}
+              onBlur={(e) => e.target.style.borderColor = '#d9d9d9'}
+            />
+            <div style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: '10px'
+            }}>
+              <button
+                onClick={() => {
+                  setShowCustomDatePicker(false);
+                  // If we had a previous date filter that wasn't Custom Date, revert to it
+                  if (dateFilter !== 'Custom Date') {
+                    // No action needed, just close the modal
+                  } else {
+                    // If we were already on Custom Date, revert to Last 30 days
+                    setDateFilter('Last 30 days');
+                  }
+                }}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #d9d9d9',
+                  borderRadius: '6px',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  color: '#595959'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (customDate) {
+                    setDateFilter('Custom Date');
+                    setCurrentPage(1); // Reset to first page when changing date filter
+                  }
+                  setShowCustomDatePicker(false);
+                }}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: '#1890ff',
+                  border: '1px solid #1890ff',
+                  borderRadius: '6px',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  color: '#ffffff'
+                }}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div style={{ 
