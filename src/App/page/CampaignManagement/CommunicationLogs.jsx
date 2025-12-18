@@ -8,7 +8,7 @@ const CommunicationLogs = () => {
   const [activeTab, setActiveTab] = useState('all'); // 'all' or 'failed'
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
-  const [dateFilter, setDateFilter] = useState('Last 30 days'); // Default to Last 30 days
+  const [dateFilter, setDateFilter] = useState('Today'); // Default to Today (changed from Last 30 days)
   const [showCalendar, setShowCalendar] = useState(false);
   const [customDate, setCustomDate] = useState(''); // Store custom date
   const [showCustomDatePicker, setShowCustomDatePicker] = useState(false); // Control custom date picker visibility
@@ -79,8 +79,6 @@ const CommunicationLogs = () => {
       // Add date filter
       if (dateFilter === 'Today') {
         baseUrl += '&date_filter=1_day';
-      } else if (dateFilter === 'Last 30 days') {
-        baseUrl += '&date_filter=30_days';
       } else if (dateFilter === 'Custom Date' && customDate) {
         baseUrl += `&date_filter=custom&date=${customDate}`;
       }
@@ -279,10 +277,9 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Date filter options - now includes Custom Date
+  // Date filter options - updated: removed 'Last 30 days'
   const dateOptions = [
     'Today',
-    'Last 30 days',
     'Custom Date'
   ];
 
@@ -543,8 +540,8 @@ const CommunicationLogs = () => {
                   if (dateFilter !== 'Custom Date') {
                     // No action needed, just close the modal
                   } else {
-                    // If we were already on Custom Date, revert to Last 30 days
-                    setDateFilter('Last 30 days');
+                    // If we were already on Custom Date, revert to Today
+                    setDateFilter('Today');
                   }
                 }}
                 style={{
