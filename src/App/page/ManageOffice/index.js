@@ -2234,7 +2234,6 @@
 // export default ManageOffice;
 
 
-
 import {
   Avatar,
   Badge,
@@ -2323,6 +2322,26 @@ function ManageOffice() {
   // New state for pending invitations count and status tracking
   const [pendingInvitationsCount, setPendingInvitationsCount] = useState(0);
   const [statusModalActiveTab, setStatusModalActiveTab] = useState("1"); // Default to Pending tab
+  
+  // New state for caching invitation data
+  const [invitationData, setInvitationData] = useState({
+    pending: null,
+    accepted: null,
+    rejected: null
+  });
+  const [lastFetchTime, setLastFetchTime] = useState({
+    pending: 0,
+    accepted: 0,
+    rejected: 0
+  });
+  const [invitationCount, setInvitationCount] = useState({
+    pending: 0,
+    accepted: 0,
+    rejected: 0
+  });
+  const [invitationLoading, setInvitationLoading] = useState(false);
+  const [invitaionPage, setInvitationPage] = useState(1);
+  const [invitaionPageSize, setInvitaionPageSize] = useState(5);
 
   useEffect(() => {
     fetchofficeMembers({
@@ -2331,23 +2350,18 @@ function ManageOffice() {
       branch: storedData?.selectedBranch,
       roles: roles[activeTab],
     });
-    // Fetch pending invitations count when component loads
-    fetchPendingInvitationsCount();
+    // Fetch pending invitations when component loads
+    fetchPendingInvitations();
   }, [storedData]);
 
-  // Fetch pending invitations count
-  const fetchPendingInvitationsCount = () => {
-    axios
-      .get(`apiV1/check-user/?branch=${storedData.selectedBranch}&is_accepted=false&is_denied=false`, {
-        params: { page_size: 1 } // We only need the count
-      })
-      .then((res) => {
-        setPendingInvitationsCount(res?.data?.count || 0);
-      })
-      .catch((err) => {
-        console.error("Error fetching pending invitations count:", err);
-        setPendingInvitationsCount(0);
-      });
+  // Fetch pending invitations (not just the count)
+  const fetchPendingInvitations = () => {
+    invitationStatus({
+      page: 1,
+      page_size: 5,
+      is_accepted: false,
+      is_denied: false,
+    }, 'pending');
   };
 
   const fetchofficeMembers = (params = {}) => {
@@ -2455,38 +2469,45 @@ function ManageOffice() {
       ),
     },
   ];
-
-  const [invitationCount, setInvitationCount] = useState(0);
-  const [invitationLoading, setInvitationLoading] = useState(1);
-  const [invitaionPage, setInvitationPage] = useState(1);
-  const [invitaionPageSize, setInvitaionPageSize] = useState(5);
   
-  useEffect(() => {
-    if (openStatusModal) {
-      invitationStatus({
-        page: invitaionPage,
-        page_size: invitaionPageSize,
-        is_accepted: statusModalActiveTab == "2",
-        is_denied: statusModalActiveTab == "3",
-      });
-    } else {
-      setInvitationPage(1);
-      setInvitaionPageSize(5);
-    }
-  }, [openStatusModal, invitaionPage, invitaionPageSize, statusModalActiveTab]);
-
-  function invitationStatus(params = {}) {
+  // Modified invitationStatus function with caching
+  function invitationStatus(params = {}, status) {
     setInvitationLoading(true);
     axios
       .get(`apiV1/check-user/?branch=${storedData.selectedBranch}`, {
         params: { ...params },
       })
       .then((res) => {
-        setInvitedDoctorList(res.data?.results);
-        setInvitationCount(res?.data?.count);
+        const statusKey = status || 'pending';
         
-        // Update pending count based on current tab
-        if (params.is_accepted === false && params.is_denied === false) {
+        // Update only the specific status data
+        setInvitationData(prev => ({
+          ...prev,
+          [statusKey]: res.data?.results
+        }));
+        
+        setInvitationCount(prev => ({
+          ...prev,
+          [statusKey]: res?.data?.count || 0
+        }));
+        
+        // Update the last fetch time for this status
+        setLastFetchTime(prev => ({
+          ...prev,
+          [statusKey]: Date.now()
+        }));
+        
+        // Update the displayed list if it matches the current tab
+        if (
+          (statusKey === 'pending' && statusModalActiveTab === "1") ||
+          (statusKey === 'accepted' && statusModalActiveTab === "2") ||
+          (statusKey === 'rejected' && statusModalActiveTab === "3")
+        ) {
+          setInvitedDoctorList(res.data?.results);
+        }
+        
+        // Update pending count if we're fetching pending invitations
+        if (statusKey === 'pending') {
           setPendingInvitationsCount(res?.data?.count || 0);
         }
       })
@@ -2497,6 +2518,37 @@ function ManageOffice() {
         setInvitationLoading(false);
       });
   }
+
+  // Optimized useEffect hook with caching logic
+  useEffect(() => {
+    if (openStatusModal) {
+      const statusKey = statusModalActiveTab === "1" ? "pending" : 
+                        statusModalActiveTab === "2" ? "accepted" : "rejected";
+      
+      // Only fetch if we don't have data yet or if it's been more than 5 minutes since last fetch
+      const shouldFetch = !invitationData[statusKey] || 
+                         (Date.now() - lastFetchTime[statusKey] > 300000); // 5 minutes cache
+      
+      if (shouldFetch) {
+        invitationStatus({
+          page: invitaionPage,
+          page_size: invitaionPageSize,
+          is_accepted: statusModalActiveTab == "2",
+          is_denied: statusModalActiveTab == "3",
+        }, statusKey);
+      } else {
+        // Use cached data
+        setInvitedDoctorList(invitationData[statusKey]);
+        setInvitationCount(prev => ({
+          ...prev,
+          [statusKey]: invitationData[statusKey]?.length || 0
+        }));
+      }
+    } else {
+      setInvitationPage(1);
+      setInvitaionPageSize(5);
+    }
+  }, [openStatusModal, invitaionPage, invitaionPageSize, statusModalActiveTab]);
 
   const numberCheck = (contact_no) => {
     setContact(contact_no);
@@ -2579,8 +2631,12 @@ function ManageOffice() {
         setInviteRole(null);
         referForm.resetFields();
         
-        // Refresh pending invitations count after successful invitation
-        fetchPendingInvitationsCount();
+        // Refresh pending invitations after successful invitation
+        fetchPendingInvitations();
+        
+        // Clear pending cache to force refresh
+        setInvitationData(prev => ({ ...prev, pending: null }));
+        setLastFetchTime(prev => ({ ...prev, pending: 0 }));
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -2595,20 +2651,21 @@ function ManageOffice() {
     setSelectedDocDetails(null);
   };
 
+  // Updated resendInvite function with targeted cache update
   function resendInvite(id) {
     setRevokeLoading(true);
     axios
       .post(`/apiV1/resend-invite/`, { invitation_id: id })
       .then((res) => {
         message.success("Invitation Resent!");
+        
+        // Update only the pending data
         invitationStatus({
           page: invitaionPage,
           page_size: invitaionPageSize,
-          is_accepted: statusModalActiveTab == "2",
-          is_denied: statusModalActiveTab == "3",
-        });
-        // Refresh pending count
-        fetchPendingInvitationsCount();
+          is_accepted: false,
+          is_denied: false,
+        }, 'pending');
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -2618,20 +2675,21 @@ function ManageOffice() {
       });
   }
 
+  // Updated revokeOffer function with targeted cache update
   function revokeOffer(id) {
     setRevokeLoading(true);
     axios
       .post(`/apiV1/revoke-invite/`, { invitation_id: id })
       .then((res) => {
         message.success("Invitation Revoked!");
+        
+        // Update only the pending data
         invitationStatus({
           page: invitaionPage,
           page_size: invitaionPageSize,
-          is_accepted: statusModalActiveTab == "2",
-          is_denied: statusModalActiveTab == "3",
-        });
-        // Refresh pending count
-        fetchPendingInvitationsCount();
+          is_accepted: false,
+          is_denied: false,
+        }, 'pending');
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -2701,13 +2759,23 @@ function ManageOffice() {
     return accessString;
   };
 
-  // Handle tab change in status modal with smooth transition
+  // Updated handleStatusTabChange function with immediate UI updates
   const handleStatusTabChange = (key) => {
     setStatusModalActiveTab(key);
+    
     // If moving away from pending tab and there are pending invitations, update count
     if (key !== "1" && pendingInvitationsCount > 0) {
       // The count will be updated when the API call completes
       setPendingInvitationsCount(0);
+    }
+    
+    // Set the appropriate data for the current tab
+    const statusKey = key === "1" ? "pending" : 
+                      key === "2" ? "accepted" : "rejected";
+    
+    // If we have cached data, use it immediately
+    if (invitationData[statusKey]) {
+      setInvitedDoctorList(invitationData[statusKey]);
     }
   };
 
@@ -3335,8 +3403,8 @@ function ManageOffice() {
         footer={null}
         onCancel={() => {
           setOpenStatusModal(false);
-          // Refresh pending count when modal closes
-          fetchPendingInvitationsCount();
+          // Refresh pending invitations when modal closes
+          fetchPendingInvitations();
         }}
         width={900}
         style={{ top: 20 }}
@@ -3389,7 +3457,7 @@ function ManageOffice() {
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
-                total: invitationCount,
+                total: invitationCount.pending,
                 onChange: (current) => {
                   setInvitationPage(current);
                 },
@@ -3406,7 +3474,7 @@ function ManageOffice() {
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
-                total: invitationCount,
+                total: invitationCount.accepted,
                 onChange: (current) => {
                   setInvitationPage(current);
                 },
@@ -3422,7 +3490,7 @@ function ManageOffice() {
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
-                total: invitationCount,
+                total: invitationCount.rejected,
                 onChange: (current) => {
                   setInvitationPage(current);
                 },
