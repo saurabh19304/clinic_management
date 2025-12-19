@@ -219,11 +219,12 @@ const CommunicationLogs = () => {
   }, []);
 
   // Fetch data when component mounts or when filters change
+  // REMOVED customDate from dependencies to prevent unnecessary API calls
   useEffect(() => {
     if (authToken && selectedBranch) {
       fetchData(activeTab === 'failed');
     }
-  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm, customDate]);
+  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm]);
 
   // Get current data based on active tab
   const currentData = activeTab === 'all' ? patients : failedLogs;
@@ -561,6 +562,8 @@ const CommunicationLogs = () => {
                   if (customDate) {
                     setDateFilter('Custom Date');
                     setCurrentPage(1); // Reset to first page when changing date filter
+                    // Explicitly call fetchData after setting the date filter
+                    fetchData(activeTab === 'failed');
                   }
                   setShowCustomDatePicker(false);
                 }}
