@@ -11,7 +11,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import PublicRoutes from "./utils/PublicRoutes";
 import { Modal, Spin } from "antd";
 import DashboardLayout from "./component/Layout/DashboardLayout";
-import axios from "axios";
+import axios from "axios"; // Axios is still needed for other parts of the app
 import { BASE_URL } from "./utils/apiConfig";
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
@@ -481,6 +481,9 @@ function App() {
   }, [selectedDoctor, selectedBranch, fetchSubscriptionData]);
 
 
+  // ======== REMOVED SECTION START ========
+  // This useEffect hook that called fetchMasterSetting has been removed.
+  /*
   useEffect(() => {
     if (dataValue?.dataState?.selectedDoctor) {
       fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
@@ -523,6 +526,9 @@ function App() {
       })
       .catch((err) => console.log(err, "err of master setting"));
   };
+  */
+  // ======== REMOVED SECTION END ========
+
 
   useEffect(() => {
     if (location !== displayLocation) setTransistionStage("fadseOut");
