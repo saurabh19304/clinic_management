@@ -904,7 +904,7 @@ function PauseEqueue() {
     }
   };
 
-  // Mobile action items for dropdown
+  // Mobile action items for dropdown - MODIFIED to ensure only first patient can be delayed
   const getMobileActionItems = (data, index) => {
     const items = [];
     
@@ -952,7 +952,7 @@ function PauseEqueue() {
         });
       }
       
-      // Queue specific actions
+      // Queue specific actions - ONLY FOR FIRST PATIENT IN QUEUE
       if (selectedTab === "1" && index === 0) {
         items.push({
           key: 'delay',
@@ -1345,7 +1345,7 @@ function PauseEqueue() {
     setDelayConfirmationModal({ open: false, patient: null });
   };
   
-  // Mobile card view for patients - NEW DESIGN with vitals and payment logic
+  // Mobile card view for patients - MODIFIED to ensure only first patient can be delayed
   const renderMobilePatientCard = (data, index) => {
     // Determine payment status
     const isPaid = data?.is_paid;
@@ -1368,6 +1368,9 @@ function PauseEqueue() {
     const vitalsUpdatedToday = data?.patient__vital_updated_date && 
                               isSame(dayjs(data?.patient__vital_updated_date), "day");
     
+    // Check if this is the first patient in the queue (for delay functionality)
+    const isFirstPatientInQueue = selectedTab === "1" && index === 0;
+    
     return (
       <div 
         key={data.id} 
@@ -1383,34 +1386,59 @@ function PauseEqueue() {
           border: '1px solid #e0d0ff'
         }}
       >
-        {/* Left side: Delay button */}
-        <Button
-          type="primary"
-          shape="circle"
-          icon={<LeftOutlined />}
-          style={{
-            backgroundColor: '#1890ff',
-            borderColor: '#1890ff',
-            color: 'white',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '48px',
-            height: '48px',
-            flexShrink: 0
-          }}
-          onClick={() => {
-            if (selectedTab === "1") {
-              handleDelayPatient(data);
-            } else {
-              movePatient(data?.id, {
-                date: data?.appointment_date,
-                is_accepted: false,
-                is_delayed: true,
-              });
-            }
-          }}
-        />
+        {/* Left side: Delay button - ONLY FOR FIRST PATIENT IN QUEUE */}
+        {selectedTab === "1" ? (
+          isFirstPatientInQueue ? (
+            <Button
+              type="primary"
+              shape="circle"
+              icon={<LeftOutlined />}
+              style={{
+                backgroundColor: '#1890ff',
+                borderColor: '#1890ff',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '48px',
+                height: '48px',
+                flexShrink: 0
+              }}
+              onClick={() => handleDelayPatient(data)}
+            />
+          ) : (
+            <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
+          )
+        ) : (
+          <Button
+            type="primary"
+            shape="circle"
+            icon={<LeftOutlined />}
+            style={{
+              backgroundColor: '#1890ff',
+              borderColor: '#1890ff',
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '48px',
+              height: '48px',
+              flexShrink: 0
+            }}
+            onClick={() => {
+              if (selectedTab === "0") {
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: false,
+                  is_delayed: false,
+                });
+              } else if (selectedTab === "2") {
+                // This should not happen as per requirement, but just in case
+                message.info("Completed patients cannot be moved back to queue");
+              }
+            }}
+          />
+        )}
         
         {/* Middle section: Patient info */}
         <div style={{ 
@@ -1489,47 +1517,51 @@ function PauseEqueue() {
           </div>
         </div>
         
-        {/* Right side: Done button */}
-        <Button
-          type="primary"
-          shape="circle"
-          icon={<RightOutlined />}
-          style={{
-            backgroundColor: '#1890ff',
-            borderColor: '#1890ff',
-            color: 'white',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '48px',
-            height: '48px',
-            flexShrink: 0
-          }}
-          onClick={() => {
-            if (!data?.is_paid) {
-              setIsPaymentModalOpen(true);
-              setSelectedAppointment(data);
-              setSkipData({
-                skip: true,
-                skipFunction: () => {
-                  movePatient(data?.id, {
-                    date: data?.appointment_date,
-                    is_accepted: true,
-                    is_delayed: false,
-                  });
-                },
+        {/* Right side: Done button - ONLY FOR QUEUE TAB */}
+        {selectedTab === "1" ? (
+          <Button
+            type="primary"
+            shape="circle"
+            icon={<RightOutlined />}
+            style={{
+              backgroundColor: '#1890ff',
+              borderColor: '#1890ff',
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '48px',
+              height: '48px',
+              flexShrink: 0
+            }}
+            onClick={() => {
+              if (!data?.is_paid) {
+                setIsPaymentModalOpen(true);
+                setSelectedAppointment(data);
+                setSkipData({
+                  skip: true,
+                  skipFunction: () => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: true,
+                      is_delayed: false,
+                    });
+                  },
+                });
+                return notification.error({
+                  message: "Please pay to proceed!",
+                });
+              }
+              movePatient(data?.id, {
+                date: data?.appointment_date,
+                is_accepted: true,
+                is_delayed: false,
               });
-              return notification.error({
-                message: "Please pay to proceed!",
-              });
-            }
-            movePatient(data?.id, {
-              date: data?.appointment_date,
-              is_accepted: true,
-              is_delayed: false,
-            });
-          }}
-        />
+            }}
+          />
+        ) : (
+          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
+        )}
       </div>
     );
   };
