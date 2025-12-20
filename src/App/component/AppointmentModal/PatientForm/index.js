@@ -1,4 +1,3 @@
-
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -9,6 +8,7 @@ import {
   UserOutlined,
   CalendarOutlined,
   CalculatorOutlined,
+  IdcardOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -71,7 +71,9 @@ export default function PatientForm({
   const [ageDisplayValue, setAgeDisplayValue] = useState("0");
   const [isAgeFieldFocused, setIsAgeFieldFocused] = useState(false);
   // New state for search mode
-  const [searchMode, setSearchMode] = useState("contact"); // "contact" or "name"
+  const [searchMode, setSearchMode] = useState("contact"); // "contact", "name", "both", or "uhid"
+  // New state for UHID search
+  const [searchUhid, setSearchUhid] = useState("");
 
   // Function to disable future dates in the DatePicker
   const disableFutureDates = (current) => {
@@ -185,7 +187,7 @@ export default function PatientForm({
 
   const handleSearchPatient = (params = {}) => {
     // Check if we have at least one search parameter
-    if (searchContact?.length > 0 || searchName?.length > 0) {
+    if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
       setPatientLoading(true);
       // Build the search parameters based on what's provided
       const searchParams = {};
@@ -197,6 +199,10 @@ export default function PatientForm({
       
       if (searchName?.length > 0) {
         searchParams.search = searchName;
+      }
+      
+      if (searchUhid?.length > 0) {
+        searchParams.uhid = searchUhid;
       }
       
       // Include any additional params passed to the function
@@ -216,14 +222,14 @@ export default function PatientForm({
           setPatientLoading(false);
         });
     } else {
-      message.error("Please enter a mobile number or patient name to search");
+      message.error("Please enter a mobile number, patient name, or UHID to search");
     }
   };
 
   useEffect(() => {
     if (searchContact?.length === 10) {
       handleSearchPatient({ contact: searchContact, additional_contact: searchContact });
-    } else if (searchContact?.length === 0 && searchName?.length === 0) {
+    } else if (searchContact?.length === 0 && searchName?.length === 0 && searchUhid?.length === 0) {
       setPatientList([]);
     }
   }, [searchContact]);
@@ -234,10 +240,22 @@ export default function PatientForm({
         handleSearchPatient({ search: searchName });
       }, 300); // Debounce search by 300ms
       return () => clearTimeout(timeoutId);
-    } else if (searchName?.length === 0 && searchContact?.length === 0) {
+    } else if (searchName?.length === 0 && searchContact?.length === 0 && searchUhid?.length === 0) {
       setPatientList([]);
     }
   }, [searchName]);
+
+  // New useEffect for UHID search
+  useEffect(() => {
+    if (searchUhid?.length > 0) {
+      const timeoutId = setTimeout(() => {
+        handleSearchPatient({ uhid: searchUhid });
+      }, 300); // Debounce search by 300ms
+      return () => clearTimeout(timeoutId);
+    } else if (searchUhid?.length === 0 && searchContact?.length === 0 && searchName?.length === 0) {
+      setPatientList([]);
+    }
+  }, [searchUhid]);
 
   useEffect(() => {
     const fetchCities = async () => {
@@ -791,19 +809,21 @@ export default function PatientForm({
                 // Clear search fields when switching modes
                 setSearchContact("");
                 setSearchName("");
+                setSearchUhid("");
                 setPatientList([]);
               }}
               size="small"
             >
               <Radio.Button value="contact">By Mobile</Radio.Button>
               <Radio.Button value="name">By Name</Radio.Button>
+              <Radio.Button value="uhid">By UHID</Radio.Button>
               <Radio.Button value="both">Both</Radio.Button>
             </Radio.Group>
           </div>
           
           <Row gutter={[8, 12]}>
             {(searchMode === "contact" || searchMode === "both") && (
-              <Col xs={24} sm={searchMode === "both" ? 12 : 24}>
+              <Col xs={24} sm={searchMode === "both" ? 8 : 24}>
                 <Input
                   style={{ width: "100%" }}
                   size="middle"
@@ -823,7 +843,7 @@ export default function PatientForm({
             )}
             
             {(searchMode === "name" || searchMode === "both") && (
-              <Col xs={24} sm={searchMode === "both" ? 12 : 24}>
+              <Col xs={24} sm={searchMode === "both" ? 8 : 24}>
                 <Input
                   style={{ width: "100%" }}
                   size="middle"
@@ -835,6 +855,21 @@ export default function PatientForm({
                   }}
                   lang="auto"
                   dir="auto"
+                />
+              </Col>
+            )}
+            
+            {searchMode === "uhid" && (
+              <Col xs={24} sm={24}>
+                <Input
+                  style={{ width: "100%" }}
+                  size="middle"
+                  placeholder="UHID (e.g., 212-20481)"
+                  prefix={<IdcardOutlined />}
+                  value={searchUhid}
+                  onChange={(e) => {
+                    setSearchUhid(e.target.value);
+                  }}
                 />
               </Col>
             )}
@@ -871,6 +906,14 @@ export default function PatientForm({
                             </span>
                           </div>
                           
+                          {/* Display UHID if available */}
+                          {each?.uhid && (
+                            <div className="patient-uhid">
+                              <IdcardOutlined className="me-1" />
+                              UHID: {each?.uhid}
+                            </div>
+                          )}
+                          
                           {/* ALWAYS DISPLAY MAIN CONTACT */}
                           <div className="patient-contact">
                             <PhoneOutlined className="me-1" />
@@ -903,13 +946,15 @@ export default function PatientForm({
                   description={
                     (searchMode === "contact" && searchContact.length === 10) || 
                     (searchMode === "name" && searchName.length > 0) ||
+                    (searchMode === "uhid" && searchUhid.length > 0) ||
                     (searchMode === "both" && (searchContact.length === 10 || searchName.length > 0))
                       ? "No patients found" 
-                      : `Enter ${searchMode === "contact" ? "mobile number" : searchMode === "name" ? "patient name" : "mobile number or patient name"}`
+                      : `Enter ${searchMode === "contact" ? "mobile number" : searchMode === "name" ? "patient name" : searchMode === "uhid" ? "UHID" : "mobile number or patient name"}`
                   } 
                 />
                 {((searchMode === "contact" && searchContact.length === 10) || 
                   (searchMode === "name" && searchName.length > 0) ||
+                  (searchMode === "uhid" && searchUhid.length > 0) ||
                   (searchMode === "both" && (searchContact.length === 10 || searchName.length > 0))) && (
                   <div className="text-center mt-2">
                     <Button
@@ -957,6 +1002,8 @@ export default function PatientForm({
                       {searchName && `${searchName}`} 
                       {searchName && searchContact && " • "}
                       {searchContact && `${searchContact}`}
+                      {searchContact && searchUhid && " • "}
+                      {searchUhid && `UHID: ${searchUhid}`}
                     </div>
                   </div>
                 </div>
@@ -1126,6 +1173,14 @@ export default function PatientForm({
           margin-left: 4px;
         }
         
+        .patient-uhid {
+          color: #666;
+          font-size: 12px;
+          display: flex;
+          align-items: center;
+          margin-top: 2px;
+        }
+        
         .patient-contact {
           color: #666;
           font-size: 12px;
@@ -1233,6 +1288,10 @@ export default function PatientForm({
           .patient-name {
             font-size: 13px;
             word-break: break-word;
+          }
+          
+          .patient-uhid {
+            font-size: 11px;
           }
           
           .patient-contact {
@@ -1346,6 +1405,10 @@ export default function PatientForm({
           
           .patient-name {
             font-size: 12px;
+          }
+          
+          .patient-uhid {
+            font-size: 10px;
           }
           
           .patient-contact {
