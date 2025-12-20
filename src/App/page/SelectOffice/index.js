@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   Button,
@@ -530,18 +529,25 @@ function SelectOffice() {
           </div>
         </div>
       </div>
-      <MiniOnboardingModal
-        ONBOARDING_NOT_COMPLETE={createBranchModal}
-        closable={true}
-        onClose={() => setCreateBranchModal(false)}
-        onlyClinic={true}
-        callBackFunction={handleBranchCreation}
-        branchList={branchList} // Pass branch list for validation
-      />
-      <MiniOnboardingModal
-        ONBOARDING_NOT_COMPLETE={miniOnboarding}
-        onClose={() => setMiniOnboarding(false)}
-      />
+
+      {/* FIX: Conditionally render the modals to prevent unnecessary API calls */}
+      {createBranchModal && (
+        <MiniOnboardingModal
+          ONBOARDING_NOT_COMPLETE={createBranchModal}
+          closable={true}
+          onClose={() => setCreateBranchModal(false)}
+          onlyClinic={true}
+          callBackFunction={handleBranchCreation}
+          branchList={branchList} // Pass branch list for validation
+        />
+      )}
+      
+      {miniOnboarding && (
+        <MiniOnboardingModal
+          ONBOARDING_NOT_COMPLETE={miniOnboarding}
+          onClose={() => setMiniOnboarding(false)}
+        />
+      )}
     </React.Fragment>
   );
 }
