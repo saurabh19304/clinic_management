@@ -500,7 +500,7 @@ const generateInvoice = (
 
     // Logo
     // Assuming the logo is 14x14 pixels, adjust these values as needed
-    let logoWidth = 50;
+    let logoWidth = 40;
     let logoHeight = 20;
     let logoX = doc.internal.pageSize.width - 32 - logoWidth / 2;
     let logoY = footerY - 25;
