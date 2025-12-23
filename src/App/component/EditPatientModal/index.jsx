@@ -528,7 +528,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 ]}
               >
                 <Input
-                  disabled={!!patient}
+                  //disabled={!!patient}
                   maxLength={10}
                   className="w-100"
                   placeholder="Whatsapp number"
