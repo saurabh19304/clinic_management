@@ -1,460 +1,3 @@
-// import React, { useEffect, useRef, useState } from "react";
-// import {
-//   Form,
-//   Input,
-//   DatePicker,
-//   Select,
-//   Button,
-//   Row,
-//   Col,
-//   Typography,
-//   Card,
-//   Tag,
-//   message,
-//   Image,
-//   Radio,
-// } from "antd";
-// import { useNavigate } from "react-router-dom";
-// import {
-//   BankOutlined,
-//   BookOutlined,
-//   EnvironmentOutlined,
-//   DeleteOutlined,
-// } from "@ant-design/icons";
-// import experienceImg from "../Profile/Images/experienceIcon.webp";
-// import MyTinyEditor from "../../component/UtilComponents/MyTinyMCE";
-// import axios from "axios";
-// import dayjs from "dayjs";
-
-// const Biography = () => {
-//   const [form] = Form.useForm();
-//   const [value, setValue] = useState();
-//   const [biographyText, setBiographyText] = useState("");
-//   const navigate = useNavigate();
-//   const inputRef = useRef(null);
-//   const inputRef2 = useRef(null);
-//   const inputRef3 = useRef(null);
-//   const { Title } = Typography;
-//   const { TextArea } = Input;
-//   const { RangePicker } = DatePicker;
-//   const [biographyData, setBiographyData] = useState();
-//   const [specialtyList, setSpecialtyList] = useState([]);
-//   const [skillsList, setSkillsList] = useState([]);
-//   const [selectedLanguage, setSelectedLanguage] = useState([]);
-//   const [loading, setLoading] = useState(false);
-//   const [id] = useState(
-//     JSON.parse(localStorage.getItem("selectedDoctor"))
-//   );
-
-//   useEffect(() => {
-//     getBiographyData();
-//   }, []);
-
-//   const getBiographyData = () => {
-//     setLoading(true);
-//     axios
-//       .get(`/apiV1/registration/`)
-//       .then((res) => {
-//         setBiographyData(res?.data[0]);
-//         prefillFormData(res?.data[0]);
-//       })
-//       .catch((error) => console.log(error))
-//       .finally(() => {
-//         setLoading(false);
-//       });
-//   };
-
-//   const prefillFormData = (profileData) => {
-//     form.setFieldsValue({
-//       // other_achievements: profileData?.other_achievements,
-//       video_consultation: profileData?.video_consultation ? "true" : "false",
-//       activity: profileData?.activity ?? "",
-//     });
-//     setSpecialtyList(
-//       profileData?.specialty_treatment
-//         ? profileData?.specialty_treatment.split(",")
-//         : []
-//     );
-//     setSelectedLanguage(
-//       profileData?.language_json ? profileData?.language_json.split(",") : []
-//     );
-//     setSkillsList(
-//       profileData?.skill_json ? profileData?.skill_json.split(",") : []
-//     );
-//     setBiographyText(profileData?.biography);
-//   };
-
-//   const handleEditorChange = (content) => {
-//     setBiographyText(content);
-//   };
-
-//   const handleSubmitBiographyDetails = () => {
-//     const { video_consultation, activity } =
-//       form.getFieldsValue();
-
-//     let obj = {
-//       first_name: biographyData?.first_name,
-//       registration_no: biographyData?.registration_no,
-//     };
-//     if (specialtyList?.length) {
-//       obj.specialty_treatment = specialtyList.toString();
-//     } else {
-//       obj.specialty_treatment = null
-//     }
-//     // if (other_achievements != undefined) {
-//     //   obj.other_achievements = other_achievements;
-//     // }
-//     if (video_consultation) {
-//       obj.video_consultation = video_consultation;
-//     }
-//     if (activity) {
-//       obj.activity = activity;
-//     } else {
-//       obj.activity = null;
-//     }
-//     if (biographyText) {
-//       obj.biography = biographyText;
-//     } else {
-//       obj.biography = null;
-//     }
-//     if (selectedLanguage?.length) {
-//       obj.language_json = selectedLanguage.toString();
-//     } else {
-//       obj.language_json = null
-//     }
-//     if (skillsList?.length) {
-//       obj.skill_json = skillsList.toString();
-//     } else {
-//       obj.skill_json = null
-//     }
-//     submitData(obj);
-//   };
-
-//   const submitData = (data) => {
-//     setLoading(true);
-//     axios
-//       .put(`/apiV1/registration/${id}/`, data)
-//       .then((res) => {
-//         message.success("Successfully Submitted");
-//         getBiographyData();
-//         navigate("/config/doctor-profile");
-//       })
-//       .catch((error) => console.log(error))
-//       .finally(() => setLoading(false));
-//   };
-
-//   const focusInput = () => {
-//     if (inputRef.current) {
-//       inputRef.current.focus();
-//     }
-//   };
-
-//   const focusInputSkills = () => {
-//     if (inputRef2.current) {
-//       inputRef2.current.focus();
-//     }
-//   };
-
-//   const focusInputLanguage = () => {
-//     if (inputRef3.current) {
-//       inputRef3.current.focus();
-//     }
-//   };
-
-//   const onChange = (e) => {
-//     setValue(e.target.value);
-//   };
-
-//   const handleAddSpecialty = () => {
-//     const { specialty_treatment } = form.getFieldsValue();
-//     if (specialty_treatment) {
-//       setSpecialtyList([...specialtyList, specialty_treatment]);
-//       form.setFieldsValue({ specialty_treatment: "" });
-//     } else {
-//       focusInput();
-//     }
-//   };
-//   const handleAddLanguage = () => {
-//     const { language } = form.getFieldsValue();
-//     if (language) {
-//       setSelectedLanguage([...selectedLanguage, language]);
-//       form.setFieldsValue({ language: "" });
-//     } else {
-//       focusInputLanguage();
-//     }
-//   };
-
-//   const handleAddSkills = () => {
-//     const { skills } = form.getFieldsValue();
-//     if (skills) {
-//       setSkillsList([...skillsList, skills]);
-//       form.setFieldsValue({ skills: "" });
-//     } else {
-//       focusInputSkills();
-//     }
-//   };
-
-//   const handleRemoveSpecialty = (tag) => {
-//     let newSpecialtyList = specialtyList.filter((each) => each != tag);
-//     setSpecialtyList([...newSpecialtyList]);
-
-//   };
-//   const handleRemoveLanguage = (tag) => {
-//     let newLanguageList = selectedLanguage.filter((each) => each != tag);
-//     setSelectedLanguage([...newLanguageList]);
-//   };
-//   const handleRemoveSkill = (tag) => {
-//     let newSkillsList = skillsList.filter((each) => each != tag);
-//     setSkillsList([...newSkillsList]);
-//   };
-
-//   return (
-//     <>
-//       <Row
-//         style={{
-//           display: "flex",
-//           justifyContent: "space-between",
-//           padding: "10px",
-//         }}
-//       >
-//         <Col className="d-flex align-items-center">
-//           <Title level={3} className="ml-4 my-2">
-//             Biography
-//           </Title>
-//         </Col>
-//         <Col>
-//           <Button
-//             className="ml-4 my-2"
-//             type={"primary"}
-//             onClick={() => {
-//               navigate('/config/doctor-profile');
-//             }}
-//           >
-//             Go Back{" "}
-//           </Button>
-//         </Col>
-//       </Row>
-//       <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>
-//         <Form
-//           form={form}
-//           id="form"
-//           layout="vertical"
-//           onFinish={handleSubmitBiographyDetails}
-//           loading={loading}
-//         >
-//           <Row gutter={12}>
-//             <Col xs={24} sm={12} md={12} lg={8} xl={6}>
-//               <Form.Item
-//                 name={"specialty_treatment"}
-//                 label="Specialty Treatment Areas"
-//               >
-//                 <Input
-//                   ref={inputRef}
-//                   placeholder="Add Specialty Treatment Areas"
-//                 />
-//               </Form.Item>
-//             </Col>
-//             <Col
-//               xs={8}
-//               sm={4}
-//               md={4}
-//               lg={2}
-//               xl={2}
-//               style={{ display: "flex", alignItems: "center" }}
-//             >
-//               <Button type="primary" onClick={handleAddSpecialty}>
-//                 Add
-//               </Button>
-//             </Col>
-//             <Col
-//               span={12}
-//               style={{
-//                 display: "flex",
-//                 flexWrap: "wrap",
-//                 alignItems: "center",
-//                 width: "100%",
-//               }}
-//             >
-//               {specialtyList?.length > 0 ? (
-//                 specialtyList?.map((each) => (
-//                   <Tag
-//                     color="geekblue"
-//                     key={each}
-//                     closable
-//                     style={{ overflow: "hidden", marginBottom: '10px' }}
-//                     onClose={(e) => {
-//                       e.preventDefault();
-//                       handleRemoveSpecialty(each);
-//                     }}
-//                   >
-//                     {each}
-//                   </Tag>
-//                 ))
-//               ) : <></>}
-//             </Col>
-//           </Row>
-//           <Row gutter={12}>
-//             <Col xs={24} sm={12} md={12} lg={8} xl={6}>
-//               <Form.Item
-//                 name={"language"}
-//                 label="What is your language proficiency level?"
-//               >
-//                 <Input ref={inputRef3} placeholder="Add Language" />
-//               </Form.Item>
-//             </Col>
-//             <Col
-//               xs={8}
-//               sm={4}
-//               md={4}
-//               lg={2}
-//               xl={2}
-//               style={{ display: "flex", alignItems: "center" }}
-//             >
-//               <Button type="primary" onClick={handleAddLanguage}>
-//                 Add
-//               </Button>
-//             </Col>
-//             <Col
-//               span={12}
-//               style={{
-//                 display: "flex",
-//                 flexWrap: "wrap",
-//                 alignItems: "center",
-//                 width: "100%",
-//               }}
-//             >
-//               {selectedLanguage?.length > 0 ? (
-//                 selectedLanguage?.map((each) => (
-//                   <Tag
-//                     color="geekblue"
-//                     key={each}
-//                     closable
-//                     style={{ overflow: "hidden", marginBottom: '10px' }}
-//                     onClose={(e) => {
-//                       e.preventDefault();
-//                       handleRemoveLanguage(each);
-//                     }}
-//                   >
-//                     {each}
-//                   </Tag>
-//                 ))
-//               ) : <></>}
-//             </Col>
-//           </Row>
-//           <Row gutter={12}>
-//             <Col xs={24} sm={24} md={24} lg={24} xl={12}>
-//               <Form.Item
-//                 name={"video_consultation"}
-//                 label="Are you comfortable working in a Video consultation / Telemedicine setting ?"
-//               >
-//                 <Radio.Group onChange={onChange} value={value}>
-//                   <Radio value={"true"}>Yes</Radio>
-//                   <Radio value={"false"}>No</Radio>
-//                 </Radio.Group>
-//               </Form.Item>
-//             </Col>
-//             {/* <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-//               <Form.Item
-//                 name={"other_achievements"}
-//                 label="Any listed special achievements"
-//               >
-//                 <Radio.Group onChange={onChange} value={value}>
-//                   <Radio value={"true"}>Yes</Radio>
-//                   <Radio value={"false"}>No</Radio>
-//                 </Radio.Group>
-//               </Form.Item>
-//             </Col> */}
-//           </Row>
-//           <Row gutter={12} style={{ display: "flex", alignItems: "center" }}>
-//             <Col span={24}>
-//               <Form.Item name={"biography"} label="Your Short Biography">
-//                 <MyTinyEditor
-//                   id={"biography"}
-//                   content={biographyText}
-//                   handleEditorChange={handleEditorChange}
-//                   setOpenEditor={false}
-//                   placeholder={"Add short biography"}
-//                 />
-//               </Form.Item>
-//             </Col>
-//             <Col span={24}>
-//               <Form.Item
-//                 name={"activity"}
-//                 label="Social Culture Activities (if any)"
-//               >
-//                 <TextArea rows={4} placeholder="Social Culture Activities" />
-//               </Form.Item>
-//             </Col>
-//             <Col xs={24} sm={24} md={12} lg={8} xl={6}>
-//               <Form.Item
-//                 name={"skills"}
-//                 label="Add Skill Areas/ Treatment keywords"
-//               >
-//                 <Input
-//                   ref={inputRef2}
-//                   placeholder="search and add disease and disorders "
-//                 />
-//               </Form.Item>
-//             </Col>
-//             <Col
-//               xs={8}
-//               sm={4}
-//               md={4}
-//               lg={2}
-//               xl={2}
-//               style={{ display: "flex", alignItems: "center" }}
-//             >
-//               <Button type="primary" onClick={handleAddSkills}>
-//                 Add
-//               </Button>
-//             </Col>
-//             <Col
-//               span={8}
-//               style={{
-//                 display: "flex",
-//                 flexWrap: "wrap",
-//                 alignItems: "center",
-//                 width: "100%",
-//               }}
-//             >
-//               {skillsList?.length > 0 ? (
-//                 skillsList?.map((each) => (
-//                   <Tag
-//                     color="geekblue"
-//                     key={each}
-//                     closable
-//                     style={{ overflow: "hidden" }}
-//                     onClose={(e) => {
-//                       e.preventDefault();
-//                       handleRemoveSkill(each);
-//                     }}
-//                   >
-//                     {each}
-//                   </Tag>
-//                 ))
-//               ) : <></>}
-//             </Col>
-//           </Row>
-
-//           <div className="d-flex justify-content-end mt-4">
-//             <Form.Item>
-//               <Button type="primary" htmlType="submit" form={"form"}>
-//                 Submit
-//               </Button>
-//             </Form.Item>
-//           </div>
-//         </Form>
-//       </Card>
-//     </>
-//   );
-// };
-// export default Biography;
-
-
-
-
-
-
 
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -506,9 +49,38 @@ const Biography = () => {
     JSON.parse(localStorage.getItem("selectedDoctor"))
   );
 
+  // AGGRESSIVE SANITIZATION: A more robust function to clean HTML
+  const sanitizeHtml = (html) => {
+    if (!html) return "";
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+
+    // Force LTR direction on the root and all children
+    const allElements = tempDiv.querySelectorAll('*');
+    allElements.forEach(el => {
+        el.removeAttribute('dir');
+        el.style.direction = 'ltr'; // Force LTR via style
+    });
+    tempDiv.removeAttribute('dir');
+    tempDiv.style.direction = 'ltr';
+
+    return tempDiv.innerHTML;
+  };
+
   useEffect(() => {
     getBiographyData();
   }, []);
+
+  // This effect will sync the React state with the editor's DOM content
+  useEffect(() => {
+    if (editorRef.current && biographyHtml !== editorRef.current.innerHTML) {
+      const sanitizedContent = sanitizeHtml(biographyHtml);
+      // Only update if the content is actually different to avoid infinite loops
+      if (editorRef.current.innerHTML !== sanitizedContent) {
+        editorRef.current.innerHTML = sanitizedContent;
+      }
+    }
+  }, [biographyHtml]);
 
   const getBiographyData = () => {
     if (!id) {
@@ -533,10 +105,12 @@ const Biography = () => {
   };
 
   const prefillFormData = (profileData) => {
+    const sanitizedBio = sanitizeHtml(profileData?.biography);
+    
     form.setFieldsValue({
       video_consultation: profileData?.video_consultation ? "true" : "false",
       activity: profileData?.activity ?? "",
-      biography: profileData?.biography, // This will be HTML
+      biography: sanitizedBio,
     });
     
     setSpecialtyList(
@@ -553,8 +127,8 @@ const Biography = () => {
       profileData?.skill_json ? profileData?.skill_json.split(",") : []
     );
     
-    setBiographyHtml(profileData?.biography || "");
-    updateWordCount(profileData?.biography || "");
+    setBiographyHtml(sanitizedBio);
+    updateWordCount(sanitizedBio);
   };
 
   const updateWordCount = (htmlContent) => {
@@ -562,7 +136,6 @@ const Biography = () => {
       setWordCount(0);
       return;
     }
-    // Create a temporary div element to parse HTML and get text content
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = htmlContent;
     const textContent = tempDiv.textContent || tempDiv.innerText || "";
@@ -571,21 +144,44 @@ const Biography = () => {
   };
 
   const handleBiographyChange = () => {
-    const content = editorRef.current.innerHTML;
-    setBiographyHtml(content);
-    updateWordCount(content);
-    form.setFieldsValue({ biography: content });
+    const rawContent = editorRef.current.innerHTML;
+    const sanitizedContent = sanitizeHtml(rawContent);
+    
+    // Update state and form with the clean content
+    setBiographyHtml(sanitizedContent);
+    updateWordCount(sanitizedContent);
+    form.setFieldsValue({ biography: sanitizedContent });
+
+    // Immediately fix the editor's DOM if it was altered by the browser
+    if (editorRef.current.innerHTML !== sanitizedContent) {
+        editorRef.current.innerHTML = sanitizedContent;
+    }
   };
 
   const executeCommand = (command, value = null) => {
     document.execCommand(command, false, value);
     editorRef.current.focus();
+    // Immediately enforce LTR after any command
+    if(editorRef.current) {
+      editorRef.current.style.direction = 'ltr';
+    }
+  };
+
+  // NEW: Enforce LTR on focus to prevent cursor direction issues
+  const handleEditorFocus = () => {
+    if(editorRef.current) {
+      editorRef.current.style.direction = 'ltr';
+      editorRef.current.style.unicodeBidi = 'plaintext';
+    }
   };
 
   const handleSubmitBiographyDetails = () => {
     form.validateFields()
       .then(values => {
         const { video_consultation, activity, biography } = values;
+        
+        // Sanitize the final biography value before submission
+        const sanitizedBiography = sanitizeHtml(biography);
 
         let obj = {
           first_name: biographyData?.first_name,
@@ -608,8 +204,8 @@ const Biography = () => {
           obj.activity = null;
         }
         
-        if (biography) {
-          obj.biography = biography;
+        if (sanitizedBiography) {
+          obj.biography = sanitizedBiography;
         } else {
           obj.biography = null;
         }
@@ -650,7 +246,6 @@ const Biography = () => {
       .finally(() => setLoading(false));
   };
   
-  // ... (keep all the other handler functions: focusInput, handleAddSpecialty, etc.)
   const focusInput = () => {
     if (inputRef.current) {
       inputRef.current.focus();
@@ -730,7 +325,6 @@ const Biography = () => {
     setSkillsList(skillsList.filter((each) => each !== tag));
   };
 
-
   return (
     <>
       <Row
@@ -765,7 +359,6 @@ const Biography = () => {
           onFinish={handleSubmitBiographyDetails}
           loading={loading}
         >
-          {/* ... (keep all the other form sections like Specialty, Language, etc.) */}
           <Row gutter={12}>
             <Col xs={24} sm={12} md={12} lg={8} xl={6}>
               <Form.Item
@@ -958,15 +551,19 @@ const Biography = () => {
                     ref={editorRef}
                     className="editor-content"
                     contentEditable
+                    suppressContentEditableWarning={true}
                     style={{
                       minHeight: '200px',
                       padding: '12px',
                       fontSize: '14px',
                       lineHeight: '1.5',
-                      overflowY: 'auto'
+                      overflowY: 'auto',
+                      direction: 'ltr',
+                      unicodeBidi: 'plaintext',
+                      textAlign: 'left'
                     }}
                     onInput={handleBiographyChange}
-                    dangerouslySetInnerHTML={{ __html: biographyHtml }}
+                    onFocus={handleEditorFocus} // NEW: Add focus handler
                   />
                   <div style={{ 
                     padding: '8px 12px', 
