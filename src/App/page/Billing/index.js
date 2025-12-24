@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useCallback } from "react";
 import {
   Button,
@@ -5,7 +6,6 @@ import {
   Col,
   DatePicker,
   Row,
-  Select,
   Statistic,
   Table,
   message,
@@ -13,68 +13,64 @@ import {
   Input,
   Segmented,
   Badge,
+  Select,
+  Modal,
   Form,
 } from "antd";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
-import { useData } from "../../../context/data-context";
-import { FileExcelOutlined, SearchOutlined } from "@ant-design/icons";
+import { SearchOutlined } from "@ant-design/icons";
 import html2pdf from "html2pdf.js";
 import axios from "axios";
 import dayjs from "dayjs";
-import { format, formatTime, now } from "../../utils/timeProvider";
-import { saveAs } from "file-saver";
+import { format } from "../../utils/timeProvider";
 import { debounce } from "lodash";
-import { doc } from "prettier";
 import clinicLogo from "../../assest/images/Clinic_avatar.png";
 
 function Billing() {
-  const dataValue = useData();
   const [billingList, setBillingList] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [downloadLoading, setDownloadLoading] = useState(false);
-  const [dateRange, setDateRange] = useState([now(), now()]);
-  const [paymentMethod, setPaymentMethod] = useState(null);
-  const [appointmentNo, setAppointmentNo] = useState("");
-  const [debouncedAppointmentNo, setDebouncedAppointmentNo] = useState("");
-  const [isClinic, setIsClinic] = useState(null);
-  const [selectedOrigin, setSelectedOrigin] = useState(null);
-  const [paymentType, setPaymentType] = useState(null);
-  const [paymentStatus, setPaymentStatus] = useState(null);
+  const [dateFilterType, setDateFilterType] = useState("Today");
+  const [customDate, setCustomDate] = useState(null);
+  const [tempCustomDate, setTempCustomDate] = useState(null);
+  const [isCalendarModalVisible, setIsCalendarModalVisible] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [debouncedSearchText, setDebouncedSearchText] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(null);
   const [totalAmount, setTotalAmount] = useState(null);
   const [totalRefundAmount, setTotalRefundAmount] = useState(null);
-  const [totalOnlinePaymentAmount, setTotalOnlinePaymentAmount] =
-    useState(null);
+  const [totalOnlinePaymentAmount, setTotalOnlinePaymentAmount] = useState(null);
   const [totalCashPaymentAmount, setTotalCashPaymentAmount] = useState(null);
+  const [clinicName, setClinicName] = useState('');
+  const [branchName, setBranchName] = useState('');
+  const [address, setAddress] = useState('');
+  const [completeBillingList, setCompleteBillingList] = useState([]);
+  
+  // Filter states
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
-  const { selectedBranch } = dataValue?.dataState;
-  const [clinicName, setClinicName] = useState('')
-  const [branchName, setBranchName] = useState('')
-  const [totalPages, setTotalPages] = useState(0);
-  const [selectedDoctorName, setSelectedDoctorName] = useState('');
-  const [cashPayment, setCashCounter] = useState(0);
-  const [cardPayment, setCardPayment] = useState(0);
-  const [gpayPayment, setGpayPayment] = useState(0);
-  const [phonepePayment, setPhonePePayment] = useState(0);
-  const [doctorAmount, setDoctorAmount] = useState({})
-  const [completeBillingList, setCompleteBillingList] = useState([])
+  const [paymentMethod, setPaymentMethod] = useState("all");
+  const [paymentType, setPaymentType] = useState(null);
+  const [paymentStatus, setPaymentStatus] = useState(null);
+  const [isClinic, setIsClinic] = useState(null);
+  const [selectedOrigin, setSelectedOrigin] = useState("All");
+  
+  // Get selectedBranch from local storage
+  const selectedBranch = localStorage.getItem('selectedBranch') || '212';
   const localAuthToken = document.cookie.replace(
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
-
-  const [address, setAddress] = useState('');
   const [token] = useState(localAuthToken);
+
+  // Debounce search text
   const debouncedSearch = useCallback(
     debounce((value) => {
-      setDebouncedAppointmentNo(value);
+      setDebouncedSearchText(value);
     }, 800),
     []
   );
 
+  // Fetch doctors
   const fetchDoctors = (params = {}) => {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
@@ -86,39 +82,185 @@ function Billing() {
       });
   };
 
+  // Fetch branch details
+  const fetchBranches = async () => {
+    try {
+      const response = await axios.get(
+        `apiV1/user-branch/`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      const data = response.data;
+      const branch = data.find((item) => item.id === parseInt(selectedBranch));
+      
+      if (branch) {
+        setBranchName(branch.branch);
+        setClinicName(branch.establishment_name);
+        setAddress(branch.owner_details_address.address);
+      }
+    } catch (error) {
+      console.error("Error fetching branches:", error);
+      message.error("Failed to fetch branch details.");
+    }
+  };
+
+  // Fetch billing data
   const fetchBilling = (params = {}) => {
     setLoading(true);
+    
+    // Base URL with branch ID
+    let url = `/apiV1/patient-billed-info/?branch=${selectedBranch}`;
+    
+    // Add date parameter based on filter type
+    if (dateFilterType === "Today") {
+      // For today, we don't need to add a date parameter
+    } else if (dateFilterType === "Custom Date" && customDate) {
+      url += `&date=${customDate.format('YYYY-MM-DD')}`;
+    }
+    
+    // Add page parameter
+    url += `&page=${params.page || 1}`;
+    
+    // Add search parameter if provided
+    if (params.search) {
+      url += `&search=${params.search}`;
+    }
+    
+    // Add filter parameters
+    if (params.doctor) {
+      url += `&doctor=${params.doctor}`;
+    }
+    
+    if (params.payment_instrument && params.payment_instrument !== "all") {
+      url += `&payment_instrument=${params.payment_instrument}`;
+    }
+    
+    if (params.is_refund !== null) {
+      url += `&is_refund=${params.is_refund}`;
+    }
+    
+    if (params.payment_status) {
+      url += `&payment_status=${params.payment_status}`;
+    }
+    
+    if (params.is_clinic !== null) {
+      url += `&is_clinic=${params.is_clinic}`;
+    }
+    
     axios
-      .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
+      .get(url)
       .then((res) => {
         setBillingList(res?.data?.results);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
-        setTotalPages(res?.data?.total_pages);
         setTotalRefundAmount(res?.data?.refunded_amount);
         setTotalOnlinePaymentAmount(res?.data?.online_amount);
         setTotalCashPaymentAmount(res?.data?.cash_amount);
+        
+        // If fetching all pages for PDF
+        if (params.fetchAll) {
+          setCompleteBillingList(res?.data?.results);
+        }
       })
-      .catch((error) => console.log(error))
+      .catch((error) => {
+        console.log(error);
+        message.error("Failed to fetch billing data");
+      })
       .finally(() => setLoading(false));
   };
 
-  const handleAppointmentNoChange = (e) => {
-    setAppointmentNo(e.target.value);
-    debouncedSearch(e.target.value);
+  // Fetch all pages for PDF
+  const fetchAllBillingData = async () => {
+    let allData = [];
+    let currentPage = 1;
+    let totalPages = 1;
+    
+    while (currentPage <= totalPages) {
+      let url = `/apiV1/patient-billed-info/?branch=${selectedBranch}`;
+      
+      if (dateFilterType === "Custom Date" && customDate) {
+        url += `&date=${customDate.format('YYYY-MM-DD')}`;
+      }
+      
+      url += `&page=${currentPage}`;
+      
+      // Add filter parameters
+      if (selectedDoctor) {
+        url += `&doctor=${selectedDoctor}`;
+      }
+      
+      if (paymentMethod && paymentMethod !== "all") {
+        url += `&payment_instrument=${paymentMethod}`;
+      }
+      
+      if (paymentType !== null) {
+        url += `&is_refund=${paymentType}`;
+      }
+      
+      if (paymentStatus) {
+        url += `&payment_status=${paymentStatus}`;
+      }
+      
+      if (isClinic !== null) {
+        url += `&is_clinic=${isClinic}`;
+      }
+      
+      try {
+        const response = await axios.get(url);
+        allData = [...allData, ...response.data.results];
+        totalPages = response.data.total_pages;
+        currentPage++;
+      } catch (error) {
+        console.error("Error fetching all billing data:", error);
+        message.error("Failed to fetch all billing data");
+        break;
+      }
+    }
+    
+    return allData;
   };
 
-  const handleSegmentedChange = (value) => {
-    setSelectedOrigin(value);
-    if (value === "Patient-to-clinic") {
-      setIsClinic(true);
-    } else if (value === "Patient-to-Welldone-to-clinic") {
-      setIsClinic(false);
+  // Handle date filter type change
+  const handleDateFilterTypeChange = (value) => {
+    if (value === "Custom Date") {
+      setIsCalendarModalVisible(true);
+      setTempCustomDate(customDate || dayjs());
     } else {
-      setIsClinic(null);
+      setDateFilterType(value);
+      setCustomDate(null);
+      setPage(1);
     }
   };
 
+  // Handle apply custom date
+  const handleApplyCustomDate = () => {
+    setCustomDate(tempCustomDate);
+    setDateFilterType("Custom Date");
+    setIsCalendarModalVisible(false);
+    setPage(1);
+  };
+
+  // Handle cancel custom date
+  const handleCancelCustomDate = () => {
+    setIsCalendarModalVisible(false);
+    // If we were already on Custom Date, keep current date
+    // Otherwise, reset to Today
+    if (dateFilterType !== "Custom Date") {
+      setDateFilterType("Today");
+    }
+  };
+
+  // Handle search change
+  const handleSearchChange = (e) => {
+    setSearchText(e.target.value);
+    debouncedSearch(e.target.value);
+    setPage(1);
+  };
+
+  // Handle payment type change
   const handlePaymentTypeChange = (value) => {
     if (value === "Refunds") {
       setPaymentType(true);
@@ -127,8 +269,10 @@ function Billing() {
     } else {
       setPaymentType(null);
     }
+    setPage(1);
   };
 
+  // Handle payment status change
   const handlePaymentStatusChange = (value) => {
     if (value === "Completed") {
       setPaymentStatus("completed");
@@ -139,8 +283,23 @@ function Billing() {
     } else {
       setPaymentStatus(null);
     }
+    setPage(1);
   };
 
+  // Handle segmented change for appointment type
+  const handleSegmentedChange = (value) => {
+    setSelectedOrigin(value);
+    if (value === "Patient-to-clinic") {
+      setIsClinic(true);
+    } else if (value === "Patient-to-Welldone-to-clinic") {
+      setIsClinic(false);
+    } else {
+      setIsClinic(null);
+    }
+    setPage(1);
+  };
+
+  // Table columns
   const columns = [
     {
       title: "Appointment No.",
@@ -165,7 +324,6 @@ function Billing() {
       dataIndex: "is_refund",
       render: (isRefund) => (isRefund ? "Refund" : "Patient Payment"),
     },
-
     {
       title: "Appointment Mode",
       key: "gateway_transaction_id",
@@ -212,7 +370,6 @@ function Billing() {
         </>
       ),
     },
-
     {
       title: "Service",
       key: "service_json",
@@ -227,33 +384,25 @@ function Billing() {
         }
       },
     },
-
     {
       title: "Payment Method",
       key: "payment_instrument",
       dataIndex: "payment_instrument",
       render: (text) => {
-
         if (!text) {
-          // If text is null, undefined, or empty, return "N/A"
           return <span>N/A</span>;
         }
 
-
         try {
-          // Try to parse the text as JSON
-          const parsed = JSON.parse(text.replace(/'/g, '"')); // Replace single quotes with double quotes for valid JSON
-
-          // Check if it's an object with exactly one key-value pair
+          const parsed = JSON.parse(text.replace(/'/g, '"'));
           if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
-            const value = Object.values(parsed)[0]; // Get the value of the only key
+            const value = Object.values(parsed)[0];
             return <span style={{ textTransform: "capitalize" }}>{value}</span>;
           }
         } catch (error) {
           // If parsing fails, it's a plain string
         }
 
-        // Return the text as is if it's not a valid JSON object
         return <span style={{ textTransform: "capitalize" }}>{text}</span>;
       },
     },
@@ -283,259 +432,11 @@ function Billing() {
     },
   ];
 
-  const downloadReport = (params = {}) => {
-    setDownloadLoading(true);
-    axios
-      .get(`/apiV1/patient-billed-info-report/`, { params: { ...params } })
-      .then((res) => {
-        const csvData = res.data;
-        const blob = new Blob([csvData], { type: "text/csv" });
-        saveAs(blob, `${dateRange[0]}_${dateRange[1]}_transactions.csv`);
-        message.success("Download started!");
-      })
-      .catch((error) => {
-        message.error(error.response.data.message ?? "Something went wrong!");
-      })
-      .finally(() => setDownloadLoading(false));
-  };
-
-
-  const fetchBranches = async () => {
-    try {
-      const response = await axios.get(
-        `apiV1/user-branch/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data = response.data;
-
-      // Find the branch name for the selected branch ID
-      const branch = data.find((item) => item.id === selectedBranch);
-
-      if (branch) {
-        setBranchName(branch.branch);
-        setClinicName(branch.establishment_name); // Assuming the API response includes clinic_name
-        setAddress(branch.owner_details_address.address)
-      }
-    } catch (error) {
-      console.error("Error fetching branches:", error);
-      message.error("Failed to fetch branch details.");
-    }
-  };
-
-
-  useEffect(() => {
-    fetchDoctors({ roles: "4,7" });
-    fetchBranches();
-  }, []);
-
-  useEffect(() => {
-    const params = {
-      branch: selectedBranch,
-      doctor: selectedDoctor,
-      page: 1,
-      date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
-      date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
-      payment_instrument: paymentMethod === "all" ? null : paymentMethod,
-      is_clinic: isClinic,
-      is_refund: paymentType,
-      payment_status: paymentStatus,
-    };
-
-    if (debouncedAppointmentNo) {
-      params.search = debouncedAppointmentNo;
-    }
-
-    fetchBilling(params);
-  }, [
-    dateRange,
-    paymentMethod,
-    debouncedAppointmentNo,
-    isClinic,
-    paymentType,
-    paymentStatus,
-    selectedDoctor,
-  ]);
-
-  const findCompleteBillingList = async () => {
-    const completeBillingList = [];
-    const promises = [];
-
-
-    for (let i = 0; i < totalPages; i++) {
-      const params = {
-        branch: selectedBranch,
-        doctor: selectedDoctor,
-        date_gte: dateRange ? dayjs(dateRange[0]).format("YYYY-MM-DD") : null,
-        date_lte: dateRange ? dayjs(dateRange[1]).format("YYYY-MM-DD") : null,
-        payment_instrument: paymentMethod === "all" ? null : paymentMethod,
-        is_clinic: isClinic,
-        is_refund: paymentType,
-        payment_status: paymentStatus,
-        page: i + 1, // Adjusting for 0-based index
-      };
-
-      // Push the axios call into the promises array
-      promises.push(
-        axios
-          .get(`/apiV1/patient-billed-info/`, { params: { ...params } })
-          .then((res) => {
-            const billingData = res?.data?.results || [];
-            completeBillingList.push(...billingData);
-          })
-          .catch((error) => console.log(error))
-      );
-    }
-
-    // Wait for all promises to resolve
-    await Promise.all(promises);
-
-    return completeBillingList;
-  };
-
-  useEffect(() => {
-  const findAllData = async () => {
-    if (totalPages === 0) return;
-
-    let completeBilling = await findCompleteBillingList();
-    setCompleteBillingList(completeBilling);
-
-    // Calculate doctor amounts
-    const doctorAmountMap = {};
-    completeBilling.forEach((item) => {
-      if (item.doctor_name) {
-        if (!doctorAmountMap[item.doctor_name]) {
-          doctorAmountMap[item.doctor_name] = 0;
-        }
-        // Subtract refunds from doctor amounts
-        doctorAmountMap[item.doctor_name] += item.is_refund ? -item.amount : item.amount;
-      }
-    });
-    setDoctorAmount(doctorAmountMap);
-
-    // Find selected doctor name
-    for (let i = 0; i < doctors?.length; i++) {
-      if (doctors[i]?.registration?.doctor === selectedDoctor) {
-        setSelectedDoctorName(doctors[i]?.registration?.name);
-        break;
-      }
-    }
-
-    // Calculate payment methods - PROPERLY HANDLE REFUNDS
-    let cash = 0;
-    let gpay = 0;
-    let card = 0;
-    let phonepe = 0;
-
-    // First pass: Calculate all payments (non-refunds)
-    completeBilling.forEach((item) => {
-      if (!item.is_refund) {
-        let paymentMethod = item.payment_instrument;
-
-        // If it's a JSON string, parse it
-        if (paymentMethod && typeof paymentMethod === 'string') {
-          try {
-            const parsed = JSON.parse(paymentMethod.replace(/'/g, '"'));
-            if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
-              paymentMethod = Object.values(parsed)[0].toLowerCase();
-            } else {
-              paymentMethod = paymentMethod.toLowerCase();
-            }
-          } catch (error) {
-            paymentMethod = paymentMethod.toLowerCase();
-          }
-        }
-
-        switch (paymentMethod) {
-          case "cash":
-            cash += item.amount;
-            break;
-          case "gpay":
-            gpay += item.amount;
-            break;
-          case "card":
-            card += item.amount;
-            break;
-          case "phonepe":
-            phonepe += item.amount;
-            break;
-          default:
-            if (paymentMethod) {
-              console.log("Unknown payment method:", paymentMethod);
-            }
-            break;
-        }
-      }
-    });
-
-    // Second pass: Subtract refunds from their respective payment methods
-    completeBilling.forEach((item) => {
-      if (item.is_refund) {
-        let refundPaymentMethod = item.payment_instrument;
-
-        // If it's a JSON string, parse it
-        if (refundPaymentMethod && typeof refundPaymentMethod === 'string') {
-          try {
-            const parsed = JSON.parse(refundPaymentMethod.replace(/'/g, '"'));
-            if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
-              refundPaymentMethod = Object.values(parsed)[0].toLowerCase();
-            } else {
-              refundPaymentMethod = refundPaymentMethod.toLowerCase();
-            }
-          } catch (error) {
-            refundPaymentMethod = refundPaymentMethod.toLowerCase();
-          }
-        }
-
-        switch (refundPaymentMethod) {
-          case "cash":
-            cash -= item.amount;
-            break;
-          case "gpay":
-            gpay -= item.amount;
-            break;
-          case "card":
-            card -= item.amount;
-            break;
-          case "phonepe":
-            phonepe -= item.amount;
-            break;
-          default:
-            if (refundPaymentMethod) {
-              console.log("Unknown refund payment method:", refundPaymentMethod);
-            }
-            break;
-        }
-      }
-    });
-
-    setCashCounter(Math.max(0, cash)); // Ensure no negative values
-    setCardPayment(Math.max(0, card));
-    setPhonePePayment(Math.max(0, phonepe));
-    setGpayPayment(Math.max(0, gpay));
-  };
-
-  findAllData();
-}, [
-  totalPages,
-  selectedBranch,
-  selectedDoctor,
-  dateRange,
-  paymentMethod,
-  isClinic,
-  paymentType,
-  paymentStatus,
-  debouncedAppointmentNo,
-  doctors
-]);
-
+  // Download PDF
   const downloadPDF = async () => {
-    if (completeBillingList.length === 0) {
-      message.error("No data available to download PDF.");
-      return;
+    if (!completeBillingList.length) {
+      const allData = await fetchAllBillingData();
+      setCompleteBillingList(allData);
     }
 
     // Create a container for the PDF content
@@ -548,7 +449,6 @@ function Billing() {
 
     const clinicDetailsContainer = document.createElement("div");
     clinicDetailsContainer.style.display = "flex";
-
     clinicDetailsContainer.style.alignItems = "center";
     clinicDetailsContainer.style.marginBottom = "20px";
 
@@ -569,7 +469,6 @@ function Billing() {
 
     clinicDetailsContainer.appendChild(logoElement);
     clinicDetailsContainer.appendChild(contentElement);
-
     pdfContent.appendChild(clinicDetailsContainer);
 
     // Add a horizontal line
@@ -577,62 +476,21 @@ function Billing() {
     horizontalLine.style.border = "1px solid #003366";
     pdfContent.appendChild(horizontalLine);
 
-    // Create a flexbox container for Report Details and Financial Summary
-    const sideBySideContainer = document.createElement("div");
-    sideBySideContainer.style.display = "flex";
-    sideBySideContainer.style.justifyContent = "space-between";
-    sideBySideContainer.style.marginTop = "20px";
-
-    // Add Report Details
-
+    // Add report details
     const reportDetails = document.createElement("div");
-    reportDetails.style.flex = "1";
-    reportDetails.style.marginRight = "10px";
+    reportDetails.style.marginTop = "20px";
     reportDetails.style.fontSize = "13px";
     reportDetails.innerHTML = `
     <h4 style="color: #003366;">Report Details</h4>
     <p>Date: ${format("DD-MM-YYYY")}</p>
     <p>Time: ${format("hh:mm A")}</p>
-    ${Object.entries(doctorAmount).length > 0
-        ? `<p>Doctor Amounts:</p>
-        <ul style="padding-left: 20px;">
-          ${Object.entries(doctorAmount)
-          .map(
-            ([doctorName, amount]) =>
-              `<li>${doctorName}: Rs. ${amount.toFixed(2)}</li>`
-          )
-          .join("")}
-        </ul>`
-        : "<p>No Doctor Amounts Available</p>"
-      }
+    <p>Transaction Date: ${dateFilterType === "Today" ? "Today" : (customDate ? customDate.format("DD-MM-YYYY") : "N/A")}</p>
     <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
-    <p>Begin Date: ${dateRange[0] ? dayjs(dateRange[0]).format("DD-MM-YYYY") : "N/A"}</p>
-    <p>End Date: ${dateRange[1] ? dayjs(dateRange[1]).format("DD-MM-YYYY") : "N/A"}</p>
-   
-  `;
-
-    // Add Financial Summary
-    const financialSummary = document.createElement("div");
-    financialSummary.style.flex = "1";
-    financialSummary.style.marginLeft = "10px";
-    financialSummary.style.fontSize = "13px";
-    financialSummary.innerHTML = `
-    <h4 style="color: #003366;">Financial Summary</h4>
-    <p>Cash Counter Amount: Rs. ${cashPayment || 0}</p>
-    <p>Card Amount: Rs. ${cardPayment || 0}</p>
-    <p>PhonePe Amount: Rs. ${phonepePayment || 0}</p>
-    <p>GPay Amount: Rs. ${gpayPayment || 0}</p>
     <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
+    <p>Cash Amount: Rs. ${totalCashPaymentAmount || 0}</p>
     <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
- 
   `;
-
-    // Append Report Details and Financial Summary to the flexbox container
-    sideBySideContainer.appendChild(reportDetails);
-    sideBySideContainer.appendChild(financialSummary);
-
-    // Append the flexbox container to the PDF content
-    pdfContent.appendChild(sideBySideContainer);
+    pdfContent.appendChild(reportDetails);
 
     // Add table data
     const tableHeader = `
@@ -654,10 +512,10 @@ function Billing() {
       <tbody>
   `;
 
-    const sortedBillingList = [...completeBillingList].sort((a, b) => {
+    const dataToUse = completeBillingList.length ? completeBillingList : billingList;
+    const sortedBillingList = [...dataToUse].sort((a, b) => {
       return new Date(a.created_at) - new Date(b.created_at);
     });
-
 
     const tableRows = sortedBillingList
       .map((item) => `
@@ -685,7 +543,7 @@ function Billing() {
 
     const options = {
       margin: 1,
-      filename: `Billing_${format("DD-MM-YYYY")}.pdf`,
+      filename: `Billing_${dateFilterType === "Today" ? "Today" : (customDate ? customDate.format("DD-MM-YYYY") : format("DD-MM-YYYY"))}.pdf`,
       html2canvas: { scale: 2, useCORS: true },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait", encoding: "UTF-8" },
     };
@@ -693,38 +551,74 @@ function Billing() {
     html2pdf().set(options).from(pdfContent).save();
   };
 
+  // Fetch data on component mount and when dependencies change
+  useEffect(() => {
+    fetchDoctors({ roles: "4,7" });
+    fetchBranches();
+  }, []);
+
+  useEffect(() => {
+    const params = {
+      page: page,
+      doctor: selectedDoctor,
+      payment_instrument: paymentMethod,
+      is_refund: paymentType,
+      payment_status: paymentStatus,
+      is_clinic: isClinic,
+    };
+    
+    // Add search parameter if provided
+    if (debouncedSearchText) {
+      params.search = debouncedSearchText;
+    }
+    
+    fetchBilling(params);
+  }, [dateFilterType, customDate, debouncedSearchText, page, selectedDoctor, paymentMethod, paymentType, paymentStatus, isClinic]);
+
+  // Determine the display value for the Select component
+  const getSelectDisplayValue = () => {
+    if (dateFilterType === "Custom Date" && customDate) {
+      return customDate.format("DD-MM-YYYY");
+    }
+    return dateFilterType;
+  };
 
   return (
     <div style={{ padding: "24px" }}>
       <div className="d-flex justify-content-between flex-wrap align-items-center mb-4">
         <p className="th-16 th-fw-600 m-0">Transactions</p>
-
-        <Col xs={24} sm={12} md={6}>
+        <div className="d-flex align-items-center">
           <Input
             placeholder="Search by Appointment No."
             prefix={<SearchOutlined />}
-            value={appointmentNo}
-            onChange={handleAppointmentNoChange}
+            value={searchText}
+            onChange={handleSearchChange}
             allowClear
+            style={{ marginRight: "16px", width: "250px" }}
           />
-        </Col>
-        <Button
-          type="primary"
-          style={{ marginLeft: "16px" }}
-          onClick={downloadPDF}
-        >
-          Download PDF
-        </Button>
+          <Button
+            type="primary"
+            onClick={downloadPDF}
+          >
+            Download PDF
+          </Button>
+        </div>
       </div>
+      
       <Form layout="vertical">
-        <Row gutter={[16]} className="d-flex align-items-center">
+        <Row gutter={[16]} className="d-flex align-items-center mb-4">
           <Col xs={24} sm={12} md={6}>
-            <Form.Item label={"Date Range"}>
-              <DatePicker.RangePicker
-                onChange={(val) => setDateRange(val || [now(), now()])}
-                value={[dayjs(dateRange[0]), dayjs(dateRange[1])]}
-                style={{ width: "100%" }}
-              />
+            <Form.Item label={"Date Filter"}>
+              <div className="d-flex align-items-center">
+                <Select
+                  value={getSelectDisplayValue()}
+                  onChange={handleDateFilterTypeChange}
+                  style={{ width: "100%" }}
+                >
+                  <Select.Option value="Today">Today</Select.Option>
+                  <Select.Option value="Custom Date">Custom Date</Select.Option>
+                </Select>
+              </div>
             </Form.Item>
           </Col>
           <Col xs={24} sm={12} md={6}>
@@ -743,7 +637,7 @@ function Billing() {
                 filterOption={(input, option) =>
                   (option?.label?.toLowerCase() ?? "").includes(input)
                 }
-                style={{ minWidth: "200px" }}
+                style={{ width: "100%" }}
                 allowClear
                 onClear={() => {
                   setSelectedDoctor();
@@ -759,7 +653,6 @@ function Billing() {
               />
             </Form.Item>
           </Col>
-
           <Col xs={24} sm={12} md={6}>
             <Form.Item label={"Transaction Type"}>
               <Segmented
@@ -768,6 +661,9 @@ function Billing() {
               />
             </Form.Item>
           </Col>
+        </Row>
+        
+        <Row gutter={[16]} className="d-flex align-items-center mb-4">
           <Col xs={24} sm={12} md={6}>
             <Form.Item label={"Appointment Status"}>
               <Segmented
@@ -826,8 +722,8 @@ function Billing() {
               <Spin />
             ) : (
               <Statistic
-                title="Refund Amount"
-                value={totalRefundAmount ?? 0}
+                title="Cash Transaction Amount"
+                value={totalCashPaymentAmount ?? 0}
                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
                 prefix="₹"
               />
@@ -840,54 +736,14 @@ function Billing() {
               <Spin />
             ) : (
               <Statistic
-                title="Cash Counter Amount"
-                value={cashPayment ?? 0}
-                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                prefix="₹"
-              />
-            )}
-          </Card>
-        </Col> <Col xs={24} sm={12} md={6}>
-          <Card style={{ textAlign: "center" }}>
-            {loading ? (
-              <Spin />
-            ) : (
-              <Statistic
-                title="Card Amount"
-                value={cardPayment ?? 0}
-                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                prefix="₹"
-              />
-            )}
-          </Card>
-        </Col> <Col xs={24} sm={12} md={6}>
-          <Card style={{ textAlign: "center" }}>
-            {loading ? (
-              <Spin />
-            ) : (
-              <Statistic
-                title="PhonePe Amount"
-                value={phonepePayment ?? 0}
-                valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                prefix="₹"
-              />
-            )}
-          </Card>
-        </Col> <Col xs={24} sm={12} md={6}>
-          <Card style={{ textAlign: "center" }}>
-            {loading ? (
-              <Spin />
-            ) : (
-              <Statistic
-                title="Gpay Amount"
-                value={gpayPayment ?? 0}
+                title="Refund Amount"
+                value={totalRefundAmount ?? 0}
                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
                 prefix="₹"
               />
             )}
           </Card>
         </Col>
-
       </Row>
 
       <Table
@@ -901,28 +757,32 @@ function Billing() {
           total: totalCount,
           onChange: (current) => {
             setPage(current);
-            const params = {
-              branch: selectedBranch,
-              doctor: selectedDoctor,
-              date_gte: dateRange
-                ? dayjs(dateRange[0]).format("YYYY-MM-DD")
-                : null,
-              date_lte: dateRange[1]
-                ? dayjs(dateRange[1]).format("YYYY-MM-DD")
-                : null,
-              payment_method: paymentMethod,
-              appointment_no: debouncedAppointmentNo,
-              is_clinic: isClinic,
-              payment_type: paymentType,
-              payment_status: paymentStatus,
-              page: current,
-            };
-
-            fetchBilling(params);
           },
         }}
         scroll={{ x: "100%" }}
       />
+
+      {/* Modal for custom date selection */}
+      <Modal
+        title="Select Date"
+        open={isCalendarModalVisible}
+        onCancel={handleCancelCustomDate}
+        footer={[
+          <Button key="cancel" onClick={handleCancelCustomDate}>
+            Cancel
+          </Button>,
+          <Button key="apply" type="primary" onClick={handleApplyCustomDate}>
+            Apply
+          </Button>,
+        ]}
+      >
+        <DatePicker
+          value={tempCustomDate}
+          onChange={(date) => setTempCustomDate(date)}
+          format="DD-MM-YYYY"
+          style={{ width: "100%" }}
+        />
+      </Modal>
     </div>
   );
 }
