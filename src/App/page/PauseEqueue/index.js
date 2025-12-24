@@ -1045,6 +1045,11 @@ function PauseEqueue() {
               <div className="ml-2" style={{ flex: 1, minWidth: 0 }}>
                 <div className="text-truncate" style={{ fontWeight: 'bold', fontSize: '12px' }}>
                   {data?.patient__first_name ?? ""} {data?.patient__last_name ?? ""}
+                  {data?.patient__uhid && (
+                    <span style={{ fontSize: '10px', color: '#666', marginLeft: '4px' }}>
+                      ({data?.patient__uhid})
+                    </span>
+                  )}
                 </div>
                 <div className="text-truncate" style={{ fontSize: '10px', color: '#666' }}>
                   #{data?.equeue_no} • Dr. {data?.doctor__first_name}
@@ -1126,6 +1131,11 @@ function PauseEqueue() {
               <span className="pl-2" style={{ fontSize: '14px' }}>
                 {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
                 {data?.patient__last_name ?? ""}
+                {data?.patient__uhid && (
+                  <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
+                    ({data?.patient__uhid})
+                  </span>
+                )}
               </span>
               <Tooltip
                 title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
@@ -1455,9 +1465,16 @@ function PauseEqueue() {
             fontSize: '16px',
             marginBottom: '8px',
             display: 'flex',
-            alignItems: 'center'
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            justifyContent: 'center'
           }}>
             {index + 1}. {data?.patient__first_name} {data?.patient__last_name}
+            {data?.patient__uhid && (
+              <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
+                ({data?.patient__uhid})
+              </span>
+            )}
             <Button
               type="text"
               icon={<EditOutlined />}
