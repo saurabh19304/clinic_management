@@ -1396,8 +1396,10 @@ function PauseEqueue() {
           border: '1px solid #e0d0ff'
         }}
       >
-        {/* Left side: Delay button - ONLY FOR FIRST PATIENT IN QUEUE */}
-        {selectedTab === "1" ? (
+        {/* Left side: Empty space for Delay tab, Delay button for Queue tab (first patient only) */}
+        {selectedTab === "0" ? (
+          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
+        ) : selectedTab === "1" ? (
           isFirstPatientInQueue ? (
             <Button
               type="primary"
@@ -1420,34 +1422,7 @@ function PauseEqueue() {
             <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
           )
         ) : (
-          <Button
-            type="primary"
-            shape="circle"
-            icon={<LeftOutlined />}
-            style={{
-              backgroundColor: '#1890ff',
-              borderColor: '#1890ff',
-              color: 'white',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '48px',
-              height: '48px',
-              flexShrink: 0
-            }}
-            onClick={() => {
-              if (selectedTab === "0") {
-                movePatient(data?.id, {
-                  date: data?.appointment_date,
-                  is_accepted: false,
-                  is_delayed: false,
-                });
-              } else if (selectedTab === "2") {
-                // This should not happen as per requirement, but just in case
-                message.info("Completed patients cannot be moved back to queue");
-              }
-            }}
-          />
+          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment in Done tab
         )}
         
         {/* Middle section: Patient info */}
@@ -1534,8 +1509,32 @@ function PauseEqueue() {
           </div>
         </div>
         
-        {/* Right side: Done button - ONLY FOR QUEUE TAB */}
-        {selectedTab === "1" ? (
+        {/* Right side: Move to queue button for Delay tab, Done button for Queue tab */}
+        {selectedTab === "0" ? (
+          <Button
+            type="primary"
+            shape="circle"
+            icon={<RightOutlined />}
+            style={{
+              backgroundColor: '#1890ff',
+              borderColor: '#1890ff',
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '48px',
+              height: '48px',
+              flexShrink: 0
+            }}
+            onClick={() => {
+              movePatient(data?.id, {
+                date: data?.appointment_date,
+                is_accepted: false,
+                is_delayed: false,
+              });
+            }}
+          />
+        ) : selectedTab === "1" ? (
           <Button
             type="primary"
             shape="circle"
@@ -1577,7 +1576,7 @@ function PauseEqueue() {
             }}
           />
         ) : (
-          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
+          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment in Done tab
         )}
       </div>
     );
