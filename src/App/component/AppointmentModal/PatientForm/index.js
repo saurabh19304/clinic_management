@@ -75,6 +75,47 @@ export default function PatientForm({
   // New state for UHID search
   const [searchUhid, setSearchUhid] = useState("");
 
+  // Function to split full name into first, middle, and last name
+  const splitFullName = (fullName) => {
+    if (!fullName || typeof fullName !== 'string') {
+      return { first_name: '', middle_name: '', last_name: '' };
+    }
+    
+    // Trim and split by whitespace
+    const nameParts = fullName.trim().split(/\s+/);
+    
+    if (nameParts.length === 0) {
+      return { first_name: '', middle_name: '', last_name: '' };
+    }
+    
+    if (nameParts.length === 1) {
+      // Only one word - put it in first name
+      return {
+        first_name: nameParts[0].toUpperCase(),
+        middle_name: '',
+        last_name: ''
+      };
+    } else if (nameParts.length === 2) {
+      // Two words - first and last name
+      return {
+        first_name: nameParts[0].toUpperCase(),
+        middle_name: '',
+        last_name: nameParts[1].toUpperCase()
+      };
+    } else {
+      // Three or more words - first, middle (all middle words), and last name
+      const first_name = nameParts[0].toUpperCase();
+      const last_name = nameParts[nameParts.length - 1].toUpperCase();
+      const middle_name = nameParts.slice(1, nameParts.length - 1).join(' ').toUpperCase();
+      
+      return {
+        first_name,
+        middle_name,
+        last_name
+      };
+    }
+  };
+
   // Function to disable future dates in the DatePicker
   const disableFutureDates = (current) => {
     // Get today's date at the start of the day (midnight)
@@ -961,10 +1002,14 @@ export default function PatientForm({
                       onClick={(e) => {
                         e.preventDefault();
                         setNewPatientForm(true);
+                        // Split the full name into first, middle, and last name components
+                        const nameComponents = splitFullName(searchName);
+                        
+                        // Set form values with split name components
                         formRef.setFieldsValue({
                           contact: searchContact,
-                          first_name: searchName,
                           age: 0,
+                          ...nameComponents
                         });
                         setAgeDisplayValue("0");
                       }}
@@ -986,10 +1031,14 @@ export default function PatientForm({
                 onClick={(e) => {
                   e.preventDefault();
                   setNewPatientForm(true);
+                  // Split the full name into first, middle, and last name components
+                  const nameComponents = splitFullName(searchName);
+                  
+                  // Set form values with split name components
                   formRef.setFieldsValue({
                     contact: searchContact,
-                    first_name: searchName,
                     age: 0,
+                    ...nameComponents
                   });
                   setAgeDisplayValue("0");
                 }}
