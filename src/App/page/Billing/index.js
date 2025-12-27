@@ -1,4 +1,3 @@
-
 // import React, { useEffect, useState, useCallback } from "react";
 // import {
 //   Button,
@@ -40,6 +39,10 @@
 //   const [totalRefundAmount, setTotalRefundAmount] = useState(null);
 //   const [totalOnlinePaymentAmount, setTotalOnlinePaymentAmount] = useState(null);
 //   const [totalCashPaymentAmount, setTotalCashPaymentAmount] = useState(null);
+//   // Add state for individual payment methods
+//   const [cardPaymentAmount, setCardPaymentAmount] = useState(null);
+//   const [phonePePaymentAmount, setPhonePePaymentAmount] = useState(null);
+//   const [gpayPaymentAmount, setGpayPaymentAmount] = useState(null);
 //   const [clinicName, setClinicName] = useState('');
 //   const [branchName, setBranchName] = useState('');
 //   const [address, setAddress] = useState('');
@@ -159,6 +162,11 @@
 //         setTotalRefundAmount(res?.data?.refunded_amount);
 //         setTotalOnlinePaymentAmount(res?.data?.online_amount);
 //         setTotalCashPaymentAmount(res?.data?.cash_amount);
+        
+//         // Set individual payment method amounts
+//         setCardPaymentAmount(res?.data?.card_amount || 0);
+//         setPhonePePaymentAmount(res?.data?.phonepe_amount || 0);
+//         setGpayPaymentAmount(res?.data?.gpay_amount || 0);
         
 //         // If fetching all pages for PDF
 //         if (params.fetchAll) {
@@ -488,6 +496,9 @@
 //     <p>Net Total Amount: Rs. ${totalAmount || 0}</p>
 //     <p>Online Amount: Rs. ${totalOnlinePaymentAmount || 0}</p>
 //     <p>Cash Amount: Rs. ${totalCashPaymentAmount || 0}</p>
+//     <p>Card Amount: Rs. ${cardPaymentAmount || 0}</p>
+//     <p>PhonePe Amount: Rs. ${phonePePaymentAmount || 0}</p>
+//     <p>Gpay Amount: Rs. ${gpayPaymentAmount || 0}</p>
 //     <p>Refund Amount: Rs. ${totalRefundAmount || 0}</p>
 //   `;
 //     pdfContent.appendChild(reportDetails);
@@ -722,7 +733,21 @@
 //               <Spin />
 //             ) : (
 //               <Statistic
-//                 title="Cash Transaction Amount"
+//                 title="Refund Amount"
+//                 value={totalRefundAmount ?? 0}
+//                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+//                 prefix="₹"
+//               />
+//             )}
+//           </Card>
+//         </Col>
+//         <Col xs={24} sm={12} md={6}>
+//           <Card style={{ textAlign: "center" }}>
+//             {loading ? (
+//               <Spin />
+//             ) : (
+//               <Statistic
+//                 title="Cash Counter Amount"
 //                 value={totalCashPaymentAmount ?? 0}
 //                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
 //                 prefix="₹"
@@ -736,8 +761,36 @@
 //               <Spin />
 //             ) : (
 //               <Statistic
-//                 title="Refund Amount"
-//                 value={totalRefundAmount ?? 0}
+//                 title="Card Payment Amount"
+//                 value={cardPaymentAmount ?? 0}
+//                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+//                 prefix="₹"
+//               />
+//             )}
+//           </Card>
+//         </Col>
+//         <Col xs={24} sm={12} md={6}>
+//           <Card style={{ textAlign: "center" }}>
+//             {loading ? (
+//               <Spin />
+//             ) : (
+//               <Statistic
+//                 title="PhonePe Payment Amount"
+//                 value={phonePePaymentAmount ?? 0}
+//                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
+//                 prefix="₹"
+//               />
+//             )}
+//           </Card>
+//         </Col>
+//         <Col xs={24} sm={12} md={6}>
+//           <Card style={{ textAlign: "center" }}>
+//             {loading ? (
+//               <Spin />
+//             ) : (
+//               <Statistic
+//                 title="Gpay Payment Amount"
+//                 value={gpayPaymentAmount ?? 0}
 //                 valueStyle={{ fontSize: "16px", color: "#3f8600" }}
 //                 prefix="₹"
 //               />
@@ -788,13 +841,6 @@
 // }
 
 // export default Billing;
-
-
-
-
-
-
-
 
 
 import React, { useEffect, useState, useCallback } from "react";
@@ -909,6 +955,44 @@ function Billing() {
     }
   };
 
+  // Function to calculate payment amounts from billing data
+  const calculatePaymentAmounts = (data) => {
+    let cashAmount = 0;
+    let onlineAmount = 0;
+    let cardAmount = 0;
+    let phonepeAmount = 0;
+    let gpayAmount = 0;
+    
+    data.forEach(item => {
+      const amount = item.amount || 0;
+      const paymentInstrument = item.payment_instrument?.toLowerCase();
+      
+      // Categorize payment methods
+      if (paymentInstrument === 'cash') {
+        cashAmount += amount;
+      } else if (paymentInstrument === 'card' || paymentInstrument === 'phonepe' || paymentInstrument === 'gpay') {
+        onlineAmount += amount;
+        
+        // Track individual payment methods
+        if (paymentInstrument === 'card') {
+          cardAmount += amount;
+        } else if (paymentInstrument === 'phonepe') {
+          phonepeAmount += amount;
+        } else if (paymentInstrument === 'gpay') {
+          gpayAmount += amount;
+        }
+      }
+    });
+    
+    return {
+      cashAmount,
+      onlineAmount,
+      cardAmount,
+      phonepeAmount,
+      gpayAmount
+    };
+  };
+
   // Fetch billing data
   const fetchBilling = (params = {}) => {
     setLoading(true);
@@ -955,17 +1039,19 @@ function Billing() {
     axios
       .get(url)
       .then((res) => {
-        setBillingList(res?.data?.results);
+        const billingData = res?.data?.results || [];
+        setBillingList(billingData);
         setTotalCount(res?.data?.count);
         setTotalAmount(res?.data?.total_amount);
         setTotalRefundAmount(res?.data?.refunded_amount);
-        setTotalOnlinePaymentAmount(res?.data?.online_amount);
-        setTotalCashPaymentAmount(res?.data?.cash_amount);
         
-        // Set individual payment method amounts
-        setCardPaymentAmount(res?.data?.card_amount || 0);
-        setPhonePePaymentAmount(res?.data?.phonepe_amount || 0);
-        setGpayPaymentAmount(res?.data?.gpay_amount || 0);
+        // Calculate payment amounts based on payment_instrument
+        const paymentAmounts = calculatePaymentAmounts(billingData);
+        setTotalCashPaymentAmount(paymentAmounts.cashAmount);
+        setTotalOnlinePaymentAmount(paymentAmounts.onlineAmount);
+        setCardPaymentAmount(paymentAmounts.cardAmount);
+        setPhonePePaymentAmount(paymentAmounts.phonepeAmount);
+        setGpayPaymentAmount(paymentAmounts.gpayAmount);
         
         // If fetching all pages for PDF
         if (params.fetchAll) {
@@ -1210,7 +1296,20 @@ function Billing() {
           // If parsing fails, it's a plain string
         }
 
-        return <span style={{ textTransform: "capitalize" }}>{text}</span>;
+        // Add badge for online payment methods
+        const isOnlinePayment = ['card', 'phonepe', 'gpay'].includes(text.toLowerCase());
+        return (
+          <span>
+            {isOnlinePayment && (
+              <Badge 
+                count="Online" 
+                size="small" 
+                style={{ backgroundColor: "#52c41a", marginRight: 8 }} 
+              />
+            )}
+            <span style={{ textTransform: "capitalize" }}>{text}</span>
+          </span>
+        );
       },
     },
     {
@@ -1328,22 +1427,28 @@ function Billing() {
     });
 
     const tableRows = sortedBillingList
-      .map((item) => `
-      <tr style="page-break-inside: avoid;" >
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${dayjs(item.appointment_date).format("DD-MM-YYYY") || "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? "Refund" : "Patient Payment"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.gateway_transaction_id ? "Online" : "Counter"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.doctor_name || "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_first_name || item.patient_last_name
-          ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
-          : "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_contact || "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_instrument || "N/A"}</td>
-        <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_status || "N/A"}</td>
-      </tr>
-    `)
+      .map((item) => {
+        const paymentInstrument = item.payment_instrument || "N/A";
+        const isOnlinePayment = ['card', 'phonepe', 'gpay'].includes(paymentInstrument.toLowerCase());
+        const paymentMethodDisplay = isOnlinePayment ? `${paymentInstrument} (Online)` : paymentInstrument;
+        
+        return `
+        <tr style="page-break-inside: avoid;" >
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.appointment_no || "N/A"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${dayjs(item.appointment_date).format("DD-MM-YYYY") || "N/A"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? "Refund" : "Patient Payment"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.gateway_transaction_id ? "Online" : "Counter"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.doctor_name || "N/A"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_first_name || item.patient_last_name
+            ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim()
+            : "N/A"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.patient_contact || "N/A"}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.is_refund ? `- Rs. ${item.amount}` : `Rs. ${item.amount}`}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${paymentMethodDisplay}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${item.payment_status || "N/A"}</td>
+        </tr>
+      `;
+      })
       .join("");
     const tableFooter = `
       </tbody>
