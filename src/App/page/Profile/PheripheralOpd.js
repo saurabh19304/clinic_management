@@ -1,3 +1,4 @@
+
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -210,6 +211,19 @@ const PheripheralOpd = () => {
     'Saturday': 'SAT',
     'Sunday': 'SUN'
   };
+  
+  // State for responsive design
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  
+  // Update window width on resize
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   
   // Function to convert 24-hour time to 12-hour format for display
   const formatTime12Hour = (time24) => {
@@ -764,6 +778,15 @@ const PheripheralOpd = () => {
     setDayShifts(newDayShifts);
   };
   
+  // Handle cancel button - reset form to original state
+  const handleCancel = () => {
+    // Reset form to default values
+    resetFormToDefaults();
+    
+    // Show confirmation message
+    message.info("Form has been reset to default values.");
+  };
+  
   // Fetch schedule when component mounts or when stored IDs change
   useEffect(() => {
     if (storedDoctorId && storedBranchId) {
@@ -777,34 +800,55 @@ const PheripheralOpd = () => {
     fetchDoctors();
   }, []);
   
+  // Responsive breakpoints
+  const isMobile = windowWidth < 768;
+  const isTablet = windowWidth >= 768 && windowWidth < 1024;
+  const isDesktop = windowWidth >= 1024;
+  
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', padding: '16px' }}>
-      <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+    <div style={{ 
+      minHeight: '100vh', 
+      backgroundColor: '#f8fafc', 
+      padding: isMobile ? '12px' : '16px',
+      maxWidth: '100%',
+      overflowX: 'hidden'
+    }}>
+      <div style={{ 
+        maxWidth: isDesktop ? '1280px' : '100%', 
+        margin: '0 auto',
+        width: '100%'
+      }}>
         {/* Header Section */}
-        <div style={{ marginBottom: '24px' }}>
-          <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#1e293b', marginBottom: '16px', letterSpacing: '-0.025em' }}>
+        <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
+          <h1 style={{ 
+            fontSize: isMobile ? '20px' : '24px', 
+            fontWeight: '700', 
+            color: '#1e293b', 
+            marginBottom: '16px', 
+            letterSpacing: '-0.025em',
+            textAlign: isMobile ? 'center' : 'left'
+          }}>
             Doctor Visiting & OPD Timings
           </h1>
-          
-         
           
           {/* Network Status Indicator */}
           {!isOnline && (
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
-              padding: '12px 16px', 
+              padding: isMobile ? '8px 12px' : '12px 16px', 
               backgroundColor: '#fef2f2', 
               border: '1px solid #fecaca', 
               borderRadius: '8px', 
-              marginBottom: '16px'
+              marginBottom: '16px',
+              flexDirection: isMobile ? 'column' : 'row'
             }}>
-              <WifiOff style={{ color: '#ef4444', marginRight: '12px' }} size={20} />
+              <WifiOff style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
               <div>
-                <p style={{ color: '#b91c1c', fontSize: '14px', fontWeight: '600' }}>
+                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', textAlign: 'center' }}>
                   You are offline
                 </p>
-                <p style={{ color: '#991b1b', fontSize: '12px' }}>
+                <p style={{ color: '#991b1b', fontSize: isMobile ? '11px' : '12px', textAlign: 'center' }}>
                   Please check your internet connection and try again.
                 </p>
               </div>
@@ -816,19 +860,20 @@ const PheripheralOpd = () => {
             <div style={{ 
               display: 'flex', 
               alignItems: 'flex-start', 
-              padding: '16px', 
+              padding: isMobile ? '12px' : '16px', 
               backgroundColor: '#fef3c7', 
               border: '1px solid #fcd34d', 
               borderRadius: '8px', 
               marginBottom: '16px',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+              flexDirection: isMobile ? 'column' : 'row'
             }}>
-              <Shield style={{ color: '#d97706', marginRight: '12px', marginTop: '2px', flexShrink: 0 }} size={20} />
+              <Shield style={{ color: '#d97706', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
               <div style={{ flex: 1 }}>
-                <p style={{ color: '#92400e', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>
+                <p style={{ color: '#92400e', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', marginBottom: '8px', textAlign: 'center' }}>
                   Authentication Failed (401 Unauthorized)
                 </p>
-                <p style={{ color: '#78350f', fontSize: '13px', lineHeight: '1.5', marginBottom: '12px' }}>
+                <p style={{ color: '#78350f', fontSize: isMobile ? '12px' : '13px', lineHeight: '1.5', marginBottom: '12px', textAlign: 'center' }}>
                   The API server is responding but requires a valid authentication token.
                 </p>
                 
@@ -849,7 +894,13 @@ const PheripheralOpd = () => {
                   </div>
                 )}
                 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                <div style={{ 
+                  display: 'flex', 
+                  gap: '8px', 
+                  flexWrap: 'wrap', 
+                  marginBottom: '12px',
+                  justifyContent: isMobile ? 'center' : 'flex-start'
+                }}>
                   <button
                     onClick={() => {
                       const token = prompt('Please enter your valid authentication token:');
@@ -861,7 +912,7 @@ const PheripheralOpd = () => {
                       }
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -870,7 +921,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#dc2626',
                       color: '#ffffff'
                     }}
@@ -883,7 +934,7 @@ const PheripheralOpd = () => {
                       setShowTokenDetails(!showTokenDetails);
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -892,7 +943,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#6b7280',
                       color: '#ffffff'
                     }}
@@ -903,7 +954,7 @@ const PheripheralOpd = () => {
                   <button
                     onClick={copyTokenToClipboard}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -912,7 +963,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#3b82f6',
                       color: '#ffffff'
                     }}
@@ -951,7 +1002,12 @@ const PheripheralOpd = () => {
                   </div>
                 )}
                 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ 
+                  display: 'flex', 
+                  gap: '8px', 
+                  flexWrap: 'wrap',
+                  justifyContent: isMobile ? 'center' : 'flex-start'
+                }}>
                   <button
                     onClick={() => {
                       localStorage.clear();
@@ -959,7 +1015,7 @@ const PheripheralOpd = () => {
                       setRetryCount(prev => prev + 1);
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -968,7 +1024,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#ef4444',
                       color: '#ffffff'
                     }}
@@ -980,7 +1036,7 @@ const PheripheralOpd = () => {
                       window.open('https://apidemo.welldonehealth.in/apiV1/user-branch/', '_blank');
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -989,7 +1045,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#10b981',
                       color: '#ffffff'
                     }}
@@ -1002,7 +1058,7 @@ const PheripheralOpd = () => {
                       window.open('https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7', '_blank');
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -1011,7 +1067,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#10b981',
                       color: '#ffffff'
                     }}
@@ -1026,7 +1082,7 @@ const PheripheralOpd = () => {
                       window.open(`https://apidemo.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
                     }}
                     style={{
-                      padding: '10px 20px',
+                      padding: isMobile ? '8px 12px' : '10px 20px',
                       borderRadius: '8px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -1035,7 +1091,7 @@ const PheripheralOpd = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '14px',
+                      fontSize: isMobile ? '12px' : '14px',
                       backgroundColor: '#10b981',
                       color: '#ffffff'
                     }}
@@ -1053,15 +1109,16 @@ const PheripheralOpd = () => {
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
-              padding: '12px 16px', 
+              padding: isMobile ? '8px 12px' : '12px 16px', 
               backgroundColor: '#eff6ff', 
               border: '1px solid #bfdbfe', 
               borderRadius: '8px', 
-              marginBottom: '16px'
+              marginBottom: '16px',
+              flexDirection: isMobile ? 'column' : 'row'
             }}>
-              <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: '12px' }}>⟳</div>
+              <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }}>⟳</div>
               <div>
-                <p style={{ color: '#1e40af', fontSize: '14px', fontWeight: '600' }}>
+                <p style={{ color: '#1e40af', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', textAlign: 'center' }}>
                   Loading doctor schedule...
                 </p>
               </div>
@@ -1073,22 +1130,23 @@ const PheripheralOpd = () => {
             <div style={{ 
               display: 'flex', 
               alignItems: 'flex-start', 
-              padding: '16px', 
+              padding: isMobile ? '12px' : '16px', 
               backgroundColor: '#f0fdf4', 
               border: '1px solid #bbf7d0', 
               borderRadius: '8px', 
               marginBottom: '16px',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+              flexDirection: isMobile ? 'column' : 'row'
             }}>
-              <Info style={{ color: '#16a34a', marginRight: '12px', marginTop: '2px', flexShrink: 0 }} size={20} />
+              <Info style={{ color: '#16a34a', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
               <div style={{ flex: 1 }}>
-                <p style={{ color: '#15803d', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>
+                <p style={{ color: '#15803d', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', marginBottom: '8px', textAlign: 'center' }}>
                   No Schedule Found
                 </p>
-                <p style={{ color: '#166534', fontSize: '13px', lineHeight: '1.5', marginBottom: '12px' }}>
+                <p style={{ color: '#166534', fontSize: isMobile ? '12px' : '13px', lineHeight: '1.5', marginBottom: '12px', textAlign: 'center' }}>
                   No schedule has been created for this doctor at this branch yet. You can create a new schedule by filling out the form below and clicking "Submit".
                 </p>
-                <p style={{ color: '#166534', fontSize: '12px' }}>
+                <p style={{ color: '#166534', fontSize: '12px', textAlign: 'center' }}>
                   The form has been reset to default values for your convenience.
                 </p>
               </div>
@@ -1099,21 +1157,22 @@ const PheripheralOpd = () => {
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
-              padding: '12px 16px', 
+              padding: isMobile ? '8px 12px' : '12px 16px', 
               backgroundColor: '#fef2f2', 
               border: '1px solid #fecaca', 
               borderRadius: '8px', 
-              marginBottom: '16px'
+              marginBottom: '16px',
+              flexDirection: isMobile ? 'column' : 'row'
             }}>
-              <AlertCircle style={{ color: '#ef4444', marginRight: '12px' }} size={20} />
-              <div>
-                <p style={{ color: '#b91c1c', fontSize: '14px', fontWeight: '600' }}>
+              <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
+              <div style={{ textAlign: 'center' }}>
+                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600' }}>
                   {scheduleError}
                 </p>
                 <button
                   onClick={fetchSchedule}
                   style={{
-                    padding: '6px 12px',
+                    padding: isMobile ? '6px 12px' : '6px 12px',
                     borderRadius: '6px',
                     fontWeight: '500',
                     cursor: 'pointer',
@@ -1138,15 +1197,16 @@ const PheripheralOpd = () => {
           <div style={{ 
             display: 'flex', 
             alignItems: 'flex-start', 
-            padding: '16px', 
+            padding: isMobile ? '12px' : '16px', 
             backgroundColor: '#fef2f2', 
             border: '1px solid #fecaca', 
             borderRadius: '8px', 
-            marginBottom: '24px',
-            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+            marginBottom: isMobile ? '16px' : '24px',
+            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            flexDirection: isMobile ? 'column' : 'row'
           }}>
-            <AlertCircle style={{ color: '#ef4444', marginRight: '12px', marginTop: '2px', flexShrink: 0 }} size={20} />
-            <p style={{ color: '#b91c1c', fontSize: '14px', lineHeight: '1.5' }}>
+            <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
+            <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', lineHeight: '1.5', textAlign: 'center' }}>
               Please change the Time Range or Date, this Time Range has been added to this Branch on this Day.
             </p>
           </div>
@@ -1157,19 +1217,33 @@ const PheripheralOpd = () => {
             borderRadius: '12px',
             boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
             border: '1px solid #e2e8f0',
-            padding: '16px',
-            marginBottom: '24px',
+            padding: isMobile ? '12px' : '16px',
+            marginBottom: isMobile ? '16px' : '24px',
             transition: 'all 0.2s ease'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#334155', display: 'flex', alignItems: 'center' }}>
+            <div style={{ 
+              display: 'flex', 
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              marginBottom: '16px',
+              flexDirection: isMobile ? 'column' : 'row',
+              gap: isMobile ? '12px' : '0'
+            }}>
+              <h2 style={{ 
+                fontSize: isMobile ? '16px' : '18px', 
+                fontWeight: '600', 
+                color: '#334155', 
+                display: 'flex', 
+                alignItems: 'center',
+                textAlign: 'center'
+              }}>
                 <img src={medicalIconUrl} alt="Medical Facility" style={{ marginRight: '8px', width: '20px', height: '20px' }} />
                 Select Branch
               </h2>
               <button
                 onClick={() => setShowOnboardingModal(true)}
                 style={{
-                  padding: '8px 16px',
+                  padding: isMobile ? '8px 12px' : '8px 16px',
                   borderRadius: '8px',
                   fontWeight: '500',
                   cursor: 'pointer',
@@ -1178,9 +1252,10 @@ const PheripheralOpd = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '12px' : '14px',
                   backgroundColor: '#3b82f6',
-                  color: '#ffffff'
+                  color: '#ffffff',
+                  width: isMobile ? '100%' : 'auto'
                 }}
                 onMouseEnter={(e) => e.target.style.backgroundColor = '#2563eb'}
                 onMouseLeave={(e) => e.target.style.backgroundColor = '#3b82f6'}
@@ -1192,7 +1267,7 @@ const PheripheralOpd = () => {
             
             {isLoadingBranches ? (
               <div style={{ 
-                padding: '24px', 
+                padding: isMobile ? '16px' : '24px', 
                 textAlign: 'center', 
                 color: '#64748b', 
                 display: 'flex', 
@@ -1202,22 +1277,24 @@ const PheripheralOpd = () => {
                 gap: '12px'
               }}>
                 <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', fontSize: '24px' }}>⟳</div>
-                <span>Loading branches...</span>
+                <span style={{ fontSize: isMobile ? '13px' : '14px' }}>Loading branches...</span>
               </div>
             ) : branchError ? (
               <div style={{ 
-                padding: '16px', 
+                padding: isMobile ? '12px' : '16px', 
                 textAlign: 'center', 
                 color: '#ef4444',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                flexDirection: isMobile ? 'column' : 'row',
+                gap: isMobile ? '12px' : '0'
               }}>
-                <span>{branchError}</span>
+                <span style={{ fontSize: isMobile ? '13px' : '14px' }}>{branchError}</span>
                 <button
                   onClick={fetchBranches}
                   style={{
-                    padding: '8px 16px',
+                    padding: isMobile ? '8px 12px' : '8px 16px',
                     borderRadius: '8px',
                     fontWeight: '500',
                     cursor: 'pointer',
@@ -1226,10 +1303,10 @@ const PheripheralOpd = () => {
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '14px',
+                    fontSize: isMobile ? '12px' : '14px',
                     backgroundColor: '#ef4444',
                     color: '#ffffff',
-                    marginLeft: '8px'
+                    width: isMobile ? '100%' : 'auto'
                   }}
                 >
                   <RefreshCw size={14} style={{ marginRight: '6px' }} />
@@ -1242,10 +1319,10 @@ const PheripheralOpd = () => {
                 <div 
                   onClick={() => setShowBranchDropdown(!showBranchDropdown)}
                   style={{
-                    padding: '12px 16px',
+                    padding: isMobile ? '10px 12px' : '12px 16px',
                     border: '1px solid #d1d5db',
                     borderRadius: '8px',
-                    fontSize: '14px',
+                    fontSize: isMobile ? '13px' : '14px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -1282,7 +1359,7 @@ const PheripheralOpd = () => {
                     border: '1px solid #d1d5db',
                     borderRadius: '8px',
                     marginTop: '4px',
-                    maxHeight: '240px',
+                    maxHeight: isMobile ? '200px' : '240px',
                     overflowY: 'auto',
                     zIndex: 10,
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
@@ -1296,7 +1373,7 @@ const PheripheralOpd = () => {
                           setShowBranchDropdown(false);
                         }}
                         style={{
-                          padding: '12px 16px',
+                          padding: isMobile ? '10px 12px' : '12px 16px',
                           borderBottom: '1px solid #f1f5f9',
                           cursor: 'pointer',
                           display: 'flex',
@@ -1328,13 +1405,14 @@ const PheripheralOpd = () => {
                         <div style={{ flex: 1 }}>
                           <div style={{ 
                             fontWeight: activeBranch === branch.name ? '600' : '500',
-                            color: activeBranch === branch.name ? '#1e40af' : '#334155'
+                            color: activeBranch === branch.name ? '#1e40af' : '#334155',
+                            fontSize: isMobile ? '13px' : '14px'
                           }}>
                             {branch.name}
                           </div>
                           {branch.address && (
                             <div style={{ 
-                              fontSize: '12px', 
+                              fontSize: isMobile ? '11px' : '12px', 
                               color: '#64748b',
                               display: 'flex',
                               alignItems: 'center',
@@ -1346,7 +1424,7 @@ const PheripheralOpd = () => {
                           )}
                           {branch.state && (
                             <div style={{ 
-                              fontSize: '12px', 
+                              fontSize: isMobile ? '11px' : '12px', 
                               color: '#64748b',
                               marginTop: '2px'
                             }}>
@@ -1372,16 +1450,16 @@ const PheripheralOpd = () => {
           borderRadius: '12px',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
           border: '1px solid #e2e8f0',
-          padding: '20px',
-          marginBottom: '24px'
+          padding: isMobile ? '16px' : '20px',
+          marginBottom: isMobile ? '16px' : '24px'
         }}>
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(200px, 1fr))', 
             gap: '16px' 
           }}>
             <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Doctor
               </label>
               {isLoadingDoctors ? (
@@ -1389,7 +1467,7 @@ const PheripheralOpd = () => {
                   padding: '10px 12px', 
                   border: '1px solid #d1d5db', 
                   borderRadius: '8px', 
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   display: 'flex',
                   alignItems: 'center'
                 }}>
@@ -1401,7 +1479,7 @@ const PheripheralOpd = () => {
                   padding: '10px 12px', 
                   border: '1px solid #ef4444', 
                   borderRadius: '8px', 
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   color: '#ef4444',
                   display: 'flex',
                   alignItems: 'center',
@@ -1441,7 +1519,7 @@ const PheripheralOpd = () => {
                     padding: '10px 12px',
                     border: '1px solid #d1d5db',
                     borderRadius: '8px',
-                    fontSize: '14px',
+                    fontSize: isMobile ? '13px' : '14px',
                     transition: 'all 0.2s ease',
                     width: '100%',
                     outline: 'none'
@@ -1457,7 +1535,7 @@ const PheripheralOpd = () => {
               )}
             </div>
             <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Appointment Type
               </label>
               <select 
@@ -1467,7 +1545,7 @@ const PheripheralOpd = () => {
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   transition: 'all 0.2s ease',
                   width: '100%',
                   outline: 'none'
@@ -1478,7 +1556,7 @@ const PheripheralOpd = () => {
               </select>
             </div>
             <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Avg. Checkup Time (min)
               </label>
               <input
@@ -1489,7 +1567,7 @@ const PheripheralOpd = () => {
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   transition: 'all 0.2s ease',
                   width: '100%',
                   outline: 'none'
@@ -1497,7 +1575,7 @@ const PheripheralOpd = () => {
               />
             </div>
             <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Auto Appointment Cycles (days)
               </label>
               <input
@@ -1508,7 +1586,7 @@ const PheripheralOpd = () => {
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   transition: 'all 0.2s ease',
                   width: '100%',
                   outline: 'none'
@@ -1516,7 +1594,7 @@ const PheripheralOpd = () => {
               />
             </div>
             <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Appointments Limit Per Day
               </label>
               <input
@@ -1527,36 +1605,13 @@ const PheripheralOpd = () => {
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   transition: 'all 0.2s ease',
                   width: '100%',
                   outline: 'none'
                 }}
               />
             </div>
-            {/* <div>
-              <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Status
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', padding: '10px 0' }}>
-                <input
-                  type="checkbox"
-                  id="is-active"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  style={{ 
-                    marginRight: '8px', 
-                    height: '16px', 
-                    width: '16px', 
-                    color: '#3b82f6',
-                    cursor: 'pointer'
-                  }}
-                />
-                <label htmlFor="is-active" style={{ fontSize: '14px', fontWeight: '500', color: '#475569', cursor: 'pointer' }}>
-                  Active
-                </label>
-              </div>
-            </div> */}
           </div>
         </div>
         
@@ -1566,8 +1621,8 @@ const PheripheralOpd = () => {
           borderRadius: '12px',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
           border: '1px solid #e2e8f0',
-          padding: '24px',
-          marginBottom: '24px'
+          padding: isMobile ? '16px' : '24px',
+          marginBottom: isMobile ? '16px' : '24px'
         }}>
           <div style={{ 
             display: 'flex', 
@@ -1575,7 +1630,14 @@ const PheripheralOpd = () => {
             gap: '16px', 
             marginBottom: '20px' 
           }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#334155', display: 'flex', alignItems: 'center' }}>
+            <h2 style={{ 
+              fontSize: isMobile ? '16px' : '18px', 
+              fontWeight: '600', 
+              color: '#334155', 
+              display: 'flex', 
+              alignItems: 'center',
+              textAlign: 'center'
+            }}>
               <span style={{ marginRight: '8px', color: '#3b82f6' }}>⏰</span>
               Manage Your Shifts
             </h2>
@@ -1585,13 +1647,13 @@ const PheripheralOpd = () => {
                   display: 'flex', 
                   flexDirection: 'column', 
                   gap: '12px', 
-                  padding: '16px', 
+                  padding: isMobile ? '12px' : '16px', 
                   backgroundColor: '#f8fafc', 
                   borderRadius: '8px',
                   transition: 'all 0.2s ease'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                    <label style={{ fontSize: '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
+                    <label style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
                       From:
                     </label>
                     <TimePicker
@@ -1606,7 +1668,7 @@ const PheripheralOpd = () => {
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                    <label style={{ fontSize: '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
+                    <label style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
                       To:
                     </label>
                     <TimePicker
@@ -1640,7 +1702,7 @@ const PheripheralOpd = () => {
                           cursor: 'pointer'
                         }}
                       />
-                      <label htmlFor={`online-${shift.id}`} style={{ fontSize: '14px', fontWeight: '500', color: '#475569', cursor: 'pointer' }}>
+                      <label htmlFor={`online-${shift.id}`} style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#475569', cursor: 'pointer' }}>
                         Allow Online Booking
                       </label>
                     </div>
@@ -1671,11 +1733,16 @@ const PheripheralOpd = () => {
               ))}
             </div>
             
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+            <div style={{ 
+              display: 'flex', 
+              gap: '12px', 
+              marginTop: '20px',
+              flexDirection: isMobile ? 'column' : 'row'
+            }}>
               <button
                 onClick={handleAddCommonShift}
                 style={{
-                  padding: '10px 20px',
+                  padding: isMobile ? '10px 16px' : '10px 20px',
                   borderRadius: '8px',
                   fontWeight: '500',
                   cursor: 'pointer',
@@ -1684,9 +1751,10 @@ const PheripheralOpd = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   backgroundColor: '#eff6ff',
-                  color: '#3b82f6'
+                  color: '#3b82f6',
+                  width: isMobile ? '100%' : 'auto'
                 }}
                 onMouseEnter={(e) => e.target.style.backgroundColor = '#dbeafe'}
                 onMouseLeave={(e) => e.target.style.backgroundColor = '#eff6ff'}
@@ -1697,7 +1765,7 @@ const PheripheralOpd = () => {
               <button
                 onClick={applyCommonShiftsToAllDays}
                 style={{
-                  padding: '10px 20px',
+                  padding: isMobile ? '10px 16px' : '10px 20px',
                   borderRadius: '8px',
                   fontWeight: '500',
                   cursor: 'pointer',
@@ -1706,9 +1774,10 @@ const PheripheralOpd = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '14px',
+                  fontSize: isMobile ? '13px' : '14px',
                   backgroundColor: '#f0fdf4',
-                  color: '#16a34a'
+                  color: '#16a34a',
+                  width: isMobile ? '100%' : 'auto'
                 }}
                 onMouseEnter={(e) => e.target.style.backgroundColor = '#dcfce7'}
                 onMouseLeave={(e) => e.target.style.backgroundColor = '#f0fdf4'}
@@ -1721,36 +1790,46 @@ const PheripheralOpd = () => {
         </div>
         
         {/* Day-wise OPD Shift Timing Section - Updated to match reference exactly */}
-        <div style={{ marginBottom: '24px' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#334155', marginBottom: '20px' }}>
+        <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
+          <h2 style={{ 
+            fontSize: isMobile ? '16px' : '18px', 
+            fontWeight: '600', 
+            color: '#334155', 
+            marginBottom: '20px',
+            textAlign: 'center'
+          }}>
             Choose day for Doctor OPD Shift Timing
           </h2>
           
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(3, 1fr)', 
+            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', 
             gap: '16px' 
           }}>
             {days.map(day => (
-  <div 
-    key={day} 
-    style={{
-      backgroundColor: '#ffffff',
-      borderRadius: '8px',
-      boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-      border: '1px solid #e5e7eb',
-      padding: '16px',
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      opacity: daysEnabled[day] ? 1 : 0.6,
-      // Remove the gridColumn and maxWidth properties
-      // gridColumn: day === 'Sunday' ? 'span 3' : 'auto',
-      // maxWidth: day === 'Sunday' ? '350px' : 'none'
-      width: '100%'  // Ensure it uses the full width available within its grid cell
-    }}
-  >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div 
+                key={day} 
+                style={{
+                  backgroundColor: '#ffffff',
+                  borderRadius: '8px',
+                  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
+                  border: '1px solid #e5e7eb',
+                  padding: isMobile ? '12px' : '16px',
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  opacity: daysEnabled[day] ? 1 : 0.6,
+                  width: '100%'  // Ensure it uses the full width available within its grid cell
+                }}
+              >
+                <div style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'space-between', 
+                  marginBottom: '16px',
+                  flexDirection: isMobile ? 'column' : 'row',
+                  gap: isMobile ? '8px' : '0'
+                }}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <input
                       type="checkbox"
@@ -1765,14 +1844,20 @@ const PheripheralOpd = () => {
                         cursor: 'pointer'
                       }}
                     />
-                    <label htmlFor={`enable-${day}`} style={{ fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                    <label htmlFor={`enable-${day}`} style={{ 
+                      fontWeight: '600', 
+                      color: '#334155', 
+                      cursor: 'pointer',
+                      fontSize: isMobile ? '14px' : '16px'
+                    }}>
                       {day}
                     </label>
                   </div>
                   <div style={{ 
-                    fontSize: '12px', 
+                    fontSize: isMobile ? '11px' : '12px', 
                     fontWeight: '500', 
-                    color: '#16a34a'
+                    color: '#16a34a',
+                    textAlign: 'center'
                   }}>
                     Total {calculateTotalSlots(dayShifts[day])} slots each of 10 min.
                   </div>
@@ -1787,9 +1872,9 @@ const PheripheralOpd = () => {
                           flexDirection: 'column', 
                           gap: '8px' 
                         }}>
-                          <div style={{ display: 'flex', gap: '12px' }}>
+                          <div style={{ display: 'flex', gap: '12px', flexDirection: isMobile ? 'column' : 'row' }}>
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
+                              <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
                                     Start
                               </div>
                               <TimePicker
@@ -1807,7 +1892,7 @@ const PheripheralOpd = () => {
                               />
                             </div>
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
+                              <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
                                     End
                               </div>
                               <TimePicker
@@ -1838,11 +1923,26 @@ const PheripheralOpd = () => {
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  alignSelf: 'flex-end',
-                                  marginTop: '20px'
+                                  alignSelf: isMobile ? 'flex-end' : 'flex-end',
+                                  marginTop: isMobile ? '0' : '20px'
                                 }}
                               >
-                                <span style={{ display: 'inline-block', transform: 'rotate(45deg)' }}>×</span>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transform: 'rotate(180deg)',
+                                  fontWeight: 600,
+                                  fontSize: '16px',
+                                  lineHeight: 1,
+                                  color: '#555',
+                                  transition: 'transform 0.2s ease',
+                                }}
+                              >
+                                –
+                              </span>
+
                               </button>
                             )}
                           </div>
@@ -1869,7 +1969,7 @@ const PheripheralOpd = () => {
                               }}
                             />
                             <label htmlFor={`online-${day}-${shift.id}`} style={{ 
-                              fontSize: '12px', 
+                              fontSize: isMobile ? '11px' : '12px', 
                               fontWeight: '500', 
                               color: '#475569',
                               cursor: 'pointer'
@@ -1884,7 +1984,7 @@ const PheripheralOpd = () => {
                         padding: '20px 0', 
                         textAlign: 'center',
                         color: '#94a3b8',
-                        fontSize: '14px'
+                        fontSize: isMobile ? '13px' : '14px'
                       }}>
                         No shifts configured
                       </div>
@@ -1902,7 +2002,7 @@ const PheripheralOpd = () => {
                         color: '#3b82f6',
                         border: '1px solid #3b82f6',
                         borderRadius: '8px',
-                        fontSize: '14px',
+                        fontSize: isMobile ? '12px' : '14px',
                         fontWeight: '500',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
@@ -1926,18 +2026,21 @@ const PheripheralOpd = () => {
           display: 'flex', 
           justifyContent: 'flex-end', 
           gap: '12px',
-          marginTop: '32px'
+          marginTop: '32px',
+          flexDirection: isMobile ? 'column' : 'row'
         }}>
           <button
+            onClick={handleCancel}
             style={{
-              padding: '10px 20px',
+              padding: isMobile ? '10px 16px' : '10px 20px',
               borderRadius: '8px',
               fontWeight: '500',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
               border: '1px solid #d1d5db',
               backgroundColor: '#ffffff',
-              color: '#475569'
+              color: '#475569',
+              width: isMobile ? '100%' : 'auto'
             }}
             onMouseEnter={(e) => {
               e.target.style.backgroundColor = '#f8fafc';
@@ -1954,7 +2057,7 @@ const PheripheralOpd = () => {
             onClick={saveSchedule}
             disabled={isSavingSchedule}
             style={{
-              padding: '10px 20px',
+              padding: isMobile ? '10px 16px' : '10px 20px',
               borderRadius: '8px',
               fontWeight: '500',
               cursor: 'pointer',
@@ -1963,9 +2066,10 @@ const PheripheralOpd = () => {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '14px',
+              fontSize: isMobile ? '13px' : '14px',
               backgroundColor: isSavingSchedule ? '#9ca3af' : '#3b82f6',
-              color: '#ffffff'
+              color: '#ffffff',
+              width: isMobile ? '100%' : 'auto'
             }}
             onMouseEnter={(e) => {
               if (!isSavingSchedule) {
