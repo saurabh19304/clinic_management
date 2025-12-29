@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -573,7 +572,9 @@ export default function AppointmentForm({
           })
           .catch((err) => {
             console.log({ err });
-            message.error(err?.response?.data?.message ?? "Something went wrong!");
+            // Display the actual error message from the API response
+            const errorMessage = err?.response?.data?.error || err?.response?.data?.message || "Something went wrong!";
+            message.error(errorMessage);
           })
           .finally(() => {
             setPrintLoading(false);
@@ -690,7 +691,9 @@ export default function AppointmentForm({
         })
         .catch((err) => {
           console.log({ err });
-          message.error(err?.response?.data?.message ?? "Something went wrong!");
+          // Display the actual error message from the API response
+          const errorMessage = err?.response?.data?.error || err?.response?.data?.message || "Something went wrong!";
+          message.error(errorMessage);
         })
         .finally(() => {
           setLoading(false);
@@ -1209,8 +1212,8 @@ export default function AppointmentForm({
                             {morning.map(slot => (
                               <Button
                                 key={slot.id}
-                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || !slot.allow_online_booking ? 'disabled' : ''}`}
-                                disabled={slot.is_booked || !slot.allow_online_booking}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
                                 onClick={() => setSelectedSlot(slot.id)}
                               >
                                 {formatTime(slot.start_time)}
@@ -1227,8 +1230,8 @@ export default function AppointmentForm({
                             {afternoon.map(slot => (
                               <Button
                                 key={slot.id}
-                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || !slot.allow_online_booking ? 'disabled' : ''}`}
-                                disabled={slot.is_booked || !slot.allow_online_booking}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
                                 onClick={() => setSelectedSlot(slot.id)}
                               >
                                 {formatTime(slot.start_time)}
