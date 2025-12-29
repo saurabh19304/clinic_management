@@ -1,3 +1,5 @@
+
+//src/page/Profile/index.js
 import React from "react";
 import { Card, Typography, Progress, Row, Col, Button, Space, Tag } from "antd";
 import { useNavigate } from "react-router-dom";
@@ -19,9 +21,11 @@ import {
   TrophyOutlined,
   FileSyncOutlined,
   ProfileOutlined,
-  ClockCircleOutlined
+  ClockCircleOutlined,
+  CalendarOutlined
 } from "@ant-design/icons";
 import MoneyBag from "../../assest/images/money_bag.svg";
+
 
 const Profile = () => {
   const { Title, Text } = Typography;
@@ -135,6 +139,13 @@ const Profile = () => {
           path: "/config/doctor-profile/accomplishment",
           icon: <TrophyOutlined />,
           description: "Career milestones",
+          completed: false
+        },
+        {
+          title: "OPD Timings",
+          path: "/config/doctor-profile/pheripheral-opd",
+          icon: <CalendarOutlined />,
+          description: "Manage doctor visiting and OPD timings",
           completed: false
         }
       ]
@@ -284,7 +295,7 @@ const Profile = () => {
                   <Card 
                     key={itemIndex}
                     hoverable
-                    onClick={() => navigate(item.path)}
+                    onClick={() => item.component ? null : navigate(item.path)}
                     style={{ 
                       marginBottom: '12px', 
                       borderLeft: `4px solid ${item.completed ? '#52c41a' : '#d9d9d9'}`,
@@ -313,6 +324,15 @@ const Profile = () => {
                           type={item.completed ? "default" : "primary"} 
                           size="small"
                           icon={item.completed ? <FileSyncOutlined /> : undefined}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (item.component) {
+                              // If the item has a component, we could open it in a modal or navigate to a special route
+                              navigate(item.path);
+                            } else {
+                              navigate(item.path);
+                            }
+                          }}
                         >
                           {item.completed ? "Update" : "Setup"}
                         </Button>
