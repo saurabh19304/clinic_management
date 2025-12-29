@@ -1,3 +1,4 @@
+
 /** @format */
 
 import {
@@ -13,9 +14,11 @@ import {
   WalletFilled,
   FormOutlined,
   MessageOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import { Hospital, LucideTablet, Tablet } from "lucide-react";
 import { FaUsersGear } from "react-icons/fa6";
+
 export const menu = [
   {
     icon: <DashboardOutlined />,
@@ -109,13 +112,13 @@ export const menu = [
         roles: [6, 7, 8],
         key: 9.1,
       },
-      // {
-      //   icon: <FormOutlined />,
-      //   label: "Settlements",
-      //   route: "/settlements",
-      //   roles: [7, 8],
-      //   key: 9.2,
-      // },
+      {
+        icon: <FormOutlined />,
+        label: "Settlements",
+        route: "/settlements",
+        roles: [7, 8],
+        key: 9.2,
+      },
     ],
   },
   {
@@ -152,7 +155,7 @@ export const menu = [
     route: "/config/doctor-profile",
     roles: [4, 7, 8],
     className: "d-block d-md-none",
-    key: 13,
+    key: 14,
   },
 ];
 
@@ -234,5 +237,12 @@ export const settingsMenu = [
     route: "/config/emr",
     roles: [4, 7],
     key: 17,
+  },
+  {
+    icon: <TeamOutlined />,
+    label: "Office/Invite Settings",
+    route: "/config/office-invites",
+    roles: [4, 7],
+    key: 18,
   }
 ];
