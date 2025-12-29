@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -1050,6 +1051,9 @@ function PauseEqueue() {
                       ({data?.patient__uhid})
                     </span>
                   )}
+                  {data?.appointment_type === "SLOT" && (
+                    <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
+                  )}
                 </div>
                 <div className="text-truncate" style={{ fontSize: '10px', color: '#666' }}>
                   #{data?.equeue_no} • Dr. {data?.doctor__first_name}
@@ -1135,6 +1139,9 @@ function PauseEqueue() {
                   <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
                     ({data?.patient__uhid})
                   </span>
+                )}
+                {data?.appointment_type === "SLOT" && (
+                  <Tag color="blue" style={{ marginLeft: '4px' }}>SLOT</Tag>
                 )}
               </span>
               <Tooltip
@@ -1381,19 +1388,22 @@ function PauseEqueue() {
     // Check if this is the first patient in the queue (for delay functionality)
     const isFirstPatientInQueue = selectedTab === "1" && index === 0;
     
+    // Check if this is a SLOT appointment
+    const isSlotAppointment = data?.appointment_type === "SLOT";
+    
     return (
       <div 
         key={data.id} 
         className="patient-queue-card mb-3"
         style={{
-          backgroundColor: '#f0e6ff', // Soft light-purple background
+          backgroundColor: isSlotAppointment ? '#e6f7ff' : '#f0e6ff', // Light blue for SLOT, light purple for others
           borderRadius: '12px',
           padding: '16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          border: '1px solid #e0d0ff'
+          border: isSlotAppointment ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
         }}
       >
         {/* Left side: Empty space for Delay tab, Delay button for Queue tab (first patient only) */}
@@ -1449,6 +1459,9 @@ function PauseEqueue() {
               <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
                 ({data?.patient__uhid})
               </span>
+            )}
+            {isSlotAppointment && (
+              <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
             )}
             <Button
               type="text"
@@ -1876,9 +1889,13 @@ function PauseEqueue() {
                         : queue?.accepted
                   }
                   pagination={false}
-                  rowClassName={(record, index) =>
-                    record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue"
-                  }
+                  rowClassName={(record, index) => {
+                    // Apply different classes based on appointment type and booking type
+                    if (record?.appointment_type === "SLOT") {
+                      return "th-bg-slot"; // New class for SLOT appointments
+                    }
+                    return record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue";
+                  }}
                   size="middle"
                   bordered
                 />
@@ -2245,6 +2262,15 @@ function PauseEqueue() {
       
       {/* Add custom styles for mobile view */}
       <style jsx>{`
+        .th-bg-slot {
+          background-color: #e6f7ff !important; /* Light blue background for SLOT appointments */
+        }
+        .th-bg-clinic {
+          background-color: #f0f8ff;
+        }
+        .th-bg-equeue {
+          background-color: #ffffff;
+        }
         .clinic-booking-card {
           background-color: #f0f8ff;
         }
