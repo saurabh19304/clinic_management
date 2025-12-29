@@ -1,4 +1,3 @@
-
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -437,7 +436,7 @@ const PheripheralOpd = () => {
       setAppointmentType(data.appointment_type || 'QUEUE');
       setCycleDays(data.cycle_days || 7);
       setAppointmentLimit(data.appointment_limit_per_day || 50);
-      setAvgCheckupTime(data.average_checkup_time || 15);
+      setAvgCheckupTime(data.average_checkup_time || 15); // This sets the average checkup time from API
       setIsActive(data.is_active !== undefined ? data.is_active : true);
       
       // Update shifts in the UI based on the fetched data
@@ -750,12 +749,14 @@ const PheripheralOpd = () => {
     }));
   };
   
-  const calculateTotalSlots = (shifts) => {
+  // Updated calculateTotalSlots function to use avgCheckupTime instead of hardcoded 10 minutes
+  const calculateTotalSlots = (shifts, avgCheckupTime) => {
     return shifts.reduce((total, shift) => {
       const [startHour, startMin] = shift.startTime.split(':').map(Number);
       const [endHour, endMin] = shift.endTime.split(':').map(Number);
       const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
-      return total + Math.floor(duration / 10);
+      // Use the avgCheckupTime parameter instead of hardcoded 10 minutes
+      return total + Math.floor(duration / avgCheckupTime);
     }, 0);
   };
   
@@ -1859,7 +1860,8 @@ const PheripheralOpd = () => {
                     color: '#16a34a',
                     textAlign: 'center'
                   }}>
-                    Total {calculateTotalSlots(dayShifts[day])} slots each of 10 min.
+                    {/* Updated to use avgCheckupTime instead of hardcoded 10 minutes */}
+                    Total {calculateTotalSlots(dayShifts[day], avgCheckupTime)} slots each of {avgCheckupTime} min.
                   </div>
                 </div>
                 
