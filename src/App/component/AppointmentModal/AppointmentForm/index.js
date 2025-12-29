@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -20,6 +19,9 @@ import {
   Space,
   message,
   Tag,
+  DatePicker,
+  Modal,
+  Divider,
 } from "antd";
 import {
   CheckCircleOutlined,
@@ -27,6 +29,8 @@ import {
   SyncOutlined,
   UpOutlined,
   PlusOutlined,
+  CalendarOutlined,
+  PrinterOutlined,
 } from "@ant-design/icons";
 import ExplicitEqueueModal from "../../ExplicitEqueueModal";
 
@@ -41,6 +45,7 @@ export default function AppointmentForm({
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const [loading, setLoading] = useState(false);
+  const [printLoading, setPrintLoading] = useState(false);
   const [equeueData, setEqueueData] = useState([]);
   const [equeueLoading, setEqueueLoading] = useState(false);
   const [selectedEqueue, setSelectedEqueue] = useState();
@@ -60,9 +65,22 @@ export default function AppointmentForm({
   const [showAll, setShowAll] = useState(false);
   const [returningExpired, setReturningExpired] = useState(false);
   const [showEqueueModal, setShowEqueueModal] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [appointmentData, setAppointmentData] = useState(null);
+  const [tokenData, setTokenData] = useState(null);
   const [form] = Form.useForm();
+  
+  // New state variables for slots
+  const [slotsData, setSlotsData] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState();
+  const [bookingType, setBookingType] = useState('equeue'); // 'equeue' or 'slot'
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [calendarVisible, setCalendarVisible] = useState(false);
+  const [availableDates, setAvailableDates] = useState([]);
+  const [tempSelectedDate, setTempSelectedDate] = useState(null);
 
-  // Default options that should always appear at the top
+  // Default options that should always appear at top
   const defaultOptions = [
     { id: 'default-1', symptomes: 'General Consultation' },
     { id: 'default-2', symptomes: 'Follow-up' }
@@ -77,15 +95,176 @@ export default function AppointmentForm({
           selectedDoctor?.returning_expire_duration;
         setReturningExpired(isExpired);
       }
-      fetchEqueueInfo({
-        doctor: selectedDoctor?.registration?.doctor,
-        branch: selectedBranch,
-      });
+      
+      // Fetch both slots and equeue data using the new unified API
+      fetchDoctorAvailability();
       
       // Fetch symptoms when doctor is selected
       fetchSymptoms();
     }
   }, [selectedDoctor]);
+
+  // Fetch both slots and equeue data from the new unified API
+  const fetchDoctorAvailability = () => {
+    if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
+    
+    setSlotsLoading(true);
+    setEqueueLoading(true);
+    
+    axios
+      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+        params: {
+          doctor: selectedDoctor.registration.doctor,
+          branch: selectedBranch
+        }
+      })
+      .then((res) => {
+        const response = res?.data;
+        
+        // Check if response is an array or an object with appointment_type
+        if (Array.isArray(response)) {
+          // If it's an array, it might contain both slot and queue data
+          const slotsData = response.find(item => item.appointment_type === "SLOT")?.data || [];
+          const equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
+          
+          setSlotsData(slotsData);
+          setEqueueData(equeueData);
+          
+          // Extract unique dates from slots
+          const dates = [...new Set(slotsData.map(slot => slot.date))].sort();
+          setAvailableDates(dates);
+          
+          // Set first available date as selected by default
+          if (dates.length > 0) {
+            setSelectedDate(dates[0]);
+          }
+          
+          // Set first equeue as selected by default
+          if (equeueData.length > 0) {
+            setSelectedEqueue(equeueData[0].id);
+          }
+        } else if (response && response.appointment_type) {
+          // If it's a single object with appointment_type
+          if (response.appointment_type === "SLOT") {
+            setSlotsData(response.data || []);
+            
+            // Extract unique dates from slots
+            const dates = [...new Set(response.data.map(slot => slot.date))].sort();
+            setAvailableDates(dates);
+            
+            // Set first available date as selected by default
+            if (dates.length > 0) {
+              setSelectedDate(dates[0]);
+            }
+          } else if (response.appointment_type === "QUEUE") {
+            setEqueueData(response.data || []);
+            
+            // Set first equeue as selected by default
+            if (response.data.length > 0) {
+              setSelectedEqueue(response.data[0].id);
+            }
+          }
+        }
+        
+        // Update the last fetched time
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "equeueLastFetched",
+            value: format("DD/MM/YYYY, h:mm A"),
+          },
+        });
+      })
+      .catch((err) => {
+        console.error("Error fetching doctor availability:", err);
+        message.error("Failed to load doctor availability");
+      })
+      .finally(() => {
+        setSlotsLoading(false);
+        setEqueueLoading(false);
+      });
+  };
+
+  // Group slots by date
+  const groupSlotsByDate = () => {
+    const grouped = {};
+    slotsData.forEach(slot => {
+      if (!grouped[slot.date]) {
+        grouped[slot.date] = [];
+      }
+      grouped[slot.date].push(slot);
+    });
+    return grouped;
+  };
+
+  // Group slots by time of day (morning, afternoon)
+  const groupSlotsByTimeOfDay = (slots) => {
+    const morning = [];
+    const afternoon = [];
+    
+    slots.forEach(slot => {
+      const hour = parseInt(slot.start_time.split(':')[0]);
+      
+      if (hour >= 5 && hour < 12) {
+        morning.push(slot);
+      } else if (hour >= 12 && hour < 17) {
+        afternoon.push(slot);
+      }
+    });
+    
+    return { morning, afternoon };
+  };
+
+  // Format time for display
+  const formatTime = (timeString) => {
+    return dayjs(timeString, "HH:mm:ss").format("hh:mm A");
+  };
+
+  // Get today and tomorrow dates if they have available slots
+  const getQuickDates = () => {
+    const today = dayjs().format('YYYY-MM-DD');
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
+    const quickDates = [];
+    
+    if (availableDates.includes(today)) {
+      quickDates.push({
+        date: today,
+        label: `Today, ${dayjs(today).format("D MMM")}`
+      });
+    }
+    
+    if (availableDates.includes(tomorrow)) {
+      quickDates.push({
+        date: tomorrow,
+        label: `Tomorrow, ${dayjs(tomorrow).format("D MMM")}`
+      });
+    }
+    
+    return quickDates;
+  };
+
+  // Handle date selection from calendar
+  const handleCalendarSelect = (date) => {
+    if (date) {
+      const formattedDate = date.format('YYYY-MM-DD');
+      setTempSelectedDate(formattedDate);
+    }
+  };
+
+  // Apply selected date from calendar
+  const handleApplyDate = () => {
+    if (tempSelectedDate) {
+      setSelectedDate(tempSelectedDate);
+    }
+    setCalendarVisible(false);
+    setTempSelectedDate(null);
+  };
+
+  // Cancel calendar selection
+  const handleCancelCalendar = () => {
+    setCalendarVisible(false);
+    setTempSelectedDate(null);
+  };
 
   // Fetch symptoms from API
   const fetchSymptoms = (searchTerm = "") => {
@@ -113,7 +292,7 @@ export default function AppointmentForm({
       });
   };
 
-  // Add new symptom to the catalog
+  // Add new symptom to catalog
   const addNewSymptom = async (symptomText) => {
     try {
       const payload = {
@@ -130,7 +309,7 @@ export default function AppointmentForm({
       
       if (response.data) {
         message.success("New symptom added successfully!");
-        // Refresh the symptoms list to include the new one
+        // Refresh symptoms list to include the new one
         fetchSymptoms();
         return response.data;
       }
@@ -203,13 +382,43 @@ export default function AppointmentForm({
     }
   };
 
-  const fetchEqueueInfo = (params = {}) => {
+  // Refresh equeue data using the new unified API
+  const refreshEqueueData = () => {
+    if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
+    
     setEqueueLoading(true);
+    
     axios
-      .get(`/apiV1/e-queue/`, { params: { ...params } })
+      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+        params: {
+          doctor: selectedDoctor.registration.doctor,
+          branch: selectedBranch
+        }
+      })
       .then((res) => {
-        setEqueueData(res?.data);
-        setSelectedEqueue(res?.data[0]?.id);
+        const response = res?.data;
+        
+        // Check if response is an array or an object with appointment_type
+        if (Array.isArray(response)) {
+          // If it's an array, find the queue data
+          const equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
+          setEqueueData(equeueData);
+          
+          // Set first equeue as selected by default
+          if (equeueData.length > 0) {
+            setSelectedEqueue(equeueData[0].id);
+          }
+        } else if (response && response.appointment_type === "QUEUE") {
+          // If it's a single object with appointment_type
+          setEqueueData(response.data || []);
+          
+          // Set first equeue as selected by default
+          if (response.data.length > 0) {
+            setSelectedEqueue(response.data[0].id);
+          }
+        }
+        
+        // Update the last fetched time
         dataValue.dispatch({
           type: "SET_STATE",
           payload: {
@@ -244,56 +453,448 @@ export default function AppointmentForm({
     return time.format("hh:mm A");
   };
 
+  // Fetch appointment data for printing with improved retry logic
+  const fetchAppointmentData = async (appointmentId, patientId, doctorId) => {
+    try {
+      const today = dayjs().format('YYYY-MM-DD');
+      
+      // Try multiple times with increasing delays
+      for (let attempt = 0; attempt < 5; attempt++) {
+        // Exponential backoff: 0.5s, 1s, 2s, 4s, 8s
+        const delay = Math.pow(2, attempt - 1) * 1000;
+        
+        if (attempt > 0) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+        
+        const response = await axios.get(
+          `https://apidemo.welldonehealth.in/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}`
+        );
+        
+        const allAppointments = response.data;
+        
+        // Find the appointment with matching ID
+        let appointment = null;
+        
+        // All appointments (both equeue and slot) are in the equeue array
+        if (allAppointments.equeue) {
+          // First try to find by exact ID
+          appointment = allAppointments.equeue.find(apt => apt.id === appointmentId);
+          
+          // If not found by ID, try to find by patient and doctor combination
+          if (!appointment && patientId && doctorId) {
+            appointment = allAppointments.equeue.find(apt => 
+              apt.patient === patientId && 
+              apt.doctor === doctorId &&
+              apt.appointment_type === (bookingType === 'slot' ? 'SLOT' : 'QUEUE')
+            );
+          }
+        }
+        
+        if (appointment) {
+          setTokenData(appointment);
+          return appointment;
+        }
+      }
+      
+      // If we've exhausted all retries and still haven't found the appointment
+      console.log("Appointment not found after retries, using fallback data");
+      return null;
+    } catch (error) {
+      console.error("Error fetching appointment data:", error);
+      message.error("Failed to fetch appointment data");
+      return null;
+    }
+  };
+
+  // Handle print button click
+  const handlePrint = () => {
+    form.validateFields().then(values => {
+      if (bookingType === 'equeue' && equeueData?.length > 0 && !selectedEqueue) {
+        message.error("Please select an e-queue!");
+        return;
+      }
+      
+      if (bookingType === 'slot' && !selectedSlot) {
+        message.error("Please select a time slot!");
+        return;
+      }
+      
+      setPrintLoading(true);
+      
+      // Different API endpoints and payloads for different booking types
+      if (bookingType === 'slot') {
+        // Use the specific slot booking endpoint
+        const slotPayload = {
+          slot_id: selectedSlot,
+          doctor: selectedDoctor?.registration?.doctor,
+          patient: patientDetails?.id,
+          branch: selectedBranch,
+          reason: values?.reason || "general_consultation",
+          payment_method: "cash",
+          amount: returningExpired
+            ? selectedDoctor?.first_time_charge
+            : values?.is_first_visit
+            ? selectedDoctor?.first_time_charge
+            : selectedDoctor?.returning_charge,
+          is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+          is_equeue: false
+        };
+        
+        axios
+          .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+          .then(async (res) => {
+            // Set appointment data for print preview
+            setAppointmentData({
+              ...res.data,
+              ...slotPayload,
+              bookingType: 'slot'
+            });
+            
+            // Fetch real appointment data with patient and doctor info for fallback
+            await fetchAppointmentData(
+              res.data.id, 
+              patientDetails?.id, 
+              selectedDoctor?.registration?.doctor
+            );
+            
+            // Show print preview modal
+            setShowPrintModal(true);
+            
+            // Update appointment counter
+            const newAppointmentCounter = appointmentCounter + 1;
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "appointmentCounter",
+                value: newAppointmentCounter,
+              },
+            });
+          })
+          .catch((err) => {
+            console.log({ err });
+            message.error(err?.response?.data?.message ?? "Something went wrong!");
+          })
+          .finally(() => {
+            setPrintLoading(false);
+          });
+      } else {
+        // Use the existing e-queue booking logic
+        let payload = {
+          doctor: selectedDoctor?.registration?.doctor,
+          reason: values?.reason,
+          other_reason: values?.other_reason,
+          amount: returningExpired
+            ? selectedDoctor?.first_time_charge
+            : values?.is_first_visit
+            ? selectedDoctor?.first_time_charge
+            : selectedDoctor?.returning_charge,
+          branch: selectedBranch,
+          payment_method: "cash",
+          patient: patientDetails?.id,
+          is_clinic_booking: true,
+        };
+        
+        payload.is_equeue = true;
+        payload.slot = null;
+        payload.date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+        payload.appointment_date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+        
+        axios
+          .post(`apiV1/appointment/`, payload)
+          .then(async (res) => {
+            // Set appointment data for print preview
+            setAppointmentData({
+              ...res.data,
+              ...payload,
+              bookingType: 'equeue'
+            });
+            
+            // Fetch real appointment data with patient and doctor info for fallback
+            await fetchAppointmentData(
+              res.data.id, 
+              patientDetails?.id, 
+              selectedDoctor?.registration?.doctor
+            );
+            
+            // Show print preview modal
+            setShowPrintModal(true);
+            
+            // Update appointment counter
+            const newAppointmentCounter = appointmentCounter + 1;
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "appointmentCounter",
+                value: newAppointmentCounter,
+              },
+            });
+          })
+          .catch((err) => {
+            console.log({ err });
+            message.error(err?.response?.data?.message ?? "Something went wrong!");
+          })
+          .finally(() => {
+            setPrintLoading(false);
+          });
+      }
+    });
+  };
+
   const onSubmit = (values) => {
-    if (equeueData?.length > 0 && !selectedEqueue) {
+    if (bookingType === 'equeue' && equeueData?.length > 0 && !selectedEqueue) {
       message.error("Please select an e-queue!");
       return;
     }
     
+    if (bookingType === 'slot' && !selectedSlot) {
+      message.error("Please select a time slot!");
+      return;
+    }
+    
     setLoading(true);
-    let payload = {
-      doctor: selectedDoctor?.registration?.doctor,
-      slot: null,
-      reason: values?.reason,
-      other_reason: values?.other_reason,
-      is_equeue: true,
-      amount: returningExpired
-        ? selectedDoctor?.first_time_charge
-        : values?.is_first_visit
-        ? selectedDoctor?.first_time_charge
-        : selectedDoctor?.returning_charge,
-      branch: selectedBranch,
-      payment_method: "cash",
-      date: equeueData?.find((i) => i.id == selectedEqueue)?.date,
-      appointment_date: equeueData?.find((i) => i.id == selectedEqueue)?.date,
-      patient: patientDetails?.id,
-      is_clinic_booking: true,
-    };
-    axios
-      .post(`apiV1/appointment/`, payload)
-      .then(() => {
-        message.success("Appointment Booked Successfully!");
-        form.resetFields();
-        closeModal();
-        const newAppointmentCounter = appointmentCounter + 1;
-        dataValue.dispatch({
-          type: "SET_STATE",
-          payload: {
-            key: "appointmentCounter",
-            value: newAppointmentCounter,
-          },
+    
+    // Different API endpoints and payloads for different booking types
+    if (bookingType === 'slot') {
+      // Use the specific slot booking endpoint
+      const slotPayload = {
+        slot_id: selectedSlot,
+        doctor: selectedDoctor?.registration?.doctor,
+        patient: patientDetails?.id,
+        branch: selectedBranch,
+        reason: values?.reason || "general_consultation",
+        payment_method: "cash",
+        amount: returningExpired
+          ? selectedDoctor?.first_time_charge
+          : values?.is_first_visit
+          ? selectedDoctor?.first_time_charge
+          : selectedDoctor?.returning_charge,
+        is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+        is_equeue: false
+      };
+      
+      axios
+        .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+        .then(() => {
+          message.success("Slot Appointment Booked Successfully!");
+          form.resetFields();
+          closeModal();
+          const newAppointmentCounter = appointmentCounter + 1;
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "appointmentCounter",
+              value: newAppointmentCounter,
+            },
+          });
+        })
+        .catch((err) => {
+          console.log({ err });
+          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        })
+        .finally(() => {
+          setLoading(false);
         });
-      })
-      .catch((err) => {
-        console.log({ err });
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    } else {
+      // Use the existing e-queue booking logic
+      let payload = {
+        doctor: selectedDoctor?.registration?.doctor,
+        reason: values?.reason,
+        other_reason: values?.other_reason,
+        amount: returningExpired
+          ? selectedDoctor?.first_time_charge
+          : values?.is_first_visit
+          ? selectedDoctor?.first_time_charge
+          : selectedDoctor?.returning_charge,
+        branch: selectedBranch,
+        payment_method: "cash",
+        patient: patientDetails?.id,
+        is_clinic_booking: true,
+      };
+      
+      payload.is_equeue = true;
+      payload.slot = null;
+      payload.date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+      payload.appointment_date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+      
+      axios
+        .post(`apiV1/appointment/`, payload)
+        .then(() => {
+          message.success("Appointment Booked Successfully!");
+          form.resetFields();
+          closeModal();
+          const newAppointmentCounter = appointmentCounter + 1;
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "appointmentCounter",
+              value: newAppointmentCounter,
+            },
+          });
+        })
+        .catch((err) => {
+          console.log({ err });
+          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+  };
+
+  // Handle print action from modal
+  const handlePrintAction = () => {
+    const printContent = document.getElementById('print-token');
+    const printWindow = window.open('', '_blank');
+    
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Appointment Token</title>
+          <style>
+            @page {
+              size: auto;
+              margin: 2mm;
+              width: 30mm;
+            }
+            body {
+              font-family: Arial, sans-serif;
+              margin: 0;
+              padding: 2mm;
+              width: 27mm;
+              font-size: 10px;
+              line-height: 1.2;
+            }
+            .thermal-receipt {
+              width: 100%;
+              max-width: 27mm;
+              margin: 0 auto;
+              background: white;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 1px dashed #000;
+              padding-bottom: 3px;
+              margin-bottom: 5px;
+            }
+            .clinic-name {
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 1px;
+              color: #1890ff;
+            }
+            .clinic-location {
+              font-size: 8px;
+              margin-bottom: 3px;
+              color: #666;
+            }
+            .section {
+              margin-bottom: 5px;
+              padding: 2px 0;
+            }
+            .section-title {
+              font-size: 9px;
+              font-weight: bold;
+              border-bottom: 1px solid #1890ff;
+              padding-bottom: 1px;
+              margin-bottom: 2px;
+              text-transform: uppercase;
+              color: #1890ff;
+            }
+            .info-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 2px;
+              font-size: 9px;
+            }
+            .info-label {
+              font-weight: bold;
+              color: #333;
+            }
+            .info-value {
+              text-align: right;
+              color: #000;
+            }
+            .token-row {
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              margin: 5px 0;
+              border: 2px solid #f5222d;
+              padding: 3px;
+              background-color: #fff5f5;
+            }
+            .token-label {
+              font-size: 9px;
+              margin-right: 5px;
+              color: #333;
+            }
+            .token-number {
+              font-size: 14px;
+              font-weight: bold;
+              color: #f5222d;
+            }
+            .qr-section {
+              text-align: center;
+              margin: 5px 0;
+            }
+            .qr-code {
+              width: 60px;
+              height: 60px;
+            }
+            .footer {
+              text-align: center;
+              border-top: 1px dashed #000;
+              padding-top: 3px;
+              margin-top: 5px;
+              font-size: 8px;
+            }
+            .thanks {
+              font-weight: bold;
+              margin-bottom: 2px;
+              color: #52c41a;
+            }
+            .brand {
+              font-weight: bold;
+              margin-top: 2px;
+              color: #1890ff;
+            }
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    
+    // Wait for the content to load before printing
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+      
+      // Close the modal and reset form after printing
+      setShowPrintModal(false);
+      form.resetFields();
+      closeModal();
+    }, 500);
   };
   
   const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
+  const groupedSlots = groupSlotsByDate();
+  const slotsForSelectedDate = selectedDate ? groupedSlots[selectedDate] || [] : [];
+  const { morning, afternoon } = groupSlotsByTimeOfDay(slotsForSelectedDate);
+  const quickDates = getQuickDates();
+
+  // Disable dates that don't have available slots
+  const disabledDate = (current) => {
+    if (!current) return false;
+    const formattedDate = current.format('YYYY-MM-DD');
+    return !availableDates.includes(formattedDate);
+  };
 
   return (
     <React.Fragment>
@@ -427,128 +1028,248 @@ export default function AppointmentForm({
             </Form.Item>
           </Col>
         </Row>
-        {/* Rest of the component remains the same */}
+        
+        {/* Booking Type Selection */}
         <Row gutter={24}>
           <Col md={24}>
-            <Space>
-              <div>
-                <h5>Select e-Queue</h5>
-                <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
-              </div>
-
-              <Button
-                size="small"
-                type="primary"
-                shape="circle"
-                onClick={() => {
-                  fetchEqueueInfo({
-                    doctor: selectedDoctor?.registration?.doctor,
-                    branch: selectedBranch,
-                  });
-                }}
-                icon={<SyncOutlined spin={equeueLoading} />}
-              />
-            </Space>
-            <div className="mt-1 col-md-12">
-              {equeueLoading ? (
-                <Skeleton className="mt-3" />
-              ) : equeueData?.length > 0 ? (
-                <>
-                  <Row gutter={24}>
-                    {displayedData.map((item, index) => {
-                      const isToday = isSame(dayjs(item?.date), "day");
-                      return (
-                        <Col
-                          key={index}
-                          md={12}
-                          className="p-1 mb-1"
-                          onClick={() => setSelectedEqueue(item?.id)}
-                        >
-                          <div
-                            style={{
-                              background:
-                                selectedEqueue === item?.id
-                                  ? "#F7FFF6"
-                                  : "#fff",
-                              borderLeft:
-                                selectedEqueue === item?.id &&
-                                "4px solid #01A400",
-                            }}
-                            className="card p-2 shadow-sm"
-                          >
-                            <div className="th-16">
-                              {isToday
-                                ? "Today"
-                                : dayjs(item?.date).format("Do MMM, YYYY")}
-                            </div>
-                            <hr className="m-0" />
-                            <div style={{width: "100%"}} className="mt-2 d-flex align-items-center gap-2">
-                              <div style={{width: "50%"}} className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                                {item?.waiting_no}
-                              </div>
-                              <div className="ml-2" style={{width: "50%"}}>
-                                <div className="th-fw-400">Waiting Number</div>
-                                <div className="th-18 th-primary th-fw-500">
-                                  {formatExpectedTime(item?.expected_time, item?.date)}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="mt-2">
-                              <p className="th-12 m-0">
-                                *Given Time is approximate can vary by +/-{" "}
-                                {item?.average_time} Min
-                              </p>
-                            </div>
-                          </div>
-                        </Col>
-                      );
-                    })}
-                  </Row>
-                  {equeueData.length > 2 && (
-                    <div className="text-center mt-2">
-                      <Button
-                        icon={showAll ? <UpOutlined /> : <DownOutlined />}
-                        onClick={() => setShowAll(!showAll)}
-                      >
-                        {showAll ? "Show Less" : "Show More"}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="mx-auto mt-2">
-                  <Empty description="E-Queues not available for this clinic!" />
-                  <div className="th-12 text-center">
-                    Appointment cannot be booked until e-Queue is not created!
-                  </div>
-                  <div className="text-center mt-2">
-                    <Button
-                      onClick={() => {
-                        setShowEqueueModal(true);
-                      }}
-                      type="primary"
-                    >
-                      Create e-Queue
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <Form.Item
+              label="Booking Type"
+              name="booking_type"
+              initialValue="equeue"
+            >
+              <Radio.Group 
+                value={bookingType} 
+                onChange={(e) => setBookingType(e.target.value)}
+              >
+                <Radio value="equeue">E-Queue</Radio>
+                <Radio value="slot">Time Slot</Radio>
+              </Radio.Group>
+            </Form.Item>
           </Col>
         </Row>
+        
+        {/* E-Queue Section */}
+        {bookingType === 'equeue' && (
+          <Row gutter={24}>
+            <Col md={24}>
+              <Space>
+                <div>
+                  <h5>Select e-Queue</h5>
+                  <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
+                </div>
+
+                <Button
+                  size="small"
+                  type="primary"
+                  shape="circle"
+                  onClick={refreshEqueueData}
+                  icon={<SyncOutlined spin={equeueLoading} />}
+                />
+              </Space>
+              <div className="mt-1 col-md-12">
+                {equeueLoading ? (
+                  <Skeleton className="mt-3" />
+                ) : equeueData?.length > 0 ? (
+                  <>
+                    <Row gutter={24}>
+                      {displayedData.map((item, index) => {
+                        const isToday = isSame(dayjs(item?.date), "day");
+                        return (
+                          <Col
+                            key={index}
+                            md={12}
+                            className="p-1 mb-1"
+                            onClick={() => setSelectedEqueue(item?.id)}
+                          >
+                            <div
+                              style={{
+                                background:
+                                  selectedEqueue === item?.id
+                                    ? "#F7FFF6"
+                                    : "#fff",
+                                borderLeft:
+                                  selectedEqueue === item?.id &&
+                                  "4px solid #01A400",
+                              }}
+                              className="card p-2 shadow-sm"
+                            >
+                              <div className="th-16">
+                                {isToday
+                                  ? "Today"
+                                  : dayjs(item?.date).format("Do MMM, YYYY")}
+                              </div>
+                              <hr className="m-0" />
+                              <div style={{width: "100%"}} className="mt-2 d-flex align-items-center gap-2">
+                                <div style={{width: "50%"}} className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                                  {item?.waiting_no}
+                                </div>
+                                <div className="ml-2" style={{width: "50%"}}>
+                                  <div className="th-fw-400">Waiting Number</div>
+                                  <div className="th-18 th-primary th-fw-500">
+                                    {formatExpectedTime(item?.expected_time, item?.date)}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-2">
+                                <p className="th-12 m-0">
+                                  *Given Time is approximate can vary by +/-{" "}
+                                  {item?.average_time} Min
+                                </p>
+                              </div>
+                            </div>
+                          </Col>
+                        );
+                      })}
+                    </Row>
+                    {equeueData.length > 2 && (
+                      <div className="text-center mt-2">
+                        <Button
+                          icon={showAll ? <UpOutlined /> : <DownOutlined />}
+                          onClick={() => setShowAll(!showAll)}
+                        >
+                          {showAll ? "Show Less" : "Show More"}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="mx-auto mt-2">
+                    <Empty description="E-Queues not available for this clinic!" />
+                    <div className="th-12 text-center">
+                      Appointment cannot be booked until e-Queue is not created!
+                    </div>
+                    <div className="text-center mt-2">
+                      <Button
+                        onClick={() => {
+                          setShowEqueueModal(true);
+                        }}
+                        type="primary"
+                      >
+                        Create e-Queue
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Col>
+          </Row>
+        )}
+        
+        {/* Time Slots Section */}
+        {bookingType === 'slot' && (
+          <Row gutter={24}>
+            <Col md={24}>
+              <div className="slot-booking-container">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h5 className="m-0">Book by time slot</h5>
+                  <Button
+                    size="small"
+                    type="primary"
+                    shape="circle"
+                    onClick={fetchDoctorAvailability}
+                    icon={<SyncOutlined spin={slotsLoading} />}
+                  />
+                </div>
+                
+                {slotsLoading ? (
+                  <Skeleton className="mt-3" />
+                ) : slotsData?.length > 0 ? (
+                  <>
+                    {/* Date Selector - Only Today, Tomorrow and Calendar */}
+                    <div className="date-selector mb-4">
+                      <div className="d-flex flex-wrap gap-2">
+                        {quickDates.map((dateItem) => (
+                          <Button
+                            key={dateItem.date}
+                            className={`date-pill ${selectedDate === dateItem.date ? 'active' : ''}`}
+                            onClick={() => setSelectedDate(dateItem.date)}
+                          >
+                            {dateItem.label}
+                          </Button>
+                        ))}
+                        <Button
+                          className="date-pill calendar-btn"
+                          onClick={() => {
+                            setTempSelectedDate(selectedDate);
+                            setCalendarVisible(true);
+                          }}
+                          icon={<CalendarOutlined />}
+                        >
+                          Calendar
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {/* Time Slots by Period */}
+                    <div className="time-slots-container">
+                      {morning.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Morning</h6>
+                          <div className="slots-grid">
+                            {morning.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || !slot.allow_online_booking ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || !slot.allow_online_booking}
+                                onClick={() => setSelectedSlot(slot.id)}
+                              >
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {afternoon.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Afternoon</h6>
+                          <div className="slots-grid">
+                            {afternoon.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || !slot.allow_online_booking ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || !slot.allow_online_booking}
+                                onClick={() => setSelectedSlot(slot.id)}
+                              >
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mx-auto mt-2">
+                    <Empty description="No slots available for this doctor!" />
+                    <div className="th-12 text-center">
+                      Please try selecting a different doctor or check back later.
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Col>
+          </Row>
+        )}
       </Form>
-      {equeueData?.length > 0 && (
-        <div className="d-flex justify-content-end">
-          <Button
-            form="appointmentForm"
-            loading={loading}
-            htmlType="submit"
-            type="primary"
-          >
-            Submit
-          </Button>
-        </div>
-      )}
+      <div className="d-flex justify-content-end gap-2">
+        <Button
+          form="appointmentForm"
+          loading={loading}
+          htmlType="submit"
+          type="primary"
+        >
+          Submit
+        </Button>
+        <Button
+          loading={printLoading}
+          type="primary"
+          icon={<PrinterOutlined />}
+          onClick={handlePrint}
+        >
+          Submit & Print
+        </Button>
+      </div>
       <ExplicitEqueueModal
         open={showEqueueModal}
         onCloseModal={() => {
@@ -556,12 +1277,328 @@ export default function AppointmentForm({
         }}
         preSelectedDoctor={selectedDoctor?.registration?.doctor}
         callbackFunc={() => {
-          fetchEqueueInfo({
-            doctor: selectedDoctor?.registration?.doctor,
-            branch: selectedBranch,
-          });
+          refreshEqueueData();
         }}
       />
+      
+      {/* Calendar Modal */}
+      <Modal
+        title="Select a Date"
+        open={calendarVisible}
+        onCancel={handleCancelCalendar}
+        footer={[
+          <Button key="cancel" onClick={handleCancelCalendar}>
+            Cancel
+          </Button>,
+          <Button key="apply" type="primary" onClick={handleApplyDate}>
+            Apply
+          </Button>,
+        ]}
+        centered
+        destroyOnClose
+      >
+        <DatePicker
+          style={{ width: '100%' }}
+          disabledDate={disabledDate}
+          onChange={handleCalendarSelect}
+          format="YYYY-MM-DD"
+          value={tempSelectedDate ? dayjs(tempSelectedDate) : null}
+          size="large"
+        />
+      </Modal>
+      
+      {/* Print Preview Modal - Colored Thermal Receipt Style */}
+      <Modal
+        title="Thermal Receipt Preview"
+        open={showPrintModal}
+        onCancel={() => setShowPrintModal(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setShowPrintModal(false)}>
+            Cancel
+          </Button>,
+          <Button key="print" type="primary" icon={<PrinterOutlined />} onClick={handlePrintAction}>
+            Print
+          </Button>,
+        ]}
+        centered
+        width={350}
+      >
+        <div id="print-token" className="thermal-receipt">
+          {/* Header Section */}
+          <div className="header">
+            <div className="clinic-name">KRISHNA CLINIC</div>
+            <div className="clinic-location">Bhadane 1, Sakri, Dhule</div>
+            <div className="clinic-location">Maharashtra - 713212</div>
+          </div>
+          
+          {/* Doctor Section */}
+          <div className="section">
+            <div className="section-title">Doctor</div>
+            <div className="info-row">
+              <span className="info-label">Name:</span>
+              <span className="info-value">
+                {tokenData ? `${tokenData.doctor__suffix} ${tokenData.doctor__first_name} ${tokenData.doctor__last_name}` : `Dr. ${selectedDoctor?.registration?.name}`}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Specialty:</span>
+              <span className="info-value">General Physician</span>
+            </div>
+          </div>
+          
+          {/* Patient Section */}
+          <div className="section">
+            <div className="section-title">Patient</div>
+            <div className="info-row">
+              <span className="info-label">Name:</span>
+              <span className="info-value">
+                {tokenData ? `${tokenData.patient__first_name} ${tokenData.patient__middle_name || ''} ${tokenData.patient__last_name}`.trim() : 
+                 patientDetails?.name || `${patientDetails?.first_name || ''} ${patientDetails?.middle_name || ''} ${patientDetails?.last_name || ''}`.trim() || 'Patient Name'}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Contact:</span>
+              <span className="info-value">
+                {tokenData?.patient__contact || patientDetails?.contact || 'Contact Number'}
+              </span>
+            </div>
+          </div>
+          
+          {/* Appointment Section */}
+          <div className="section">
+            <div className="section-title">Appointment</div>
+            <div className="token-row">
+              <span className="token-label">Token No:</span>
+              <span className="token-number">{tokenData?.equeue_no || 'N/A'}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Date:</span>
+              <span className="info-value">
+                {tokenData?.appointment_date ? dayjs(tokenData.appointment_date).format("DD/MM/YYYY") : 
+               bookingType === 'equeue' 
+                ? dayjs(equeueData?.find((i) => i.id == selectedEqueue)?.date).format("DD/MM/YYYY")
+                : dayjs(selectedDate).format("DD/MM/YYYY")
+              }
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Time:</span>
+              <span className="info-value">
+                {tokenData?.doctor_expected_visiting_time || 
+                 (bookingType === 'slot' && selectedSlot && slotsData.find(s => s.id === selectedSlot)
+                   ? formatTime(slotsData.find(s => s.id === selectedSlot).start_time)
+                   : '02:35 PM')
+                }
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Duration:</span>
+              <span className="info-value">±60 minutes</span>
+            </div>
+          </div>
+          
+          {/* QR Code Section */}
+          <div className="qr-section">
+            <img 
+              src="https://z-cdn-media.chatglm.cn/files/6421185e-fdef-45d2-8fe7-2f9cb69e907b.png?auth_key=1866837258-3810c4709aed4d48a378ba6c9ca8e1ea-0-5e3046cdd651e98f847a42852b12c5da" 
+              alt="QR Code" 
+              className="qr-code"
+            />
+          </div>
+          
+          {/* Footer Section */}
+          <div className="footer">
+            <div className="thanks">Thanks for Visiting</div>
+            <div>Get Well Soon</div>
+            <div className="brand">Welldone Health</div>
+          </div>
+        </div>
+      </Modal>
+      
+      <style jsx>{`
+        .date-pill {
+          border-radius: 20px;
+          padding: 6px 16px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+        }
+        
+        .date-pill.active {
+          background-color: #1890ff;
+          color: white;
+          border-color: #1890ff;
+        }
+        
+        .date-pill:not(.active) {
+          background-color: white;
+          color: #1890ff;
+          border-color: #1890ff;
+        }
+        
+        .date-pill:not(.active):hover {
+          background-color: #f0f8ff;
+        }
+        
+        .calendar-btn {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+        }
+        
+        .time-period-title {
+          font-weight: 500;
+          color: #333;
+          font-size: 16px;
+        }
+        
+        .slots-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+          gap: 10px;
+        }
+        
+        .time-slot-btn {
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-weight: 500;
+          border: 1px solid #1890ff;
+          background-color: white;
+          color: #1890ff;
+          transition: all 0.2s ease;
+          text-align: center;
+        }
+        
+        .time-slot-btn:not(.disabled):hover {
+          background-color: #e6f7ff;
+        }
+        
+        .time-slot-btn.selected {
+          background-color: #1890ff;
+          color: white;
+          border-color: #1890ff;
+        }
+        
+        .time-slot-btn.disabled {
+          background-color: #f5f5f5;
+          color: #bfbfbf;
+          border-color: #d9d9d9;
+          cursor: not-allowed;
+        }
+        
+        .thermal-receipt {
+          width: 100%;
+          max-width: 27mm;
+          margin: 0 auto;
+          background: white;
+          font-family: Arial, sans-serif;
+          font-size: 10px;
+          line-height: 1.2;
+        }
+        
+        .header {
+          text-align: center;
+          border-bottom: 1px dashed #000;
+          padding-bottom: 3px;
+          margin-bottom: 5px;
+        }
+        
+        .clinic-name {
+          font-size: 12px;
+          font-weight: bold;
+          margin-bottom: 1px;
+          color: #1890ff;
+        }
+        
+        .clinic-location {
+          font-size: 8px;
+          margin-bottom: 3px;
+          color: #666;
+        }
+        
+        .section {
+          margin-bottom: 5px;
+          padding: 2px 0;
+        }
+        
+        .section-title {
+          font-size: 9px;
+          font-weight: bold;
+          border-bottom: 1px solid #1890ff;
+          padding-bottom: 1px;
+          margin-bottom: 2px;
+          text-transform: uppercase;
+          color: #1890ff;
+        }
+        
+        .info-row {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 2px;
+          font-size: 9px;
+        }
+        
+        .info-label {
+          font-weight: bold;
+          color: #333;
+        }
+        
+        .info-value {
+          text-align: right;
+          color: #000;
+        }
+        
+        .token-row {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          margin: 5px 0;
+          border: 2px solid #f5222d;
+          padding: 3px;
+          background-color: #fff5f5;
+        }
+        
+        .token-label {
+          font-size: 9px;
+          margin-right: 5px;
+          color: #333;
+        }
+        
+        .token-number {
+          font-size: 14px;
+          font-weight: bold;
+          color: #f5222d;
+        }
+        
+        .qr-section {
+          text-align: center;
+          margin: 5px 0;
+        }
+        
+        .qr-code {
+          width: 60px;
+          height: 60px;
+        }
+        
+        .footer {
+          text-align: center;
+          border-top: 1px dashed #000;
+          padding-top: 3px;
+          margin-top: 5px;
+          font-size: 8px;
+        }
+        
+        .thanks {
+          font-weight: bold;
+          margin-bottom: 2px;
+          color: #52c41a;
+        }
+        
+        .brand {
+          font-weight: bold;
+          margin-top: 2px;
+          color: #1890ff;
+        }
+      `}</style>
     </React.Fragment>
   );
 }
