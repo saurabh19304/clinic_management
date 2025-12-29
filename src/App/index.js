@@ -1,3 +1,4 @@
+
 /** @format */
 
 // eslint-disable-next-line
@@ -240,6 +241,12 @@ const routes = [
     path: "/config/doctor-profile/accomplishment",
     exact: true,
     Component: lazy(() => import("./page/Profile/Accomplishment")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/config/doctor-profile/pheripheral-opd",
+    exact: true,
+    Component: lazy(() => import("./page/Profile/PheripheralOpd")),
     roles: [1, 4, 7, 8],
   },
   {
