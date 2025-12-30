@@ -1,3 +1,4 @@
+
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -1200,7 +1201,7 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Alert Message */}
+          {/* Alert Message
           <div style={{ 
             display: 'flex', 
             alignItems: 'flex-start', 
@@ -1216,7 +1217,7 @@ const PheripheralOpd = () => {
             <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', lineHeight: '1.5', textAlign: 'center' }}>
               Please change the Time Range or Date, this Time Range has been added to this Branch on this Day.
             </p>
-          </div>
+          </div> */}
           
           {/* Improved Branch Selector */}
           <div style={{ 
