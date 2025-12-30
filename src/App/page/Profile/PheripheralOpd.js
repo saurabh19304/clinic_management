@@ -224,6 +224,11 @@ const PheripheralOpd = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
+  // Function to get the doctor ID from the registration object
+  const getDoctorId = (doctor) => {
+    return doctor.registration?.doctor || doctor.id;
+  };
+  
   // Function to convert 24-hour time to 12-hour format for display
   const formatTime12Hour = (time24) => {
     if (!time24) return '';
@@ -350,14 +355,15 @@ const PheripheralOpd = () => {
       // Set selected doctor based on stored ID or first available
       if (data.length > 0) {
         if (storedDoctorId) {
-          const storedDoctor = data.find(d => d.id.toString() === storedDoctorId);
+          // Find the doctor by checking the registration.doctor field
+          const storedDoctor = data.find(d => getDoctorId(d).toString() === storedDoctorId);
           if (storedDoctor) {
-            setSelectedDoctor(storedDoctor.id.toString());
+            setSelectedDoctor(getDoctorId(storedDoctor).toString());
           } else {
-            setSelectedDoctor(data[0].id.toString());
+            setSelectedDoctor(getDoctorId(data[0]).toString());
           }
         } else {
-          setSelectedDoctor(data[0].id.toString());
+          setSelectedDoctor(getDoctorId(data[0]).toString());
         }
       }
     } catch (error) {
@@ -1527,7 +1533,7 @@ const PheripheralOpd = () => {
                   }}
                 >
                   {doctors.map(doctor => (
-                    <option key={doctor.id} value={doctor.id}>
+                    <option key={getDoctorId(doctor)} value={getDoctorId(doctor)}>
                       {doctor.registration?.name || doctor.user?.name}
                       {doctor.registration?.practice_specialty ? ` - ${doctor.registration.practice_specialty}` : ''}
                     </option>
