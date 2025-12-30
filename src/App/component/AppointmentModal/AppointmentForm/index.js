@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -120,6 +119,8 @@ export default function AppointmentForm({
       })
       .then((res) => {
         const response = res?.data;
+        let hasSlots = false;
+        let hasEqueue = false;
         
         // Check if response is an array or an object with appointment_type
         if (Array.isArray(response)) {
@@ -129,6 +130,9 @@ export default function AppointmentForm({
           
           setSlotsData(slotsData);
           setEqueueData(equeueData);
+          
+          hasSlots = slotsData.length > 0;
+          hasEqueue = equeueData.length > 0;
           
           // Extract unique dates from slots
           const dates = [...new Set(slotsData.map(slot => slot.date))].sort();
@@ -147,6 +151,7 @@ export default function AppointmentForm({
           // If it's a single object with appointment_type
           if (response.appointment_type === "SLOT") {
             setSlotsData(response.data || []);
+            hasSlots = response.data && response.data.length > 0;
             
             // Extract unique dates from slots
             const dates = [...new Set(response.data.map(slot => slot.date))].sort();
@@ -158,12 +163,23 @@ export default function AppointmentForm({
             }
           } else if (response.appointment_type === "QUEUE") {
             setEqueueData(response.data || []);
+            hasEqueue = response.data && response.data.length > 0;
             
             // Set first equeue as selected by default
             if (response.data.length > 0) {
               setSelectedEqueue(response.data[0].id);
             }
           }
+        }
+        
+        // Automatically set booking type based on available data
+        if (hasSlots && !hasEqueue) {
+          setBookingType('slot');
+        } else if (!hasSlots && hasEqueue) {
+          setBookingType('equeue');
+        } else if (hasSlots && hasEqueue) {
+          // If both are available, prioritize slots
+          setBookingType('slot');
         }
         
         // Update the last fetched time
@@ -1031,25 +1047,6 @@ export default function AppointmentForm({
               <Radio.Group>
                 <Radio value={"general_consultation"}>First Time</Radio>
                 <Radio value={"follow_up"}>Returning</Radio>
-              </Radio.Group>
-            </Form.Item>
-          </Col>
-        </Row>
-        
-        {/* Booking Type Selection */}
-        <Row gutter={24}>
-          <Col md={24}>
-            <Form.Item
-              label="Booking Type"
-              name="booking_type"
-              initialValue="equeue"
-            >
-              <Radio.Group 
-                value={bookingType} 
-                onChange={(e) => setBookingType(e.target.value)}
-              >
-                <Radio value="equeue">E-Queue</Radio>
-                <Radio value="slot">Time Slot</Radio>
               </Radio.Group>
             </Form.Item>
           </Col>
