@@ -913,6 +913,25 @@ export default function AppointmentForm({
   const { morning, afternoon, evening } = groupSlotsByTimeOfDay(slotsForSelectedDate);
   const quickDates = getQuickDates();
 
+  // Check if the selected date is in quick dates
+  const isQuickDate = quickDates.some(date => date.date === selectedDate);
+
+  // Format selected date for display
+  const formatSelectedDate = (date) => {
+    if (!date) return '';
+    
+    const today = dayjs().format('YYYY-MM-DD');
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
+    
+    if (date === today) {
+      return `Today, ${dayjs(date).format("D MMM")}`;
+    } else if (date === tomorrow) {
+      return `Tomorrow, ${dayjs(date).format("D MMM")}`;
+    } else {
+      return dayjs(date).format("dddd, D MMM");
+    }
+  };
+
   // Disable dates that don't have available slots
   const disabledDate = (current) => {
     if (!current) return false;
@@ -1182,7 +1201,7 @@ export default function AppointmentForm({
                   <Skeleton className="mt-3" />
                 ) : slotsData?.length > 0 ? (
                   <>
-                    {/* Date Selector - Only Today, Tomorrow and Calendar */}
+                    {/* Date Selector - Always show selected date */}
                     <div className="date-selector mb-4">
                       <div className="d-flex flex-wrap gap-2">
                         {quickDates.map((dateItem) => (
@@ -1194,6 +1213,17 @@ export default function AppointmentForm({
                             {dateItem.label}
                           </Button>
                         ))}
+                        
+                        {/* Show selected date if it's not in quick dates */}
+                        {selectedDate && !isQuickDate && (
+                          <Button
+                            className={`date-pill active`}
+                            onClick={() => setSelectedDate(selectedDate)}
+                          >
+                            {formatSelectedDate(selectedDate)}
+                          </Button>
+                        )}
+                        
                         <Button
                           className="date-pill calendar-btn"
                           onClick={() => {
