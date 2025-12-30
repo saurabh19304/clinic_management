@@ -966,8 +966,8 @@ export default function AppointmentForm({
         layout="vertical"
         className="mt-4"
       >
-        <Row gutter={24}>
-          <Col md={12}>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={24} md={12}>
             <Form.Item
               label="What's The Reason for Your Visit?"
               name="other_reason"
@@ -1038,7 +1038,7 @@ export default function AppointmentForm({
               </Select>
             </Form.Item>
           </Col>
-          <Col md={12}>
+          <Col xs={24} sm={24} md={12}>
             <Form.Item
               label="Have the patient seen these Doctors?"
               name="reason"
@@ -1054,115 +1054,117 @@ export default function AppointmentForm({
         
         {/* E-Queue Section */}
         {bookingType === 'equeue' && (
-          <Row gutter={24}>
-            <Col md={24}>
-              <Space>
-                <div>
-                  <h5>Select e-Queue</h5>
-                  <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
-                </div>
+          <Row gutter={[16, 16]}>
+            <Col span={24}>
+              <Space direction="vertical" className="w-100">
+                <div className="d-flex justify-content-between align-items-center">
+                  <div>
+                    <h5>Select e-Queue</h5>
+                    <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
+                  </div>
 
-                <Button
-                  size="small"
-                  type="primary"
-                  shape="circle"
-                  onClick={refreshEqueueData}
-                  icon={<SyncOutlined spin={equeueLoading} />}
-                />
-              </Space>
-              <div className="mt-1 col-md-12">
-                {equeueLoading ? (
-                  <Skeleton className="mt-3" />
-                ) : equeueData?.length > 0 ? (
-                  <>
-                    <Row gutter={24}>
-                      {displayedData.map((item, index) => {
-                        const isToday = isSame(dayjs(item?.date), "day");
-                        return (
-                          <Col
-                            key={index}
-                            md={12}
-                            className="p-1 mb-1"
-                            onClick={() => setSelectedEqueue(item?.id)}
-                          >
-                            <div
-                              style={{
-                                background:
-                                  selectedEqueue === item?.id
-                                    ? "#F7FFF6"
-                                    : "#fff",
-                                borderLeft:
-                                  selectedEqueue === item?.id &&
-                                  "4px solid #01A400",
-                              }}
-                              className="card p-2 shadow-sm"
+                  <Button
+                    size="small"
+                    type="primary"
+                    shape="circle"
+                    onClick={refreshEqueueData}
+                    icon={<SyncOutlined spin={equeueLoading} />}
+                  />
+                </div>
+                <div className="mt-1">
+                  {equeueLoading ? (
+                    <Skeleton className="mt-3" />
+                  ) : equeueData?.length > 0 ? (
+                    <>
+                      <Row gutter={[16, 16]}>
+                        {displayedData.map((item, index) => {
+                          const isToday = isSame(dayjs(item?.date), "day");
+                          return (
+                            <Col
+                              key={index}
+                              xs={24} sm={12} md={12}
+                              className="p-1 mb-1"
+                              onClick={() => setSelectedEqueue(item?.id)}
                             >
-                              <div className="th-16">
-                                {isToday
-                                  ? "Today"
-                                  : dayjs(item?.date).format("Do MMM, YYYY")}
-                              </div>
-                              <hr className="m-0" />
-                              <div style={{width: "100%"}} className="mt-2 d-flex align-items-center gap-2">
-                                <div style={{width: "50%"}} className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                                  {item?.waiting_no}
+                              <div
+                                style={{
+                                  background:
+                                    selectedEqueue === item?.id
+                                      ? "#F7FFF6"
+                                      : "#fff",
+                                  borderLeft:
+                                    selectedEqueue === item?.id &&
+                                    "4px solid #01A400",
+                                }}
+                                className="card p-2 shadow-sm"
+                              >
+                                <div className="th-16">
+                                  {isToday
+                                    ? "Today"
+                                    : dayjs(item?.date).format("Do MMM, YYYY")}
                                 </div>
-                                <div className="ml-2" style={{width: "50%"}}>
-                                  <div className="th-fw-400">Waiting Number</div>
-                                  <div className="th-18 th-primary th-fw-500">
-                                    {formatExpectedTime(item?.expected_time, item?.date)}
+                                <hr className="m-0" />
+                                <div className="mt-2 d-flex align-items-center gap-2">
+                                  <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                                    {item?.waiting_no}
+                                  </div>
+                                  <div className="ml-2">
+                                    <div className="th-fw-400">Waiting Number</div>
+                                    <div className="th-18 th-primary th-fw-500">
+                                      {formatExpectedTime(item?.expected_time, item?.date)}
+                                    </div>
                                   </div>
                                 </div>
+                                <div className="mt-2">
+                                  <p className="th-12 m-0">
+                                    *Given Time is approximate can vary by +/-{" "}
+                                    {item?.average_time} Min
+                                  </p>
+                                </div>
                               </div>
-                              <div className="mt-2">
-                                <p className="th-12 m-0">
-                                  *Given Time is approximate can vary by +/-{" "}
-                                  {item?.average_time} Min
-                                </p>
-                              </div>
-                            </div>
-                          </Col>
-                        );
-                      })}
-                    </Row>
-                    {equeueData.length > 2 && (
+                            </Col>
+                          );
+                        })}
+                      </Row>
+                      {equeueData.length > 2 && (
+                        <div className="text-center mt-2">
+                          <Button
+                            icon={showAll ? <UpOutlined /> : <DownOutlined />}
+                            onClick={() => setShowAll(!showAll)}
+                          >
+                            {showAll ? "Show Less" : "Show More"}
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mx-auto mt-2">
+                      <Empty description="E-Queues not available for this clinic!" />
+                      <div className="th-12 text-center">
+                        Appointment cannot be booked until e-Queue is not created!
+                      </div>
                       <div className="text-center mt-2">
                         <Button
-                          icon={showAll ? <UpOutlined /> : <DownOutlined />}
-                          onClick={() => setShowAll(!showAll)}
+                          onClick={() => {
+                            setShowEqueueModal(true);
+                          }}
+                          type="primary"
                         >
-                          {showAll ? "Show Less" : "Show More"}
+                          Create e-Queue
                         </Button>
                       </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="mx-auto mt-2">
-                    <Empty description="E-Queues not available for this clinic!" />
-                    <div className="th-12 text-center">
-                      Appointment cannot be booked until e-Queue is not created!
                     </div>
-                    <div className="text-center mt-2">
-                      <Button
-                        onClick={() => {
-                          setShowEqueueModal(true);
-                        }}
-                        type="primary"
-                      >
-                        Create e-Queue
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </Space>
             </Col>
           </Row>
         )}
         
         {/* Time Slots Section */}
         {bookingType === 'slot' && (
-          <Row gutter={24}>
-            <Col md={24}>
+          <Row gutter={[16, 16]}>
+            <Col span={24}>
               <div className="slot-booking-container">
                 <div className="d-flex justify-content-between align-items-center mb-3">
                   <h5 className="m-0">Book by time slot</h5>
@@ -1274,7 +1276,7 @@ export default function AppointmentForm({
           </Row>
         )}
       </Form>
-      <div className="d-flex justify-content-end gap-2">
+      <div className="d-flex justify-content-end gap-2 flex-wrap mt-3">
         <Button
           form="appointmentForm"
           loading={loading}
@@ -1318,6 +1320,7 @@ export default function AppointmentForm({
         ]}
         centered
         destroyOnClose
+        width={320}
       >
         <DatePicker
           style={{ width: '100%' }}
@@ -1343,7 +1346,7 @@ export default function AppointmentForm({
           </Button>,
         ]}
         centered
-        width={350}
+        width={320}
       >
         <div id="print-token" className="thermal-receipt">
           {/* Header Section */}
@@ -1475,7 +1478,7 @@ export default function AppointmentForm({
         
         .slots-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
           gap: 10px;
         }
         
@@ -1619,6 +1622,27 @@ export default function AppointmentForm({
           font-weight: bold;
           margin-top: 2px;
           color: #1890ff;
+        }
+        
+        @media (max-width: 576px) {
+          .slots-grid {
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 8px;
+          }
+          
+          .date-pill {
+            padding: 4px 12px;
+            font-size: 12px;
+          }
+          
+          .time-slot-btn {
+            padding: 6px 8px;
+            font-size: 12px;
+          }
+          
+          .time-period-title {
+            font-size: 14px;
+          }
         }
       `}</style>
     </React.Fragment>
