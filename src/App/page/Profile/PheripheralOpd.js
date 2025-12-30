@@ -1,2434 +1,1757 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useData } from "../../../../context/data-context";
+import { useAuth } from "../../../../context/auth-context";
+import dayjs from "dayjs";
+import { now, diff, format, isAfter, isSame } from "../../../utils/timeProvider";
+import axios from "axios";
+import {
+  Avatar,
+  Button,
+  Col,
+  Empty,
+  Form,
+  Input,
+  Radio,
+  Row,
+  Select,
+  Skeleton,
+  Space,
+  message,
+  Tag,
+  DatePicker,
+  Modal,
+  Divider,
+} from "antd";
+import {
+  CheckCircleOutlined,
+  DownOutlined,
+  SyncOutlined,
+  UpOutlined,
+  PlusOutlined,
+  CalendarOutlined,
+  PrinterOutlined,
+} from "@ant-design/icons";
+import ExplicitEqueueModal from "../../ExplicitEqueueModal";
 
-// src/App/page/Profile/PheripheralOpd.js
+const { Option } = Select;
 
-import React, { useState, useEffect } from 'react';
-import { 
-  AlertCircle, 
-  Clock, 
-  Plus, 
-  Trash2, 
-  CheckCircle, 
-  X,
-  Calendar,
-  User,
-  Activity,
-  Settings,
-  RefreshCw,
-  LogIn,
-  WifiOff,
-  AlertTriangle,
-  Shield,
-  Key,
-  Eye,
-  EyeOff,
-  Copy,
-  ExternalLink,
-  Info,
-  MapPin,
-  ChevronDown
-} from 'lucide-react';
-import axios from 'axios';
-import { message } from 'antd';
-// FIX: Add the missing import for MiniOnboardingModal
-import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
+export default function AppointmentForm({
+  patientDetails,
+  closeModal,
+  contact,
+  selectedDoctor,
+}) {
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const [loading, setLoading] = useState(false);
+  const [printLoading, setPrintLoading] = useState(false);
+  const [equeueData, setEqueueData] = useState([]);
+  const [equeueLoading, setEqueueLoading] = useState(false);
+  const [selectedEqueue, setSelectedEqueue] = useState();
+  const [symptoms, setSymptoms] = useState([]);
+  const [symptomsLoading, setSymptomsLoading] = useState(false);
+  const [searchTimeout, setSearchTimeout] = useState(null);
+  const [customSymptoms, setCustomSymptoms] = useState([]);
+  const [inputVisible, setInputVisible] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef(null);
+  const {
+    selectedBranch,
+    selectedDoctorDetails,
+    appointmentCounter,
+    equeueLastFetched,
+  } = storedData;
+  const [showAll, setShowAll] = useState(false);
+  const [returningExpired, setReturningExpired] = useState(false);
+  const [showEqueueModal, setShowEqueueModal] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [appointmentData, setAppointmentData] = useState(null);
+  const [tokenData, setTokenData] = useState(null);
+  const [form] = Form.useForm();
+  
+  // New state variables for slots
+  const [slotsData, setSlotsData] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState();
+  const [bookingType, setBookingType] = useState('equeue'); // 'equeue' or 'slot'
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [calendarVisible, setCalendarVisible] = useState(false);
+  const [availableDates, setAvailableDates] = useState([]);
+  const [tempSelectedDate, setTempSelectedDate] = useState(null);
 
-// Import the medical facility icon
-const medicalIconUrl = "https://z-cdn-media.chatglm.cn/files/d25a540d-6e1d-4681-9313-e9e9ac3860aa.png?auth_key=1866675300-eb21e3d57e014d4cbf72038d6c741c5e-0-c4bc37fb7432603b9e249c9fb79a3bc4";
+  // Default options that should always appear at top
+  const defaultOptions = [
+    { id: 'default-1', symptomes: 'General Consultation' },
+    { id: 'default-2', symptomes: 'Follow-up' }
+  ];
 
-// Custom TimePicker Component with 12-hour format
-const TimePicker = ({ value, onChange, id, disabled = false }) => {
-  // Convert 24-hour time string to 12-hour format
-  const convert24To12 = (time24) => {
-    if (!time24) return { hour: '12', minute: '00', period: 'AM' };
+  // Function to find and select the next available slot
+  const selectNextAvailableSlot = (slots, date) => {
+    if (!slots || slots.length === 0) return null;
     
-    const [hours, minutes] = time24.split(':');
-    const hour = parseInt(hours, 10);
-    const minute = minutes;
+    const now = dayjs();
+    const today = dayjs().format('YYYY-MM-DD');
+    const isToday = date === today;
     
-    let period = 'AM';
-    let hour12 = hour;
+    // Filter out booked and expired slots
+    const availableSlots = slots.filter(slot => !slot.is_booked && !slot.is_expired);
     
-    if (hour >= 12) {
-      period = 'PM';
-      if (hour > 12) hour12 = hour - 12;
-    }
+    if (availableSlots.length === 0) return null;
     
-    if (hour12 === 0) hour12 = 12;
-    
-    return {
-      hour: hour12.toString().padStart(2, '0'),
-      minute,
-      period
-    };
-  };
-  
-  // Convert 12-hour format to 24-hour time string
-  const convert12To24 = (hour, minute, period) => {
-    let hour24 = parseInt(hour, 10);
-    
-    if (period === 'PM' && hour24 < 12) {
-      hour24 += 12;
-    } else if (period === 'AM' && hour24 === 12) {
-      hour24 = 0;
-    }
-    
-    return `${hour24.toString().padStart(2, '0')}:${minute}`;
-  };
-  
-  // Initialize state from 24-hour value
-  const [time12, setTime12] = useState(convert24To12(value));
-  
-  // Update state when value prop changes
-  useEffect(() => {
-    setTime12(convert24To12(value));
-  }, [value]);
-  
-  // Handle changes to any part of the time
-  const handleChange = (field, newValue) => {
-    const newTime12 = { ...time12, [field]: newValue };
-    setTime12(newTime12);
-    
-    // Convert to 24-hour format and call onChange
-    const time24 = convert12To24(newTime12.hour, newTime12.minute, newTime12.period);
-    onChange(time24);
-  };
-  
-  // Generate hour options (01-12)
-  const hourOptions = Array.from({ length: 12 }, (_, i) => {
-    const hour = (i + 1).toString().padStart(2, '0');
-    return <option key={hour} value={hour}>{hour}</option>;
-  });
-  
-  // Generate minute options (00-59)
-  const minuteOptions = Array.from({ length: 60 }, (_, i) => {
-    const minute = i.toString().padStart(2, '0');
-    return <option key={minute} value={minute}>{minute}</option>;
-  });
-  
-  return (
-    <div style={{ 
-      display: 'flex', 
-      alignItems: 'center', 
-      border: '1px solid #d1d5db',
-      borderRadius: '20px',
-      padding: '6px 12px',
-      fontSize: '14px',
-      width: '100%',
-      outline: 'none'
-    }}>
-      <span style={{ marginRight: '6px', color: '#64748b' }}>🕐</span>
-      <select
-        id={`${id}-hour`}
-        value={time12.hour}
-        onChange={(e) => handleChange('hour', e.target.value)}
-        disabled={disabled}
-        style={{
-          border: 'none',
-          outline: 'none',
-          fontSize: '14px',
-          backgroundColor: 'transparent',
-          marginRight: '4px'
-        }}
-      >
-        {hourOptions}
-      </select>
-      <span style={{ margin: '0 4px', color: '#64748b' }}>:</span>
-      <select
-        id={`${id}-minute`}
-        value={time12.minute}
-        onChange={(e) => handleChange('minute', e.target.value)}
-        disabled={disabled}
-        style={{
-          border: 'none',
-          outline: 'none',
-          fontSize: '14px',
-          backgroundColor: 'transparent',
-          marginRight: '4px'
-        }}
-      >
-        {minuteOptions}
-      </select>
-      <select
-        id={`${id}-period`}
-        value={time12.period}
-        onChange={(e) => handleChange('period', e.target.value)}
-        disabled={disabled}
-        style={{
-          border: 'none',
-          outline: 'none',
-          fontSize: '14px',
-          backgroundColor: 'transparent',
-          fontWeight: '500'
-        }}
-      >
-        <option value="AM">AM</option>
-        <option value="PM">PM</option>
-      </select>
-    </div>
-  );
-};
-
-// Main component export
-const PheripheralOpd = () => {
-  // State for managing the onboarding modal
-  const [showOnboardingModal, setShowOnboardingModal] = useState(false);
-  const [branchList, setBranchList] = useState([]);
-  const [isLoadingBranches, setIsLoadingBranches] = useState(false);
-  const [branchError, setBranchError] = useState(null);
-  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
-  
-  // State for doctors
-  const [doctors, setDoctors] = useState([]);
-  const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
-  const [doctorsError, setDoctorsError] = useState(null);
-  const [selectedDoctor, setSelectedDoctor] = useState('');
-  
-  // State for doctor schedule
-  const [schedule, setSchedule] = useState(null);
-  const [isLoadingSchedule, setIsLoadingSchedule] = useState(false);
-  const [scheduleError, setScheduleError] = useState(null);
-  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
-  const [scheduleNotFound, setScheduleNotFound] = useState(false);
-  
-  // NEW: State for schedule save error
-  const [scheduleSaveError, setScheduleSaveError] = useState(null);
-  
-  // Get IDs from local storage
-  const storedBranchId = localStorage.getItem('selectedBranch');
-  const storedDoctorId = localStorage.getItem('selectedDoctor');
-  
-  // Form state
-  const [appointmentType, setAppointmentType] = useState('QUEUE');
-  const [cycleDays, setCycleDays] = useState(7);
-  const [appointmentLimit, setAppointmentLimit] = useState(50);
-  const [avgCheckupTime, setAvgCheckupTime] = useState(15);
-  const [isActive, setIsActive] = useState(true);
-  
-  // Weekday mapping
-  const weekdayMap = {
-    'Monday': 'MON',
-    'Tuesday': 'TUE',
-    'Wednesday': 'WED',
-    'Thursday': 'THU',
-    'Friday': 'FRI',
-    'Saturday': 'SAT',
-    'Sunday': 'SUN'
-  };
-  
-  // Reverse weekday mapping (API to UI)
-  const reverseWeekdayMap = {
-    'MON': 'Monday',
-    'TUE': 'Tuesday',
-    'WED': 'Wednesday',
-    'THU': 'Thursday',
-    'FRI': 'Friday',
-    'SAT': 'Saturday',
-    'SUN': 'Sunday'
-  };
-  
-  // State for responsive design
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  
-  // Update window width on resize
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-    
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-  
-  // Function to get the doctor ID from the registration object
-  const getDoctorId = (doctor) => {
-    return doctor.registration?.doctor || doctor.id;
-  };
-  
-  // Function to convert 24-hour time to 12-hour format for display
-  const formatTime12Hour = (time24) => {
-    if (!time24) return '';
-    
-    const [hours, minutes] = time24.split(':');
-    const hour = parseInt(hours, 10);
-    const minute = minutes;
-    
-    let period = 'AM';
-    let hour12 = hour;
-    
-    if (hour >= 12) {
-      period = 'PM';
-      if (hour > 12) hour12 = hour - 12;
-    }
-    
-    if (hour12 === 0) hour12 = 12;
-    
-    return `${hour12.toString().padStart(2, '0')}:${minute} ${period}`;
-  };
-  
-  // Fetch branches from API
-  const fetchBranches = async () => {
-    setIsLoadingBranches(true);
-    setBranchError(null);
-    
-    try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setBranchError('No authentication token found');
-        setIsLoadingBranches(false);
-        return;
-      }
-      
-      const response = await fetch('https://apidemo.welldonehealth.in/apiV1/user-branch/', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+    // If it's today, find the next slot after current time
+    if (isToday) {
+      const futureSlots = availableSlots.filter(slot => {
+        const [hours, minutes] = slot.start_time.split(':');
+        const slotTime = dayjs().hour(hours).minute(minutes);
+        return slotTime.isAfter(now);
       });
       
-      if (!response.ok) {
-        if (response.status === 401) {
-          setBranchError('Authentication failed (401 Unauthorized)');
-        } else {
-          setBranchError(`Failed to fetch branches: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingBranches(false);
-        return;
+      if (futureSlots.length > 0) {
+        // Sort by time and select the earliest one
+        futureSlots.sort((a, b) => {
+          const timeA = dayjs(a.start_time, 'HH:mm:ss');
+          const timeB = dayjs(b.start_time, 'HH:mm:ss');
+          return timeA.diff(timeB);
+        });
+        
+        return futureSlots[0].id;
       }
-      
-      const data = await response.json();
-      
-      // Transform API data to match our component structure
-      const transformedBranches = data.map(branch => ({
-        id: branch.id,
-        name: branch.name || branch.establishment_name,
-        branch: branch.branch || branch.name,
-        slug: branch.slug || branch.name?.toLowerCase().replace(/\s+/g, '-'),
-        state: branch.state || '',
-        address: branch.address || '',
-        establishment_name: branch.establishment_name || branch.name,
-      }));
-      
-      setBranches(transformedBranches);
-      setBranchList(transformedBranches); // Also update branchList for validation
-      
-      // Set active branch based on stored ID or first available
-      if (transformedBranches.length > 0) {
-        if (storedBranchId) {
-          const storedBranch = transformedBranches.find(b => b.id.toString() === storedBranchId);
-          if (storedBranch) {
-            setActiveBranch(storedBranch.name);
-          } else {
-            setActiveBranch(transformedBranches[0].name);
-          }
-        } else {
-          setActiveBranch(transformedBranches[0].name);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-      setBranchError(`Error fetching branches: ${error.message}`);
-    } finally {
-      setIsLoadingBranches(false);
-    }
-  };
-  
-  // Fetch doctors from API
-  const fetchDoctors = async () => {
-    setIsLoadingDoctors(true);
-    setDoctorsError(null);
-    
-    try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setDoctorsError('No authentication token found');
-        setIsLoadingDoctors(false);
-        return;
-      }
-      
-      const response = await fetch('https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setDoctorsError('Authentication failed (401 Unauthorized)');
-        } else {
-          setDoctorsError(`Failed to fetch doctors: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingDoctors(false);
-        return;
-      }
-      
-      const data = await response.json();
-      setDoctors(data);
-      
-      // Set selected doctor based on stored ID or first available
-      if (data.length > 0) {
-        if (storedDoctorId) {
-          // Find the doctor by checking the registration.doctor field
-          const storedDoctor = data.find(d => getDoctorId(d).toString() === storedDoctorId);
-          if (storedDoctor) {
-            setSelectedDoctor(getDoctorId(storedDoctor).toString());
-          } else {
-            setSelectedDoctor(getDoctorId(data[0]).toString());
-          }
-        } else {
-          setSelectedDoctor(getDoctorId(data[0]).toString());
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching doctors:', error);
-      setDoctorsError(`Error fetching doctors: ${error.message}`);
-    } finally {
-      setIsLoadingDoctors(false);
-    }
-  };
-  
-  // Fetch doctor schedule from API
-  const fetchSchedule = async () => {
-    // Use stored IDs from local storage
-    const doctorId = storedDoctorId || selectedDoctor;
-    const branchId = storedBranchId;
-    
-    if (!doctorId || !branchId) {
-      console.log('Missing doctor or branch ID, skipping schedule fetch');
-      setScheduleNotFound(false);
-      return;
     }
     
-    setIsLoadingSchedule(true);
-    setScheduleError(null);
-    setScheduleNotFound(false);
-    // Clear any previous save errors when fetching new schedule
-    setScheduleSaveError(null);
-    
-    try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setScheduleError('No authentication token found');
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      const response = await fetch(`https://apidemo.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setScheduleError('Authentication failed (401 Unauthorized)');
-        } else if (response.status === 404) {
-          // No schedule found yet, which is fine
-          console.log('No schedule found for this doctor and branch (404)');
-          setSchedule(null);
-          setScheduleNotFound(true);
-          // Reset form to defaults when no schedule exists
-          resetFormToDefaults();
-        } else {
-          setScheduleError(`Failed to fetch schedule: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      // Check if the response is HTML (which would indicate a 404 page)
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/html')) {
-        console.log('Received HTML response, treating as 404');
-        setSchedule(null);
-        setScheduleNotFound(true);
-        resetFormToDefaults();
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      const data = await response.json();
-      setSchedule(data);
-      setScheduleNotFound(false);
-      
-      // Update form state with fetched data
-      setAppointmentType(data.appointment_type || 'QUEUE');
-      setCycleDays(data.cycle_days || 7);
-      setAppointmentLimit(data.appointment_limit_per_day || 50);
-      setAvgCheckupTime(data.average_checkup_time || 15); // This sets the average checkup time from API
-      setIsActive(data.is_active !== undefined ? data.is_active : true);
-      
-      // Update shifts in the UI based on the fetched data
-      if (data.shifts && data.shifts.length > 0) {
-        updateShiftsFromSchedule(data.shifts);
-      } else {
-        resetShiftsToDefaults();
-      }
-      
-    } catch (error) {
-      console.error('Error fetching schedule:', error);
-      setScheduleError(`Error fetching schedule: ${error.message}`);
-    } finally {
-      setIsLoadingSchedule(false);
-    }
-  };
-  
-  // Reset form to default values
-  const resetFormToDefaults = () => {
-    setAppointmentType('QUEUE');
-    setCycleDays(7);
-    setAppointmentLimit(50);
-    setAvgCheckupTime(15);
-    setIsActive(true);
-    resetShiftsToDefaults();
-    // Clear any save errors when resetting form
-    setScheduleSaveError(null);
-  };
-  
-  // Reset shifts to default values
-  const resetShiftsToDefaults = () => {
-    // Initialize all days as disabled with empty shifts
-    const initialDaysEnabled = {};
-    const initialDayShifts = {};
-    
-    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(day => {
-      initialDaysEnabled[day] = false;
-      initialDayShifts[day] = [];
+    // If it's not today or there are no future slots today, select the earliest available slot
+    const sortedSlots = [...availableSlots].sort((a, b) => {
+      const timeA = dayjs(a.start_time, 'HH:mm:ss');
+      const timeB = dayjs(b.start_time, 'HH:mm:ss');
+      return timeA.diff(timeB);
     });
     
-    setDaysEnabled(initialDaysEnabled);
-    setDayShifts(initialDayShifts);
-    
-    // Set common shifts to default values
-    setCommonShifts([
-      { id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true },
-      { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
-    ]);
+    return sortedSlots[0].id;
   };
-  
-  // Update shifts in the UI based on the fetched schedule
-  const updateShiftsFromSchedule = (shifts) => {
-    // Create a new dayShifts object
-    const newDayShifts = {
-      Monday: [],
-      Tuesday: [],
-      Wednesday: [],
-      Thursday: [],
-      Friday: [],
-      Saturday: [],
-      Sunday: []
-    };
-    
-    // Create a new daysEnabled object
-    const newDaysEnabled = {
-      Monday: false,
-      Tuesday: false,
-      Wednesday: false,
-      Thursday: false,
-      Friday: false,
-      Saturday: false,
-      Sunday: false
-    };
-    
-    // Populate the shifts from the API response
-    shifts.forEach(shift => {
-      const dayName = reverseWeekdayMap[shift.weekday];
-      if (dayName) {
-        newDaysEnabled[dayName] = true;
-        newDayShifts[dayName].push({
-          id: shift.id, // Use the actual shift ID from the API
-          startTime: shift.start_time.substring(0, 5), // Remove seconds
-          endTime: shift.end_time.substring(0, 5), // Remove seconds
-          allowOnline: shift.allow_online_booking
-        });
+
+  useEffect(() => {
+    if (selectedDoctor) {
+      const patientLastAppointment = patientDetails?.last_appointment;
+      if (patientLastAppointment) {
+        const isExpired =
+          diff(dayjs(patientLastAppointment), "day") >
+          selectedDoctor?.returning_expire_duration;
+        setReturningExpired(isExpired);
       }
-    });
-    
-    setDayShifts(newDayShifts);
-    setDaysEnabled(newDaysEnabled);
-    
-    // Also update common shifts based on the most common pattern
-    if (shifts.length > 0) {
-      // Find the day with the most shifts to use as a template
-      const dayWithMostShifts = Object.keys(newDayShifts).reduce((a, b) => 
-        newDayShifts[a].length > newDayShifts[b].length ? a : b
-      );
       
-      if (newDayShifts[dayWithMostShifts].length > 0) {
-        setCommonShifts(newDayShifts[dayWithMostShifts].map(shift => ({
-          ...shift,
-          id: Date.now() + Math.random() // Generate a unique ID for common shifts
-        })));
-      }
+      // Fetch both slots and equeue data using the new unified API
+      fetchDoctorAvailability();
+      
+      // Fetch symptoms when doctor is selected
+      fetchSymptoms();
     }
-  };
-  
-  // Save or update doctor schedule to API
-  const saveSchedule = async () => {
-    // Use stored IDs from local storage
-    const doctorId = storedDoctorId || selectedDoctor;
-    const branchId = storedBranchId;
+  }, [selectedDoctor]);
+
+  // Fetch both slots and equeue data from the new unified API
+  const fetchDoctorAvailability = () => {
+    if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
     
-    if (!doctorId || !branchId) {
-      message.error('Please select a doctor and branch');
-      return;
-    }
+    setSlotsLoading(true);
+    setEqueueLoading(true);
     
-    setIsSavingSchedule(true);
-    setScheduleSaveError(null); // Clear any previous errors
-    
-    try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        message.error('No authentication token found');
-        setIsSavingSchedule(false);
-        return;
-      }
-      
-      // Prepare the shifts array for the API
-      const apiShifts = [];
-      
-      // Add all enabled shifts to the API payload
-      Object.keys(dayShifts).forEach(day => {
-        if (daysEnabled[day]) {
-          dayShifts[day].forEach(shift => {
-            apiShifts.push({
-              weekday: weekdayMap[day],
-              start_time: shift.startTime,
-              end_time: shift.endTime,
-              allow_online_booking: shift.allowOnline
-            });
-          });
+    axios
+      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+        params: {
+          doctor: selectedDoctor.registration.doctor,
+          branch: selectedBranch
         }
-      });
-      
-      // Check if at least one day has shifts
-      if (apiShifts.length === 0) {
-        message.error('Please add at least one shift for a working day');
-        setIsSavingSchedule(false);
-        return;
-      }
-      
-      // Prepare the payload
-      const payload = {
-        doctor: parseInt(doctorId),
-        branch: parseInt(branchId),
-        appointment_type: appointmentType,
-        cycle_days: cycleDays,
-        appointment_limit_per_day: appointmentLimit,
-        average_checkup_time: avgCheckupTime,
-        shifts: apiShifts
-      };
-      
-      // Determine if we should use POST (create) or PUT (update)
-      const isUpdate = schedule !== null && !scheduleNotFound;
-      
-      // Send the request
-      let response;
-      if (isUpdate) {
-        // Update existing schedule
-        response = await axios.put('https://apidemo.welldonehealth.in/apiV1/doctor-schedule/', payload, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
+      })
+      .then((res) => {
+        const response = res?.data;
+        let hasSlots = false;
+        let hasEqueue = false;
+        let slotsData = [];
+        let equeueData = [];
+        
+        // Check if response is an array or an object with appointment_type
+        if (Array.isArray(response)) {
+          // If it's an array, it might contain both slot and queue data
+          slotsData = response.find(item => item.appointment_type === "SLOT")?.data || [];
+          equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
+          
+          setSlotsData(slotsData);
+          setEqueueData(equeueData);
+          
+          hasSlots = slotsData.length > 0;
+          hasEqueue = equeueData.length > 0;
+          
+          // Extract unique dates from slots
+          const dates = [...new Set(slotsData.map(slot => slot.date))].sort();
+          setAvailableDates(dates);
+          
+          // Set first available date as selected by default
+          if (dates.length > 0) {
+            setSelectedDate(dates[0]);
+            
+            // Auto-select the next available slot for the first date
+            const firstDateSlots = slotsData.filter(slot => slot.date === dates[0]);
+            const nextSlotId = selectNextAvailableSlot(firstDateSlots, dates[0]);
+            if (nextSlotId) {
+              setSelectedSlot(nextSlotId);
+            }
           }
-        });
-        message.success("Doctor schedule updated successfully!");
-      } else {
-        // Create new schedule
-        response = await axios.post('https://apidemo.welldonehealth.in/apiV1/doctor-schedule/', payload, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
+          
+          // Set first equeue as selected by default
+          if (equeueData.length > 0) {
+            setSelectedEqueue(equeueData[0].id);
           }
-        });
-        message.success("Doctor schedule created successfully!");
-      }
-      
-      setScheduleNotFound(false);
-      
-      // Fetch the updated schedule
-      fetchSchedule();
-      
-    } catch (error) {
-      console.error('Error saving schedule:', error);
-      
-      // Handle the specific error response format
-      let errorMessage = "Failed to save doctor schedule.";
-      
-      if (error.response && error.response.data) {
-        // Check if the response is an array with a string message
-        if (Array.isArray(error.response.data) && error.response.data.length > 0) {
-          errorMessage = error.response.data[0];
-        } 
-        // Check if the response has a message property
-        else if (error.response.data.message) {
-          errorMessage = error.response.data.message;
-        }
-        // Check for non-field errors
-        else if (error.response.data.non_field_errors && Array.isArray(error.response.data.non_field_errors)) {
-          errorMessage = error.response.data.non_field_errors.join(', ');
-        }
-        // Check for field-specific errors
-        else if (typeof error.response.data === 'object') {
-          const errorFields = Object.keys(error.response.data);
-          if (errorFields.length > 0) {
-            const firstField = errorFields[0];
-            const fieldErrors = error.response.data[firstField];
-            if (Array.isArray(fieldErrors) && fieldErrors.length > 0) {
-              errorMessage = fieldErrors[0];
-            } else if (typeof fieldErrors === 'string') {
-              errorMessage = fieldErrors;
+        } else if (response && response.appointment_type) {
+          // If it's a single object with appointment_type
+          if (response.appointment_type === "SLOT") {
+            slotsData = response.data || [];
+            setSlotsData(slotsData);
+            hasSlots = slotsData.length > 0;
+            
+            // Extract unique dates from slots
+            const dates = [...new Set(slotsData.map(slot => slot.date))].sort();
+            setAvailableDates(dates);
+            
+            // Set first available date as selected by default
+            if (dates.length > 0) {
+              setSelectedDate(dates[0]);
+              
+              // Auto-select the next available slot for the first date
+              const firstDateSlots = slotsData.filter(slot => slot.date === dates[0]);
+              const nextSlotId = selectNextAvailableSlot(firstDateSlots, dates[0]);
+              if (nextSlotId) {
+                setSelectedSlot(nextSlotId);
+              }
+            }
+          } else if (response.appointment_type === "QUEUE") {
+            equeueData = response.data || [];
+            setEqueueData(equeueData);
+            hasEqueue = equeueData.length > 0;
+            
+            // Set first equeue as selected by default
+            if (equeueData.length > 0) {
+              setSelectedEqueue(equeueData[0].id);
             }
           }
         }
-      }
-      
-      // Set the error in state to display in UI
-      setScheduleSaveError(errorMessage);
-      // Also show as a message
-      message.error(errorMessage);
-    } finally {
-      setIsSavingSchedule(false);
-    }
-  };
-  
-  // Function to handle branch creation
-  const handleBranchCreation = async (values) => {
-    const { establishment_name, branch } = values;
-    
-    // Check for duplicates before submitting
-    const existsInBranches = branchList.some(
-      b => 
-        b.establishment_name?.toLowerCase() === establishment_name.toLowerCase() && 
-        b.branch?.toLowerCase() === branch.toLowerCase()
-    );
-    
-    if (existsInBranches) {
-      message.error("This hospital branch already exists!");
-      return;
-    }
-    
-    // If no duplicates, proceed with API call
-    try {
-      const token = localStorage.getItem('authToken');
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/branch/', values, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+        
+        // Automatically set booking type based on available data
+        if (hasSlots && !hasEqueue) {
+          setBookingType('slot');
+        } else if (!hasSlots && hasEqueue) {
+          setBookingType('equeue');
+        } else if (hasSlots && hasEqueue) {
+          // If both are available, prioritize slots
+          setBookingType('slot');
         }
+        
+        // Update the last fetched time
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "equeueLastFetched",
+            value: format("DD/MM/YYYY, h:mm A"),
+          },
+        });
+      })
+      .catch((err) => {
+        console.error("Error fetching doctor availability:", err);
+        message.error("Failed to load doctor availability");
+      })
+      .finally(() => {
+        setSlotsLoading(false);
+        setEqueueLoading(false);
       });
-      message.success("Hospital branch created successfully!");
-      setShowOnboardingModal(false);
-      fetchBranches(); // Refresh the list
-    } catch (error) {
-      if (error.response?.status === 400 && error.response?.data?.message?.includes("already exists")) {
-        message.error("This hospital branch already exists.");
+  };
+
+  // Handle date selection - auto-select next available slot for the new date
+  const handleDateChange = (newDate) => {
+    setSelectedDate(newDate);
+    
+    // Auto-select the next available slot for the new date
+    if (newDate && slotsData.length > 0) {
+      const dateSlots = slotsData.filter(slot => slot.date === newDate);
+      const nextSlotId = selectNextAvailableSlot(dateSlots, newDate);
+      if (nextSlotId) {
+        setSelectedSlot(nextSlotId);
       } else {
-        message.error(error.response?.data?.message || "Failed to create hospital branch.");
+        setSelectedSlot(null); // No available slots for this date
       }
     }
   };
-  
-  // Other existing state and functions
-  const [isOnline, setIsOnline] = useState(true);
-  const [authError, setAuthError] = useState(false);
-  const [tokenValidation, setTokenValidation] = useState({ valid: true, reason: '' });
-  const [showTokenDetails, setShowTokenDetails] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
-  const [activeBranch, setActiveBranch] = useState('');
-  const [branches, setBranches] = useState([]);
-  const [commonShifts, setCommonShifts] = useState([
-    { id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true },
-    { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
-  ]);
-  const [days, setDays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
-  const [daysEnabled, setDaysEnabled] = useState({
-    Monday: true,
-    Tuesday: true,
-    Wednesday: true,
-    Thursday: true,
-    Friday: true,
-    Saturday: true,
-    Sunday: false
-  });
-  const [dayShifts, setDayShifts] = useState({
-    Monday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Tuesday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Wednesday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Thursday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Friday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Saturday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-    Sunday: []
-  });
-  
-  // Missing function declarations
-  const getAuthToken = () => localStorage.getItem('authToken');
-  const setAuthToken = (token) => localStorage.setItem('authToken', token);
-  const copyTokenToClipboard = () => {
-    const token = getAuthToken();
-    if (token) {
-      navigator.clipboard.writeText(token);
-      alert('Token copied to clipboard!');
-    }
+
+  // Group slots by date
+  const groupSlotsByDate = () => {
+    const grouped = {};
+    slotsData.forEach(slot => {
+      if (!grouped[slot.date]) {
+        grouped[slot.date] = [];
+      }
+      grouped[slot.date].push(slot);
+    });
+    return grouped;
   };
-  
-  const handleAddCommonShift = () => {
-    const newShift = {
-      id: Date.now(),
-      startTime: '09:00',
-      endTime: '13:00',
-      allowOnline: true
-    };
-    setCommonShifts([...commonShifts, newShift]);
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
-  
-  const handleDeleteCommonShift = (id) => {
-    setCommonShifts(commonShifts.filter(shift => shift.id !== id));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
-  
-  const handleDayToggle = (day) => {
-    setDaysEnabled(prev => ({
-      ...prev,
-      [day]: !prev[day]
-    }));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
-  
-  const handleAddDayShift = (day) => {
-    const newShift = {
-      id: Date.now(),
-      startTime: '09:00',
-      endTime: '13:00',
-      allowOnline: true
-    };
-    setDayShifts(prev => ({
-      ...prev,
-      [day]: [...prev[day], newShift]
-    }));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
-  
-  const handleDeleteDayShift = (day, id) => {
-    setDayShifts(prev => ({
-      ...prev,
-      [day]: prev[day].filter(shift => shift.id !== id)
-    }));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
-  
-  // Updated calculateTotalSlots function to use avgCheckupTime instead of hardcoded 10 minutes
-  const calculateTotalSlots = (shifts, avgCheckupTime) => {
-    return shifts.reduce((total, shift) => {
-      const [startHour, startMin] = shift.startTime.split(':').map(Number);
-      const [endHour, endMin] = shift.endTime.split(':').map(Number);
-      const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
-      // Use the avgCheckupTime parameter instead of hardcoded 10 minutes
-      return total + Math.floor(duration / avgCheckupTime);
-    }, 0);
-  };
-  
-  // Apply common shifts to all enabled days
-  const applyCommonShiftsToAllDays = () => {
-    const newDayShifts = {};
-    const newDaysEnabled = { ...daysEnabled };
+
+  // Group slots by time of day (morning, afternoon, evening)
+  const groupSlotsByTimeOfDay = (slots) => {
+    const morning = [];
+    const afternoon = [];
+    const evening = [];
     
-    days.forEach(day => {
-      if (newDaysEnabled[day]) {
-        newDayShifts[day] = commonShifts.map(shift => ({
-          ...shift,
-          id: Date.now() + Math.random() // Generate a unique ID
-        }));
-      } else {
-        newDayShifts[day] = [];
+    slots.forEach(slot => {
+      const hour = parseInt(slot.start_time.split(':')[0]);
+      
+      if (hour >= 5 && hour < 12) {
+        morning.push(slot);
+      } else if (hour >= 12 && hour < 17) {
+        afternoon.push(slot);
+      } else if (hour >= 17 && hour < 21) {
+        evening.push(slot);
       }
     });
     
-    setDayShifts(newDayShifts);
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
+    return { morning, afternoon, evening };
   };
-  
-  // Handle cancel button - reset form to original state
-  const handleCancel = () => {
-    // Reset form to default values
-    resetFormToDefaults();
+
+  // Format time for display
+  const formatTime = (timeString) => {
+    return dayjs(timeString, "HH:mm:ss").format("hh:mm A");
+  };
+
+  // Get today and tomorrow dates if they have available slots
+  const getQuickDates = () => {
+    const today = dayjs().format('YYYY-MM-DD');
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
+    const quickDates = [];
     
-    // Show confirmation message
-    message.info("Form has been reset to default values.");
+    if (availableDates.includes(today)) {
+      quickDates.push({
+        date: today,
+        label: `Today, ${dayjs(today).format("D MMM")}`
+      });
+    }
+    
+    if (availableDates.includes(tomorrow)) {
+      quickDates.push({
+        date: tomorrow,
+        label: `Tomorrow, ${dayjs(tomorrow).format("D MMM")}`
+      });
+    }
+    
+    return quickDates;
+  };
+
+  // Handle date selection from calendar
+  const handleCalendarSelect = (date) => {
+    if (date) {
+      const formattedDate = date.format('YYYY-MM-DD');
+      setTempSelectedDate(formattedDate);
+    }
+  };
+
+  // Apply selected date from calendar
+  const handleApplyDate = () => {
+    if (tempSelectedDate) {
+      handleDateChange(tempSelectedDate);
+    }
+    setCalendarVisible(false);
+    setTempSelectedDate(null);
+  };
+
+  // Cancel calendar selection
+  const handleCancelCalendar = () => {
+    setCalendarVisible(false);
+    setTempSelectedDate(null);
+  };
+
+  // Fetch symptoms from API
+  const fetchSymptoms = (searchTerm = "") => {
+    if (!selectedDoctor?.registration?.doctor) return;
+    
+    setSymptomsLoading(true);
+    axios
+      .get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+        params: {
+          frequent: true,
+          doctor_id: selectedDoctor.registration.doctor,
+          search: searchTerm,
+          branch: selectedBranch
+        }
+      })
+      .then((res) => {
+        setSymptoms(res?.data || []);
+      })
+      .catch((err) => {
+        console.error("Error fetching symptoms:", err);
+        message.error("Failed to load symptoms");
+      })
+      .finally(() => {
+        setSymptomsLoading(false);
+      });
+  };
+
+  // Add new symptom to catalog
+  const addNewSymptom = async (symptomText) => {
+    try {
+      const payload = {
+        status: true,
+        branch: selectedBranch,
+        symptomes: symptomText,
+        is_diagnosis: false
+      };
+      
+      const response = await axios.post(
+        `https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, 
+        payload
+      );
+      
+      if (response.data) {
+        message.success("New symptom added successfully!");
+        // Refresh symptoms list to include the new one
+        fetchSymptoms();
+        return response.data;
+      }
+    } catch (err) {
+      console.error("Error adding new symptom:", err);
+      message.error("Failed to add new symptom");
+      throw err;
+    }
+  };
+
+  // Handle search with debounce
+  const handleSearch = (value) => {
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      fetchSymptoms(value);
+    }, 500);
+    
+    setSearchTimeout(timeout);
+  };
+
+  // Handle custom symptom input
+  const handleInputConfirm = async () => {
+    if (inputValue && !symptoms.find(s => s.symptomes === inputValue) && !customSymptoms.includes(inputValue)) {
+      try {
+        // Add the new symptom to the backend
+        const newSymptom = await addNewSymptom(inputValue);
+        
+        // Set the form value
+        form.setFieldValue('other_reason', inputValue);
+        
+        // Close input
+        setInputVisible(false);
+        setInputValue("");
+      } catch (error) {
+        // If adding fails, still allow the custom symptom locally
+        setCustomSymptoms([...customSymptoms, inputValue]);
+        form.setFieldValue('other_reason', inputValue);
+        setInputVisible(false);
+        setInputValue("");
+      }
+    } else {
+      setInputVisible(false);
+      setInputValue("");
+    }
+  };
+
+  const showInput = () => {
+    setInputVisible(true);
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+    }, 100);
+  };
+
+  // Alternative solution using mode="tags" - simpler approach
+  const handleSelectChange = async (value) => {
+    if (value && !symptoms.find(s => s.symptomes === value) && !defaultOptions.find(o => o.symptomes === value)) {
+      // This is a custom value not in the options
+      try {
+        await addNewSymptom(value);
+        form.setFieldValue('other_reason', value);
+      } catch (error) {
+        // Even if API fails, keep the value in the form
+        form.setFieldValue('other_reason', value);
+      }
+    }
+  };
+
+  // Refresh equeue data using the new unified API
+  const refreshEqueueData = () => {
+    if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
+    
+    setEqueueLoading(true);
+    
+    axios
+      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+        params: {
+          doctor: selectedDoctor.registration.doctor,
+          branch: selectedBranch
+        }
+      })
+      .then((res) => {
+        const response = res?.data;
+        
+        // Check if response is an array or an object with appointment_type
+        if (Array.isArray(response)) {
+          // If it's an array, find the queue data
+          const equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
+          setEqueueData(equeueData);
+          
+          // Set first equeue as selected by default
+          if (equeueData.length > 0) {
+            setSelectedEqueue(equeueData[0].id);
+          }
+        } else if (response && response.appointment_type === "QUEUE") {
+          // If it's a single object with appointment_type
+          setEqueueData(response.data || []);
+          
+          // Set first equeue as selected by default
+          if (response.data.length > 0) {
+            setSelectedEqueue(response.data[0].id);
+          }
+        }
+        
+        // Update the last fetched time
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "equeueLastFetched",
+            value: format("DD/MM/YYYY, h:mm A"),
+          },
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setEqueueLoading(false);
+      });
+  };
+
+  const formatExpectedTime = (expectedTime, date) => {
+    const time = dayjs(expectedTime, "HH:mm:ss");
+    const appointmentDate = dayjs(date);
+    const isToday = isSame(appointmentDate, "day");
+    
+    if (time.hour() < 8 || time.hour() >= 20) {
+      const clinicStartTime = dayjs().set('hour', 9).set('minute', 0);
+      const adjustedTime = clinicStartTime.add(time.minute(), 'minute');
+      return adjustedTime.format("hh:mm A");
+    }
+    
+    if (isToday && isAfter(time)) {
+      return format("hh:mm A");
+    }
+    
+    return time.format("hh:mm A");
+  };
+
+  // Fetch appointment data for printing with improved retry logic
+  const fetchAppointmentData = async (appointmentId, patientId, doctorId) => {
+    try {
+      const today = dayjs().format('YYYY-MM-DD');
+      
+      // Try multiple times with increasing delays
+      for (let attempt = 0; attempt < 5; attempt++) {
+        // Exponential backoff: 0.5s, 1s, 2s, 4s, 8s
+        const delay = Math.pow(2, attempt - 1) * 1000;
+        
+        if (attempt > 0) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+        
+        const response = await axios.get(
+          `https://apidemo.welldonehealth.in/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}`
+        );
+        
+        const allAppointments = response.data;
+        
+        // Find the appointment with matching ID
+        let appointment = null;
+        
+        // All appointments (both equeue and slot) are in the equeue array
+        if (allAppointments.equeue) {
+          // First try to find by exact ID
+          appointment = allAppointments.equeue.find(apt => apt.id === appointmentId);
+          
+          // If not found by ID, try to find by patient and doctor combination
+          if (!appointment && patientId && doctorId) {
+            appointment = allAppointments.equeue.find(apt => 
+              apt.patient === patientId && 
+              apt.doctor === doctorId &&
+              apt.appointment_type === (bookingType === 'slot' ? 'SLOT' : 'QUEUE')
+            );
+          }
+        }
+        
+        if (appointment) {
+          setTokenData(appointment);
+          return appointment;
+        }
+      }
+      
+      // If we've exhausted all retries and still haven't found the appointment
+      console.log("Appointment not found after retries, using fallback data");
+      return null;
+    } catch (error) {
+      console.error("Error fetching appointment data:", error);
+      message.error("Failed to fetch appointment data");
+      return null;
+    }
+  };
+
+  // Handle print button click
+  const handlePrint = () => {
+    form.validateFields().then(values => {
+      if (bookingType === 'equeue' && equeueData?.length > 0 && !selectedEqueue) {
+        message.error("Please select an e-queue!");
+        return;
+      }
+      
+      if (bookingType === 'slot' && !selectedSlot) {
+        message.error("Please select a time slot!");
+        return;
+      }
+      
+      setPrintLoading(true);
+      
+      // Different API endpoints and payloads for different booking types
+      if (bookingType === 'slot') {
+        // Use the specific slot booking endpoint
+        const slotPayload = {
+          slot_id: selectedSlot,
+          doctor: selectedDoctor?.registration?.doctor,
+          patient: patientDetails?.id,
+          branch: selectedBranch,
+          reason: values?.reason || "general_consultation",
+          payment_method: "cash",
+          amount: returningExpired
+            ? selectedDoctor?.first_time_charge
+            : values?.is_first_visit
+            ? selectedDoctor?.first_time_charge
+            : selectedDoctor?.returning_charge,
+          is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+          is_equeue: false
+        };
+        
+        axios
+          .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+          .then(async (res) => {
+            // Set appointment data for print preview
+            setAppointmentData({
+              ...res.data,
+              ...slotPayload,
+              bookingType: 'slot'
+            });
+            
+            // Fetch real appointment data with patient and doctor info for fallback
+            await fetchAppointmentData(
+              res.data.id, 
+              patientDetails?.id, 
+              selectedDoctor?.registration?.doctor
+            );
+            
+            // Show print preview modal
+            setShowPrintModal(true);
+            
+            // Update appointment counter
+            const newAppointmentCounter = appointmentCounter + 1;
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "appointmentCounter",
+                value: newAppointmentCounter,
+              },
+            });
+          })
+          .catch((err) => {
+            console.log({ err });
+            // Display the actual error message from the API response
+            const errorMessage = err?.response?.data?.error || err?.response?.data?.message || "Something went wrong!";
+            message.error(errorMessage);
+          })
+          .finally(() => {
+            setPrintLoading(false);
+          });
+      } else {
+        // Use the existing e-queue booking logic
+        let payload = {
+          doctor: selectedDoctor?.registration?.doctor,
+          reason: values?.reason,
+          other_reason: values?.other_reason,
+          amount: returningExpired
+            ? selectedDoctor?.first_time_charge
+            : values?.is_first_visit
+            ? selectedDoctor?.first_time_charge
+            : selectedDoctor?.returning_charge,
+          branch: selectedBranch,
+          payment_method: "cash",
+          patient: patientDetails?.id,
+          is_clinic_booking: true,
+        };
+        
+        payload.is_equeue = true;
+        payload.slot = null;
+        payload.date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+        payload.appointment_date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+        
+        axios
+          .post(`apiV1/appointment/`, payload)
+          .then(async (res) => {
+            // Set appointment data for print preview
+            setAppointmentData({
+              ...res.data,
+              ...payload,
+              bookingType: 'equeue'
+            });
+            
+            // Fetch real appointment data with patient and doctor info for fallback
+            await fetchAppointmentData(
+              res.data.id, 
+              patientDetails?.id, 
+              selectedDoctor?.registration?.doctor
+            );
+            
+            // Show print preview modal
+            setShowPrintModal(true);
+            
+            // Update appointment counter
+            const newAppointmentCounter = appointmentCounter + 1;
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "appointmentCounter",
+                value: newAppointmentCounter,
+              },
+            });
+          })
+          .catch((err) => {
+            console.log({ err });
+            message.error(err?.response?.data?.message ?? "Something went wrong!");
+          })
+          .finally(() => {
+            setPrintLoading(false);
+          });
+      }
+    });
+  };
+
+  const onSubmit = (values) => {
+    if (bookingType === 'equeue' && equeueData?.length > 0 && !selectedEqueue) {
+      message.error("Please select an e-queue!");
+      return;
+    }
+    
+    if (bookingType === 'slot' && !selectedSlot) {
+      message.error("Please select a time slot!");
+      return;
+    }
+    
+    setLoading(true);
+    
+    // Different API endpoints and payloads for different booking types
+    if (bookingType === 'slot') {
+      // Use the specific slot booking endpoint
+      const slotPayload = {
+        slot_id: selectedSlot,
+        doctor: selectedDoctor?.registration?.doctor,
+        patient: patientDetails?.id,
+        branch: selectedBranch,
+        reason: values?.reason || "general_consultation",
+        payment_method: "cash",
+        amount: returningExpired
+          ? selectedDoctor?.first_time_charge
+          : values?.is_first_visit
+          ? selectedDoctor?.first_time_charge
+          : selectedDoctor?.returning_charge,
+        is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+        is_equeue: false
+      };
+      
+      axios
+        .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+        .then(() => {
+          message.success("Slot Appointment Booked Successfully!");
+          form.resetFields();
+          closeModal();
+          const newAppointmentCounter = appointmentCounter + 1;
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "appointmentCounter",
+              value: newAppointmentCounter,
+            },
+          });
+        })
+        .catch((err) => {
+          console.log({ err });
+          // Display the actual error message from the API response
+          const errorMessage = err?.response?.data?.error || err?.response?.data?.message || "Something went wrong!";
+          message.error(errorMessage);
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    } else {
+      // Use the existing e-queue booking logic
+      let payload = {
+        doctor: selectedDoctor?.registration?.doctor,
+        reason: values?.reason,
+        other_reason: values?.other_reason,
+        amount: returningExpired
+          ? selectedDoctor?.first_time_charge
+          : values?.is_first_visit
+          ? selectedDoctor?.first_time_charge
+          : selectedDoctor?.returning_charge,
+        branch: selectedBranch,
+        payment_method: "cash",
+        patient: patientDetails?.id,
+        is_clinic_booking: true,
+      };
+      
+      payload.is_equeue = true;
+      payload.slot = null;
+      payload.date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+      payload.appointment_date = equeueData?.find((i) => i.id == selectedEqueue)?.date;
+      
+      axios
+        .post(`apiV1/appointment/`, payload)
+        .then(() => {
+          message.success("Appointment Booked Successfully!");
+          form.resetFields();
+          closeModal();
+          const newAppointmentCounter = appointmentCounter + 1;
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "appointmentCounter",
+              value: newAppointmentCounter,
+            },
+          });
+        })
+        .catch((err) => {
+          console.log({ err });
+          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+  };
+
+  // Handle print action from modal
+  const handlePrintAction = () => {
+    const printContent = document.getElementById('print-token');
+    const printWindow = window.open('', '_blank');
+    
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Appointment Token</title>
+          <style>
+            @page {
+              size: auto;
+              margin: 2mm;
+              width: 30mm;
+            }
+            body {
+              font-family: Arial, sans-serif;
+              margin: 0;
+              padding: 2mm;
+              width: 27mm;
+              font-size: 10px;
+              line-height: 1.2;
+            }
+            .thermal-receipt {
+              width: 100%;
+              max-width: 27mm;
+              margin: 0 auto;
+              background: white;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 1px dashed #000;
+              padding-bottom: 3px;
+              margin-bottom: 5px;
+            }
+            .clinic-name {
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 1px;
+              color: #1890ff;
+            }
+            .clinic-location {
+              font-size: 8px;
+              margin-bottom: 3px;
+              color: #666;
+            }
+            .section {
+              margin-bottom: 5px;
+              padding: 2px 0;
+            }
+            .section-title {
+              font-size: 9px;
+              font-weight: bold;
+              border-bottom: 1px solid #1890ff;
+              padding-bottom: 1px;
+              margin-bottom: 2px;
+              text-transform: uppercase;
+              color: #1890ff;
+            }
+            .info-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 2px;
+              font-size: 9px;
+            }
+            .info-label {
+              font-weight: bold;
+              color: #333;
+            }
+            .info-value {
+              text-align: right;
+              color: #000;
+            }
+            .token-row {
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              margin: 5px 0;
+              border: 2px solid #f5222d;
+              padding: 3px;
+              background-color: #fff5f5;
+            }
+            .token-label {
+              font-size: 9px;
+              margin-right: 5px;
+              color: #333;
+            }
+            .token-number {
+              font-size: 14px;
+              font-weight: bold;
+              color: #f5222d;
+            }
+            .qr-section {
+              text-align: center;
+              margin: 5px 0;
+            }
+            .qr-code {
+              width: 60px;
+              height: 60px;
+            }
+            .footer {
+              text-align: center;
+              border-top: 1px dashed #000;
+              padding-top: 3px;
+              margin-top: 5px;
+              font-size: 8px;
+            }
+            .thanks {
+              font-weight: bold;
+              margin-bottom: 2px;
+              color: #52c41a;
+            }
+            .brand {
+              font-weight: bold;
+              margin-top: 2px;
+              color: #1890ff;
+            }
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    
+    // Wait for the content to load before printing
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+      
+      // Close the modal and reset form after printing
+      setShowPrintModal(false);
+      form.resetFields();
+      closeModal();
+    }, 500);
   };
   
-  // Fetch schedule when component mounts or when stored IDs change
-  useEffect(() => {
-    if (storedDoctorId && storedBranchId) {
-      fetchSchedule();
+  const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
+  const groupedSlots = groupSlotsByDate();
+  const slotsForSelectedDate = selectedDate ? groupedSlots[selectedDate] || [] : [];
+  const { morning, afternoon, evening } = groupSlotsByTimeOfDay(slotsForSelectedDate);
+  const quickDates = getQuickDates();
+
+  // Check if the selected date is in quick dates
+  const isQuickDate = quickDates.some(date => date.date === selectedDate);
+
+  // Format selected date for display
+  const formatSelectedDate = (date) => {
+    if (!date) return '';
+    
+    const today = dayjs().format('YYYY-MM-DD');
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
+    
+    if (date === today) {
+      return `Today, ${dayjs(date).format("D MMM")}`;
+    } else if (date === tomorrow) {
+      return `Tomorrow, ${dayjs(date).format("D MMM")}`;
+    } else {
+      return dayjs(date).format("dddd, D MMM");
     }
-  }, [storedDoctorId, storedBranchId]);
-  
-  useEffect(() => {
-    // Fetch branches and doctors on component mount
-    fetchBranches();
-    fetchDoctors();
-  }, []);
-  
-  // Responsive breakpoints
-  const isMobile = windowWidth < 768;
-  const isTablet = windowWidth >= 768 && windowWidth < 1024;
-  const isDesktop = windowWidth >= 1024;
-  
+  };
+
+  // Disable dates that don't have available slots
+  const disabledDate = (current) => {
+    if (!current) return false;
+    const formattedDate = current.format('YYYY-MM-DD');
+    return !availableDates.includes(formattedDate);
+  };
+
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      backgroundColor: '#f8fafc', 
-      padding: isMobile ? '12px' : '16px',
-      maxWidth: '100%',
-      overflowX: 'hidden'
-    }}>
-      <div style={{ 
-        maxWidth: isDesktop ? '1280px' : '100%', 
-        margin: '0 auto',
-        width: '100%'
-      }}>
-        {/* Header Section */}
-        <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-          <h1 style={{ 
-            fontSize: isMobile ? '20px' : '24px', 
-            fontWeight: '700', 
-            color: '#1e293b', 
-            marginBottom: '16px', 
-            letterSpacing: '-0.025em',
-            textAlign: isMobile ? 'center' : 'left'
-          }}>
-            Doctor Visiting & OPD Timings
-          </h1>
-          
-          {/* Network Status Indicator */}
-          {!isOnline && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <WifiOff style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
-              <div>
-                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', textAlign: 'center' }}>
-                  You are offline
-                </p>
-                <p style={{ color: '#991b1b', fontSize: isMobile ? '11px' : '12px', textAlign: 'center' }}>
-                  Please check your internet connection and try again.
-                </p>
-              </div>
-            </div>
-          )}
-          
-          {/* Authentication Error Alert */}
-          {authError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              padding: isMobile ? '12px' : '16px', 
-              backgroundColor: '#fef3c7', 
-              border: '1px solid #fcd34d', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <Shield style={{ color: '#d97706', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
-              <div style={{ flex: 1 }}>
-                <p style={{ color: '#92400e', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', marginBottom: '8px', textAlign: 'center' }}>
-                  Authentication Failed (401 Unauthorized)
-                </p>
-                <p style={{ color: '#78350f', fontSize: isMobile ? '12px' : '13px', lineHeight: '1.5', marginBottom: '12px', textAlign: 'center' }}>
-                  The API server is responding but requires a valid authentication token.
-                </p>
-                
-                {tokenValidation && (
-                  <div style={{ 
-                    backgroundColor: '#fef2f2', 
-                    border: '1px solid #fecaca', 
-                    borderRadius: '6px', 
-                    padding: '8px 12px', 
-                    marginBottom: '12px' 
-                  }}>
-                    <p style={{ color: '#b91c1c', fontSize: '12px', fontWeight: '500', marginBottom: '4px' }}>
-                      Token Validation Result:
-                    </p>
-                    <p style={{ color: '#991b1b', fontSize: '11px' }}>
-                      {tokenValidation.valid ? '✓ Token format is valid' : `✗ ${tokenValidation.reason}`}
-                    </p>
-                  </div>
+    <React.Fragment>
+      <Row
+        className="mb-2 p-2 border th-br-5 th-pointer w-100 "
+        justify={"space-between"}
+        align={"middle"}
+        style={{
+          background: "#F0F5FF",
+          border: "1px solid #3F96FE !important",
+        }}
+      >
+        <Space>
+          <Avatar className="mr-2" src={selectedDoctor?.user?.avatar}>
+            {!selectedDoctor?.user?.avatar &&
+              [
+                selectedDoctor?.user?.name
+                  ?.split(" ")[0]
+                  ?.substring(0, 1)
+                  ?.toUpperCase(),
+                selectedDoctor?.user?.name
+                  ?.split(" ")[1]
+                  ?.substring(0, 1)
+                  ?.toUpperCase() ?? "",
+              ]?.join("")}
+          </Avatar>
+          <div className="">
+            <div className="">Dr. {selectedDoctor?.registration?.name}</div>
+            <div className="th-12">{selectedDoctor?.user?.contact}</div>
+          </div>
+        </Space>
+      </Row>
+      {returningExpired && (
+        <div className="text-danger">
+          *Note :{" "}
+          <i>
+            The returning consultation period has expired, and the consultation
+            fee will now be the same as the initial consultation fee.
+          </i>
+        </div>
+      )}
+      <Form
+        onFinish={onSubmit}
+        form={form}
+        id="appointmentForm"
+        layout="vertical"
+        className="mt-4"
+      >
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={24} md={12}>
+            <Form.Item
+              label="What's The Reason for Your Visit?"
+              name="other_reason"
+              rules={[{ required: false, message: "Reason is required!" }]}
+            >
+              <Select
+                showSearch
+                placeholder="Select or type to add new reason..."
+                loading={symptomsLoading}
+                filterOption={false}
+                onSearch={handleSearch}
+                onChange={handleSelectChange}
+                notFoundContent={null}
+                allowClear
+                dropdownRender={(menu) => (
+                  <>
+                    {menu}
+                    {inputVisible && (
+                      <div style={{ padding: 8 }}>
+                        <Input
+                          ref={inputRef}
+                          placeholder="Type new reason..."
+                          value={inputValue}
+                          onChange={(e) => setInputValue(e.target.value)}
+                          onPressEnter={handleInputConfirm}
+                          onBlur={handleInputConfirm}
+                        />
+                      </div>
+                    )}
+                    {!inputVisible && (
+                      <Button
+                        type="text"
+                        icon={<PlusOutlined />}
+                        style={{ width: '100%', textAlign: 'left' }}
+                        onClick={showInput}
+                      >
+                        Add new reason
+                      </Button>
+                    )}
+                  </>
                 )}
-                
-                <div style={{ 
-                  display: 'flex', 
-                  gap: '8px', 
-                  flexWrap: 'wrap', 
-                  marginBottom: '12px',
-                  justifyContent: isMobile ? 'center' : 'flex-start'
-                }}>
-                  <button
-                    onClick={() => {
-                      const token = prompt('Please enter your valid authentication token:');
-                      if (token) {
-                        setAuthToken(token);
-                        // Retry fetching branches and doctors after setting token
-                        fetchBranches();
-                        fetchDoctors();
-                      }
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#dc2626',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <Key size={14} style={{ marginRight: '6px' }} />
-                    Enter Valid Token
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowTokenDetails(!showTokenDetails);
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#6b7280',
-                      color: '#ffffff'
-                    }}
-                  >
-                    {showTokenDetails ? <EyeOff size={14} style={{ marginRight: '6px' }} /> : <Eye size={14} style={{ marginRight: '6px' }} />}
-                    {showTokenDetails ? 'Hide' : 'Show'} Token Details
-                  </button>
-                  <button
-                    onClick={copyTokenToClipboard}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#3b82f6',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <Copy size={14} style={{ marginRight: '6px' }} />
-                    Copy Token
-                  </button>
-                </div>
-                
-                {showTokenDetails && (
-                  <div style={{ 
-                    backgroundColor: '#f3f4f6', 
-                    border: '1px solid #d1d5db', 
-                    borderRadius: '6px', 
-                    padding: '10px', 
-                    marginBottom: '12px',
-                    fontSize: '12px',
-                    fontFamily: 'monospace',
-                    wordBreak: 'break-all'
-                  }}>
-                    <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Current Token: {getAuthToken() ? getAuthToken().substring(0, 30) + '...' : 'None'}
-                    </p>
-                    <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Branch API URL: https://apidemo.welldonehealth.in/apiV1/user-branch/
-                    </p>
-                    <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Doctors API URL: https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7
-                    </p>
-                    <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Schedule API URL: https://apidemo.welldonehealth.in/apiV1/doctor-schedule/
-                    </p>
-                    <p style={{ color: '#059669', fontSize: '11px', fontWeight: '600' }}>
-                      ✓ Using stored IDs from local storage
-                    </p>
-                  </div>
-                )}
-                
-                <div style={{ 
-                  display: 'flex', 
-                  gap: '8px', 
-                  flexWrap: 'wrap',
-                  justifyContent: isMobile ? 'center' : 'flex-start'
-                }}>
-                  <button
-                    onClick={() => {
-                      localStorage.clear();
-                      sessionStorage.clear();
-                      setRetryCount(prev => prev + 1);
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#ef4444',
-                      color: '#ffffff'
-                    }}
-                  >
-                    Clear Storage
-                  </button>
-                  <button
-                    onClick={() => {
-                      window.open('https://apidemo.welldonehealth.in/apiV1/user-branch/', '_blank');
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#10b981',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <ExternalLink size={14} style={{ marginRight: '6px' }} />
-                    Test Branch API
-                  </button>
-                  <button
-                    onClick={() => {
-                      window.open('https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7', '_blank');
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#10b981',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <ExternalLink size={14} style={{ marginRight: '6px' }} />
-                    Test Doctors API
-                  </button>
-                  <button
-                    onClick={() => {
-                      const doctorId = storedDoctorId || 'N/A';
-                      const branchId = storedBranchId || 'N/A';
-                      window.open(`https://apidemo.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
-                    }}
-                    style={{
-                      padding: isMobile ? '8px 12px' : '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#10b981',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <ExternalLink size={14} style={{ marginRight: '6px' }} />
-                    Test Schedule API
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-          
-          {/* Schedule Loading/Error Indicator */}
-          {isLoadingSchedule && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#eff6ff', 
-              border: '1px solid #bfdbfe', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }}>⟳</div>
-              <div>
-                <p style={{ color: '#1e40af', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', textAlign: 'center' }}>
-                  Loading doctor schedule...
-                </p>
-              </div>
-            </div>
-          )}
-          
-          {/* Schedule Not Found Info */}
-          {scheduleNotFound && !isLoadingSchedule && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              padding: isMobile ? '12px' : '16px', 
-              backgroundColor: '#f0fdf4', 
-              border: '1px solid #bbf7d0', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <Info style={{ color: '#16a34a', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
-              <div style={{ flex: 1 }}>
-                <p style={{ color: '#15803d', fontSize: isMobile ? '13px' : '14px', fontWeight: '600', marginBottom: '8px', textAlign: 'center' }}>
-                  No Schedule Found
-                </p>
-                <p style={{ color: '#166534', fontSize: isMobile ? '12px' : '13px', lineHeight: '1.5', marginBottom: '12px', textAlign: 'center' }}>
-                  No schedule has been created for this doctor at this branch yet. You can create a new schedule by filling out the form below and clicking "Submit".
-                </p>
-                <p style={{ color: '#166534', fontSize: '12px', textAlign: 'center' }}>
-                  The form has been reset to default values for your convenience.
-                </p>
-              </div>
-            </div>
-          )}
-          
-          {scheduleError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
-              <div style={{ textAlign: 'center' }}>
-                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600' }}>
-                  {scheduleError}
-                </p>
-                <button
-                  onClick={fetchSchedule}
-                  style={{
-                    padding: isMobile ? '6px 12px' : '6px 12px',
-                    borderRadius: '6px',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    border: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
-                    marginTop: '8px'
-                  }}
-                >
-                  Retry
-                </button>
-              </div>
-            </div>
-          )}
-          
-          {/* NEW: Schedule Save Error Display */}
-          {scheduleSaveError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
-              marginBottom: '16px',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
-              <div style={{ flex: 1, textAlign: isMobile ? 'center' : 'left' }}>
-                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600' }}>
-                  Schedule Save Error
-                </p>
-                <p style={{ color: '#991b1b', fontSize: isMobile ? '12px' : '13px', marginBottom: '8px' }}>
-                  {scheduleSaveError}
-                </p>
-                <button
-                  onClick={() => setScheduleSaveError(null)}
-                  style={{
-                    padding: isMobile ? '6px 12px' : '6px 12px',
-                    borderRadius: '6px',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    border: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff'
-                  }}
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
-          )}
-          
-          {/* Improved Branch Selector */}
-          <div style={{ 
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-            border: '1px solid #e2e8f0',
-            padding: isMobile ? '12px' : '16px',
-            marginBottom: isMobile ? '16px' : '24px',
-            transition: 'all 0.2s ease'
-          }}>
-            <div style={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center', 
-              marginBottom: '16px',
-              flexDirection: isMobile ? 'column' : 'row',
-              gap: isMobile ? '12px' : '0'
-            }}>
-              <h2 style={{ 
-                fontSize: isMobile ? '16px' : '18px', 
-                fontWeight: '600', 
-                color: '#334155', 
-                display: 'flex', 
-                alignItems: 'center',
-                textAlign: 'center'
-              }}>
-                <img src={medicalIconUrl} alt="Medical Facility" style={{ marginRight: '8px', width: '20px', height: '20px' }} />
-                Select Branch
-              </h2>
-              <button
-                onClick={() => setShowOnboardingModal(true)}
-                style={{
-                  padding: isMobile ? '8px 12px' : '8px 16px',
-                  borderRadius: '8px',
-                  fontWeight: '500',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  border: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: isMobile ? '12px' : '14px',
-                  backgroundColor: '#3b82f6',
-                  color: '#ffffff',
-                  width: isMobile ? '100%' : 'auto'
-                }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#2563eb'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#3b82f6'}
               >
-                <Plus size={16} style={{ marginRight: '6px' }} />
-                Add New Branch
-              </button>
-            </div>
-            
-            {isLoadingBranches ? (
-              <div style={{ 
-                padding: isMobile ? '16px' : '24px', 
-                textAlign: 'center', 
-                color: '#64748b', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                flexDirection: 'column',
-                gap: '12px'
-              }}>
-                <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', fontSize: '24px' }}>⟳</div>
-                <span style={{ fontSize: isMobile ? '13px' : '14px' }}>Loading branches...</span>
-              </div>
-            ) : branchError ? (
-              <div style={{ 
-                padding: isMobile ? '12px' : '16px', 
-                textAlign: 'center', 
-                color: '#ef4444',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexDirection: isMobile ? 'column' : 'row',
-                gap: isMobile ? '12px' : '0'
-              }}>
-                <span style={{ fontSize: isMobile ? '13px' : '14px' }}>{branchError}</span>
-                <button
-                  onClick={fetchBranches}
-                  style={{
-                    padding: isMobile ? '8px 12px' : '8px 16px',
-                    borderRadius: '8px',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    border: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: isMobile ? '12px' : '14px',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
-                    width: isMobile ? '100%' : 'auto'
-                  }}
-                >
-                  <RefreshCw size={14} style={{ marginRight: '6px' }} />
-                  Retry
-                </button>
-              </div>
-            ) : (
-              <div style={{ position: 'relative' }}>
-                {/* Current Selected Branch Display */}
-                <div 
-                  onClick={() => setShowBranchDropdown(!showBranchDropdown)}
-                  style={{
-                    padding: isMobile ? '10px 12px' : '12px 16px',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '8px',
-                    fontSize: isMobile ? '13px' : '14px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#f8fafc',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => e.target.style.backgroundColor = '#f1f5f9'}
-                  onMouseLeave={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <img src={medicalIconUrl} alt="Medical Facility" style={{ marginRight: '8px', width: '16px', height: '16px' }} />
-                    <span style={{ fontWeight: '500' }}>
-                      {activeBranch || 'Select a branch'}
-                    </span>
+                {/* Always show default options at the top */}
+                {defaultOptions.map((option) => (
+                  <Option key={option.id} value={option.symptomes}>
+                    {option.symptomes}
+                  </Option>
+                ))}
+                
+                {/* Add a divider to separate default options from symptoms */}
+                <Option disabled className="select-divider">
+                  ───────────
+                </Option>
+                
+                {/* Show symptoms from API */}
+                {symptoms.map((symptom) => (
+                  <Option key={symptom.id} value={symptom.symptomes}>
+                    {symptom.symptomes}
+                  </Option>
+                ))}
+                
+                {/* Show custom symptoms */}
+                {customSymptoms.map((symptom, index) => (
+                  <Option key={`custom-${index}`} value={symptom}>
+                    {symptom} (new)
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={24} md={12}>
+            <Form.Item
+              label="Have the patient seen these Doctors?"
+              name="reason"
+              rules={[{ required: false, message: "Please select an option!" }]}
+            >
+              <Radio.Group>
+                <Radio value={"general_consultation"}>First Time</Radio>
+                <Radio value={"follow_up"}>Returning</Radio>
+              </Radio.Group>
+            </Form.Item>
+          </Col>
+        </Row>
+        
+        {/* E-Queue Section */}
+        {bookingType === 'equeue' && (
+          <Row gutter={[16, 16]}>
+            <Col span={24}>
+              <Space direction="vertical" className="w-100">
+                <div className="d-flex justify-content-between align-items-center">
+                  <div>
+                    <h5>Select e-Queue</h5>
+                    <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
                   </div>
-                  <ChevronDown 
-                    size={16} 
-                    style={{ 
-                      transition: 'transform 0.2s ease',
-                      transform: showBranchDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-                    }} 
+
+                  <Button
+                    size="small"
+                    type="primary"
+                    shape="circle"
+                    onClick={refreshEqueueData}
+                    icon={<SyncOutlined spin={equeueLoading} />}
+                  />
+                </div>
+                <div className="mt-1">
+                  {equeueLoading ? (
+                    <Skeleton className="mt-3" />
+                  ) : equeueData?.length > 0 ? (
+                    <>
+                      <Row gutter={[16, 16]}>
+                        {displayedData.map((item, index) => {
+                          const isToday = isSame(dayjs(item?.date), "day");
+                          return (
+                            <Col
+                              key={index}
+                              xs={24} sm={12} md={12}
+                              className="p-1 mb-1"
+                              onClick={() => setSelectedEqueue(item?.id)}
+                            >
+                              <div
+                                style={{
+                                  background:
+                                    selectedEqueue === item?.id
+                                      ? "#F7FFF6"
+                                      : "#fff",
+                                  borderLeft:
+                                    selectedEqueue === item?.id &&
+                                    "4px solid #01A400",
+                                }}
+                                className="card p-2 shadow-sm"
+                              >
+                                <div className="th-16">
+                                  {isToday
+                                    ? "Today"
+                                    : dayjs(item?.date).format("Do MMM, YYYY")}
+                                </div>
+                                <hr className="m-0" />
+                                <div className="mt-2 d-flex align-items-center gap-2">
+                                  <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                                    {item?.waiting_no}
+                                  </div>
+                                  <div className="ml-2">
+                                    <div className="th-fw-400">Waiting Number</div>
+                                    <div className="th-18 th-primary th-fw-500">
+                                      {formatExpectedTime(item?.expected_time, item?.date)}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="mt-2">
+                                  <p className="th-12 m-0">
+                                    *Given Time is approximate can vary by +/-{" "}
+                                    {item?.average_time} Min
+                                  </p>
+                                </div>
+                              </div>
+                            </Col>
+                          );
+                        })}
+                      </Row>
+                      {equeueData.length > 2 && (
+                        <div className="text-center mt-2">
+                          <Button
+                            icon={showAll ? <UpOutlined /> : <DownOutlined />}
+                            onClick={() => setShowAll(!showAll)}
+                          >
+                            {showAll ? "Show Less" : "Show More"}
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mx-auto mt-2">
+                      <Empty description="E-Queues not available for this clinic!" />
+                      <div className="th-12 text-center">
+                        Appointment cannot be booked until e-Queue is not created!
+                      </div>
+                      <div className="text-center mt-2">
+                        <Button
+                          onClick={() => {
+                            setShowEqueueModal(true);
+                          }}
+                          type="primary"
+                        >
+                          Create e-Queue
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Space>
+            </Col>
+          </Row>
+        )}
+        
+        {/* Time Slots Section */}
+        {bookingType === 'slot' && (
+          <Row gutter={[16, 16]}>
+            <Col span={24}>
+              <div className="slot-booking-container">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h5 className="m-0">Book by time slot</h5>
+                  <Button
+                    size="small"
+                    type="primary"
+                    shape="circle"
+                    onClick={fetchDoctorAvailability}
+                    icon={<SyncOutlined spin={slotsLoading} />}
                   />
                 </div>
                 
-                {/* Branch Dropdown */}
-                {showBranchDropdown && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '8px',
-                    marginTop: '4px',
-                    maxHeight: isMobile ? '200px' : '240px',
-                    overflowY: 'auto',
-                    zIndex: 10,
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                  }}>
-                    {branches.map(branch => (
-                      <div
-                        key={branch.id}
-                        onClick={() => {
-                          setActiveBranch(branch.name);
-                          localStorage.setItem('selectedBranch', branch.id.toString());
-                          setShowBranchDropdown(false);
-                          // Clear any save errors when changing branch
-                          setScheduleSaveError(null);
-                        }}
-                        style={{
-                          padding: isMobile ? '10px 12px' : '12px 16px',
-                          borderBottom: '1px solid #f1f5f9',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          backgroundColor: activeBranch === branch.name ? '#eff6ff' : '#ffffff',
-                          transition: 'all 0.2s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                          if (activeBranch !== branch.name) {
-                            e.target.style.backgroundColor = '#f8fafc';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (activeBranch !== branch.name) {
-                            e.target.style.backgroundColor = '#ffffff';
-                          }
-                        }}
-                      >
-                        <img 
-                          src={medicalIconUrl} 
-                          alt="Medical Facility" 
-                          style={{ 
-                            marginRight: '12px', 
-                            width: '16px', 
-                            height: '16px',
-                            opacity: activeBranch === branch.name ? 1 : 0.7
-                          }} 
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ 
-                            fontWeight: activeBranch === branch.name ? '600' : '500',
-                            color: activeBranch === branch.name ? '#1e40af' : '#334155',
-                            fontSize: isMobile ? '13px' : '14px'
-                          }}>
-                            {branch.name}
-                          </div>
-                          {branch.address && (
-                            <div style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              marginTop: '4px'
-                            }}>
-                              <MapPin size={12} style={{ marginRight: '4px' }} />
-                              {branch.address}
-                            </div>
-                          )}
-                          {branch.state && (
-                            <div style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
-                              color: '#64748b',
-                              marginTop: '2px'
-                            }}>
-                              {branch.state}
-                            </div>
-                          )}
-                        </div>
-                        {activeBranch === branch.name && (
-                          <CheckCircle size={16} style={{ color: '#3b82f6' }} />
+                {slotsLoading ? (
+                  <Skeleton className="mt-3" />
+                ) : slotsData?.length > 0 ? (
+                  <>
+                    {/* Date Selector - Always show selected date */}
+                    <div className="date-selector mb-4">
+                      <div className="d-flex flex-wrap gap-2">
+                        {quickDates.map((dateItem) => (
+                          <Button
+                            key={dateItem.date}
+                            className={`date-pill ${selectedDate === dateItem.date ? 'active' : ''}`}
+                            onClick={() => handleDateChange(dateItem.date)}
+                          >
+                            {dateItem.label}
+                          </Button>
+                        ))}
+                        
+                        {/* Show selected date if it's not in quick dates */}
+                        {selectedDate && !isQuickDate && (
+                          <Button
+                            className={`date-pill active`}
+                            onClick={() => handleDateChange(selectedDate)}
+                          >
+                            {formatSelectedDate(selectedDate)}
+                          </Button>
                         )}
+                        
+                        <Button
+                          className="date-pill calendar-btn"
+                          onClick={() => {
+                            setTempSelectedDate(selectedDate);
+                            setCalendarVisible(true);
+                          }}
+                          icon={<CalendarOutlined />}
+                        >
+                          Next Available
+                        </Button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-        
-        {/* Configuration Row */}
-        <div style={{ 
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-          border: '1px solid #e2e8f0',
-          padding: isMobile ? '16px' : '20px',
-          marginBottom: isMobile ? '16px' : '24px'
-        }}>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(200px, 1fr))', 
-            gap: '16px' 
-          }}>
-            <div>
-              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Doctor
-              </label>
-              {isLoadingDoctors ? (
-                <div style={{ 
-                  padding: '10px 12px', 
-                  border: '1px solid #d1d5db', 
-                  borderRadius: '8px', 
-                  fontSize: isMobile ? '13px' : '14px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}>
-                  <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: '8px' }}>⟳</div>
-                  Loading doctors...
-                </div>
-              ) : doctorsError ? (
-                <div style={{ 
-                  padding: '10px 12px', 
-                  border: '1px solid #ef4444', 
-                  borderRadius: '8px', 
-                  fontSize: isMobile ? '13px' : '14px',
-                  color: '#ef4444',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}>
-                  <span>{doctorsError}</span>
-                  <button
-                    onClick={fetchDoctors}
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      border: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '12px',
-                      backgroundColor: '#ef4444',
-                      color: '#ffffff',
-                      marginLeft: '8px'
-                    }}
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : (
-                <select 
-                  value={selectedDoctor}
-                  onChange={(e) => {
-                    setSelectedDoctor(e.target.value);
-                    // Update local storage when doctor is selected
-                    localStorage.setItem('selectedDoctor', e.target.value);
-                    // Clear any save errors when changing doctor
-                    setScheduleSaveError(null);
-                  }}
-                  style={{
-                    padding: '10px 12px',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '8px',
-                    fontSize: isMobile ? '13px' : '14px',
-                    transition: 'all 0.2s ease',
-                    width: '100%',
-                    outline: 'none'
-                  }}
-                >
-                  {doctors.map(doctor => (
-                    <option key={getDoctorId(doctor)} value={getDoctorId(doctor)}>
-                      {doctor.registration?.name || doctor.user?.name}
-                      {doctor.registration?.practice_specialty ? ` - ${doctor.registration.practice_specialty}` : ''}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div>
-              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Appointment Type
-              </label>
-              <select 
-                value={appointmentType}
-                onChange={(e) => {
-                  setAppointmentType(e.target.value);
-                  // Clear any save errors when making changes
-                  setScheduleSaveError(null);
-                }}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '8px',
-                  fontSize: isMobile ? '13px' : '14px',
-                  transition: 'all 0.2s ease',
-                  width: '100%',
-                  outline: 'none'
-                }}
-              >
-                <option value="QUEUE">Queue</option>
-                <option value="SLOT">Slot</option>
-              </select>
-            </div>
-            <div>
-              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Avg. Checkup Time (min)
-              </label>
-              <input
-                type="number"
-                value={avgCheckupTime}
-                onChange={(e) => {
-                  setAvgCheckupTime(parseInt(e.target.value));
-                  // Clear any save errors when making changes
-                  setScheduleSaveError(null);
-                }}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '8px',
-                  fontSize: isMobile ? '13px' : '14px',
-                  transition: 'all 0.2s ease',
-                  width: '100%',
-                  outline: 'none'
-                }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Auto Appointment Cycles (days)
-              </label>
-              <input
-                type="number"
-                value={cycleDays}
-                onChange={(e) => {
-                  setCycleDays(parseInt(e.target.value));
-                  // Clear any save errors when making changes
-                  setScheduleSaveError(null);
-                }}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '8px',
-                  fontSize: isMobile ? '13px' : '14px',
-                  transition: 'all 0.2s ease',
-                  width: '100%',
-                  outline: 'none'
-                }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
-                Appointments Limit Per Day
-              </label>
-              <input
-                type="number"
-                value={appointmentLimit}
-                onChange={(e) => {
-                  setAppointmentLimit(parseInt(e.target.value));
-                  // Clear any save errors when making changes
-                  setScheduleSaveError(null);
-                }}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '8px',
-                  fontSize: isMobile ? '13px' : '14px',
-                  transition: 'all 0.2s ease',
-                  width: '100%',
-                  outline: 'none'
-                }}
-              />
-            </div>
-          </div>
-        </div>
-        
-        {/* Manage Your Shifts Section */}
-        <div style={{ 
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-          border: '1px solid #e2e8f0',
-          padding: isMobile ? '16px' : '24px',
-          marginBottom: isMobile ? '16px' : '24px'
-        }}>
-          <div style={{ 
-            display: 'flex', 
-            flexDirection: 'column', 
-            gap: '16px', 
-            marginBottom: '20px' 
-          }}>
-            <h2 style={{ 
-              fontSize: isMobile ? '16px' : '18px', 
-              fontWeight: '600', 
-              color: '#334155', 
-              display: 'flex', 
-              alignItems: 'center',
-              textAlign: 'center'
-            }}>
-              <span style={{ marginRight: '8px', color: '#3b82f6' }}>⏰</span>
-              Manage Your Shifts
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {commonShifts.map(shift => (
-                <div key={shift.id} style={{ 
-                  display: 'flex', 
-                  flexDirection: 'column', 
-                  gap: '12px', 
-                  padding: isMobile ? '12px' : '16px', 
-                  backgroundColor: '#f8fafc', 
-                  borderRadius: '8px',
-                  transition: 'all 0.2s ease'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                    <label style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
-                      From:
-                    </label>
-                    <TimePicker
-                      id={`common-start-${shift.id}`}
-                      value={shift.startTime}
-                      onChange={(newTime) => {
-                        const updatedShifts = commonShifts.map(s => 
-                          s.id === shift.id ? {...s, startTime: newTime} : s
-                        );
-                        setCommonShifts(updatedShifts);
-                        // Clear any save errors when making changes
-                        setScheduleSaveError(null);
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                    <label style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#64748b', width: '48px' }}>
-                      To:
-                    </label>
-                    <TimePicker
-                      id={`common-end-${shift.id}`}
-                      value={shift.endTime}
-                      onChange={(newTime) => {
-                        const updatedShifts = commonShifts.map(s => 
-                          s.id === shift.id ? {...s, endTime: newTime} : s
-                        );
-                        setCommonShifts(updatedShifts);
-                        // Clear any save errors when making changes
-                        setScheduleSaveError(null);
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <input
-                        type="checkbox"
-                        id={`online-${shift.id}`}
-                        checked={shift.allowOnline}
-                        onChange={() => {
-                          const updatedShifts = commonShifts.map(s => 
-                            s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
-                          );
-                          setCommonShifts(updatedShifts);
-                          // Clear any save errors when making changes
-                          setScheduleSaveError(null);
-                        }}
-                        style={{ 
-                          marginRight: '8px', 
-                          height: '16px', 
-                          width: '16px', 
-                          color: '#3b82f6',
-                          cursor: 'pointer'
-                        }}
-                      />
-                      <label htmlFor={`online-${shift.id}`} style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#475569', cursor: 'pointer' }}>
-                        Allow Online Booking
-                      </label>
                     </div>
-                    <button
-                      onClick={() => handleDeleteCommonShift(shift.id)}
-                      style={{
-                        padding: '8px',
-                        color: '#ef4444',
-                        backgroundColor: 'transparent',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.target.style.backgroundColor = '#fef2f2';
-                        e.target.style.transform = 'scale(1.05)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.target.style.backgroundColor = 'transparent';
-                        e.target.style.transform = 'scale(1)';
-                      }}
-                    >
-                      <span style={{ display: 'inline-block', transform: 'rotate(45deg)' }}>🗑</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            
-            <div style={{ 
-              display: 'flex', 
-              gap: '12px', 
-              marginTop: '20px',
-              flexDirection: isMobile ? 'column' : 'row'
-            }}>
-              <button
-                onClick={handleAddCommonShift}
-                style={{
-                  padding: isMobile ? '10px 16px' : '10px 20px',
-                  borderRadius: '8px',
-                  fontWeight: '500',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  border: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: isMobile ? '13px' : '14px',
-                  backgroundColor: '#eff6ff',
-                  color: '#3b82f6',
-                  width: isMobile ? '100%' : 'auto'
-                }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#dbeafe'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#eff6ff'}
-              >
-                <span style={{ marginRight: '8px' }}>+</span>
-                Add More Shifts
-              </button>
-              <button
-                onClick={applyCommonShiftsToAllDays}
-                style={{
-                  padding: isMobile ? '10px 16px' : '10px 20px',
-                  borderRadius: '8px',
-                  fontWeight: '500',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  border: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: isMobile ? '13px' : '14px',
-                  backgroundColor: '#f0fdf4',
-                  color: '#16a34a',
-                  width: isMobile ? '100%' : 'auto'
-                }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#dcfce7'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#f0fdf4'}
-              >
-                <span style={{ marginRight: '8px' }}>✓</span>
-                Apply to All Days
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        {/* Day-wise OPD Shift Timing Section - Updated to match reference exactly */}
-        <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-          <h2 style={{ 
-            fontSize: isMobile ? '16px' : '18px', 
-            fontWeight: '600', 
-            color: '#334155', 
-            marginBottom: '20px',
-            textAlign: 'center'
-          }}>
-            Choose day for Doctor OPD Shift Timing
-          </h2>
-          
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', 
-            gap: '16px' 
-          }}>
-            {days.map(day => (
-              <div 
-                key={day} 
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '8px',
-                  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-                  border: '1px solid #e5e7eb',
-                  padding: isMobile ? '12px' : '16px',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  opacity: daysEnabled[day] ? 1 : 0.6,
-                  width: '100%'  // Ensure it uses the full width available within its grid cell
-                }}
-              >
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between', 
-                  marginBottom: '16px',
-                  flexDirection: isMobile ? 'column' : 'row',
-                  gap: isMobile ? '8px' : '0'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <input
-                      type="checkbox"
-                      id={`enable-${day}`}
-                      checked={daysEnabled[day]}
-                      onChange={() => handleDayToggle(day)}
-                      style={{ 
-                        marginRight: '8px', 
-                        height: '16px', 
-                        width: '16px', 
-                        color: '#3b82f6',
-                        cursor: 'pointer'
-                      }}
-                    />
-                    <label htmlFor={`enable-${day}`} style={{ 
-                      fontWeight: '600', 
-                      color: '#334155', 
-                      cursor: 'pointer',
-                      fontSize: isMobile ? '14px' : '16px'
-                    }}>
-                      {day}
-                    </label>
-                  </div>
-                  <div style={{ 
-                    fontSize: isMobile ? '11px' : '12px', 
-                    fontWeight: '500', 
-                    color: '#16a34a',
-                    textAlign: 'center'
-                  }}>
-                    {/* Updated to use avgCheckupTime instead of hardcoded 10 minutes */}
-                    Total {calculateTotalSlots(dayShifts[day], avgCheckupTime)} slots each of {avgCheckupTime} min.
-                  </div>
-                </div>
-                
-                {daysEnabled[day] && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
-                    {dayShifts[day].length > 0 ? (
-                      dayShifts[day].map((shift, index) => (
-                        <div key={shift.id} style={{ 
-                          display: 'flex', 
-                          flexDirection: 'column', 
-                          gap: '8px' 
-                        }}>
-                          <div style={{ display: 'flex', gap: '12px', flexDirection: isMobile ? 'column' : 'row' }}>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
-                                    Start
-                              </div>
-                              <TimePicker
-                                id={`${day}-start-${shift.id}`}
-                                value={shift.startTime}
-                                onChange={(newTime) => {
-                                  const updatedShifts = {
-                                    ...dayShifts,
-                                    [day]: dayShifts[day].map(s => 
-                                      s.id === shift.id ? {...s, startTime: newTime} : s
-                                    )
-                                  };
-                                  setDayShifts(updatedShifts);
-                                  // Clear any save errors when making changes
-                                  setScheduleSaveError(null);
-                                }}
-                              />
-                            </div>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
-                                    End
-                              </div>
-                              <TimePicker
-                                id={`${day}-end-${shift.id}`}
-                                value={shift.endTime}
-                                onChange={(newTime) => {
-                                  const updatedShifts = {
-                                    ...dayShifts,
-                                    [day]: dayShifts[day].map(s => 
-                                      s.id === shift.id ? {...s, endTime: newTime} : s
-                                    )
-                                  };
-                                  setDayShifts(updatedShifts);
-                                  // Clear any save errors when making changes
-                                  setScheduleSaveError(null);
-                                }}
-                              />
-                            </div>
-                            {index === 1 && (
-                              <button
-                                onClick={() => handleDeleteDayShift(day, shift.id)}
-                                style={{
-                                  width: '24px',
-                                  height: '24px',
-                                  borderRadius: '50%',
-                                  backgroundColor: '#ef4444',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  alignSelf: isMobile ? 'flex-end' : 'flex-end',
-                                  marginTop: isMobile ? '0' : '20px'
-                                }}
+                    
+                    {/* Time Slots by Period */}
+                    <div className="time-slots-container">
+                      {morning.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Morning</h6>
+                          <div className="slots-grid">
+                            {morning.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
+                                onClick={() => setSelectedSlot(slot.id)}
                               >
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transform: 'rotate(180deg)',
-                                  fontWeight: 600,
-                                  fontSize: '16px',
-                                  lineHeight: 1,
-                                  color: '#555',
-                                  transition: 'transform 0.2s ease',
-                                }}
-                              >
-                                –
-                              </span>
-
-                              </button>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center' }}>
-                            <input
-                              type="checkbox"
-                              id={`online-${day}-${shift.id}`}
-                              checked={shift.allowOnline}
-                              onChange={() => {
-                                const updatedShifts = {
-                                  ...dayShifts,
-                                  [day]: dayShifts[day].map(s => 
-                                    s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
-                                  )
-                                };
-                                setDayShifts(updatedShifts);
-                                // Clear any save errors when making changes
-                                setScheduleSaveError(null);
-                              }}
-                              style={{ 
-                                marginRight: '6px', 
-                                height: '14px', 
-                                width: '14px', 
-                                color: '#3b82f6',
-                                cursor: 'pointer'
-                              }}
-                            />
-                            <label htmlFor={`online-${day}-${shift.id}`} style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
-                              fontWeight: '500', 
-                              color: '#475569',
-                              cursor: 'pointer'
-                            }}>
-                              Accept online appointments
-                            </label>
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
                           </div>
                         </div>
-                      ))
-                    ) : (
-                      <div style={{ 
-                        padding: '20px 0', 
-                        textAlign: 'center',
-                        color: '#94a3b8',
-                        fontSize: isMobile ? '13px' : '14px'
-                      }}>
-                        No shifts configured
-                      </div>
-                    )}
-                    
-                    <button
-                      onClick={() => handleAddDayShift(day)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '100%',
-                        padding: '8px 16px',
-                        backgroundColor: 'transparent',
-                        color: '#3b82f6',
-                        border: '1px solid #3b82f6',
-                        borderRadius: '8px',
-                        fontSize: isMobile ? '12px' : '14px',
-                        fontWeight: '500',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                        marginTop: '8px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.backgroundColor = '#eff6ff'}
-                      onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                    >
-                      <span style={{ marginRight: '6px' }}>+</span>
-                      Add More Shifts
-                    </button>
+                      )}
+                      
+                      {afternoon.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Afternoon</h6>
+                          <div className="slots-grid">
+                            {afternoon.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
+                                onClick={() => setSelectedSlot(slot.id)}
+                              >
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {evening.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Evening</h6>
+                          <div className="slots-grid">
+                            {evening.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
+                                onClick={() => setSelectedSlot(slot.id)}
+                              >
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mx-auto mt-2">
+                    <Empty description="No slots available for this doctor!" />
+                    <div className="th-12 text-center">
+                      Please try selecting a different doctor or check back later.
+                    </div>
                   </div>
                 )}
               </div>
-            ))}
+            </Col>
+          </Row>
+        )}
+      </Form>
+      <div className="d-flex justify-content-end gap-2 flex-wrap mt-3">
+        <Button
+          form="appointmentForm"
+          loading={loading}
+          htmlType="submit"
+          type="primary"
+        >
+          Submit
+        </Button>
+        <Button
+          loading={printLoading}
+          type="primary"
+          icon={<PrinterOutlined />}
+          onClick={handlePrint}
+        >
+          Submit & Print
+        </Button>
+      </div>
+      <ExplicitEqueueModal
+        open={showEqueueModal}
+        onCloseModal={() => {
+          setShowEqueueModal(false);
+        }}
+        preSelectedDoctor={selectedDoctor?.registration?.doctor}
+        callbackFunc={() => {
+          refreshEqueueData();
+        }}
+      />
+      
+      {/* Calendar Modal */}
+      <Modal
+        title="Select a Date"
+        open={calendarVisible}
+        onCancel={handleCancelCalendar}
+        footer={[
+          <Button key="cancel" onClick={handleCancelCalendar}>
+            Cancel
+          </Button>,
+          <Button key="apply" type="primary" onClick={handleApplyDate}>
+            Apply
+          </Button>,
+        ]}
+        centered
+        destroyOnClose
+        width={320}
+      >
+        <DatePicker
+          style={{ width: '100%' }}
+          disabledDate={disabledDate}
+          onChange={handleCalendarSelect}
+          format="YYYY-MM-DD"
+          value={tempSelectedDate ? dayjs(tempSelectedDate) : null}
+          size="large"
+        />
+      </Modal>
+      
+      {/* Print Preview Modal - Colored Thermal Receipt Style */}
+      <Modal
+        title="Thermal Receipt Preview"
+        open={showPrintModal}
+        onCancel={() => setShowPrintModal(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setShowPrintModal(false)}>
+            Cancel
+          </Button>,
+          <Button key="print" type="primary" icon={<PrinterOutlined />} onClick={handlePrintAction}>
+            Print
+          </Button>,
+        ]}
+        centered
+        width={320}
+      >
+        <div id="print-token" className="thermal-receipt">
+          {/* Header Section */}
+          <div className="header">
+            <div className="clinic-name">KRISHNA CLINIC</div>
+            <div className="clinic-location">Bhadane 1, Sakri, Dhule</div>
+            <div className="clinic-location">Maharashtra - 713212</div>
+          </div>
+          
+          {/* Doctor Section */}
+          <div className="section">
+            <div className="section-title">Doctor</div>
+            <div className="info-row">
+              <span className="info-label">Name:</span>
+              <span className="info-value">
+                {tokenData ? `${tokenData.doctor__suffix} ${tokenData.doctor__first_name} ${tokenData.doctor__last_name}` : `Dr. ${selectedDoctor?.registration?.name}`}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Specialty:</span>
+              <span className="info-value">General Physician</span>
+            </div>
+          </div>
+          
+          {/* Patient Section */}
+          <div className="section">
+            <div className="section-title">Patient</div>
+            <div className="info-row">
+              <span className="info-label">Name:</span>
+              <span className="info-value">
+                {tokenData ? `${tokenData.patient__first_name} ${tokenData.patient__middle_name || ''} ${tokenData.patient__last_name}`.trim() : 
+                 patientDetails?.name || `${patientDetails?.first_name || ''} ${patientDetails?.middle_name || ''} ${patientDetails?.last_name || ''}`.trim() || 'Patient Name'}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Contact:</span>
+              <span className="info-value">
+                {tokenData?.patient__contact || patientDetails?.contact || 'Contact Number'}
+              </span>
+            </div>
+          </div>
+          
+          {/* Appointment Section */}
+          <div className="section">
+            <div className="section-title">Appointment</div>
+            <div className="token-row">
+              <span className="token-label">Token No:</span>
+              <span className="token-number">{tokenData?.equeue_no || 'N/A'}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Date:</span>
+              <span className="info-value">
+                {tokenData?.appointment_date ? dayjs(tokenData.appointment_date).format("DD/MM/YYYY") : 
+               bookingType === 'equeue' 
+                ? dayjs(equeueData?.find((i) => i.id == selectedEqueue)?.date).format("DD/MM/YYYY")
+                : dayjs(selectedDate).format("DD/MM/YYYY")
+              }
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Time:</span>
+              <span className="info-value">
+                {tokenData?.doctor_expected_visiting_time || 
+                 (bookingType === 'slot' && selectedSlot && slotsData.find(s => s.id === selectedSlot)
+                   ? formatTime(slotsData.find(s => s.id === selectedSlot).start_time)
+                   : '02:35 PM')
+                }
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Duration:</span>
+              <span className="info-value">±60 minutes</span>
+            </div>
+          </div>
+          
+          {/* QR Code Section */}
+          <div className="qr-section">
+            <img 
+              src="https://z-cdn-media.chatglm.cn/files/6421185e-fdef-45d2-8fe7-2f9cb69e907b.png?auth_key=1866837258-3810c4709aed4d48a378ba6c9ca8e1ea-0-5e3046cdd651e98f847a42852b12c5da" 
+              alt="QR Code" 
+              className="qr-code"
+            />
+          </div>
+          
+          {/* Footer Section */}
+          <div className="footer">
+            <div className="thanks">Thanks for Visiting</div>
+            <div>Get Well Soon</div>
+            <div className="brand">Welldone Health</div>
           </div>
         </div>
-        
-        {/* Footer Actions */}
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'flex-end', 
-          gap: '12px',
-          marginTop: '32px',
-          flexDirection: isMobile ? 'column' : 'row'
-        }}>
-          <button
-            onClick={handleCancel}
-            style={{
-              padding: isMobile ? '10px 16px' : '10px 20px',
-              borderRadius: '8px',
-              fontWeight: '500',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              border: '1px solid #d1d5db',
-              backgroundColor: '#ffffff',
-              color: '#475569',
-              width: isMobile ? '100%' : 'auto'
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.backgroundColor = '#f8fafc';
-              e.target.style.boxShadow = '0 1px 2px 0 rgba(0, 0, 0, 0.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.backgroundColor = '#ffffff';
-              e.target.style.boxShadow = 'none';
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={saveSchedule}
-            disabled={isSavingSchedule}
-            style={{
-              padding: isMobile ? '10px 16px' : '10px 20px',
-              borderRadius: '8px',
-              fontWeight: '500',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              border: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: isMobile ? '13px' : '14px',
-              backgroundColor: isSavingSchedule ? '#9ca3af' : '#3b82f6',
-              color: '#ffffff',
-              width: isMobile ? '100%' : 'auto'
-            }}
-            onMouseEnter={(e) => {
-              if (!isSavingSchedule) {
-                e.target.style.backgroundColor = '#2563eb';
-                e.target.style.boxShadow = '0 4px 6px -1px rgba(59, 130, 246, 0.3)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isSavingSchedule) {
-                e.target.style.backgroundColor = '#3b82f6';
-                e.target.style.boxShadow = 'none';
-              }
-            }}
-          >
-            {isSavingSchedule ? (
-              <>
-                <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: '8px' }}>⟳</div>
-                Saving...
-              </>
-            ) : (
-              schedule && !scheduleNotFound ? 'Update Schedule' : 'Create Schedule'
-            )}
-          </button>
-        </div>
-      </div>
+      </Modal>
       
-      {/* Onboarding Modal - Conditionally rendered */}
-      {showOnboardingModal && (
-        <MiniOnboardingModal
-          ONBOARDING_NOT_COMPLETE={showOnboardingModal}
-          closable={true}
-          onClose={() => setShowOnboardingModal(false)}
-          onlyClinic={true}
-          callBackFunction={handleBranchCreation}
-          branchList={branchList}
-        />
-      )}
-      
-      {/* Add CSS for spinner animation and modal styles */}
       <style jsx>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        
-        .modal-overlay {
-          animation: fadeIn 0.3s ease-in-out;
-        }
-        
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        
-        .form-label {
-          display: block;
-          margin-bottom: 5px;
+        .date-pill {
+          border-radius: 20px;
+          padding: 6px 16px;
           font-weight: 500;
-          color: #334155;
-        }
-        
-        .form-input {
-          width: 100%;
-          padding: 10px 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 4px;
-          font-size: 14px;
           transition: all 0.2s ease;
         }
         
-        .form-input:focus {
-          outline: none;
-          border-color: #3b82f6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-        
-        .form-select {
-          width: 100%;
-          padding: 10px 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 4px;
-          font-size: 14px;
-          background-color: white;
-        }
-        
-        .form-group {
-          margin-bottom: 15px;
-        }
-        
-        .row {
-          display: flex;
-          gap: 15px;
-        }
-        
-        .col-md-4 {
-          flex: 1;
-        }
-        
-        .registeras-select {
-          display: flex;
-          align-items: center;
-          margin-bottom: 15px;
-        }
-        
-        .registeras-select label {
-          margin-right: 10px;
-          font-weight: 500;
-          color: #334155;
-        }
-        
-        .registeras-select select {
-          padding: 8px 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 4px;
-          background-color: white;
-        }
-        
-        .profession-select {
-          display: flex;
-          margin-bottom: 15px;
-        }
-        
-        .profession-select input[type="radio"] {
-          margin-right: 8px;
-        }
-        
-        .profession-select label {
-          display: flex;
-          align-items: center;
-        }
-        
-        .establishment-type-select {
-          display: flex;
-          margin-bottom: 15px;
-        }
-        
-        .establishment-type-select input[type="radio"] {
-          margin-right: 8px;
-        }
-        
-        .establishment-type-select label {
-          display: flex;
-          align-items: center;
-        }
-        
-        .establishment-type {
-          display: flex;
-          align-items: center;
-          margin-right: 15px;
-        }
-        
-        .establishment-type i {
-          margin-right: 8px;
-          color: #3b82f6;
-        }
-        
-        .step {
-          padding: 10px;
-          cursor: pointer;
-          border-radius: 4px;
-          background-color: #f8fafc;
-          border: 1px solid #e2e8f0;
-          transition: all 0.2s ease;
-        }
-        
-        .step.active {
-          background-color: #3b82f6;
+        .date-pill.active {
+          background-color: #1890ff;
           color: white;
+          border-color: #1890ff;
         }
         
-        .step-number {
-          display: inline-block;
-          width: 24px;
-          height: 24px;
-          line-height: 24px;
-          text-align: center;
-          border-radius: 50%;
-          background-color: #e2e8f0;
-          color: #888;
-          margin-right: 8px;
-          font-weight: bold;
+        .date-pill:not(.active) {
+          background-color: white;
+          color: #1890ff;
+          border-color: #1890ff;
         }
         
-        .step-title {
+        .date-pill:not(.active):hover {
+          background-color: #f0f8ff;
+        }
+        
+        .calendar-btn {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+        }
+        
+        .time-period-title {
           font-weight: 500;
+          color: #333;
+          font-size: 16px;
         }
         
-        .th-br-8 {
+        .slots-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+          gap: 10px;
+        }
+        
+        .time-slot-btn {
           border-radius: 8px;
-        }
-        
-        .th-primary {
-          color: #3b82f6;
+          padding: 8px 12px;
           font-weight: 500;
+          border: 1px solid #1890ff;
+          background-color: white;
+          color: #1890ff;
+          transition: all 0.2s ease;
+          text-align: center;
         }
         
-        .th-14 {
+        .time-slot-btn:not(.disabled):hover {
+          background-color: #e6f7ff;
+        }
+        
+        .time-slot-btn.selected {
+          background-color: #1890ff;
+          color: white;
+          border-color: #1890ff;
+        }
+        
+        .time-slot-btn.disabled {
+          background-color: #f5f5f5;
+          color: #bfbfbf;
+          border-color: #d9d9d9;
+          cursor: not-allowed;
+        }
+        
+        .thermal-receipt {
+          width: 100%;
+          max-width: 27mm;
+          margin: 0 auto;
+          background: white;
+          font-family: Arial, sans-serif;
+          font-size: 10px;
+          line-height: 1.2;
+        }
+        
+        .header {
+          text-align: center;
+          border-bottom: 1px dashed #000;
+          padding-bottom: 3px;
+          margin-bottom: 5px;
+        }
+        
+        .clinic-name {
+          font-size: 12px;
+          font-weight: bold;
+          margin-bottom: 1px;
+          color: #1890ff;
+        }
+        
+        .clinic-location {
+          font-size: 8px;
+          margin-bottom: 3px;
+          color: #666;
+        }
+        
+        .section {
+          margin-bottom: 5px;
+          padding: 2px 0;
+        }
+        
+        .section-title {
+          font-size: 9px;
+          font-weight: bold;
+          border-bottom: 1px solid #1890ff;
+          padding-bottom: 1px;
+          margin-bottom: 2px;
+          text-transform: uppercase;
+          color: #1890ff;
+        }
+        
+        .info-row {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 2px;
+          font-size: 9px;
+        }
+        
+        .info-label {
+          font-weight: bold;
+          color: #333;
+        }
+        
+        .info-value {
+          text-align: right;
+          color: #000;
+        }
+        
+        .token-row {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          margin: 5px 0;
+          border: 2px solid #f5222d;
+          padding: 3px;
+          background-color: #fff5f5;
+        }
+        
+        .token-label {
+          font-size: 9px;
+          margin-right: 5px;
+          color: #333;
+        }
+        
+        .token-number {
           font-size: 14px;
+          font-weight: bold;
+          color: #f5222d;
         }
         
-        .th-fw-600 {
-          font-weight: 600;
+        .qr-section {
+          text-align: center;
+          margin: 5px 0;
         }
         
-        .th-grey {
-          color: #6b7280;
+        .qr-code {
+          width: 60px;
+          height: 60px;
         }
         
-        .modal-overlay {
-          animation: fadeIn 0.3s ease-in-out;
+        .footer {
+          text-align: center;
+          border-top: 1px dashed #000;
+          padding-top: 3px;
+          margin-top: 5px;
+          font-size: 8px;
         }
         
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
+        .thanks {
+          font-weight: bold;
+          margin-bottom: 2px;
+          color: #52c41a;
+        }
+        
+        .brand {
+          font-weight: bold;
+          margin-top: 2px;
+          color: #1890ff;
+        }
+        
+        @media (max-width: 576px) {
+          .slots-grid {
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 8px;
+          }
+          
+          .date-pill {
+            padding: 4px 12px;
+            font-size: 12px;
+          }
+          
+          .time-slot-btn {
+            padding: 6px 8px;
+            font-size: 12px;
+          }
+          
+          .time-period-title {
+            font-size: 14px;
+          }
         }
       `}</style>
-    </div>
+    </React.Fragment>
   );
-};
-
-export default PheripheralOpd;
+}
