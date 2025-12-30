@@ -86,6 +86,49 @@ export default function AppointmentForm({
     { id: 'default-2', symptomes: 'Follow-up' }
   ];
 
+  // Function to find and select the next available slot
+  const selectNextAvailableSlot = (slots, date) => {
+    if (!slots || slots.length === 0) return null;
+    
+    const now = dayjs();
+    const today = dayjs().format('YYYY-MM-DD');
+    const isToday = date === today;
+    
+    // Filter out booked and expired slots
+    const availableSlots = slots.filter(slot => !slot.is_booked && !slot.is_expired);
+    
+    if (availableSlots.length === 0) return null;
+    
+    // If it's today, find the next slot after current time
+    if (isToday) {
+      const futureSlots = availableSlots.filter(slot => {
+        const [hours, minutes] = slot.start_time.split(':');
+        const slotTime = dayjs().hour(hours).minute(minutes);
+        return slotTime.isAfter(now);
+      });
+      
+      if (futureSlots.length > 0) {
+        // Sort by time and select the earliest one
+        futureSlots.sort((a, b) => {
+          const timeA = dayjs(a.start_time, 'HH:mm:ss');
+          const timeB = dayjs(b.start_time, 'HH:mm:ss');
+          return timeA.diff(timeB);
+        });
+        
+        return futureSlots[0].id;
+      }
+    }
+    
+    // If it's not today or there are no future slots today, select the earliest available slot
+    const sortedSlots = [...availableSlots].sort((a, b) => {
+      const timeA = dayjs(a.start_time, 'HH:mm:ss');
+      const timeB = dayjs(b.start_time, 'HH:mm:ss');
+      return timeA.diff(timeB);
+    });
+    
+    return sortedSlots[0].id;
+  };
+
   useEffect(() => {
     if (selectedDoctor) {
       const patientLastAppointment = patientDetails?.last_appointment;
@@ -122,12 +165,14 @@ export default function AppointmentForm({
         const response = res?.data;
         let hasSlots = false;
         let hasEqueue = false;
+        let slotsData = [];
+        let equeueData = [];
         
         // Check if response is an array or an object with appointment_type
         if (Array.isArray(response)) {
           // If it's an array, it might contain both slot and queue data
-          const slotsData = response.find(item => item.appointment_type === "SLOT")?.data || [];
-          const equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
+          slotsData = response.find(item => item.appointment_type === "SLOT")?.data || [];
+          equeueData = response.find(item => item.appointment_type === "QUEUE")?.data || [];
           
           setSlotsData(slotsData);
           setEqueueData(equeueData);
@@ -142,6 +187,13 @@ export default function AppointmentForm({
           // Set first available date as selected by default
           if (dates.length > 0) {
             setSelectedDate(dates[0]);
+            
+            // Auto-select the next available slot for the first date
+            const firstDateSlots = slotsData.filter(slot => slot.date === dates[0]);
+            const nextSlotId = selectNextAvailableSlot(firstDateSlots, dates[0]);
+            if (nextSlotId) {
+              setSelectedSlot(nextSlotId);
+            }
           }
           
           // Set first equeue as selected by default
@@ -151,24 +203,33 @@ export default function AppointmentForm({
         } else if (response && response.appointment_type) {
           // If it's a single object with appointment_type
           if (response.appointment_type === "SLOT") {
-            setSlotsData(response.data || []);
-            hasSlots = response.data && response.data.length > 0;
+            slotsData = response.data || [];
+            setSlotsData(slotsData);
+            hasSlots = slotsData.length > 0;
             
             // Extract unique dates from slots
-            const dates = [...new Set(response.data.map(slot => slot.date))].sort();
+            const dates = [...new Set(slotsData.map(slot => slot.date))].sort();
             setAvailableDates(dates);
             
             // Set first available date as selected by default
             if (dates.length > 0) {
               setSelectedDate(dates[0]);
+              
+              // Auto-select the next available slot for the first date
+              const firstDateSlots = slotsData.filter(slot => slot.date === dates[0]);
+              const nextSlotId = selectNextAvailableSlot(firstDateSlots, dates[0]);
+              if (nextSlotId) {
+                setSelectedSlot(nextSlotId);
+              }
             }
           } else if (response.appointment_type === "QUEUE") {
-            setEqueueData(response.data || []);
-            hasEqueue = response.data && response.data.length > 0;
+            equeueData = response.data || [];
+            setEqueueData(equeueData);
+            hasEqueue = equeueData.length > 0;
             
             // Set first equeue as selected by default
-            if (response.data.length > 0) {
-              setSelectedEqueue(response.data[0].id);
+            if (equeueData.length > 0) {
+              setSelectedEqueue(equeueData[0].id);
             }
           }
         }
@@ -200,6 +261,22 @@ export default function AppointmentForm({
         setSlotsLoading(false);
         setEqueueLoading(false);
       });
+  };
+
+  // Handle date selection - auto-select next available slot for the new date
+  const handleDateChange = (newDate) => {
+    setSelectedDate(newDate);
+    
+    // Auto-select the next available slot for the new date
+    if (newDate && slotsData.length > 0) {
+      const dateSlots = slotsData.filter(slot => slot.date === newDate);
+      const nextSlotId = selectNextAvailableSlot(dateSlots, newDate);
+      if (nextSlotId) {
+        setSelectedSlot(nextSlotId);
+      } else {
+        setSelectedSlot(null); // No available slots for this date
+      }
+    }
   };
 
   // Group slots by date
@@ -274,7 +351,7 @@ export default function AppointmentForm({
   // Apply selected date from calendar
   const handleApplyDate = () => {
     if (tempSelectedDate) {
-      setSelectedDate(tempSelectedDate);
+      handleDateChange(tempSelectedDate);
     }
     setCalendarVisible(false);
     setTempSelectedDate(null);
@@ -1208,7 +1285,7 @@ export default function AppointmentForm({
                           <Button
                             key={dateItem.date}
                             className={`date-pill ${selectedDate === dateItem.date ? 'active' : ''}`}
-                            onClick={() => setSelectedDate(dateItem.date)}
+                            onClick={() => handleDateChange(dateItem.date)}
                           >
                             {dateItem.label}
                           </Button>
@@ -1218,7 +1295,7 @@ export default function AppointmentForm({
                         {selectedDate && !isQuickDate && (
                           <Button
                             className={`date-pill active`}
-                            onClick={() => setSelectedDate(selectedDate)}
+                            onClick={() => handleDateChange(selectedDate)}
                           >
                             {formatSelectedDate(selectedDate)}
                           </Button>
