@@ -1,4 +1,3 @@
-
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -189,6 +188,9 @@ const PheripheralOpd = () => {
   const [scheduleError, setScheduleError] = useState(null);
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [scheduleNotFound, setScheduleNotFound] = useState(false);
+  
+  // NEW: State for schedule save error
+  const [scheduleSaveError, setScheduleSaveError] = useState(null);
   
   // Get IDs from local storage
   const storedBranchId = localStorage.getItem('selectedBranch');
@@ -390,6 +392,8 @@ const PheripheralOpd = () => {
     setIsLoadingSchedule(true);
     setScheduleError(null);
     setScheduleNotFound(false);
+    // Clear any previous save errors when fetching new schedule
+    setScheduleSaveError(null);
     
     try {
       const token = localStorage.getItem('authToken');
@@ -469,6 +473,8 @@ const PheripheralOpd = () => {
     setAvgCheckupTime(15);
     setIsActive(true);
     resetShiftsToDefaults();
+    // Clear any save errors when resetting form
+    setScheduleSaveError(null);
   };
   
   // Reset shifts to default values
@@ -553,6 +559,7 @@ const PheripheralOpd = () => {
     }
     
     setIsSavingSchedule(true);
+    setScheduleSaveError(null); // Clear any previous errors
     
     try {
       const token = localStorage.getItem('authToken');
@@ -629,7 +636,42 @@ const PheripheralOpd = () => {
       
     } catch (error) {
       console.error('Error saving schedule:', error);
-      message.error(error.response?.data?.message || "Failed to save doctor schedule.");
+      
+      // Handle the specific error response format
+      let errorMessage = "Failed to save doctor schedule.";
+      
+      if (error.response && error.response.data) {
+        // Check if the response is an array with a string message
+        if (Array.isArray(error.response.data) && error.response.data.length > 0) {
+          errorMessage = error.response.data[0];
+        } 
+        // Check if the response has a message property
+        else if (error.response.data.message) {
+          errorMessage = error.response.data.message;
+        }
+        // Check for non-field errors
+        else if (error.response.data.non_field_errors && Array.isArray(error.response.data.non_field_errors)) {
+          errorMessage = error.response.data.non_field_errors.join(', ');
+        }
+        // Check for field-specific errors
+        else if (typeof error.response.data === 'object') {
+          const errorFields = Object.keys(error.response.data);
+          if (errorFields.length > 0) {
+            const firstField = errorFields[0];
+            const fieldErrors = error.response.data[firstField];
+            if (Array.isArray(fieldErrors) && fieldErrors.length > 0) {
+              errorMessage = fieldErrors[0];
+            } else if (typeof fieldErrors === 'string') {
+              errorMessage = fieldErrors;
+            }
+          }
+        }
+      }
+      
+      // Set the error in state to display in UI
+      setScheduleSaveError(errorMessage);
+      // Also show as a message
+      message.error(errorMessage);
     } finally {
       setIsSavingSchedule(false);
     }
@@ -723,10 +765,14 @@ const PheripheralOpd = () => {
       allowOnline: true
     };
     setCommonShifts([...commonShifts, newShift]);
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   const handleDeleteCommonShift = (id) => {
     setCommonShifts(commonShifts.filter(shift => shift.id !== id));
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   const handleDayToggle = (day) => {
@@ -734,6 +780,8 @@ const PheripheralOpd = () => {
       ...prev,
       [day]: !prev[day]
     }));
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   const handleAddDayShift = (day) => {
@@ -747,6 +795,8 @@ const PheripheralOpd = () => {
       ...prev,
       [day]: [...prev[day], newShift]
     }));
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   const handleDeleteDayShift = (day, id) => {
@@ -754,6 +804,8 @@ const PheripheralOpd = () => {
       ...prev,
       [day]: prev[day].filter(shift => shift.id !== id)
     }));
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   // Updated calculateTotalSlots function to use avgCheckupTime instead of hardcoded 10 minutes
@@ -784,6 +836,8 @@ const PheripheralOpd = () => {
     });
     
     setDayShifts(newDayShifts);
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
   };
   
   // Handle cancel button - reset form to original state
@@ -1201,23 +1255,48 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Alert Message
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'flex-start', 
-            padding: isMobile ? '12px' : '16px', 
-            backgroundColor: '#fef2f2', 
-            border: '1px solid #fecaca', 
-            borderRadius: '8px', 
-            marginBottom: isMobile ? '16px' : '24px',
-            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-            flexDirection: isMobile ? 'column' : 'row'
-          }}>
-            <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginTop: '2px', flexShrink: 0, marginBottom: isMobile ? '8px' : '0' }} size={20} />
-            <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', lineHeight: '1.5', textAlign: 'center' }}>
-              Please change the Time Range or Date, this Time Range has been added to this Branch on this Day.
-            </p>
-          </div> */}
+          {/* NEW: Schedule Save Error Display */}
+          {scheduleSaveError && (
+            <div style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              padding: isMobile ? '8px 12px' : '12px 16px', 
+              backgroundColor: '#fef2f2', 
+              border: '1px solid #fecaca', 
+              borderRadius: '8px', 
+              marginBottom: '16px',
+              flexDirection: isMobile ? 'column' : 'row'
+            }}>
+              <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
+              <div style={{ flex: 1, textAlign: isMobile ? 'center' : 'left' }}>
+                <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600' }}>
+                  Schedule Save Error
+                </p>
+                <p style={{ color: '#991b1b', fontSize: isMobile ? '12px' : '13px', marginBottom: '8px' }}>
+                  {scheduleSaveError}
+                </p>
+                <button
+                  onClick={() => setScheduleSaveError(null)}
+                  style={{
+                    padding: isMobile ? '6px 12px' : '6px 12px',
+                    borderRadius: '6px',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    border: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    backgroundColor: '#ef4444',
+                    color: '#ffffff'
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           
           {/* Improved Branch Selector */}
           <div style={{ 
@@ -1379,6 +1458,8 @@ const PheripheralOpd = () => {
                           setActiveBranch(branch.name);
                           localStorage.setItem('selectedBranch', branch.id.toString());
                           setShowBranchDropdown(false);
+                          // Clear any save errors when changing branch
+                          setScheduleSaveError(null);
                         }}
                         style={{
                           padding: isMobile ? '10px 12px' : '12px 16px',
@@ -1522,6 +1603,8 @@ const PheripheralOpd = () => {
                     setSelectedDoctor(e.target.value);
                     // Update local storage when doctor is selected
                     localStorage.setItem('selectedDoctor', e.target.value);
+                    // Clear any save errors when changing doctor
+                    setScheduleSaveError(null);
                   }}
                   style={{
                     padding: '10px 12px',
@@ -1548,7 +1631,11 @@ const PheripheralOpd = () => {
               </label>
               <select 
                 value={appointmentType}
-                onChange={(e) => setAppointmentType(e.target.value)}
+                onChange={(e) => {
+                  setAppointmentType(e.target.value);
+                  // Clear any save errors when making changes
+                  setScheduleSaveError(null);
+                }}
                 style={{
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
@@ -1570,7 +1657,11 @@ const PheripheralOpd = () => {
               <input
                 type="number"
                 value={avgCheckupTime}
-                onChange={(e) => setAvgCheckupTime(parseInt(e.target.value))}
+                onChange={(e) => {
+                  setAvgCheckupTime(parseInt(e.target.value));
+                  // Clear any save errors when making changes
+                  setScheduleSaveError(null);
+                }}
                 style={{
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
@@ -1589,7 +1680,11 @@ const PheripheralOpd = () => {
               <input
                 type="number"
                 value={cycleDays}
-                onChange={(e) => setCycleDays(parseInt(e.target.value))}
+                onChange={(e) => {
+                  setCycleDays(parseInt(e.target.value));
+                  // Clear any save errors when making changes
+                  setScheduleSaveError(null);
+                }}
                 style={{
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
@@ -1608,7 +1703,11 @@ const PheripheralOpd = () => {
               <input
                 type="number"
                 value={appointmentLimit}
-                onChange={(e) => setAppointmentLimit(parseInt(e.target.value))}
+                onChange={(e) => {
+                  setAppointmentLimit(parseInt(e.target.value));
+                  // Clear any save errors when making changes
+                  setScheduleSaveError(null);
+                }}
                 style={{
                   padding: '10px 12px',
                   border: '1px solid #d1d5db',
@@ -1672,6 +1771,8 @@ const PheripheralOpd = () => {
                           s.id === shift.id ? {...s, startTime: newTime} : s
                         );
                         setCommonShifts(updatedShifts);
+                        // Clear any save errors when making changes
+                        setScheduleSaveError(null);
                       }}
                     />
                   </div>
@@ -1687,6 +1788,8 @@ const PheripheralOpd = () => {
                           s.id === shift.id ? {...s, endTime: newTime} : s
                         );
                         setCommonShifts(updatedShifts);
+                        // Clear any save errors when making changes
+                        setScheduleSaveError(null);
                       }}
                     />
                   </div>
@@ -1701,6 +1804,8 @@ const PheripheralOpd = () => {
                             s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
                           );
                           setCommonShifts(updatedShifts);
+                          // Clear any save errors when making changes
+                          setScheduleSaveError(null);
                         }}
                         style={{ 
                           marginRight: '8px', 
@@ -1897,6 +2002,8 @@ const PheripheralOpd = () => {
                                     )
                                   };
                                   setDayShifts(updatedShifts);
+                                  // Clear any save errors when making changes
+                                  setScheduleSaveError(null);
                                 }}
                               />
                             </div>
@@ -1915,6 +2022,8 @@ const PheripheralOpd = () => {
                                     )
                                   };
                                   setDayShifts(updatedShifts);
+                                  // Clear any save errors when making changes
+                                  setScheduleSaveError(null);
                                 }}
                               />
                             </div>
@@ -1968,6 +2077,8 @@ const PheripheralOpd = () => {
                                   )
                                 };
                                 setDayShifts(updatedShifts);
+                                // Clear any save errors when making changes
+                                setScheduleSaveError(null);
                               }}
                               style={{ 
                                 marginRight: '6px', 
