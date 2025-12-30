@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -1201,7 +1202,7 @@ export default function AppointmentForm({
                           }}
                           icon={<CalendarOutlined />}
                         >
-                          Calendar
+                          Next Available
                         </Button>
                       </div>
                     </div>
