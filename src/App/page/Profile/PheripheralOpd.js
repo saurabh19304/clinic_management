@@ -1,3 +1,4 @@
+
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -212,6 +213,17 @@ const PheripheralOpd = () => {
     'Friday': 'FRI',
     'Saturday': 'SAT',
     'Sunday': 'SUN'
+  };
+  
+  // Reverse weekday mapping (API to UI)
+  const reverseWeekdayMap = {
+    'MON': 'Monday',
+    'TUE': 'Tuesday',
+    'WED': 'Wednesday',
+    'THU': 'Thursday',
+    'FRI': 'Friday',
+    'SAT': 'Saturday',
+    'SUN': 'Sunday'
   };
   
   // State for responsive design
@@ -479,26 +491,19 @@ const PheripheralOpd = () => {
   
   // Reset shifts to default values
   const resetShiftsToDefaults = () => {
-    setDaysEnabled({
-      Monday: true,
-      Tuesday: true,
-      Wednesday: true,
-      Thursday: true,
-      Friday: true,
-      Saturday: true,
-      Sunday: false
+    // Initialize all days as disabled with empty shifts
+    const initialDaysEnabled = {};
+    const initialDayShifts = {};
+    
+    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(day => {
+      initialDaysEnabled[day] = false;
+      initialDayShifts[day] = [];
     });
     
-    setDayShifts({
-      Monday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Tuesday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Wednesday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Thursday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Friday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Saturday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
-      Sunday: []
-    });
+    setDaysEnabled(initialDaysEnabled);
+    setDayShifts(initialDayShifts);
     
+    // Set common shifts to default values
     setCommonShifts([
       { id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true },
       { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
@@ -531,11 +536,11 @@ const PheripheralOpd = () => {
     
     // Populate the shifts from the API response
     shifts.forEach(shift => {
-      const dayName = Object.keys(weekdayMap).find(key => weekdayMap[key] === shift.weekday);
+      const dayName = reverseWeekdayMap[shift.weekday];
       if (dayName) {
         newDaysEnabled[dayName] = true;
         newDayShifts[dayName].push({
-          id: Date.now() + Math.random(), // Generate a unique ID
+          id: shift.id, // Use the actual shift ID from the API
           startTime: shift.start_time.substring(0, 5), // Remove seconds
           endTime: shift.end_time.substring(0, 5), // Remove seconds
           allowOnline: shift.allow_online_booking
@@ -545,6 +550,21 @@ const PheripheralOpd = () => {
     
     setDayShifts(newDayShifts);
     setDaysEnabled(newDaysEnabled);
+    
+    // Also update common shifts based on the most common pattern
+    if (shifts.length > 0) {
+      // Find the day with the most shifts to use as a template
+      const dayWithMostShifts = Object.keys(newDayShifts).reduce((a, b) => 
+        newDayShifts[a].length > newDayShifts[b].length ? a : b
+      );
+      
+      if (newDayShifts[dayWithMostShifts].length > 0) {
+        setCommonShifts(newDayShifts[dayWithMostShifts].map(shift => ({
+          ...shift,
+          id: Date.now() + Math.random() // Generate a unique ID for common shifts
+        })));
+      }
+    }
   };
   
   // Save or update doctor schedule to API
