@@ -196,10 +196,11 @@ export default function AppointmentForm({
     return grouped;
   };
 
-  // Group slots by time of day (morning, afternoon)
+  // Group slots by time of day (morning, afternoon, evening)
   const groupSlotsByTimeOfDay = (slots) => {
     const morning = [];
     const afternoon = [];
+    const evening = [];
     
     slots.forEach(slot => {
       const hour = parseInt(slot.start_time.split(':')[0]);
@@ -208,10 +209,12 @@ export default function AppointmentForm({
         morning.push(slot);
       } else if (hour >= 12 && hour < 17) {
         afternoon.push(slot);
+      } else if (hour >= 17 && hour < 21) {
+        evening.push(slot);
       }
     });
     
-    return { morning, afternoon };
+    return { morning, afternoon, evening };
   };
 
   // Format time for display
@@ -889,7 +892,7 @@ export default function AppointmentForm({
   const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
   const groupedSlots = groupSlotsByDate();
   const slotsForSelectedDate = selectedDate ? groupedSlots[selectedDate] || [] : [];
-  const { morning, afternoon } = groupSlotsByTimeOfDay(slotsForSelectedDate);
+  const { morning, afternoon, evening } = groupSlotsByTimeOfDay(slotsForSelectedDate);
   const quickDates = getQuickDates();
 
   // Disable dates that don't have available slots
@@ -1228,6 +1231,24 @@ export default function AppointmentForm({
                           <h6 className="time-period-title mb-3">Afternoon</h6>
                           <div className="slots-grid">
                             {afternoon.map(slot => (
+                              <Button
+                                key={slot.id}
+                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                disabled={slot.is_booked || slot.is_expired}
+                                onClick={() => setSelectedSlot(slot.id)}
+                              >
+                                {formatTime(slot.start_time)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {evening.length > 0 && (
+                        <div className="time-period mb-4">
+                          <h6 className="time-period-title mb-3">Evening</h6>
+                          <div className="slots-grid">
+                            {evening.map(slot => (
                               <Button
                                 key={slot.id}
                                 className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
