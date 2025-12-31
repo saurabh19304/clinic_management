@@ -1,5 +1,4 @@
 
-
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -2197,7 +2196,7 @@ const PheripheralOpd = () => {
               e.target.style.boxShadow = 'none';
             }}
           >
-            Cancel
+            Reset
           </button>
           <button
             onClick={saveSchedule}
