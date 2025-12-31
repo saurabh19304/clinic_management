@@ -1,4 +1,5 @@
 
+
 import { RightOutlined, UserOutlined, PrinterOutlined } from "@ant-design/icons";
 import {
   Avatar,
@@ -495,6 +496,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   }, [patient, open]);
 
+  // Function to capitalize prefix properly
+  const formatPrefix = (prefix) => {
+    if (!prefix) return '';
+    // Capitalize the first letter and make the rest lowercase
+    return prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
+  };
+
   return (
     <>
       <Modal
@@ -856,12 +864,32 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             </div>
           </div>
           
+          {/* Appointment Section */}
+          <div className="section">
+            <div className="section-title">Appointment</div>
+            <div className="info-row">
+              <span className="info-label">Doctor:</span>
+              <span className="info-value">{tokenData?.doctor__first_name && tokenData?.doctor__last_name ? 
+                `${tokenData.doctor__suffix || ''} ${tokenData.doctor__first_name} ${tokenData.doctor__last_name}`.trim() : 'N/A'}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Date:</span>
+              <span className="info-value">{tokenData?.appointment_date ? dayjs(tokenData.appointment_date).format('DD/MM/YYYY') : 'N/A'}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Time:</span>
+              <span className="info-value">{tokenData?.doctor_expected_visiting_time || 'N/A'}</span>
+            </div>
+          </div>
+          
           {/* Patient Section */}
           <div className="section">
             <div className="section-title">Patient Details</div>
             <div className="info-row">
               <span className="info-label">Name:</span>
-              <span className="info-value">{patientData?.fullName || 'Patient Name'}</span>
+              <span className="info-value">
+                {patientData?.prefix ? formatPrefix(patientData.prefix) + ' ' : ''}{patientData?.first_name || ''} {patientData?.middle_name || ''} {patientData?.last_name || ''}
+              </span>
             </div>
             <div className="info-row">
               <span className="info-label">ID:</span>
@@ -897,19 +925,6 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 <span className="info-value" style={{textAlign: 'left', maxWidth: '70%'}}>{patientData.address}</span>
               </div>
             )}
-          </div>
-          
-          {/* Print Info Section */}
-          <div className="section">
-            <div className="section-title">Print Info</div>
-            <div className="info-row">
-              <span className="info-label">Date:</span>
-              <span className="info-value">{patientData?.printDate || 'N/A'}</span>
-            </div>
-            <div className="info-row">
-              <span className="info-label">Time:</span>
-              <span className="info-value">{patientData?.printTime || 'N/A'}</span>
-            </div>
           </div>
           
           {/* QR Code Section */}
