@@ -1016,6 +1016,11 @@ export default function AppointmentForm({
     return !availableDates.includes(formattedDate);
   };
 
+  // Handle slot selection with both click and touch events
+  const handleSlotSelection = (slotId) => {
+    setSelectedSlot(slotId);
+  };
+
   return (
     <React.Fragment>
       <Row
@@ -1321,14 +1326,19 @@ export default function AppointmentForm({
                           <h6 className="time-period-title mb-3">Morning</h6>
                           <div className="slots-grid">
                             {morning.map(slot => (
-                              <Button
+                              <div
                                 key={slot.id}
-                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                disabled={slot.is_booked || slot.is_expired}
-                                onClick={() => setSelectedSlot(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
                               >
-                                {formatTime(slot.start_time)}
-                              </Button>
+                                <Button
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                  disabled={slot.is_booked || slot.is_expired}
+                                >
+                                  {formatTime(slot.start_time)}
+                                </Button>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -1339,14 +1349,19 @@ export default function AppointmentForm({
                           <h6 className="time-period-title mb-3">Afternoon</h6>
                           <div className="slots-grid">
                             {afternoon.map(slot => (
-                              <Button
+                              <div
                                 key={slot.id}
-                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                disabled={slot.is_booked || slot.is_expired}
-                                onClick={() => setSelectedSlot(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
                               >
-                                {formatTime(slot.start_time)}
-                              </Button>
+                                <Button
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                  disabled={slot.is_booked || slot.is_expired}
+                                >
+                                  {formatTime(slot.start_time)}
+                                </Button>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -1357,14 +1372,19 @@ export default function AppointmentForm({
                           <h6 className="time-period-title mb-3">Evening</h6>
                           <div className="slots-grid">
                             {evening.map(slot => (
-                              <Button
+                              <div
                                 key={slot.id}
-                                className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                disabled={slot.is_booked || slot.is_expired}
-                                onClick={() => setSelectedSlot(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
                               >
-                                {formatTime(slot.start_time)}
-                              </Button>
+                                <Button
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
+                                  disabled={slot.is_booked || slot.is_expired}
+                                >
+                                  {formatTime(slot.start_time)}
+                                </Button>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -1384,15 +1404,17 @@ export default function AppointmentForm({
           </Row>
         )}
       </Form>
-      <div className="d-flex justify-content-end gap-2 flex-wrap mt-3">
+      <div className="d-flex justify-content-end flex-wrap mt-3">
         <Button
           form="appointmentForm"
           loading={loading}
           htmlType="submit"
           type="primary"
+          style={{ marginRight: 12 }}
         >
           Submit
         </Button>
+
         <Button
           loading={printLoading}
           type="primary"
@@ -1402,6 +1424,7 @@ export default function AppointmentForm({
           Submit & Print
         </Button>
       </div>
+
       <ExplicitEqueueModal
         open={showEqueueModal}
         onCloseModal={() => {
@@ -1590,6 +1613,13 @@ export default function AppointmentForm({
           gap: 10px;
         }
         
+        .time-slot-wrapper {
+          position: relative;
+          cursor: pointer;
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
+        }
+        
         .time-slot-btn {
           border-radius: 8px;
           padding: 8px 12px;
@@ -1599,10 +1629,17 @@ export default function AppointmentForm({
           color: #1890ff;
           transition: all 0.2s ease;
           text-align: center;
+          width: 100%;
+          height: 100%;
+          min-height: 44px; /* Minimum touch target size */
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
         
-        .time-slot-btn:not(.disabled):hover {
+        .time-slot-wrapper:not(.disabled):active .time-slot-btn {
           background-color: #e6f7ff;
+          transform: scale(0.98);
         }
         
         .time-slot-btn.selected {
@@ -1615,6 +1652,10 @@ export default function AppointmentForm({
           background-color: #f5f5f5;
           color: #bfbfbf;
           border-color: #d9d9d9;
+          cursor: not-allowed;
+        }
+        
+        .time-slot-wrapper.disabled {
           cursor: not-allowed;
         }
         
@@ -1746,10 +1787,23 @@ export default function AppointmentForm({
           .time-slot-btn {
             padding: 6px 8px;
             font-size: 12px;
+            min-height: 44px; /* Ensure minimum touch target size */
           }
           
           .time-period-title {
             font-size: 14px;
+          }
+        }
+        
+        @media (max-width: 400px) {
+          .slots-grid {
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 6px;
+          }
+          
+          .time-slot-btn {
+            font-size: 11px;
+            padding: 5px 6px;
           }
         }
       `}</style>
