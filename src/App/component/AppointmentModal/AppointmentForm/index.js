@@ -94,7 +94,7 @@ export default function AppointmentForm({
     const today = dayjs().format('YYYY-MM-DD');
     const isToday = date === today;
     
-    // Filter out booked and expired slots
+    // Filter out booked and expired slots (regardless of allow_online_booking)
     const availableSlots = slots.filter(slot => !slot.is_booked && !slot.is_expired);
     
     if (availableSlots.length === 0) return null;
@@ -1018,7 +1018,16 @@ export default function AppointmentForm({
 
   // Handle slot selection with both click and touch events
   const handleSlotSelection = (slotId) => {
-    setSelectedSlot(slotId);
+    // Check if the slot is bookable (not booked and not expired)
+    const slot = slotsData.find(s => s.id === slotId);
+    if (slot && !slot.is_booked && !slot.is_expired) {
+      setSelectedSlot(slotId);
+    }
+  };
+
+  // Check if a slot is disabled
+  const isSlotDisabled = (slot) => {
+    return slot.is_booked || slot.is_expired;
   };
 
   return (
@@ -1328,13 +1337,13 @@ export default function AppointmentForm({
                             {morning.map(slot => (
                               <div
                                 key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
                                 <Button
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                  disabled={slot.is_booked || slot.is_expired}
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
                                 </Button>
@@ -1351,13 +1360,13 @@ export default function AppointmentForm({
                             {afternoon.map(slot => (
                               <div
                                 key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
                                 <Button
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                  disabled={slot.is_booked || slot.is_expired}
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
                                 </Button>
@@ -1374,13 +1383,13 @@ export default function AppointmentForm({
                             {evening.map(slot => (
                               <div
                                 key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                onClick={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !slot.is_booked && !slot.is_expired && handleSlotSelection(slot.id)}
+                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
                                 <Button
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${slot.is_booked || slot.is_expired ? 'disabled' : ''}`}
-                                  disabled={slot.is_booked || slot.is_expired}
+                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
                                 </Button>
