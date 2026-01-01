@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import { useAuth } from "../../../../context/auth-context";
@@ -1339,14 +1338,13 @@ export default function AppointmentForm({
                                 key={slot.id}
                                 className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
                                 onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
-                                <Button
+                                <div 
                                   className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
-                                </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -1362,14 +1360,13 @@ export default function AppointmentForm({
                                 key={slot.id}
                                 className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
                                 onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
-                                <Button
+                                <div 
                                   className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
-                                </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -1385,14 +1382,13 @@ export default function AppointmentForm({
                                 key={slot.id}
                                 className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
                                 onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchEnd={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
                               >
-                                <Button
+                                <div 
                                   className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                  disabled={isSlotDisabled(slot)}
                                 >
                                   {formatTime(slot.start_time)}
-                                </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -1627,6 +1623,9 @@ export default function AppointmentForm({
           cursor: pointer;
           touch-action: manipulation;
           -webkit-tap-highlight-color: transparent;
+          user-select: none;
+          -webkit-user-select: none;
+          min-height: 44px; /* Minimum touch target size */
         }
         
         .time-slot-btn {
@@ -1644,6 +1643,7 @@ export default function AppointmentForm({
           display: flex;
           align-items: center;
           justify-content: center;
+          box-sizing: border-box;
         }
         
         .time-slot-wrapper:not(.disabled):active .time-slot-btn {
@@ -1666,6 +1666,7 @@ export default function AppointmentForm({
         
         .time-slot-wrapper.disabled {
           cursor: not-allowed;
+          pointer-events: none;
         }
         
         .thermal-receipt {
