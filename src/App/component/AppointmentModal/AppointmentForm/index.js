@@ -634,7 +634,7 @@ export default function AppointmentForm({
             : values?.is_first_visit
             ? selectedDoctor?.first_time_charge
             : selectedDoctor?.returning_charge,
-          is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+          is_clinic_booking: true, // Note: using is_clinc_booking as specified in the expected payload
           is_equeue: false
         };
         
@@ -768,7 +768,7 @@ export default function AppointmentForm({
           : values?.is_first_visit
           ? selectedDoctor?.first_time_charge
           : selectedDoctor?.returning_charge,
-        is_clinc_booking: true, // Note: using is_clinc_booking as specified in the expected payload
+        is_clinic_booking: true, // Note: using is_clinc_booking as specified in the expected payload
         is_equeue: false
       };
       
