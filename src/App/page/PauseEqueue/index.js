@@ -1391,19 +1391,24 @@ function PauseEqueue() {
     // Check if this is a SLOT appointment
     const isSlotAppointment = data?.appointment_type === "SLOT";
     
+    // Check if this is a clinic booking
+    const isClinicBooking = data?.is_clinic_booking;
+    
     return (
       <div 
         key={data.id} 
         className="patient-queue-card mb-3"
         style={{
-          backgroundColor: isSlotAppointment ? '#e6f7ff' : '#f0e6ff', // Light blue for SLOT, light purple for others
+          // Only highlight with light blue if it's a SLOT appointment AND NOT a clinic booking
+          backgroundColor: (isSlotAppointment && !isClinicBooking) ? '#e6f7ff' : '#f0e6ff', // Light blue for non-clinic SLOT, light purple for others
           borderRadius: '12px',
           padding: '16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          border: isSlotAppointment ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
+          // Only use blue border if it's a SLOT appointment AND NOT a clinic booking
+          border: (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
         }}
       >
         {/* Left side: Empty space for Delay tab, Delay button for Queue tab (first patient only) */}
@@ -1891,8 +1896,9 @@ function PauseEqueue() {
                   pagination={false}
                   rowClassName={(record, index) => {
                     // Apply different classes based on appointment type and booking type
-                    if (record?.appointment_type === "SLOT") {
-                      return "th-bg-slot"; // New class for SLOT appointments
+                    // Only apply light blue for non-clinic SLOT appointments
+                    if (record?.appointment_type === "SLOT" && !record?.is_clinic_booking) {
+                      return "th-bg-slot";
                     }
                     return record?.is_clinic_booking ? "th-bg-clinic" : "th-bg-equeue";
                   }}
