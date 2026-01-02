@@ -1,4 +1,3 @@
-
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -268,6 +267,102 @@ const PheripheralOpd = () => {
     if (hour12 === 0) hour12 = 12;
     
     return `${hour12.toString().padStart(2, '0')}:${minute} ${period}`;
+  };
+  
+  // NEW: Function to check for invalid time range
+  const checkValidTimeRange = (startTime, endTime) => {
+    // Convert time strings to minutes for easier comparison
+    const timeToMinutes = (timeStr) => {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    
+    const start = timeToMinutes(startTime);
+    const end = timeToMinutes(endTime);
+    
+    // Check if the time range is valid (start must be before end)
+    return start < end;
+  };
+  
+  // NEW: Function to check for overlapping time ranges
+  const checkTimeOverlap = (time1Start, time1End, time2Start, time2End) => {
+    // First check if both time ranges are valid
+    if (!checkValidTimeRange(time1Start, time1End) || !checkValidTimeRange(time2Start, time2End)) {
+      return false; // We'll handle invalid ranges separately
+    }
+    
+    // Convert time strings to minutes for easier comparison
+    const timeToMinutes = (timeStr) => {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    
+    const start1 = timeToMinutes(time1Start);
+    const end1 = timeToMinutes(time1End);
+    const start2 = timeToMinutes(time2Start);
+    const end2 = timeToMinutes(time2End);
+    
+    // Check if the time ranges overlap
+    return (start1 < end2 && start2 < end1);
+  };
+  
+  // NEW: Function to validate shifts for invalid time ranges and overlaps
+  const validateShiftsForOverlaps = (shifts) => {
+    // First check for invalid time ranges
+    for (let i = 0; i < shifts.length; i++) {
+      if (!checkValidTimeRange(shifts[i].startTime, shifts[i].endTime)) {
+        return {
+          hasError: true,
+          errorType: 'invalid_range',
+          shift: shifts[i],
+          error: `Invalid time range: ${formatTime12Hour(shifts[i].startTime)} is after ${formatTime12Hour(shifts[i].endTime)}`
+        };
+      }
+    }
+    
+    // Then check for overlaps between shifts
+    for (let i = 0; i < shifts.length; i++) {
+      for (let j = i + 1; j < shifts.length; j++) {
+        if (checkTimeOverlap(shifts[i].startTime, shifts[i].endTime, shifts[j].startTime, shifts[j].endTime)) {
+          return {
+            hasError: true,
+            errorType: 'overlap',
+            shift1: shifts[i],
+            shift2: shifts[j],
+            error: `Shifts overlap: ${formatTime12Hour(shifts[i].startTime)}-${formatTime12Hour(shifts[i].endTime)} and ${formatTime12Hour(shifts[j].startTime)}-${formatTime12Hour(shifts[j].endTime)}`
+          };
+        }
+      }
+    }
+    
+    return { hasError: false };
+  };
+  
+  // NEW: Function to validate all shifts across all days
+  const validateAllShifts = () => {
+    // Check common shifts for invalid ranges and overlaps
+    const commonShiftsValidation = validateShiftsForOverlaps(commonShifts);
+    if (commonShiftsValidation.hasError) {
+      return {
+        isValid: false,
+        error: `Common shifts: ${commonShiftsValidation.error}`
+      };
+    }
+    
+    // Check each day's shifts for invalid ranges and overlaps
+    for (const day of days) {
+      if (daysEnabled[day] && dayShifts[day].length > 0) {
+        const dayShiftsValidation = validateShiftsForOverlaps(dayShifts[day]);
+        if (dayShiftsValidation.hasError) {
+          return {
+            isValid: false,
+            error: `${day}: ${dayShiftsValidation.error}`
+          };
+        }
+      }
+    }
+    
+    return { isValid: true };
   };
   
   // Fetch branches from API
@@ -583,6 +678,14 @@ const PheripheralOpd = () => {
       return;
     }
     
+    // NEW: Validate shifts for invalid time ranges and overlaps before saving
+    const validation = validateAllShifts();
+    if (!validation.isValid) {
+      setScheduleSaveError(validation.error);
+      message.error(validation.error);
+      return;
+    }
+    
     setIsSavingSchedule(true);
     setScheduleSaveError(null); // Clear any previous errors
     
@@ -782,6 +885,88 @@ const PheripheralOpd = () => {
     }
   };
   
+  // NEW: Function to update common shift time with validation
+  const updateCommonShiftTime = (shiftId, field, newTime) => {
+    // Find the shift to update
+    const shiftToUpdate = commonShifts.find(shift => shift.id === shiftId);
+    if (!shiftToUpdate) return;
+    
+    // Create the updated shift
+    const updatedShift = { ...shiftToUpdate, [field]: newTime };
+    
+    // Check if the time range is valid
+    if (field === 'startTime' || field === 'endTime') {
+      const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
+      const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
+      
+      if (!checkValidTimeRange(startTime, endTime)) {
+        setScheduleSaveError(`Invalid time range: ${formatTime12Hour(startTime)} is after ${formatTime12Hour(endTime)}`);
+        message.error(`Invalid time range: Start time must be before end time`);
+        return;
+      }
+    }
+    
+    // Create the updated shifts array
+    const updatedShifts = commonShifts.map(shift => 
+      shift.id === shiftId ? updatedShift : shift
+    );
+    
+    // Check for overlaps
+    const validation = validateShiftsForOverlaps(updatedShifts);
+    if (validation.hasError) {
+      setScheduleSaveError(validation.error);
+      message.error(validation.error);
+      return;
+    }
+    
+    setCommonShifts(updatedShifts);
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
+  };
+  
+  // NEW: Function to update day shift time with validation
+  const updateDayShiftTime = (day, shiftId, field, newTime) => {
+    // Find the shift to update
+    const shiftToUpdate = dayShifts[day].find(shift => shift.id === shiftId);
+    if (!shiftToUpdate) return;
+    
+    // Create the updated shift
+    const updatedShift = { ...shiftToUpdate, [field]: newTime };
+    
+    // Check if the time range is valid
+    if (field === 'startTime' || field === 'endTime') {
+      const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
+      const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
+      
+      if (!checkValidTimeRange(startTime, endTime)) {
+        setScheduleSaveError(`${day} - Invalid time range: ${formatTime12Hour(startTime)} is after ${formatTime12Hour(endTime)}`);
+        message.error(`Invalid time range: Start time must be before end time`);
+        return;
+      }
+    }
+    
+    // Create the updated shifts array
+    const updatedShifts = {
+      ...dayShifts,
+      [day]: dayShifts[day].map(shift => 
+        shift.id === shiftId ? updatedShift : shift
+      )
+    };
+    
+    // Check for overlaps
+    const validation = validateShiftsForOverlaps(updatedShifts[day]);
+    if (validation.hasError) {
+      setScheduleSaveError(`${day} - ${validation.error}`);
+      message.error(validation.error);
+      return;
+    }
+    
+    setDayShifts(updatedShifts);
+    // Clear any save errors when making changes
+    setScheduleSaveError(null);
+  };
+  
+  // NEW: Function to handle adding common shifts with validation
   const handleAddCommonShift = () => {
     const newShift = {
       id: Date.now(),
@@ -789,7 +974,25 @@ const PheripheralOpd = () => {
       endTime: '13:00',
       allowOnline: true
     };
-    setCommonShifts([...commonShifts, newShift]);
+    
+    // Check if the new shift has a valid time range
+    if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
+      setScheduleSaveError(`Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
+      message.error(`Invalid time range: Start time must be before end time`);
+      return;
+    }
+    
+    const updatedCommonShifts = [...commonShifts, newShift];
+    
+    // Check for overlaps
+    const validation = validateShiftsForOverlaps(updatedCommonShifts);
+    if (validation.hasError) {
+      setScheduleSaveError(validation.error);
+      message.error(validation.error);
+      return;
+    }
+    
+    setCommonShifts(updatedCommonShifts);
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
@@ -809,6 +1012,7 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null);
   };
   
+  // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
     const newShift = {
       id: Date.now(),
@@ -816,10 +1020,28 @@ const PheripheralOpd = () => {
       endTime: '13:00',
       allowOnline: true
     };
-    setDayShifts(prev => ({
-      ...prev,
-      [day]: [...prev[day], newShift]
-    }));
+    
+    // Check if the new shift has a valid time range
+    if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
+      setScheduleSaveError(`${day} - Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
+      message.error(`Invalid time range: Start time must be before end time`);
+      return;
+    }
+    
+    const updatedDayShifts = {
+      ...dayShifts,
+      [day]: [...dayShifts[day], newShift]
+    };
+    
+    // Check for overlaps
+    const validation = validateShiftsForOverlaps(updatedDayShifts[day]);
+    if (validation.hasError) {
+      setScheduleSaveError(`${day} - ${validation.error}`);
+      message.error(validation.error);
+      return;
+    }
+    
+    setDayShifts(updatedDayShifts);
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
@@ -1295,7 +1517,7 @@ const PheripheralOpd = () => {
               <AlertCircle style={{ color: '#ef4444', marginRight: isMobile ? '0' : '12px', marginBottom: isMobile ? '8px' : '0' }} size={20} />
               <div style={{ flex: 1, textAlign: isMobile ? 'center' : 'left' }}>
                 <p style={{ color: '#b91c1c', fontSize: isMobile ? '13px' : '14px', fontWeight: '600' }}>
-                  Schedule Save Error
+                  Schedule Validation Error
                 </p>
                 <p style={{ color: '#991b1b', fontSize: isMobile ? '12px' : '13px', marginBottom: '8px' }}>
                   {scheduleSaveError}
@@ -1791,14 +2013,7 @@ const PheripheralOpd = () => {
                     <TimePicker
                       id={`common-start-${shift.id}`}
                       value={shift.startTime}
-                      onChange={(newTime) => {
-                        const updatedShifts = commonShifts.map(s => 
-                          s.id === shift.id ? {...s, startTime: newTime} : s
-                        );
-                        setCommonShifts(updatedShifts);
-                        // Clear any save errors when making changes
-                        setScheduleSaveError(null);
-                      }}
+                      onChange={(newTime) => updateCommonShiftTime(shift.id, 'startTime', newTime)}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
@@ -1808,14 +2023,7 @@ const PheripheralOpd = () => {
                     <TimePicker
                       id={`common-end-${shift.id}`}
                       value={shift.endTime}
-                      onChange={(newTime) => {
-                        const updatedShifts = commonShifts.map(s => 
-                          s.id === shift.id ? {...s, endTime: newTime} : s
-                        );
-                        setCommonShifts(updatedShifts);
-                        // Clear any save errors when making changes
-                        setScheduleSaveError(null);
-                      }}
+                      onChange={(newTime) => updateCommonShiftTime(shift.id, 'endTime', newTime)}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -2019,17 +2227,7 @@ const PheripheralOpd = () => {
                               <TimePicker
                                 id={`${day}-start-${shift.id}`}
                                 value={shift.startTime}
-                                onChange={(newTime) => {
-                                  const updatedShifts = {
-                                    ...dayShifts,
-                                    [day]: dayShifts[day].map(s => 
-                                      s.id === shift.id ? {...s, startTime: newTime} : s
-                                    )
-                                  };
-                                  setDayShifts(updatedShifts);
-                                  // Clear any save errors when making changes
-                                  setScheduleSaveError(null);
-                                }}
+                                onChange={(newTime) => updateDayShiftTime(day, shift.id, 'startTime', newTime)}
                               />
                             </div>
                             <div style={{ flex: 1 }}>
@@ -2039,17 +2237,7 @@ const PheripheralOpd = () => {
                               <TimePicker
                                 id={`${day}-end-${shift.id}`}
                                 value={shift.endTime}
-                                onChange={(newTime) => {
-                                  const updatedShifts = {
-                                    ...dayShifts,
-                                    [day]: dayShifts[day].map(s => 
-                                      s.id === shift.id ? {...s, endTime: newTime} : s
-                                    )
-                                  };
-                                  setDayShifts(updatedShifts);
-                                  // Clear any save errors when making changes
-                                  setScheduleSaveError(null);
-                                }}
+                                onChange={(newTime) => updateDayShiftTime(day, shift.id, 'endTime', newTime)}
                               />
                             </div>
                             {index === 1 && (
