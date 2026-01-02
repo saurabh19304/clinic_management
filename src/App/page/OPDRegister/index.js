@@ -1,4 +1,3 @@
-
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -143,14 +142,14 @@ function OPDRegister() {
   const [services, setServices] = useState([]);
   const [cancelStep, setCancelStep] = useState("select"); // 'select', 'confirm', 'refund'
   const [refundProcessing, setRefundProcessing] = useState(false);
-  const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
-
   // NEW STATE: To control Popconfirm visibility
   const [popconfirmVisible, setPopconfirmVisible] = useState({});
-
+  // NEW STATE: To control refund only option
+  const [refundOnly, setRefundOnly] = useState(false);
   // NEW STATE: For hover effect in Form 3C modal
   const [hoveredMonth, setHoveredMonth] = useState(null);
   const [selectedYear, setSelectedYear] = useState(dayjs().year());
+  const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
   // Get consultation services
   const consultationServices = services.filter(service => 
@@ -453,7 +452,7 @@ function OPDRegister() {
       });
   };
 
-  // EXISTING FUNCTION: For cancelling services or appointment with refund options
+  // UPDATED FUNCTION: For cancelling services or appointment with refund options
   const cancelUnpaidAppointment = (formValues) => {
     setSpecificAppointmentData({
       loading: true,
@@ -483,11 +482,12 @@ function OPDRegister() {
       cancellation_reason: formValues.cancellation_reason,
       refund_amount: formValues.refund_amount,
       is_refund_processed: formValues.is_refund_processed,
-      is_appointment_cancelled: isCancellingEntireAppointment,
-      refund_method: "cash", // Add refund_method - default to cash
+      // UPDATED: Use refundOnly state to determine if appointment should be cancelled
+      is_appointment_cancelled: !refundOnly && isCancellingEntireAppointment,
+      refund_method: "cash",
     };
     
-    // NEW: Create the cancelled_payments array for the new payload format
+    // Create the cancelled_payments array for the new payload format
     if (!isCancellingEntireAppointment) {
       // Group services by payment_history to create the cancelled_payments structure
       const servicesByPayment = {};
@@ -558,9 +558,14 @@ function OPDRegister() {
       .post(`/apiV1/clinic-cancel-appointment/`, cleanPayload)
       .then((response) => {
         console.log("Cancellation response:", response.data);
-        message.success(isCancellingEntireAppointment 
-          ? "Appointment cancelled successfully!" 
-          : "Selected services cancelled successfully!");
+        // UPDATED: Success message based on refundOnly state
+        if (refundOnly) {
+          message.success("Refund processed successfully without cancelling the appointment!");
+        } else {
+          message.success(isCancellingEntireAppointment 
+            ? "Appointment cancelled successfully!" 
+            : "Selected services cancelled successfully!");
+        }
         fetchRegisterData({
           page: page,
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
@@ -573,7 +578,7 @@ function OPDRegister() {
       })
       .catch((err) => {
         console.error("Cancel appointment error:", err.response);
-        message.error(err?.response?.data?.message || "Failed to cancel appointment!");
+        message.error(err?.response?.data?.message || "Failed to process request!");
       })
       .finally(() => {
         setSpecificAppointmentData({
@@ -584,6 +589,8 @@ function OPDRegister() {
         setSelectedServices([]);
         setRefundProcessing(false);
         setCancelModal(false);
+        // Reset refundOnly state when modal closes
+        setRefundOnly(false);
       });
   };
 
@@ -610,6 +617,8 @@ function OPDRegister() {
     setCancelStep("select");
     setSelectedServices([]);
     setRefundType("with_refund");
+    // Reset refundOnly state when opening modal
+    setRefundOnly(false);
   };
 
   const handleCloseCancelModal = () => {
@@ -617,6 +626,8 @@ function OPDRegister() {
     setCancelStep("select");
     setSelectedServices([]);
     setRefundType("with_refund");
+    // Reset refundOnly state when closing modal
+    setRefundOnly(false);
   };
 
   const handleServiceSelection = (serviceId, checked) => {
@@ -1483,37 +1494,72 @@ function OPDRegister() {
                 />
               </div>
 
+              {/* Only show refund options and amount when "With Refund" is selected */}
               {refundType === "with_refund" && (
-                <Form.Item
-                  name="refund_amount"
-                  label="Refund Amount"
-                  initialValue={calculateTotalRefund()}
-                  rules={[
-                    {
-                      required: true,
-                      message: "Please enter refund amount!",
-                    },
-                    {
-                      validator: (_, value) => {
-                        if (value > calculateTotalRefund()) {
-                          return Promise.reject(new Error("Refund amount cannot exceed total amount"));
+                <>
+                  <div className="mb-4">
+                    <div className="d-flex align-items-center mb-3">
+                      <InfoCircleOutlined className="text-info me-2" />
+                      <h6 className="mb-0">Refund Type</h6>
+                    </div>
+                    
+                    <div className="mb-3">
+                      <Radio.Group 
+                        value={refundOnly ? 'refund_only' : 'refund_and_cancel'} 
+                        onChange={(e) => {
+                          setRefundOnly(e.target.value === 'refund_only');
+                        }}
+                        className="w-100"
+                      >
+                        <Space direction="vertical" className="w-100">
+                          <Radio value="refund_and_cancel" className="w-100 p-3 border rounded">
+                            <div>
+                              <div className="fw-semibold">Refund and Cancel</div>
+                              <div className="text-muted small">Process refund and cancel the appointment/services</div>
+                            </div>
+                          </Radio>
+                          <Radio value="refund_only" className="w-100 p-3 border rounded">
+                            <div>
+                              <div className="fw-semibold">Refund Only</div>
+                              <div className="text-muted small">Process refund without cancelling the appointment</div>
+                            </div>
+                          </Radio>
+                        </Space>
+                      </Radio.Group>
+                    </div>
+                  </div>
+
+                  <Form.Item
+                    name="refund_amount"
+                    label="Refund Amount"
+                    initialValue={calculateTotalRefund()}
+                    rules={[
+                      {
+                        required: true,
+                        message: "Please enter refund amount!",
+                      },
+                      {
+                        validator: (_, value) => {
+                          if (value > calculateTotalRefund()) {
+                            return Promise.reject(new Error("Refund amount cannot exceed total amount"));
+                          }
+                          if (value < 0) {
+                            return Promise.reject(new Error("Refund amount cannot be negative"));
+                          }
+                          return Promise.resolve();
                         }
-                        if (value < 0) {
-                          return Promise.reject(new Error("Refund amount cannot be negative"));
-                        }
-                        return Promise.resolve();
                       }
-                    }
-                  ]}
-                >
-                  <Input 
-                    type="number" 
-                    placeholder="Enter refund amount" 
-                    max={calculateTotalRefund()}
-                    prefix="₹"
-                    size="large"
-                  />
-                </Form.Item>
+                    ]}
+                  >
+                    <Input 
+                      type="number" 
+                      placeholder="Enter refund amount" 
+                      max={calculateTotalRefund()}
+                      prefix="₹"
+                      size="large"
+                    />
+                  </Form.Item>
+                </>
               )}
 
               <Form.Item
@@ -1555,10 +1601,16 @@ function OPDRegister() {
                   type="primary" 
                   htmlType="submit"
                   loading={specificAppointmentData?.loading}
-                  danger
-                  icon={<ExclamationCircleOutlined />}
+                  danger={refundType === "without_refund"}
+                  icon={refundType === "without_refund" ? <ExclamationCircleOutlined /> : null}
                 >
-                  {refundType === "without_refund" ? "Cancel Without Refund" : "Confirm Cancellation"}
+                  {/* UPDATED: Button text based on options selected */}
+                  {refundType === "without_refund" 
+                    ? "Cancel Without Refund" 
+                    : refundOnly 
+                      ? "Process Refund Only" 
+                      : "Confirm Cancellation and Refund"
+                  }
                 </Button>
               </div>
             </Form>
