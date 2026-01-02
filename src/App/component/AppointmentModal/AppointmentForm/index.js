@@ -21,6 +21,7 @@ import {
   DatePicker,
   Modal,
   Divider,
+  Alert,
 } from "antd";
 import {
   CheckCircleOutlined,
@@ -30,6 +31,7 @@ import {
   PlusOutlined,
   CalendarOutlined,
   PrinterOutlined,
+  ExclamationCircleOutlined,
 } from "@ant-design/icons";
 import ExplicitEqueueModal from "../../ExplicitEqueueModal";
 
@@ -78,12 +80,43 @@ export default function AppointmentForm({
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [availableDates, setAvailableDates] = useState([]);
   const [tempSelectedDate, setTempSelectedDate] = useState(null);
+  // New state for time warning
+  const [timeWarning, setTimeWarning] = useState(null);
 
   // Default options that should always appear at top
   const defaultOptions = [
     { id: 'default-1', symptomes: 'General Consultation' },
     { id: 'default-2', symptomes: 'Follow-up' }
   ];
+
+  // Function to check if expected time is after doctor closing time
+  const checkTimeWarning = (equeueItem) => {
+    if (!equeueItem || !equeueItem.expected_time || !equeueItem.doctor_closing_time) {
+      return null;
+    }
+    
+    const expectedTime = dayjs(equeueItem.expected_time, "HH:mm:ss");
+    const closingTime = dayjs(equeueItem.doctor_closing_time, "HH:mm:ss");
+    
+    // Check if expected time is after closing time
+    if (expectedTime.isAfter(closingTime)) {
+      return {
+        type: 'error',
+        message: `Warning: Expected time (${expectedTime.format("hh:mm A")}) is after doctor's closing time (${closingTime.format("hh:mm A")})`,
+      };
+    }
+    
+    // Check if expected time is very close to closing time (within 30 minutes)
+    const thirtyMinutesBeforeClosing = closingTime.subtract(30, 'minutes');
+    if (expectedTime.isAfter(thirtyMinutesBeforeClosing)) {
+      return {
+        type: 'warning',
+        message: `Note: Expected time (${expectedTime.format("hh:mm A")}) is close to doctor's closing time (${closingTime.format("hh:mm A")})`,
+      };
+    }
+    
+    return null;
+  };
 
   // Function to find and select the next available slot
   const selectNextAvailableSlot = (slots, date) => {
@@ -198,6 +231,8 @@ export default function AppointmentForm({
           // Set first equeue as selected by default
           if (equeueData.length > 0) {
             setSelectedEqueue(equeueData[0].id);
+            // Check for time warning for the first equeue
+            setTimeWarning(checkTimeWarning(equeueData[0]));
           }
         } else if (response && response.appointment_type) {
           // If it's a single object with appointment_type
@@ -229,6 +264,8 @@ export default function AppointmentForm({
             // Set first equeue as selected by default
             if (equeueData.length > 0) {
               setSelectedEqueue(equeueData[0].id);
+              // Check for time warning for the first equeue
+              setTimeWarning(checkTimeWarning(equeueData[0]));
             }
           }
         }
@@ -275,6 +312,15 @@ export default function AppointmentForm({
       } else {
         setSelectedSlot(null); // No available slots for this date
       }
+    }
+  };
+
+  // Handle equeue selection - check for time warning
+  const handleEqueueSelection = (equeueId) => {
+    setSelectedEqueue(equeueId);
+    const selectedEqueueData = equeueData.find(item => item.id === equeueId);
+    if (selectedEqueueData) {
+      setTimeWarning(checkTimeWarning(selectedEqueueData));
     }
   };
 
@@ -503,6 +549,8 @@ export default function AppointmentForm({
           // Set first equeue as selected by default
           if (equeueData.length > 0) {
             setSelectedEqueue(equeueData[0].id);
+            // Check for time warning for the first equeue
+            setTimeWarning(checkTimeWarning(equeueData[0]));
           }
         } else if (response && response.appointment_type === "QUEUE") {
           // If it's a single object with appointment_type
@@ -511,6 +559,8 @@ export default function AppointmentForm({
           // Set first equeue as selected by default
           if (response.data.length > 0) {
             setSelectedEqueue(response.data[0].id);
+            // Check for time warning for the first equeue
+            setTimeWarning(checkTimeWarning(response.data[0]));
           }
         }
         
@@ -1181,6 +1231,20 @@ export default function AppointmentForm({
                     icon={<SyncOutlined spin={equeueLoading} />}
                   />
                 </div>
+                
+                {/* Time Warning Alert */}
+                {timeWarning && (
+                  <Alert
+                    message={timeWarning.message}
+                    type={timeWarning.type}
+                    showIcon
+                    icon={<ExclamationCircleOutlined />}
+                    closable
+                    onClose={() => setTimeWarning(null)}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
+                
                 <div className="mt-1">
                   {equeueLoading ? (
                     <Skeleton className="mt-3" />
@@ -1194,7 +1258,7 @@ export default function AppointmentForm({
                               key={index}
                               xs={24} sm={12} md={12}
                               className="p-1 mb-1"
-                              onClick={() => setSelectedEqueue(item?.id)}
+                              onClick={() => handleEqueueSelection(item?.id)}
                             >
                               <div
                                 style={{
