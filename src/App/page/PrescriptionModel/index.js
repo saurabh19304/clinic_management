@@ -1905,9 +1905,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         type: each?.drug_form,
         composition_name: each?.composition_name,
         number_of_tablets: null,
-        frequency: each?.additional?.frequency,
+        frequency: each?.additional?.frequency_obj?.title || "", // Use title
         frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake,
+        Intake: each?.additional?.Intake_obj?.title || "", // Use title
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
         duration: each?.additional?.duration ?? "Days(s)",
@@ -1942,9 +1942,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         type: each?.drug_form,
         composition_name: each?.composition_name,
         number_of_tablets: null,
-        frequency: each?.additional?.frequency,
+        frequency: each?.additional?.frequency_obj?.title || "", // Use title
         frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake,
+        Intake: each?.additional?.Intake_obj?.title || "", // Use title
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
         duration: each?.additional?.duration ?? "Days(s)",
@@ -2095,6 +2095,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setMedicineSerchValue("");
     setValue(selectedValue);
     const selId = selectedDrug?.data?.id;
+
+    // Extract the frequency title from frequency_obj, not the ID
+    const frequencyTitle = selectedDrug?.data?.additional?.frequency_obj?.title || "";
     
     // Create the new drug object
     const newDrug = {
@@ -2103,9 +2106,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       type: selectedDrug?.data?.drug_form,
       composition_name: selectedDrug?.data?.composition_name,
       number_of_tablets: null,
-      frequency: selectedDrug?.data?.additional?.frequency,
+      frequency: frequencyTitle, // Use the title here, not the ID
       frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-      Intake: selectedDrug?.data?.additional?.Intake,
+      Intake: selectedDrug?.data?.additional?.Intake_obj?.title || "", // Also use title for Intake
       Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
       durationNumber: selectedDrug?.data?.additional?.durationNumber,
       duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
@@ -2172,9 +2175,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         type: res?.data?.drug_form,
         composition_name: res?.data?.composition_name,
         number_of_tablets: null,
-        frequency: res?.data?.additional?.frequency,
+        frequency: res?.data?.additional?.frequency_obj?.title || "", // Use title, not ID
         frequency_obj: res?.data?.additional?.frequency_obj,
-        Intake: res?.data?.additional?.Intake,
+        Intake: res?.data?.additional?.Intake_obj?.title || "", // Use title, not ID
         Intake_obj: res?.data?.additional?.Intake_obj,
         durationNumber: res?.data?.additional?.durationNumber,
         duration: res?.data?.additional?.duration ?? "Days(s)",
