@@ -419,11 +419,28 @@ function MedicineMetrics({
             </>
           )}
         >
-          {dosageChoices?.map((dosage) => (
-            <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
-              {dosage?.title}
-            </Option>
-          ))}
+          // {dosageChoices?.map((dosage) => (
+          //   <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+          //     {dosage?.title}
+          //   </Option>
+          // ))}
+            {dosageChoices?.map((dosage) => (
+          <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+            {dosage?.title.split('-').map((part, index, array) => (
+              <React.Fragment key={index}>
+                {part}
+                {index < array.length - 1 && (
+                  <span style={{ 
+                    display: 'inline-block', 
+                    margin: '0 4px', 
+                    fontSize: '1.2em',
+                    fontWeight: 'bold'
+                  }}>—</span>
+                )}
+              </React.Fragment>
+            ))}
+          </Option>
+        ))}
         </Select>
       </td>
       <td
