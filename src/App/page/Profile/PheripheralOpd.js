@@ -204,7 +204,7 @@ const PheripheralOpd = () => {
   // Form state
   const [appointmentType, setAppointmentType] = useState('QUEUE');
   const [cycleDays, setCycleDays] = useState(7);
-  const [appointmentLimit, setAppointmentLimit] = useState(50);
+  const [appointmentLimit, setAppointmentLimit] = useState(100);
   const [avgCheckupTime, setAvgCheckupTime] = useState(15);
   const [isActive, setIsActive] = useState(true);
   
@@ -558,7 +558,7 @@ const PheripheralOpd = () => {
       // Update form state with fetched data
       setAppointmentType(data.appointment_type || 'QUEUE');
       setCycleDays(data.cycle_days || 7);
-      setAppointmentLimit(data.appointment_limit_per_day || 50);
+      setAppointmentLimit(data.appointment_limit_per_day || 100);
       setAvgCheckupTime(data.average_checkup_time || 15); // This sets the average checkup time from API
       setIsActive(data.is_active !== undefined ? data.is_active : true);
       
@@ -2625,3 +2625,4 @@ const PheripheralOpd = () => {
 };
 
 export default PheripheralOpd;
+
