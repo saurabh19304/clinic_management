@@ -149,6 +149,8 @@ function OPDRegister() {
   // NEW STATE: For hover effect in Form 3C modal
   const [hoveredMonth, setHoveredMonth] = useState(null);
   const [selectedYear, setSelectedYear] = useState(dayjs().year());
+  // NEW STATE: To track if we need to refresh data after refund
+  const [refreshAfterRefund, setRefreshAfterRefund] = useState(false);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
   // Get consultation services
@@ -203,14 +205,47 @@ function OPDRegister() {
     isClinicBooking,
     selectedDoctor,
     searchValue,
+    refreshAfterRefund, // Add this to trigger refresh when needed
   ]);
+
+  // Reset refresh flag after data is fetched
+  useEffect(() => {
+    if (refreshAfterRefund && registerData) {
+      setRefreshAfterRefund(false);
+    }
+  }, [refreshAfterRefund, registerData]);
 
   function fetchRegisterData(params = {}) {
     setLoading(true);
     axios
       .get(`/apiV1/opd-register/`, { params: { ...params } })
       .then((res) => {
-        setRegisterData(res?.data?.results);
+        // Process the data to ensure we have both original_paid_amount and paid_amount
+        const processedData = res?.data?.results?.map(item => {
+          // If original_paid_amount is not available, calculate it from paid_amount + refund_amount
+          if (!item.original_paid_amount && item.paid_amount && item.refund_amount) {
+            return {
+              ...item,
+              original_paid_amount: parseFloat(item.paid_amount) + parseFloat(item.refund_amount || 0)
+            };
+          }
+          // If original_paid_amount is available, use it as is
+          else if (item.original_paid_amount) {
+            return {
+              ...item,
+              original_paid_amount: parseFloat(item.original_paid_amount)
+            };
+          }
+          // If no refund amount, use paid_amount as original
+          else {
+            return {
+              ...item,
+              original_paid_amount: parseFloat(item.paid_amount || 0)
+            };
+          }
+        });
+        
+        setRegisterData(processedData);
         setTotalCount(res?.data?.count);
       })
       .catch((error) => console.log(error))
@@ -407,8 +442,6 @@ function OPDRegister() {
       appointment: appointmentId,
       cancellation_reason: formValues?.cancellation_reason,
       is_appointment_cancelled: true, // Always cancel entire appointment
-      refund_amount: 0,
-      is_refund_processed: false,
       refund_method: "cash", // Add refund_method
     };
     
@@ -467,7 +500,6 @@ function OPDRegister() {
     // If refund type is "without_refund", set amount to 0
     if (refundType === "without_refund") {
       formValues.amount = 0;
-      formValues.refund_amount = 0;
       formValues.is_refund_processed = false;
     }
     
@@ -477,10 +509,9 @@ function OPDRegister() {
     // Create a clean payload with only the necessary fields
     const cleanPayload = {
       no_payment: formValues.no_payment,
-      amount: formValues.amount,
+      amount: formValues.amount, // Use the user-entered amount or calculated amount
       appointment: formValues.appointment,
       cancellation_reason: formValues.cancellation_reason,
-      refund_amount: formValues.refund_amount,
       is_refund_processed: formValues.is_refund_processed,
       // UPDATED: Use refundOnly state to determine if appointment should be cancelled
       is_appointment_cancelled: !refundOnly && isCancellingEntireAppointment,
@@ -537,12 +568,20 @@ function OPDRegister() {
       );
     }
     
-    // For "with_refund" option, always use the calculated total refund amount
+    // For "with_refund" option, use the user-entered amount or calculated total refund amount
     if (refundType === "with_refund") {
+      // If user entered a refund amount, use that
+      // Otherwise, use the calculated total refund amount
+      const userEnteredAmount = parseFloat(formValues.refund_amount_input) || 0;
       const calculatedRefund = calculateTotalRefund();
-      cleanPayload.amount = calculatedRefund;
-      cleanPayload.refund_amount = calculatedRefund;
-      cleanPayload.is_refund_processed = calculatedRefund > 0;
+      
+      // Use the user-entered amount if it's valid, otherwise use the calculated amount
+      const finalRefundAmount = userEnteredAmount > 0 && userEnteredAmount <= calculatedRefund 
+        ? userEnteredAmount 
+        : calculatedRefund;
+      
+      cleanPayload.amount = finalRefundAmount;
+      cleanPayload.is_refund_processed = finalRefundAmount > 0;
     }
     
     // Remove any undefined or null values
@@ -561,6 +600,8 @@ function OPDRegister() {
         // UPDATED: Success message based on refundOnly state
         if (refundOnly) {
           message.success("Refund processed successfully without cancelling the appointment!");
+          // Set flag to refresh data after refund
+          setRefreshAfterRefund(true);
         } else {
           message.success(isCancellingEntireAppointment 
             ? "Appointment cancelled successfully!" 
@@ -652,7 +693,7 @@ function OPDRegister() {
   const calculateTotalRefund = () => {
     // If entire appointment is selected, return the total paid amount from the appointment
     if (isEntireAppointmentSelected) {
-      return parseFloat(selectedAppointment?.paid_amount) || 0;
+      return parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount) || 0;
     }
     
     // Otherwise calculate refund for selected services only
@@ -670,7 +711,13 @@ function OPDRegister() {
     let refundAmount = 0;
     
     if (refundType === "with_refund") {
-      refundAmount = calculateTotalRefund();
+      // Use the user-entered refund amount if provided, otherwise use the calculated amount
+      const userEnteredAmount = parseFloat(values.refund_amount_input) || 0;
+      const calculatedRefund = calculateTotalRefund();
+      
+      refundAmount = userEnteredAmount > 0 && userEnteredAmount <= calculatedRefund 
+        ? userEnteredAmount 
+        : calculatedRefund;
       
       // Ensure refund amount is not negative
       if (refundAmount < 0) {
@@ -683,8 +730,9 @@ function OPDRegister() {
       amount: refundAmount,
       appointment: selectedAppointment?.id,
       cancellation_reason: values.cancellation_reason,
-      refund_amount: refundAmount,
       is_refund_processed: refundAmount > 0,
+      // Store the user-entered amount for reference
+      refund_amount_input: values.refund_amount_input || refundAmount,
     };
     
     cancelUnpaidAppointment(formValues);
@@ -845,19 +893,21 @@ function OPDRegister() {
         </span>
       ),
     },
+    // FIXED: Updated Paid Amount column to show original total amount
     {
-      title: "Paid Amount",
-      key: "paid_amount",
-      dataIndex: "paid_amount",
+      title: "Total Amount",
+      key: "original_paid_amount",
+      dataIndex: "original_paid_amount",
       className: "text-center",
       render: (text, record) => {
-        const amount = parseFloat(text || 0);
+        // Use original_paid_amount if available, otherwise use paid_amount
+        const amount = parseFloat(text || record?.paid_amount || 0);
         const isNegative = amount < 0;
         const displayAmount = Math.abs(amount);
         
         return (
           <span className={`text-center w-100 ${isNegative ? 'text-danger' : ''}`}>
-            {isNegative ? `-₹${displayAmount}` : amount > 0 ? `₹${displayAmount}` : "N/A"}
+            {isNegative ? `-₹${displayAmount.toFixed(2)}` : amount > 0 ? `₹${displayAmount.toFixed(2)}` : "₹0.00"}
           </span>
         );
       },
@@ -996,6 +1046,22 @@ function OPDRegister() {
           {text ? text?.split("_")?.join(" ") : "N/A"}
         </span>
       ),
+    });
+    
+    // Add Refund Amount column for cancelled appointments
+    columns.push({
+      title: "Refund Amount",
+      key: "refund_amount",
+      dataIndex: "refund_amount",
+      className: "text-center",
+      render: (text) => {
+        const amount = parseFloat(text || 0);
+        return (
+          <span className="text-center w-100">
+            {amount > 0 ? `₹${amount.toFixed(2)}` : "₹0.00"}
+          </span>
+        );
+      },
     });
   }
 
@@ -1280,7 +1346,7 @@ function OPDRegister() {
                   </div>
                   <div className="col-6">
                     <div className="text-muted small">Total Amount</div>
-                    <div className="fw-semibold text-success">₹{selectedAppointment?.paid_amount}</div>
+                    <div className="fw-semibold text-success">₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}</div>
                   </div>
                 </div>
               </Card>
@@ -1320,7 +1386,7 @@ function OPDRegister() {
                       </div>
                     </div>
                     <div className="text-danger fw-semibold">
-                      ₹{selectedAppointment?.paid_amount}
+                      ₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}
                     </div>
                   </div>
                 </Card>
@@ -1530,20 +1596,15 @@ function OPDRegister() {
                   </div>
 
                   <Form.Item
-                    name="refund_amount"
-                    label="Refund Amount"
-                    initialValue={calculateTotalRefund()}
+                    name="refund_amount_input"
+                    label="Refund Amount (Leave blank to use calculated amount)"
                     rules={[
                       {
-                        required: true,
-                        message: "Please enter refund amount!",
-                      },
-                      {
                         validator: (_, value) => {
-                          if (value > calculateTotalRefund()) {
+                          if (value && parseFloat(value) > calculateTotalRefund()) {
                             return Promise.reject(new Error("Refund amount cannot exceed total amount"));
                           }
-                          if (value < 0) {
+                          if (value && parseFloat(value) < 0) {
                             return Promise.reject(new Error("Refund amount cannot be negative"));
                           }
                           return Promise.resolve();
@@ -1553,7 +1614,7 @@ function OPDRegister() {
                   >
                     <Input 
                       type="number" 
-                      placeholder="Enter refund amount" 
+                      placeholder={`Enter refund amount (max: ₹${calculateTotalRefund()})`}
                       max={calculateTotalRefund()}
                       prefix="₹"
                       size="large"
