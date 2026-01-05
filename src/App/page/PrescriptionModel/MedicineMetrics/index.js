@@ -20,6 +20,7 @@ import {
 import { Draggable } from "react-beautiful-dnd";
 import { getTimestamp } from "../../../utils/timeProvider";
 const { Option } = Select;
+
 function MedicineMetrics({
   medicine,
   prescription,
@@ -118,6 +119,7 @@ function MedicineMetrics({
     dosage: false,
     instruction: false,
   });
+  
   useEffect(() => {
     fetchMedicineSettings();
     // Code to disable auto dropdown
@@ -127,6 +129,7 @@ function MedicineMetrics({
       setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
     }
   }, [refreshMedicineCounter]);
+  
   const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
     updatedPrescription[index][property] = value;
@@ -142,6 +145,7 @@ function MedicineMetrics({
     }
     setPrescription(updatedPrescription);
   };
+  
   const handleAddNewSetting = (
     index,
     property_type,
@@ -168,10 +172,12 @@ function MedicineMetrics({
     }
     formData.append("status", true);
     formData.append("doctor", selectedDoctor);
+    
+    // Use the correct API endpoint
     axios
       .post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
-        fetchMedicineSettings();
+        fetchMedicineSettings(); // Refresh the settings
         updatedPrescription[index][property] = "";
         updatedPrescription[index][parent] = res.data?.id;
         if (["frequency", "Intake"].includes(parent)) {
@@ -198,6 +204,7 @@ function MedicineMetrics({
         });
       });
   };
+  
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (routeText?.length > 2) {
@@ -211,44 +218,40 @@ function MedicineMetrics({
   useEffect(()=>{
     focusNextSelectInRow(index, "dosage");
   }, [])
+  
   const handleRouteSearch = (route) => {
-    let params = {
-      search: route,
-      setting_type: "route_of_administration",
-    };
+    const { selectedDoctor } = dataValue?.dataState;
     axios
-      .get(`apiV1/medicine-settings/`, { params: { ...params } })
+      .get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration&search=${route}`)
       .then((res) => {
-        setRouteChoices(res.data);
+        setRouteChoices(res.data.results || []);
       })
       .catch((err) => console.log(err));
   };
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
-    axios.get("apiV1/medicine-settings/").then((response) => {
-      setInstructionChoices(
-        response.data?.filter(
-          (e) =>
-            e?.setting_type === "instruction" &&
-            (e?.doctor == selectedDoctor || !e?.doctor)
-        )
-      );
-      setDosageChoices(
-        response.data?.filter(
-          (e) =>
-            e?.setting_type === "dosage_frequency" &&
-            (e?.doctor == selectedDoctor || !e?.doctor)
-        )
-      );
-      setRouteChoices(
-        response.data?.filter(
-          (e) =>
-            e?.setting_type === "route_of_administration" &&
-            (e?.doctor == selectedDoctor || !e?.doctor)
-        )
-      );
-    });
+    
+    // Fetch dosage_frequency settings
+    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=dosage_frequency`)
+      .then((response) => {
+        setDosageChoices(response.data.results || []);
+      })
+      .catch((err) => console.log(err));
+      
+    // Fetch instruction settings
+    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=instruction`)
+      .then((response) => {
+        setInstructionChoices(response.data.results || []);
+      })
+      .catch((err) => console.log(err));
+      
+    // Fetch route_of_administration settings (if needed)
+    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration`)
+      .then((response) => {
+        setRouteChoices(response.data.results || []);
+      })
+      .catch((err) => console.log(err));
   };
 
   const focusNextSelectInRow = (rowIndex, nextSelectType) => {
@@ -419,28 +422,23 @@ function MedicineMetrics({
             </>
           )}
         >
-          // {dosageChoices?.map((dosage) => (
-          //   <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
-          //     {dosage?.title}
-          //   </Option>
-          // ))}
-            {dosageChoices?.map((dosage) => (
-          <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
-            {dosage?.title.split('-').map((part, index, array) => (
-              <React.Fragment key={index}>
-                {part}
-                {index < array.length - 1 && (
-                  <span style={{ 
-                    display: 'inline-block', 
-                    margin: '0 4px', 
-                    fontSize: '1.2em',
-                    fontWeight: 'bold'
-                  }}>—</span>
-                )}
-              </React.Fragment>
-            ))}
-          </Option>
-        ))}
+          {dosageChoices?.map((dosage) => (
+            <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+              {dosage?.title.split('-').map((part, index, array) => (
+                <React.Fragment key={index}>
+                  {part}
+                  {index < array.length - 1 && (
+                    <span style={{ 
+                      display: 'inline-block', 
+                      margin: '0 4px', 
+                      fontSize: '1.2em',
+                      fontWeight: 'bold'
+                    }}>—</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </Option>
+          ))}
         </Select>
       </td>
       <td
