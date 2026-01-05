@@ -63,19 +63,21 @@ const MedicineTableHeader = ({
 
   const fetchAllOptions = async () => {
     try {
-      const res = await axios.get("/apiV1/medicine-settings/");
+      // Fetch dosage_frequency options
+      const dosageResponse = await axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=dosage_frequency`);
+      const dosageOptions = dosageResponse.data.results.map((opt) => ({ 
+        label: opt.title, 
+        value: opt.id, 
+        object: opt 
+      }));
 
-      const filtered = res.data?.filter(
-        (item) => item?.doctor === selectedDoctor || !item?.doctor
-      );
-
-      const instructionOptions = filtered
-        .filter((item) => item.setting_type === "instruction")
-        .map((opt) => ({ label: opt.title, value: opt.id, object: opt }));
-
-      const dosageOptions = filtered
-        .filter((item) => item.setting_type === "dosage_frequency")
-        .map((opt) => ({ label: opt.title, value: opt.id, object: opt }));
+      // Fetch instruction options
+      const instructionResponse = await axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=instruction`);
+      const instructionOptions = instructionResponse.data.results.map((opt) => ({ 
+        label: opt.title, 
+        value: opt.id, 
+        object: opt 
+      }));
 
       setOptionsMap((prev) => ({
         ...prev,
@@ -127,7 +129,7 @@ const MedicineTableHeader = ({
     try {
       const setting_type = objectMap2[activeSelect];
 
-      const res = await axios.post("/apiV1/doctor-medicine-setting/", {
+      const res = await axios.post(`/apiV1/doctor-medicine-setting/`, {
         title: newOptionTitle.trim(),
         setting_type,
         doctor: selectedDoctor,
