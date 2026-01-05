@@ -82,6 +82,8 @@ export default function AppointmentForm({
   const [tempSelectedDate, setTempSelectedDate] = useState(null);
   // New state for time warning
   const [timeWarning, setTimeWarning] = useState(null);
+  // New state for clinic closed warning
+  const [clinicClosedWarning, setClinicClosedWarning] = useState(null);
 
   // Default options that should always appear at top
   const defaultOptions = [
@@ -91,27 +93,67 @@ export default function AppointmentForm({
 
   // Function to check if expected time is after doctor closing time
   const checkTimeWarning = (equeueItem) => {
-    if (!equeueItem || !equeueItem.expected_time || !equeueItem.doctor_closing_time) {
+    if (!equeueItem || !equeueItem.expected_time || !equeueItem.doctor_closing_time || !equeueItem.date) {
       return null;
     }
     
+    // Create proper datetime objects with date context
+    const appointmentDate = dayjs(equeueItem.date);
     const expectedTime = dayjs(equeueItem.expected_time, "HH:mm:ss");
     const closingTime = dayjs(equeueItem.doctor_closing_time, "HH:mm:ss");
     
+    // Create full datetime objects by combining date and time
+    let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
+    let closingDateTime = appointmentDate.hour(closingTime.hour()).minute(closingTime.minute()).second(closingTime.second());
+    
+    // Handle cross-midnight scenario: if expected time is before 8 AM, it's likely the next day
+    if (expectedTime.hour() < 8) {
+      expectedDateTime = expectedDateTime.add(1, 'day');
+    }
+    
     // Check if expected time is after closing time
-    if (expectedTime.isAfter(closingTime)) {
+    if (expectedDateTime.isAfter(closingDateTime)) {
       return {
         type: 'error',
-        message: `Warning: Expected time (${expectedTime.format("hh:mm A")}) is after doctor's closing time (${closingTime.format("hh:mm A")})`,
+        message: `Warning: Expected time (${expectedDateTime.format("hh:mm A")}) is after doctor's closing time (${closingDateTime.format("hh:mm A")})`,
       };
     }
     
     // Check if expected time is very close to closing time (within 30 minutes)
-    const thirtyMinutesBeforeClosing = closingTime.subtract(30, 'minutes');
-    if (expectedTime.isAfter(thirtyMinutesBeforeClosing)) {
+    const thirtyMinutesBeforeClosing = closingDateTime.subtract(30, 'minutes');
+    if (expectedDateTime.isAfter(thirtyMinutesBeforeClosing)) {
       return {
         type: 'warning',
-        message: `Note: Expected time (${expectedTime.format("hh:mm A")}) is close to doctor's closing time (${closingTime.format("hh:mm A")})`,
+        message: `Note: Expected time (${expectedDateTime.format("hh:mm A")}) is close to doctor's closing time (${closingDateTime.format("hh:mm A")})`,
+      };
+    }
+    
+    return null;
+  };
+
+  // Function to check if clinic is closed (after 11 PM)
+  const checkClinicClosed = (equeueItem) => {
+    if (!equeueItem || !equeueItem.expected_time || !equeueItem.date) {
+      return null;
+    }
+    
+    // Create proper datetime objects with date context
+    const appointmentDate = dayjs(equeueItem.date);
+    const expectedTime = dayjs(equeueItem.expected_time, "HH:mm:ss");
+    
+    // Create full datetime object by combining date and time
+    let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
+    
+    // Handle cross-midnight scenario: if expected time is before 8 AM, it's likely the next day
+    if (expectedTime.hour() < 8) {
+      expectedDateTime = expectedDateTime.add(1, 'day');
+    }
+    
+    // Check if expected time is after 11 PM (23:00)
+    if (expectedTime.hour() >= 23 || (expectedTime.hour() === 22 && expectedTime.minute() >= 45)) {
+      return {
+        type: 'error',
+        message: "Clinic closed and it is recommended to book appointment tomorrow",
       };
     }
     
@@ -230,9 +272,16 @@ export default function AppointmentForm({
           
           // Set first equeue as selected by default
           if (equeueData.length > 0) {
-            setSelectedEqueue(equeueData[0].id);
-            // Check for time warning for the first equeue
-            setTimeWarning(checkTimeWarning(equeueData[0]));
+            // Check if clinic is closed for the first equeue
+            const clinicClosed = checkClinicClosed(equeueData[0]);
+            if (clinicClosed) {
+              setClinicClosedWarning(clinicClosed);
+              setSelectedEqueue(null);
+            } else {
+              setSelectedEqueue(equeueData[0].id);
+              // Check for time warning for the first equeue
+              setTimeWarning(checkTimeWarning(equeueData[0]));
+            }
           }
         } else if (response && response.appointment_type) {
           // If it's a single object with appointment_type
@@ -263,9 +312,16 @@ export default function AppointmentForm({
             
             // Set first equeue as selected by default
             if (equeueData.length > 0) {
-              setSelectedEqueue(equeueData[0].id);
-              // Check for time warning for the first equeue
-              setTimeWarning(checkTimeWarning(equeueData[0]));
+              // Check if clinic is closed for the first equeue
+              const clinicClosed = checkClinicClosed(equeueData[0]);
+              if (clinicClosed) {
+                setClinicClosedWarning(clinicClosed);
+                setSelectedEqueue(null);
+              } else {
+                setSelectedEqueue(equeueData[0].id);
+                // Check for time warning for the first equeue
+                setTimeWarning(checkTimeWarning(equeueData[0]));
+              }
             }
           }
         }
@@ -317,11 +373,20 @@ export default function AppointmentForm({
 
   // Handle equeue selection - check for time warning
   const handleEqueueSelection = (equeueId) => {
-    setSelectedEqueue(equeueId);
     const selectedEqueueData = equeueData.find(item => item.id === equeueId);
-    if (selectedEqueueData) {
-      setTimeWarning(checkTimeWarning(selectedEqueueData));
+    
+    // Check if clinic is closed for this equeue
+    const clinicClosed = checkClinicClosed(selectedEqueueData);
+    if (clinicClosed) {
+      setClinicClosedWarning(clinicClosed);
+      setSelectedEqueue(null);
+      setTimeWarning(null);
+      return;
     }
+    
+    setSelectedEqueue(equeueId);
+    setClinicClosedWarning(null);
+    setTimeWarning(checkTimeWarning(selectedEqueueData));
   };
 
   // Group slots by date
@@ -548,9 +613,16 @@ export default function AppointmentForm({
           
           // Set first equeue as selected by default
           if (equeueData.length > 0) {
-            setSelectedEqueue(equeueData[0].id);
-            // Check for time warning for the first equeue
-            setTimeWarning(checkTimeWarning(equeueData[0]));
+            // Check if clinic is closed for the first equeue
+            const clinicClosed = checkClinicClosed(equeueData[0]);
+            if (clinicClosed) {
+              setClinicClosedWarning(clinicClosed);
+              setSelectedEqueue(null);
+            } else {
+              setSelectedEqueue(equeueData[0].id);
+              // Check for time warning for the first equeue
+              setTimeWarning(checkTimeWarning(equeueData[0]));
+            }
           }
         } else if (response && response.appointment_type === "QUEUE") {
           // If it's a single object with appointment_type
@@ -558,9 +630,16 @@ export default function AppointmentForm({
           
           // Set first equeue as selected by default
           if (response.data.length > 0) {
-            setSelectedEqueue(response.data[0].id);
-            // Check for time warning for the first equeue
-            setTimeWarning(checkTimeWarning(response.data[0]));
+            // Check if clinic is closed for the first equeue
+            const clinicClosed = checkClinicClosed(response.data[0]);
+            if (clinicClosed) {
+              setClinicClosedWarning(clinicClosed);
+              setSelectedEqueue(null);
+            } else {
+              setSelectedEqueue(response.data[0].id);
+              // Check for time warning for the first equeue
+              setTimeWarning(checkTimeWarning(response.data[0]));
+            }
           }
         }
         
@@ -581,22 +660,38 @@ export default function AppointmentForm({
       });
   };
 
+  // FIXED: Format expected time with proper cross-midnight handling
   const formatExpectedTime = (expectedTime, date) => {
-    const time = dayjs(expectedTime, "HH:mm:ss");
+    if (!expectedTime || !date) return "N/A";
+    
+    // Create a proper datetime object by combining date and time
     const appointmentDate = dayjs(date);
+    const time = dayjs(expectedTime, "HH:mm:ss");
+    
+    // Create a full datetime by combining the appointment date with the expected time
+    let expectedDateTime = appointmentDate.hour(time.hour()).minute(time.minute()).second(time.second());
+    
+    // Check if this is today
     const isToday = isSame(appointmentDate, "day");
     
+    // Handle special case for times before 8 AM (likely next day) or after 8 PM
     if (time.hour() < 8 || time.hour() >= 20) {
-      const clinicStartTime = dayjs().set('hour', 9).set('minute', 0);
-      const adjustedTime = clinicStartTime.add(time.minute(), 'minute');
-      return adjustedTime.format("hh:mm A");
+      // If it's before 8 AM, it's likely the next day
+      if (time.hour() < 8) {
+        expectedDateTime = expectedDateTime.add(1, 'day');
+      }
+      
+      // Return the formatted time with proper AM/PM
+      return expectedDateTime.format("hh:mm A");
     }
     
-    if (isToday && isAfter(time)) {
+    // If it's today and the expected time has already passed, use current time
+    if (isToday && isAfter(expectedDateTime)) {
       return format("hh:mm A");
     }
     
-    return time.format("hh:mm A");
+    // Otherwise, return the formatted expected time
+    return expectedDateTime.format("hh:mm A");
   };
 
   // Fetch appointment data for printing with improved retry logic
@@ -1033,7 +1128,14 @@ export default function AppointmentForm({
     }, 500);
   };
   
-  const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
+  // Filter out equeues that are after 11 PM
+  const filteredEqueueData = equeueData.filter(item => {
+    const expectedTime = dayjs(item.expected_time, "HH:mm:ss");
+    // Filter out times after 11 PM (23:00) or after 10:45 PM
+    return !(expectedTime.hour() >= 23 || (expectedTime.hour() === 22 && expectedTime.minute() >= 45));
+  });
+  
+  const displayedData = showAll ? filteredEqueueData : filteredEqueueData.slice(0, 2);
   const groupedSlots = groupSlotsByDate();
   const slotsForSelectedDate = selectedDate ? groupedSlots[selectedDate] || [] : [];
   const { morning, afternoon, evening } = groupSlotsByTimeOfDay(slotsForSelectedDate);
@@ -1232,6 +1334,19 @@ export default function AppointmentForm({
                   />
                 </div>
                 
+                {/* Clinic Closed Alert */}
+                {clinicClosedWarning && (
+                  <Alert
+                    message={clinicClosedWarning.message}
+                    type={clinicClosedWarning.type}
+                    showIcon
+                    icon={<ExclamationCircleOutlined />}
+                    closable
+                    onClose={() => setClinicClosedWarning(null)}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
+                
                 {/* Time Warning Alert */}
                 {timeWarning && (
                   <Alert
@@ -1248,7 +1363,7 @@ export default function AppointmentForm({
                 <div className="mt-1">
                   {equeueLoading ? (
                     <Skeleton className="mt-3" />
-                  ) : equeueData?.length > 0 ? (
+                  ) : filteredEqueueData?.length > 0 ? (
                     <>
                       <Row gutter={[16, 16]}>
                         {displayedData.map((item, index) => {
@@ -1300,7 +1415,7 @@ export default function AppointmentForm({
                           );
                         })}
                       </Row>
-                      {equeueData.length > 2 && (
+                      {filteredEqueueData.length > 2 && (
                         <div className="text-center mt-2">
                           <Button
                             icon={showAll ? <UpOutlined /> : <DownOutlined />}
@@ -1313,20 +1428,31 @@ export default function AppointmentForm({
                     </>
                   ) : (
                     <div className="mx-auto mt-2">
-                      <Empty description="E-Queues not available for this clinic!" />
-                      <div className="th-12 text-center">
-                        Appointment cannot be booked until e-Queue is not created!
-                      </div>
-                      <div className="text-center mt-2">
-                        <Button
-                          onClick={() => {
-                            setShowEqueueModal(true);
-                          }}
-                          type="primary"
-                        >
-                          Create e-Queue
-                        </Button>
-                      </div>
+                      {equeueData.length > 0 ? (
+                        <>
+                          <Empty description="No available queues for today!" />
+                          <div className="th-12 text-center">
+                            Clinic is closed and it is recommended to book appointment tomorrow.
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <Empty description="E-Queues not available for this clinic!" />
+                          <div className="th-12 text-center">
+                            Appointment cannot be booked until e-Queue is not created!
+                          </div>
+                          <div className="text-center mt-2">
+                            <Button
+                              onClick={() => {
+                                setShowEqueueModal(true);
+                              }}
+                              type="primary"
+                            >
+                              Create e-Queue
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
