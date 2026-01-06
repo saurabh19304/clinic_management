@@ -114,6 +114,7 @@ function PauseEqueue() {
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
+  const [isDoctorFetched, setIsDoctorFetched] = useState(false); // Track if doctors have been fetched
 
   const [editPatientModal, setEditPatientModal] = useState({
     open: false,
@@ -233,6 +234,11 @@ function PauseEqueue() {
       .get(`apiV1/team/`, { params: { ...params } })
       .then((res) => {
         setDoctors(res?.data);
+        // Set the first doctor as default if no doctor is selected
+        if (!selectedDoctor && res?.data?.length > 0 && !isDoctorFetched) {
+          setSelectedDoctor(res.data[0]?.registration?.doctor);
+          setIsDoctorFetched(true);
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -1110,7 +1116,7 @@ function PauseEqueue() {
         },
       ];
     } else {
-      // Desktop columns - original implementation
+      // Desktop columns - original implementation with Doctor column hidden
       return [
         {
           title: "Patient Name",
@@ -1171,28 +1177,7 @@ function PauseEqueue() {
           width: 100,
           render: (text) => <span style={{ fontSize: '14px' }}>{text}</span>,
         },
-        {
-          title: "Doctor Name",
-          key: "doctor__first_name",
-          width: 150,
-          render: (text, record, index) => (
-            <div className="d-flex align-items-center">
-              {record?.doctor_image ? (
-                <Avatar src={record?.doctor_image} size="small" className="mr-2" />
-              ) : (
-                <Avatar size="small" className="mr-2">
-                  {record?.doctor__first_name?.substring(0, 1)}
-                </Avatar>
-              )}
-              <span style={{ fontSize: '14px' }}>
-                Dr.{" "}
-                {record?.doctor__first_name ?? ""}
-                {" "}
-                {record?.doctor__last_name ?? ""}
-              </span>
-            </div>
-          ),
-        },
+        // Doctor column is now hidden
         {
           title: "Expected Time",
           key: "doctor_expected_visiting_time",
@@ -1649,6 +1634,7 @@ function PauseEqueue() {
                   (option?.label?.toLowerCase() ?? "").includes(input)
                 }
                 size="middle"
+                value={selectedDoctor}
               >
                 {doctors?.map((doctor) => (
                   <Option key={doctor?.registration?.doctor} value={doctor?.registration?.doctor}>
@@ -1720,6 +1706,7 @@ function PauseEqueue() {
               (option?.label?.toLowerCase() ?? "").includes(input)
             }
             size="middle"
+            value={selectedDoctor}
           >
             {doctors?.map((doctor) => (
               <Option key={doctor?.registration?.doctor} value={doctor?.registration?.doctor}>
