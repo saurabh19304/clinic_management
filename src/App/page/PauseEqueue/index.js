@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -154,6 +153,12 @@ function PauseEqueue() {
     patient: null,
   });
 
+  // Late Night Warning Modal State
+  const [lateNightWarningModal, setLateNightWarningModal] = useState({
+    open: false,
+    patient: null,
+  });
+
   // Mobile action drawer state
   const [actionDrawer, setActionDrawer] = useState({
     open: false,
@@ -301,6 +306,17 @@ function PauseEqueue() {
     return serverTime.isAfter(bufferTime);
   };
 
+  // Check if expected time is after 11 PM
+  const isExpectedTimeAfter11PM = (expectedTimeString) => {
+    if (!expectedTimeString) return false;
+    
+    const expectedTime = parseTimeString(expectedTimeString);
+    if (!expectedTime) return false;
+    
+    // Check if the hour is 11 PM or later (23:00 in 24-hour format)
+    return expectedTime.hour() >= 23;
+  };
+
   // Format time string for display - FIXED
   const formatTimeForDisplay = (timeString) => {
     // Since the API already returns time in 12-hour format (e.g., "03:25 PM"),
@@ -353,6 +369,22 @@ function PauseEqueue() {
     setDelayConfirmationModal({
       open: true,
       patient: patient,
+    });
+  };
+
+  // Show late night warning
+  const showLateNightWarning = (patient) => {
+    setLateNightWarningModal({
+      open: true,
+      patient: patient,
+    });
+  };
+
+  // Close late night warning
+  const closeLateNightWarning = () => {
+    setLateNightWarningModal({
+      open: false,
+      patient: null,
     });
   };
 
@@ -1028,62 +1060,71 @@ function PauseEqueue() {
         {
           title: "Patient",
           key: "patient",
-          render: (data, i, j) => (
-            <div className="d-flex align-items-center">
-              <Badge
-                size="small"
-                color={getRandomColor(data?.equeue_no)}
-                count={j + 1}
-              >
-                {data?.patient__avatar ? (
-                  <Avatar src={data?.patient__avatar} size="small" />
-                ) : (
-                  <Avatar size="small">
-                    {data?.patient__first_name?.substring(0, 1)}
-                  </Avatar>
-                )}
-              </Badge>
-              <div className="ml-2" style={{ flex: 1, minWidth: 0 }}>
-                <div className="text-truncate" style={{ fontWeight: 'bold', fontSize: '12px' }}>
-                  {data?.patient__first_name ?? ""} {data?.patient__last_name ?? ""}
-                  {data?.patient__uhid && (
-                    <span style={{ fontSize: '10px', color: '#666', marginLeft: '4px' }}>
-                      ({data?.patient__uhid})
-                    </span>
-                  )}
-                  {data?.appointment_type === "SLOT" && (
-                    <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
-                  )}
-                </div>
-                <div className="text-truncate" style={{ fontSize: '10px', color: '#666' }}>
-                  #{data?.equeue_no} • Dr. {data?.doctor__first_name}
-                </div>
-                <div style={{ fontSize: '10px', color: '#666' }}>
-                  <ClockCircleOutlined /> {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-                </div>
-              </div>
-              <div>
-                <Tooltip
-                  title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+          render: (data, i, j) => {
+            const isLateNight = isExpectedTimeAfter11PM(data?.doctor_expected_visiting_time);
+            
+            return (
+              <div className="d-flex align-items-center">
+                <Badge
+                  size="small"
+                  color={getRandomColor(data?.equeue_no)}
+                  count={j + 1}
                 >
-                  <Tag
-                    className={
-                      "th-pointer " +
-                      (allPatientDetailsAdded(data) ? "" : "blinking-border")
-                    }
-                    style={{ fontSize: '10px' }}
+                  {data?.patient__avatar ? (
+                    <Avatar src={data?.patient__avatar} size="small" />
+                  ) : (
+                    <Avatar size="small">
+                      {data?.patient__first_name?.substring(0, 1)}
+                    </Avatar>
+                  )}
+                </Badge>
+                <div className="ml-2" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="text-truncate" style={{ fontWeight: 'bold', fontSize: '12px' }}>
+                    {data?.patient__first_name ?? ""} {data?.patient__last_name ?? ""}
+                    {data?.patient__uhid && (
+                      <span style={{ fontSize: '10px', color: '#666', marginLeft: '4px' }}>
+                        ({data?.patient__uhid})
+                      </span>
+                    )}
+                    {data?.appointment_type === "SLOT" && (
+                      <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
+                    )}
+                    {isLateNight && (
+                      <Tag color="red" size="small" style={{ marginLeft: '4px' }}>
+                        <ExclamationCircleOutlined /> Late
+                      </Tag>
+                    )}
+                  </div>
+                  <div className="text-truncate" style={{ fontSize: '10px', color: '#666' }}>
+                    #{data?.equeue_no} • Dr. {data?.doctor__first_name}
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#666' }}>
+                    <ClockCircleOutlined /> {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+                  </div>
+                </div>
+                <div>
+                  <Tooltip
+                    title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
                   >
-                    <EditOutlined
-                      className=""
-                      onClick={() => {
-                        setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-                      }}
-                    />
-                  </Tag>
-                </Tooltip>
+                    <Tag
+                      className={
+                        "th-pointer " +
+                        (allPatientDetailsAdded(data) ? "" : "blinking-border")
+                      }
+                      style={{ fontSize: '10px' }}
+                    >
+                      <EditOutlined
+                        className=""
+                        onClick={() => {
+                          setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
+                        }}
+                      />
+                    </Tag>
+                  </Tooltip>
+                </div>
               </div>
-            </div>
-          ),
+            );
+          },
         },
         {
           title: "Actions",
@@ -1117,53 +1158,62 @@ function PauseEqueue() {
           title: "Patient Name",
           key: "patient__first_name",
           width: 250,
-          render: (data, i, j) => (
-            <div className="">
-              <Badge
-                size="small"
-                color={getRandomColor(data?.equeue_no)}
-                count={j + 1}
-              >
-                {data?.patient__avatar ? (
-                  <Avatar src={data?.patient__avatar} size="default" />
-                ) : (
-                  <Avatar size="default">
-                    {data?.patient__first_name?.substring(0, 1)}
-                  </Avatar>
-                )}
-              </Badge>{" "}
-              <span className="pl-2" style={{ fontSize: '14px' }}>
-                {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
-                {data?.patient__last_name ?? ""}
-                {data?.patient__uhid && (
-                  <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
-                    ({data?.patient__uhid})
-                  </span>
-                )}
-                {data?.appointment_type === "SLOT" && (
-                  <Tag color="blue" style={{ marginLeft: '4px' }}>SLOT</Tag>
-                )}
-              </span>
-              <Tooltip
-                title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
-              >
-                <Tag
-                  className={
-                    "ml-2 th-pointer " +
-                    (allPatientDetailsAdded(data) ? "" : "blinking-border")
-                  }
-                  style={{ fontSize: '14px' }}
+          render: (data, i, j) => {
+            const isLateNight = isExpectedTimeAfter11PM(data?.doctor_expected_visiting_time);
+            
+            return (
+              <div className="">
+                <Badge
+                  size="small"
+                  color={getRandomColor(data?.equeue_no)}
+                  count={j + 1}
                 >
-                  <EditOutlined
-                    className=""
-                    onClick={() => {
-                      setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-                    }}
-                  />
-                </Tag>
-              </Tooltip>
-            </div>
-          ),
+                  {data?.patient__avatar ? (
+                    <Avatar src={data?.patient__avatar} size="default" />
+                  ) : (
+                    <Avatar size="default">
+                      {data?.patient__first_name?.substring(0, 1)}
+                    </Avatar>
+                  )}
+                </Badge>{" "}
+                <span className="pl-2" style={{ fontSize: '14px' }}>
+                  {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
+                  {data?.patient__last_name ?? ""}
+                  {data?.patient__uhid && (
+                    <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
+                      ({data?.patient__uhid})
+                    </span>
+                  )}
+                  {data?.appointment_type === "SLOT" && (
+                    <Tag color="blue" style={{ marginLeft: '4px' }}>SLOT</Tag>
+                  )}
+                  {isLateNight && (
+                    <Tag color="red" style={{ marginLeft: '4px' }}>
+                      <ExclamationCircleOutlined /> Late Night
+                    </Tag>
+                  )}
+                </span>
+                <Tooltip
+                  title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+                >
+                  <Tag
+                    className={
+                      "ml-2 th-pointer " +
+                      (allPatientDetailsAdded(data) ? "" : "blinking-border")
+                    }
+                    style={{ fontSize: '14px' }}
+                  >
+                    <EditOutlined
+                      className=""
+                      onClick={() => {
+                        setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
+                      }}
+                    />
+                  </Tag>
+                </Tooltip>
+              </div>
+            );
+          },
         },
         {
           title: "Queue No",
@@ -1198,139 +1248,162 @@ function PauseEqueue() {
           title: "Expected Time",
           key: "doctor_expected_visiting_time",
           width: 120,
-          render: (data) => (
-            <span style={{ fontSize: '14px' }}>
-              {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-            </span>
-          ),
+          render: (data) => {
+            const isLateNight = isExpectedTimeAfter11PM(data?.doctor_expected_visiting_time);
+            
+            return (
+              <span style={{ 
+                fontSize: '14px',
+                color: isLateNight ? '#ff4d4f' : 'inherit',
+                fontWeight: isLateNight ? 'bold' : 'normal'
+              }}>
+                {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+              </span>
+            );
+          },
         },
         {
           title: "Action",
           key: "action",
           width: 400,
-          render: (data, record, index) =>
-            data?.is_cancelled ? (
-              <Tag color="red-inverse" style={{ fontSize: '14px' }}>
-                Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
-              </Tag>
-            ) : (
-              isSame(dayjs(data?.appointment_date), "day") && (
-                <Space direction="horizontal" size={4} wrap={true}>
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    color={
-                      data?.patient__vital_updated_date &&
-                      isSame(dayjs(data?.patient__vital_updated_date), "day")
-                        ? "green"
-                        : "purple"
-                    }
-                    onClick={() => {
-                      openVitalModal(data?.patient);
-                    }}
-                    icon={<HeartOutlined />}
-                    style={{ fontSize: '14px' }}
-                  >
-                    Vitals
-                  </Tag>
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    onClick={() => {
-                      openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
-                    }}
-                    icon={<UploadOutlined />}
-                    style={{ fontSize: '14px' }}
-                  >
-                    Upload EHR
-                  </Tag>
-                  {selectedTab === "0" && (
+          render: (data, record, index) => {
+            const isLateNight = isExpectedTimeAfter11PM(data?.doctor_expected_visiting_time);
+            
+            return (
+              data?.is_cancelled ? (
+                <Tag color="red-inverse" style={{ fontSize: '14px' }}>
+                  Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+                </Tag>
+              ) : (
+                isSame(dayjs(data?.appointment_date), "day") && (
+                  <Space direction="horizontal" size={4} wrap={true}>
+                    {isLateNight && (
+                      <Tag
+                        color="red"
+                        icon={<ExclamationCircleOutlined />}
+                        onClick={() => showLateNightWarning(data)}
+                        style={{ cursor: 'pointer', fontSize: '14px' }}
+                      >
+                        Late Night Warning
+                      </Tag>
+                    )}
                     <Tag
                       role="button"
                       className="th-pointer"
                       type="primary"
+                      color={
+                        data?.patient__vital_updated_date &&
+                        isSame(dayjs(data?.patient__vital_updated_date), "day")
+                          ? "green"
+                          : "purple"
+                      }
                       onClick={() => {
-                        movePatient(data?.id, {
-                          date: data?.appointment_date,
-                          is_accepted: false,
-                          is_delayed: false,
-                        });
+                        openVitalModal(data?.patient);
                       }}
+                      icon={<HeartOutlined />}
                       style={{ fontSize: '14px' }}
                     >
-                      Move to queue <RightCircleFilled />
+                      Vitals
                     </Tag>
-                  )}
-                  {selectedTab === "1" && index === 0 && (
                     <Tag
                       role="button"
                       className="th-pointer"
                       type="primary"
                       onClick={() => {
-                        handleDelayPatient(data);
+                        openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
                       }}
-                      icon={<LeftCircleFilled />}
+                      icon={<UploadOutlined />}
                       style={{ fontSize: '14px' }}
                     >
-                      Delay Patient
+                      Upload EHR
                     </Tag>
-                  )}
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
-                    style={{ fontSize: '14px' }}
-                  >
-                    <span
-                      onClick={() => {
-                        setIsPaymentModalOpen(true);
-                        setSelectedAppointment(data);
-                      }}
-                    >
-                      {(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"} | View Details
-                    
-                    </span>
-                  </Tag>
-                  {selectedTab === "1" && (
+                    {selectedTab === "0" && (
+                      <Tag
+                        role="button"
+                        className="th-pointer"
+                        type="primary"
+                        onClick={() => {
+                          movePatient(data?.id, {
+                            date: data?.appointment_date,
+                            is_accepted: false,
+                            is_delayed: false,
+                          });
+                        }}
+                        style={{ fontSize: '14px' }}
+                      >
+                        Move to queue <RightCircleFilled />
+                      </Tag>
+                    )}
+                    {selectedTab === "1" && index === 0 && (
+                      <Tag
+                        role="button"
+                        className="th-pointer"
+                        type="primary"
+                        onClick={() => {
+                          handleDelayPatient(data);
+                        }}
+                        icon={<LeftCircleFilled />}
+                        style={{ fontSize: '14px' }}
+                      >
+                        Delay Patient
+                      </Tag>
+                    )}
                     <Tag
                       role="button"
                       className="th-pointer"
                       type="primary"
-                      onClick={() => {
-                        if (!data?.is_paid) {
+                      color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
+                      style={{ fontSize: '14px' }}
+                    >
+                      <span
+                        onClick={() => {
                           setIsPaymentModalOpen(true);
                           setSelectedAppointment(data);
-                          setSkipData({
-                            skip: true,
-                            skipFunction: () => {
-                              movePatient(data?.id, {
-                                date: data?.appointment_date,
-                                is_accepted: true,
-                                is_delayed: false,
-                              });
-                            },
-                          });
-                          return notification.error({
-                            message: "Please pay to proceed!",
-                          });
-                        }
-                        movePatient(data?.id, {
-                          date: data?.appointment_date,
-                          is_accepted: true,
-                          is_delayed: false,
-                        });
-                      }}
-                      style={{ fontSize: '14px' }}
-                    >
-                      Mark as done <RightCircleFilled />
+                        }}
+                      >
+                        {(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"} | View Details
+                      
+                      </span>
                     </Tag>
-                  )}
-                </Space>
+                    {selectedTab === "1" && (
+                      <Tag
+                        role="button"
+                        className="th-pointer"
+                        type="primary"
+                        onClick={() => {
+                          if (!data?.is_paid) {
+                            setIsPaymentModalOpen(true);
+                            setSelectedAppointment(data);
+                            setSkipData({
+                              skip: true,
+                              skipFunction: () => {
+                                movePatient(data?.id, {
+                                  date: data?.appointment_date,
+                                  is_accepted: true,
+                                  is_delayed: false,
+                                });
+                              },
+                            });
+                            return notification.error({
+                              message: "Please pay to proceed!",
+                            });
+                          }
+                          movePatient(data?.id, {
+                            date: data?.appointment_date,
+                            is_accepted: true,
+                            is_delayed: false,
+                          });
+                        }}
+                        style={{ fontSize: '14px' }}
+                      >
+                        Mark as done <RightCircleFilled />
+                      </Tag>
+                    )}
+                  </Space>
+                )
               )
-            ),
+            );
+          },
         },
       ];
     }
@@ -1394,23 +1467,54 @@ function PauseEqueue() {
     // Check if this is a clinic booking
     const isClinicBooking = data?.is_clinic_booking;
     
+    // Check if expected time is after 11 PM
+    const isLateNight = isExpectedTimeAfter11PM(data?.doctor_expected_visiting_time);
+    
     return (
       <div 
         key={data.id} 
-        className="patient-queue-card mb-3"
+        className={`patient-queue-card mb-3 ${isLateNight ? 'late-night-appointment' : ''}`}
         style={{
           // Only highlight with light blue if it's a SLOT appointment AND NOT a clinic booking
-          backgroundColor: (isSlotAppointment && !isClinicBooking) ? '#e6f7ff' : '#f0e6ff', // Light blue for non-clinic SLOT, light purple for others
+          backgroundColor: isLateNight ? '#fff2f0' : (isSlotAppointment && !isClinicBooking) ? '#e6f7ff' : '#f0e6ff', // Light red for late night, light blue for non-clinic SLOT, light purple for others
           borderRadius: '12px',
           padding: '16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          // Only use blue border if it's a SLOT appointment AND NOT a clinic booking
-          border: (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
+          // Only use blue border if it's a SLOT appointment AND NOT a clinic booking, red border for late night
+          border: isLateNight ? '2px solid #ff4d4f' : (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
+        }}
+        onClick={() => {
+          // Show warning if it's a late night appointment
+          if (isLateNight) {
+            showLateNightWarning(data);
+          }
         }}
       >
+        {/* Late night warning indicator */}
+        {isLateNight && (
+          <div style={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            backgroundColor: '#ff4d4f',
+            color: 'white',
+            borderRadius: '50%',
+            width: '24px',
+            height: '24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '12px',
+            fontWeight: 'bold',
+            zIndex: 1
+          }}>
+            !
+          </div>
+        )}
+        
         {/* Left side: Empty space for Delay tab, Delay button for Queue tab (first patient only) */}
         {selectedTab === "0" ? (
           <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
@@ -1431,7 +1535,10 @@ function PauseEqueue() {
                 height: '48px',
                 flexShrink: 0
               }}
-              onClick={() => handleDelayPatient(data)}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDelayPatient(data);
+              }}
             />
           ) : (
             <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
@@ -1468,6 +1575,11 @@ function PauseEqueue() {
             {isSlotAppointment && (
               <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
             )}
+            {isLateNight && (
+              <Tag color="red" size="small" style={{ marginLeft: '4px' }}>
+                <ExclamationCircleOutlined /> Late
+              </Tag>
+            )}
             <Button
               type="text"
               icon={<EditOutlined />}
@@ -1479,7 +1591,8 @@ function PauseEqueue() {
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
               }}
             />
@@ -1503,7 +1616,10 @@ function PauseEqueue() {
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
-              onClick={() => openVitalModal(data?.patient)}
+              onClick={(e) => {
+                e.stopPropagation();
+                openVitalModal(data?.patient);
+              }}
             />
             
             {/* Consultation fee badge */}
@@ -1517,7 +1633,8 @@ function PauseEqueue() {
                 fontWeight: 'bold',
                 cursor: 'pointer'
               }}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 setIsPaymentModalOpen(true);
                 setSelectedAppointment(data);
               }}
@@ -1544,7 +1661,8 @@ function PauseEqueue() {
               height: '48px',
               flexShrink: 0
             }}
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               movePatient(data?.id, {
                 date: data?.appointment_date,
                 is_accepted: false,
@@ -1568,7 +1686,8 @@ function PauseEqueue() {
               height: '48px',
               flexShrink: 0
             }}
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               if (!data?.is_paid) {
                 setIsPaymentModalOpen(true);
                 setSelectedAppointment(data);
@@ -1895,8 +2014,12 @@ function PauseEqueue() {
                   }
                   pagination={false}
                   rowClassName={(record, index) => {
+                    const isLateNight = isExpectedTimeAfter11PM(record?.doctor_expected_visiting_time);
                     // Apply different classes based on appointment type and booking type
                     // Only apply light blue for non-clinic SLOT appointments
+                    if (isLateNight) {
+                      return "th-bg-late-night";
+                    }
                     if (record?.appointment_type === "SLOT" && !record?.is_clinic_booking) {
                       return "th-bg-slot";
                     }
@@ -2172,6 +2295,52 @@ function PauseEqueue() {
           </div>
         </div>
       </Modal>
+
+      {/* Late Night Warning Modal */}
+      <Modal
+        title="Late Night Appointment Warning"
+        open={lateNightWarningModal.open}
+        onCancel={closeLateNightWarning}
+        centered
+        footer={[
+          <Button key="continue" type="primary" onClick={closeLateNightWarning} size={isMobile ? "small" : "middle"}>
+            Continue Anyway
+          </Button>,
+          <Button key="reschedule" onClick={() => {
+            closeLateNightWarning();
+            // You could add navigation to reschedule here
+            message.info('Please consider rescheduling for tomorrow');
+          }} size={isMobile ? "small" : "middle"}>
+            Reschedule for Tomorrow
+          </Button>,
+        ]}
+        width={isMobile ? "90%" : 400}
+      >
+        <div style={{ textAlign: 'center', margin: '20px 0' }}>
+          <div style={{ fontSize: '48px', color: '#ff4d4f', marginBottom: '16px' }}>
+            🌙
+          </div>
+          <p style={{ fontWeight: 'bold', marginBottom: '8px', color: '#ff4d4f' }}>
+            Late Night Appointment
+          </p>
+          <p style={{ color: '#666', fontSize: '14px' }}>
+            It is recommended to book your appointment tomorrow as it's too late now.
+          </p>
+          <div style={{ 
+            backgroundColor: '#fff2f0', 
+            padding: '12px', 
+            borderRadius: '6px',
+            marginTop: '12px'
+          }}>
+            <p style={{ margin: '0', fontSize: '13px' }}>
+              <strong>Patient:</strong> {lateNightWarningModal.patient?.patient__first_name} {lateNightWarningModal.patient?.patient__last_name}
+            </p>
+            <p style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
+              <strong>Expected Time:</strong> {formatTimeForDisplay(lateNightWarningModal.patient?.doctor_expected_visiting_time)}
+            </p>
+          </div>
+        </div>
+      </Modal>
       
       {/* Mobile Action Drawer */}
       <Drawer
@@ -2277,6 +2446,9 @@ function PauseEqueue() {
         .th-bg-equeue {
           background-color: #ffffff;
         }
+        .th-bg-late-night {
+          background-color: #fff2f0 !important; /* Light red background for late night appointments */
+        }
         .clinic-booking-card {
           background-color: #f0f8ff;
         }
@@ -2300,9 +2472,14 @@ function PauseEqueue() {
         }
         .patient-queue-card {
           transition: transform 0.2s ease-in-out;
+          position: relative;
         }
         .patient-queue-card:active {
           transform: scale(0.98);
+        }
+        .late-night-appointment {
+          position: relative;
+          background-color: #fff2f0 !important;
         }
       `}</style>
     </div>
@@ -2310,4 +2487,3 @@ function PauseEqueue() {
 }
 
 export default PauseEqueue;
-
