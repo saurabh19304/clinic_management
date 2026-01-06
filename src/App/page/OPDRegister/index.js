@@ -1,3 +1,4 @@
+
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -7,7 +8,9 @@ import {
   ArrowLeftOutlined,
   InfoCircleOutlined,
   ExclamationCircleOutlined,
-  ArrowRightOutlined
+  ArrowRightOutlined,
+  EditOutlined,
+  SaveOutlined
 } from "@ant-design/icons";
 import {
   Button,
@@ -32,7 +35,8 @@ import {
   Tag,
   Row,
   Col,
-  Typography
+  Typography,
+  InputNumber
 } from "antd";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -151,6 +155,10 @@ function OPDRegister() {
   const [selectedYear, setSelectedYear] = useState(dayjs().year());
   // NEW STATE: To track if we need to refresh data after refund
   const [refreshAfterRefund, setRefreshAfterRefund] = useState(false);
+  // NEW STATE: To track individual service refund amounts
+  const [serviceRefundAmounts, setServiceRefundAmounts] = useState({});
+  // NEW STATE: To track entire appointment refund amount
+  const [entireAppointmentRefundAmount, setEntireAppointmentRefundAmount] = useState(0);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
   // Get consultation services
@@ -214,6 +222,31 @@ function OPDRegister() {
       setRefreshAfterRefund(false);
     }
   }, [refreshAfterRefund, registerData]);
+
+  // Initialize service refund amounts when services are fetched
+  useEffect(() => {
+    if (services.length > 0) {
+      const initialRefundAmounts = {};
+      services.forEach(service => {
+        initialRefundAmounts[service.id] = parseFloat(service.charge) || 0;
+      });
+      setServiceRefundAmounts(initialRefundAmounts);
+      
+      // Initialize entire appointment refund amount
+      const totalAmount = parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount) || 0;
+      setEntireAppointmentRefundAmount(totalAmount);
+    }
+  }, [services, selectedAppointment]);
+
+  // NEW: Auto-fill refund amount when moving to refund step
+  useEffect(() => {
+    if (cancelStep === "refund" && cancelForm) {
+      const totalRefund = calculateTotalRefund();
+      cancelForm.setFieldsValue({
+        refund_amount_input: totalRefund
+      });
+    }
+  }, [cancelStep, cancelForm]);
 
   function fetchRegisterData(params = {}) {
     setLoading(true);
@@ -532,7 +565,7 @@ function OPDRegister() {
           }
           servicesByPayment[paymentId].push({
             id: service.id,
-            revised_amount: 0
+            revised_amount: serviceRefundAmounts[serviceId] || 0 // Use individual refund amount
           });
         }
       });
@@ -555,7 +588,7 @@ function OPDRegister() {
         }
         servicesByPayment[paymentId].push({
           id: service.id,
-          revised_amount: 0
+          revised_amount: serviceRefundAmounts[service.id] || 0 // Use individual refund amount
         });
       });
       
@@ -690,16 +723,29 @@ function OPDRegister() {
     }
   };
 
+  // NEW FUNCTION: Handle individual service refund amount change
+  const handleServiceRefundAmountChange = (serviceId, value) => {
+    setServiceRefundAmounts(prev => ({
+      ...prev,
+      [serviceId]: value || 0
+    }));
+  };
+
+  // NEW FUNCTION: Handle entire appointment refund amount change
+  const handleEntireAppointmentRefundAmountChange = (value) => {
+    setEntireAppointmentRefundAmount(value || 0);
+  };
+
+  // UPDATED FUNCTION: Calculate total refund based on individual service amounts
   const calculateTotalRefund = () => {
-    // If entire appointment is selected, return the total paid amount from the appointment
+    // If entire appointment is selected, return the edited entire appointment refund amount
     if (isEntireAppointmentSelected) {
-      return parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount) || 0;
+      return entireAppointmentRefundAmount || 0;
     }
     
-    // Otherwise calculate refund for selected services only
+    // Otherwise calculate refund for selected services only using individual refund amounts
     return selectedServices.reduce((total, serviceId) => {
-      const service = services.find(s => s.id === serviceId);
-      return total + (parseFloat(service?.charge) || 0);
+      return total + (parseFloat(serviceRefundAmounts[serviceId]) || 0);
     }, 0);
   };
 
@@ -1312,7 +1358,7 @@ function OPDRegister() {
           </div>
         }
         footer={null}
-        width={700}
+        width={900}
         className="cancel-appointment-modal"
       >
         {cancelStep === "select" && (
@@ -1358,20 +1404,43 @@ function OPDRegister() {
                 <h6 className="mb-0">What would you like to cancel?</h6>
               </div>
               
+              {/* Header for Original and Refund columns */}
+              <div className="d-flex mb-2 px-3">
+                <div style={{ flex: 1 }}></div>
+                <div style={{ width: '120px', textAlign: 'center' }}>
+                  <Text strong>Original</Text>
+                </div>
+                <div style={{ width: '120px', textAlign: 'center' }}>
+                  <Text strong>Refund</Text>
+                </div>
+              </div>
+              
               {/* Consultation Services Section - Cancel Entire Appointment */}
               {hasConsultationServices && (
-                <Card 
-                  size="small" 
-                  className="mb-3 border-warning"
-                  bodyStyle={{ padding: '16px' }}
+                <Button
+                  block
+                  size="large"
+                  className={`mb-3 text-left ${isEntireAppointmentSelected ? 'border-primary bg-light' : ''}`}
+                  style={{
+                    height: 'auto',
+                    padding: '12px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    textAlign: 'left'
+                  }}
+                  onClick={() => handleConsultationSelection(!isEntireAppointmentSelected)}
                 >
-                  <div className="d-flex align-items-center">
+                  <div className="d-flex align-items-center flex-grow-1">
                     <Checkbox 
                       checked={isEntireAppointmentSelected}
-                      onChange={(e) => handleConsultationSelection(e.target.checked)}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        handleConsultationSelection(e.target.checked);
+                      }}
                       className="me-3"
                     />
-                    <div className="flex-grow-1">
+                    <div>
                       <div className="fw-semibold d-flex align-items-center">
                         {firstConsultationService && getConsultationType(firstConsultationService.service)}
                         <Tag color="orange" className="ms-2">
@@ -1385,11 +1454,30 @@ function OPDRegister() {
                         </div>
                       </div>
                     </div>
-                    <div className="text-danger fw-semibold">
-                      ₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}
+                  </div>
+                  <div className="d-flex align-items-center">
+                    <div style={{ width: '120px', textAlign: 'center' }}>
+                      <Text strong>₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}</Text>
+                    </div>
+                    <div style={{ width: '120px', textAlign: 'center' }}>
+                      <InputNumber
+                        value={entireAppointmentRefundAmount}
+                        onChange={(value) => {
+                          handleEntireAppointmentRefundAmountChange(value);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        min={0}
+                        max={parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount)}
+                        precision={2}
+                        formatter={value => `₹${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                        parser={value => value.replace(/₹\s?|(,*)/g, '')}
+                        disabled={!isEntireAppointmentSelected}
+                        style={{ width: '100px' }}
+                        size="small"
+                      />
                     </div>
                   </div>
-                </Card>
+                </Button>
               )}
 
               {/* Individual Services Section - Only show non-consultation services */}
@@ -1401,44 +1489,69 @@ function OPDRegister() {
                     </div>
                   </div>
 
-                  <List
-                    dataSource={nonConsultationServices}
-                    renderItem={service => (
-                      <List.Item className="px-0">
-                        <Card 
-                          size="small" 
-                          className={`w-100 border ${selectedServices.includes(service.id) ? 'border-primary' : ''}`}
-                          bodyStyle={{ padding: '12px' }}
-                        >
-                          <div className="d-flex align-items-center">
-                            <Checkbox 
-                              checked={selectedServices.includes(service.id)}
-                              onChange={(e) => handleServiceSelection(service.id, e.target.checked)}
-                              className="me-3"
-                              disabled={isEntireAppointmentSelected}
-                            />
-                            <div className="flex-grow-1">
-                              <div className="fw-semibold">
-                                {service.service}
+                  {/* Services List with proper alignment */}
+                  {nonConsultationServices.map(service => (
+                    <Button
+                      key={service.id}
+                      block
+                      size="large"
+                      className={`mb-2 text-left ${selectedServices.includes(service.id) ? 'border-primary bg-light' : ''}`}
+                      style={{
+                        height: 'auto',
+                        padding: '12px 16px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        textAlign: 'left'
+                      }}
+                      onClick={() => handleServiceSelection(service.id, !selectedServices.includes(service.id))}
+                    >
+                      <div className="d-flex align-items-center flex-grow-1">
+                        <Checkbox 
+                          checked={selectedServices.includes(service.id)}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            handleServiceSelection(service.id, e.target.checked);
+                          }}
+                          className="me-3"
+                          disabled={isEntireAppointmentSelected}
+                        />
+                        <div>
+                          <div className="fw-semibold">{service.service}</div>
+                          <div className="text-muted small">
+                            {service.description || "No description available"}
+                            {isEntireAppointmentSelected && (
+                              <div className="text-info mt-1">
+                                Included in entire appointment cancellation
                               </div>
-                              <div className="text-muted small">
-                                {service.description || "No description available"}
-                                {isEntireAppointmentSelected && (
-                                  <div className="text-info mt-1">
-                                    Included in entire appointment cancellation
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                            <div className="text-danger fw-semibold">
-                              ₹{service.charge}
-                            </div>
+                            )}
                           </div>
-                        </Card>
-                      </List.Item>
-                    )}
-                    locale={{ emptyText: "No additional services found" }}
-                  />
+                        </div>
+                      </div>
+                      <div className="d-flex align-items-center">
+                        <div style={{ width: '120px', textAlign: 'center' }}>
+                          <Text strong>₹{service.charge}</Text>
+                        </div>
+                        <div style={{ width: '120px', textAlign: 'center' }}>
+                          <InputNumber
+                            value={serviceRefundAmounts[service.id]}
+                            onChange={(value) => {
+                              handleServiceRefundAmountChange(service.id, value);
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            min={0}
+                            max={parseFloat(service.charge)}
+                            precision={2}
+                            formatter={value => `₹${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                            parser={value => value.replace(/₹\s?|(,*)/g, '')}
+                            disabled={!selectedServices.includes(service.id) || isEntireAppointmentSelected}
+                            style={{ width: '100px' }}
+                            size="small"
+                          />
+                        </div>
+                      </div>
+                    </Button>
+                  ))}
                 </>
               )}
 
@@ -1465,7 +1578,7 @@ function OPDRegister() {
                 disabled={selectedServices.length === 0}
                 icon={<ArrowRightOutlined />}
               >
-                Proceed to Refund {calculateTotalRefund() > 0 && `(₹${calculateTotalRefund()})`}
+                Proceed to Refund (₹{calculateTotalRefund()})
               </Button>
             </div>
           </div>
@@ -1512,7 +1625,10 @@ function OPDRegister() {
                             </Tag>
                           )}
                         </span>
-                        <span className="text-danger">₹{service.charge}</span>
+                        <div className="d-flex align-items-center">
+                          <span className="text-muted me-3">Original: ₹{service.charge}</span>
+                          <span className="text-danger">Refund: ₹{isEntireAppointmentSelected ? entireAppointmentRefundAmount : serviceRefundAmounts[service.id]}</span>
+                        </div>
                       </div>
                     </List.Item>
                   )}
@@ -1597,7 +1713,7 @@ function OPDRegister() {
 
                   <Form.Item
                     name="refund_amount_input"
-                    label="Refund Amount (Leave blank to use calculated amount)"
+                    label="Refund Amount"
                     rules={[
                       {
                         validator: (_, value) => {
