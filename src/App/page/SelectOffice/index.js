@@ -9,7 +9,8 @@ import {
   Empty,
   notification,
   Tag,
-  Badge
+  Badge,
+  Tooltip
 } from "antd";
 import Logo from "../../assest/images/welldone.png";
 import axios from "axios";
@@ -44,6 +45,9 @@ function SelectOffice() {
   const navigate = useNavigate();
   const currUserData = authValue?.currUser;
   const role = currUserData?.roles?.id;
+  
+  // Check if user has active subscription
+  const hasActiveSubscription = currUserData?.hasActiveSubscription ?? false;
 
   useEffect(() => {
     // Only fetch data for the default tab on component load
@@ -363,13 +367,16 @@ function SelectOffice() {
                     </p>
                   </div>
                 </div>
-                <Button
-                  icon={<PlusOutlined />}
-                  onClick={() => setCreateBranchModal(true)}
-                  type="primary"
-                >
-                  New Clinic/ Hospital
-                </Button>
+                <Tooltip title={!hasActiveSubscription ? "You need an active subscription to add a new clinic/hospital" : ""}>
+                  <Button
+                    icon={<PlusOutlined />}
+                    onClick={() => hasActiveSubscription && setCreateBranchModal(true)}
+                    type="primary"
+                    disabled={!hasActiveSubscription}
+                  >
+                    New Clinic/ Hospital
+                  </Button>
+                </Tooltip>
               </div>
               <Tabs activeKey={selectedTab} onChange={(e) => setSelectedTab(e)}>
                 <TabPane tab="Your Clinics" key={"1"} />
