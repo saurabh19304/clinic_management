@@ -1,5 +1,3 @@
-
-
 import {
   Button,
   Col,
@@ -10,7 +8,7 @@ import {
   message,
   notification,
 } from "antd";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
@@ -118,9 +116,10 @@ const LoginPage = () => {
   const [seconds, setSeconds] = useState(300);
   const [isActive, setIsActive] = useState(false);
   const timerRef = useRef(null);
+  const pageVisibilityRef = useRef(null);
 
   // iOS detection
-  const isIOS = () => {
+  const isIOS = useCallback(() => {
     return [
       'iPad Simulator',
       'iPhone Simulator',
@@ -130,7 +129,60 @@ const LoginPage = () => {
       'iPod'
     ].includes(navigator.platform)
     || (navigator.userAgent.includes("Mac") && "ontouchend" in document);
-  };
+  }, []);
+
+  // Enhanced touch event handler for iOS
+  const handleTouchStart = useCallback((e) => {
+    if (isIOS()) {
+      const target = e.target;
+      if (target) {
+        target.style.opacity = "0.7";
+        target.dataset.touchStartTime = new Date().getTime();
+      }
+    }
+  }, [isIOS]);
+
+  const handleTouchEnd = useCallback((e) => {
+    if (isIOS()) {
+      const target = e.target;
+      if (target) {
+        target.style.opacity = "1";
+        const touchStartTime = parseInt(target.dataset.touchStartTime || '0');
+        const touchEndTime = new Date().getTime();
+        
+        // Only trigger click if it's a quick tap (less than 200ms)
+        if (touchEndTime - touchStartTime < 200) {
+          // Create a synthetic click event
+          const clickEvent = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+          });
+          target.dispatchEvent(clickEvent);
+        }
+      }
+    }
+  }, [isIOS]);
+
+  // Apply touch event listeners to interactive elements
+  const applyTouchListeners = useCallback(() => {
+    if (isIOS()) {
+      const interactiveElements = document.querySelectorAll('button, a, .th-pointer, [data-touchable="true"]');
+      
+      interactiveElements.forEach(element => {
+        element.addEventListener('touchstart', handleTouchStart, { passive: true });
+        element.addEventListener('touchend', handleTouchEnd, { passive: true });
+      });
+      
+      return () => {
+        interactiveElements.forEach(element => {
+          element.removeEventListener('touchstart', handleTouchStart);
+          element.removeEventListener('touchend', handleTouchEnd);
+        });
+      };
+    }
+    return () => {};
+  }, [isIOS, handleTouchStart, handleTouchEnd]);
 
   // Slider settings
   const settings = {
@@ -147,7 +199,7 @@ const LoginPage = () => {
   };
 
   // Check if we're in an iframe from welldonehealth.in
-  const isFromWellDoneSite = () => {
+  const isFromWellDoneSite = useCallback(() => {
     try {
       if (window.self !== window.top) {
         return document.referrer.includes('welldonehealth.in');
@@ -166,10 +218,10 @@ const LoginPage = () => {
     } catch (e) {
       return document.referrer.includes('welldonehealth.in');
     }
-  };
+  }, [isIOS]);
 
   // Enhanced login success message to parent window
-  const sendLoginSuccessMessage = (userData = null, token = null) => {
+  const sendLoginSuccessMessage = useCallback((userData = null, token = null) => {
     try {
       const fromWellDoneSite = isFromWellDoneSite();
       
@@ -221,10 +273,10 @@ const LoginPage = () => {
       console.warn('Could not send message to parent window:', error);
     }
     return false;
-  };
+  }, [isFromWellDoneSite, isIOS, authValue?.currUser]);
 
   // Handle navigation to external URLs
-  const handleExternalNavigation = (url, openInNewTab = false) => {
+  const handleExternalNavigation = useCallback((url, openInNewTab = false) => {
     if (isFromWellDoneSite()) {
       try {
         window.parent.postMessage({
@@ -258,9 +310,9 @@ const LoginPage = () => {
         window.location.href = url;
       }
     }
-  };
+  }, [isFromWellDoneSite, isIOS]);
 
-  // Timer effect
+  // Timer effect with enhanced iOS support
   useEffect(() => {
     if (isActive) {
       if (seconds > 0) {
@@ -280,38 +332,53 @@ const LoginPage = () => {
     };
   }, [isActive, seconds]);
 
-  // iOS specific visibility change handler
+  // Enhanced iOS specific visibility change handler
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (isIOS() && document.hidden && isActive) {
-        setIsActive(false);
-        localStorage.setItem('timer_pause_time', new Date().toISOString());
-      } else if (isIOS() && !document.hidden && !isActive && seconds > 0) {
-        const pauseTime = localStorage.getItem('timer_pause_time');
-        if (pauseTime) {
-          const elapsed = Math.floor((new Date() - new Date(pauseTime)) / 1000);
-          const newSeconds = Math.max(0, seconds - elapsed);
-          
-          if (newSeconds > 0) {
-            setSeconds(newSeconds);
-            setIsActive(true);
-          } else {
-            setSeconds(0);
-          }
-          
-          localStorage.removeItem('timer_pause_time');
-        }
-      }
-    };
-
     if (isIOS()) {
+      const handleVisibilityChange = () => {
+        if (document.hidden && isActive) {
+          setIsActive(false);
+          try {
+            localStorage.setItem('timer_pause_time', new Date().toISOString());
+            localStorage.setItem('timer_seconds', seconds.toString());
+          } catch (e) {
+            console.warn('Failed to save timer state:', e);
+          }
+        } else if (!document.hidden && !isActive && seconds > 0) {
+          try {
+            const pauseTime = localStorage.getItem('timer_pause_time');
+            const savedSeconds = localStorage.getItem('timer_seconds');
+            
+            if (pauseTime && savedSeconds) {
+              const elapsed = Math.floor((new Date() - new Date(pauseTime)) / 1000);
+              const newSeconds = Math.max(0, parseInt(savedSeconds) - elapsed);
+              
+              if (newSeconds > 0) {
+                setSeconds(newSeconds);
+                setIsActive(true);
+              } else {
+                setSeconds(0);
+              }
+              
+              localStorage.removeItem('timer_pause_time');
+              localStorage.removeItem('timer_seconds');
+            }
+          } catch (e) {
+            console.warn('Failed to restore timer state:', e);
+          }
+        }
+      };
+
+      pageVisibilityRef.current = handleVisibilityChange;
       document.addEventListener('visibilitychange', handleVisibilityChange);
       
       return () => {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        if (pageVisibilityRef.current) {
+          document.removeEventListener('visibilitychange', pageVisibilityRef.current);
+        }
       };
     }
-  }, [isActive, seconds, isIOS()]);
+  }, [isActive, seconds, isIOS]);
 
   // Listen for storage events (cross-tab communication)
   useEffect(() => {
@@ -353,7 +420,7 @@ const LoginPage = () => {
         window.removeEventListener('storage', handleStorageChange);
       };
     }
-  }, [isIOS()]);
+  }, [isIOS, sendLoginSuccessMessage]);
 
   // Listen for messages from parent window
   useEffect(() => {
@@ -377,7 +444,13 @@ const LoginPage = () => {
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [isIOS()]);
+  }, [isIOS]);
+
+  // Apply touch event listeners after component mounts
+  useEffect(() => {
+    const cleanup = applyTouchListeners();
+    return cleanup;
+  }, [applyTouchListeners]);
 
   // Handle all internal links to work with parent window
   useEffect(() => {
@@ -397,33 +470,10 @@ const LoginPage = () => {
     };
 
     if (isIOS()) {
-      const handleTouchStart = (e) => {
-        const link = e.target.closest('a');
-        if (link) {
-          link.dataset.touchStartTime = new Date().getTime();
-        }
-      };
-      
-      const handleTouchEnd = (e) => {
-        const link = e.target.closest('a');
-        if (link) {
-          const touchStartTime = parseInt(link.dataset.touchStartTime || '0');
-          const touchEndTime = new Date().getTime();
-          
-          if (touchEndTime - touchStartTime < 200) {
-            handleInternalLinks(e);
-          }
-        }
-      };
-      
       document.addEventListener('click', handleInternalLinks);
-      document.addEventListener('touchstart', handleTouchStart);
-      document.addEventListener('touchend', handleTouchEnd);
       
       return () => {
         document.removeEventListener('click', handleInternalLinks);
-        document.removeEventListener('touchstart', handleTouchStart);
-        document.removeEventListener('touchend', handleTouchEnd);
       };
     } else {
       document.addEventListener('click', handleInternalLinks);
@@ -432,7 +482,7 @@ const LoginPage = () => {
         document.removeEventListener('click', handleInternalLinks);
       };
     }
-  }, [isIOS()]);
+  }, [isIOS, isFromWellDoneSite, handleExternalNavigation]);
 
   // Send login success message when already logged in and component mounts
   useEffect(() => {
@@ -442,7 +492,7 @@ const LoginPage = () => {
         console.log('User already logged in, notified parent window');
       }
     }
-  }, [authValue?.token, isIOS()]);
+  }, [authValue?.token, isFromWellDoneSite, sendLoginSuccessMessage]);
 
   // Debounced user existence check effect for registration
   useEffect(() => {
@@ -496,8 +546,9 @@ const LoginPage = () => {
     if (isIOS()) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -593,8 +644,9 @@ const LoginPage = () => {
     if (isIOS()) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -807,8 +859,9 @@ const LoginPage = () => {
     if (isIOS()) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -839,8 +892,9 @@ const LoginPage = () => {
     if (isIOS()) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -871,8 +925,9 @@ const LoginPage = () => {
     if (isIOS()) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -911,6 +966,7 @@ const LoginPage = () => {
                 onClick={() => {
                   handleExternalNavigation('/dashboard', false);
                 }}
+                data-touchable="true"
               >
                 Click here if not redirected automatically
               </Button>
@@ -942,12 +998,7 @@ const LoginPage = () => {
         <div 
           style={{ cursor: "pointer", margin: "10px 0 0 10px" }}
           onClick={() => handleExternalNavigation("https://practice.welldonehealth.in/", false)}
-          onTouchEnd={(e) => {
-            if (isIOS()) {
-              e.preventDefault();
-              handleExternalNavigation("https://practice.welldonehealth.in/", false);
-            }
-          }}
+          data-touchable="true"
         >
           <img
             src={Logo}
@@ -964,12 +1015,7 @@ const LoginPage = () => {
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
                   data-external="true"
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      window.open("https://www.youtube.com/watch?v=PDLNsprFQRg", "_blank");
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   <YoutubeFilled className="th-16" style={{ color: "#FE0000" }} />{" "}
                   Need Help?
@@ -1003,6 +1049,7 @@ const LoginPage = () => {
                     suffix={loginUserCheckLoading ? <span>Checking...</span> : null}
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
                   />
                 </Form.Item>
 
@@ -1017,7 +1064,7 @@ const LoginPage = () => {
                       },
                     ]}
                   >
-                    <Input.Password />
+                    <Input.Password style={{ fontSize: '16px' }} /> {/* Prevents zoom on iOS */}
                   </Form.Item>
                 ) : loginOTPReceived ? (
                   <Form.Item
@@ -1027,7 +1074,12 @@ const LoginPage = () => {
                       { required: true, message: "Please enter the OTP" },
                     ]}
                   >
-                    <Input maxLength={6} inputMode="numeric" pattern="[0-9]*" />
+                    <Input 
+                      maxLength={6} 
+                      inputMode="numeric" 
+                      pattern="[0-9]*"
+                      style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                    />
                   </Form.Item>
                 ) : null}
 
@@ -1037,6 +1089,7 @@ const LoginPage = () => {
                     htmlType="submit"
                     className="w-100"
                     loading={loading || loginLoading}
+                    data-touchable="true"
                   >
                     {loginOTP
                       ? loginOTPReceived
@@ -1050,12 +1103,7 @@ const LoginPage = () => {
               <div
                 className="th-pointer"
                 onClick={toggleLoginMethod}
-                onTouchEnd={(e) => {
-                  if (isIOS()) {
-                    e.preventDefault();
-                    toggleLoginMethod();
-                  }
-                }}
+                data-touchable="true"
               >
                 Want to sign in with{" "}
                 <span>{!loginOTP ? "OTP" : "password"}</span> ?
@@ -1071,6 +1119,7 @@ const LoginPage = () => {
                       htmlType="button"
                       className="w-50"
                       loading={loading}
+                      data-touchable="true"
                     >
                       Resend OTP
                     </Button>
@@ -1089,12 +1138,7 @@ const LoginPage = () => {
                 <Button 
                   className="w-100" 
                   onClick={switchToRegister}
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      switchToRegister();
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   Register for new account
                 </Button>
@@ -1108,12 +1152,7 @@ const LoginPage = () => {
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
                   data-external="true"
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      window.open("https://www.youtube.com/watch?v=PDLNsprFQRg", "_blank");
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   <YoutubeFilled className="th-16" style={{ color: "#FE0000" }} />{" "}
                   Need Help?
@@ -1153,7 +1192,11 @@ const LoginPage = () => {
                     { required: true, message: "Please input your name!" },
                   ]}
                 >
-                  <Input autoCapitalize="words" autoComplete="name" />
+                  <Input 
+                    autoCapitalize="words" 
+                    autoComplete="name"
+                    style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                  />
                 </Form.Item>
 
                 <Form.Item
@@ -1168,7 +1211,11 @@ const LoginPage = () => {
                     },
                   ]}
                 >
-                  <Input inputMode="email" autoComplete="email" />
+                  <Input 
+                    inputMode="email" 
+                    autoComplete="email"
+                    style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                  />
                 </Form.Item>
 
                 <Form.Item
@@ -1191,6 +1238,7 @@ const LoginPage = () => {
                     suffix={userExistsCheckLoading ? <span>Checking...</span> : null}
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
                   />
                 </Form.Item>
 
@@ -1202,7 +1250,12 @@ const LoginPage = () => {
                       { required: true, message: "Please enter the OTP!" },
                     ]}
                   >
-                    <Input maxLength={6} inputMode="numeric" pattern="[0-9]*" />
+                    <Input 
+                      maxLength={6} 
+                      inputMode="numeric" 
+                      pattern="[0-9]*"
+                      style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                    />
                   </Form.Item>
                 )}
 
@@ -1229,6 +1282,7 @@ const LoginPage = () => {
                       <Input.Password 
                         placeholder="Enter your password (e.g., Password@123)"
                         autoComplete="new-password"
+                        style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
                       />
                     </Form.Item>
 
@@ -1251,7 +1305,10 @@ const LoginPage = () => {
                         }),
                       ]}
                     >
-                      <Input.Password autoComplete="new-password" />
+                      <Input.Password 
+                        autoComplete="new-password"
+                        style={{ fontSize: '16px' }} /* Prevents zoom on iOS */
+                      />
                     </Form.Item>
                   </>
                 )}
@@ -1264,6 +1321,7 @@ const LoginPage = () => {
                     style={{ marginBottom: '8px' }}
                     loading={loading || userExistsCheckLoading}
                     disabled={registrationStep === 1 && userExists}
+                    data-touchable="true"
                   >
                     {registrationStep === 1
                       ? userExists 
@@ -1281,6 +1339,7 @@ const LoginPage = () => {
                   className="w-100 mb-3"
                   disabled={seconds > 0}
                   onClick={handleResendOTP}
+                  data-touchable="true"
                 >
                   Resend OTP {seconds > 0 && `(${formatTime()})`}
                 </Button>
@@ -1289,12 +1348,7 @@ const LoginPage = () => {
               <Button 
                 className="w-100" 
                 onClick={resetRegistration}
-                onTouchEnd={(e) => {
-                  if (isIOS()) {
-                    e.preventDefault();
-                    resetRegistration();
-                  }
-                }}
+                data-touchable="true"
               >
                 Back to Login
               </Button>
