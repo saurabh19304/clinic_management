@@ -162,3 +162,80 @@ code {
 .notif-meta {
   color: #98A2B3;
 }
+
+
+/* iOS Safe Area Support */
+@supports (padding: max(0px)) {
+  .th-flex-center {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Prevent Elastic Scrolling */
+body {
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Input Field Fixes */
+input, textarea {
+  -webkit-appearance: none;
+  border-radius: 0;
+}
+
+/* Button Minimum Touch Target */
+button, .btn, .ant-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Remove iOS Blue Highlight */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fix for iOS Safari Input Zoom */
+@media screen and (-webkit-min-device-pixel-ratio:0) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Safe Area for Notched Devices */
+@supports (padding: max(0px)) {
+  .safe-area-top {
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  
+  .safe-area-left {
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+  
+  .safe-area-right {
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+/* Fix for iOS Keyboard Viewport */
+.ios-keyboard-fix {
+  height: -webkit-fill-available;
+}
+
+/* Smooth Transitions */
+.ios-transition {
+  transition: all 0.3s ease-out;
+}
+
+/* Prevent Text Selection on Touch */
+.no-select {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
