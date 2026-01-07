@@ -1,3 +1,4 @@
+
 import {
   Button,
   Col,
@@ -8,7 +9,7 @@ import {
   message,
   notification,
 } from "antd";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { Navigate } from "react-router-dom";
 import axios from "axios";
@@ -116,10 +117,24 @@ const LoginPage = () => {
   const [seconds, setSeconds] = useState(300);
   const [isActive, setIsActive] = useState(false);
   const timerRef = useRef(null);
+  const pageVisibilityRef = useRef(null);
 
-  // iOS detection
-  const isIOS = () => {
-    return [
+  // Form data states for better control
+  const [loginData, setLoginData] = useState({
+    contact: '',
+    password: '',
+    otp: ''
+  });
+
+  // iOS-specific states
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [orientation, setOrientation] = useState('portrait');
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [visualViewport, setVisualViewport] = useState({ width: 0, height: 0 });
+
+  // Enhanced iOS detection with more checks - memoized to prevent re-renders
+  const isIOS = useMemo(() => {
+    const isIOSDevice = [
       'iPad Simulator',
       'iPhone Simulator',
       'iPod Simulator',
@@ -128,10 +143,138 @@ const LoginPage = () => {
       'iPod'
     ].includes(navigator.platform)
     || (navigator.userAgent.includes("Mac") && "ontouchend" in document);
-  };
+    
+    // Check if running in standalone mode
+    const isInStandaloneMode = ('standalone' in window.navigator) && window.navigator.standalone;
+    setIsStandalone(isInStandaloneMode);
+    
+    return isIOSDevice;
+  }, []);
 
-  // Slider settings
-  const settings = {
+  // Handle keyboard visibility - fixed dependencies
+  useEffect(() => {
+    if (isIOS) {
+      const handleVisualViewportChange = () => {
+        if (window.visualViewport) {
+          const newViewport = {
+            width: window.visualViewport.width,
+            height: window.visualViewport.height
+          };
+          setVisualViewport(newViewport);
+          
+          const viewportHeight = window.visualViewport.height;
+          const windowHeight = window.innerHeight;
+          const keyboardSize = windowHeight - viewportHeight;
+          setKeyboardHeight(keyboardSize > 150 ? keyboardSize : 0);
+        }
+      };
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleVisualViewportChange);
+        return () => {
+          window.visualViewport.removeEventListener('resize', handleVisualViewportChange);
+        };
+      }
+    }
+  }, [isIOS]); // Only depend on isIOS boolean
+
+  // Handle orientation changes - fixed dependencies
+  useEffect(() => {
+    if (isIOS) {
+      const handleOrientationChange = () => {
+        setOrientation(window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+      };
+
+      window.addEventListener('orientationchange', handleOrientationChange);
+      handleOrientationChange(); // Initial check
+      
+      return () => {
+        window.removeEventListener('orientationchange', handleOrientationChange);
+      };
+    }
+  }, [isIOS]); // Only depend on isIOS boolean
+
+  // Prevent elastic scrolling - fixed dependencies
+  useEffect(() => {
+    if (isIOS) {
+      const preventElasticScroll = (e) => {
+        if (e.touches.length > 1) {
+          e.preventDefault();
+        }
+      };
+
+      document.body.addEventListener('touchmove', preventElasticScroll, { passive: false });
+      
+      return () => {
+        document.body.removeEventListener('touchmove', preventElasticScroll);
+      };
+    }
+  }, [isIOS]); // Only depend on isIOS boolean
+
+  // Enhanced touch handling with gesture support - memoized
+  const handleTouchStart = useCallback((e) => {
+    if (isIOS) {
+      const target = e.target;
+      if (target) {
+        target.style.opacity = "0.7";
+        target.dataset.touchStartTime = new Date().getTime();
+        target.dataset.touchStartY = e.touches[0].clientY;
+        target.dataset.touchStartX = e.touches[0].clientX;
+      }
+    }
+  }, [isIOS]);
+
+  const handleTouchEnd = useCallback((e) => {
+    if (isIOS) {
+      const target = e.target;
+      if (target) {
+        target.style.opacity = "1";
+        const touchStartTime = parseInt(target.dataset.touchStartTime || '0');
+        const touchEndTime = new Date().getTime();
+        
+        // Only trigger click if it's a quick tap (less than 200ms)
+        if (touchEndTime - touchStartTime < 200) {
+          // Create a synthetic click event
+          const clickEvent = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+          });
+          target.dispatchEvent(clickEvent);
+        }
+      }
+    }
+  }, [isIOS]);
+
+  // Add haptic feedback - memoized
+  const triggerHapticFeedback = useCallback(() => {
+    if (isIOS && 'vibrate' in navigator) {
+      navigator.vibrate(10); // Light vibration for feedback
+    }
+  }, [isIOS]);
+
+  // Apply touch event listeners to interactive elements - fixed dependencies
+  useEffect(() => {
+    if (isIOS) {
+      const interactiveElements = document.querySelectorAll('button, a, .th-pointer, [data-touchable="true"]');
+      
+      interactiveElements.forEach(element => {
+        element.addEventListener('touchstart', handleTouchStart, { passive: true });
+        element.addEventListener('touchend', handleTouchEnd, { passive: true });
+      });
+      
+      return () => {
+        interactiveElements.forEach(element => {
+          element.removeEventListener('touchstart', handleTouchStart);
+          element.removeEventListener('touchend', handleTouchEnd);
+        });
+      };
+    }
+    return () => {};
+  }, [isIOS, handleTouchStart, handleTouchEnd]);
+
+  // Slider settings - memoized
+  const settings = useMemo(() => ({
     slidesToShow: 1,
     slidesToScroll: 1,
     autoplay: true,
@@ -139,19 +282,19 @@ const LoginPage = () => {
     dots: true,
     infinite: true,
     arrows: false,
-    swipe: isIOS() ? true : undefined,
-    touchMove: isIOS() ? true : undefined,
-    useCSS: isIOS() ? true : undefined,
-  };
+    swipe: isIOS ? true : undefined,
+    touchMove: isIOS ? true : undefined,
+    useCSS: isIOS ? true : undefined,
+  }), [isIOS]);
 
-  // Check if we're in an iframe from welldonehealth.in
-  const isFromWellDoneSite = () => {
+  // Check if we're in an iframe from welldonehealth.in - memoized
+  const isFromWellDoneSite = useMemo(() => {
     try {
       if (window.self !== window.top) {
         return document.referrer.includes('welldonehealth.in');
       }
       
-      if (isIOS() && window.parent !== window) {
+      if (isIOS && window.parent !== window) {
         try {
           const parentLocation = window.parent.location.href;
           return parentLocation.includes('welldonehealth.in');
@@ -164,12 +307,12 @@ const LoginPage = () => {
     } catch (e) {
       return document.referrer.includes('welldonehealth.in');
     }
-  };
+  }, [isIOS]);
 
-  // Enhanced login success message to parent window
-  const sendLoginSuccessMessage = (userData = null, token = null) => {
+  // Enhanced login success message to parent window - memoized
+  const sendLoginSuccessMessage = useCallback((userData = null, token = null) => {
     try {
-      const fromWellDoneSite = isFromWellDoneSite();
+      const fromWellDoneSite = isFromWellDoneSite;
       
       if (fromWellDoneSite) {
         const messageData = {
@@ -179,10 +322,10 @@ const LoginPage = () => {
           source: 'clinic.welldonehealth.in',
           timestamp: new Date().toISOString(),
           redirectUrl: '/dashboard',
-          isIOS: isIOS()
+          isIOS: isIOS
         };
         
-        if (isIOS()) {
+        if (isIOS) {
           try {
             window.parent.postMessage(messageData, "*");
             setTimeout(() => {
@@ -205,7 +348,7 @@ const LoginPage = () => {
           localStorage.setItem('welldone_login_success', 'true');
           localStorage.setItem('welldone_user_data', JSON.stringify(messageData));
           
-          if (isIOS()) {
+          if (isIOS) {
             sessionStorage.setItem('welldone_login_success', 'true');
             sessionStorage.setItem('welldone_user_data', JSON.stringify(messageData));
           }
@@ -219,27 +362,27 @@ const LoginPage = () => {
       console.warn('Could not send message to parent window:', error);
     }
     return false;
-  };
+  }, [isFromWellDoneSite, isIOS, authValue?.currUser]);
 
-  // Handle navigation to external URLs
-  const handleExternalNavigation = (url, openInNewTab = false) => {
-    if (isFromWellDoneSite()) {
+  // Handle navigation to external URLs - memoized
+  const handleExternalNavigation = useCallback((url, openInNewTab = false) => {
+    if (isFromWellDoneSite) {
       try {
         window.parent.postMessage({
           type: "NAVIGATION_REQUEST",
           url: url,
           openInNewTab: openInNewTab,
-          isIOS: isIOS()
+          isIOS: isIOS
         }, "*");
         
-        if (isIOS()) {
+        if (isIOS) {
           setTimeout(() => {
             try {
               window.parent.postMessage({
                 type: "NAVIGATION_REQUEST",
                 url: url,
                 openInNewTab: openInNewTab,
-                isIOS: isIOS()
+                isIOS: isIOS
               }, "https://welldonehealth.in");
             } catch (e) {
               console.warn('Fallback navigation message failed:', e);
@@ -256,9 +399,9 @@ const LoginPage = () => {
         window.location.href = url;
       }
     }
-  };
+  }, [isFromWellDoneSite, isIOS]);
 
-  // Timer effect
+  // Timer effect with enhanced iOS support - fixed dependencies
   useEffect(() => {
     if (isActive) {
       if (seconds > 0) {
@@ -278,40 +421,55 @@ const LoginPage = () => {
     };
   }, [isActive, seconds]);
 
-  // iOS specific visibility change handler
+  // Enhanced iOS specific visibility change handler - fixed dependencies
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (isIOS() && document.hidden && isActive) {
-        setIsActive(false);
-        localStorage.setItem('timer_pause_time', new Date().toISOString());
-      } else if (isIOS() && !document.hidden && !isActive && seconds > 0) {
-        const pauseTime = localStorage.getItem('timer_pause_time');
-        if (pauseTime) {
-          const elapsed = Math.floor((new Date() - new Date(pauseTime)) / 1000);
-          const newSeconds = Math.max(0, seconds - elapsed);
-          
-          if (newSeconds > 0) {
-            setSeconds(newSeconds);
-            setIsActive(true);
-          } else {
-            setSeconds(0);
+    if (isIOS) {
+      const handleVisibilityChange = () => {
+        if (document.hidden && isActive) {
+          setIsActive(false);
+          try {
+            localStorage.setItem('timer_pause_time', new Date().toISOString());
+            localStorage.setItem('timer_seconds', seconds.toString());
+          } catch (e) {
+            console.warn('Failed to save timer state:', e);
           }
-          
-          localStorage.removeItem('timer_pause_time');
+        } else if (!document.hidden && !isActive && seconds > 0) {
+          try {
+            const pauseTime = localStorage.getItem('timer_pause_time');
+            const savedSeconds = localStorage.getItem('timer_seconds');
+            
+            if (pauseTime && savedSeconds) {
+              const elapsed = Math.floor((new Date() - new Date(pauseTime)) / 1000);
+              const newSeconds = Math.max(0, parseInt(savedSeconds) - elapsed);
+              
+              if (newSeconds > 0) {
+                setSeconds(newSeconds);
+                setIsActive(true);
+              } else {
+                setSeconds(0);
+              }
+              
+              localStorage.removeItem('timer_pause_time');
+              localStorage.removeItem('timer_seconds');
+            }
+          } catch (e) {
+            console.warn('Failed to restore timer state:', e);
+          }
         }
-      }
-    };
+      };
 
-    if (isIOS()) {
+      pageVisibilityRef.current = handleVisibilityChange;
       document.addEventListener('visibilitychange', handleVisibilityChange);
       
       return () => {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        if (pageVisibilityRef.current) {
+          document.removeEventListener('visibilitychange', pageVisibilityRef.current);
+        }
       };
     }
-  }, [isActive, seconds, isIOS()]);
+  }, [isIOS, isActive, seconds]); // Added all dependencies
 
-  // Listen for storage events (cross-tab communication)
+  // Listen for storage events (cross-tab communication) - fixed dependencies
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (e.key === 'welldone_login_success' && e.newValue === 'true') {
@@ -322,7 +480,7 @@ const LoginPage = () => {
       }
     };
 
-    if (isIOS()) {
+    if (isIOS) {
       const checkSessionStorage = () => {
         try {
           const loginSuccess = sessionStorage.getItem('welldone_login_success');
@@ -351,13 +509,13 @@ const LoginPage = () => {
         window.removeEventListener('storage', handleStorageChange);
       };
     }
-  }, [isIOS()]);
+  }, [isIOS, sendLoginSuccessMessage]);
 
-  // Listen for messages from parent window
+  // Listen for messages from parent window - fixed dependencies
   useEffect(() => {
     const handleMessage = (event) => {
       const isWellDoneOrigin = event.origin === "https://welldonehealth.in" || 
-                              (isIOS() && event.origin.includes('welldonehealth'));
+                              (isIOS && event.origin.includes('welldonehealth'));
       
       if (!isWellDoneOrigin) return;
       
@@ -375,9 +533,9 @@ const LoginPage = () => {
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [isIOS()]);
+  }, [isIOS]);
 
-  // Handle all internal links to work with parent window
+  // Handle all internal links to work with parent window - fixed dependencies
   useEffect(() => {
     const handleInternalLinks = (e) => {
       const link = e.target.closest('a');
@@ -386,7 +544,7 @@ const LoginPage = () => {
                               link.href.includes('welldonehealth.in') ||
                               link.getAttribute('data-external') === 'true';
         
-        if (isExternalNav && isFromWellDoneSite()) {
+        if (isExternalNav && isFromWellDoneSite) {
           e.preventDefault();
           const openInNewTab = e.ctrlKey || e.metaKey || link.target === '_blank';
           handleExternalNavigation(link.href, openInNewTab);
@@ -394,34 +552,11 @@ const LoginPage = () => {
       }
     };
 
-    if (isIOS()) {
-      const handleTouchStart = (e) => {
-        const link = e.target.closest('a');
-        if (link) {
-          link.dataset.touchStartTime = new Date().getTime();
-        }
-      };
-      
-      const handleTouchEnd = (e) => {
-        const link = e.target.closest('a');
-        if (link) {
-          const touchStartTime = parseInt(link.dataset.touchStartTime || '0');
-          const touchEndTime = new Date().getTime();
-          
-          if (touchEndTime - touchStartTime < 200) {
-            handleInternalLinks(e);
-          }
-        }
-      };
-      
+    if (isIOS) {
       document.addEventListener('click', handleInternalLinks);
-      document.addEventListener('touchstart', handleTouchStart);
-      document.addEventListener('touchend', handleTouchEnd);
       
       return () => {
         document.removeEventListener('click', handleInternalLinks);
-        document.removeEventListener('touchstart', handleTouchStart);
-        document.removeEventListener('touchend', handleTouchEnd);
       };
     } else {
       document.addEventListener('click', handleInternalLinks);
@@ -430,19 +565,19 @@ const LoginPage = () => {
         document.removeEventListener('click', handleInternalLinks);
       };
     }
-  }, [isIOS()]);
+  }, [isIOS, isFromWellDoneSite, handleExternalNavigation]);
 
-  // Send login success message when already logged in and component mounts
+  // Send login success message when already logged in and component mounts - fixed dependencies
   useEffect(() => {
-    if (authValue?.token && isFromWellDoneSite()) {
+    if (authValue?.token && isFromWellDoneSite) {
       const messageSent = sendLoginSuccessMessage();
       if (messageSent) {
         console.log('User already logged in, notified parent window');
       }
     }
-  }, [authValue?.token, isIOS()]);
+  }, [authValue?.token, isFromWellDoneSite, sendLoginSuccessMessage]);
 
-  // Debounced user existence check effect for registration
+  // Debounced user existence check effect for registration - fixed dependencies
   useEffect(() => {
     if (contactToCheck && register && registrationStep === 1) {
       if (checkUserTimeoutRef.current) {
@@ -461,7 +596,7 @@ const LoginPage = () => {
     };
   }, [contactToCheck, register, registrationStep]);
 
-  // Debounced user existence check effect for login
+  // Debounced user existence check effect for login - fixed dependencies
   useEffect(() => {
     if (loginContactToCheck && !register && !loginOTP) {
       if (checkLoginUserTimeoutRef.current) {
@@ -491,17 +626,41 @@ const LoginPage = () => {
       clearInterval(timerRef.current);
     }
     
-    if (isIOS()) {
+    if (isIOS) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
     setSeconds(30);
     setIsActive(true);
   };
+
+  // Form field change handler for better validation - memoized
+  const handleFormFieldChange = useCallback((fieldName, value) => {
+    // Update local state
+    setLoginData(prev => ({
+      ...prev,
+      [fieldName]: value
+    }));
+    
+    // Update form value
+    loginForm.setFieldsValue({ [fieldName]: value });
+    
+    // Clear any existing errors for this field when user types
+    if (value && value.trim() !== '') {
+      loginForm.setFields([
+        {
+          name: fieldName,
+          errors: [],
+        },
+      ]);
+      triggerHapticFeedback();
+    }
+  }, [loginForm, triggerHapticFeedback]);
 
   const checkPhoneNumber = (contact) => {
     if(contact && contact.length === 10 && /^\d{10}$/.test(contact)){
@@ -588,11 +747,12 @@ const LoginPage = () => {
       clearTimeout(checkLoginUserTimeoutRef.current);
     }
     
-    if (isIOS()) {
+    if (isIOS) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -613,6 +773,7 @@ const LoginPage = () => {
 
   const handleLoginContactChange = (e) => {
     const contact = e.target.value;
+    handleFormFieldChange('contact', contact);
     if (!register && !loginOTP) {
       setLoginContactToCheck(contact);
     }
@@ -677,7 +838,7 @@ const LoginPage = () => {
       console.log('Login successful, parent notified - waiting for redirect');
       message.success('Login successful! Redirecting...');
       
-      if (isIOS()) {
+      if (isIOS) {
         setTimeout(() => {
           console.log('iOS fallback navigation triggered');
           window.location.href = '/dashboard';
@@ -689,7 +850,10 @@ const LoginPage = () => {
     }
   };
 
-  const handleLoginSubmit = (values) => {
+  // Handle iOS-specific form submission - memoized
+  const handleLoginSubmit = useCallback((values) => {
+    triggerHapticFeedback();
+    
     if (loginOTP) {
       if (!loginOTPReceived) {
         sendLoginOTP(values.contact);
@@ -727,7 +891,7 @@ const LoginPage = () => {
         }
       }, 1000);
     }
-  };
+  }, [loginOTP, loginOTPReceived, loginHandler, authValue?.token, otpHandler, triggerHapticFeedback]);
 
   const handleRegistrationSubmit = (values) => {
     if (registrationStep === 1) {
@@ -795,18 +959,36 @@ const LoginPage = () => {
     }
   };
 
+  // Reset form function
+  const resetLoginForm = () => {
+    loginForm.resetFields();
+    setLoginData({
+      contact: '',
+      password: '',
+      otp: ''
+    });
+    // Clear any existing errors
+    loginForm.setFields([
+      { name: 'contact', errors: [] },
+      { name: 'password', errors: [] },
+      { name: 'otp', errors: [] }
+    ]);
+  };
+
   const toggleLoginMethod = () => {
+    resetLoginForm();
     setLoginOTP((prev) => !prev);
     setLoginOTPReceived(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
     }
     
-    if (isIOS()) {
+    if (isIOS) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
@@ -834,16 +1016,18 @@ const LoginPage = () => {
       clearTimeout(checkLoginUserTimeoutRef.current);
     }
     
-    if (isIOS()) {
+    if (isIOS) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
     setSeconds(300);
     setIsActive(false);
+    resetLoginForm();
   };
 
   const switchToRegister = () => {
@@ -866,16 +1050,18 @@ const LoginPage = () => {
       clearTimeout(checkLoginUserTimeoutRef.current);
     }
     
-    if (isIOS()) {
+    if (isIOS) {
       try {
         localStorage.removeItem('timer_pause_time');
+        localStorage.removeItem('timer_seconds');
       } catch (e) {
-        console.warn('Failed to clear timer pause time:', e);
+        console.warn('Failed to clear timer state:', e);
       }
     }
     
     setSeconds(300);
     setIsActive(false);
+    resetLoginForm();
   };
 
   const handleResendOTP = () => {
@@ -887,9 +1073,41 @@ const LoginPage = () => {
     }
   };
 
+  // Enhanced button component for iOS - memoized
+  const IOSButton = React.memo(({ children, ...props }) => (
+    <Button
+      {...props}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{
+        ...props.style,
+        minHeight: isIOS ? '44px' : props.style?.minHeight, // iOS minimum touch target
+        WebkitTapHighlightColor: 'transparent',
+      }}
+    >
+      {children}
+    </Button>
+  ));
+
+  // Dynamic styles for iOS - memoized to prevent re-renders
+  const iosStyles = useMemo(() => {
+    if (!isIOS) return {};
+    
+    return {
+      container: {
+        paddingBottom: keyboardHeight > 0 ? keyboardHeight : 'env(safe-area-inset-bottom)',
+        transition: 'padding-bottom 0.3s ease-out',
+      },
+      form: {
+        maxHeight: keyboardHeight > 0 ? `calc(100vh - ${keyboardHeight}px - 100px)` : 'none',
+        overflowY: keyboardHeight > 0 ? 'auto' : 'visible',
+      }
+    };
+  }, [isIOS, keyboardHeight]);
+
   // Redirect if already logged in
   if (authValue?.token) {
-    if (isFromWellDoneSite()) {
+    if (isFromWellDoneSite) {
       const messageSent = sendLoginSuccessMessage();
       
       if (messageSent) {
@@ -904,14 +1122,15 @@ const LoginPage = () => {
               />
               <h3>Login Successful!</h3>
               <p>You are being redirected to the dashboard...</p>
-              <Button 
+              <IOSButton 
                 type="primary" 
                 onClick={() => {
                   handleExternalNavigation('/dashboard', false);
                 }}
+                data-touchable="true"
               >
                 Click here if not redirected automatically
-              </Button>
+              </IOSButton>
             </div>
           </div>
         );
@@ -934,18 +1153,17 @@ const LoginPage = () => {
   return (
     <Row
       className="bg-white"
-      style={{ minHeight: "100vh", overflowY: "hidden" }}
+      style={{ 
+        minHeight: "100vh", 
+        overflowY: "hidden",
+        ...iosStyles.container
+      }}
     >
       <Col md={12} xs={24}>
         <div 
           style={{ cursor: "pointer", margin: "10px 0 0 10px" }}
           onClick={() => handleExternalNavigation("https://practice.welldonehealth.in/", false)}
-          onTouchEnd={(e) => {
-            if (isIOS()) {
-              e.preventDefault();
-              handleExternalNavigation("https://practice.welldonehealth.in/", false);
-            }
-          }}
+          data-touchable="true"
         >
           <img
             src={Logo}
@@ -953,7 +1171,10 @@ const LoginPage = () => {
             height={50}
           />
         </div>
-        <div className="th-flex-center" style={{ height: "100vh" }}>
+        <div className="th-flex-center" style={{ 
+          height: "100vh",
+          ...iosStyles.form
+        }}>
           {!register ? (
             <div style={{ maxWidth: "420px" }} className="w-100 p-3 p-sm-4">
               <div className="d-flex justify-content-between">
@@ -962,12 +1183,7 @@ const LoginPage = () => {
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
                   data-external="true"
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      window.open("https://www.youtube.com/watch?v=PDLNsprFQRg", "_blank");
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   <YoutubeFilled className="th-16" style={{ color: "#FE0000" }} />{" "}
                   Need Help?
@@ -979,10 +1195,18 @@ const LoginPage = () => {
               <Form
                 form={loginForm}
                 name="loginForm"
-                initialValues={{ remember: true }}
+                initialValues={loginData}
                 onFinish={handleLoginSubmit}
                 autoComplete="off"
                 layout="vertical"
+                onFieldsChange={(changedFields) => {
+                  // Handle form field changes for better iOS compatibility
+                  changedFields.forEach(field => {
+                    if (field.errors && field.errors.length > 0) {
+                      console.log(`Field ${field.name[0]} has errors:`, field.errors);
+                    }
+                  });
+                }}
               >
                 <Form.Item
                   label="Contact"
@@ -1001,6 +1225,10 @@ const LoginPage = () => {
                     suffix={loginUserCheckLoading ? <span>Checking...</span> : null}
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px' // iOS minimum touch target
+                    }}
                   />
                 </Form.Item>
 
@@ -1012,10 +1240,29 @@ const LoginPage = () => {
                       {
                         required: true,
                         message: "Please input your password!",
+                        validator: (_, value) => {
+                          if (!value || value.trim() === '') {
+                            return Promise.reject('Please input your password!');
+                          }
+                          return Promise.resolve();
+                        }
                       },
                     ]}
                   >
-                    <Input.Password />
+                    <Input.Password 
+                      style={{ 
+                        fontSize: '16px',
+                        minHeight: '44px' // iOS minimum touch target
+                      }}
+                      value={loginData.password}
+                      onChange={(e) => {
+                        handleFormFieldChange('password', e.target.value);
+                      }}
+                      onBlur={() => {
+                        // Validate on blur for better UX
+                        loginForm.validateFields(['password']);
+                      }}
+                    />
                   </Form.Item>
                 ) : loginOTPReceived ? (
                   <Form.Item
@@ -1025,35 +1272,44 @@ const LoginPage = () => {
                       { required: true, message: "Please enter the OTP" },
                     ]}
                   >
-                    <Input maxLength={6} inputMode="numeric" pattern="[0-9]*" />
+                    <Input 
+                      maxLength={6} 
+                      inputMode="numeric" 
+                      pattern="[0-9]*"
+                      style={{ 
+                        fontSize: '16px',
+                        minHeight: '44px' // iOS minimum touch target
+                      }}
+                      value={loginData.otp}
+                      onChange={(e) => {
+                        handleFormFieldChange('otp', e.target.value);
+                      }}
+                    />
                   </Form.Item>
                 ) : null}
 
                 <Form.Item>
-                  <Button
+                  <IOSButton
                     type="primary"
                     htmlType="submit"
                     className="w-100"
                     loading={loading || loginLoading}
+                    data-touchable="true"
                   >
                     {loginOTP
                       ? loginOTPReceived
                         ? "Verify & Login"
                         : "Get OTP"
                       : "Login"}
-                  </Button>
+                  </IOSButton>
                 </Form.Item>
               </Form>
 
               <div
                 className="th-pointer"
                 onClick={toggleLoginMethod}
-                onTouchEnd={(e) => {
-                  if (isIOS()) {
-                    e.preventDefault();
-                    toggleLoginMethod();
-                  }
-                }}
+                data-touchable="true"
+                style={{ minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 Want to sign in with{" "}
                 <span>{!loginOTP ? "OTP" : "password"}</span> ?
@@ -1062,16 +1318,17 @@ const LoginPage = () => {
               {loginOTPReceived && loginOTP && (
                 <div className="col-md-12">
                   <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
-                    <Button
+                    <IOSButton
                       type="primary"
                       disabled={seconds > 0}
                       onClick={() => sendLoginOTP(loginContact)}
                       htmlType="button"
                       className="w-50"
                       loading={loading}
+                      data-touchable="true"
                     >
                       Resend OTP
-                    </Button>
+                    </IOSButton>
                     {seconds > 0 && (
                       <div className="font-size-16">
                         {formatTime()}
@@ -1084,18 +1341,13 @@ const LoginPage = () => {
               <div className="d-flex flex-column justify-content-center align-items-center">
                 <Divider />
                 <p>Don't have an account?</p>
-                <Button 
+                <IOSButton 
                   className="w-100" 
                   onClick={switchToRegister}
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      switchToRegister();
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   Register for new account
-                </Button>
+                </IOSButton>
               </div>
             </div>
           ) : (
@@ -1106,12 +1358,7 @@ const LoginPage = () => {
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
                   data-external="true"
-                  onTouchEnd={(e) => {
-                    if (isIOS()) {
-                      e.preventDefault();
-                      window.open("https://www.youtube.com/watch?v=PDLNsprFQRg", "_blank");
-                    }
-                  }}
+                  data-touchable="true"
                 >
                   <YoutubeFilled className="th-16" style={{ color: "#FE0000" }} />{" "}
                   Need Help?
@@ -1151,7 +1398,14 @@ const LoginPage = () => {
                     { required: true, message: "Please input your name!" },
                   ]}
                 >
-                  <Input autoCapitalize="words" autoComplete="name" />
+                  <Input 
+                    autoCapitalize="words" 
+                    autoComplete="name"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px' // iOS minimum touch target
+                    }}
+                  />
                 </Form.Item>
 
                 <Form.Item
@@ -1166,7 +1420,14 @@ const LoginPage = () => {
                     },
                   ]}
                 >
-                  <Input inputMode="email" autoComplete="email" />
+                  <Input 
+                    inputMode="email" 
+                    autoComplete="email"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px' // iOS minimum touch target
+                    }}
+                  />
                 </Form.Item>
 
                 <Form.Item
@@ -1189,6 +1450,10 @@ const LoginPage = () => {
                     suffix={userExistsCheckLoading ? <span>Checking...</span> : null}
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px' // iOS minimum touch target
+                    }}
                   />
                 </Form.Item>
 
@@ -1200,7 +1465,15 @@ const LoginPage = () => {
                       { required: true, message: "Please enter the OTP!" },
                     ]}
                   >
-                    <Input maxLength={6} inputMode="numeric" pattern="[0-9]*" />
+                    <Input 
+                      maxLength={6} 
+                      inputMode="numeric" 
+                      pattern="[0-9]*"
+                      style={{ 
+                        fontSize: '16px',
+                        minHeight: '44px' // iOS minimum touch target
+                      }}
+                    />
                   </Form.Item>
                 )}
 
@@ -1227,6 +1500,10 @@ const LoginPage = () => {
                       <Input.Password 
                         placeholder="Enter your password (e.g., Password@123)"
                         autoComplete="new-password"
+                        style={{ 
+                          fontSize: '16px',
+                          minHeight: '44px' // iOS minimum touch target
+                        }}
                       />
                     </Form.Item>
 
@@ -1249,19 +1526,26 @@ const LoginPage = () => {
                         }),
                       ]}
                     >
-                      <Input.Password autoComplete="new-password" />
+                      <Input.Password 
+                        autoComplete="new-password"
+                        style={{ 
+                          fontSize: '16px',
+                          minHeight: '44px' // iOS minimum touch target
+                        }}
+                      />
                     </Form.Item>
                   </>
                 )}
 
                 <Form.Item>
-                  <Button
+                  <IOSButton
                     type="primary"
                     htmlType="submit"
                     className="w-100"
                     style={{ marginBottom: '8px' }}
                     loading={loading || userExistsCheckLoading}
                     disabled={registrationStep === 1 && userExists}
+                    data-touchable="true"
                   >
                     {registrationStep === 1
                       ? userExists 
@@ -1270,32 +1554,28 @@ const LoginPage = () => {
                       : registrationStep === 2
                         ? 'Verify OTP'
                         : 'Submit'}
-                  </Button>
+                  </IOSButton>
                 </Form.Item>
               </Form>
 
               {registrationStep === 2 && (
-                <Button
+                <IOSButton
                   className="w-100 mb-3"
                   disabled={seconds > 0}
                   onClick={handleResendOTP}
+                  data-touchable="true"
                 >
                   Resend OTP {seconds > 0 && `(${formatTime()})`}
-                </Button>
+                </IOSButton>
               )}
 
-              <Button 
+              <IOSButton 
                 className="w-100" 
                 onClick={resetRegistration}
-                onTouchEnd={(e) => {
-                  if (isIOS()) {
-                    e.preventDefault();
-                    resetRegistration();
-                  }
-                }}
+                data-touchable="true"
               >
                 Back to Login
-              </Button>
+              </IOSButton>
             </div>
           )}
         </div>
