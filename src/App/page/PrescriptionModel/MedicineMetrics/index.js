@@ -336,10 +336,15 @@ function MedicineMetrics({
             handlePropertyChange(index, "new_dosage", value);
           }}
           open={dropdownVisibility.dosage}
-          optionFilterProp="children"
-          filterOption={(input, option) =>
-            (option?.children?.toLowerCase() ?? "").includes(input)
-          }
+          // FIX: Updated filterOption to handle complex children
+          filterOption={(input, option) => {
+            // Find the full dosage object using the option's value (which is the ID)
+            const dosage = dosageChoices.find(d => d.id === option.value);
+            if (!dosage) return false;
+            
+            // Compare the dosage title with the input string
+            return dosage.title.toLowerCase().includes(input.toLowerCase());
+          }}
           onDropdownVisibleChange={(open) => {
             setDropdownVisibility((prev) => ({
               ...prev,
@@ -365,18 +370,18 @@ function MedicineMetrics({
                 (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = getTimestamp(); // or generate unique id
+                const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
                 const newOption = { id: newId, title: dosageFreqSearchInput };
                 const newOptionForSelect = {
                   key: newId,
                   value: newId,
-                  children: dosageFreqSearchInput,
+                  obj: newOption, // Pass the full object for consistency
                 };
 
-                // Add to dosageChoices
+                // Add to dosageChoices optimistically
                 setDosageChoices((prev) => [...prev, newOption]);
 
-                // Set value
+                // Set value and move to next field
                 handlePropertyChange(index, "frequency", newId, newOptionForSelect);
                 handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
                 setDosageFreqSearchInput(""); // clear search text
@@ -459,10 +464,12 @@ function MedicineMetrics({
             setInstructionSearchInput(value); // track search input
             handlePropertyChange(index, "new_instruction", value);
           }}
-          optionFilterProp="children"
-          filterOption={(input, option) =>
-            (option?.children?.toLowerCase() ?? "").includes(input)
-          }
+          // FIX: Updated filterOption for robustness, even though children are strings here
+          filterOption={(input, option) => {
+            const instruction = instructionChoices.find(i => i.id === option.value);
+            if (!instruction) return false;
+            return instruction.title.toLowerCase().includes(input.toLowerCase());
+          }}
           value={medicine?.Intake}
           open={dropdownVisibility.instruction}
           onChange={(e, obj) => {
@@ -489,12 +496,12 @@ function MedicineMetrics({
                   item.title.toLowerCase() === instructionSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = getTimestamp(); // or any unique ID logic
+                const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
                 const newOption = { id: newId, title: instructionSearchInput };
                 const newOptionForSelect = {
                   key: newId,
-                  value: instructionSearchInput,
-                  children: instructionSearchInput,
+                  value: newId,
+                  obj: newOption, // Pass the full object for consistency
                 };
 
                 setInstructionChoices((prev) => [...prev, newOption]);
