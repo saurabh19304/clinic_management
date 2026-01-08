@@ -68,8 +68,31 @@ const OtherMedicineConfigs = () => {
     });
   };
 
+  // Check for duplicate entries
+  const checkForDuplicate = (values) => {
+    // If we're editing, exclude the current item from the check
+    const existingItems = editingItem 
+      ? data.filter(item => item.id !== editingItem.id)
+      : data;
+    
+    // Check if an item with the same setting_type and title already exists
+    const isDuplicate = existingItems.some(
+      item => 
+        item.setting_type === values.setting_type && 
+        item.title.toLowerCase() === values.title.toLowerCase()
+    );
+    
+    return isDuplicate;
+  };
+
   const handleSubmit = async (values) => {
     try {
+      // Check for duplicates before submitting
+      if (checkForDuplicate(values)) {
+        message.error(`A ${values.setting_type?.split('_')?.join(' ')} with the title "${values.title}" already exists.`);
+        return;
+      }
+
       if (editingItem) {
         await axios.put(
           `/apiV1/doctor-medicine-setting/${editingItem.id}/`,
@@ -237,7 +260,35 @@ const OtherMedicineConfigs = () => {
           <Form.Item
             label="Title"
             name="title"
-            rules={[{ required: true, message: "Please enter the title" }]}
+            rules={[
+              { required: true, message: "Please enter the title" },
+              // Add a custom validator to check for duplicates
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || !getFieldValue('setting_type')) {
+                    return Promise.resolve();
+                  }
+                  
+                  // Check if we're editing or adding
+                  const existingItems = editingItem 
+                    ? data.filter(item => item.id !== editingItem.id)
+                    : data;
+                  
+                  // Check if an item with the same setting_type and title already exists
+                  const isDuplicate = existingItems.some(
+                    item => 
+                      item.setting_type === getFieldValue('setting_type') && 
+                      item.title.toLowerCase() === value.toLowerCase()
+                  );
+                  
+                  if (isDuplicate) {
+                    return Promise.reject(new Error(`This ${getFieldValue('setting_type')?.split('_')?.join(' ')} already exists`));
+                  }
+                  
+                  return Promise.resolve();
+                },
+              }),
+            ]}
           >
             <Input className="w-100" />
           </Form.Item>
