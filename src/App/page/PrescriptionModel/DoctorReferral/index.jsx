@@ -43,8 +43,6 @@ const DoctorReferral = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(5); // Fixed at 5 cards per page
   const [mode, setMode] = useState("search"); // "search" or "nearby"
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationLoading, setLocationLoading] = useState(false);
 
   // Client-side pagination effect
   useEffect(() => {
@@ -68,42 +66,15 @@ const DoctorReferral = ({
         setAllDoctors([]);
         setDoctorList([]);
       }
-    } else if (mode === "nearby" && userLocation) {
+    } else if (mode === "nearby") {
       fetchNearbyDoctors();
     }
-  }, [searchText, mode, userLocation]);
-
-  // Get user's current location
-  const getUserLocation = () => {
-    setLocationLoading(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          setUserLocation({ lat: latitude, lng: longitude });
-          setLocationLoading(false);
-          message.success("Location fetched successfully!");
-        },
-        (error) => {
-          message.error("Unable to get your location. Please enable location services.");
-          setLocationLoading(false);
-          setMode("search");
-        }
-      );
-    } else {
-      message.error("Geolocation is not supported by your browser.");
-      setLocationLoading(false);
-      setMode("search");
-    }
-  };
+  }, [searchText, mode]);
 
   // Toggle between search and nearby mode
   const toggleMode = () => {
     if (mode === "search") {
       setMode("nearby");
-      if (!userLocation) {
-        getUserLocation();
-      }
     } else {
       setMode("search");
       setSearchText("");
@@ -130,17 +101,10 @@ const DoctorReferral = ({
   };
 
   const fetchNearbyDoctors = () => {
-    if (!userLocation) {
-      getUserLocation();
-      return;
-    }
-    
     setLoading(true);
     axios
       .get(`/apiV1/nearby-user/`, { 
         params: { 
-          lat: userLocation.lat, 
-          lng: userLocation.lng, 
           is_hospital: false 
         } 
       })
@@ -248,7 +212,6 @@ const DoctorReferral = ({
               size="large"
               icon={mode === "search" ? <EnvironmentOutlined /> : <SearchOutlined />}
               onClick={toggleMode}
-              loading={locationLoading}
             />
           </Tooltip>
         </div>
@@ -504,7 +467,7 @@ const DoctorReferral = ({
               description={
                 mode === "search" 
                   ? "Search / Add a doctor." 
-                  : "No nearby doctors found. Make sure location services are enabled."
+                  : "No nearby doctors found."
               } 
             />
           </div>

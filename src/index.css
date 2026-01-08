@@ -1,3 +1,4 @@
+/* Basic styles */
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
@@ -7,25 +8,20 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
+/* Number input styles */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  margin: 0;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  margin: 0 !important;
 }
 
+/* Your existing styles */
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
 }
-
 
 .th-hidden-scrollbar::-webkit-scrollbar {
   display: none;
@@ -36,46 +32,33 @@ code {
   background-color: #F5F5F5;
 }
 
-
+/* Slick slider styles */
 .slick-slider .slick-dots {
   bottom: 200px;
 }
 
 .slick-slider .slick-dots li button::before {
   font-size: 20px;
-
 }
-
 
 .slick-slider .slick-dots li.slick-active button::before {
   color: #01549A;
   opacity: 1;
-
 }
 
-
+/* Blinking border animation */
 .blinking-border {
   border: 2px solid red;
-  /* Red border */
   animation: blink 1s infinite;
-  /* Animation with 1s duration, infinite loop */
 }
 
 @keyframes blink {
-  0% {
-    border-color: red;
-  }
-
-  50% {
-    border-color: transparent;
-  }
-
-  100% {
-    border-color: red;
-  }
+  0% { border-color: red; }
+  50% { border-color: transparent; }
+  100% { border-color: red; }
 }
 
-
+/* Custom upload */
 .custom-upload .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload.ant-upload-select {
   width: 100%;
   height: 300px;
@@ -90,10 +73,9 @@ code {
   cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg width='26' height='24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cg filter='url(%23a)'%3E%3Cpath d='m17.95 2.808 4.242 4.242a3 3 0 0 1 0 4.243l-6.535 6.535A4 4 0 0 1 12.828 19H7.515a4 4 0 0 1-2.829-1.172l-.878-.878a3 3 0 0 1 0-4.243l9.9-9.9a3 3 0 0 1 4.242 0Z' fill='currentColor'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='m21.485 10.586-4.596 4.596-7.071-7.071 4.596-4.596a1.995 1.995 0 0 1 2.829 0l4.242 4.242a1.988 1.988 0 0 1 .577 1.606 1.995 1.995 0 0 1-.577 1.223Zm-5.303 5.303L9.11 8.818l-4.596 4.596a2 2 0 0 0 0 2.829l.878.878A3 3 0 0 0 7.515 18h5.313a3 3 0 0 0 2.122-.879' fill='%23fff'/%3E%3C/g%3E%3Cdefs%3E%3Cfilter id='a' x='-1' y='-1' width='28' height='28' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeFlood flood-opacity='0' result='BackgroundImageFix'/%3E%3CfeColorMatrix in='SourceAlpha' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0' result='hardAlpha'/%3E%3CfeOffset dy='1'/%3E%3CfeGaussianBlur stdDeviation='1'/%3E%3CfeComposite in2='hardAlpha' operator='out'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0'/%3E%3CfeBlend in2='BackgroundImageFix' result='effect1_dropShadow_3181_2633'/%3E%3CfeBlend in='SourceGraphic' in2='effect1_dropShadow_3181_2633' result='shape'/%3E%3C/filter%3E%3C/defs%3E%3C/svg%3E") 12 12, auto;
 }
 
+/* Blinking indicator */
 @keyframes blinker {
-  50% {
-    opacity: 0;
-  }
+  50% { opacity: 0; }
 }
 
 .blinking-indicator {
@@ -163,79 +145,78 @@ code {
   color: #98A2B3;
 }
 
-
-/* iOS Safe Area Support */
-@supports (padding: max(0px)) {
-  .th-flex-center {
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+/* iOS-specific styles - isolated to prevent conflicts */
+@supports (-webkit-touch-callout: none) {
+  /* Prevent Elastic Scrolling */
+  body {
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
   }
-}
 
-/* Prevent Elastic Scrolling */
-body {
-  overscroll-behavior: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Input Field Fixes */
-input, textarea {
-  -webkit-appearance: none;
-  border-radius: 0;
-}
-
-/* Button Minimum Touch Target */
-button, .btn, .ant-btn {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-/* Remove iOS Blue Highlight */
-* {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Fix for iOS Safari Input Zoom */
-@media screen and (-webkit-min-device-pixel-ratio:0) {
-  input, select, textarea {
-    font-size: 16px !important;
+  /* Input Field Fixes - excluding number inputs */
+  input:not([type="number"]), textarea {
+    -webkit-appearance: none;
+    border-radius: 0;
   }
-}
 
-/* Safe Area for Notched Devices */
-@supports (padding: max(0px)) {
-  .safe-area-top {
-    padding-top: max(1rem, env(safe-area-inset-top));
+  /* Button Minimum Touch Target */
+  button, .btn, .ant-btn {
+    min-height: 44px;
+    min-width: 44px;
   }
-  
-  .safe-area-bottom {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-  
-  .safe-area-left {
-    padding-left: max(1rem, env(safe-area-inset-left));
-  }
-  
-  .safe-area-right {
-    padding-right: max(1rem, env(safe-area-inset-right));
-  }
-}
 
-/* Fix for iOS Keyboard Viewport */
-.ios-keyboard-fix {
-  height: -webkit-fill-available;
-}
+  /* Remove iOS Blue Highlight */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-/* Smooth Transitions */
-.ios-transition {
-  transition: all 0.3s ease-out;
-}
+  /* Fix for iOS Safari Input Zoom */
+  @media screen and (-webkit-min-device-pixel-ratio:0) {
+    input:not([type="number"]), select, textarea {
+      font-size: 16px !important;
+    }
+  }
 
-/* Prevent Text Selection on Touch */
-.no-select {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+  /* Safe Area for Notched Devices */
+  @supports (padding: max(0px)) {
+    .ios-th-flex-center {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    
+    .ios-safe-area-top {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    
+    .ios-safe-area-bottom {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    
+    .ios-safe-area-left {
+      padding-left: max(1rem, env(safe-area-inset-left));
+    }
+    
+    .ios-safe-area-right {
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+  }
+
+  /* Fix for iOS Keyboard Viewport */
+  .ios-keyboard-fix {
+    height: -webkit-fill-available;
+  }
+
+  /* Smooth Transitions */
+  .ios-transition {
+    transition: all 0.3s ease-out;
+  }
+
+  /* Prevent Text Selection on Touch */
+  .no-select {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+  }
 }
