@@ -21,11 +21,12 @@ import {
   Pagination,
   Tooltip,
 } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 import CreateDoctorCard from "./CreateDoctorCard";
+import { debounce } from "lodash";
 
 const DoctorReferral = ({
   doctorName,
@@ -34,7 +35,7 @@ const DoctorReferral = ({
   setSelectedCard,
 }) => {
   const [loading, setLoading] = useState(false);
-  const [searchText, setSearchText] = useState();
+  const [searchText, setSearchText] = useState("");
   const [allDoctors, setAllDoctors] = useState([]); // Store all doctors
   const [doctorList, setDoctorList] = useState([]); // Displayed doctors (paginated)
   const [createModal, setCreateModal] = useState(false);
@@ -42,7 +43,6 @@ const DoctorReferral = ({
   const [form] = useForm();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(5); // Fixed at 5 cards per page
-  const [mode, setMode] = useState("search"); // "search" or "nearby"
 
   // Client-side pagination effect
   useEffect(() => {
@@ -56,80 +56,67 @@ const DoctorReferral = ({
     }
   }, [allDoctors, currentPage, pageSize]);
 
+  // Create a debounced search function
+  const debouncedSearch = useMemo(
+    () => debounce((searchValue) => {
+      fetchDoctors(searchValue);
+    }, 500),
+    []
+  );
+
+  // Update search and trigger debounced search
+  const handleSearchChange = (e) => {
+    const value = e?.target.value || "";
+    setSearchText(value);
+    setCurrentPage(1);
+    debouncedSearch(value);
+  };
+
+  // Initial fetch
   useEffect(() => {
-    if (mode === "search") {
-      if (searchText) {
-        fetchDoctors({
-          search: searchText,
-        });
-      } else {
-        setAllDoctors([]);
-        setDoctorList([]);
-      }
-    } else if (mode === "nearby") {
-      fetchNearbyDoctors();
-    }
-  }, [searchText, mode]);
+    fetchDoctors();
+    // Cancel the debounce on unmount
+    return () => {
+      debouncedSearch.cancel();
+    };
+  }, []);
 
-  // Toggle between search and nearby mode
-  const toggleMode = () => {
-    if (mode === "search") {
-      setMode("nearby");
-    } else {
-      setMode("search");
-      setSearchText("");
-    }
-  };
-
-  const fetchDoctors = (params = {}) => {
+  const fetchDoctors = (search = "") => {
     setLoading(true);
+    const params = { is_hospital: false };
+    
+    // Add search parameter if search exists
+    if (search) {
+      params.search = search;
+    }
+    
     axios
-      .get(`/apiV1/doctor-referral/`, { params: { ...params } })
-      .then((res) => {
-        const doctors = res?.data?.data || res?.data || [];
-        setAllDoctors(doctors);
-        setCurrentPage(1); // Reset to first page on new search
-      })
-      .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
-        setAllDoctors([]);
-        setDoctorList([]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
-  const fetchNearbyDoctors = () => {
-    setLoading(true);
-    axios
-      .get(`/apiV1/nearby-user/`, { 
-        params: { 
-          is_hospital: false 
-        } 
-      })
+      .get(`/apiV1/nearby-user/`, { params })
       .then((res) => {
         const doctors = res?.data || [];
         // Transform the API response to match the expected format
         const transformedDoctors = doctors.map(doctor => ({
           id: doctor.id,
-          name: `${doctor.first_name} ${doctor.last_name}`,
+          slug: doctor.slug,
+          name: doctor.name || `${doctor.first_name || ""} ${doctor.last_name || ""}`.trim(),
           profile_image: doctor.profile_picture,
-          specialty: doctor.specialty,
-          qualification: "", // Not provided in the nearby API
-          clinic_name: "", // Not provided in the nearby API
-          clinic_address: "", // Not provided in the nearby API
-          contact: "", // Not provided in the nearby API
-          distance_km: doctor.distance_km,
+          specialty: doctor.specialty || "Not specified",
+          qualification: doctor.qualification || "Not specified",
+          clinic_name: doctor.clinic_name || "Not specified",
+          clinic_address: doctor.clinic_address || "Not specified",
+          contact: doctor.contact || "Not available",
+          distance_km: doctor.distance_km || 0,
           latitude: doctor.latitude,
           longitude: doctor.longitude,
+          is_hospital: doctor.is_hospital,
         }));
         
         setAllDoctors(transformedDoctors);
         setCurrentPage(1); // Reset to first page
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Failed to fetch nearby doctors!");
+        console.error("Error fetching doctors:", err);
+        message.error(err?.response?.data?.message ?? "Failed to fetch doctors!");
         setAllDoctors([]);
         setDoctorList([]);
       })
@@ -144,14 +131,29 @@ const DoctorReferral = ({
       .post(`/apiV1/doctor-referral/`, values)
       .then((res) => {
         message.success("Referral card created!");
-        const newDoctor = { ...res?.data, name: res?.data?.lead_name };
-        setAllDoctors([newDoctor]);
-        setDoctorList([newDoctor]);
+        const newDoctor = { 
+          ...res?.data, 
+          name: res?.data?.lead_name || res?.data?.name,
+          // Ensure the new doctor has all required fields
+          id: res?.data?.id || Date.now(),
+          profile_image: res?.data?.profile_picture || null,
+          specialty: res?.data?.specialty || "Not specified",
+          qualification: res?.data?.qualification || "Not specified",
+          clinic_name: res?.data?.clinic_name || "Not specified",
+          clinic_address: res?.data?.clinic_address || "Not specified",
+          contact: res?.data?.contact || "Not available",
+          distance_km: res?.data?.distance_km || 0,
+        };
+        
+        // Add the new doctor to the beginning of the list
+        setAllDoctors(prevDoctors => [newDoctor, ...prevDoctors]);
+        // Select the newly added doctor
+        setSelectedCard(newDoctor);
         form.resetFields();
-        setSelectedCard(res?.data);
         setCreateModal(false);
       })
       .catch((err) => {
+        console.error("Error creating doctor referral:", err);
         message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
@@ -198,22 +200,12 @@ const DoctorReferral = ({
         <div className="d-flex gap-2">
           <Input
             size="large"
-            placeholder={mode === "search" ? "Search and add Doctor" : "Showing nearby doctors"}
+            placeholder="Search and add Doctor"
             className="w-100"
-            onChange={(e) => {
-              setSearchText(e?.target.value);
-              setCurrentPage(1);
-            }}
+            value={searchText}
+            onChange={handleSearchChange}
             suffix={<SearchOutlined />}
-            disabled={mode === "nearby"}
           />
-          <Tooltip title={mode === "search" ? "Show nearby doctors" : "Search for doctors"}>
-            <Button
-              size="large"
-              icon={mode === "search" ? <EnvironmentOutlined /> : <SearchOutlined />}
-              onClick={toggleMode}
-            />
-          </Tooltip>
         </div>
       </div>
       
@@ -280,7 +272,6 @@ const DoctorReferral = ({
               }}
             >
               {doctorList?.map((each) => {
-                let isWelldone = each?.is_welldone;
                 let selected = selectedCard && selectedCard?.id == each?.id;
                 return (
                   <div
@@ -333,7 +324,8 @@ const DoctorReferral = ({
                       
                       <div style={{ marginBottom: "8px", minHeight: "40px" }}>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                          {each?.qualification?.split(",").slice(0, 2).map((qual, idx) => (
+                          {each?.qualification && each?.qualification !== "Not specified" && 
+                            each?.qualification?.split(",").slice(0, 2).map((qual, idx) => (
                             <Tag 
                               key={`qual-${idx}`} 
                               color={getRandomColor(1)} 
@@ -348,7 +340,8 @@ const DoctorReferral = ({
                               {qual.trim()}
                             </Tag>
                           ))}
-                          {each?.specialty?.split(",").slice(0, 1).map((spec, idx) => (
+                          {each?.specialty && each?.specialty !== "Not specified" && 
+                            each?.specialty?.split(",").slice(0, 1).map((spec, idx) => (
                             <Tag
                               key={`spec-${idx}`}
                               color={getRandomColor(idx + 2)}
@@ -366,7 +359,7 @@ const DoctorReferral = ({
                         </div>
                       </div>
                       
-                      {each?.clinic_name && (
+                      {each?.clinic_name && each?.clinic_name !== "Not specified" && (
                         <div 
                           className="pt-1 th-12" 
                           style={{ 
@@ -382,7 +375,7 @@ const DoctorReferral = ({
                         </div>
                       )}
                       
-                      {each?.clinic_address && (
+                      {each?.clinic_address && each?.clinic_address !== "Not specified" && (
                         <div 
                           className="pt-1 th-12" 
                           style={{ 
@@ -463,13 +456,7 @@ const DoctorReferral = ({
           </>
         ) : (
           <div className=" d-flex align-items-center justify-content-center" style={{ height: "100%" }}>
-            <Empty 
-              description={
-                mode === "search" 
-                  ? "Search / Add a doctor." 
-                  : "No nearby doctors found."
-              } 
-            />
+            <Empty description="Search / Add a doctor." />
           </div>
         )}
       </div>
