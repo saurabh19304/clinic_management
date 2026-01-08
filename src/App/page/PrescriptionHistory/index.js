@@ -252,4 +252,3 @@ function PrescriptionHistory() {
 
 export default PrescriptionHistory;
 
-

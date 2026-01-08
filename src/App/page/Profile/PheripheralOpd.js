@@ -885,6 +885,62 @@ const PheripheralOpd = () => {
     }
   };
   
+  // NEW: Function to find the next available time slot for a new shift
+  const findNextAvailableTimeSlot = (existingShifts) => {
+    // If no shifts exist, return the default time
+    if (existingShifts.length === 0) {
+      return { startTime: '09:00', endTime: '13:00' };
+    }
+    
+    // Sort shifts by start time
+    const sortedShifts = [...existingShifts].sort((a, b) => {
+      const timeToMinutes = (timeStr) => {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+      };
+      return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+    });
+    
+    // Try to find a gap between existing shifts
+    for (let i = 0; i < sortedShifts.length - 1; i++) {
+      const currentEnd = sortedShifts[i].endTime;
+      const nextStart = sortedShifts[i + 1].startTime;
+      
+      // Convert to minutes for easier calculation
+      const currentEndMinutes = parseInt(currentEnd.split(':')[0]) * 60 + parseInt(currentEnd.split(':')[1]);
+      const nextStartMinutes = parseInt(nextStart.split(':')[0]) * 60 + parseInt(nextStart.split(':')[1]);
+      
+      // If there's at least a 1-hour gap, use it
+      if (nextStartMinutes - currentEndMinutes >= 60) {
+        // Create a 4-hour shift in the gap
+        const newStart = currentEnd;
+        const newEndMinutes = Math.min(currentEndMinutes + 240, nextStartMinutes);
+        const newEnd = `${Math.floor(newEndMinutes / 60).toString().padStart(2, '0')}:${(newEndMinutes % 60).toString().padStart(2, '0')}`;
+        
+        return { startTime: newStart, endTime: newEnd };
+      }
+    }
+    
+    // If no gap found, add a shift after the last one
+    const lastShift = sortedShifts[sortedShifts.length - 1];
+    const lastEndMinutes = parseInt(lastShift.endTime.split(':')[0]) * 60 + parseInt(lastShift.endTime.split(':')[1]);
+    
+    // Add a 4-hour shift after the last one, but not after 8 PM
+    const newStartMinutes = lastEndMinutes;
+    const newEndMinutes = Math.min(newStartMinutes + 240, 20 * 60); // 8 PM = 20:00
+    
+    // If there's not enough time for a 4-hour shift, create a shorter one
+    if (newEndMinutes - newStartMinutes < 60) {
+      // Not enough time for a proper shift, return a default evening shift
+      return { startTime: '18:00', endTime: '20:00' };
+    }
+    
+    const newStart = `${Math.floor(newStartMinutes / 60).toString().padStart(2, '0')}:${(newStartMinutes % 60).toString().padStart(2, '0')}`;
+    const newEnd = `${Math.floor(newEndMinutes / 60).toString().padStart(2, '0')}:${(newEndMinutes % 60).toString().padStart(2, '0')}`;
+    
+    return { startTime: newStart, endTime: newEnd };
+  };
+  
   // NEW: Function to update common shift time with validation
   const updateCommonShiftTime = (shiftId, field, newTime) => {
     // Find the shift to update
@@ -968,10 +1024,13 @@ const PheripheralOpd = () => {
   
   // NEW: Function to handle adding common shifts with validation
   const handleAddCommonShift = () => {
+    // Find the next available time slot
+    const { startTime, endTime } = findNextAvailableTimeSlot(commonShifts);
+    
     const newShift = {
       id: Date.now(),
-      startTime: '09:00',
-      endTime: '13:00',
+      startTime,
+      endTime,
       allowOnline: true
     };
     
@@ -1014,10 +1073,13 @@ const PheripheralOpd = () => {
   
   // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
+    // Find the next available time slot
+    const { startTime, endTime } = findNextAvailableTimeSlot(dayShifts[day]);
+    
     const newShift = {
       id: Date.now(),
-      startTime: '09:00',
-      endTime: '13:00',
+      startTime,
+      endTime,
       allowOnline: true
     };
     
@@ -2045,9 +2107,45 @@ const PheripheralOpd = () => {
                           height: '16px', 
                           width: '16px', 
                           color: '#3b82f6',
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          display: 'none' // Hide the default checkbox
                         }}
                       />
+                      <button
+                        onClick={() => {
+                          const updatedShifts = commonShifts.map(s => 
+                            s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                          );
+                          setCommonShifts(updatedShifts);
+                          // Clear any save errors when making changes
+                          setScheduleSaveError(null);
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '0',
+                          marginRight: '6px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'transform 0.2s ease'
+                        }}
+                        onMouseEnter={(e) => e.target.style.transform = 'scale(1.1)'}
+                        onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
+                      >
+                        {shift.allowOnline ? (
+                          <CheckCircle size={16} style={{ color: '#3b82f6' }} />
+                        ) : (
+                          <div style={{
+                            width: '16px',
+                            height: '16px',
+                            border: '2px solid #d1d5db',
+                            borderRadius: '4px',
+                            backgroundColor: '#ffffff'
+                          }} />
+                        )}
+                      </button>
                       <label htmlFor={`online-${shift.id}`} style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: '500', color: '#475569', cursor: 'pointer' }}>
                         Allow Online Booking
                       </label>
@@ -2298,9 +2396,48 @@ const PheripheralOpd = () => {
                                 height: '14px', 
                                 width: '14px', 
                                 color: '#3b82f6',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                display: 'none' // Hide the default checkbox
                               }}
                             />
+                            <button
+                              onClick={() => {
+                                const updatedShifts = {
+                                  ...dayShifts,
+                                  [day]: dayShifts[day].map(s => 
+                                    s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                                  )
+                                };
+                                setDayShifts(updatedShifts);
+                                // Clear any save errors when making changes
+                                setScheduleSaveError(null);
+                              }}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                padding: '0',
+                                marginRight: '6px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                transition: 'transform 0.2s ease'
+                              }}
+                              onMouseEnter={(e) => e.target.style.transform = 'scale(1.1)'}
+                              onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
+                            >
+                              {shift.allowOnline ? (
+                                <CheckCircle size={14} style={{ color: '#3b82f6' }} />
+                              ) : (
+                                <div style={{
+                                  width: '14px',
+                                  height: '14px',
+                                  border: '2px solid #d1d5db',
+                                  borderRadius: '3px',
+                                  backgroundColor: '#ffffff'
+                                }} />
+                              )}
+                            </button>
                             <label htmlFor={`online-${day}-${shift.id}`} style={{ 
                               fontSize: isMobile ? '11px' : '12px', 
                               fontWeight: '500', 
@@ -2625,4 +2762,3 @@ const PheripheralOpd = () => {
 };
 
 export default PheripheralOpd;
-

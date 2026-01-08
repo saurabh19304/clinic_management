@@ -1,4 +1,3 @@
-
 import {
   DollarCircleOutlined,
   EditOutlined,
@@ -163,13 +162,36 @@ function PatientDetails({
     };
   }, [details]);
 
+  // Helper function to extract file URL from various possible structures
+  const extractFileUrl = (file) => {
+    // Check for direct file_url property
+    if (file.file_url) {
+      return file.file_url;
+    }
+    
+    // Check for file.file_url (wrapped structure)
+    if (file.file && file.file.file_url) {
+      return file.file.file_url;
+    }
+    
+    // Check for file property as string
+    if (typeof file?.file === 'string') {
+      return file.file;
+    }
+    
+    // Check for file property as object with various URL properties
+    if (file?.file && typeof file.file === 'object') {
+      return file.file.url || file.file.src || file.file.path || file.file.href;
+    }
+    
+    return null;
+  };
+
   // Helper function to generate unique file identifier
   const getFileIdentifier = (file, index) => {
-    if (typeof file?.file === 'string') {
-      return `${file.file}_${file.date || index}`;
-    } else if (file?.file && typeof file.file === 'object') {
-      const url = file.file.url || file.file.src || file.file.path || file.file.href;
-      return `${url}_${file.date || index}`;
+    const fileUrl = extractFileUrl(file);
+    if (fileUrl) {
+      return `${fileUrl}_${file.date || index}`;
     }
     return `file_${index}`;
   };
@@ -1153,6 +1175,32 @@ function PatientDetails({
                     const fileIdentifier = getFileIdentifier(each, index);
                     const isViewed = isFileViewed(fileIdentifier);
                     
+                    // Extract the file URL using our helper function
+                    const fileUrl = extractFileUrl(each);
+                    
+                    // Extract the file name correctly
+                    const getFileName = () => {
+                      // Check for file_name property first
+                      if (each.file_name) return each.file_name;
+                      
+                      // Check for file.file_name (wrapped structure)
+                      if (each.file && each.file.file_name) return each.file.file_name;
+                      
+                      // Extract from file URL
+                      if (fileUrl && typeof fileUrl === 'string') {
+                        const urlParts = fileUrl.split('/');
+                        const fileName = urlParts[urlParts.length - 1];
+                        return fileName || 'No file name';
+                      }
+                      
+                      return 'No file name';
+                    };
+                    
+                    // Debug log to help identify the issue
+                    console.log('File object:', each);
+                    console.log('Extracted file URL:', fileUrl);
+                    console.log('File name:', getFileName());
+                    
                     return (
                       <React.Fragment key={fileIdentifier}>
                         <div 
@@ -1171,17 +1219,11 @@ function PatientDetails({
                                 color: isViewed || each.is_opened ? '#666' : '#000'
                               }}
                               ellipsis={{
-                                tooltip: {
-                                  title: each?.file && typeof each.file === 'string'
-                                    ? each.file.split("/").pop()
-                                    : 'No file name',
-                                },
+                                tooltip: getFileName(),
                               }}
                               className="m-0 th-fw-400 th-12 "
                             >
-                              {each?.file && typeof each.file === 'string'
-                                ? each.file.split("/").pop()
-                                : 'No file name'}
+                              {getFileName()}
                             </Typography.Paragraph>
                           </div>
                           <Space className=" " align="center">
@@ -1189,14 +1231,6 @@ function PatientDetails({
                             <>
                               <Tag
                                 onClick={async () => {
-                                  let fileUrl = null;
-                                  
-                                  if (typeof each?.file === 'string') {
-                                    fileUrl = each.file;
-                                  } else if (each?.file && typeof each.file === 'object') {
-                                    fileUrl = each.file.url || each.file.src || each.file.path || each.file.href;
-                                  }
-                                  
                                   if (fileUrl) {
                                     markFileAsViewed(fileIdentifier);
                                     
@@ -1214,7 +1248,8 @@ function PatientDetails({
                                       setVisible(true);
                                     }
                                   } else {
-                                    console.warn('No valid file URL found:', each?.file);
+                                    console.warn('No valid file URL found:', each);
+                                    message.error('Unable to view file: Invalid file URL');
                                   }
                                 }}
                                 color="blue"

@@ -3,7 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- iOS-optimized viewport meta tag (replaces the original) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- Additional iOS-specific meta tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-touch-fullscreen" content="yes">
+    <meta name="format-detection" content="telephone=no">
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.svg" />
@@ -85,6 +91,33 @@
 
       body {
         font-family: "Poppins", sans-serif;
+      }
+      
+      /* iOS-specific styles for better compatibility */
+      @supports (padding: max(0px)) {
+        .th-flex-center {
+          padding-left: max(1rem, env(safe-area-inset-left));
+          padding-right: max(1rem, env(safe-area-inset-right));
+          padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+      }
+      
+      /* Prevent elastic scrolling on iOS */
+      body {
+        overscroll-behavior: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      /* Remove iOS blue highlight */
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      
+      /* Fix for iOS Safari input zoom */
+      @media screen and (-webkit-min-device-pixel-ratio:0) {
+        input, select, textarea {
+          font-size: 16px !important;
+        }
       }
     </style>
   </head>

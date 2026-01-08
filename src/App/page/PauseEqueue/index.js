@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -115,6 +114,7 @@ function PauseEqueue() {
   const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
+  const [isDoctorFetched, setIsDoctorFetched] = useState(false); // Track if doctors have been fetched
 
   const [editPatientModal, setEditPatientModal] = useState({
     open: false,
@@ -234,6 +234,11 @@ function PauseEqueue() {
       .get(`apiV1/team/`, { params: { ...params } })
       .then((res) => {
         setDoctors(res?.data);
+        // Set the first doctor as default if no doctor is selected
+        if (!selectedDoctor && res?.data?.length > 0 && !isDoctorFetched) {
+          setSelectedDoctor(res.data[0]?.registration?.doctor);
+          setIsDoctorFetched(true);
+        }
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something went wrong!");
@@ -276,6 +281,31 @@ function PauseEqueue() {
       console.error("Error parsing time string:", error);
       return null;
     }
+  };
+
+  // Calculate the time difference between current time and expected time
+  const calculateTimeDifference = (expectedTimeString) => {
+    if (!expectedTimeString || !serverTime) return null;
+    
+    const expectedTime = parseTimeString(expectedTimeString);
+    if (!expectedTime) return null;
+    
+    // Set the expected time to today's date for proper comparison
+    const todayExpectedTime = serverTime
+      .hour(expectedTime.hour())
+      .minute(expectedTime.minute())
+      .second(0)
+      .millisecond(0);
+    
+    // Calculate the difference in minutes
+    const diffInMinutes = serverTime.diff(todayExpectedTime, 'minute');
+    
+    // Only return positive values (when time has exceeded)
+    if (diffInMinutes > 0) {
+      return diffInMinutes;
+    }
+    
+    return null;
   };
 
   // Check if patient has exceeded expected time - UPDATED
@@ -1061,6 +1091,23 @@ function PauseEqueue() {
                 <div style={{ fontSize: '10px', color: '#666' }}>
                   <ClockCircleOutlined /> {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
                 </div>
+                {/* Waiting time indicator for mobile table view */}
+                {(() => {
+                  const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
+                  if (timeDifference) {
+                    return (
+                      <div style={{ 
+                        color: '#ff4d4f', 
+                        fontSize: '10px', 
+                        fontWeight: 'bold',
+                        marginTop: '2px'
+                      }}>
+                        <ClockCircleOutlined /> +{timeDifference} min
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
               <div>
                 <Tooltip
@@ -1111,7 +1158,7 @@ function PauseEqueue() {
         },
       ];
     } else {
-      // Desktop columns - original implementation
+      // Desktop columns - original implementation with Doctor column hidden
       return [
         {
           title: "Patient Name",
@@ -1172,37 +1219,31 @@ function PauseEqueue() {
           width: 100,
           render: (text) => <span style={{ fontSize: '14px' }}>{text}</span>,
         },
-        {
-          title: "Doctor Name",
-          key: "doctor__first_name",
-          width: 150,
-          render: (text, record, index) => (
-            <div className="d-flex align-items-center">
-              {record?.doctor_image ? (
-                <Avatar src={record?.doctor_image} size="small" className="mr-2" />
-              ) : (
-                <Avatar size="small" className="mr-2">
-                  {record?.doctor__first_name?.substring(0, 1)}
-                </Avatar>
-              )}
-              <span style={{ fontSize: '14px' }}>
-                Dr.{" "}
-                {record?.doctor__first_name ?? ""}
-                {" "}
-                {record?.doctor__last_name ?? ""}
-              </span>
-            </div>
-          ),
-        },
+        // Doctor column is now hidden
         {
           title: "Expected Time",
           key: "doctor_expected_visiting_time",
           width: 120,
-          render: (data) => (
-            <span style={{ fontSize: '14px' }}>
-              {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-            </span>
-          ),
+          render: (data) => {
+            const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
+            return (
+              <div>
+                <span style={{ fontSize: '14px' }}>
+                  {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+                </span>
+                {timeDifference && (
+                  <div style={{ 
+                    color: '#ff4d4f', 
+                    fontSize: '12px', 
+                    fontWeight: 'bold',
+                    marginTop: '4px'
+                  }}>
+                    <ClockCircleOutlined /> +{timeDifference} min
+                  </div>
+                )}
+              </div>
+            );
+          },
         },
         {
           title: "Action",
@@ -1394,6 +1435,9 @@ function PauseEqueue() {
     // Check if this is a clinic booking
     const isClinicBooking = data?.is_clinic_booking;
     
+    // Calculate time difference for waiting indicator
+    const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
+    
     return (
       <div 
         key={data.id} 
@@ -1489,7 +1533,9 @@ function PauseEqueue() {
           <div style={{ 
             display: 'flex', 
             alignItems: 'center',
-            gap: '8px'
+            gap: '8px',
+            flexWrap: 'wrap',
+            justifyContent: 'center'
           }}>
             {/* Heart icon for vitals - clickable to open vitals modal */}
             <Button
@@ -1505,6 +1551,25 @@ function PauseEqueue() {
               }}
               onClick={() => openVitalModal(data?.patient)}
             />
+            
+            {/* Waiting time indicator - NEW */}
+            {timeDifference && (
+              <div 
+                style={{
+                  backgroundColor: '#ff4d4f',
+                  color: 'white',
+                  borderRadius: '16px',
+                  padding: '4px 12px',
+                  fontSize: '14px',
+                  fontWeight: 'bold',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <ClockCircleOutlined style={{ marginRight: '4px' }} />
+                +{timeDifference} min
+              </div>
+            )}
             
             {/* Consultation fee badge */}
             <div 
@@ -1650,6 +1715,7 @@ function PauseEqueue() {
                   (option?.label?.toLowerCase() ?? "").includes(input)
                 }
                 size="middle"
+                value={selectedDoctor}
               >
                 {doctors?.map((doctor) => (
                   <Option key={doctor?.registration?.doctor} value={doctor?.registration?.doctor}>
@@ -1721,6 +1787,7 @@ function PauseEqueue() {
               (option?.label?.toLowerCase() ?? "").includes(input)
             }
             size="middle"
+            value={selectedDoctor}
           >
             {doctors?.map((doctor) => (
               <Option key={doctor?.registration?.doctor} value={doctor?.registration?.doctor}>
@@ -2310,4 +2377,3 @@ function PauseEqueue() {
 }
 
 export default PauseEqueue;
-
