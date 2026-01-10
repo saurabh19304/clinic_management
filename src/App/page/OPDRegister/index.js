@@ -1,4 +1,3 @@
-
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -1874,11 +1873,11 @@ function OPDRegister() {
 
               <Form.Item
                 name="cancellation_reason"
-                label="Cancellation Reason"
+                label={selectedAction === "refund_only" ? "Refunded by" : "Cancellation Reason"}
                 rules={[
                   {
                     required: true,
-                    message: "Please select cancellation reason!",
+                    message: `Please select ${selectedAction === "refund_only" ? "refund" : "cancellation"} reason!`,
                   },
                 ]}
               >
@@ -1886,14 +1885,28 @@ function OPDRegister() {
                   <Space direction="vertical" className="w-100">
                     <Radio value="by_doctor" className="w-100 p-3 border rounded">
                       <div>
-                        <div className="fw-semibold">Cancelled by Doctor</div>
-                        <div className="text-muted small">Services cancelled by medical staff</div>
+                        <div className="fw-semibold">
+                          {selectedAction === "refund_only" ? "Refunded by Doctor" : "Cancelled by Doctor"}
+                        </div>
+                        <div className="text-muted small">
+                          {selectedAction === "refund_only" 
+                            ? "Refund processed by medical staff" 
+                            : "Services cancelled by medical staff"
+                          }
+                        </div>
                       </div>
                     </Radio>
                     <Radio value="by_patient" className="w-100 p-3 border rounded">
                       <div>
-                        <div className="fw-semibold">Cancelled by Patient</div>
-                        <div className="text-muted small">Patient requested cancellation</div>
+                        <div className="fw-semibold">
+                          {selectedAction === "refund_only" ? "Refunded by Patient" : "Cancelled by Patient"}
+                        </div>
+                        <div className="text-muted small">
+                          {selectedAction === "refund_only" 
+                            ? "Refund requested by patient" 
+                            : "Patient requested cancellation"
+                          }
+                        </div>
                       </div>
                     </Radio>
                   </Space>
