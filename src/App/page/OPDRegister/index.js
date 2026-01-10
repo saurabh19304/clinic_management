@@ -1,3 +1,4 @@
+
 import {
   CalendarFilled,
   DownloadOutlined,
@@ -806,13 +807,9 @@ function OPDRegister() {
     let refundAmount = 0;
     
     if (refundType === "with_refund") {
-      // Use the user-entered refund amount if provided, otherwise use the calculated amount
-      const userEnteredAmount = parseFloat(values.refund_amount_input) || 0;
+      // Always use the calculated refund amount since the field is now non-editable
       const calculatedRefund = calculateTotalRefund();
-      
-      refundAmount = userEnteredAmount > 0 && userEnteredAmount <= calculatedRefund 
-        ? userEnteredAmount 
-        : calculatedRefund;
+      refundAmount = calculatedRefund;
       
       // Ensure refund amount is not negative
       if (refundAmount < 0) {
@@ -826,8 +823,8 @@ function OPDRegister() {
       appointment: selectedAppointment?.id,
       cancellation_reason: values.cancellation_reason,
       is_refund_processed: refundAmount > 0,
-      // Store the user-entered amount for reference
-      refund_amount_input: values.refund_amount_input || refundAmount,
+      // Store the calculated amount for reference
+      refund_amount_input: refundAmount,
     };
     
     cancelUnpaidAppointment(formValues);
@@ -1843,30 +1840,23 @@ function OPDRegister() {
                     <h6 className="mb-0">Refund Amount</h6>
                   </div>
                   
+                  {/* CHANGED: Made the refund amount non-editable */}
+                  <Card size="small" className="border-primary">
+                    <div className="d-flex align-items-center">
+                      <div className="flex-grow-1">
+                        <div className="fs-4 fw-bold text-success">
+                          ₹{calculateTotalRefund()}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                  
+                  {/* Hidden form field to store the calculated refund amount */}
                   <Form.Item
                     name="refund_amount_input"
-                    label="Refund Amount"
-                    rules={[
-                      {
-                        validator: (_, value) => {
-                          if (value && parseFloat(value) > calculateTotalRefund()) {
-                            return Promise.reject(new Error("Refund amount cannot exceed total amount"));
-                          }
-                          if (value && parseFloat(value) < 0) {
-                            return Promise.reject(new Error("Refund amount cannot be negative"));
-                          }
-                          return Promise.resolve();
-                        }
-                      }
-                    ]}
+                    style={{ display: 'none' }}
                   >
-                    <Input 
-                      type="number" 
-                      placeholder={`Enter refund amount (max: ₹${calculateTotalRefund()})`}
-                      max={calculateTotalRefund()}
-                      prefix="₹"
-                      size="large"
-                    />
+                    <Input type="hidden" />
                   </Form.Item>
                 </div>
               )}
