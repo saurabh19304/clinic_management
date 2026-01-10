@@ -1,3 +1,4 @@
+
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -591,12 +592,12 @@ const PheripheralOpd = () => {
   
   // Reset shifts to default values
   const resetShiftsToDefaults = () => {
-    // Initialize all days as disabled with empty shifts
+    // Initialize all days as enabled with empty shifts (MODIFIED: All days enabled by default)
     const initialDaysEnabled = {};
     const initialDayShifts = {};
     
     ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(day => {
-      initialDaysEnabled[day] = false;
+      initialDaysEnabled[day] = true; // MODIFIED: Changed from false to true
       initialDayShifts[day] = [];
     });
     
@@ -623,15 +624,15 @@ const PheripheralOpd = () => {
       Sunday: []
     };
     
-    // Create a new daysEnabled object
+    // Create a new daysEnabled object (MODIFIED: All days enabled by default)
     const newDaysEnabled = {
-      Monday: false,
-      Tuesday: false,
-      Wednesday: false,
-      Thursday: false,
-      Friday: false,
-      Saturday: false,
-      Sunday: false
+      Monday: true, // MODIFIED: Changed from false to true
+      Tuesday: true, // MODIFIED: Changed from false to true
+      Wednesday: true, // MODIFIED: Changed from false to true
+      Thursday: true, // MODIFIED: Changed from false to true
+      Friday: true, // MODIFIED: Changed from false to true
+      Saturday: true, // MODIFIED: Changed from false to true
+      Sunday: true // MODIFIED: Changed from false to true
     };
     
     // Populate the shifts from the API response
@@ -855,6 +856,7 @@ const PheripheralOpd = () => {
     { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
   ]);
   const [days, setDays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+  // MODIFIED: All days enabled by default
   const [daysEnabled, setDaysEnabled] = useState({
     Monday: true,
     Tuesday: true,
@@ -862,7 +864,7 @@ const PheripheralOpd = () => {
     Thursday: true,
     Friday: true,
     Saturday: true,
-    Sunday: false
+    Sunday: true
   });
   const [dayShifts, setDayShifts] = useState({
     Monday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
@@ -1062,14 +1064,15 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null);
   };
   
-  const handleDayToggle = (day) => {
-    setDaysEnabled(prev => ({
-      ...prev,
-      [day]: !prev[day]
-    }));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
+  // MODIFIED: Removed handleDayToggle function since days can't be toggled anymore
+  // const handleDayToggle = (day) => {
+  //   setDaysEnabled(prev => ({
+  //     ...prev,
+  //     [day]: !prev[day]
+  //   }));
+  //   // Clear any save errors when making changes
+  //   setScheduleSaveError(null);
+  // };
   
   // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
@@ -2275,23 +2278,25 @@ const PheripheralOpd = () => {
                   gap: isMobile ? '8px' : '0'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
+                    {/* MODIFIED: Changed checkbox to be disabled and checked by default */}
                     <input
                       type="checkbox"
                       id={`enable-${day}`}
                       checked={daysEnabled[day]}
-                      onChange={() => handleDayToggle(day)}
+                      disabled={true} // MODIFIED: Added disabled attribute
                       style={{ 
                         marginRight: '8px', 
                         height: '16px', 
                         width: '16px', 
                         color: '#3b82f6',
-                        cursor: 'pointer'
+                        cursor: 'default', // MODIFIED: Changed cursor to default
+                        opacity: 0.8 // MODIFIED: Added opacity to indicate disabled state
                       }}
                     />
                     <label htmlFor={`enable-${day}`} style={{ 
                       fontWeight: '600', 
                       color: '#334155', 
-                      cursor: 'pointer',
+                      cursor: 'default', // MODIFIED: Changed cursor to default
                       fontSize: isMobile ? '14px' : '16px'
                     }}>
                       {day}
