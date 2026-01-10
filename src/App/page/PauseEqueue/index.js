@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   DeleteOutlined,
@@ -22,6 +23,10 @@ import {
   CloseOutlined,
   CheckCircleOutlined,
   ExclamationCircleOutlined,
+  PlayCircleOutlined,
+  PauseCircleOutlined,
+  SettingOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -57,6 +62,7 @@ import {
   Collapse,
   Empty,
   FloatButton,
+  Checkbox,
 } from "antd";
 import axios from "axios";
 import { useData } from "../../../context/data-context";
@@ -163,9 +169,21 @@ function PauseEqueue() {
   // Mobile filter drawer state
   const [filterDrawer, setFilterDrawer] = useState(false);
 
+  // Stopwatch state - NEW
+  const [stopwatches, setStopwatches] = useState({});
+  const [stopwatchIntervals, setStopwatchIntervals] = useState({});
+  
+  // Column visibility state - NEW
+  const [columnVisibility, setColumnVisibility] = useState({
+    appointmentCreatedTime: true,
+    stopwatch: true,
+    uploadEHR: true,
+  });
+
   // Get screen breakpoints
   const screens = useBreakpoint();
   const isMobile = screens.xs;
+  const isTablet = screens.sm && !screens.md;
 
   // Create a callback for fetchQueue to prevent unnecessary re-renders
   const fetchQueue = useCallback((params = {}) => {
@@ -174,10 +192,24 @@ function PauseEqueue() {
       .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
+        // Initialize stopwatches for new patients
+        const newStopwatches = {};
+        [...(res.data?.delayed || []), ...(res.data?.equeue || []), ...(res.data?.accepted || [])].forEach(patient => {
+          if (!stopwatches[patient.id]) {
+            newStopwatches[patient.id] = {
+              isRunning: false,
+              elapsedTime: 0,
+              startTime: null,
+            };
+          }
+        });
+        if (Object.keys(newStopwatches).length > 0) {
+          setStopwatches(prev => ({ ...prev, ...newStopwatches }));
+        }
       })
       .catch((error) => console.log(error))
       .finally(() => setLoadingQueue(false));
-  }, []);
+  }, [stopwatches]);
 
   // Add a ref to track if we've already fetched data
   const hasFetchedData = useRef(false);
@@ -228,6 +260,15 @@ function PauseEqueue() {
   useEffect(() => {
     hasFetchedData.current = false;
   }, [selectedDate, selectedDoctor, selectedBranch]);
+
+  // Clean up intervals when component unmounts
+  useEffect(() => {
+    return () => {
+      Object.values(stopwatchIntervals).forEach(interval => {
+        clearInterval(interval);
+      });
+    };
+  }, [stopwatchIntervals]);
 
   const fetchDoctors = (params = {}) => {
     axios
@@ -281,6 +322,114 @@ function PauseEqueue() {
       console.error("Error parsing time string:", error);
       return null;
     }
+  };
+
+  // Function to format ISO timestamp to 12-hour format - FIXED
+  const formatAppointmentCreatedTime = (isoString) => {
+    if (!isoString) return 'N/A';
+    
+    try {
+      // Parse the ISO string and format to 12-hour time format
+      // The correct format should be 'hh:mm:ss A' to include seconds
+      return dayjs(isoString).format('hh:mm:ss A');
+    } catch (error) {
+      console.error("Error formatting appointment created time:", error);
+      return 'Invalid time';
+    }
+  };
+
+  // Format time in milliseconds to MM:SS format
+  const formatTime = (milliseconds) => {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  // Start stopwatch for a patient
+  const startStopwatch = (patientId) => {
+    // Clear any existing interval for this patient
+    if (stopwatchIntervals[patientId]) {
+      clearInterval(stopwatchIntervals[patientId]);
+    }
+
+    // Update stopwatch state
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        ...prev[patientId],
+        isRunning: true,
+        startTime: Date.now() - prev[patientId].elapsedTime,
+      }
+    }));
+
+    // Create new interval
+    const interval = setInterval(() => {
+      setStopwatches(prev => {
+        if (!prev[patientId] || !prev[patientId].isRunning) {
+          clearInterval(interval);
+          return prev;
+        }
+        return {
+          ...prev,
+          [patientId]: {
+            ...prev[patientId],
+            elapsedTime: Date.now() - prev[patientId].startTime,
+          }
+        };
+      });
+    }, 100);
+
+    // Store interval ID
+    setStopwatchIntervals(prev => ({
+      ...prev,
+      [patientId]: interval,
+    }));
+  };
+
+  // Pause stopwatch for a patient
+  const pauseStopwatch = (patientId) => {
+    // Clear the interval
+    if (stopwatchIntervals[patientId]) {
+      clearInterval(stopwatchIntervals[patientId]);
+      setStopwatchIntervals(prev => {
+        const newIntervals = { ...prev };
+        delete newIntervals[patientId];
+        return newIntervals;
+      });
+    }
+
+    // Update stopwatch state
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        ...prev[patientId],
+        isRunning: false,
+      }
+    }));
+  };
+
+  // Reset stopwatch for a patient
+  const resetStopwatch = (patientId) => {
+    // Clear the interval
+    if (stopwatchIntervals[patientId]) {
+      clearInterval(stopwatchIntervals[patientId]);
+      setStopwatchIntervals(prev => {
+        const newIntervals = { ...prev };
+        delete newIntervals[patientId];
+        return newIntervals;
+      });
+    }
+
+    // Reset stopwatch state
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        isRunning: false,
+        elapsedTime: 0,
+        startTime: null,
+      }
+    }));
   };
 
   // Calculate the time difference between current time and expected time
@@ -371,7 +520,7 @@ function PauseEqueue() {
         ),
         okText: 'Understood',
         centered: true,
-        width: 450,
+        width: isMobile ? '90%' : 450,
         okButtonProps: {
           style: { backgroundColor: '#ff4d4f', borderColor: '#ff4d4f' }
         }
@@ -955,16 +1104,18 @@ function PauseEqueue() {
         onClick: () => openVitalModal(data?.patient),
       });
       
-      // EHR Upload action
-      items.push({
-        key: 'ehr',
-        label: (
-          <span>
-            <UploadOutlined /> Upload EHR
-          </span>
-        ),
-        onClick: () => openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`),
-      });
+      // EHR Upload action - only add if uploadEHR is visible
+      if (columnVisibility.uploadEHR) {
+        items.push({
+          key: 'ehr',
+          label: (
+            <span>
+              <UploadOutlined /> Upload EHR
+            </span>
+          ),
+          onClick: () => openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`),
+        });
+      }
       
       // Queue specific actions
       if (selectedTab === "0") {
@@ -1050,331 +1201,354 @@ function PauseEqueue() {
     return items;
   };
 
+  // Settings dropdown menu items - NEW
+  const settingsMenuItems = [
+    {
+      key: 'appointmentCreatedTime',
+      label: (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: isMobile ? '160px' : '200px' }}>
+          <span style={{ fontSize: isMobile ? '12px' : '14px' }}>Appointment Created Time</span>
+          <Checkbox
+            checked={columnVisibility.appointmentCreatedTime}
+            onChange={(e) => setColumnVisibility(prev => ({
+              ...prev,
+              appointmentCreatedTime: e.target.checked
+            }))}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'stopwatch',
+      label: (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: isMobile ? '160px' : '200px' }}>
+          <span style={{ fontSize: isMobile ? '12px' : '14px' }}>Stopwatch</span>
+          <Checkbox
+            checked={columnVisibility.stopwatch}
+            onChange={(e) => setColumnVisibility(prev => ({
+              ...prev,
+              stopwatch: e.target.checked
+            }))}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'uploadEHR',
+      label: (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: isMobile ? '160px' : '200px' }}>
+          <span style={{ fontSize: isMobile ? '12px' : '14px' }}>Upload EHR</span>
+          <Checkbox
+            checked={columnVisibility.uploadEHR}
+            onChange={(e) => setColumnVisibility(prev => ({
+              ...prev,
+              uploadEHR: e.target.checked
+            }))}
+          />
+        </div>
+      ),
+    },
+  ];
+
   // Responsive table columns - OPTIMIZED FOR MOBILE
   const getResponsiveColumns = () => {
-    if (isMobile) {
-      // Mobile optimized columns - more compact
-      return [
-        {
-          title: "Patient",
-          key: "patient",
-          render: (data, i, j) => (
-            <div className="d-flex align-items-center">
-              <Badge
-                size="small"
-                color={getRandomColor(data?.equeue_no)}
-                count={j + 1}
-              >
-                {data?.patient__avatar ? (
-                  <Avatar src={data?.patient__avatar} size="small" />
-                ) : (
-                  <Avatar size="small">
-                    {data?.patient__first_name?.substring(0, 1)}
-                  </Avatar>
-                )}
-              </Badge>
-              <div className="ml-2" style={{ flex: 1, minWidth: 0 }}>
-                <div className="text-truncate" style={{ fontWeight: 'bold', fontSize: '12px' }}>
-                  {data?.patient__first_name ?? ""} {data?.patient__last_name ?? ""}
-                  {data?.patient__uhid && (
-                    <span style={{ fontSize: '10px', color: '#666', marginLeft: '4px' }}>
-                      ({data?.patient__uhid})
-                    </span>
-                  )}
-                  {data?.appointment_type === "SLOT" && (
-                    <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
-                  )}
-                </div>
-                <div className="text-truncate" style={{ fontSize: '10px', color: '#666' }}>
-                  #{data?.equeue_no} • Dr. {data?.doctor__first_name}
-                </div>
-                <div style={{ fontSize: '10px', color: '#666' }}>
-                  <ClockCircleOutlined /> {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
-                </div>
-                {/* Waiting time indicator for mobile table view */}
-                {(() => {
-                  const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
-                  if (timeDifference) {
-                    return (
-                      <div style={{ 
-                        color: '#ff4d4f', 
-                        fontSize: '10px', 
-                        fontWeight: 'bold',
-                        marginTop: '2px'
-                      }}>
-                        <ClockCircleOutlined /> +{timeDifference} min
-                      </div>
-                    );
-                  }
-                  return null;
-                })()}
-              </div>
-              <div>
-                <Tooltip
-                  title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
-                >
-                  <Tag
-                    className={
-                      "th-pointer " +
-                      (allPatientDetailsAdded(data) ? "" : "blinking-border")
-                    }
-                    style={{ fontSize: '10px' }}
-                  >
-                    <EditOutlined
-                      className=""
-                      onClick={() => {
-                        setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-                      }}
-                    />
-                  </Tag>
-                </Tooltip>
-              </div>
-            </div>
-          ),
-        },
-        {
-          title: "Actions",
-          key: "action",
-          width: 80,
-          render: (data, record, index) =>
-            data?.is_cancelled ? (
-              <Tag color="red-inverse" style={{ fontSize: '10px' }}>
-                Cancelled
-              </Tag>
-            ) : (
-              <Dropdown
-                menu={{ items: getMobileActionItems(data, index) }}
-                trigger={['click']}
-                placement="bottomRight"
-              >
-                <Button 
-                  type="text" 
-                  icon={<MoreOutlined />} 
-                  size="small"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                />
-              </Dropdown>
-            ),
-        },
-      ];
-    } else {
-      // Desktop columns - original implementation with Doctor column hidden
-      return [
-        {
-          title: "Patient Name",
-          key: "patient__first_name",
-          width: 250,
-          render: (data, i, j) => (
-            <div className="">
-              <Badge
-                size="small"
-                color={getRandomColor(data?.equeue_no)}
-                count={j + 1}
-              >
-                {data?.patient__avatar ? (
-                  <Avatar src={data?.patient__avatar} size="default" />
-                ) : (
-                  <Avatar size="default">
-                    {data?.patient__first_name?.substring(0, 1)}
-                  </Avatar>
-                )}
-              </Badge>{" "}
-              <span className="pl-2" style={{ fontSize: '14px' }}>
-                {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
-                {data?.patient__last_name ?? ""}
-                {data?.patient__uhid && (
-                  <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
-                    ({data?.patient__uhid})
-                  </span>
-                )}
-                {data?.appointment_type === "SLOT" && (
-                  <Tag color="blue" style={{ marginLeft: '4px' }}>SLOT</Tag>
-                )}
-              </span>
-              <Tooltip
-                title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
-              >
-                <Tag
-                  className={
-                    "ml-2 th-pointer " +
-                    (allPatientDetailsAdded(data) ? "" : "blinking-border")
-                  }
-                  style={{ fontSize: '14px' }}
-                >
-                  <EditOutlined
-                    className=""
-                    onClick={() => {
-                      setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-                    }}
-                  />
-                </Tag>
-              </Tooltip>
-            </div>
-          ),
-        },
-        {
-          title: "Queue No",
-          key: "equeue_no",
-          dataIndex: "equeue_no",
-          width: 100,
-          render: (text) => <span style={{ fontSize: '14px' }}>{text}</span>,
-        },
-        // Doctor column is now hidden
-        {
-          title: "Expected Time",
-          key: "doctor_expected_visiting_time",
-          width: 120,
-          render: (data) => {
-            const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
-            return (
-              <div>
-                <span style={{ fontSize: '14px' }}>
-                  {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+    // Base columns that are always visible
+    const baseColumns = [
+      {
+        title: "Patient Name",
+        key: "patient__first_name",
+        width: isMobile ? 180 : 250,
+        render: (data, i, j) => (
+          <div className="">
+            <Badge
+              size="small"
+              color={getRandomColor(data?.equeue_no)}
+              count={j + 1}
+            >
+              {data?.patient__avatar ? (
+                <Avatar src={data?.patient__avatar} size={isMobile ? "small" : "default"} />
+              ) : (
+                <Avatar size={isMobile ? "small" : "default"}>
+                  {data?.patient__first_name?.substring(0, 1)}
+                </Avatar>
+              )}
+            </Badge>{" "}
+            <span className="pl-2" style={{ fontSize: isMobile ? '12px' : '14px' }}>
+              {data?.patient__first_name ?? ""} {data?.patient__middle_name ?? ""}{" "}
+              {data?.patient__last_name ?? ""}
+              {data?.patient__uhid && (
+                <span style={{ fontSize: isMobile ? '10px' : '12px', color: '#666', marginLeft: '4px' }}>
+                  ({data?.patient__uhid})
                 </span>
-                {timeDifference && (
-                  <div style={{ 
-                    color: '#ff4d4f', 
-                    fontSize: '12px', 
-                    fontWeight: 'bold',
-                    marginTop: '4px'
-                  }}>
-                    <ClockCircleOutlined /> +{timeDifference} min
-                  </div>
-                )}
-              </div>
-            );
-          },
-        },
-        {
-          title: "Action",
-          key: "action",
-          width: 400,
-          render: (data, record, index) =>
-            data?.is_cancelled ? (
-              <Tag color="red-inverse" style={{ fontSize: '14px' }}>
-                Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+              )}
+              {data?.appointment_type === "SLOT" && (
+                <Tag color="blue" style={{ marginLeft: '4px', fontSize: isMobile ? '10px' : '12px' }}>SLOT</Tag>
+              )}
+            </span>
+            <Tooltip
+              title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+            >
+              <Tag
+                className={
+                  "ml-2 th-pointer " +
+                  (allPatientDetailsAdded(data) ? "" : "blinking-border")
+                }
+                style={{ fontSize: isMobile ? '12px' : '14px' }}
+              >
+                <EditOutlined
+                  className=""
+                  onClick={() => {
+                    setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
+                  }}
+                />
               </Tag>
-            ) : (
-              isSame(dayjs(data?.appointment_date), "day") && (
-                <Space direction="horizontal" size={4} wrap={true}>
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    color={
-                      data?.patient__vital_updated_date &&
-                      isSame(dayjs(data?.patient__vital_updated_date), "day")
-                        ? "green"
-                        : "purple"
-                    }
-                    onClick={() => {
-                      openVitalModal(data?.patient);
-                    }}
-                    icon={<HeartOutlined />}
-                    style={{ fontSize: '14px' }}
-                  >
-                    Vitals
-                  </Tag>
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    onClick={() => {
-                      openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
-                    }}
-                    icon={<UploadOutlined />}
-                    style={{ fontSize: '14px' }}
-                  >
-                    Upload EHR
-                  </Tag>
-                  {selectedTab === "0" && (
-                    <Tag
-                      role="button"
-                      className="th-pointer"
-                      type="primary"
-                      onClick={() => {
-                        movePatient(data?.id, {
-                          date: data?.appointment_date,
-                          is_accepted: false,
-                          is_delayed: false,
-                        });
-                      }}
-                      style={{ fontSize: '14px' }}
-                    >
-                      Move to queue <RightCircleFilled />
-                    </Tag>
-                  )}
-                  {selectedTab === "1" && index === 0 && (
-                    <Tag
-                      role="button"
-                      className="th-pointer"
-                      type="primary"
-                      onClick={() => {
-                        handleDelayPatient(data);
-                      }}
-                      icon={<LeftCircleFilled />}
-                      style={{ fontSize: '14px' }}
-                    >
-                      Delay Patient
-                    </Tag>
-                  )}
-                  <Tag
-                    role="button"
-                    className="th-pointer"
-                    type="primary"
-                    color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
-                    style={{ fontSize: '14px' }}
-                  >
-                    <span
-                      onClick={() => {
-                        setIsPaymentModalOpen(true);
-                        setSelectedAppointment(data);
-                      }}
-                    >
-                      {(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"} | View Details
-                    
-                    </span>
-                  </Tag>
-                  {selectedTab === "1" && (
-                    <Tag
-                      role="button"
-                      className="th-pointer"
-                      type="primary"
-                      onClick={() => {
-                        if (!data?.is_paid) {
-                          setIsPaymentModalOpen(true);
-                          setSelectedAppointment(data);
-                          setSkipData({
-                            skip: true,
-                            skipFunction: () => {
-                              movePatient(data?.id, {
-                                date: data?.appointment_date,
-                                is_accepted: true,
-                                is_delayed: false,
-                              });
-                            },
-                          });
-                          return notification.error({
-                            message: "Please pay to proceed!",
-                          });
-                        }
-                        movePatient(data?.id, {
-                          date: data?.appointment_date,
-                          is_accepted: true,
-                          is_delayed: false,
-                        });
-                      }}
-                      style={{ fontSize: '14px' }}
-                    >
-                      Mark as done <RightCircleFilled />
-                    </Tag>
-                  )}
-                </Space>
-              )
-            ),
+            </Tooltip>
+          </div>
+        ),
+      },
+      {
+        title: "Queue No",
+        key: "equeue_no",
+        dataIndex: "equeue_no",
+        width: isMobile ? 60 : 100,
+        render: (text) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</span>,
+      },
+      {
+        title: "Expected Time",
+        key: "doctor_expected_visiting_time",
+        width: isMobile ? 100 : 120,
+        render: (data) => {
+          const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
+          return (
+            <div>
+              <span style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+              </span>
+              {timeDifference && (
+                <div style={{ 
+                  color: '#ff4d4f', 
+                  fontSize: isMobile ? '10px' : '12px', 
+                  fontWeight: 'bold',
+                  marginTop: '4px'
+                }}>
+                  <ClockCircleOutlined /> +{timeDifference} min
+                </div>
+              )}
+            </div>
+          );
         },
-      ];
+      },
+    ];
+
+    // Conditional columns based on visibility settings
+    const conditionalColumns = [];
+    
+    // Appointment Created Time column
+    if (columnVisibility.appointmentCreatedTime) {
+      conditionalColumns.push({
+        title: "Appointment Created Time",
+        key: "queue_inserted_at",
+        width: isMobile ? 120 : 150,
+        render: (data) => (
+          <span style={{ fontSize: isMobile ? '12px' : '14px' }}>
+            {formatAppointmentCreatedTime(data?.queue_inserted_at)}
+          </span>
+        ),
+      });
     }
+    
+    // Stopwatch column
+    if (columnVisibility.stopwatch) {
+      conditionalColumns.push({
+        title: "Stopwatch",
+        key: "stopwatch",
+        width: isMobile ? 120 : 150,
+        render: (data) => {
+          const patientId = data.id;
+          const stopwatch = stopwatches[patientId] || { isRunning: false, elapsedTime: 0 };
+          
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '4px' : '8px' }}>
+              <span style={{ 
+                fontFamily: 'monospace', 
+                fontSize: isMobile ? '14px' : '16px', 
+                fontWeight: 'bold',
+                minWidth: isMobile ? '50px' : '60px',
+                textAlign: 'center'
+              }}>
+                {formatTime(stopwatch.elapsedTime)}
+              </span>
+              <div style={{ display: 'flex', gap: isMobile ? '2px' : '4px' }}>
+                {stopwatch.isRunning ? (
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    size={isMobile ? "small" : "small"}
+                    icon={<PauseCircleOutlined />}
+                    onClick={() => pauseStopwatch(patientId)}
+                    title="Pause"
+                  />
+                ) : (
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    size={isMobile ? "small" : "small"}
+                    icon={<PlayCircleOutlined />}
+                    onClick={() => startStopwatch(patientId)}
+                    title="Start"
+                  />
+                )}
+                <Button
+                  type="default"
+                  shape="circle"
+                  size={isMobile ? "small" : "small"}
+                  icon={<RedoOutlined />}
+                  onClick={() => resetStopwatch(patientId)}
+                  title="Reset"
+                />
+              </div>
+            </div>
+          );
+        },
+      });
+    }
+    
+    // Always add the Action column at the end
+    conditionalColumns.push({
+      title: "Action",
+      key: "action",
+      width: isMobile ? 200 : 400,
+      render: (data, record, index) =>
+        data?.is_cancelled ? (
+          <Tag color="red-inverse" style={{ fontSize: isMobile ? '12px' : '14px' }}>
+            Cancelled {data?.cancellation_reason?.split("_")?.join(" ")}
+          </Tag>
+        ) : (
+          isSame(dayjs(data?.appointment_date), "day") && (
+            <Space direction={isMobile ? "vertical" : "horizontal"} size={isMobile ? 2 : 4} wrap={true}>
+              <Tag
+                role="button"
+                className="th-pointer"
+                type="primary"
+                color={
+                  data?.patient__vital_updated_date &&
+                  isSame(dayjs(data?.patient__vital_updated_date), "day")
+                    ? "green"
+                    : "purple"
+                }
+                onClick={() => {
+                  openVitalModal(data?.patient);
+                }}
+                icon={<HeartOutlined />}
+                style={{ fontSize: isMobile ? '12px' : '14px' }}
+              >
+                Vitals
+              </Tag>
+              
+              {/* Only show Upload EHR if columnVisibility.uploadEHR is true */}
+              {columnVisibility.uploadEHR && (
+                <Tag
+                  role="button"
+                  className="th-pointer"
+                  type="primary"
+                  onClick={() => {
+                    openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`);
+                  }}
+                  icon={<UploadOutlined />}
+                  style={{ fontSize: isMobile ? '12px' : '14px' }}
+                >
+                  Upload EHR
+                </Tag>
+              )}
+              
+              {selectedTab === "0" && (
+                <Tag
+                  role="button"
+                  className="th-pointer"
+                  type="primary"
+                  onClick={() => {
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: false,
+                      is_delayed: false,
+                    });
+                  }}
+                  style={{ fontSize: isMobile ? '12px' : '14px' }}
+                >
+                  Move to queue <RightCircleFilled />
+                </Tag>
+              )}
+              {selectedTab === "1" && index === 0 && (
+                <Tag
+                  role="button"
+                  className="th-pointer"
+                  type="primary"
+                  onClick={() => {
+                    handleDelayPatient(data);
+                  }}
+                  icon={<LeftCircleFilled />}
+                  style={{ fontSize: isMobile ? '12px' : '14px' }}
+                >
+                  Delay Patient
+                </Tag>
+              )}
+              <Tag
+                role="button"
+                className="th-pointer"
+                type="primary"
+                color={`${(data?.is_paid && data?.paid_amount === 0) ? "orange" : (data?.paid_amount ?? 0) > 0 ? "green" : "red"}`}
+                style={{ fontSize: isMobile ? '12px' : '14px' }}
+              >
+                <span
+                  onClick={() => {
+                    setIsPaymentModalOpen(true);
+                    setSelectedAppointment(data);
+                  }}
+                >
+                  {(data?.is_paid && data?.paid_amount === 0) ? "Free" : (data?.paid_amount ?? 0) > 0 ? `₹${data?.paid_amount} Paid` : "Unpaid"} | View Details
+                
+                </span>
+              </Tag>
+              {selectedTab === "1" && (
+                <Tag
+                  role="button"
+                  className="th-pointer"
+                  type="primary"
+                  onClick={() => {
+                    if (!data?.is_paid) {
+                      setIsPaymentModalOpen(true);
+                      setSelectedAppointment(data);
+                      setSkipData({
+                        skip: true,
+                        skipFunction: () => {
+                          movePatient(data?.id, {
+                            date: data?.appointment_date,
+                            is_accepted: true,
+                            is_delayed: false,
+                          });
+                        },
+                      });
+                      return notification.error({
+                        message: "Please pay to proceed!",
+                      });
+                    }
+                    movePatient(data?.id, {
+                      date: data?.appointment_date,
+                      is_accepted: true,
+                      is_delayed: false,
+                    });
+                  }}
+                  style={{ fontSize: isMobile ? '12px' : '14px' }}
+                >
+                  Mark as done <RightCircleFilled />
+                </Tag>
+              )}
+            </Space>
+          )
+        ),
+    });
+
+    return [...baseColumns, ...conditionalColumns];
   };
 
   const openVitalModal = (id) => {
@@ -1403,7 +1577,7 @@ function PauseEqueue() {
     setDelayConfirmationModal({ open: false, patient: null });
   };
   
-  // Mobile card view for patients - MODIFIED to ensure only first patient can be delayed
+  // Mobile card view for patients - FULLY RESPONSIVE
   const renderMobilePatientCard = (data, index) => {
     // Determine payment status
     const isPaid = data?.is_paid;
@@ -1438,6 +1612,10 @@ function PauseEqueue() {
     // Calculate time difference for waiting indicator
     const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
     
+    // Get stopwatch state for this patient
+    const patientId = data.id;
+    const stopwatch = stopwatches[patientId] || { isRunning: false, elapsedTime: 0 };
+    
     return (
       <div 
         key={data.id} 
@@ -1445,21 +1623,179 @@ function PauseEqueue() {
         style={{
           // Only highlight with light blue if it's a SLOT appointment AND NOT a clinic booking
           backgroundColor: (isSlotAppointment && !isClinicBooking) ? '#e6f7ff' : '#f0e6ff', // Light blue for non-clinic SLOT, light purple for others
-          borderRadius: '12px',
-          padding: '16px',
+          borderRadius: isMobile ? '8px' : '12px',
+          padding: isMobile ? '12px' : '16px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
           // Only use blue border if it's a SLOT appointment AND NOT a clinic booking
-          border: (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff' // Matching border colors
+          border: (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff', // Matching border colors
+          margin: isMobile ? '0 4px 8px 4px' : '0 0 12px 0'
         }}
       >
-        {/* Left side: Empty space for Delay tab, Delay button for Queue tab (first patient only) */}
-        {selectedTab === "0" ? (
-          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
-        ) : selectedTab === "1" ? (
-          isFirstPatientInQueue ? (
+        {/* Top section: Patient info and actions */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between', 
+          marginBottom: isMobile ? '8px' : '12px' 
+        }}>
+          {/* Left side: Queue number and patient avatar */}
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <Badge
+              size={isMobile ? "small" : "default"}
+              color={getRandomColor(data?.equeue_no)}
+              count={index + 1}
+              style={{ marginRight: isMobile ? '8px' : '12px' }}
+            >
+              {data?.patient__avatar ? (
+                <Avatar src={data?.patient__avatar} size={isMobile ? 32 : 40} />
+              ) : (
+                <Avatar size={isMobile ? 32 : 40}>
+                  {data?.patient__first_name?.substring(0, 1)}
+                </Avatar>
+              )}
+            </Badge>
+            
+            {/* Patient name and details */}
+            <div>
+              <div style={{ 
+                fontWeight: 'bold', 
+                fontSize: isMobile ? '14px' : '16px',
+                marginBottom: '2px',
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap'
+              }}>
+                {data?.patient__first_name} {data?.patient__last_name}
+                {data?.patient__uhid && (
+                  <span style={{ fontSize: isMobile ? '10px' : '12px', color: '#666', marginLeft: '4px' }}>
+                    ({data?.patient__uhid})
+                  </span>
+                )}
+                {isSlotAppointment && (
+                  <Tag color="blue" size={isMobile ? "small" : "default"} style={{ marginLeft: '4px' }}>SLOT</Tag>
+                )}
+              </div>
+              
+              {/* Queue number and expected time */}
+              <div style={{ fontSize: isMobile ? '11px' : '12px', color: '#666' }}>
+                #{data?.equeue_no} • Expected: {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
+                {timeDifference && (
+                  <span style={{ color: '#ff4d4f', marginLeft: '4px', fontWeight: 'bold' }}>
+                    (+{timeDifference} min)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          {/* Right side: Edit button */}
+          <Tooltip
+            title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
+          >
+            <Tag
+              className={
+                "th-pointer " +
+                (allPatientDetailsAdded(data) ? "" : "blinking-border")
+              }
+              style={{ fontSize: isMobile ? '12px' : '14px' }}
+            >
+              <EditOutlined
+                onClick={() => {
+                  setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
+                }}
+              />
+            </Tag>
+          </Tooltip>
+        </div>
+        
+        {/* Middle section: Status icons and payment */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between',
+          marginBottom: isMobile ? '8px' : '12px',
+          padding: isMobile ? '8px 0' : '12px 0',
+          borderTop: '1px solid #f0f0f0',
+          borderBottom: '1px solid #f0f0f0'
+        }}>
+          {/* Left side: Status icons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
+            {/* Heart icon for vitals */}
+            <Button
+              type="text"
+              icon={<HeartOutlined />}
+              style={{
+                padding: '0',
+                color: vitalsUpdatedToday ? '#52c41a' : '#ff4d4f',
+                fontSize: isMobile ? '16px' : '18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+              onClick={() => openVitalModal(data?.patient)}
+            />
+            
+            {/* Upload EHR icon - only show if columnVisibility.uploadEHR is true */}
+            {columnVisibility.uploadEHR && (
+              <Button
+                type="text"
+                icon={<UploadOutlined />}
+                style={{
+                  padding: '0',
+                  color: '#1890ff',
+                  fontSize: isMobile ? '16px' : '18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+                onClick={() => openEHRModal(data.patient, `${data.patient__first_name} ${data.patient__last_name}`)}
+              />
+            )}
+          </div>
+          
+          {/* Right side: Payment status */}
+          <div 
+            style={{
+              backgroundColor: paymentBadgeColor,
+              color: 'white',
+              borderRadius: isMobile ? '12px' : '16px',
+              padding: isMobile ? '4px 8px' : '4px 12px',
+              fontSize: isMobile ? '12px' : '14px',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setIsPaymentModalOpen(true);
+              setSelectedAppointment(data);
+            }}
+          >
+            {paymentText}
+          </div>
+        </div>
+        
+        {/* Time information section - Only show if appointmentCreatedTime is visible */}
+        {columnVisibility.appointmentCreatedTime && (
+          <div style={{ 
+            fontSize: isMobile ? '11px' : '12px', 
+            color: '#666',
+            textAlign: 'center',
+            marginBottom: isMobile ? '8px' : '12px'
+          }}>
+            Created: {formatAppointmentCreatedTime(data?.queue_inserted_at)}
+          </div>
+        )}
+        
+        {/* Bottom section: Stopwatch and action buttons */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between',
+          gap: isMobile ? '8px' : '12px'
+        }}>
+          {/* Left side: Delay button (only for first patient in queue) */}
+          {selectedTab === "1" && isFirstPatientInQueue ? (
             <Button
               type="primary"
               shape="circle"
@@ -1471,228 +1807,196 @@ function PauseEqueue() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                width: '48px',
-                height: '48px',
+                width: isMobile ? '36px' : '48px',
+                height: isMobile ? '36px' : '48px',
                 flexShrink: 0
               }}
               onClick={() => handleDelayPatient(data)}
             />
+          ) : selectedTab === "0" ? (
+            <div style={{ width: isMobile ? '36px' : '48px', height: isMobile ? '36px' : '48px' }} /> // Empty space for alignment
           ) : (
-            <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment
-          )
-        ) : (
-          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment in Done tab
-        )}
-        
-        {/* Middle section: Patient info */}
-        <div style={{ 
-          flex: 1, 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center',
-          marginLeft: '12px',
-          marginRight: '12px'
-        }}>
-          {/* Patient number and name */}
-          <div style={{ 
-            fontWeight: 'bold', 
-            fontSize: '16px',
-            marginBottom: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            justifyContent: 'center'
-          }}>
-            {index + 1}. {data?.patient__first_name} {data?.patient__last_name}
-            {data?.patient__uhid && (
-              <span style={{ fontSize: '12px', color: '#666', marginLeft: '4px' }}>
-                ({data?.patient__uhid})
-              </span>
-            )}
-            {isSlotAppointment && (
-              <Tag color="blue" size="small" style={{ marginLeft: '4px' }}>SLOT</Tag>
-            )}
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              style={{
-                padding: '0',
-                marginLeft: '8px',
-                color: '#666',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              onClick={() => {
-                setEditPatientModal({ open: true, patient: data?.patient, isClinicBooking: data?.is_clinic_booking });
-              }}
-            />
-          </div>
+            <div style={{ width: isMobile ? '36px' : '48px', height: isMobile ? '36px' : '48px' }} /> // Empty space for alignment
+          )}
           
-          {/* Status icons and fee */}
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center',
-            gap: '8px',
-            flexWrap: 'wrap',
-            justifyContent: 'center'
-          }}>
-            {/* Heart icon for vitals - clickable to open vitals modal */}
+          {/* Middle section: Stopwatch - Only show if columnVisibility.stopwatch is true */}
+          {columnVisibility.stopwatch && (
+            <div style={{
+              backgroundColor: '#f5f5f5',
+              borderRadius: isMobile ? '6px' : '8px',
+              padding: isMobile ? '6px 12px' : '8px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: isMobile ? '6px' : '8px',
+              flex: 1
+            }}>
+              <span style={{ 
+                fontFamily: 'monospace', 
+                fontSize: isMobile ? '16px' : '20px', 
+                fontWeight: 'bold'
+              }}>
+                {formatTime(stopwatch.elapsedTime)}
+              </span>
+              <div style={{ display: 'flex', gap: isMobile ? '4px' : '6px' }}>
+                {stopwatch.isRunning ? (
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    size={isMobile ? "small" : "small"}
+                    icon={<PauseCircleOutlined />}
+                    onClick={() => pauseStopwatch(patientId)}
+                    title="Pause"
+                  />
+                ) : (
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    size={isMobile ? "small" : "small"}
+                    icon={<PlayCircleOutlined />}
+                    onClick={() => startStopwatch(patientId)}
+                    title="Start"
+                  />
+                )}
+                <Button
+                  type="default"
+                  shape="circle"
+                  size={isMobile ? "small" : "small"}
+                  icon={<RedoOutlined />}
+                  onClick={() => resetStopwatch(patientId)}
+                  title="Reset"
+                />
+              </div>
+            </div>
+          )}
+          
+          {/* Right side: Action button or Move to queue button */}
+          {selectedTab === "0" ? (
             <Button
-              type="text"
-              icon={<HeartOutlined />}
+              type="primary"
+              shape="circle"
+              icon={<RightOutlined />}
               style={{
-                padding: '0',
-                color: vitalsUpdatedToday ? '#52c41a' : '#ff4d4f',
-                fontSize: '18px',
+                backgroundColor: '#1890ff',
+                borderColor: '#1890ff',
+                color: 'white',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              onClick={() => openVitalModal(data?.patient)}
-            />
-            
-            {/* Waiting time indicator - NEW */}
-            {timeDifference && (
-              <div 
-                style={{
-                  backgroundColor: '#ff4d4f',
-                  color: 'white',
-                  borderRadius: '16px',
-                  padding: '4px 12px',
-                  fontSize: '14px',
-                  fontWeight: 'bold',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-              >
-                <ClockCircleOutlined style={{ marginRight: '4px' }} />
-                +{timeDifference} min
-              </div>
-            )}
-            
-            {/* Consultation fee badge */}
-            <div 
-              style={{
-                backgroundColor: paymentBadgeColor,
-                color: 'white',
-                borderRadius: '16px',
-                padding: '4px 12px',
-                fontSize: '14px',
-                fontWeight: 'bold',
-                cursor: 'pointer'
+                justifyContent: 'center',
+                width: isMobile ? '36px' : '48px',
+                height: isMobile ? '36px' : '48px',
+                flexShrink: 0
               }}
               onClick={() => {
-                setIsPaymentModalOpen(true);
-                setSelectedAppointment(data);
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: false,
+                  is_delayed: false,
+                });
               }}
-            >
-              {paymentText}
-            </div>
-          </div>
+            />
+          ) : selectedTab === "1" ? (
+            <Button
+              type="primary"
+              shape="circle"
+              icon={<RightOutlined />}
+              style={{
+                backgroundColor: '#1890ff',
+                borderColor: '#1890ff',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: isMobile ? '36px' : '48px',
+                height: isMobile ? '36px' : '48px',
+                flexShrink: 0
+              }}
+              onClick={() => {
+                if (!data?.is_paid) {
+                  setIsPaymentModalOpen(true);
+                  setSelectedAppointment(data);
+                  setSkipData({
+                    skip: true,
+                    skipFunction: () => {
+                      movePatient(data?.id, {
+                        date: data?.appointment_date,
+                        is_accepted: true,
+                        is_delayed: false,
+                      });
+                    },
+                  });
+                  return notification.error({
+                    message: "Please pay to proceed!",
+                  });
+                }
+                movePatient(data?.id, {
+                  date: data?.appointment_date,
+                  is_accepted: true,
+                  is_delayed: false,
+                });
+              }}
+            />
+          ) : (
+            <div style={{ width: isMobile ? '36px' : '48px', height: isMobile ? '36px' : '48px' }} /> // Empty space for alignment in Done tab
+          )}
         </div>
-        
-        {/* Right side: Move to queue button for Delay tab, Done button for Queue tab */}
-        {selectedTab === "0" ? (
-          <Button
-            type="primary"
-            shape="circle"
-            icon={<RightOutlined />}
-            style={{
-              backgroundColor: '#1890ff',
-              borderColor: '#1890ff',
-              color: 'white',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '48px',
-              height: '48px',
-              flexShrink: 0
-            }}
-            onClick={() => {
-              movePatient(data?.id, {
-                date: data?.appointment_date,
-                is_accepted: false,
-                is_delayed: false,
-              });
-            }}
-          />
-        ) : selectedTab === "1" ? (
-          <Button
-            type="primary"
-            shape="circle"
-            icon={<RightOutlined />}
-            style={{
-              backgroundColor: '#1890ff',
-              borderColor: '#1890ff',
-              color: 'white',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '48px',
-              height: '48px',
-              flexShrink: 0
-            }}
-            onClick={() => {
-              if (!data?.is_paid) {
-                setIsPaymentModalOpen(true);
-                setSelectedAppointment(data);
-                setSkipData({
-                  skip: true,
-                  skipFunction: () => {
-                    movePatient(data?.id, {
-                      date: data?.appointment_date,
-                      is_accepted: true,
-                      is_delayed: false,
-                    });
-                  },
-                });
-                return notification.error({
-                  message: "Please pay to proceed!",
-                });
-              }
-              movePatient(data?.id, {
-                date: data?.appointment_date,
-                is_accepted: true,
-                is_delayed: false,
-              });
-            }}
-          />
-        ) : (
-          <div style={{ width: '48px', height: '48px' }} /> // Empty space for alignment in Done tab
-        )}
       </div>
     );
   };
   
   return (
-    <div style={{ padding: isMobile ? '8px' : '0' }}>
-      {/* Header Section */}
-      <div className="d-flex justify-content-between align-items-center my-3">
-        <h5 style={{ fontSize: isMobile ? '18px' : '20px', fontWeight: 'bold' }}>E-Queue</h5>
-        <div className="d-flex align-items-center">
+    <div style={{ 
+      padding: isMobile ? '4px' : '0',
+      maxWidth: '100%',
+      overflow: 'hidden'
+    }}>
+      {/* Header Section - RESPONSIVE */}
+      <div className={`d-flex justify-content-between align-items-center ${isMobile ? 'my-2' : 'my-3'}`}>
+        <h5 style={{ 
+          fontSize: isMobile ? '16px' : '20px', 
+          fontWeight: 'bold',
+          margin: 0
+        }}>E-Queue</h5>
+        <div className={`d-flex align-items-center ${isMobile ? '' : ''}`}>
           {/* Filter Button for Mobile */}
           {isMobile && (
             <Button
               type="default"
               onClick={() => setFilterDrawer(true)}
               icon={<FilterOutlined />}
-              size={isMobile ? "middle" : "default"}
+              size="small"
               className="mr-2"
             >
               Filter
             </Button>
           )}
-          {/* Manage Equeue Button - Always Visible with text */}
+          
+          {/* Settings Dropdown - RESPONSIVE */}
+          <Dropdown
+            menu={{ items: settingsMenuItems }}
+            trigger={['click']}
+            placement="bottomRight"
+          >
+            <Button
+              type="default"
+              icon={<SettingOutlined />}
+              size={isMobile ? "small" : "middle"}
+              className={isMobile ? "mr-1" : "mr-2"}
+              title="Column Settings"
+            >
+              {!isTablet && !isMobile && <span>Columns</span>}
+            </Button>
+          </Dropdown>
+          
+          {/* Manage Equeue Button - RESPONSIVE */}
           <Button
             type="primary"
             onClick={() => {
               navigate("/equeue");
             }}
-            icon={<i className="fas fa-cog mr-2"></i>}
-            size={isMobile ? "middle" : "default"}
+            icon={<i className={`fas fa-cog ${isMobile ? '' : 'mr-2'}`}></i>}
+            size={isMobile ? "small" : "middle"}
           >
-            Manage Equeue
+            {!isMobile && "Manage Equeue"}
           </Button>
         </div>
       </div>
@@ -1763,17 +2067,17 @@ function PauseEqueue() {
         </Card>
       )}
 
-      {/* Mobile Filter Drawer */}
+      {/* Mobile Filter Drawer - RESPONSIVE */}
       <Drawer
         title="Filter Queue"
         placement="bottom"
         onClose={() => setFilterDrawer(false)}
         open={filterDrawer}
-        height="60%"
+        height={isMobile ? "70%" : "60%"}
         style={{ borderRadius: '10px 10px 0 0' }}
       >
         <div className="mb-3">
-          <label className="mb-2 d-block">Select Doctor</label>
+          <label className="mb-2 d-block" style={{ fontSize: isMobile ? '14px' : '16px' }}>Select Doctor</label>
           <Select
             placeholder="Select Doctor"
             style={{ width: "100%" }}
@@ -1807,7 +2111,7 @@ function PauseEqueue() {
         </div>
         
         <div className="mb-3">
-          <label className="mb-2 d-block">Select Date</label>
+          <label className="mb-2 d-block" style={{ fontSize: isMobile ? '14px' : '16px' }}>Select Date</label>
           <DatePicker
             onChange={(e) => {
               setSelectedDate(e);
@@ -1819,7 +2123,7 @@ function PauseEqueue() {
         </div>
         
         <div className="mb-3">
-          <label className="mb-2 d-block">Quick Filters</label>
+          <label className="mb-2 d-block" style={{ fontSize: isMobile ? '14px' : '16px' }}>Quick Filters</label>
           <Button
             type="primary"
             onClick={() => {
@@ -1838,7 +2142,7 @@ function PauseEqueue() {
         </div>
       </Drawer>
 
-      {/* Tab Navigation - Improved for Mobile */}
+      {/* Tab Navigation - RESPONSIVE */}
       <div className="my-3">
         {isMobile ? (
           <Segmented
@@ -1902,16 +2206,16 @@ function PauseEqueue() {
           </div>
         )}
         
-        {/* Content Area */}
+        {/* Content Area - RESPONSIVE */}
         {loadingQueue ? (
-          <div style={{ textAlign: 'center', padding: '50px 0' }}>
+          <div style={{ textAlign: 'center', padding: isMobile ? '30px 0' : '50px 0' }}>
             <Spin size="large" tip="Loading queue data..." />
           </div>
         ) : (
           <>
-            {/* Mobile Card View */}
+            {/* Mobile Card View - FULLY RESPONSIVE */}
             {isMobile ? (
-              <div>
+              <div style={{ padding: '0 4px' }}>
                 {selectedTab === "0" && (
                   queue?.delayed?.length > 0 ? (
                     queue.delayed.map((data, index) => renderMobilePatientCard(data, index))
@@ -1919,7 +2223,7 @@ function PauseEqueue() {
                     <Empty
                       description="No patients in delay queue"
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      style={{ margin: '40px 0' }}
+                      style={{ margin: isMobile ? '20px 0' : '40px 0' }}
                     />
                   )
                 )}
@@ -1930,7 +2234,7 @@ function PauseEqueue() {
                     <Empty
                       description="No patients in queue"
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      style={{ margin: '40px 0' }}
+                      style={{ margin: isMobile ? '20px 0' : '40px 0' }}
                     />
                   )
                 )}
@@ -1941,7 +2245,7 @@ function PauseEqueue() {
                     <Empty
                       description="No completed appointments"
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      style={{ margin: '40px 0' }}
+                      style={{ margin: isMobile ? '20px 0' : '40px 0' }}
                     />
                   )
                 )}
@@ -1978,7 +2282,7 @@ function PauseEqueue() {
         )}
       </div>
 
-      {/* Vital Modal */}
+      {/* Vital Modal - RESPONSIVE */}
       <VitalModal
         open={vitalModal}
         onClose={closeVitalModal}
@@ -1994,7 +2298,7 @@ function PauseEqueue() {
         }}
       />
       
-      {/* EHR Upload Modal - Fixed implementation */}
+      {/* EHR Upload Modal - RESPONSIVE */}
       <Modal
         open={ehrModal.open}
         title={`Upload EHR for ${ehrModal.patientName}`}
@@ -2198,7 +2502,7 @@ function PauseEqueue() {
         </div>
       </Modal>
       
-      {/* Delay Confirmation Modal */}
+      {/* Delay Confirmation Modal - RESPONSIVE */}
       <Modal
         title="Confirm Delay Patient"
         open={delayConfirmationModal.open}
@@ -2240,13 +2544,13 @@ function PauseEqueue() {
         </div>
       </Modal>
       
-      {/* Mobile Action Drawer */}
+      {/* Mobile Action Drawer - RESPONSIVE */}
       <Drawer
         title="Patient Actions"
         placement="bottom"
         onClose={() => setActionDrawer({ open: false, patient: null })}
         open={actionDrawer.open}
-        height={isMobile ? "60%" : "40%"}
+        height={isMobile ? "70%" : "60%"}
         style={{ borderRadius: '10px 10px 0 0' }}
       >
         {actionDrawer.patient && (
@@ -2333,7 +2637,7 @@ function PauseEqueue() {
         />
       )}
       
-      {/* Add custom styles for mobile view */}
+      {/* Add custom styles for mobile view - RESPONSIVE */}
       <style jsx>{`
         .th-bg-slot {
           background-color: #e6f7ff !important; /* Light blue background for SLOT appointments */
@@ -2370,6 +2674,46 @@ function PauseEqueue() {
         }
         .patient-queue-card:active {
           transform: scale(0.98);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 576px) {
+          .ant-table-tbody > tr > td {
+            padding: 8px 4px !important;
+          }
+          .ant-table-thead > tr > th {
+            padding: 8px 4px !important;
+            font-size: 12px !important;
+          }
+          .ant-tag {
+            font-size: 10px !important;
+            padding: 0 4px !important;
+            line-height: 18px !important;
+          }
+          .ant-btn-sm {
+            font-size: 12px !important;
+            padding: 0 8px !important;
+            height: 24px !important;
+          }
+          .ant-btn-circle.ant-btn-sm {
+            min-width: 24px !important;
+            padding: 0 !important;
+          }
+        }
+        
+        @media (max-width: 768px) {
+          .ant-table-tbody > tr > td {
+            padding: 10px 6px !important;
+          }
+          .ant-table-thead > tr > th {
+            padding: 10px 6px !important;
+            font-size: 13px !important;
+          }
+          .ant-tag {
+            font-size: 11px !important;
+            padding: 0 6px !important;
+            line-height: 20px !important;
+          }
         }
       `}</style>
     </div>
