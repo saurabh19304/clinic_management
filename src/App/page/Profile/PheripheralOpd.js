@@ -943,7 +943,7 @@ const PheripheralOpd = () => {
     return { startTime: newStart, endTime: newEnd };
   };
   
-  // NEW: Function to update common shift time with validation
+  // NEW: Function to update common shift time with validation and real-time update to all days
   const updateCommonShiftTime = (shiftId, field, newTime) => {
     // Find the shift to update
     const shiftToUpdate = commonShifts.find(shift => shift.id === shiftId);
@@ -965,19 +965,42 @@ const PheripheralOpd = () => {
     }
     
     // Create the updated shifts array
-    const updatedShifts = commonShifts.map(shift => 
+    const updatedCommonShifts = commonShifts.map(shift => 
       shift.id === shiftId ? updatedShift : shift
     );
     
     // Check for overlaps
-    const validation = validateShiftsForOverlaps(updatedShifts);
+    const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
       setScheduleSaveError(validation.error);
       message.error(validation.error);
       return;
     }
     
-    setCommonShifts(updatedShifts);
+    // Update common shifts
+    setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    // Find the index of the shift in the common shifts array
+    const shiftIndex = commonShifts.findIndex(shift => shift.id === shiftId);
+    
+    // Update the corresponding shift in each day's shifts
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      // Only update if the day has enough shifts and the shift exists
+      if (updatedDayShifts[day].length > shiftIndex) {
+        updatedDayShifts[day] = updatedDayShifts[day].map((shift, index) => {
+          if (index === shiftIndex) {
+            return { ...shift, [field]: newTime };
+          }
+          return shift;
+        });
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
@@ -1024,7 +1047,7 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null);
   };
   
-  // NEW: Function to handle adding common shifts with validation
+  // NEW: Function to handle adding common shifts with validation and real-time update
   const handleAddCommonShift = () => {
     // Find the next available time slot
     const { startTime, endTime } = findNextAvailableTimeSlot(commonShifts);
@@ -1053,13 +1076,46 @@ const PheripheralOpd = () => {
       return;
     }
     
+    // Update common shifts
     setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      if (daysEnabled[day]) {
+        // Add the new shift to each day
+        updatedDayShifts[day] = [...updatedDayShifts[day], { ...newShift, id: Date.now() + Math.random() }];
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
   
   const handleDeleteCommonShift = (id) => {
-    setCommonShifts(commonShifts.filter(shift => shift.id !== id));
+    // Find the index of the shift to delete
+    const shiftIndex = commonShifts.findIndex(shift => shift.id === id);
+    if (shiftIndex === -1) return;
+    
+    // Update common shifts
+    const updatedCommonShifts = commonShifts.filter(shift => shift.id !== id);
+    setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      // Remove the shift at the same index from each day
+      if (updatedDayShifts[day].length > shiftIndex) {
+        updatedDayShifts[day] = updatedDayShifts[day].filter((shift, index) => index !== shiftIndex);
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
@@ -2059,6 +2115,14 @@ const PheripheralOpd = () => {
             }}>
               <span style={{ marginRight: '8px', color: '#3b82f6' }}>⏰</span>
               Manage Your Shifts
+              <span style={{ 
+                marginLeft: '8px', 
+                fontSize: isMobile ? '12px' : '13px', 
+                fontWeight: '500', 
+                color: '#64748b' 
+              }}>
+                (Changes will be applied to all days in real-time)
+              </span>
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {commonShifts.map(shift => (
@@ -2102,6 +2166,22 @@ const PheripheralOpd = () => {
                             s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
                           );
                           setCommonShifts(updatedShifts);
+                          
+                          // NEW: Real-time update to all days
+                          const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
+                          const updatedDayShifts = { ...dayShifts };
+                          Object.keys(updatedDayShifts).forEach(day => {
+                            if (updatedDayShifts[day].length > shiftIndex) {
+                              updatedDayShifts[day] = updatedDayShifts[day].map((s, index) => {
+                                if (index === shiftIndex) {
+                                  return { ...s, allowOnline: !s.allowOnline };
+                                }
+                                return s;
+                              });
+                            }
+                          });
+                          setDayShifts(updatedDayShifts);
+                          
                           // Clear any save errors when making changes
                           setScheduleSaveError(null);
                         }}
@@ -2120,6 +2200,22 @@ const PheripheralOpd = () => {
                             s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
                           );
                           setCommonShifts(updatedShifts);
+                          
+                          // NEW: Real-time update to all days
+                          const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
+                          const updatedDayShifts = { ...dayShifts };
+                          Object.keys(updatedDayShifts).forEach(day => {
+                            if (updatedDayShifts[day].length > shiftIndex) {
+                              updatedDayShifts[day] = updatedDayShifts[day].map((s, index) => {
+                                if (index === shiftIndex) {
+                                  return { ...s, allowOnline: !s.allowOnline };
+                                }
+                                return s;
+                              });
+                            }
+                          });
+                          setDayShifts(updatedDayShifts);
+                          
                           // Clear any save errors when making changes
                           setScheduleSaveError(null);
                         }}
@@ -2209,7 +2305,7 @@ const PheripheralOpd = () => {
                 <span style={{ marginRight: '8px' }}>+</span>
                 Add More Shifts
               </button>
-              <button
+              {/* <button
                 onClick={applyCommonShiftsToAllDays}
                 style={{
                   padding: isMobile ? '10px 16px' : '10px 20px',
@@ -2230,8 +2326,8 @@ const PheripheralOpd = () => {
                 onMouseLeave={(e) => e.target.style.backgroundColor = '#f0fdf4'}
               >
                 <span style={{ marginRight: '8px' }}>✓</span>
-                Apply to All Days
-              </button>
+                Reset All Days to Common Shifts
+              </button> */}
             </div>
           </div>
         </div>
