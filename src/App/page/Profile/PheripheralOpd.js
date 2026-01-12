@@ -1,3 +1,4 @@
+
 // src/App/page/Profile/PheripheralOpd.js
 
 import React, { useState, useEffect } from 'react';
@@ -591,12 +592,12 @@ const PheripheralOpd = () => {
   
   // Reset shifts to default values
   const resetShiftsToDefaults = () => {
-    // Initialize all days as disabled with empty shifts
+    // Initialize all days as enabled with empty shifts (MODIFIED: All days enabled by default)
     const initialDaysEnabled = {};
     const initialDayShifts = {};
     
     ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(day => {
-      initialDaysEnabled[day] = false;
+      initialDaysEnabled[day] = true; // MODIFIED: Changed from false to true
       initialDayShifts[day] = [];
     });
     
@@ -623,15 +624,15 @@ const PheripheralOpd = () => {
       Sunday: []
     };
     
-    // Create a new daysEnabled object
+    // Create a new daysEnabled object (MODIFIED: All days enabled by default)
     const newDaysEnabled = {
-      Monday: false,
-      Tuesday: false,
-      Wednesday: false,
-      Thursday: false,
-      Friday: false,
-      Saturday: false,
-      Sunday: false
+      Monday: true, // MODIFIED: Changed from false to true
+      Tuesday: true, // MODIFIED: Changed from false to true
+      Wednesday: true, // MODIFIED: Changed from false to true
+      Thursday: true, // MODIFIED: Changed from false to true
+      Friday: true, // MODIFIED: Changed from false to true
+      Saturday: true, // MODIFIED: Changed from false to true
+      Sunday: true // MODIFIED: Changed from false to true
     };
     
     // Populate the shifts from the API response
@@ -855,6 +856,7 @@ const PheripheralOpd = () => {
     { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
   ]);
   const [days, setDays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+  // MODIFIED: All days enabled by default
   const [daysEnabled, setDaysEnabled] = useState({
     Monday: true,
     Tuesday: true,
@@ -862,7 +864,7 @@ const PheripheralOpd = () => {
     Thursday: true,
     Friday: true,
     Saturday: true,
-    Sunday: false
+    Sunday: true
   });
   const [dayShifts, setDayShifts] = useState({
     Monday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
@@ -941,7 +943,7 @@ const PheripheralOpd = () => {
     return { startTime: newStart, endTime: newEnd };
   };
   
-  // NEW: Function to update common shift time with validation
+  // NEW: Function to update common shift time with validation and real-time update to all days
   const updateCommonShiftTime = (shiftId, field, newTime) => {
     // Find the shift to update
     const shiftToUpdate = commonShifts.find(shift => shift.id === shiftId);
@@ -963,19 +965,42 @@ const PheripheralOpd = () => {
     }
     
     // Create the updated shifts array
-    const updatedShifts = commonShifts.map(shift => 
+    const updatedCommonShifts = commonShifts.map(shift => 
       shift.id === shiftId ? updatedShift : shift
     );
     
     // Check for overlaps
-    const validation = validateShiftsForOverlaps(updatedShifts);
+    const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
       setScheduleSaveError(validation.error);
       message.error(validation.error);
       return;
     }
     
-    setCommonShifts(updatedShifts);
+    // Update common shifts
+    setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    // Find the index of the shift in the common shifts array
+    const shiftIndex = commonShifts.findIndex(shift => shift.id === shiftId);
+    
+    // Update the corresponding shift in each day's shifts
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      // Only update if the day has enough shifts and the shift exists
+      if (updatedDayShifts[day].length > shiftIndex) {
+        updatedDayShifts[day] = updatedDayShifts[day].map((shift, index) => {
+          if (index === shiftIndex) {
+            return { ...shift, [field]: newTime };
+          }
+          return shift;
+        });
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
@@ -1022,7 +1047,7 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null);
   };
   
-  // NEW: Function to handle adding common shifts with validation
+  // NEW: Function to handle adding common shifts with validation and real-time update
   const handleAddCommonShift = () => {
     // Find the next available time slot
     const { startTime, endTime } = findNextAvailableTimeSlot(commonShifts);
@@ -1051,25 +1076,59 @@ const PheripheralOpd = () => {
       return;
     }
     
+    // Update common shifts
     setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      if (daysEnabled[day]) {
+        // Add the new shift to each day
+        updatedDayShifts[day] = [...updatedDayShifts[day], { ...newShift, id: Date.now() + Math.random() }];
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
   
   const handleDeleteCommonShift = (id) => {
-    setCommonShifts(commonShifts.filter(shift => shift.id !== id));
+    // Find the index of the shift to delete
+    const shiftIndex = commonShifts.findIndex(shift => shift.id === id);
+    if (shiftIndex === -1) return;
+    
+    // Update common shifts
+    const updatedCommonShifts = commonShifts.filter(shift => shift.id !== id);
+    setCommonShifts(updatedCommonShifts);
+    
+    // NEW: Real-time update to all days
+    const updatedDayShifts = { ...dayShifts };
+    Object.keys(updatedDayShifts).forEach(day => {
+      // Remove the shift at the same index from each day
+      if (updatedDayShifts[day].length > shiftIndex) {
+        updatedDayShifts[day] = updatedDayShifts[day].filter((shift, index) => index !== shiftIndex);
+      }
+    });
+    
+    // Update the day shifts state
+    setDayShifts(updatedDayShifts);
+    
     // Clear any save errors when making changes
     setScheduleSaveError(null);
   };
   
-  const handleDayToggle = (day) => {
-    setDaysEnabled(prev => ({
-      ...prev,
-      [day]: !prev[day]
-    }));
-    // Clear any save errors when making changes
-    setScheduleSaveError(null);
-  };
+  // MODIFIED: Removed handleDayToggle function since days can't be toggled anymore
+  // const handleDayToggle = (day) => {
+  //   setDaysEnabled(prev => ({
+  //     ...prev,
+  //     [day]: !prev[day]
+  //   }));
+  //   // Clear any save errors when making changes
+  //   setScheduleSaveError(null);
+  // };
   
   // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
@@ -2056,6 +2115,14 @@ const PheripheralOpd = () => {
             }}>
               <span style={{ marginRight: '8px', color: '#3b82f6' }}>⏰</span>
               Manage Your Shifts
+              <span style={{ 
+                marginLeft: '8px', 
+                fontSize: isMobile ? '12px' : '13px', 
+                fontWeight: '500', 
+                color: '#64748b' 
+              }}>
+                (Changes will be applied to all days in real-time)
+              </span>
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {commonShifts.map(shift => (
@@ -2099,6 +2166,22 @@ const PheripheralOpd = () => {
                             s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
                           );
                           setCommonShifts(updatedShifts);
+                          
+                          // NEW: Real-time update to all days
+                          const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
+                          const updatedDayShifts = { ...dayShifts };
+                          Object.keys(updatedDayShifts).forEach(day => {
+                            if (updatedDayShifts[day].length > shiftIndex) {
+                              updatedDayShifts[day] = updatedDayShifts[day].map((s, index) => {
+                                if (index === shiftIndex) {
+                                  return { ...s, allowOnline: !s.allowOnline };
+                                }
+                                return s;
+                              });
+                            }
+                          });
+                          setDayShifts(updatedDayShifts);
+                          
                           // Clear any save errors when making changes
                           setScheduleSaveError(null);
                         }}
@@ -2117,6 +2200,22 @@ const PheripheralOpd = () => {
                             s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
                           );
                           setCommonShifts(updatedShifts);
+                          
+                          // NEW: Real-time update to all days
+                          const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
+                          const updatedDayShifts = { ...dayShifts };
+                          Object.keys(updatedDayShifts).forEach(day => {
+                            if (updatedDayShifts[day].length > shiftIndex) {
+                              updatedDayShifts[day] = updatedDayShifts[day].map((s, index) => {
+                                if (index === shiftIndex) {
+                                  return { ...s, allowOnline: !s.allowOnline };
+                                }
+                                return s;
+                              });
+                            }
+                          });
+                          setDayShifts(updatedDayShifts);
+                          
                           // Clear any save errors when making changes
                           setScheduleSaveError(null);
                         }}
@@ -2206,7 +2305,7 @@ const PheripheralOpd = () => {
                 <span style={{ marginRight: '8px' }}>+</span>
                 Add More Shifts
               </button>
-              <button
+              {/* <button
                 onClick={applyCommonShiftsToAllDays}
                 style={{
                   padding: isMobile ? '10px 16px' : '10px 20px',
@@ -2227,8 +2326,8 @@ const PheripheralOpd = () => {
                 onMouseLeave={(e) => e.target.style.backgroundColor = '#f0fdf4'}
               >
                 <span style={{ marginRight: '8px' }}>✓</span>
-                Apply to All Days
-              </button>
+                Reset All Days to Common Shifts
+              </button> */}
             </div>
           </div>
         </div>
@@ -2275,23 +2374,25 @@ const PheripheralOpd = () => {
                   gap: isMobile ? '8px' : '0'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
+                    {/* MODIFIED: Changed checkbox to be disabled and checked by default */}
                     <input
                       type="checkbox"
                       id={`enable-${day}`}
                       checked={daysEnabled[day]}
-                      onChange={() => handleDayToggle(day)}
+                      disabled={true} // MODIFIED: Added disabled attribute
                       style={{ 
                         marginRight: '8px', 
                         height: '16px', 
                         width: '16px', 
                         color: '#3b82f6',
-                        cursor: 'pointer'
+                        cursor: 'default', // MODIFIED: Changed cursor to default
+                        opacity: 0.8 // MODIFIED: Added opacity to indicate disabled state
                       }}
                     />
                     <label htmlFor={`enable-${day}`} style={{ 
                       fontWeight: '600', 
                       color: '#334155', 
-                      cursor: 'pointer',
+                      cursor: 'default', // MODIFIED: Changed cursor to default
                       fontSize: isMobile ? '14px' : '16px'
                     }}>
                       {day}

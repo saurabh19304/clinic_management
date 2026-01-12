@@ -91,26 +91,6 @@ const appointmentTypeOptions = {
   },
 };
 
-// Function to check if a service is First Consult or Follow Up
-const isConsultationService = (serviceName) => {
-  if (!serviceName) return false;
-  const name = serviceName.toLowerCase();
-  return name.includes('first consult') || 
-         name.includes('follow up') || 
-         name.includes('consultation') ||
-         name.includes('consult');
-};
-
-// Function to get specific consultation type
-const getConsultationType = (serviceName) => {
-  if (!serviceName) return null;
-  const name = serviceName.toLowerCase();
-  if (name.includes('first consult')) return 'First Consult';
-  if (name.includes('follow up')) return 'Follow Up';
-  if (name.includes('consultation') || name.includes('consult')) return 'Consultation';
-  return null;
-};
-
 function OPDRegister() {
   const dataValue = useData();
   const [isBilled, setIsBilled] = useState(true);
@@ -144,7 +124,7 @@ function OPDRegister() {
   const [refundType, setRefundType] = useState("with_refund");
   const [selectedServices, setSelectedServices] = useState([]);
   const [services, setServices] = useState([]);
-  const [cancelStep, setCancelStep] = useState("select"); // 'select', 'confirm', 'refund'
+  const [cancelStep, setCancelStep] = useState("options"); // 'options', 'select', 'confirm', 'refund'
   const [refundProcessing, setRefundProcessing] = useState(false);
   // NEW STATE: To control Popconfirm visibility
   const [popconfirmVisible, setPopconfirmVisible] = useState({});
@@ -157,28 +137,25 @@ function OPDRegister() {
   const [refreshAfterRefund, setRefreshAfterRefund] = useState(false);
   // NEW STATE: To track individual service refund amounts
   const [serviceRefundAmounts, setServiceRefundAmounts] = useState({});
-  // NEW STATE: To track entire appointment refund amount
-  const [entireAppointmentRefundAmount, setEntireAppointmentRefundAmount] = useState(0);
+  // NEW STATE: To track which services have been refunded
+  const [refundedServices, setRefundedServices] = useState(new Set());
+  // NEW STATE: To track accumulated refund amounts for each service
+  const [accumulatedRefundAmounts, setAccumulatedRefundAmounts] = useState({});
+  // NEW STATE: To track which action option is selected
+  const [selectedAction, setSelectedAction] = useState(null);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
-  // Get consultation services
-  const consultationServices = services.filter(service => 
-    isConsultationService(service.service) && !service.is_cancelled
-  );
-
-  // Get non-consultation services (exclude consultation services)
-  const nonConsultationServices = services.filter(service => 
-    !isConsultationService(service.service) && !service.is_cancelled
-  );
-
-  // Check if consultation services exist
-  const hasConsultationServices = consultationServices.length > 0;
-
-  // Get first consultation service (for display purposes)
-  const firstConsultationService = consultationServices[0];
-
-  // Check if all services are selected (entire appointment)
-  const isEntireAppointmentSelected = selectedServices.length === services.filter(s => !s.is_cancelled).length && services.filter(s => !s.is_cancelled).length > 0;
+  // FIXED: Get ALL services including those with partial refunds, but exclude fully cancelled services
+  const availableServices = services.filter(service => {
+    // If service is not cancelled, show it
+    if (!service.is_cancelled) return true;
+    
+    // If service is cancelled but has a remaining amount > 0 (partial refund), show it
+    if (service.is_cancelled && service.remaining_amount > 0) return true;
+    
+    // Otherwise, hide it (fully cancelled)
+    return false;
+  });
 
   const fetchDoctors = (params = {}) => {
     axios
@@ -223,18 +200,24 @@ function OPDRegister() {
     }
   }, [refreshAfterRefund, registerData]);
 
-  // Initialize service refund amounts when services are fetched
+  // Initialize service refund amounts and track refunded services
   useEffect(() => {
     if (services.length > 0) {
       const initialRefundAmounts = {};
-      services.forEach(service => {
-        initialRefundAmounts[service.id] = parseFloat(service.charge) || 0;
-      });
-      setServiceRefundAmounts(initialRefundAmounts);
+      const refunded = new Set();
       
-      // Initialize entire appointment refund amount
-      const totalAmount = parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount) || 0;
-      setEntireAppointmentRefundAmount(totalAmount);
+      services.forEach(service => {
+        // Initialize refund amount for editing - default to 0 for new refund
+        initialRefundAmounts[service.id] = 0;
+        
+        // Track services that have been refunded
+        if (service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0) {
+          refunded.add(service.id);
+        }
+      });
+      
+      setServiceRefundAmounts(initialRefundAmounts);
+      setRefundedServices(refunded);
     }
   }, [services, selectedAppointment]);
 
@@ -361,6 +344,9 @@ function OPDRegister() {
         totalAmount: totalAmount?.toFixed(2),
         isCancelled:
           item?.is_cancelled && item?.is_cancelled == true ? true : false,
+        // Add revised_amount and remaining_amount if they exist
+        revisedAmount: item?.revised_amount || 0,
+        remainingAmount: item?.remaining_amount || 0,
       };
     });
   }
@@ -518,7 +504,7 @@ function OPDRegister() {
       });
   };
 
-  // UPDATED FUNCTION: For cancelling services or appointment with refund options
+  // UPDATED FUNCTION: For cancelling services with refund options
   const cancelUnpaidAppointment = (formValues) => {
     setSpecificAppointmentData({
       loading: true,
@@ -536,70 +522,42 @@ function OPDRegister() {
       formValues.is_refund_processed = false;
     }
     
-    // Check if we're cancelling the entire appointment or just specific services
-    const isCancellingEntireAppointment = isEntireAppointmentSelected;
-    
-    // Create a clean payload with only the necessary fields
+    // Create a clean payload with only the n
     const cleanPayload = {
       no_payment: formValues.no_payment,
       amount: formValues.amount, // Use the user-entered amount or calculated amount
       appointment: formValues.appointment,
       cancellation_reason: formValues.cancellation_reason,
       is_refund_processed: formValues.is_refund_processed,
-      // UPDATED: Use refundOnly state to determine if appointment should be cancelled
-      is_appointment_cancelled: !refundOnly && isCancellingEntireAppointment,
+      // UPDATED: Only cancel appointment if not refundOnly and services are being cancelled
+      is_appointment_cancelled: !refundOnly && selectedServices.length > 0,
       refund_method: "cash",
     };
     
-    // Create the cancelled_payments array for the new payload format
-    if (!isCancellingEntireAppointment) {
-      // Group services by payment_history to create the cancelled_payments structure
-      const servicesByPayment = {};
-      
-      selectedServices.forEach(serviceId => {
-        const service = services.find(s => s.id === serviceId);
-        if (service) {
-          const paymentId = service.payment_history;
-          if (!servicesByPayment[paymentId]) {
-            servicesByPayment[paymentId] = [];
-          }
-          servicesByPayment[paymentId].push({
-            id: service.id,
-            revised_amount: serviceRefundAmounts[serviceId] || 0 // Use individual refund amount
-          });
-        }
-      });
-      
-      // Convert to the required format and stringify
-      cleanPayload.cancelled_payments = JSON.stringify(
-        Object.keys(servicesByPayment).map(paymentId => ({
-          payment_history: parseInt(paymentId),
-          services: servicesByPayment[paymentId]
-        }))
-      );
-    } else {
-      // For entire appointment cancellation, include all non-cancelled services
-      const servicesByPayment = {};
-      
-      services.filter(s => !s.is_cancelled).forEach(service => {
+    // Group services by payment_history to create the cancelled_payments structure
+    const servicesByPayment = {};
+    
+    selectedServices.forEach(serviceId => {
+      const service = services.find(s => s.id === serviceId);
+      if (service) {
         const paymentId = service.payment_history;
         if (!servicesByPayment[paymentId]) {
           servicesByPayment[paymentId] = [];
         }
         servicesByPayment[paymentId].push({
           id: service.id,
-          revised_amount: serviceRefundAmounts[service.id] || 0 // Use individual refund amount
+          revised_amount: serviceRefundAmounts[serviceId] || 0 // Use individual refund amount
         });
-      });
-      
-      // Convert to the required format and stringify
-      cleanPayload.cancelled_payments = JSON.stringify(
-        Object.keys(servicesByPayment).map(paymentId => ({
-          payment_history: parseInt(paymentId),
-          services: servicesByPayment[paymentId]
-        }))
-      );
-    }
+      }
+    });
+    
+    // Convert to the required format and stringify
+    cleanPayload.cancelled_payments = JSON.stringify(
+      Object.keys(servicesByPayment).map(paymentId => ({
+        payment_history: parseInt(paymentId),
+        services: servicesByPayment[paymentId]
+      }))
+    );
     
     // For "with_refund" option, use the user-entered amount or calculated total refund amount
     if (refundType === "with_refund") {
@@ -630,25 +588,72 @@ function OPDRegister() {
       .post(`/apiV1/clinic-cancel-appointment/`, cleanPayload)
       .then((response) => {
         console.log("Cancellation response:", response.data);
+        
         // UPDATED: Success message based on refundOnly state
-        if (refundOnly) {
+        if (refreshAfterRefund) {
           message.success("Refund processed successfully without cancelling the appointment!");
           // Set flag to refresh data after refund
           setRefreshAfterRefund(true);
+          
+          // Update accumulated refund amounts
+          const newAccumulatedAmounts = { ...accumulatedRefundAmounts };
+          selectedServices.forEach(serviceId => {
+            const newRefundAmount = serviceRefundAmounts[serviceId] || 0;
+            const existingAmount = newAccumulatedAmounts[serviceId] || 0;
+            newAccumulatedAmounts[serviceId] = existingAmount + newRefundAmount;
+          });
+          setAccumulatedRefundAmounts(newAccumulatedAmounts);
+          
+          // Add selected services to refunded set for real-time update
+          const newRefundedServices = new Set(refundedServices);
+          selectedServices.forEach(serviceId => {
+            newRefundedServices.add(serviceId);
+          });
+          setRefundedServices(newRefundedServices);
+          
+          // Update services in real-time to reflect the refund
+          setServices(prevServices => 
+            prevServices.map(service => {
+              if (selectedServices.includes(service.id)) {
+                const newRefundAmount = serviceRefundAmounts[service.id] || 0;
+                const existingRefundAmount = parseFloat(service.revised_amount) || 0;
+                const totalRefundAmount = existingRefundAmount + newRefundAmount;
+                
+                // Calculate remaining amount as charge - total refunded amount
+                const remainingAmount = parseFloat(service.charge) - totalRefundAmount;
+                
+                return {
+                  ...service,
+                  revised_amount: totalRefundAmount,
+                  remaining_amount: remainingAmount
+                };
+              }
+              return service;
+            })
+          );
+          
+          // Reset selection but keep modal open to show updated state
+          setSelectedServices([]);
+          // Reset refund amounts for next operation
+          setServiceRefundAmounts(prev => {
+            const updated = { ...prev };
+            selectedServices.forEach(serviceId => {
+              updated[serviceId] = 0;
+            });
+            return updated;
+          });
         } else {
-          message.success(isCancellingEntireAppointment 
-            ? "Appointment cancelled successfully!" 
-            : "Selected services cancelled successfully!");
+          message.success("Selected services cancelled successfully!");
+          fetchRegisterData({
+            page: page,
+            date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
+            date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
+            name_search: searchValue,
+            appointment_type: selectedAppointmentType,
+            is_clinic_booking: isClinicBooking,
+            branch: selectedBranch,
+          });
         }
-        fetchRegisterData({
-          page: page,
-          date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-          date_lte: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-          name_search: searchValue,
-          appointment_type: selectedAppointmentType,
-          is_clinic_booking: isClinicBooking,
-          branch: selectedBranch,
-        });
       })
       .catch((err) => {
         console.error("Cancel appointment error:", err.response);
@@ -659,12 +664,14 @@ function OPDRegister() {
           loading: false,
           id: null,
         });
-        setCancelStep("select");
+        setCancelStep("options");
         setSelectedServices([]);
         setRefundProcessing(false);
-        setCancelModal(false);
-        // Reset refundOnly state when modal closes
-        setRefundOnly(false);
+        // Only close modal if not refundOnly
+        if (!refundOnly) {
+          setCancelModal(false);
+          setRefundOnly(false);
+        }
       });
   };
 
@@ -675,9 +682,21 @@ function OPDRegister() {
         // Add is_cancelled flag to services if not present
         const servicesWithStatus = res.data.map(service => ({
           ...service,
-          is_cancelled: service.is_cancelled || false
+          is_cancelled: service.is_cancelled || false,
+          // Ensure revised_amount and remaining_amount are properly parsed as numbers
+          revised_amount: service.revised_amount !== undefined ? parseFloat(service.revised_amount) : undefined,
+          remaining_amount: service.remaining_amount !== undefined ? parseFloat(service.remaining_amount) : undefined,
         }));
         setServices(servicesWithStatus);
+        
+        // Initialize accumulated refund amounts from service data
+        const initialAccumulatedAmounts = {};
+        servicesWithStatus.forEach(service => {
+          if (service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0) {
+            initialAccumulatedAmounts[service.id] = parseFloat(service.revised_amount);
+          }
+        });
+        setAccumulatedRefundAmounts(initialAccumulatedAmounts);
       })
       .catch((err) => {
         message.error("Failed to fetch services!");
@@ -687,39 +706,72 @@ function OPDRegister() {
   const handleOpenCancelModal = (data) => {
     setCancelModal(true);
     setSelectedAppointment(data);
+    // Always fetch fresh service data when opening the modal
     fetchServices(data.id);
-    setCancelStep("select");
+    setCancelStep("options");
     setSelectedServices([]);
     setRefundType("with_refund");
     // Reset refundOnly state when opening modal
     setRefundOnly(false);
+    // Reset refunded services set
+    setRefundedServices(new Set());
+    // Initialize accumulated refund amounts
+    setAccumulatedRefundAmounts({});
+    // Reset selected action
+    setSelectedAction(null);
   };
 
   const handleCloseCancelModal = () => {
     setCancelModal(false);
-    setCancelStep("select");
+    setCancelStep("options");
     setSelectedServices([]);
     setRefundType("with_refund");
     // Reset refundOnly state when closing modal
     setRefundOnly(false);
+    // Reset refunded services set
+    setRefundedServices(new Set());
+    // Reset selected action
+    setSelectedAction(null);
+  };
+
+  // NEW FUNCTION: Handle action selection
+  const handleActionSelection = (action) => {
+    setSelectedAction(action);
+    
+    if (action === "refund_only") {
+      setRefundOnly(true);
+      setRefundType("with_refund");
+      setCancelStep("select");
+    } else if (action === "refund_and_cancel") {
+      setRefundOnly(false);
+      setRefundType("with_refund");
+      setCancelStep("select");
+    } else if (action === "cancel_only") {
+      setRefundOnly(false);
+      setRefundType("without_refund");
+      setCancelStep("select");
+    }
   };
 
   const handleServiceSelection = (serviceId, checked) => {
     if (checked) {
       setSelectedServices([...selectedServices, serviceId]);
+      // Set default refund amount to the remaining amount for this service
+      const service = services.find(s => s.id === serviceId);
+      if (service) {
+        const remainingAmount = parseFloat(service.charge) - (parseFloat(service.revised_amount) || 0);
+        setServiceRefundAmounts(prev => ({
+          ...prev,
+          [serviceId]: remainingAmount
+        }));
+      }
     } else {
       setSelectedServices(selectedServices.filter(id => id !== serviceId));
-    }
-  };
-
-  const handleConsultationSelection = (checked) => {
-    if (checked) {
-      // Select ALL non-cancelled services (entire appointment) when consultation is selected
-      const allServiceIds = services.filter(s => !s.is_cancelled).map(service => service.id);
-      setSelectedServices(allServiceIds);
-    } else {
-      // Deselect ALL services when consultation is deselected
-      setSelectedServices([]);
+      // Reset refund amount when deselected
+      setServiceRefundAmounts(prev => ({
+        ...prev,
+        [serviceId]: 0
+      }));
     }
   };
 
@@ -731,22 +783,20 @@ function OPDRegister() {
     }));
   };
 
-  // NEW FUNCTION: Handle entire appointment refund amount change
-  const handleEntireAppointmentRefundAmountChange = (value) => {
-    setEntireAppointmentRefundAmount(value || 0);
-  };
-
-  // UPDATED FUNCTION: Calculate total refund based on individual service amounts
+  // UPDATED FUNCTION: Calculate total refund based on individual service amounts only
   const calculateTotalRefund = () => {
-    // If entire appointment is selected, return the edited entire appointment refund amount
-    if (isEntireAppointmentSelected) {
-      return entireAppointmentRefundAmount || 0;
-    }
-    
-    // Otherwise calculate refund for selected services only using individual refund amounts
+    // Calculate refund for selected services only using individual refund amounts
     return selectedServices.reduce((total, serviceId) => {
       return total + (parseFloat(serviceRefundAmounts[serviceId]) || 0);
     }, 0);
+  };
+
+  // NEW FUNCTION: Calculate remaining amount for a service
+  const calculateRemainingAmount = (service) => {
+    const originalAmount = parseFloat(service.charge);
+    const alreadyRefunded = parseFloat(service.revised_amount) || 0;
+    const newRefund = selectedServices.includes(service.id) ? (parseFloat(serviceRefundAmounts[service.id]) || 0) : 0;
+    return originalAmount - alreadyRefunded - newRefund;
   };
 
   const handleProceedToRefund = () => {
@@ -757,13 +807,9 @@ function OPDRegister() {
     let refundAmount = 0;
     
     if (refundType === "with_refund") {
-      // Use the user-entered refund amount if provided, otherwise use the calculated amount
-      const userEnteredAmount = parseFloat(values.refund_amount_input) || 0;
+      // Always use the calculated refund amount since the field is now non-editable
       const calculatedRefund = calculateTotalRefund();
-      
-      refundAmount = userEnteredAmount > 0 && userEnteredAmount <= calculatedRefund 
-        ? userEnteredAmount 
-        : calculatedRefund;
+      refundAmount = calculatedRefund;
       
       // Ensure refund amount is not negative
       if (refundAmount < 0) {
@@ -777,8 +823,8 @@ function OPDRegister() {
       appointment: selectedAppointment?.id,
       cancellation_reason: values.cancellation_reason,
       is_refund_processed: refundAmount > 0,
-      // Store the user-entered amount for reference
-      refund_amount_input: values.refund_amount_input || refundAmount,
+      // Store the calculated amount for reference
+      refund_amount_input: refundAmount,
     };
     
     cancelUnpaidAppointment(formValues);
@@ -815,15 +861,15 @@ function OPDRegister() {
     { name: "Jan", index: 0 },
     { name: "Feb", index: 1 },
     { name: "Mar", index: 2 },
-    { name: "Apr", index: 3 },
+    { name: "ARPR", index: 3 },
     { name: "May", index: 4 },
     { name: "Jun", index: 5 },
     { name: "Jul", index: 6 },
     { name: "Aug", index: 7 },
     { name: "Sep", index: 8 },
-    { name: "Oct", index: 9 },
+    { name: "OCT", index: 9 },
     { name: "Nov", index: 10 },
-    { name: "Dec", index: 11 }
+    { name: "DEC", index: 11 }
   ];
 
   // Render month card component with always visible download button
@@ -883,15 +929,6 @@ function OPDRegister() {
       </Card>
     );
   };
-
-  // Update selected services when services data changes
-  useEffect(() => {
-    // If consultation is selected and services change, maintain the selection
-    if (isEntireAppointmentSelected && services.length > 0) {
-      const allServiceIds = services.filter(s => !s.is_cancelled).map(service => service.id);
-      setSelectedServices(allServiceIds);
-    }
-  }, [services]);
 
   const columns = [
     {
@@ -967,9 +1004,9 @@ function OPDRegister() {
       render: (data) =>
         data?.paid_amount ? (
           <Space>
-            {/* Cancel Appointment/Services Button - Opens the modal for selective cancellation */}
+            {/* Cancel Services Button - Opens the modal for selective cancellation */}
             <Button size="small" onClick={() => handleOpenCancelModal(data)}>
-              Cancel Appointment/Services
+              Cancel Services
             </Button>
             <Popconfirm
               title={
@@ -1347,20 +1384,126 @@ function OPDRegister() {
         </div>
       </Modal>
       
-      {/* Improved Cancel Appointment Modal - Only for Cancel Appointment/Services button */}
+      {/* Redesigned Cancel Services Modal with Action Options First */}
       <Modal
         open={cancelModal}
         onCancel={handleCloseCancelModal}
         title={
           <div className="d-flex align-items-center">
             <ExclamationCircleOutlined className="text-warning me-2" />
-            <span>Cancel Services or Appointment</span>
+            <span>Cancel Services</span>
           </div>
         }
         footer={null}
         width={900}
         className="cancel-appointment-modal"
+        centered
       >
+        {cancelStep === "options" && (
+          <div style={{ padding: '20px 0' }}>
+            <div className="mb-4">
+              <div className="d-flex align-items-center mb-3">
+                <InfoCircleOutlined className="text-info me-2" />
+                <h6 className="mb-0">Appointment Details</h6>
+              </div>
+              <Card 
+                size="small" 
+                className="border-primary"
+                bodyStyle={{ padding: '16px' }}
+              >
+                <div className="row">
+                  <div className="col-6">
+                    <div className="text-muted small">Patient Name</div>
+                    <div className="fw-semibold">{selectedAppointment?.patient_name}</div>
+                  </div>
+                  <div className="col-6">
+                    <div className="text-muted small">Appointment Date</div>
+                    <div className="fw-semibold">
+                      {dayjs(selectedAppointment?.appointment_date)?.format("DD MMM YYYY")}
+                    </div>
+                  </div>
+                </div>
+                <div className="row mt-2">
+                  <div className="col-6">
+                    <div className="text-muted small">Doctor</div>
+                    <div className="fw-semibold">{selectedAppointment?.doctor_name}</div>
+                  </div>
+                  <div className="col-6">
+                    <div className="text-muted small">Total Amount</div>
+                    <div className="fw-semibold text-success">₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}</div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            <div className="mb-4">
+              <div className="d-flex align-items-center mb-3">
+                <InfoCircleOutlined className="text-info me-2" />
+                <h6 className="mb-0">Select Action</h6>
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <Button
+                  type="primary"
+                  size="large"
+                  style={{ 
+                    backgroundColor: '#1a3a5f', 
+                    borderColor: '#1a3a5f',
+                    height: '60px',
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                    borderRadius: '8px'
+                  }}
+                  onClick={() => handleActionSelection("refund_only")}
+                >
+                  Only Refund
+                </Button>
+                
+                <Button
+                  type="primary"
+                  size="large"
+                  style={{ 
+                    backgroundColor: '#1a3a5f', 
+                    borderColor: '#1a3a5f',
+                    height: '60px',
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                    borderRadius: '8px'
+                  }}
+                  onClick={() => handleActionSelection("refund_and_cancel")}
+                >
+                  Refund & Cancel Appointment
+                </Button>
+                
+                <Button
+                  type="primary"
+                  size="large"
+                  style={{ 
+                    backgroundColor: '#1a3a5f', 
+                    borderColor: '#1a3a5f',
+                    height: '60px',
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                    borderRadius: '8px'
+                  }}
+                  onClick={() => handleActionSelection("cancel_only")}
+                >
+                  Without Refund Cancel Appointment
+                </Button>
+              </div>
+            </div>
+
+            <div className="d-flex justify-content-end pt-3 border-top">
+              <Button 
+                onClick={handleCloseCancelModal}
+                icon={<CloseOutlined />}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+        
         {cancelStep === "select" && (
           <div>
             <div className="mb-4">
@@ -1401,176 +1544,165 @@ function OPDRegister() {
             <div className="mb-4">
               <div className="d-flex align-items-center mb-3">
                 <InfoCircleOutlined className="text-info me-2" />
-                <h6 className="mb-0">What would you like to cancel?</h6>
+                <h6 className="mb-0">
+                  {selectedAction === "refund_only" 
+                    ? "Select services for refund:" 
+                    : selectedAction === "refund_and_cancel"
+                      ? "Select services to cancel with refund:"
+                      : "Select services to cancel without refund:"
+                  }
+                </h6>
               </div>
               
-              {/* Header for Original and Refund columns */}
-              <div className="d-flex mb-2 px-3">
-                <div style={{ flex: 1 }}></div>
-                <div style={{ width: '120px', textAlign: 'center' }}>
-                  <Text strong>Original</Text>
-                </div>
-                <div style={{ width: '120px', textAlign: 'center' }}>
-                  <Text strong>Refund</Text>
-                </div>
-              </div>
-              
-              {/* Consultation Services Section - Cancel Entire Appointment */}
-              {hasConsultationServices && (
-                <Button
-                  block
-                  size="large"
-                  className={`mb-3 text-left ${isEntireAppointmentSelected ? 'border-primary bg-light' : ''}`}
-                  style={{
-                    height: 'auto',
-                    padding: '12px 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    textAlign: 'left'
-                  }}
-                  onClick={() => handleConsultationSelection(!isEntireAppointmentSelected)}
-                >
-                  <div className="d-flex align-items-center flex-grow-1">
-                    <Checkbox 
-                      checked={isEntireAppointmentSelected}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        handleConsultationSelection(e.target.checked);
-                      }}
-                      className="me-3"
-                    />
-                    <div>
-                      <div className="fw-semibold d-flex align-items-center">
-                        {firstConsultationService && getConsultationType(firstConsultationService.service)}
-                        <Tag color="orange" className="ms-2">
-                          Cancel Entire Appointment
-                        </Tag>
-                      </div>
-                      <div className="text-muted small">
-                        Cancel complete appointment including all {services.filter(s => !s.is_cancelled).length} service(s)
-                        <div className="text-info mt-1">
-                          All services will be automatically selected
-                        </div>
-                      </div>
-                    </div>
+              {/* Header for Original, Refund, and Remaining columns */}
+              {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
+                <div className="d-flex mb-2 px-3">
+                  <div style={{ flex: 1 }}></div>
+                  <div style={{ width: '120px', textAlign: 'center' }}>
+                    <Text strong>Original</Text>
                   </div>
-                  <div className="d-flex align-items-center">
-                    <div style={{ width: '120px', textAlign: 'center' }}>
-                      <Text strong>₹{selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount}</Text>
-                    </div>
-                    <div style={{ width: '120px', textAlign: 'center' }}>
-                      <InputNumber
-                        value={entireAppointmentRefundAmount}
-                        onChange={(value) => {
-                          handleEntireAppointmentRefundAmountChange(value);
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        min={0}
-                        max={parseFloat(selectedAppointment?.original_paid_amount || selectedAppointment?.paid_amount)}
-                        precision={2}
-                        formatter={value => `₹${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => value.replace(/₹\s?|(,*)/g, '')}
-                        disabled={!isEntireAppointmentSelected}
-                        style={{ width: '100px' }}
-                        size="small"
-                      />
-                    </div>
+                  <div style={{ width: '120px', textAlign: 'center' }}>
+                    <Text strong>Refund</Text>
                   </div>
-                </Button>
+                  <div style={{ width: '120px', textAlign: 'center' }}>
+                    <Text strong>Remaining</Text>
+                  </div>
+                </div>
               )}
 
-              {/* Individual Services Section - Only show non-consultation services */}
-              {nonConsultationServices.length > 0 && (
-                <>
-                  <div className="d-flex align-items-center mb-2">
-                    <div className="flex-grow-1">
-                      <h6 className="mb-0">Or select individual services to cancel:</h6>
-                    </div>
-                  </div>
-
-                  {/* Services List with proper alignment */}
-                  {nonConsultationServices.map(service => (
+              {/* Services List - ALL non-cancelled services always visible with editable refund */}
+              {availableServices.length > 0 ? (
+                availableServices.map(service => {
+                  // Check if service has been partially refunded
+                  const hasPartialRefund = service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0;
+                  const isFullyCancelled = service.is_cancelled && (!service.remaining_amount || parseFloat(service.remaining_amount) === 0);
+                  const isSelected = selectedServices.includes(service.id);
+                  
+                  // Use accumulated refund amount instead of just revised_amount
+                  const accumulatedRefund = accumulatedRefundAmounts[service.id] || 0;
+                  const remainingAmount = parseFloat(service.charge) - accumulatedRefund;
+                  const maxRefundAmount = remainingAmount;
+                  const canEditRefund = !isFullyCancelled && remainingAmount > 0;
+                  
+                  return (
                     <Button
                       key={service.id}
                       block
                       size="large"
-                      className={`mb-2 text-left ${selectedServices.includes(service.id) ? 'border-primary bg-light' : ''}`}
+                      className={`mb-2 text-left ${isSelected ? 'border-primary bg-light' : ''} ${hasPartialRefund ? 'border-warning' : ''} ${isFullyCancelled ? 'border-danger opacity-50' : ''}`}
                       style={{
                         height: 'auto',
                         padding: '12px 16px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        textAlign: 'left'
+                        textAlign: 'left',
+                        opacity: isFullyCancelled ? 0.5 : (hasPartialRefund && !isSelected ? 0.8 : 1)
                       }}
-                      onClick={() => handleServiceSelection(service.id, !selectedServices.includes(service.id))}
+                      onClick={() => !isFullyCancelled && handleServiceSelection(service.id, !isSelected)}
                     >
                       <div className="d-flex align-items-center flex-grow-1">
                         <Checkbox 
-                          checked={selectedServices.includes(service.id)}
+                          checked={isSelected}
                           onChange={(e) => {
                             e.stopPropagation();
                             handleServiceSelection(service.id, e.target.checked);
                           }}
                           className="me-3"
-                          disabled={isEntireAppointmentSelected}
+                          disabled={isFullyCancelled}
                         />
                         <div>
-                          <div className="fw-semibold">{service.service}</div>
+                          <div className="fw-semibold d-flex align-items-center">
+                            {service.service}
+                            {hasPartialRefund && (
+                              <Tag color="warning" className="ms-2">
+                                Partially Refunded
+                              </Tag>
+                            )}
+                            {isFullyCancelled && (
+                              <Tag color="danger" className="ms-2">
+                                Cancelled
+                              </Tag>
+                            )}
+                          </div>
                           <div className="text-muted small">
                             {service.description || "No description available"}
-                            {isEntireAppointmentSelected && (
-                              <div className="text-info mt-1">
-                                Included in entire appointment cancellation
+                            {hasPartialRefund && (
+                              <div className="text-warning mt-1">
+                                {/* Use accumulated refund amount here */}
+                                ₹{accumulatedRefund} already refunded, ₹{remainingAmount.toFixed(2)} remaining
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
-                      <div className="d-flex align-items-center">
-                        <div style={{ width: '120px', textAlign: 'center' }}>
-                          <Text strong>₹{service.charge}</Text>
+                      
+                      {/* Show refund columns only for refund options */}
+                      {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
+                        <div className="d-flex align-items-center">
+                          <div style={{ width: '120px', textAlign: 'center' }}>
+                            <Text strong>₹{service.charge}</Text>
+                          </div>
+                          <div style={{ width: '120px', textAlign: 'center' }}>
+                            {canEditRefund ? (
+                              <InputNumber
+                                  value={serviceRefundAmounts[service.id] || 0}
+                                  onChange={(value) => {
+                                    handleServiceRefundAmountChange(service.id, value);
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  min={0}
+                                  max={maxRefundAmount}
+                                  precision={2}
+                                  formatter={value => `₹${value}`.replace(/\B(?=(\d{3})+(?!\d)+)/g, ',')}
+                                  parser={value => value.replace(/₹\s?|(,*)/g, '')}
+                                  disabled={!isSelected}
+                                  style={{ width: '100px' }}
+                                  size="small"
+                                  placeholder="0"
+                              />
+                            ) : (
+                              <Text strong className="text-danger">
+                                {/* Use accumulated refund amount here */}
+                                ₹{accumulatedRefund}
+                              </Text>
+                            )}
+                          </div>
+                          <div style={{ width: '120px', textAlign: 'center' }}>
+                            <Text strong className="text-success">
+                              {/* FIXED: Use the service's remaining_amount field directly */}
+                              ₹{remainingAmount.toFixed(2)}
+                            </Text>
+                          </div>
                         </div>
-                        <div style={{ width: '120px', textAlign: 'center' }}>
-                          <InputNumber
-                            value={serviceRefundAmounts[service.id]}
-                            onChange={(value) => {
-                              handleServiceRefundAmountChange(service.id, value);
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                            min={0}
-                            max={parseFloat(service.charge)}
-                            precision={2}
-                            formatter={value => `₹${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                            parser={value => value.replace(/₹\s?|(,*)/g, '')}
-                            disabled={!selectedServices.includes(service.id) || isEntireAppointmentSelected}
-                            style={{ width: '100px' }}
-                            size="small"
-                          />
+                      )}
+                      
+                      {/* Show only original amount for cancel without refund option */}
+                      {selectedAction === "cancel_only" && (
+                        <div className="d-flex align-items-center">
+                          <div style={{ width: '120px', textAlign: 'center' }}>
+                            <Text strong>₹{service.charge}</Text>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </Button>
-                  ))}
-                </>
-              )}
-
-              {/* Show message when no services available */}
-              {services.filter(s => !s.is_cancelled).length === 0 && (
+                  );
+                })
+              ) : (
                 <div className="text-center p-4 border rounded">
                   <InfoCircleOutlined className="text-muted mb-2" style={{ fontSize: '24px' }} />
-                  <div className="text-muted">No services available for cancellation</div>
-                  <div className="text-muted small mt-1">All services have already been cancelled</div>
+                  <div className="text-muted">No services available</div>
+                  <div className="text-muted small mt-1">All services have been cancelled</div>
                 </div>
               )}
             </div>
 
             <div className="d-flex justify-content-between align-items-center pt-3 border-top">
               <Button 
-                onClick={handleCloseCancelModal}
-                icon={<CloseOutlined />}
+                onClick={() => setCancelStep("options")}
+                icon={<ArrowLeftOutlined />}
               >
-                Cancel
+                Back
               </Button>
               <Button 
                 type="primary" 
@@ -1578,7 +1710,10 @@ function OPDRegister() {
                 disabled={selectedServices.length === 0}
                 icon={<ArrowRightOutlined />}
               >
-                Proceed to Refund (₹{calculateTotalRefund()})
+                {selectedAction === "cancel_only" 
+                  ? "Proceed to Cancel" 
+                  : `Proceed to Refund (₹${calculateTotalRefund()})`
+                }
               </Button>
             </div>
           </div>
@@ -1589,49 +1724,106 @@ function OPDRegister() {
             <div className="mb-4">
               <div className="d-flex align-items-center mb-3">
                 <InfoCircleOutlined className="text-info me-2" />
-                <h6 className="mb-0">Refund Summary</h6>
+                <h6 className="mb-0">
+                  {selectedAction === "refund_only" 
+                    ? "Refund Summary" 
+                    : selectedAction === "refund_and_cancel"
+                      ? "Refund & Cancel Summary"
+                      : "Cancel Summary"
+                  }
+                </h6>
               </div>
               
               <Card size="small" className="border-info">
                 <div className="row">
-                  <div className="col-6">
-                    <div className="text-muted small">Total Refundable Amount</div>
-                    <div className="fw-semibold fs-5 text-success">
-                      ₹{calculateTotalRefund()}
+                  {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
+                    <div className="col-6">
+                      <div className="text-muted small">Total Refundable Amount</div>
+                      <div className="fw-semibold fs-5 text-success">
+                        ₹{calculateTotalRefund()}
+                      </div>
                     </div>
-                  </div>
-                  <div className="col-6">
-                    <div className="text-muted small">Cancellation Type</div>
+                  )}
+                  <div className={selectedAction === "cancel_only" ? "col-12" : "col-6"}>
+                    <div className="text-muted small">Services Selected</div>
                     <div className="fw-semibold">
-                      {isEntireAppointmentSelected ? "Entire Appointment" : `${selectedServices.length} service(s)`}
+                      {selectedServices.length} service(s)
                     </div>
                   </div>
                 </div>
               </Card>
 
               <div className="mt-3">
-                <h6 className="mb-2">Selected for cancellation:</h6>
+                <h6 className="mb-2">Selected for {selectedAction === "cancel_only" ? "cancellation:" : "refund & cancellation:"}</h6>
                 <List
                   size="small"
                   dataSource={services.filter(s => selectedServices.includes(s.id))}
-                  renderItem={service => (
-                    <List.Item className="px-0">
-                      <div className="d-flex justify-content-between w-100">
-                        <span className="d-flex align-items-center">
-                          {service.service}
-                          {isConsultationService(service.service) && (
-                            <Tag color="orange" size="small" className="ms-2">
-                              Consultation
-                            </Tag>
+                  renderItem={service => {
+                    const hasPartialRefund = service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0;
+                    // Use accumulated refund amount instead of just revised_amount
+                    const accumulatedRefund = accumulatedRefundAmounts[service.id] || 0;
+                    const remainingAmount = parseFloat(service.charge) - accumulatedRefund;
+                    
+                    return (
+                      <List.Item className="px-0">
+                        <div className="w-100">
+                          <div className="d-flex align-items-center mb-3">
+                            <span className="fw-semibold">{service.service}</span>
+                            {hasPartialRefund && (
+                              <Tag color="warning" className="ms-2">
+                                Partially Refunded
+                              </Tag>
+                            )}
+                          </div>
+                          
+                          {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
+                            <Row gutter={[8, 8]} className="mt-2">
+                              <Col span={6}>
+                                <Card size="small" className="text-center" bodyStyle={{ padding: '8px' }}>
+                                  <div className="text-muted small">Original</div>
+                                  <div className="fw-bold">₹{service.charge}</div>
+                                </Card>
+                              </Col>
+                              
+                              {hasPartialRefund && (
+                                <Col span={6}>
+                                  <Card size="small" className="text-center" bodyStyle={{ padding: '8px' }}>
+                                    <div className="text-muted small">Refunded</div>
+                                    <div className="fw-bold text-danger">₹{accumulatedRefund}</div>
+                                  </Card>
+                                </Col>
+                              )}
+                              
+                              <Col span={6}>
+                                <Card size="small" className="text-center" bodyStyle={{ padding: '8px' }}>
+                                  <div className="text-muted small">New Refund</div>
+                                  <div className="fw-bold text-primary">₹{serviceRefundAmounts[service.id]}</div>
+                                </Card>
+                              </Col>
+                              
+                              <Col span={6}>
+                                <Card size="small" className="text-center" bodyStyle={{ padding: '8px' }}>
+                                  <div className="text-muted small">Remaining</div>
+                                  <div className="fw-bold text-success">₹{(remainingAmount - (parseFloat(serviceRefundAmounts[service.id]) || 0)).toFixed(2)}</div>
+                                </Card>
+                              </Col>
+                            </Row>
                           )}
-                        </span>
-                        <div className="d-flex align-items-center">
-                          <span className="text-muted me-3">Original: ₹{service.charge}</span>
-                          <span className="text-danger">Refund: ₹{isEntireAppointmentSelected ? entireAppointmentRefundAmount : serviceRefundAmounts[service.id]}</span>
+                          
+                          {selectedAction === "cancel_only" && (
+                            <Row gutter={[8, 8]} className="mt-2">
+                              <Col span={8}>
+                                <Card size="small" className="text-center" bodyStyle={{ padding: '8px' }}>
+                                  <div className="text-muted small">Original Amount</div>
+                                  <div className="fw-bold">₹{service.charge}</div>
+                                </Card>
+                              </Col>
+                            </Row>
+                          )}
                         </div>
-                      </div>
-                    </List.Item>
-                  )}
+                      </List.Item>
+                    );
+                  }}
                 />
               </div>
             </div>
@@ -1641,111 +1833,41 @@ function OPDRegister() {
               layout="vertical"
               form={cancelForm}
             >
-              <div className="mb-4">
-                <div className="d-flex align-items-center mb-3">
-                  <InfoCircleOutlined className="text-info me-2" />
-                  <h6 className="mb-0">Refund Options</h6>
-                </div>
-                
-                <Segmented
-                  value={refundType}
-                  onChange={setRefundType}
-                  options={[
-                    { 
-                      label: (
-                        <div className="text-center p-2">
-                          <div className="fw-semibold">With Refund</div>
-                          <div className="text-muted small">Process full refund</div>
-                        </div>
-                      ), 
-                      value: "with_refund" 
-                    },
-                    { 
-                      label: (
-                        <div className="text-center p-2">
-                          <div className="fw-semibold">Without Refund</div>
-                          <div className="text-muted small">Cancel without refund</div>
-                        </div>
-                      ), 
-                      value: "without_refund" 
-                    },
-                  ]}
-                  size="large"
-                  block
-                  className="w-100"
-                />
-              </div>
-
-              {/* Only show refund options and amount when "With Refund" is selected */}
-              {refundType === "with_refund" && (
-                <>
-                  <div className="mb-4">
-                    <div className="d-flex align-items-center mb-3">
-                      <InfoCircleOutlined className="text-info me-2" />
-                      <h6 className="mb-0">Refund Type</h6>
-                    </div>
-                    
-                    <div className="mb-3">
-                      <Radio.Group 
-                        value={refundOnly ? 'refund_only' : 'refund_and_cancel'} 
-                        onChange={(e) => {
-                          setRefundOnly(e.target.value === 'refund_only');
-                        }}
-                        className="w-100"
-                      >
-                        <Space direction="vertical" className="w-100">
-                          <Radio value="refund_and_cancel" className="w-100 p-3 border rounded">
-                            <div>
-                              <div className="fw-semibold">Refund and Cancel</div>
-                              <div className="text-muted small">Process refund and cancel the appointment/services</div>
-                            </div>
-                          </Radio>
-                          <Radio value="refund_only" className="w-100 p-3 border rounded">
-                            <div>
-                              <div className="fw-semibold">Refund Only</div>
-                              <div className="text-muted small">Process refund without cancelling the appointment</div>
-                            </div>
-                          </Radio>
-                        </Space>
-                      </Radio.Group>
-                    </div>
+              {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
+                <div className="mb-4">
+                  <div className="d-flex align-items-center mb-3">
+                    <InfoCircleOutlined className="text-info me-2" />
+                    <h6 className="mb-0">Refund Amount</h6>
                   </div>
-
+                  
+                  {/* CHANGED: Made the refund amount non-editable */}
+                  <Card size="small" className="border-primary">
+                    <div className="d-flex align-items-center">
+                      <div className="flex-grow-1">
+                        <div className="fs-4 fw-bold text-success">
+                          ₹{calculateTotalRefund()}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                  
+                  {/* Hidden form field to store the calculated refund amount */}
                   <Form.Item
                     name="refund_amount_input"
-                    label="Refund Amount"
-                    rules={[
-                      {
-                        validator: (_, value) => {
-                          if (value && parseFloat(value) > calculateTotalRefund()) {
-                            return Promise.reject(new Error("Refund amount cannot exceed total amount"));
-                          }
-                          if (value && parseFloat(value) < 0) {
-                            return Promise.reject(new Error("Refund amount cannot be negative"));
-                          }
-                          return Promise.resolve();
-                        }
-                      }
-                    ]}
+                    style={{ display: 'none' }}
                   >
-                    <Input 
-                      type="number" 
-                      placeholder={`Enter refund amount (max: ₹${calculateTotalRefund()})`}
-                      max={calculateTotalRefund()}
-                      prefix="₹"
-                      size="large"
-                    />
+                    <Input type="hidden" />
                   </Form.Item>
-                </>
+                </div>
               )}
 
               <Form.Item
                 name="cancellation_reason"
-                label="Cancellation Reason"
+                label={selectedAction === "refund_only" ? "Refunded by" : "Cancellation Reason"}
                 rules={[
                   {
                     required: true,
-                    message: "Please select cancellation reason!",
+                    message: `Please select ${selectedAction === "refund_only" ? "refund" : "cancellation"} reason!`,
                   },
                 ]}
               >
@@ -1753,14 +1875,28 @@ function OPDRegister() {
                   <Space direction="vertical" className="w-100">
                     <Radio value="by_doctor" className="w-100 p-3 border rounded">
                       <div>
-                        <div className="fw-semibold">Cancelled by Doctor</div>
-                        <div className="text-muted small">Appointment cancelled by medical staff</div>
+                        <div className="fw-semibold">
+                          {selectedAction === "refund_only" ? "Refunded by Doctor" : "Cancelled by Doctor"}
+                        </div>
+                        <div className="text-muted small">
+                          {selectedAction === "refund_only" 
+                            ? "Refund processed by medical staff" 
+                            : "Services cancelled by medical staff"
+                          }
+                        </div>
                       </div>
                     </Radio>
                     <Radio value="by_patient" className="w-100 p-3 border rounded">
                       <div>
-                        <div className="fw-semibold">Cancelled by Patient</div>
-                        <div className="text-muted small">Patient requested cancellation</div>
+                        <div className="fw-semibold">
+                          {selectedAction === "refund_only" ? "Refunded by Patient" : "Cancelled by Patient"}
+                        </div>
+                        <div className="text-muted small">
+                          {selectedAction === "refund_only" 
+                            ? "Refund requested by patient" 
+                            : "Patient requested cancellation"
+                          }
+                        </div>
                       </div>
                     </Radio>
                   </Space>
@@ -1778,14 +1914,14 @@ function OPDRegister() {
                   type="primary" 
                   htmlType="submit"
                   loading={specificAppointmentData?.loading}
-                  danger={refundType === "without_refund"}
-                  icon={refundType === "without_refund" ? <ExclamationCircleOutlined /> : null}
+                  danger={selectedAction === "cancel_only"}
+                  icon={selectedAction === "cancel_only" ? <ExclamationCircleOutlined /> : null}
                 >
                   {/* UPDATED: Button text based on options selected */}
-                  {refundType === "without_refund" 
-                    ? "Cancel Without Refund" 
-                    : refundOnly 
-                      ? "Process Refund Only" 
+                  {selectedAction === "cancel_only" 
+                    ? "Confirm Cancellation" 
+                    : selectedAction === "refund_only"
+                      ? "Process Refund Only"
                       : "Confirm Cancellation and Refund"
                   }
                 </Button>
