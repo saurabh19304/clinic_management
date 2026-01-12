@@ -2044,25 +2044,45 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [options, value]);
 
+  // function fetchMostUsedSymptom(params = {}) {
+  //   axios
+  //     .get(`apiV1/symptomes-catlog/`, {
+  //       params: { ...params },
+  //     })
+  //     .then((res) => {
+  //       const options = res?.data
+  //         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+  //         ?.map((each) => {
+  //           return {
+  //             value: each?.symptomes,
+  //             data: each,
+  //           };
+  //         });
+  //       setMostUsedSymptoms(options);
+  //     })
+  //     .catch((err) => console.log(err));
+  // }
   function fetchMostUsedSymptom(params = {}) {
-    axios
-      .get(`apiV1/symptomes-catlog/`, {
-        params: { ...params },
-      })
-      .then((res) => {
-        const options = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-        setMostUsedSymptoms(options);
-      })
-      .catch((err) => console.log(err));
-  }
-  
+  axios
+    .get(`apiV1/symptomes-catlog/`, {
+      params: { ...params },
+    })
+    .then((res) => {
+      const options = res?.data
+        ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+        // Sort alphabetically by symptom name
+        // ?.sort((a, b) => a.symptomes.localeCompare(b.symptomes))
+        ?.sort((a, b) => a.symptomes.toLowerCase().localeCompare(b.symptomes.toLowerCase()))
+        ?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+      setMostUsedSymptoms(options);
+    })
+    .catch((err) => console.log(err));
+}
   function fetchMostUsedLabTests(params = {}) {
     axios
       .get(`apiV1/lab-test-catlog/`, {
@@ -2355,73 +2375,107 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setFindingsSearchOptions([]);
   }, [findings]);
 
+  // const handleSymptomSearch = useCallback((searchText) => {
+  //   setSymptomLoading(true);
+  //   axios
+  //     .get(
+  //       `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+  //     )
+  //     .then((res) => {
+  //       // Get all symptoms from API response
+  //       const apiSymptoms = res?.data
+  //         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+  //         ?.map((each) => {
+  //           return {
+  //             value: each?.symptomes,
+  //             data: each,
+  //           };
+  //         });
+
+  //       // Check if search text exactly matches any already selected symptom
+  //       const exactSelectedMatch = selectedSymptoms.find(
+  //         s => s.symptomes.toLowerCase() === searchText.toLowerCase()
+  //       );
+
+  //       // Check if search text exactly matches any API symptom
+  //       const exactApiMatch = apiSymptoms.find(
+  //         s => s.value.toLowerCase() === searchText.toLowerCase()
+  //       );
+
+  //       let options = [];
+
+  //       // If there's an exact match in selected symptoms, add it as first option
+  //       if (exactSelectedMatch) {
+  //         options.push({
+  //           value: exactSelectedMatch.symptomes,
+  //           data: exactSelectedMatch,
+  //           isSelected: true,
+  //           isExactMatch: true
+  //         });
+  //       }
+  //       // If there's an exact match in API but not selected, add it as first option
+  //       else if (exactApiMatch) {
+  //         options.push({
+  //           ...exactApiMatch,
+  //           isExactMatch: true
+  //         });
+  //       }
+
+  //       // Add all API symptoms that are not already selected and not the exact match
+  //       const filteredApiSymptoms = apiSymptoms.filter(s => {
+  //         // Skip if this symptom is already selected
+  //         if (selectedSymptoms.some(sel => sel.id === s.data.id)) {
+  //           return false;
+  //         }
+  //         // Skip if this is the exact match we already added
+  //         if (exactApiMatch && s.data.id === exactApiMatch.data.id) {
+  //           return false;
+  //         }
+  //         return true;
+  //       });
+
+  //       options = [...options, ...filteredApiSymptoms];
+  //       setSymptomOptions(options);
+  //     })
+  //     .catch((err) => console.log(err))
+  //     .finally(() => {
+  //       setSymptomLoading(false);
+  //     });
+  // }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
+
   const handleSymptomSearch = useCallback((searchText) => {
-    setSymptomLoading(true);
-    axios
-      .get(
-        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-      )
-      .then((res) => {
-        // Get all symptoms from API response
-        const apiSymptoms = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
-
-        // Check if search text exactly matches any already selected symptom
-        const exactSelectedMatch = selectedSymptoms.find(
-          s => s.symptomes.toLowerCase() === searchText.toLowerCase()
-        );
-
-        // Check if search text exactly matches any API symptom
-        const exactApiMatch = apiSymptoms.find(
-          s => s.value.toLowerCase() === searchText.toLowerCase()
-        );
-
-        let options = [];
-
-        // If there's an exact match in selected symptoms, add it as first option
-        if (exactSelectedMatch) {
-          options.push({
-            value: exactSelectedMatch.symptomes,
-            data: exactSelectedMatch,
-            isSelected: true,
-            isExactMatch: true
-          });
-        }
-        // If there's an exact match in API but not selected, add it as first option
-        else if (exactApiMatch) {
-          options.push({
-            ...exactApiMatch,
-            isExactMatch: true
-          });
-        }
-
-        // Add all API symptoms that are not already selected and not the exact match
-        const filteredApiSymptoms = apiSymptoms.filter(s => {
-          // Skip if this symptom is already selected
-          if (selectedSymptoms.some(sel => sel.id === s.data.id)) {
-            return false;
-          }
-          // Skip if this is the exact match we already added
-          if (exactApiMatch && s.data.id === exactApiMatch.data.id) {
-            return false;
-          }
-          return true;
+  setSymptomLoading(true);
+  axios
+    .get(
+      `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
+    )
+    .then((res) => {
+      // Get all symptoms from API response - API already returns them alphabetically
+      const apiSymptoms = res?.data
+        ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+        ?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
         });
 
-        options = [...options, ...filteredApiSymptoms];
-        setSymptomOptions(options);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setSymptomLoading(false);
-      });
-  }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
+      // Mark which symptoms are already selected
+      const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
+      
+      const options = apiSymptoms.map(symptom => ({
+        ...symptom,
+        isSelected: selectedSymptomIds.has(symptom.data.id),
+        isExactMatch: symptom.value.toLowerCase() === searchText.toLowerCase()
+      }));
+
+      setSymptomOptions(options);
+    })
+    .catch((err) => console.log(err))
+    .finally(() => {
+      setSymptomLoading(false);
+    });
+}, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     // If the selected option is marked as already selected, show message and return
