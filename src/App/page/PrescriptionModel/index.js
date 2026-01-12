@@ -2279,45 +2279,88 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     return () => clearTimeout(debounceTimer);
   }, [findingsSearchField]);
 
+  // const handleFindingsSearch = useCallback(async (searchText) => {
+  //   if (!searchText || searchText.length < 2) {
+  //     setFindingsSearchOptions([]);
+  //     return;
+  //   }
+
+  //   setFindingsSearchLoading(true);
+  //   try {
+  //     // Get branch ID from localStorage
+  //     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      
+  //     if (!branchId) {
+  //       console.error('Branch ID not found in localStorage');
+  //       setFindingsSearchOptions([]);
+  //       return;
+  //     }
+
+  //     // Updated API endpoint with branch ID and is_observation parameter
+  //     const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+  //       params: {
+  //         branch: parseInt(branchId),
+  //         is_observation: true,
+  //         search: searchText
+  //       }
+  //     });
+      
+  //     const options = response?.data?.map((each) => ({
+  //       value: each?.symptomes,
+  //       data: each,
+  //     }));
+      
+  //     setFindingsSearchOptions(options);
+  //   } catch (err) {
+  //     console.error("Error fetching findings search results:", err);
+  //     setFindingsSearchOptions([]);
+  //   } finally {
+  //     setFindingsSearchLoading(false);
+  //   }
+  // }, [dataValue?.dataState?.selectedBranch]);
+
   const handleFindingsSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.length < 2) {
+  if (!searchText || searchText.length < 2) {
+    setFindingsSearchOptions([]);
+    return;
+  }
+
+  setFindingsSearchLoading(true);
+  try {
+    // Get branch ID from localStorage
+    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+    
+    if (!branchId) {
+      console.error('Branch ID not found in localStorage');
       setFindingsSearchOptions([]);
       return;
     }
 
-    setFindingsSearchLoading(true);
-    try {
-      // Get branch ID from localStorage
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
-      if (!branchId) {
-        console.error('Branch ID not found in localStorage');
-        setFindingsSearchOptions([]);
-        return;
+    // Updated API endpoint with branch ID and is_observation parameter
+    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+      params: {
+        branch: parseInt(branchId),
+        is_observation: true,
+        search: searchText
       }
-
-      // Updated API endpoint with branch ID and is_observation parameter
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
-        params: {
-          branch: parseInt(branchId),
-          is_observation: true,
-          search: searchText
-        }
-      });
-      
-      const options = response?.data?.map((each) => ({
-        value: each?.symptomes,
-        data: each,
-      }));
-      
-      setFindingsSearchOptions(options);
-    } catch (err) {
-      console.error("Error fetching findings search results:", err);
-      setFindingsSearchOptions([]);
-    } finally {
-      setFindingsSearchLoading(false);
-    }
-  }, [dataValue?.dataState?.selectedBranch]);
+    });
+    
+    // Map the response directly to options, preserving the order from the API
+    const options = response?.data?.map((each, index) => ({
+      key: `finding-${index}`, // Add a key to preserve order
+      value: each?.symptomes,
+      label: each?.symptomes, // Explicitly set label
+      data: each,
+    }));
+    
+    setFindingsSearchOptions(options);
+  } catch (err) {
+    console.error("Error fetching findings search results:", err);
+    setFindingsSearchOptions([]);
+  } finally {
+    setFindingsSearchLoading(false);
+  }
+}, [dataValue?.dataState?.selectedBranch]);
 
   // Function to save new finding to backend with duplicate check
   const saveNewFinding = useCallback(async () => {
@@ -2351,29 +2394,54 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
+  // const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
+  //   // Check if finding already exists by ID
+  //   const findingExistsById = findings.some(
+  //     finding => finding.id === selectedObj?.data?.id
+  //   );
+    
+  //   // Check if finding already exists by name (case-insensitive)
+  //   const findingNameExists = findings.some(
+  //     finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
+  //   );
+    
+  //   if (findingExistsById || findingNameExists) {
+  //     message.warning('This finding already exists in the list');
+  //     setFindingsSearchField("");
+  //     setFindingsSearchOptions([]);
+  //     return;
+  //   }
+    
+  //   // Add the finding if it's not a duplicate
+  //   setFindings([...findings, selectedValue]);
+  //   setFindingsSearchField("");
+  //   setFindingsSearchOptions([]);
+  // }, [findings]);
+
+
   const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
-    // Check if finding already exists by ID
-    const findingExistsById = findings.some(
-      finding => finding.id === selectedObj?.data?.id
-    );
-    
-    // Check if finding already exists by name (case-insensitive)
-    const findingNameExists = findings.some(
-      finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
-    );
-    
-    if (findingExistsById || findingNameExists) {
-      message.warning('This finding already exists in the list');
-      setFindingsSearchField("");
-      setFindingsSearchOptions([]);
-      return;
-    }
-    
-    // Add the finding if it's not a duplicate
-    setFindings([...findings, selectedValue]);
+  // Check if finding already exists by ID
+  const findingExistsById = findings.some(
+    finding => finding.id === selectedObj?.data?.id
+  );
+  
+  // Check if finding already exists by name (case-insensitive)
+  const findingNameExists = findings.some(
+    finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
+  );
+  
+  if (findingExistsById || findingNameExists) {
+    message.warning('This finding already exists in the list');
     setFindingsSearchField("");
     setFindingsSearchOptions([]);
-  }, [findings]);
+    return;
+  }
+  
+  // Add the finding if it's not a duplicate
+  setFindings([...findings, selectedValue]);
+  setFindingsSearchField("");
+  setFindingsSearchOptions([]);
+}, [findings]);
 
   // const handleSymptomSearch = useCallback((searchText) => {
   //   setSymptomLoading(true);
@@ -2574,27 +2642,70 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   }, [selectedDiagnosis]);
 
+  // const handleDiagnosisSearch = useCallback((params = {}) => {
+  //   setDiagnosisLoading(true);
+  //   axios
+  //     .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+  //     .then((res) => {
+  //       const options = res?.data?.map((each) => {
+  //         return {
+  //           value: each?.symptomes,
+  //           data: each,
+  //         };
+  //       });
+  //       setDiagnosisOptions(options);
+  //     })
+  //     .catch((err) => console.log(err))
+  //     .finally(() => {
+  //       setDiagnosisLoading(false);
+  //     });
+  // }, []);
+
   const handleDiagnosisSearch = useCallback((params = {}) => {
-    setDiagnosisLoading(true);
-    axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const options = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
-        setDiagnosisOptions(options);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => {
-        setDiagnosisLoading(false);
-      });
-  }, []);
+  setDiagnosisLoading(true);
+  axios
+    .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+    .then((res) => {
+      // Map the response directly to options, preserving the order from the API
+      const options = res?.data?.map((each, index) => ({
+        key: `diagnosis-${index}`, // Add a key to preserve order
+        value: each?.symptomes,
+        label: each?.symptomes, // Explicitly set label
+        data: each,
+      }));
+      setDiagnosisOptions(options);
+    })
+    .catch((err) => console.log(err))
+    .finally(() => {
+      setDiagnosisLoading(false);
+    });
+}, []);
   
 
-  const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
+//   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
+//   // Check if diagnosis already exists by ID
+//   const diagnosisExistsById = selectedDiagnosis.some(
+//     diagnosis => diagnosis.id === selectedObj?.data?.id
+//   );
+  
+//   // Check if diagnosis already exists by name (case-insensitive)
+//   const diagnosisExistsByName = selectedDiagnosis.some(
+//     diagnosis => diagnosis.symptomes?.toLowerCase() === selectedValue.toLowerCase()
+//   );
+  
+//   if (diagnosisExistsById || diagnosisExistsByName) {
+//     message.info('Diagnosis already added');
+//     setDiagnosisField("");
+//     setDiagnosisOptions([]);
+//     return;
+//   }
+  
+//   // Add the diagnosis if it's not a duplicate
+//   setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
+//   setDiagnosisField("");
+//   setDiagnosisOptions([]);
+// }, [selectedDiagnosis]);
+const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   // Check if diagnosis already exists by ID
   const diagnosisExistsById = selectedDiagnosis.some(
     diagnosis => diagnosis.id === selectedObj?.data?.id
