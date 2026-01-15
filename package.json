@@ -27,6 +27,7 @@
     "lodash": "^4.17.21",
     "lucide-react": "^0.513.0",
     "moment": "^2.29.4",
+    "papaparse": "^5.5.3",
     "pdfmake": "^0.2.20",
     "qrcode": "^1.5.4",
     "qrcode.react": "^3.1.0",
@@ -44,7 +45,8 @@
     "sass": "^1.89.1",
     "slick-carousel": "^1.8.1",
     "transliteration": "^2.3.5",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "xlsx": "^0.18.5"
   },
   "scripts": {
     "start": "react-scripts start",
