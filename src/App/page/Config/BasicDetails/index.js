@@ -1,3 +1,4 @@
+
 import React from 'react'
 import { Card, Typography, Row, Col, Button, Tag, Space, Alert } from "antd";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +10,8 @@ import {
   BankOutlined,
   DashboardOutlined,
   InfoCircleOutlined,
-  CheckCircleOutlined
+  CheckCircleOutlined,
+  CameraOutlined
 } from "@ant-design/icons";
 
 const BasicDetails = () => {
@@ -50,6 +52,17 @@ const BasicDetails = () => {
       gradient: "linear-gradient(135deg, #fa8c16 0%, #d46b08 100%)",
       status: "not-started",
       importance: "Medium"
+    },
+    {
+      key: "clinic-premises",
+      title: "Clinic Premises",
+      description: "Upload photos of your clinic's interior and exterior to showcase your facility",
+      icon: <CameraOutlined />,
+      path: "/clinic-premises",
+      color: "#13c2c2",
+      gradient: "linear-gradient(135deg, #13c2c2 0%, #08979c 100%)",
+      status: "not-started",
+      importance: "High"
     },
     {
       key: "pan-gst-details",
