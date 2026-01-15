@@ -392,6 +392,12 @@ const routes = [
     roles: [1, 6, 7, 8],
   },
   {
+    path: "/clinic-premises",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/Clinic Premises")),
+    roles: [1, 7, 8],
+  },
+  {
     path: "/pan-gst-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/PanGSTDetails")),
@@ -419,6 +425,12 @@ const routes = [
     path: "/config/emr",
     exact: true,
     Component: lazy(() => import("./page/Config/EMRSettings/EMRSettings")),
+    roles: [4, 7],
+  },
+  {
+    path: "/config/office-invites",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeInvites/OfficeInvites")),
     roles: [4, 7],
   },
   {
