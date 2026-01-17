@@ -1,3 +1,4 @@
+
 import React, { useRef, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
@@ -11,10 +12,10 @@ import {
   message,
   Drawer,
   List,
-  FloatButton,
   Avatar,
   Card,
   Badge,
+  Modal,
 } from "antd";
 import {
   PrinterOutlined,
@@ -22,13 +23,16 @@ import {
   UndoOutlined,
   UploadOutlined,
   UnorderedListOutlined,
+  CameraOutlined,
+  SwapOutlined,
+  CloseCircleOutlined,
+  CheckOutlined,
+  RetweetOutlined,
 } from "@ant-design/icons";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
 import PostPrescriptionGenerationModal from "../PrescriptionModel/PostPrescriptionGenerationModal";
 import "./index.css";
-import MyDesktop from "../../component/UtilComponents/MyDesktop";
-import MyMobile from "../../component/UtilComponents/MyMobile";
 import Meta from "antd/es/card/Meta";
 import { getTimestamp } from "../../utils/timeProvider";
 
@@ -43,23 +47,29 @@ const ImageCanvas = () => {
     appointment_number,
     analogImage,
     analogDetails = { height: 0, width: 0 },
-    patientName, // coming from location state
-    patientList, // coming from location state (array of patients)
+    patientName,
+    patientList,
   } = location.state || {};
+
+  // Responsive State
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
   const localEraserStrokeWidth = localStorage.getItem("eraserStrokeWidth");
 
   const canvasRef = useRef(null);
   const canvasContainerRef = useRef(null);
+
+  // Camera refs
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
   const [isDrawing, setIsDrawing] = useState(false);
   const [imageUrl, setImageUrl] = useState(analogImage || null);
   const [strokeColor, setStrokeColor] = useState("#000000");
-  // Base stroke width that will be adjusted by zoom
   const [baseStrokeWidth, setBaseStrokeWidth] = useState(
     localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
   );
-  // Actual stroke width after zoom adjustment
   const [strokeWidth, setStrokeWidth] = useState(
     localPencilStrokeWidth ? Number(localPencilStrokeWidth) : 1
   );
@@ -69,7 +79,6 @@ const ImageCanvas = () => {
   const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
-  // Base eraser width that will be adjusted by zoom
   const [baseEraserStrokeWidth, setBaseEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
@@ -89,7 +98,12 @@ const ImageCanvas = () => {
   const [showCursor, setShowCursor] = useState(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [dpr, setDpr] = useState(window.devicePixelRatio || 1);
-  
+
+  // Camera State
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const [capturedImage, setCapturedImage] = useState(null);
+  const [facingMode, setFacingMode] = useState('environment');
+
   // Pinch zoom state
   const [isPinching, setIsPinching] = useState(false);
   const [initialPinchDistance, setInitialPinchDistance] = useState(null);
@@ -101,7 +115,128 @@ const ImageCanvas = () => {
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
 
-  // Handle image upload
+  // Handle Window Resize for Responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      const mobileView = window.innerWidth < 768;
+      setIsMobile(mobileView);
+      setDpr(window.devicePixelRatio || 1);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // --- Camera Functions ---
+  const startCamera = async () => {
+    try {
+      const constraints = {
+        video: {
+          facingMode: facingMode,
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.muted = true;
+        videoRef.current.play();
+      }
+    } catch (err) {
+      console.error("Error accessing camera:", err);
+      message.error("Unable to access camera. Please check permissions.");
+      setIsCameraModalOpen(false);
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  };
+
+  const openCameraModal = () => {
+    setCapturedImage(null);
+    setIsCameraModalOpen(true);
+    setTimeout(startCamera, 100);
+  };
+
+  const closeCameraModal = () => {
+    stopCamera();
+    setCapturedImage(null);
+    setIsCameraModalOpen(false);
+  };
+
+  const switchCamera = () => {
+    const newMode = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(newMode);
+    stopCamera();
+    setTimeout(startCamera, 100);
+  };
+
+  const takePicture = () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      message.error("Camera not ready. Please try again.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+
+    if (facingMode === 'user') {
+       ctx.translate(canvas.width, 0);
+       ctx.scale(-1, 1);
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const dataUrl = canvas.toDataURL("image/png");
+    setCapturedImage(dataUrl);
+  };
+
+  const handleConfirmPicture = () => {
+    if (!capturedImage) return;
+
+    const img = new Image();
+    img.onload = () => {
+      setImageUrl(capturedImage);
+      setImageDimensions({ width: img.width, height: img.height });
+      setZoomScale(1);
+      setCanvasOffset({ x: 0, y: 0 });
+
+      message.success("Image captured successfully!");
+      closeCameraModal();
+    };
+    img.src = capturedImage;
+  };
+
+  const handleRetakePicture = () => {
+    setCapturedImage(null);
+    if (videoRef.current) {
+      videoRef.current.play();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
   const handleImageUpload = (file) => {
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -113,16 +248,23 @@ const ImageCanvas = () => {
       };
     };
     reader.readAsDataURL(file);
-    return false; // Prevent default upload behavior
+    return false;
   };
 
-  // Compute a scaling factor (fitScale) so that the image fits within the viewport
+  // Compute a scaling factor (fitScale) dynamically based on layout
   useEffect(() => {
-    const handleResize = () => {
+    const calculateFitScale = () => {
       if (imageDimensions.width && imageDimensions.height) {
-        const leftToolbarWidth = 106;
+        // Desktop: Sidebar width ~96px. Mobile: Bottom bar height ~70px.
+        const leftToolbarWidth = isMobile ? 0 : 96; 
+        const bottomToolbarHeight = isMobile ? 70 : 0;
+        
+        // Header height approx
+        const headerHeight = 80; 
+
         const availableWidth = window.innerWidth - leftToolbarWidth - 20;
-        const availableHeight = window.innerHeight - 150;
+        const availableHeight = window.innerHeight - headerHeight - bottomToolbarHeight - 20;
+
         const scale = Math.min(
           availableWidth / imageDimensions.width,
           availableHeight / imageDimensions.height,
@@ -133,10 +275,11 @@ const ImageCanvas = () => {
       }
     };
 
-    window.addEventListener("resize", handleResize);
-    handleResize(); // Initial calculation
-    return () => window.removeEventListener("resize", handleResize);
-  }, [imageDimensions]);
+    // Recalculate on resize, image load, or mobile/desktop switch
+    calculateFitScale();
+    window.addEventListener("resize", calculateFitScale);
+    return () => window.removeEventListener("resize", calculateFitScale);
+  }, [imageDimensions, isMobile]);
 
   // Draw the image on the canvas
   useEffect(() => {
@@ -149,25 +292,25 @@ const ImageCanvas = () => {
     ) {
       const scaledWidth = imageDimensions.width * fitScale;
       const scaledHeight = imageDimensions.height * fitScale;
-      
-      // Set the canvas dimensions for rendering
+
       canvas.width = scaledWidth * dpr;
       canvas.height = scaledHeight * dpr;
-      
-      // Set the display size (CSS)
+
       canvas.style.width = `${scaledWidth}px`;
       canvas.style.height = `${scaledHeight}px`;
-      
+
       const ctx = canvas.getContext("2d");
-      
-      // Scale all drawing operations by the device pixel ratio
       ctx.scale(dpr, dpr);
-      
+
       ctx.willReadFrequently = true;
       const img = new Image();
-      img.crossOrigin = "use-credentials";
-      // Cache buster
-      img.src = imageUrl + `?date=${getTimestamp()}`;
+
+      if (imageUrl.startsWith('data:')) {
+        img.src = imageUrl;
+      } else {
+        img.crossOrigin = "use-credentials";
+        img.src = imageUrl + `?date=${getTimestamp()}`;
+      }
 
       img.onload = () => {
         try {
@@ -177,9 +320,7 @@ const ImageCanvas = () => {
           setOriginalImageData(imageData);
           saveHistory();
         } catch (error) {
-          console.error(
-            "Error: The image cannot be edited due to CORS restrictions."
-          );
+          console.error("Error: The image cannot be edited due to CORS restrictions.");
         }
       };
     }
@@ -204,13 +345,17 @@ const ImageCanvas = () => {
     if (canvas) {
       const ctx = canvas.getContext("2d");
       ctx.willReadFrequently = true;
-      
-      // Clear the canvas with device pixel ratio in mind
       ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-      
+
       if (imageUrl) {
         const img = new Image();
-        img.src = imageUrl;
+        if (imageUrl.startsWith('data:')) {
+          img.src = imageUrl;
+        } else {
+          img.crossOrigin = "use-credentials";
+          img.src = imageUrl + `?date=${getTimestamp()}`;
+        }
+
         img.onload = () => {
           const scaledWidth = imageDimensions.width * fitScale;
           const scaledHeight = imageDimensions.height * fitScale;
@@ -250,9 +395,7 @@ const ImageCanvas = () => {
     });
   };
 
-  // Function to adjust stroke widths based on zoom scale
   const adjustStrokeWidthForZoom = (baseWidth) => {
-    // Inverse relationship: as zoom increases, stroke width decreases proportionally
     return baseWidth / zoomScale;
   };
 
@@ -271,7 +414,7 @@ const ImageCanvas = () => {
   const toggleEraser = () => {
     setSelectedTool("eraser");
     setIsErasing(true);
-    setBaseStrokeWidth(eraserStrokeWidth);
+    setBaseEraserStrokeWidth(eraserStrokeWidth);
     setStrokeWidth(adjustStrokeWidthForZoom(eraserStrokeWidth));
   };
 
@@ -280,9 +423,6 @@ const ImageCanvas = () => {
     if (canvas && originalImageData) {
       const ctx = canvas.getContext("2d");
       const radius = eraserStrokeWidth / 2;
-      
-      // With our corrected coordinates, we don't need to multiply by dpr again
-      // since getCanvasCoordinates already accounts for it
       ctx.putImageData(
         originalImageData,
         0,
@@ -295,14 +435,12 @@ const ImageCanvas = () => {
     }
   };
 
-  // Calculate distance between two touch points
   const getTouchDistance = (touch1, touch2) => {
     const dx = touch1.clientX - touch2.clientX;
     const dy = touch1.clientY - touch2.clientY;
     return Math.sqrt(dx * dx + dy * dy);
   };
 
-  // Calculate midpoint between two touch points
   const getTouchCenter = (touch1, touch2) => {
     return {
       x: (touch1.clientX + touch2.clientX) / 2,
@@ -310,23 +448,20 @@ const ImageCanvas = () => {
     };
   };
 
-  // Handle touch start events for drawing or pinch zoom
   const handleTouchStart = (e) => {
     e.preventDefault();
-    
+
     if (e.touches.length === 2) {
-      // Start pinch zoom
       setIsPinching(true);
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
       const distance = getTouchDistance(touch1, touch2);
       const center = getTouchCenter(touch1, touch2);
-      
+
       setInitialPinchDistance(distance);
       setInitialZoomScale(zoomScale);
       setPinchCenter(center);
-      
-      // Store touch info
+
       lastTouchRef.current = {
         count: 2,
         points: [
@@ -334,207 +469,174 @@ const ImageCanvas = () => {
           { x: touch2.clientX, y: touch2.clientY }
         ]
       };
-      
-      // End drawing if it was in progress
+
       if (isDrawing) {
         setIsDrawing(false);
         saveHistory();
       }
     } else if (e.touches.length === 1) {
-      // Single touch - for drawing or scrolling (if pointer tool)
       lastTouchRef.current = {
         count: 1,
         points: [{ x: e.touches[0].clientX, y: e.touches[0].clientY }]
       };
-      
+
       if (selectedTool !== "pointer") {
         startDrawing(e);
       }
-      // Pointer tool doesn't start drawing, allowing default touch behavior for scrolling
     }
   };
 
-  // Handle touch move events
   const handleTouchMove = (e) => {
     e.preventDefault();
-    
+
     if (e.touches.length === 2 && lastTouchRef.current.count === 2) {
-      // Handle pinch zoom
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
       const currentDistance = getTouchDistance(touch1, touch2);
       const center = getTouchCenter(touch1, touch2);
-      
+
       if (initialPinchDistance && initialPinchDistance > 0) {
-        // Calculate new zoom scale
         const scaleFactor = currentDistance / initialPinchDistance;
         const newZoomScale = Math.max(0.3, Math.min(3, initialZoomScale * scaleFactor));
-        
-        // Calculate canvas container position
+
         const canvasContainer = canvasContainerRef.current;
         const containerRect = canvasContainer.getBoundingClientRect();
-        
-        // Calculate offset adjustment based on pinch center
+
         const offsetX = canvasOffset.x + (pinchCenter.x - center.x) / zoomScale;
         const offsetY = canvasOffset.y + (pinchCenter.y - center.y) / zoomScale;
-        
+
         setZoomScale(newZoomScale);
         setPinchCenter(center);
         setCanvasOffset({ x: offsetX, y: offsetY });
-        
-        // Adjust stroke width based on new zoom scale
+
         if (baseStrokeWidth) {
           setStrokeWidth(adjustStrokeWidthForZoom(baseStrokeWidth));
         }
       }
-      
-      // End any drawing in progress
+
       if (isDrawing) {
         setIsDrawing(false);
         saveHistory();
       }
     } else if (e.touches.length === 1 && !isPinching) {
-      // Single touch - for drawing or scrolling (if pointer)
       if (isDrawing && selectedTool !== "pointer") {
         draw(e);
       }
-      // With pointer tool selected, default touch behavior allows scrolling
     }
   };
 
-  // Handle touch end events
   const handleTouchEnd = (e) => {
     e.preventDefault();
-    
-    // If we were pinching and now have fewer than 2 touches
+
     if (isPinching && e.touches.length < 2) {
       setIsPinching(false);
       setInitialPinchDistance(null);
       setInitialZoomScale(zoomScale);
     }
-    
-    // Update lastTouchRef based on remaining touches
+
     lastTouchRef.current = {
       count: e.touches.length,
-      points: Array.from(e.touches).map(touch => ({ 
-        x: touch.clientX, 
-        y: touch.clientY 
+      points: Array.from(e.touches).map(touch => ({
+        x: touch.clientX,
+        y: touch.clientY
       }))
     };
-    
-    // End drawing if needed
+
     if (isDrawing) {
       stopDrawing(e);
     }
   };
 
-  // Get correct canvas coordinates from mouse or touch events
   const getCanvasCoordinates = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
-    let clientX, clientY, pressure = 0.5; // Default pressure
-    
+    let clientX, clientY, pressure = 0.5;
+
     if (e.touches) {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
-      // Use pressure API if available (for stylus)
       if (e.touches[0].force !== undefined) {
         pressure = Math.max(0.1, e.touches[0].force);
       }
     } else {
       clientX = e.clientX;
       clientY = e.clientY;
-      // Use pressure API if available (for stylus)
       if (e.pressure !== undefined) {
         pressure = Math.max(0.1, e.pressure);
       }
     }
-    
-    // Calculate coordinates with correct zoom scale and offset adjustments
-    // First calculate the position within the scaled display area
+
     const scaleDisplayX = (clientX - rect.left) / zoomScale;
     const scaleDisplayY = (clientY - rect.top) / zoomScale;
-    
-    // Then adjust for any canvas offset and convert to actual canvas coordinates
+
     const x = (scaleDisplayX - canvasOffset.x) * (canvas.width / (rect.width / zoomScale)) / dpr;
     const y = (scaleDisplayY - canvasOffset.y) * (canvas.height / (rect.height / zoomScale)) / dpr;
-    
+
     return { x, y, pressure };
   };
 
   const startDrawing = (e) => {
-    // If tool is pointer, we don't start drawing
     if (selectedTool === "pointer" || isPinching) return;
-    
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     const { x, y, pressure } = getCanvasCoordinates(e);
-    
+
     const ctx = canvas.getContext("2d");
     ctx.beginPath();
-    // Using exact coordinates without the +0.5 offset
     ctx.moveTo(x, y);
     setIsDrawing(true);
-    
-    // Set canvas quality settings for smooth lines
+
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = strokeColor;
-    
-    // Adjust stroke width based on pressure and zoom scale
-    const zoomAdjustedWidth = strokeWidth; // already adjusted by zoom
+
+    const zoomAdjustedWidth = strokeWidth;
     const pressureAdjustedWidth = zoomAdjustedWidth * (0.5 + pressure * 1.5);
     ctx.lineWidth = pressureAdjustedWidth;
-    
-    // Update cursor position for visual feedback
+
     updateCursorPosition(e);
   };
 
   const draw = (e) => {
     if (!isDrawing || isPinching) return;
-    
-    // If tool is pointer, we don't draw
+
     if (selectedTool === "pointer") return;
-  
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-  
+
     const { x, y, pressure } = getCanvasCoordinates(e);
-  
-    // Don't add the 0.5 offset when using high DPR displays, as it can cause misalignment
-    // With the corrected coordinates, we don't need to artificially offset
+
     const alignedX = x;
     const alignedY = y;
-  
+
     const ctx = canvas.getContext("2d");
-  
-    // Adjust stroke width dynamically based on pressure and zoom
-    const zoomAdjustedWidth = strokeWidth; // already adjusted by zoom
+
+    const zoomAdjustedWidth = strokeWidth;
     const pressureAdjustedWidth = zoomAdjustedWidth * (0.5 + pressure * 1.5);
     ctx.lineWidth = pressureAdjustedWidth;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = strokeColor;
-  
+
     if (selectedTool === "eraser") {
       erase(alignedX, alignedY);
     } else {
       ctx.lineTo(alignedX, alignedY);
       ctx.stroke();
     }
-  
-    // Update cursor position for visual feedback
+
     updateCursorPosition(e);
   };
-  
 
   const updateCursorPosition = (e) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     let clientX, clientY;
-    
+
     if (e.touches) {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
@@ -542,9 +644,7 @@ const ImageCanvas = () => {
       clientX = e.clientX;
       clientY = e.clientY;
     }
-    
-    // Just use the raw client coordinates for the cursor
-    // This ensures the cursor is always directly under the mouse/touch point
+
     setCursorPos({ x: clientX, y: clientY });
   };
 
@@ -569,6 +669,11 @@ const ImageCanvas = () => {
 
   const onSubmit = () => {
     const canvas = canvasRef.current;
+    if (!canvas) {
+      message.error("Canvas not found.");
+      return Promise.reject("Canvas not found");
+    }
+
     const dataUrl = canvas.toDataURL("image/png");
     const blob = dataURLtoBlob(dataUrl);
     const file = new File(
@@ -665,14 +770,12 @@ const ImageCanvas = () => {
           if (selectedTool === "eraser") {
             setEraserStrokeWidth(value);
             setBaseEraserStrokeWidth(value);
-            // Apply zoom adjustment
             const adjustedWidth = adjustStrokeWidthForZoom(value);
             setStrokeWidth(adjustedWidth);
             localStorage.setItem("eraserStrokeWidth", value);
           } else {
             setPencilStrokeWidth(value);
             setBaseStrokeWidth(value);
-            // Apply zoom adjustment
             const adjustedWidth = adjustStrokeWidthForZoom(value);
             setStrokeWidth(adjustedWidth);
             localStorage.setItem("pencilStrokeWidth", value);
@@ -682,23 +785,21 @@ const ImageCanvas = () => {
     </div>
   );
 
-  // Prevent pull-to-refresh on touch devices, except when using pointer tool
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas) {
       document.body.style.overflow = selectedTool === "pointer" ? 'auto' : 'hidden';
       document.documentElement.style.overflow = selectedTool === "pointer" ? 'auto' : 'hidden';
-      
+
       const preventDefault = (e) => {
-        // Only prevent default if not using pointer tool
         if (selectedTool !== "pointer") {
           e.preventDefault();
         }
       };
-      
+
       canvas.addEventListener("touchstart", preventDefault, { passive: false });
       canvas.addEventListener("touchmove", preventDefault, { passive: false });
-      
+
       return () => {
         document.body.style.overflow = '';
         document.documentElement.style.overflow = '';
@@ -711,12 +812,9 @@ const ImageCanvas = () => {
   const scaledCanvasWidth = imageDimensions.width * fitScale;
   const scaledCanvasHeight = imageDimensions.height * fitScale;
 
-  // Custom cursor component that correctly follows the mouse position
   const CustomCursor = () => {
     if (!showCursor || selectedTool === "pointer" || !imageUrl) return null;
-
     const cursorSize = selectedTool === "eraser" ? eraserStrokeWidth : pencilStrokeWidth;
-    
     return (
       <div
         style={{
@@ -735,232 +833,181 @@ const ImageCanvas = () => {
     );
   };
 
-  // Helper message for zoom instructions
-  const ZoomInstructions = () => {
-    if (!imageUrl) return null;
-    
-    return (
-      <div 
-        style={{
-          position: "absolute",
-          bottom: 10,
-          left: "50%",
-          transform: "translateX(-50%)",
-          backgroundColor: "rgba(0,0,0,0.6)",
-          color: "white",
-          padding: "5px 10px",
-          borderRadius: "4px",
-          fontSize: "12px",
-          zIndex: 100,
-          pointerEvents: "none",
-          opacity: 0.8,
-        }}
-      >
-        Use two fingers to pinch zoom while drawing
-      </div>
-    );
+  // --- Styles for Responsive Layout ---
+  
+  // Desktop Sidebar Styles
+  const sidebarStyle = {
+    width: "80px",
+    backgroundColor: "#f9f9f9",
+    padding: "16px",
+    borderRadius: "8px",
+    marginRight: "16px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "12px",
+    border: "1px solid #e0dede",
+    zIndex: 10,
+    flexShrink: 0,
+    height: isMobile ? "auto" : "calc(100vh - 120px)", // Adjust height based on view
+    overflowY: "auto",
+  };
+
+  // Mobile Bottom Bar Styles
+  const mobileBottomBarStyle = {
+    position: "fixed",
+    bottom: 0,
+    left: 0,
+    width: "100%",
+    height: "70px",
+    backgroundColor: "#f9f9f9",
+    borderTop: "1px solid #e0dede",
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start", // Align items to start to allow scrolling
+    padding: "0 10px",
+    gap: "15px",
+    zIndex: 1000,
+    overflowX: "auto", // Allow horizontal scroll
+    overflowY: "hidden",
+    // Hide scrollbar
+    scrollbarWidth: "none", 
+    msOverflowStyle: "none",
   };
 
   return (
     <div
       style={{
-        padding: "10px",
         display: "flex",
-        height: "calc(100vh - 100px)",
+        flexDirection: isMobile ? "column" : "row",
+        height: "calc(100vh - 50px)", // Full viewport height adjustment
+        padding: isMobile ? "0" : "10px",
         overflow: "hidden",
         position: "relative",
-        alignItems: "center",
       }}
-      className="canvas-tools-container py-2"
+      className="canvas-tools-container"
     >
-      {/* Left Toolbar */}
-      <div
-        style={{
-          width: "80px",
-          backgroundColor: "#f9f9f9",
-          padding: "16px",
-          borderRadius: "8px",
-          marginRight: "16px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "20px",
-          border: "1px solid #e0dede",
-          zIndex: 1,
-        }}
-        className="left-toolbar"
-      >
-        <Button
-          type={selectedTool === "pointer" ? "primary" : "default"}
-          size="large"
-          onClick={togglePointer}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-mouse-pointer"></i>
-        </Button>
-
-        <Button
-          type={selectedTool === "pencil" ? "primary" : "default"}
-          size="large"
-          onClick={togglePencil}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-pencil-alt"></i>
-        </Button>
-
-        <Button
-          type={selectedTool === "eraser" ? "primary" : "default"}
-          size="large"
-          onClick={toggleEraser}
-          disabled={!imageUrl}
-        >
-          <i className="fas fa-eraser"></i>
-        </Button>
-
-        <Button
-          shape="circle"
-          style={{
-            backgroundColor: "#0571d3",
-            width: "32px",
-            height: "32px",
-            border: "none",
-          }}
-          onClick={() => {
-            setStrokeColor("#0571d3");
-            setSelectedTool("pencil");
-          }}
-        />
-
-        <Button
-          shape="circle"
-          style={{
-            backgroundColor: "#e7191f",
-            width: "32px",
-            height: "32px",
-            border: "none",
-          }}
-          onClick={() => {
-            setStrokeColor("#e7191f");
-            setSelectedTool("pencil");
-          }}
-        />
-
-        <ColorPicker
-          value={strokeColor}
-          onChange={(color) => {
-            setStrokeColor(color.toHexString());
-            setSelectedTool("pencil");
-          }}
-        />
-
-        <Popover content={strokeWidthMenu} trigger="click" placement="right">
+      {/* --- DESKTOP SIDEBAR --- */}
+      {!isMobile && (
+        <div style={sidebarStyle} className="left-toolbar">
           <Button
+            type={selectedTool === "pointer" ? "primary" : "default"}
             size="large"
-            className="w-100"
-            type="default"
-            icon={<i className="fas fa-sliders-h"></i>}
+            onClick={togglePointer}
             disabled={!imageUrl}
-          />
-        </Popover>
-
-        <Button
-          size="large"
-          className="w-100"
-          icon={<UndoOutlined />}
-          onClick={undo}
-          disabled={!imageUrl || history.length < 1}
-        />
-
-        <Button
-          type="default"
-          size="large"
-          className="w-100"
-          icon={<DeleteOutlined />}
-          onClick={clearDrawing}
-          disabled={!imageUrl}
-        />
-
-        <Button
-          type="default"
-          size="large"
-          className="w-100"
-          icon={<PrinterOutlined />}
-          onClick={printCanvas}
-          disabled={!imageUrl}
-        />
-        <MyDesktop>
-          <Button
-            type="primary"
-            icon={<UnorderedListOutlined />}
-            onClick={() => setIsDrawerVisible(true)}
-          />
-        </MyDesktop>
-      </div>
-      <MyMobile>
-        <FloatButton
-          type="primary"
-          icon={<UnorderedListOutlined />}
-          onClick={() => setIsDrawerVisible(true)}
-        />
-      </MyMobile>
-
-      {/* Right Section */}
-      <div className="w-100">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-          className="mt-3 mb-3"
-        >
-          <p className="th-fw-500 th-20 m-0">
-            Prescription for : {patientName}
-          </p>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 3,
-              gap: 20,
-              background: "white",
-            }}
-            className="px-2 py-2 th-br-10 shadow-md border"
           >
-            <Tooltip title="Zoom Out">
-              <Button
-                onClick={() => {
+            <i className="fas fa-mouse-pointer"></i>
+          </Button>
+
+          <Button
+            type={selectedTool === "pencil" ? "primary" : "default"}
+            size="large"
+            onClick={togglePencil}
+            disabled={!imageUrl}
+          >
+            <i className="fas fa-pencil-alt"></i>
+          </Button>
+
+          <Button
+            type={selectedTool === "eraser" ? "primary" : "default"}
+            size="large"
+            onClick={toggleEraser}
+            disabled={!imageUrl}
+          >
+            <i className="fas fa-eraser"></i>
+          </Button>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+             <Button
+              shape="circle"
+              style={{ backgroundColor: "#0571d3", width: "32px", height: "32px", border: "none" }}
+              onClick={() => { setStrokeColor("#0571d3"); setSelectedTool("pencil"); }}
+            />
+            <Button
+              shape="circle"
+              style={{ backgroundColor: "#e7191f", width: "32px", height: "32px", border: "none" }}
+              onClick={() => { setStrokeColor("#e7191f"); setSelectedTool("pencil"); }}
+            />
+            <ColorPicker
+              value={strokeColor}
+              onChange={(color) => { setStrokeColor(color.toHexString()); setSelectedTool("pencil"); }}
+              style={{ width: '32px', height: '32px' }}
+            />
+          </div>
+
+          <Popover content={strokeWidthMenu} trigger="click" placement="right">
+            <Button size="large" type="default" icon={<i className="fas fa-sliders-h"></i>} disabled={!imageUrl} />
+          </Popover>
+
+          <Button size="large" icon={<UndoOutlined />} onClick={undo} disabled={!imageUrl || history.length < 1} />
+
+          <Button type="default" size="large" icon={<DeleteOutlined />} onClick={clearDrawing} disabled={!imageUrl} />
+
+          <Button type="default" size="large" icon={<CameraOutlined />} onClick={openCameraModal} />
+
+          <Button type="default" size="large" icon={<PrinterOutlined />} onClick={printCanvas} disabled={!imageUrl} />
+          
+          <Button 
+            type="primary" 
+            icon={<UnorderedListOutlined />} 
+            onClick={() => setIsDrawerVisible(true)} 
+            style={{ marginTop: 'auto' }}
+          />
+        </div>
+      )}
+
+      {/* --- MAIN CONTENT AREA (Canvas) --- */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+        
+        {/* Header */}
+        <div style={{ 
+            display: "flex", 
+            justifyContent: isMobile ? "center" : "space-between", 
+            alignItems: "center", 
+            padding: isMobile ? "10px" : "10px 20px",
+            borderBottom: "1px solid #eee",
+            backgroundColor: "#fff",
+            zIndex: 5
+          }}
+        >
+          <p className="th-fw-500 th-20 m-0" style={{ fontSize: isMobile ? "16px" : "20px", textAlign: "center" }}>
+            {isMobile ? `${patientName.split(' ')[0]}` : `Prescription for : ${patientName}`}
+          </p>
+          
+          <div style={{ 
+              display: "flex", 
+              justifyContent: "center", 
+              alignItems: "center", 
+              gap: 10, 
+              background: "white",
+              position: isMobile ? "absolute" : "static",
+              right: isMobile ? "10px" : "auto"
+            }}
+          >
+            {!isMobile && (
+               <Tooltip title="Zoom Out">
+                <Button onClick={() => {
                   const newZoomScale = Math.max(zoomScale - 0.1, 0.3);
                   setZoomScale(newZoomScale);
-                  // Adjust stroke width based on new zoom scale
-                  if (baseStrokeWidth) {
-                    setStrokeWidth(baseStrokeWidth / newZoomScale);
-                  }
-                }}
-                disabled={zoomScale <= 0.3}
-              >
-                ➖
-              </Button>
-            </Tooltip>
-            {zoomScale.toFixed(1)}
-            <Tooltip title="Zoom In">
-              <Button
-                onClick={() => {
+                  if (baseStrokeWidth) setStrokeWidth(baseStrokeWidth / newZoomScale);
+                }} disabled={zoomScale <= 0.3}>➖</Button>
+              </Tooltip>
+            )}
+            <span style={{ fontSize: "12px", minWidth: "30px", textAlign: "center" }}>{Math.round(zoomScale * 100)}%</span>
+            {!isMobile && (
+              <Tooltip title="Zoom In">
+                <Button onClick={() => {
                   const newZoomScale = Math.min(zoomScale + 0.1, 3);
                   setZoomScale(newZoomScale);
-                  // Adjust stroke width based on new zoom scale
-                  if (baseStrokeWidth) {
-                    setStrokeWidth(baseStrokeWidth / newZoomScale);
-                  }
-                }}
-                disabled={zoomScale >= 3}
-              >
-                ➕
-              </Button>
-            </Tooltip>
+                  if (baseStrokeWidth) setStrokeWidth(baseStrokeWidth / newZoomScale);
+                }} disabled={zoomScale >= 3}>➕</Button>
+              </Tooltip>
+            )}
           </div>
         </div>
+
+        {/* Canvas Container */}
         <div
           ref={canvasContainerRef}
           className="canvas-container"
@@ -970,13 +1017,14 @@ const ImageCanvas = () => {
             flexDirection: "column",
             width: "100%",
             overflow: selectedTool === "pointer" ? "auto" : "hidden",
-            marginLeft: "112px",
             position: "relative",
+            backgroundColor: "#f0f2f5",
+            marginBottom: isMobile ? "70px" : "0", // Space for bottom bar on mobile
+            padding: isMobile ? "10px" : "20px",
+            alignItems: "center", // Center canvas horizontally
+            justifyContent: "center" // Center canvas vertically
           }}
-          onMouseMove={(e) => {
-            updateCursorPosition(e);
-            setShowCursor(true);
-          }}
+          onMouseMove={(e) => { updateCursorPosition(e); setShowCursor(true); }}
           onMouseEnter={() => setShowCursor(true)}
           onMouseLeave={() => setShowCursor(false)}
         >
@@ -985,9 +1033,11 @@ const ImageCanvas = () => {
               <div
                 style={{
                   transform: `scale(${zoomScale})`,
-                  transformOrigin: "top left",
+                  transformOrigin: "center center",
                   width: scaledCanvasWidth,
                   height: scaledCanvasHeight,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                  backgroundColor: "#fff"
                 }}
               >
                 <canvas
@@ -997,54 +1047,234 @@ const ImageCanvas = () => {
                   onMouseMove={draw}
                   onMouseUp={stopDrawing}
                   onMouseOut={stopDrawing}
-                  onTouchStart={handleTouchStart}  
+                  onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
                   onTouchEnd={handleTouchEnd}
                   style={{
-                    border: "1px solid #d9d9d9",
                     display: "block",
-                    margin: "0 auto",
-                    cursor: selectedTool === "pointer" ? "grab" : "none", // Use grab cursor for pointer tool
-                    touchAction: selectedTool === "pointer" ? "auto" : "none", // Allow default touch behavior only with pointer tool
+                    cursor: selectedTool === "pointer" ? "grab" : "none",
+                    touchAction: selectedTool === "pointer" ? "auto" : "none",
                   }}
                 />
               </div>
               <CustomCursor />
             </>
           ) : (
-            <Dragger
-              accept="image/*"
-              beforeUpload={handleImageUpload}
-              showUploadList={false}
-              style={{ margin: "auto", marginTop: "20%" }}
-            >
-              <p className="ant-upload-drag-icon">
-                <UploadOutlined />
-              </p>
-              <p className="ant-upload-text">
-                Click or drag an image to upload
-              </p>
-            </Dragger>
+            <div style={{ width: "100%", maxWidth: "500px", padding: "20px" }}>
+              <Dragger accept="image/*" beforeUpload={handleImageUpload} showUploadList={false}>
+                <p className="ant-upload-drag-icon"><UploadOutlined style={{ fontSize: 48, color: "#1890ff" }} /></p>
+                <p className="ant-upload-text" style={{ fontSize: isMobile ? "16px" : "18px" }}>Click or drag image to upload</p>
+                <p className="ant-upload-hint">Or use the camera button below</p>
+              </Dragger>
+            </div>
           )}
         </div>
       </div>
+
+      {/* --- MOBILE BOTTOM TOOLBAR --- */}
+      {isMobile && (
+        <div style={mobileBottomBarStyle}>
+          {/* Tool Buttons */}
+          <Button
+            type={selectedTool === "pointer" ? "primary" : "default"}
+            size="large"
+            onClick={togglePointer}
+            disabled={!imageUrl}
+            style={{ flexShrink: 0 }}
+          >
+            <i className="fas fa-mouse-pointer"></i>
+          </Button>
+
+          <Button
+            type={selectedTool === "pencil" ? "primary" : "default"}
+            size="large"
+            onClick={togglePencil}
+            disabled={!imageUrl}
+            style={{ flexShrink: 0 }}
+          >
+            <i className="fas fa-pencil-alt"></i>
+          </Button>
+
+          <Button
+            type={selectedTool === "eraser" ? "primary" : "default"}
+            size="large"
+            onClick={toggleEraser}
+            disabled={!imageUrl}
+            style={{ flexShrink: 0 }}
+          >
+            <i className="fas fa-eraser"></i>
+          </Button>
+
+          {/* Colors (Compact) */}
+          <div style={{ display: 'flex', gap: '5px', flexShrink: 0 }}>
+             <Button
+              size="small"
+              style={{ backgroundColor: "#0571d3", width: "24px", height: "24px", border: "none", padding: 0 }}
+              onClick={() => { setStrokeColor("#0571d3"); setSelectedTool("pencil"); }}
+            />
+            <Button
+              size="small"
+              style={{ backgroundColor: "#e7191f", width: "24px", height: "24px", border: "none", padding: 0 }}
+              onClick={() => { setStrokeColor("#e7191f"); setSelectedTool("pencil"); }}
+            />
+            <ColorPicker
+              value={strokeColor}
+              onChange={(color) => { setStrokeColor(color.toHexString()); setSelectedTool("pencil"); }}
+              style={{ width: '24px', height: '24px', border: 'none', padding: 0 }}
+            />
+          </div>
+
+          {/* Actions */}
+          <Popover content={strokeWidthMenu} trigger="click" placement="top">
+            <Button size="large" icon={<i className="fas fa-sliders-h"></i>} disabled={!imageUrl} style={{ flexShrink: 0 }} />
+          </Popover>
+
+          <Button size="large" icon={<UndoOutlined />} onClick={undo} disabled={!imageUrl || history.length < 1} style={{ flexShrink: 0 }} />
+          <Button size="large" icon={<DeleteOutlined />} onClick={clearDrawing} disabled={!imageUrl} style={{ flexShrink: 0 }} />
+          
+          {/* Camera & Print */}
+          <Button size="large" icon={<CameraOutlined />} onClick={openCameraModal} style={{ flexShrink: 0 }} />
+          <Button size="large" icon={<PrinterOutlined />} onClick={printCanvas} disabled={!imageUrl} style={{ flexShrink: 0 }} />
+          
+          {/* Patient List Toggle (Unified in toolbar) */}
+          <Button 
+            type="primary" 
+            icon={<UnorderedListOutlined />} 
+            onClick={() => setIsDrawerVisible(true)}
+            style={{ marginLeft: "auto", flexShrink: 0 }}
+          />
+        </div>
+      )}
+
+      {/* Camera Modal */}
+      <Modal
+        title="Capture Prescription"
+        open={isCameraModalOpen}
+        onCancel={closeCameraModal}
+        footer={null}
+        width="90%"
+        style={{ top: 20 }}
+        bodyStyle={{ padding: 0, background: '#000', position: 'relative' }}
+        centered
+      >
+        <div style={{ position: 'relative', width: '100%', height: '60vh', background: '#000' }}>
+          {capturedImage ? (
+            <img 
+              src={capturedImage} 
+              alt="Capture Preview" 
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            ></video>
+          )}
+
+          <div 
+            style={{
+              position: 'absolute',
+              bottom: 20,
+              left: 0,
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 20,
+              zIndex: 10,
+            }}
+          >
+            {!capturedImage ? (
+              <>
+                <Button 
+                  icon={<SwapOutlined />} 
+                  shape="circle" 
+                  size="large"
+                  onClick={switchCamera}
+                  style={{ backgroundColor: 'rgba(255,255,255,0.3)', border: 'none', color: 'white' }}
+                />
+                <Button 
+                  type="primary"
+                  shape="circle"
+                  size="large"
+                  onClick={takePicture}
+                  style={{
+                    width: 70,
+                    height: 70,
+                    backgroundColor: 'white',
+                    color: '#000',
+                    border: '4px solid rgba(255,255,255,0.5)'
+                  }}
+                >
+                  <CameraOutlined style={{ fontSize: '24px' }} />
+                </Button>
+                <Button 
+                  icon={<CloseCircleOutlined />} 
+                  shape="circle" 
+                  size="large"
+                  onClick={closeCameraModal}
+                  style={{ backgroundColor: 'rgba(255,255,255,0.3)', border: 'none', color: 'white' }}
+                />
+              </>
+            ) : (
+              <>
+                <Button 
+                  type="default"
+                  shape="circle"
+                  size="large"
+                  onClick={handleRetakePicture}
+                  style={{
+                    width: 60,
+                    height: 60,
+                    backgroundColor: 'white',
+                    color: '#000',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <RetweetOutlined style={{ fontSize: '20px' }} />
+                </Button>
+                <Button 
+                  type="primary"
+                  shape="circle"
+                  size="large"
+                  onClick={handleConfirmPicture}
+                  style={{
+                    width: 70,
+                    height: 70,
+                    backgroundColor: '#52c41a',
+                    color: 'white',
+                    border: '4px solid rgba(255,255,255,0.5)'
+                  }}
+                >
+                  <CheckOutlined style={{ fontSize: '24px' }} />
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </Modal>
 
       <PostPrescriptionGenerationModal
         open={prescriptionGeneratedModal}
         handleNavigatePostCompletion={handleNavigatePostCompletion}
       />
 
-      {/* Drawer for Patient List */}
       <Drawer
         title={
           <div className="d-flex align-items-center" style={{ gap: 10 }}>
             <div>Patient List</div>
-            <Badge count={patientList.length} />
+            <Badge count={patientList ? patientList.length : 0} />
           </div>
         }
-        placement="right"
+        placement={isMobile ? "bottom" : "right"}
         onClose={() => setIsDrawerVisible(false)}
         open={isDrawerVisible}
+        height={isMobile ? "60vh" : undefined}
       >
         {patientList && patientList.length > 0 ? (
           <List
@@ -1057,19 +1287,11 @@ const ImageCanvas = () => {
               ].join(" ");
               return (
                 <List.Item>
-                  <Card 
-                    hoverable 
-                    styles={{
-                      body:{ padding: "15px 10px" }
-                    }}
-                  >
+                  <Card hoverable styles={{ body:{ padding: "15px 10px" }}}>
                     <Meta
                       style={{ alignItems: "center" }}
                       avatar={
-                        <Avatar
-                          size={40}
-                          style={{ backgroundColor: "#87d068" }}
-                        >
+                        <Avatar size={40} style={{ backgroundColor: "#87d068" }}>
                           {fullName.charAt(0)}
                         </Avatar>
                       }
