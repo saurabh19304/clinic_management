@@ -179,16 +179,22 @@ function PauseEqueue() {
     uploadEHR: true,
   });
 
+  // FIX: Track ID of specific settings record for current branch
+  const [columnSettingsRecordId, setColumnSettingsRecordId] = useState(null);
+
   // Add state for column settings loading
   const [loadingColumnSettings, setLoadingColumnSettings] = useState(false);
   const [savingColumnSettings, setSavingColumnSettings] = useState(false);
+
+  // Track last fetched branch ID
+  const lastFetchedBranchId = useRef(null);
 
   // Get screen breakpoints
   const screens = useBreakpoint();
   const isMobile = screens.xs;
   const isTablet = screens.sm && !screens.md;
 
-  // Function to fetch column settings from API
+  // FIX: Function to fetch column settings - HANDLES BOTH ARRAY AND OBJECT RESPONSE
   const fetchColumnSettings = useCallback(async (branchId) => {
     if (!branchId) return;
     
@@ -196,48 +202,88 @@ function PauseEqueue() {
     try {
       const response = await axios.get(`/apiV1/equeue-column-settings/?branch=${branchId}`);
       
-      if (response.data && response.data.length > 0) {
-        // Convert API format to component state format
-        const settings = response.data[0].settings_json;
+      let latestRecord = null;
+
+      // FIX: Check if response is an Array or a single Object
+      // If API filters by branch, it often returns the single record object directly, not an array.
+      if (Array.isArray(response.data)) {
+        if (response.data.length > 0) {
+          // Sort by ID descending to get the most recent record
+          const sortedData = response.data.sort((a, b) => b.id - a.id);
+          latestRecord = sortedData[0];
+        }
+      } else if (response.data) {
+        // Handle the case where API returns a single object directly
+        latestRecord = response.data;
+      }
+
+      if (latestRecord) {
+        // Save the ID of the record we are using
+        setColumnSettingsRecordId(latestRecord.id);
+        
+        const settings = latestRecord.settings_json;
+        
+        // Handle string or JSON parsing
+        const parsedSettings = typeof settings === 'string' ? JSON.parse(settings) : settings;
+        
         const columnVisibilityState = {};
         
-        settings.forEach(setting => {
+        parsedSettings.forEach(setting => {
           columnVisibilityState[setting.column] = setting.show;
         });
         
+        // Merge with defaults
         setColumnVisibility(prev => ({ ...prev, ...columnVisibilityState }));
+      } else {
+        // No settings found: Reset to defaults and clear record ID
+        setColumnVisibility({
+          appointmentCreatedTime: true,
+          stopwatch: true,
+          uploadEHR: true,
+        });
+        setColumnSettingsRecordId(null);
       }
     } catch (error) {
       console.error("Error fetching column settings:", error);
-      // If it's a 404, it just means no settings exist yet, which is fine
-      if (error.response && error.response.status !== 404) {
-        message.error("Failed to load column settings");
-      }
+      // If error (like 404), reset to defaults and clear ID
+      setColumnVisibility({
+        appointmentCreatedTime: true,
+        stopwatch: true,
+        uploadEHR: true,
+      });
+      setColumnSettingsRecordId(null);
     } finally {
       setLoadingColumnSettings(false);
     }
   }, []);
 
-  // Function to save column settings to API - MODIFIED TO ONLY USE POST
+  // FIX: Function to save column settings - ONLY USES POST AS REQUESTED
   const saveColumnSettings = useCallback(async (branchId, settings) => {
     if (!branchId) return;
     
     setSavingColumnSettings(true);
     try {
-      // Convert component state format to API format
       const settingsArray = Object.entries(settings).map(([column, show]) => ({
         column,
         show
       }));
       
-      // Always use POST to create/update settings
-      await axios.post(`/apiV1/equeue-column-settings/`, {
+      const payload = {
         branch: branchId,
         settings_json: settingsArray,
         is_active: true
-      });
+      };
+
+      // FIX: Always use POST, do not use PUT.
+      // Backend handles upsert/update logic internally.
+      const response = await axios.post(`/apiV1/equeue-column-settings/`, payload);
       
-      // Show success message
+      // Update state with ID returned from POST response to keep sync
+      // This ensures we know the ID if needed for future logic, though we won't use it for PUT.
+      if (response.data && response.data.id) {
+        setColumnSettingsRecordId(response.data.id);
+      }
+      
       message.success("Column settings saved successfully!");
     } catch (error) {
       console.error("Error saving column settings:", error);
@@ -245,7 +291,7 @@ function PauseEqueue() {
     } finally {
       setSavingColumnSettings(false);
     }
-  }, []);
+  }, [columnSettingsRecordId]);
 
   // Create a callback for fetchQueue to prevent unnecessary re-renders
   const fetchQueue = useCallback((params = {}) => {
@@ -295,18 +341,22 @@ function PauseEqueue() {
       });
   }, []);
 
-  // Add a ref to track if column settings have been loaded
-  const columnSettingsLoaded = useRef(false);
-
+  // UPDATED useEffect to handle column settings fetching correctly
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
     // Fetch server time initially
     fetchServerTime();
     
-    // Fetch column settings when component mounts
-    if (selectedBranch && !columnSettingsLoaded.current) {
+    // FIX: Compare string IDs to be safe and handle undefined safely
+    const currentBranchId = String(selectedBranch || "");
+    const lastBranchId = String(lastFetchedBranchId.current || "");
+
+    // Fetch column settings whenever selectedBranch changes AND is different from last fetched
+    if (selectedBranch && currentBranchId !== lastBranchId) {
       fetchColumnSettings(selectedBranch);
-      columnSettingsLoaded.current = true;
+      
+      // Update ref to the new branch ID
+      lastFetchedBranchId.current = selectedBranch;
     }
     
     // Set up interval to update server time every minute
@@ -315,10 +365,10 @@ function PauseEqueue() {
     return () => clearInterval(intervalId);
   }, [selectedBranch, fetchServerTime, fetchColumnSettings]);
 
-  // Save column settings when they change - MODIFIED WITH DEBOUNCE AND SUCCESS MESSAGE
+  // Save column settings when they change - DEBOUNCED
   useEffect(() => {
-    // Only save if we have a selected branch and the settings have been loaded
-    if (selectedBranch && columnSettingsLoaded.current && !loadingColumnSettings) {
+    // Only save if we have a selected branch and settings have been loaded
+    if (selectedBranch && lastFetchedBranchId.current === selectedBranch && !loadingColumnSettings) {
       // Debounce the save operation to avoid too many API calls
       const timeoutId = setTimeout(() => {
         saveColumnSettings(selectedBranch, columnVisibility);
