@@ -168,8 +168,42 @@ function PauseEqueue() {
   // Mobile filter drawer state
   const [filterDrawer, setFilterDrawer] = useState(false);
 
-  // Stopwatch state - NEW
-  const [stopwatches, setStopwatches] = useState({});
+  // Stopwatch state - UPDATED FOR PERSISTENCE
+  const [stopwatches, setStopwatches] = useState(() => {
+    const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const restored = {};
+        Object.keys(parsed).forEach(id => {
+          const item = parsed[id];
+          if (item.isRunning) {
+            // Calculate the time that passed while the browser was closed
+            const timePassedSinceSave = Date.now() - item.lastSavedTimestamp;
+            const newElapsedTime = item.accumulatedTime + timePassedSinceSave;
+            
+            restored[id] = {
+              isRunning: true,
+              startTime: Date.now() - newElapsedTime, // Reset anchor to now
+              elapsedTime: newElapsedTime
+            };
+          } else {
+            restored[id] = {
+              isRunning: false,
+              elapsedTime: item.accumulatedTime,
+              startTime: null
+            };
+          }
+        });
+        return restored;
+      }
+    } catch (e) {
+      console.error("Error loading stopwatch state:", e);
+    }
+    return {};
+  });
+
   const [stopwatchIntervals, setStopwatchIntervals] = useState({});
   
   // Column visibility state - NEW
@@ -300,7 +334,7 @@ function PauseEqueue() {
       .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
-        // Initialize stopwatches for new patients
+        // Initialize stopwatches for new patients without overwriting existing ones
         const newStopwatches = {};
         [...(res.data?.delayed || []), ...(res.data?.equeue || []), ...(res.data?.accepted || [])].forEach(patient => {
           if (!stopwatches[patient.id]) {
@@ -404,6 +438,100 @@ function PauseEqueue() {
     };
   }, [stopwatchIntervals]);
 
+  // ==========================================
+  // NEW STOPWATCH LOGIC
+  // ==========================================
+
+  // Start stopwatch for a patient
+  const startStopwatch = (patientId) => {
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        ...prev[patientId],
+        isRunning: true,
+        startTime: Date.now() - prev[patientId].elapsedTime,
+      }
+    }));
+  };
+
+  // Pause stopwatch for a patient
+  const pauseStopwatch = (patientId) => {
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        ...prev[patientId],
+        isRunning: false,
+      }
+    }));
+  };
+
+  // Reset stopwatch for a patient
+  const resetStopwatch = (patientId) => {
+    setStopwatches(prev => ({
+      ...prev,
+      [patientId]: {
+        isRunning: false,
+        elapsedTime: 0,
+        startTime: null,
+      }
+    }));
+  };
+
+  // Sync intervals: Automatically start ticking for running timers (handles reload)
+  useEffect(() => {
+    Object.entries(stopwatches).forEach(([patientId, timer]) => {
+      if (timer.isRunning && !stopwatchIntervals[patientId]) {
+        // Start interval if running but no interval exists (e.g. after reload)
+        const interval = setInterval(() => {
+          setStopwatches(prev => {
+            if (!prev[patientId] || !prev[patientId].isRunning) {
+              clearInterval(interval);
+              return prev;
+            }
+            return {
+              ...prev,
+              [patientId]: {
+                ...prev[patientId],
+                elapsedTime: Date.now() - prev[patientId].startTime,
+              }
+            };
+          });
+        }, 100);
+
+        setStopwatchIntervals(prev => ({
+          ...prev,
+          [patientId]: interval,
+        }));
+      } else if (!timer.isRunning && stopwatchIntervals[patientId]) {
+        // Clear interval if paused but interval exists
+        clearInterval(stopwatchIntervals[patientId]);
+        setStopwatchIntervals(prev => {
+          const newIntervals = { ...prev };
+          delete newIntervals[patientId];
+          return newIntervals;
+        });
+      }
+    });
+  }, [stopwatches]); // Only depends on stopwatches state
+
+  // Persist stopwatch state to LocalStorage
+  useEffect(() => {
+    const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
+    const dataToSave = {};
+    Object.entries(stopwatches).forEach(([id, timer]) => {
+      dataToSave[id] = {
+        isRunning: timer.isRunning,
+        accumulatedTime: timer.elapsedTime,
+        lastSavedTimestamp: Date.now()
+      };
+    });
+    localStorage.setItem(key, JSON.stringify(dataToSave));
+  }, [stopwatches, selectedBranch, selectedDate]);
+
+  // ==========================================
+  // END NEW STOPWATCH LOGIC
+  // ==========================================
+
   const fetchDoctors = (params = {}) => {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
@@ -478,92 +606,6 @@ function PauseEqueue() {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  // Start stopwatch for a patient
-  const startStopwatch = (patientId) => {
-    // Clear any existing interval for this patient
-    if (stopwatchIntervals[patientId]) {
-      clearInterval(stopwatchIntervals[patientId]);
-    }
-
-    // Update stopwatch state
-    setStopwatches(prev => ({
-      ...prev,
-      [patientId]: {
-        ...prev[patientId],
-        isRunning: true,
-        startTime: Date.now() - prev[patientId].elapsedTime,
-      }
-    }));
-
-    // Create new interval
-    const interval = setInterval(() => {
-      setStopwatches(prev => {
-        if (!prev[patientId] || !prev[patientId].isRunning) {
-          clearInterval(interval);
-          return prev;
-        }
-        return {
-          ...prev,
-          [patientId]: {
-            ...prev[patientId],
-            elapsedTime: Date.now() - prev[patientId].startTime,
-          }
-        };
-      });
-    }, 100);
-
-    // Store interval ID
-    setStopwatchIntervals(prev => ({
-      ...prev,
-      [patientId]: interval,
-    }));
-  };
-
-  // Pause stopwatch for a patient
-  const pauseStopwatch = (patientId) => {
-    // Clear the interval
-    if (stopwatchIntervals[patientId]) {
-      clearInterval(stopwatchIntervals[patientId]);
-      setStopwatchIntervals(prev => {
-        const newIntervals = { ...prev };
-        delete newIntervals[patientId];
-        return newIntervals;
-      });
-    }
-
-    // Update stopwatch state
-    setStopwatches(prev => ({
-      ...prev,
-      [patientId]: {
-        ...prev[patientId],
-        isRunning: false,
-      }
-    }));
-  };
-
-  // Reset stopwatch for a patient
-  const resetStopwatch = (patientId) => {
-    // Clear the interval
-    if (stopwatchIntervals[patientId]) {
-      clearInterval(stopwatchIntervals[patientId]);
-      setStopwatchIntervals(prev => {
-        const newIntervals = { ...prev };
-        delete newIntervals[patientId];
-        return newIntervals;
-      });
-    }
-
-    // Reset stopwatch state
-    setStopwatches(prev => ({
-      ...prev,
-      [patientId]: {
-        isRunning: false,
-        elapsedTime: 0,
-        startTime: null,
-      }
-    }));
   };
 
   // Calculate the time difference between current time and expected time
