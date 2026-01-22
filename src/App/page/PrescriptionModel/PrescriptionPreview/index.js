@@ -3521,11 +3521,11 @@ function PrescriptionPreview({
                     paddingLeft: "5px",
                   }}
                 >
-                  <div style={{ fontSize: paraFont }}>
+                  {/* <div style={{ fontSize: paraFont }}>
                     {each?.route_obj?.title}
                     <b> {each?.number_of_tablets} </b>
                     {each?.route_obj?.description}
-                  </div>
+                  </div> */}
                   {each?.frequency_obj?.title || each?.Intake_obj?.title ? (
                     <div style={{ fontSize: paraFont }}>
                       {each?.frequency_obj?.title && (
