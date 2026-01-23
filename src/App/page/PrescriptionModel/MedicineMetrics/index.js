@@ -336,10 +336,15 @@
 //             handlePropertyChange(index, "new_dosage", value);
 //           }}
 //           open={dropdownVisibility.dosage}
-//           optionFilterProp="children"
-//           filterOption={(input, option) =>
-//             (option?.children?.toLowerCase() ?? "").includes(input)
-//           }
+//           // FIX: Updated filterOption to handle complex children
+//           filterOption={(input, option) => {
+//             // Find the full dosage object using the option's value (which is the ID)
+//             const dosage = dosageChoices.find(d => d.id === option.value);
+//             if (!dosage) return false;
+            
+//             // Compare the dosage title with the input string
+//             return dosage.title.toLowerCase().includes(input.toLowerCase());
+//           }}
 //           onDropdownVisibleChange={(open) => {
 //             setDropdownVisibility((prev) => ({
 //               ...prev,
@@ -365,18 +370,18 @@
 //                 (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
 //               );
 //               if (!exists) {
-//                 const newId = getTimestamp(); // or generate unique id
+//                 const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
 //                 const newOption = { id: newId, title: dosageFreqSearchInput };
 //                 const newOptionForSelect = {
 //                   key: newId,
 //                   value: newId,
-//                   children: dosageFreqSearchInput,
+//                   obj: newOption, // Pass the full object for consistency
 //                 };
 
-//                 // Add to dosageChoices
+//                 // Add to dosageChoices optimistically
 //                 setDosageChoices((prev) => [...prev, newOption]);
 
-//                 // Set value
+//                 // Set value and move to next field
 //                 handlePropertyChange(index, "frequency", newId, newOptionForSelect);
 //                 handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
 //                 setDosageFreqSearchInput(""); // clear search text
@@ -459,10 +464,12 @@
 //             setInstructionSearchInput(value); // track search input
 //             handlePropertyChange(index, "new_instruction", value);
 //           }}
-//           optionFilterProp="children"
-//           filterOption={(input, option) =>
-//             (option?.children?.toLowerCase() ?? "").includes(input)
-//           }
+//           // FIX: Updated filterOption for robustness, even though children are strings here
+//           filterOption={(input, option) => {
+//             const instruction = instructionChoices.find(i => i.id === option.value);
+//             if (!instruction) return false;
+//             return instruction.title.toLowerCase().includes(input.toLowerCase());
+//           }}
 //           value={medicine?.Intake}
 //           open={dropdownVisibility.instruction}
 //           onChange={(e, obj) => {
@@ -489,12 +496,12 @@
 //                   item.title.toLowerCase() === instructionSearchInput.toLowerCase()
 //               );
 //               if (!exists) {
-//                 const newId = getTimestamp(); // or any unique ID logic
+//                 const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
 //                 const newOption = { id: newId, title: instructionSearchInput };
 //                 const newOptionForSelect = {
 //                   key: newId,
-//                   value: instructionSearchInput,
-//                   children: instructionSearchInput,
+//                   value: newId,
+//                   obj: newOption, // Pass the full object for consistency
 //                 };
 
 //                 setInstructionChoices((prev) => [...prev, newOption]);
@@ -644,6 +651,8 @@
 // export default MedicineMetrics;
 
 
+
+
 import {
   AutoComplete,
   Button,
@@ -700,7 +709,7 @@ function MedicineMetrics({
       medicine?.drug_name,
       medicine?.type,
       medicine?.frequency,
-      medicine?.Intake, // Changed from instruction to Intake to match the actual field name
+      medicine?.Intake,
       medicine?.durationNumber,
       medicine?.duration
     ];
@@ -711,15 +720,12 @@ function MedicineMetrics({
       return stringValue.length > 0;
     });
     
-    // If some fields are filled but not all required fields, it's incomplete
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   };
 
-  // Check if medicine has any filled fields (to determine if we should show red borders)
   const medicineHasAnyData = (medicine) => {
     if (!medicine) return false;
     
-    // Check if any of these fields have data
     const hasData = Boolean(
       (medicine.drug_name && medicine.drug_name.toString().trim()) ||
       (medicine.type && medicine.type.toString().trim()) ||
@@ -732,21 +738,15 @@ function MedicineMetrics({
     return hasData;
   };
 
-  // Check if a specific field is empty when medicine has data
   const shouldShowFieldError = (medicine, fieldValue) => {
     if (!medicine) return false;
-    
-    // Only show red borders if the medicine has some data
     if (!medicineHasAnyData(medicine)) return false;
-    
-    // Check if this specific field is empty
     if (!fieldValue) return true;
     
     const stringValue = fieldValue.toString().trim();
     return stringValue.length === 0;
   };
 
-  // Error style for incomplete fields
   const errorStyle = {
     border: '2px solid #ff4d4f',
     borderRadius: '6px',
@@ -768,13 +768,95 @@ function MedicineMetrics({
   
   useEffect(() => {
     fetchMedicineSettings();
-    // Code to disable auto dropdown
     if (!medicine?.type) {
       setDropdownVisibility((prev) => ({ ...prev, type: true }));
     } else if (!medicine?.frequency) {
       setDropdownVisibility((prev) => ({ ...prev, dosage: true }));
     }
   }, [refreshMedicineCounter]);
+
+  // Logic to fetch from Model API with Fallback/Timeout
+  useEffect(() => {
+    const fetchDrugPredictions = async () => {
+      // Only fetch if we have a drug name and fields are currently empty
+      if (!medicine?.drug_name) return;
+      
+      // Optional: Don't overwrite if user already filled fields manually
+      // if (medicine.frequency && medicine.Intake) return;
+
+      // Setup AbortController for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort(); // Abort request if it takes too long
+      }, 800); // 800ms Timeout: If API doesn't respond by this time, fallback to existing behavior
+
+      try {
+        const response = await axios.post(
+          "https://apidemo.welldonehealth.in/apiV1/predict-drug-usage/",
+          {
+            drug_name: medicine.drug_name,
+          },
+          { signal: controller.signal } // Link the abort signal
+        );
+
+        // If we got here, the API was fast enough (< 800ms)
+        clearTimeout(timeoutId); // Clear the timeout since we succeeded
+
+        const data = response.data;
+        if (data && data.predicted_usage) {
+          const { intake, frequency, route } = data.predicted_usage;
+          const updatedPrescription = [...prescription];
+
+          // Helper to update choice lists if item doesn't exist
+          const updateChoiceList = (setter, list, newItem) => {
+            if (newItem && !list.find((item) => item.id === newItem.id)) {
+              setter((prev) => [...prev, newItem]);
+            }
+          };
+
+          // 1. Handle Frequency (Dosage)
+          if (frequency && !updatedPrescription[index].frequency) {
+            updateChoiceList(setDosageChoices, dosageChoices, frequency);
+            handlePropertyChange(index, "frequency", frequency.id, {
+              obj: frequency,
+            });
+          }
+
+          // 2. Handle Intake (Instruction)
+          if (intake && !updatedPrescription[index].Intake) {
+            updateChoiceList(setInstructionChoices, instructionChoices, intake);
+            handlePropertyChange(index, "Intake", intake.id, {
+              obj: intake,
+            });
+          }
+
+          // 3. Handle Route
+          if (route && !updatedPrescription[index].route_of_administration) {
+            updateChoiceList(setRouteChoices, routeChoices, route);
+            handlePropertyChange(index, "route_of_administration", route.id, {
+              obj: route,
+            });
+          }
+        }
+      } catch (error) {
+        if (axios.isCancel(error)) {
+          console.log("Model API took too long - Falling back to manual/default flow");
+          // No action needed here; simply do not update state. 
+          // The UI remains in its current state (Existing Behavior).
+        } else {
+          console.log("Prediction API error:", error);
+        }
+      }
+
+      // Cleanup
+      return () => {
+        clearTimeout(timeoutId);
+        controller.abort();
+      };
+    };
+
+    fetchDrugPredictions();
+  }, [medicine?.drug_name]); // Trigger on drug name change
   
   const handlePropertyChange = (index, property, value, object) => {
     const updatedPrescription = [...prescription];
@@ -819,11 +901,10 @@ function MedicineMetrics({
     formData.append("status", true);
     formData.append("doctor", selectedDoctor);
     
-    // Use the correct API endpoint
     axios
       .post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
-        fetchMedicineSettings(); // Refresh the settings
+        fetchMedicineSettings(); 
         updatedPrescription[index][property] = "";
         updatedPrescription[index][parent] = res.data?.id;
         if (["frequency", "Intake"].includes(parent)) {
@@ -858,7 +939,7 @@ function MedicineMetrics({
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+    return () => clearTimeout(debounceTimer);
   }, [routeText]);
 
   useEffect(()=>{
@@ -892,7 +973,7 @@ function MedicineMetrics({
       })
       .catch((err) => console.log(err));
       
-    // Fetch route_of_administration settings (if needed)
+    // Fetch route_of_administration settings
     axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration`)
       .then((response) => {
         setRouteChoices(response.data.results || []);
@@ -902,7 +983,6 @@ function MedicineMetrics({
 
   const focusNextSelectInRow = (rowIndex, nextSelectType) => {
     setTimeout(() => {
-      // Target specific row and select type
       const nextInput = document.querySelector(
         `[data-row="${rowIndex}"][data-select="${nextSelectType}"] .ant-select-selector .ant-select-selection-search input`
       );
@@ -936,7 +1016,6 @@ function MedicineMetrics({
               type: false,
               dosage: true,
             }));
-            // Focus on the next select
             focusNextSelectInRow(index, "dosage");
           }}
           onDropdownVisibleChange={(open) => {
@@ -978,17 +1057,13 @@ function MedicineMetrics({
           ref={dosageRef}
           showSearch
           onSearch={(value) => {
-            setDosageFreqSearchInput(value); // capture input
+            setDosageFreqSearchInput(value); 
             handlePropertyChange(index, "new_dosage", value);
           }}
           open={dropdownVisibility.dosage}
-          // FIX: Updated filterOption to handle complex children
           filterOption={(input, option) => {
-            // Find the full dosage object using the option's value (which is the ID)
             const dosage = dosageChoices.find(d => d.id === option.value);
             if (!dosage) return false;
-            
-            // Compare the dosage title with the input string
             return dosage.title.toLowerCase().includes(input.toLowerCase());
           }}
           onDropdownVisibleChange={(open) => {
@@ -1005,38 +1080,31 @@ function MedicineMetrics({
               dosage: false,
               instruction: true,
             }));
-            // Delay to ensure dropdown opens before focus
             focusNextSelectInRow(index, "instruction");
           }}
           className={shouldShowFieldError(medicine, medicine?.frequency) ? 'medicine-field-error' : ''}
           onKeyDown={(e) => {
             if (e.key === "Enter" && dosageFreqSearchInput) {
-              // check if already exists
               const exists = dosageChoices.some(
                 (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
+                const newId = `temp-${getTimestamp()}`;
                 const newOption = { id: newId, title: dosageFreqSearchInput };
                 const newOptionForSelect = {
                   key: newId,
                   value: newId,
-                  obj: newOption, // Pass the full object for consistency
+                  obj: newOption,
                 };
-
-                // Add to dosageChoices optimistically
                 setDosageChoices((prev) => [...prev, newOption]);
-
-                // Set value and move to next field
                 handlePropertyChange(index, "frequency", newId, newOptionForSelect);
                 handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
-                setDosageFreqSearchInput(""); // clear search text
+                setDosageFreqSearchInput("");
                 setDropdownVisibility((prev) => ({
                   ...prev,
                   dosage: false,
                   instruction: true,
                 }));
-                // Focus on the next select
                 focusNextSelectInRow(index, "instruction");
               }
             }
@@ -1107,10 +1175,9 @@ function MedicineMetrics({
           className={`w-100 ${shouldShowFieldError(medicine, medicine?.Intake) ? 'medicine-field-error' : ''}`}
           showSearch
           onSearch={(value) => {
-            setInstructionSearchInput(value); // track search input
+            setInstructionSearchInput(value);
             handlePropertyChange(index, "new_instruction", value);
           }}
-          // FIX: Updated filterOption for robustness, even though children are strings here
           filterOption={(input, option) => {
             const instruction = instructionChoices.find(i => i.id === option.value);
             if (!instruction) return false;
@@ -1125,7 +1192,6 @@ function MedicineMetrics({
               instruction: false,
               duration: true,
             }));
-            // Focus on the next select
             focusNextSelectInRow(index, "duration");
           }}
           onDropdownVisibleChange={(open) => {
@@ -1142,25 +1208,24 @@ function MedicineMetrics({
                   item.title.toLowerCase() === instructionSearchInput.toLowerCase()
               );
               if (!exists) {
-                const newId = `temp-${getTimestamp()}`; // Use a temporary unique ID
+                const newId = `temp-${getTimestamp()}`;
                 const newOption = { id: newId, title: instructionSearchInput };
                 const newOptionForSelect = {
                   key: newId,
                   value: newId,
-                  obj: newOption, // Pass the full object for consistency
+                  obj: newOption,
                 };
 
                 setInstructionChoices((prev) => [...prev, newOption]);
 
                 handlePropertyChange(index, "Intake", newId, newOptionForSelect);
                 handleAddNewSetting(index, "instruction", "new_instruction", "Intake")
-                setInstructionSearchInput(""); // clear input
+                setInstructionSearchInput("");
                 setDropdownVisibility((prev) => ({
                   ...prev,
                   instruction: false,
                   duration: true,
                 }));
-                // Focus on the next select
                 focusNextSelectInRow(index, "duration");
               }
             }
@@ -1227,7 +1292,6 @@ function MedicineMetrics({
               duration: false,
               durationType: true,
             }));
-            // Focus on the next select
             focusNextSelectInRow(index, "durationType");
           }}
           onDropdownVisibleChange={(open) => {
@@ -1263,7 +1327,6 @@ function MedicineMetrics({
             setDropdownVisibility((prev) => ({
               ...prev,
               durationType: false,
-              // Focus back to Medicine Search Input
             }));
             focusOnMedicineSearch()
           }}
