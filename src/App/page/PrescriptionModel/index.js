@@ -1223,7 +1223,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     }
   }, [saveDraft]);
 
-  // Backend API functions - Define these before they're used
   // Save advice to backend with error handling
   const saveAdviceToBackend = useCallback(async (adviceText) => {
     try {
@@ -1868,10 +1867,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       observationValues = [template.findings];
     }
   }
-
-
-
-
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setSymptomSeverityData(symptom_severity_data);
     setFindings([...findings, ...observationValues]); // Updated from setObservations
@@ -2044,24 +2039,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [options, value]);
 
-  // function fetchMostUsedSymptom(params = {}) {
-  //   axios
-  //     .get(`apiV1/symptomes-catlog/`, {
-  //       params: { ...params },
-  //     })
-  //     .then((res) => {
-  //       const options = res?.data
-  //         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-  //         ?.map((each) => {
-  //           return {
-  //             value: each?.symptomes,
-  //             data: each,
-  //           };
-  //         });
-  //       setMostUsedSymptoms(options);
-  //     })
-  //     .catch((err) => console.log(err));
-  // }
   function fetchMostUsedSymptom(params = {}) {
   axios
     .get(`apiV1/symptomes-catlog/`, {
@@ -2279,46 +2256,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     return () => clearTimeout(debounceTimer);
   }, [findingsSearchField]);
 
-  // const handleFindingsSearch = useCallback(async (searchText) => {
-  //   if (!searchText || searchText.length < 2) {
-  //     setFindingsSearchOptions([]);
-  //     return;
-  //   }
-
-  //   setFindingsSearchLoading(true);
-  //   try {
-  //     // Get branch ID from localStorage
-  //     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
-  //     if (!branchId) {
-  //       console.error('Branch ID not found in localStorage');
-  //       setFindingsSearchOptions([]);
-  //       return;
-  //     }
-
-  //     // Updated API endpoint with branch ID and is_observation parameter
-  //     const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
-  //       params: {
-  //         branch: parseInt(branchId),
-  //         is_observation: true,
-  //         search: searchText
-  //       }
-  //     });
-      
-  //     const options = response?.data?.map((each) => ({
-  //       value: each?.symptomes,
-  //       data: each,
-  //     }));
-      
-  //     setFindingsSearchOptions(options);
-  //   } catch (err) {
-  //     console.error("Error fetching findings search results:", err);
-  //     setFindingsSearchOptions([]);
-  //   } finally {
-  //     setFindingsSearchLoading(false);
-  //   }
-  // }, [dataValue?.dataState?.selectedBranch]);
-
   const handleFindingsSearch = useCallback(async (searchText) => {
   if (!searchText || searchText.length < 2) {
     setFindingsSearchOptions([]);
@@ -2394,31 +2331,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
-  // const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
-  //   // Check if finding already exists by ID
-  //   const findingExistsById = findings.some(
-  //     finding => finding.id === selectedObj?.data?.id
-  //   );
-    
-  //   // Check if finding already exists by name (case-insensitive)
-  //   const findingNameExists = findings.some(
-  //     finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
-  //   );
-    
-  //   if (findingExistsById || findingNameExists) {
-  //     message.warning('This finding already exists in the list');
-  //     setFindingsSearchField("");
-  //     setFindingsSearchOptions([]);
-  //     return;
-  //   }
-    
-  //   // Add the finding if it's not a duplicate
-  //   setFindings([...findings, selectedValue]);
-  //   setFindingsSearchField("");
-  //   setFindingsSearchOptions([]);
-  // }, [findings]);
-
-
   const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
   // Check if finding already exists by ID
   const findingExistsById = findings.some(
@@ -2442,74 +2354,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   setFindingsSearchField("");
   setFindingsSearchOptions([]);
 }, [findings]);
-
-  // const handleSymptomSearch = useCallback((searchText) => {
-  //   setSymptomLoading(true);
-  //   axios
-  //     .get(
-  //       `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-  //     )
-  //     .then((res) => {
-  //       // Get all symptoms from API response
-  //       const apiSymptoms = res?.data
-  //         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-  //         ?.map((each) => {
-  //           return {
-  //             value: each?.symptomes,
-  //             data: each,
-  //           };
-  //         });
-
-  //       // Check if search text exactly matches any already selected symptom
-  //       const exactSelectedMatch = selectedSymptoms.find(
-  //         s => s.symptomes.toLowerCase() === searchText.toLowerCase()
-  //       );
-
-  //       // Check if search text exactly matches any API symptom
-  //       const exactApiMatch = apiSymptoms.find(
-  //         s => s.value.toLowerCase() === searchText.toLowerCase()
-  //       );
-
-  //       let options = [];
-
-  //       // If there's an exact match in selected symptoms, add it as first option
-  //       if (exactSelectedMatch) {
-  //         options.push({
-  //           value: exactSelectedMatch.symptomes,
-  //           data: exactSelectedMatch,
-  //           isSelected: true,
-  //           isExactMatch: true
-  //         });
-  //       }
-  //       // If there's an exact match in API but not selected, add it as first option
-  //       else if (exactApiMatch) {
-  //         options.push({
-  //           ...exactApiMatch,
-  //           isExactMatch: true
-  //         });
-  //       }
-
-  //       // Add all API symptoms that are not already selected and not the exact match
-  //       const filteredApiSymptoms = apiSymptoms.filter(s => {
-  //         // Skip if this symptom is already selected
-  //         if (selectedSymptoms.some(sel => sel.id === s.data.id)) {
-  //           return false;
-  //         }
-  //         // Skip if this is the exact match we already added
-  //         if (exactApiMatch && s.data.id === exactApiMatch.data.id) {
-  //           return false;
-  //         }
-  //         return true;
-  //       });
-
-  //       options = [...options, ...filteredApiSymptoms];
-  //       setSymptomOptions(options);
-  //     })
-  //     .catch((err) => console.log(err))
-  //     .finally(() => {
-  //       setSymptomLoading(false);
-  //     });
-  // }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
 
   const handleSymptomSearch = useCallback((searchText) => {
   setSymptomLoading(true);
@@ -2633,6 +2477,443 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       .finally(() => { });
   }
 
+  //   // ==========================================
+  // // AI MODEL PREDICTION INTEGRATION
+  // // ==========================================
+
+  // // 1. HELPER FUNCTION (Must be defined BEFORE fetchAIRecommendations)
+  // const getDoctorSpecialtyText = async (doctorDetails) => {
+  //   if (!doctorDetails) return "";
+
+  //   // If we already have the string name, return it
+  //   if (typeof doctorDetails.practice_specialty === 'string') {
+  //     return doctorDetails.practice_specialty;
+  //   }
+
+  //   // If we have an ID, fetch name from catalog
+  //   const specialtyId = doctorDetails.practice_specialty;
+  //   if (specialtyId && typeof specialtyId === 'number') {
+  //     try {
+  //       const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
+  //       const specialtyObj = res.data.find(s => s.id === specialtyId);
+  //       return specialtyObj ? specialtyObj.specialty : "";
+  //     } catch (error) {
+  //       console.warn("Failed to fetch doctor specialty:", error);
+  //       return "";
+  //     }
+  //   }
+  //   return "";
+  // };
+
+  // // 2. MAIN FUNCTION
+  // const fetchAIRecommendations = useCallback(async () => {
+  //   if (!patient?.id || !selectedDoctor) return;
+
+  //   try {
+  //     // -----------------------------------------------------
+  //     // 1. FETCH PATIENT DATA
+  //     // -----------------------------------------------------
+  //     const patientRes = await axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${patient.id}/`);
+  //     const pData = patientRes.data;
+
+  //     // --- FIX: patient_blood_group ---
+  //     const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "") 
+  //       ? pData.blood_group 
+  //       : "o+";
+
+  //     const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
+  //     const patientAge = parseInt(pData?.age) || 20;
+  //     const patientCity = pData?.city || "";
+
+  //     // -----------------------------------------------------
+  //     // 2. PREPARE DOCTOR DATA
+  //     // -----------------------------------------------------
+  //     const docDetails = selectedDoctorDetails || {};
+      
+  //     // --- FIX: doctor_practice_specialty ---
+  //     let specialtyText = await getDoctorSpecialtyText(docDetails);
+  //     if (!specialtyText || specialtyText.trim() === "") {
+  //       specialtyText = "General practitioner";
+  //     }
+
+  //     const doctorExperience = parseInt(docDetails?.total_experience) || 0;
+
+  //     // --- FIX: doctor_state ---
+  //     // const doctorState = (docDetails?.state && docDetails.state.trim() !== "") 
+  //     //   ? docDetails.state 
+  //     //   : "MAHARASHTRA";
+
+  //     const doctorState = docDetails?.state || "MAHARASHTRA";
+
+  //     const doctorCountry = docDetails?.country || "india";
+
+  //     // -----------------------------------------------------
+  //     // 3. PREPARE DATE DATA
+  //     // -----------------------------------------------------
+  //     const today = dayjs();
+  //     const monthStr = String(today.month() + 1);
+  //     const yearInt = today.year();
+  //     const dayOfWeekStr = String((today.day() + 6) % 7);
+
+  //     // -----------------------------------------------------
+  //     // 4. CONSTRUCT PAYLOAD
+  //     // -----------------------------------------------------
+  //     const payload = {
+  //       top_n: 10,
+  //       patient_gender: patientGender,
+  //       patient_age: patientAge,
+  //       patient_city: patientCity,
+  //       patient_blood_group: patientBloodGroup,
+  //       doctor_practice_specialty: specialtyText,
+  //       doctor_total_experience: doctorExperience,
+  //       doctor_state: doctorState,
+  //       doctor_country: doctorCountry,
+  //       month: monthStr,
+  //       year: yearInt,
+  //       dayofweek: dayOfWeekStr
+  //     };
+
+  //     console.log("🤖 Fetching AI Recommendations with payload:", payload);
+
+  //     // -----------------------------------------------------
+  //     // 5. POST REQUEST
+  //     // -----------------------------------------------------
+  //     const response = await axios.post(
+  //       'https://apidemo.welldonehealth.in/apiV1/emr-predictions/', 
+  //       payload, 
+  //       { timeout: 15000 }
+  //     );
+
+  //     const data = response.data;
+
+  //     // -----------------------------------------------------
+  //     // 6. MAP RESPONSE TO STATE VARIABLES
+  //     // -----------------------------------------------------
+      
+  //     // SYMPTOMS
+  //     if (data.symptoms && Array.isArray(data.symptoms)) {
+  //       const symptomOptions = data.symptoms.map(s => ({
+  //         value: s,
+  //         data: { symptomes: s, is_diagnosis: false, is_observation: false }
+  //       }));
+  //       setMostUsedSymptoms(symptomOptions);
+  //     }
+
+  //     // DIAGNOSIS
+  //     if (data.diagnosis && Array.isArray(data.diagnosis)) {
+  //       const diagnosisOptions = data.diagnosis.map(d => ({
+  //         value: d,
+  //         data: { symptomes: d, is_diagnosis: true }
+  //       }));
+  //       setPrefilledDiagnosis(diagnosisOptions);
+  //     }
+
+  //     // MEDICINES
+  //     if (data.medicines && Array.isArray(data.medicines)) {
+  //       const medOptions = data.medicines.map(m => ({
+  //         value: m,
+  //         label: m,
+  //         data: { product_name: m, id: null }
+  //       }));
+  //       setPreLoadedPresMedicineList(medOptions);
+  //       setOptions(medOptions);
+  //     }
+
+  //     // OBSERVATIONS / FINDINGS
+  //     if (data.observation && Array.isArray(data.observation)) {
+  //       const obsOptions = data.observation.map(o => ({
+  //         value: o,
+  //         data: { symptomes: o, is_observation: true }
+  //       }));
+  //       setPrefilledObservations(obsOptions);
+  //     }
+
+  //     // SUMMARY
+  //     if (data.summary && Array.isArray(data.summary)) {
+  //       const validSummaries = data.summary.filter(s => s && s.trim().length > 0);
+  //       if (validSummaries.length > 0) {
+  //           setSummaryTagList(validSummaries);
+  //       }
+  //     }
+
+  //     // ADVICE
+  //     if (data.advice && Array.isArray(data.advice)) {
+  //       const adviceData = data.advice.map(a => ({ advice: a }));
+  //       setRecentAdvice(adviceData);
+  //     }
+
+  //     // INSTRUCTIONS
+  //     if (data.instructions && Array.isArray(data.instructions)) {
+  //       const instructionData = data.instructions.map(i => ({ instruction: i }));
+  //       setRecentInstructions(instructionData);
+  //     }
+
+  //     // LAB TESTS
+  //     if (data.lab_test && Array.isArray(data.lab_test)) {
+  //       const labOptions = data.lab_test.map(l => ({
+  //         value: l,
+  //         data: { name: l, id: null }
+  //       }));
+  //       setMostUsedLabTests(labOptions);
+  //     }
+
+  //     console.log("✅ AI Recommendations loaded successfully.");
+
+  //   } catch (error) {
+  //     console.warn("⚠️ AI Prediction failed or timed out, falling back to Catalog APIs.");
+      
+  //     // -----------------------------------------------------
+  //     // 7. FALLBACK LOGIC
+  //     // -----------------------------------------------------
+  //     if (patient?.id) {
+  //       fetchMostUsedSymptom({
+  //         frequent: true,
+  //         doctor_id: dataValue?.dataState?.selectedDoctor,
+  //       });
+  //       fetchMostUsedLabTests({
+  //         frequent: true,
+  //         doctor_id: dataValue?.dataState?.selectedDoctor,
+  //       });
+  //     }
+
+  //     const branchId = dataValue?.dataState?.selectedBranch;
+  //     const docId = dataValue?.dataState?.selectedDoctor;
+      
+  //     if (branchId && docId) {
+  //         axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+  //            params: { frequent: true, doctor_id: docId, branch: branchId }
+  //         }).then(res => { if(res.data) setRecentAdvice(res.data); }).catch(() => {});
+
+  //         axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+  //            params: { frequent: true, doctor_id: docId, branch: branchId }
+  //         }).then(res => { if(res.data) setRecentInstructions(res.data); }).catch(() => {});
+  //     }
+  //   }
+  // }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
+
+
+
+    // ==========================================
+  // AI MODEL PREDICTION INTEGRATION
+  // ==========================================
+
+  // 1. HELPER FUNCTION (Must be defined BEFORE fetchAIRecommendations)
+  const getDoctorSpecialtyText = async (doctorDetails) => {
+    if (!doctorDetails) return "";
+
+    // If we already have the string name, return it
+    if (typeof doctorDetails.practice_specialty === 'string') {
+      return doctorDetails.practice_specialty;
+    }
+
+    // If we have an ID, fetch name from catalog
+    const specialtyId = doctorDetails.practice_specialty;
+    if (specialtyId && typeof specialtyId === 'number') {
+      try {
+        const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
+        const specialtyObj = res.data.find(s => s.id === specialtyId);
+        return specialtyObj ? specialtyObj.specialty : "";
+      } catch (error) {
+        console.warn("Failed to fetch doctor specialty:", error);
+        return "";
+      }
+    }
+    return "";
+  };
+
+  // 2. MAIN FUNCTION
+  const fetchAIRecommendations = useCallback(async () => {
+    if (!patient?.id || !selectedDoctor) return;
+
+    try {
+      // -----------------------------------------------------
+      // 1. FETCH PATIENT DATA
+      // -----------------------------------------------------
+      const patientRes = await axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${patient.id}/`);
+      const pData = patientRes.data;
+
+      // --- FIX: patient_blood_group ---
+      const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "") 
+        ? pData.blood_group 
+        : "o+";
+
+      const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
+      const patientAge = parseInt(pData?.age) || 20;
+      const patientCity = pData?.city || "";
+
+      // -----------------------------------------------------
+      // 2. PREPARE DOCTOR DATA
+      // -----------------------------------------------------
+      const docDetails = selectedDoctorDetails || {};
+      
+      // --- FIX: doctor_practice_specialty ---
+      let specialtyText = await getDoctorSpecialtyText(docDetails);
+      if (!specialtyText || specialtyText.trim() === "") {
+        specialtyText = "General practitioner";
+      }
+
+      const doctorExperience = parseInt(docDetails?.total_experience) || 0;
+      const doctorState = docDetails?.state || "MAHARASHTRA";
+      const doctorCountry = docDetails?.country || "india";
+
+      // --- FIX: Fetch Branch ID ---
+      const branchId = dataValue?.dataState?.selectedBranch;
+
+      // -----------------------------------------------------
+      // 3. PREPARE DATE DATA
+      // -----------------------------------------------------
+      const today = dayjs();
+      const monthStr = String(today.month() + 1);
+      const yearInt = today.year();
+      // Day.js day(): Sun=0, Mon=1, Tue=2, Wed=3, Thu=4, Fri=5, Sat=6
+      const dayOfWeekStr = String(today.day()); 
+
+      // -----------------------------------------------------
+      // 4. CONSTRUCT PAYLOAD
+      // -----------------------------------------------------
+      const payload = {
+        top_n: 10,
+        branch: branchId, // Added Branch ID
+        patient_gender: patientGender,
+        patient_age: patientAge,
+        patient_city: patientCity,
+        patient_blood_group: patientBloodGroup,
+        doctor_practice_specialty: specialtyText,
+        doctor_total_experience: doctorExperience,
+        doctor_state: doctorState,
+        doctor_country: doctorCountry,
+        month: monthStr,
+        year: yearInt,
+        dayofweek: dayOfWeekStr
+      };
+
+      console.log("🤖 Fetching AI Recommendations with payload:", payload);
+
+      // -----------------------------------------------------
+      // 5. POST REQUEST
+      // -----------------------------------------------------
+      const response = await axios.post(
+        'https://apidemo.welldonehealth.in/apiV1/emr-predictions/', 
+        payload, 
+        { timeout: 15000 }
+      );
+
+      const data = response.data;
+
+      // -----------------------------------------------------
+      // 6. MAP RESPONSE TO STATE VARIABLES
+      // -----------------------------------------------------
+      
+      // SYMPTOMS
+      if (data.symptoms && Array.isArray(data.symptoms)) {
+        const symptomOptions = data.symptoms.map(s => ({
+          value: s.symptomes,
+          data: s
+        }));
+        setMostUsedSymptoms(symptomOptions);
+      }
+
+      // DIAGNOSIS
+      if (data.diagnosis && Array.isArray(data.diagnosis)) {
+        const diagnosisOptions = data.diagnosis.map(d => ({
+          value: d.symptomes,
+          data: d
+        }));
+        setPrefilledDiagnosis(diagnosisOptions);
+      }
+
+      // MEDICINES
+      if (data.medicines && Array.isArray(data.medicines)) {
+        const medOptions = data.medicines.map(m => ({
+          value: m.product_name,
+          label: m.product_name,
+          data: m
+        }));
+        setPreLoadedPresMedicineList(medOptions);
+        setOptions(medOptions);
+      }
+
+      // OBSERVATIONS / FINDINGS
+      if (data.observation && Array.isArray(data.observation)) {
+        const obsOptions = data.observation.map(o => ({
+          value: o.symptomes,
+          data: o
+        }));
+        setPrefilledObservations(obsOptions);
+      }
+
+      // SUMMARY
+      if (data.summary && Array.isArray(data.summary)) {
+        // Map object array to string array
+        const validSummaries = data.summary.map(s => s.summary).filter(s => s && s.trim().length > 0);
+        if (validSummaries.length > 0) {
+            setSummaryTagList(validSummaries);
+        }
+      }
+
+      // ADVICE
+      if (data.advice && Array.isArray(data.advice)) {
+        const adviceData = data.advice.map(a => ({ ...a }));
+        setRecentAdvice(adviceData);
+      }
+
+      // INSTRUCTIONS
+      if (data.instructions && Array.isArray(data.instructions)) {
+        const instructionData = data.instructions.map(i => ({ ...i }));
+        setRecentInstructions(instructionData);
+      }
+
+      // LAB TESTS
+      if (data.lab_test && Array.isArray(data.lab_test)) {
+        const labOptions = data.lab_test.map(l => ({
+          value: l.name,
+          data: l
+        }));
+        setMostUsedLabTests(labOptions);
+      }
+
+      console.log("✅ AI Recommendations loaded successfully.");
+
+    } catch (error) {
+      console.warn("⚠️ AI Prediction failed or timed out, falling back to Catalog APIs.");
+      
+      // -----------------------------------------------------
+      // 7. FALLBACK LOGIC
+      // -----------------------------------------------------
+      if (patient?.id) {
+        fetchMostUsedSymptom({
+          frequent: true,
+          doctor_id: dataValue?.dataState?.selectedDoctor,
+        });
+        fetchMostUsedLabTests({
+          frequent: true,
+          doctor_id: dataValue?.dataState?.selectedDoctor,
+        });
+      }
+
+      const branchId = dataValue?.dataState?.selectedBranch;
+      const docId = dataValue?.dataState?.selectedDoctor;
+      
+      if (branchId && docId) {
+          axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+             params: { frequent: true, doctor_id: docId, branch: branchId }
+          }).then(res => { if(res.data) setRecentAdvice(res.data); }).catch(() => {});
+
+          axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+             params: { frequent: true, doctor_id: docId, branch: branchId }
+          }).then(res => { if(res.data) setRecentInstructions(res.data); }).catch(() => {});
+      }
+    }
+  }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
+
+  // Trigger AI Prediction when Patient or Doctor data is loaded
+  useEffect(() => {
+    if (patient?.id && selectedDoctor) {
+       fetchAIRecommendations();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patient?.id, selectedDoctor]);
+
   const handleRemoveSymptoms = useCallback((id) => {
     setSelectedSymptoms(selectedSymptoms?.filter((each) => each?.id != id));
   }, [selectedSymptoms]);
@@ -2641,25 +2922,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     const updatedRowStates = selectedDiagnosis;
     setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   }, [selectedDiagnosis]);
-
-  // const handleDiagnosisSearch = useCallback((params = {}) => {
-  //   setDiagnosisLoading(true);
-  //   axios
-  //     .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-  //     .then((res) => {
-  //       const options = res?.data?.map((each) => {
-  //         return {
-  //           value: each?.symptomes,
-  //           data: each,
-  //         };
-  //       });
-  //       setDiagnosisOptions(options);
-  //     })
-  //     .catch((err) => console.log(err))
-  //     .finally(() => {
-  //       setDiagnosisLoading(false);
-  //     });
-  // }, []);
 
   const handleDiagnosisSearch = useCallback((params = {}) => {
   setDiagnosisLoading(true);
@@ -2680,31 +2942,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       setDiagnosisLoading(false);
     });
 }, []);
-  
-
-//   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
-//   // Check if diagnosis already exists by ID
-//   const diagnosisExistsById = selectedDiagnosis.some(
-//     diagnosis => diagnosis.id === selectedObj?.data?.id
-//   );
-  
-//   // Check if diagnosis already exists by name (case-insensitive)
-//   const diagnosisExistsByName = selectedDiagnosis.some(
-//     diagnosis => diagnosis.symptomes?.toLowerCase() === selectedValue.toLowerCase()
-//   );
-  
-//   if (diagnosisExistsById || diagnosisExistsByName) {
-//     message.info('Diagnosis already added');
-//     setDiagnosisField("");
-//     setDiagnosisOptions([]);
-//     return;
-//   }
-  
-//   // Add the diagnosis if it's not a duplicate
-//   setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
-//   setDiagnosisField("");
-//   setDiagnosisOptions([]);
-// }, [selectedDiagnosis]);
 const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   // Check if diagnosis already exists by ID
   const diagnosisExistsById = selectedDiagnosis.some(
@@ -8334,3 +8571,4 @@ const handleMedicineSearch = async (searchTerm) => {
 }
 
 export default PrescriptionModel;
+
