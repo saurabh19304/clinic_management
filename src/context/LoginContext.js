@@ -5,7 +5,7 @@ const LoginContext = createContext();
 
 // Create a provider component
 export const LoginProvider = ({ children }) => {
-    const [activeTab, setActiveTab] = useState('mobile'); // Default tab is 'mobile'
+    const [activeTab, setActiveTab] = useState('mobile');// Default tab is 'mobile'
     return (
         <LoginContext.Provider value={{ activeTab, setActiveTab }}>
             {children}
