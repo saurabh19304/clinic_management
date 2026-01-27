@@ -8,7 +8,7 @@ const ProgressContext = createContext({
 
 // Create a provider component
 export const ProgressProvider = ({ children }) => {
-    const [currentStep, setCurrentStep] = useState(1); // Default step is 1
+    const [currentStep, setCurrentStep] = useState(1);// Default step is 1
     const [message, setMessage] = useState('');
     const [txnId, setTxnId] = useState('')
     const [token, setToken] = useState('')
