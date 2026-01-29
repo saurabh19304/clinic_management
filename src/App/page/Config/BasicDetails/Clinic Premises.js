@@ -429,4 +429,5 @@ const ClinicPremises = () => {
   );
 };
 
+
 export default ClinicPremises;
