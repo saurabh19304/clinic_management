@@ -1,3 +1,4 @@
+
 import {
   DollarCircleOutlined,
   EditOutlined,
@@ -414,195 +415,222 @@ function PatientDetails({
   }
 
   function handleRepeatLastCase() {
-    if (!prescriptionHistory || prescriptionHistory.length === 0) {
-      message.error('No previous prescription history found');
+  if (!prescriptionHistory || prescriptionHistory.length === 0) {
+    message.error('No previous prescription history found');
+    return;
+  }
+
+  setLoadingLastCase(true);
+
+  try {
+    let lastPrescription = prescriptionHistory[0]?.prescription;
+    
+    if (!lastPrescription) {
+      message.error('No prescription data found in last case');
+      setLoadingLastCase(false);
       return;
     }
 
-    setLoadingLastCase(true);
+    console.log('Last prescription data:', lastPrescription);
 
-    try {
-      let lastPrescription = prescriptionHistory[0]?.prescription;
-      
-      if (!lastPrescription) {
-        message.error('No prescription data found in last case');
-        setLoadingLastCase(false);
-        return;
-      }
-
-      console.log('Last prescription data:', lastPrescription);
-
-      // STRUCTURING MEDICINE DATA - with better error handling
-      let medicineList = [];
-      if (Array.isArray(lastPrescription?.prescription)) {
-        medicineList = lastPrescription.prescription.map((each) => {
-          return {
-            id: each?.id,
-            product_name: each?.drug_name || each?.product_name,
-            composition_name: each?.composition_name,
-            drug_form: each?.type || each?.drug_form,
-            additional: {
-              Intake: each?.Intake,
-              Intake_obj: each?.Intake_obj,
-              frequency: each?.frequency,
-              frequency_obj: each?.frequency_obj,
-              durationNumber: each?.durationNumber,
-              duration: each?.duration ?? "Days(s)",
-            },
-          };
-        });
-      } else if (Array.isArray(lastPrescription?.medicine_details)) {
-        // Alternative structure if medicine_details is used
-        medicineList = lastPrescription.medicine_details.map((each) => {
-          return {
-            id: each?.id,
-            product_name: each?.drug_name || each?.product_name,
-            composition_name: each?.composition_name,
-            drug_form: each?.type || each?.drug_form,
-            additional: {
-              Intake: each?.Intake,
-              Intake_obj: each?.Intake_obj,
-              frequency: each?.frequency,
-              frequency_obj: each?.frequency_obj,
-              durationNumber: each?.durationNumber,
-              duration: each?.duration ?? "Days(s)",
-            },
-          };
-        });
-      }
-
-      // STRUCTURING SYMPTOM DATA with proper formatting
-      let symptom_data = [];
-      // Try multiple possible data structures for symptoms
-      if (Array.isArray(lastPrescription?.symptoms_data)) {
-        symptom_data = lastPrescription.symptoms_data.map(symptom => ({
-          id: symptom?.id,
-          symptoms: symptom?.symptoms || symptom?.symptomes || symptom?.label,
-          formattedDisplay: formatSymptomDisplay(symptom?.symptoms || symptom?.symptomes || symptom?.label)
-        }));
-      } else if (Array.isArray(lastPrescription?.symptom_ids)) {
-        // Fallback to symptom_ids array
-        for (let i = 0; i < lastPrescription.symptom_ids?.length; i++) {
-          const symptomText = lastPrescription.symptoms?.[i] || 'Unknown Symptom';
-          symptom_data.push({
-            id: lastPrescription.symptom_ids[i],
-            symptoms: symptomText,
-            formattedDisplay: formatSymptomDisplay(symptomText)
-          });
-        }
-      }
-
-      // STRUCTURING DIAGNOSIS DATA
-      let diagnosis_data = [];
-      if (Array.isArray(lastPrescription?.diagnosis_data)) {
-        diagnosis_data = lastPrescription.diagnosis_data;
-      } else if (Array.isArray(lastPrescription?.diagnosis_ids)) {
-        // Fallback to diagnosis_ids array
-        for (let i = 0; i < lastPrescription.diagnosis_ids?.length; i++) {
-          diagnosis_data.push({
-            id: lastPrescription.diagnosis_ids[i],
-            symptoms: lastPrescription.diagnosis?.[i],
-          });
-        }
-      }
-
-      // STRUCTURING LAB DATA
-      let lab_test_data = [];
-      if (Array.isArray(lastPrescription?.lab_test_data)) {
-        lab_test_data = lastPrescription.lab_test_data;
-      } else if (Array.isArray(lastPrescription?.lab_test)) {
-        lab_test_data = lastPrescription.lab_test.map((each) => {
-          return {
-            id: each?.id,
-            name: each?.name,
-            synonyms: each?.synonyms,
-          };
-        });
-      }
-
-      // STRUCTURING FINDINGS/OBSERVATIONS DATA
-      let findings_data = [];
-      let observations_data = [];
-      
-      // Handle findings (previously called observation)
-      if (Array.isArray(lastPrescription?.findings)) {
-        findings_data = lastPrescription.findings;
-      } else if (Array.isArray(lastPrescription?.observation_str)) {
-        findings_data = lastPrescription.observation_str.flat().filter(Boolean);
-      } else if (lastPrescription?.observation) {
-        findings_data = Array.isArray(lastPrescription.observation) 
-          ? lastPrescription.observation 
-          : [lastPrescription.observation];
-      }
-      
-      // Handle observations (separate section)
-      if (Array.isArray(lastPrescription?.observations)) {
-        observations_data = lastPrescription.observations;
-      }
-
-      // STRUCTURING SUMMARY
-      let summary_data = '';
-      if (lastPrescription?.summary) {
-        summary_data = Array.isArray(lastPrescription.summary) 
-          ? lastPrescription.summary.join(",") 
-          : lastPrescription.summary;
-      }
-
-      // STRUCTURING ADVICE & INSTRUCTIONS
-      let advice_data = '';
-      let instruction_data = '';
-      
-      if (lastPrescription?.advice) {
-        advice_data = Array.isArray(lastPrescription.advice) 
-          ? lastPrescription.advice.join(",") 
-          : lastPrescription.advice;
-      }
-      
-      if (lastPrescription?.instruction) {
-        instruction_data = Array.isArray(lastPrescription.instruction) 
-          ? lastPrescription.instruction.join(",") 
-          : lastPrescription.instruction;
-      }
-
-      // STRUCTURING INVESTIGATIONS
-      let investigations_data = [];
-      if (Array.isArray(lastPrescription?.investigations)) {
-        investigations_data = lastPrescription.investigations;
-      }
-
-      const template = {
-        id: 'last-case-' + Date.now(), // Unique ID for last case
-        medicine_data: medicineList,
-        symptoms_data: symptom_data,
-        lab_test_data: lab_test_data,
-        diagnosis_data: diagnosis_data,
-        findings_data: findings_data, // Use findings instead of observation_str
-        observations_data: observations_data, // Separate observations
-        summary: summary_data,
-        advice: advice_data,
-        instruction: instruction_data,
-        symptom_severity_data: lastPrescription?.symptom_severity_data || {},
-        investigations_data: investigations_data,
-        vital_sign: lastPrescription?.vital_sign || {},
-        followup_note: lastPrescription?.followup_note || '',
-        medicinalNote: lastPrescription?.medicinalNote || '',
-      };
-
-      console.log('Processed template for last case:', template);
-      
-      // Show confirmation message
-      message.success('Last case data loaded successfully!');
-      
-      handleSelectTemplate(template);
-      
-    } catch (error) {
-      console.error('Error loading last case:', error);
-      message.error('Failed to load last case data. Please check console for details.');
-    } finally {
-      setLoadingLastCase(false);
+    // STRUCTURING MEDICINE DATA - with better error handling
+    let medicineList = [];
+    if (Array.isArray(lastPrescription?.prescription)) {
+      medicineList = lastPrescription.prescription.map((each) => {
+        // Check if medicine has tapering
+        const isTapering = each?.isTapering || each?.is_tapering;
+        const taperingSteps = each?.taperingSteps || each?.taper_schedule;
+        
+        return {
+          id: each?.id,
+          product_name: each?.drug_name || each?.product_name,
+          composition_name: each?.composition_name,
+          drug_form: each?.type || each?.drug_form,
+          additional: {
+            Intake: each?.Intake,
+            Intake_obj: each?.Intake_obj,
+            frequency: each?.frequency,
+            frequency_obj: each?.frequency_obj,
+            durationNumber: each?.durationNumber,
+            duration: each?.duration ?? "Days(s)",
+          },
+          // Add tapering fields
+          isTapering: isTapering || false,
+          taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
+            frequency: step.frequency,
+            frequency_obj: step.frequency_obj,
+            Intake: step.Intake,
+            Intake_obj: step.Intake_obj,
+            durationNumber: step.durationNumber,
+            duration: step.duration || "Days(s)"
+          })) : []
+        };
+      });
+    } else if (Array.isArray(lastPrescription?.medicine_details)) {
+      // Alternative structure if medicine_details is used
+      medicineList = lastPrescription.medicine_details.map((each) => {
+        // Check if medicine has tapering
+        const isTapering = each?.isTapering || each?.is_tapering;
+        const taperingSteps = each?.taperingSteps || each?.taper_schedule;
+        
+        return {
+          id: each?.id,
+          product_name: each?.drug_name || each?.product_name,
+          composition_name: each?.composition_name,
+          drug_form: each?.type || each?.drug_form,
+          additional: {
+            Intake: each?.Intake,
+            Intake_obj: each?.Intake_obj,
+            frequency: each?.frequency,
+            frequency_obj: each?.frequency_obj,
+            durationNumber: each?.durationNumber,
+            duration: each?.duration ?? "Days(s)",
+          },
+          // Add tapering fields
+          isTapering: isTapering || false,
+          taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
+            frequency: step.frequency,
+            frequency_obj: step.frequency_obj,
+            Intake: step.Intake,
+            Intake_obj: step.Intake_obj,
+            durationNumber: step.durationNumber,
+            duration: step.duration || "Days(s)"
+          })) : []
+        };
+      });
     }
-  }
 
+    // STRUCTURING SYMPTOM DATA with proper formatting
+    let symptom_data = [];
+    // Try multiple possible data structures for symptoms
+    if (Array.isArray(lastPrescription?.symptoms_data)) {
+      symptom_data = lastPrescription.symptoms_data.map(symptom => ({
+        id: symptom?.id,
+        symptoms: symptom?.symptoms || symptom?.symptomes || symptom?.label,
+        formattedDisplay: formatSymptomDisplay(symptom?.symptoms || symptom?.symptomes || symptom?.label)
+      }));
+    } else if (Array.isArray(lastPrescription?.symptom_ids)) {
+      // Fallback to symptom_ids array
+      for (let i = 0; i < lastPrescription.symptom_ids?.length; i++) {
+        const symptomText = lastPrescription.symptoms?.[i] || 'Unknown Symptom';
+        symptom_data.push({
+          id: lastPrescription.symptom_ids[i],
+          symptoms: symptomText,
+          formattedDisplay: formatSymptomDisplay(symptomText)
+        });
+      }
+    }
+
+    // STRUCTURING DIAGNOSIS DATA
+    let diagnosis_data = [];
+    if (Array.isArray(lastPrescription?.diagnosis_data)) {
+      diagnosis_data = lastPrescription.diagnosis_data;
+    } else if (Array.isArray(lastPrescription?.diagnosis_ids)) {
+      // Fallback to diagnosis_ids array
+      for (let i = 0; i < lastPrescription.diagnosis_ids?.length; i++) {
+        diagnosis_data.push({
+          id: lastPrescription.diagnosis_ids[i],
+          symptoms: lastPrescription.diagnosis?.[i],
+        });
+      }
+    }
+
+    // STRUCTURING LAB DATA
+    let lab_test_data = [];
+    if (Array.isArray(lastPrescription?.lab_test_data)) {
+      lab_test_data = lastPrescription.lab_test_data;
+    } else if (Array.isArray(lastPrescription?.lab_test)) {
+      lab_test_data = lastPrescription.lab_test.map((each) => {
+        return {
+          id: each?.id,
+          name: each?.name,
+          synonyms: each?.synonyms,
+        };
+      });
+    }
+
+    // STRUCTURING FINDINGS/OBSERVATIONS DATA
+    let findings_data = [];
+    let observations_data = [];
+    
+    // Handle findings (previously called observation)
+    if (Array.isArray(lastPrescription?.findings)) {
+      findings_data = lastPrescription.findings;
+    } else if (Array.isArray(lastPrescription?.observation_str)) {
+      findings_data = lastPrescription.observation_str.flat().filter(Boolean);
+    } else if (lastPrescription?.observation) {
+      findings_data = Array.isArray(lastPrescription.observation) 
+        ? lastPrescription.observation 
+        : [lastPrescription.observation];
+    }
+    
+    // Handle observations (separate section)
+    if (Array.isArray(lastPrescription?.observations)) {
+      observations_data = lastPrescription.observations;
+    }
+
+    // STRUCTURING SUMMARY
+    let summary_data = '';
+    if (lastPrescription?.summary) {
+      summary_data = Array.isArray(lastPrescription.summary) 
+        ? lastPrescription.summary.join(",") 
+        : lastPrescription.summary;
+    }
+
+    // STRUCTURING ADVICE & INSTRUCTIONS
+    let advice_data = '';
+    let instruction_data = '';
+    
+    if (lastPrescription?.advice) {
+      advice_data = Array.isArray(lastPrescription.advice) 
+        ? lastPrescription.advice.join(",") 
+        : lastPrescription.advice;
+    }
+    
+    if (lastPrescription?.instruction) {
+      instruction_data = Array.isArray(lastPrescription.instruction) 
+        ? lastPrescription.instruction.join(",") 
+        : lastPrescription.instruction;
+    }
+
+    // STRUCTURING INVESTIGATIONS
+    let investigations_data = [];
+    if (Array.isArray(lastPrescription?.investigations)) {
+      investigations_data = lastPrescription.investigations;
+    }
+
+    const template = {
+      id: 'last-case-' + Date.now(), // Unique ID for last case
+      medicine_data: medicineList,
+      symptoms_data: symptom_data,
+      lab_test_data: lab_test_data,
+      diagnosis_data: diagnosis_data,
+      findings_data: findings_data, // Use findings instead of observation_str
+      observations_data: observations_data, // Separate observations
+      summary: summary_data,
+      advice: advice_data,
+      instruction: instruction_data,
+      symptom_severity_data: lastPrescription?.symptom_severity_data || {},
+      investigations_data: investigations_data,
+      vital_sign: lastPrescription?.vital_sign || {},
+      followup_note: lastPrescription?.followup_note || '',
+      medicinalNote: lastPrescription?.medicinalNote || '',
+    };
+
+    console.log('Processed template for last case:', template);
+    
+    // Show confirmation message
+    message.success('Last case data loaded successfully!');
+    
+    handleSelectTemplate(template);
+    
+  } catch (error) {
+    console.error('Error loading last case:', error);
+    message.error('Failed to load last case data. Please check console for details.');
+  } finally {
+    setLoadingLastCase(false);
+  }
+}
   const handleSubmitFiles = (files) => {
     setFileUploadLoading(true);
     const fileList = files?.map((each) => {
@@ -1479,3 +1507,8 @@ function PatientDetails({
 }
 
 export default PatientDetails;
+
+
+
+
+
