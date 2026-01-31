@@ -1157,446 +1157,463 @@ export default function AppointmentForm({
 
   return (
     <React.Fragment>
-      <Row
-        className="mb-2 p-2 border th-br-5 th-pointer w-100 "
-        justify={"space-between"}
-        align={"middle"}
-        style={{
-          background: "#F0F5FF",
-          border: "1px solid #3F96FE !important",
-        }}
-      >
-        <Space>
-          <Avatar className="mr-2" src={selectedDoctor?.user?.avatar}>
-            {!selectedDoctor?.user?.avatar &&
-              [
-                selectedDoctor?.user?.name
-                  ?.split(" ")[0]
-                  ?.substring(0, 1)
-                  ?.toUpperCase(),
-                selectedDoctor?.user?.name
-                  ?.split(" ")[1]
-                  ?.substring(0, 1)
-                  ?.toUpperCase() ?? "",
-              ]?.join("")}
-          </Avatar>
-          <div className="">
-            <div className="">Dr. {selectedDoctor?.registration?.name}</div>
-            <div className="th-12">{selectedDoctor?.user?.contact}</div>
-          </div>
-        </Space>
-      </Row>
-      {returningExpired && (
-        <div className="text-danger">
-          *Note :{" "}
-          <i>
-            The returning consultation period has expired, and the consultation
-            fee will now be the same as the initial consultation fee.
-          </i>
-        </div>
-      )}
-      <Form
-        onFinish={onSubmit}
-        form={form}
-        id="appointmentForm"
-        layout="vertical"
-        className="mt-4"
-      >
-        <Row gutter={[16, 16]}>
-          <Col xs={24} sm={24} md={12}>
-            <Form.Item
-              label="What's The Reason for Your Visit?"
-              name="other_reason"
-              rules={[{ required: false, message: "Reason is required!" }]}
-            >
-              <Select
-                showSearch
-                placeholder="Select or type to add new reason..."
-                loading={symptomsLoading}
-                filterOption={false}
-                onSearch={handleSearch}
-                onChange={handleSelectChange}
-                notFoundContent={null}
-                allowClear
-                dropdownRender={(menu) => (
-                  <>
-                    {menu}
-                    {inputVisible && (
-                      <div style={{ padding: 8 }}>
-                        <Input
-                          ref={inputRef}
-                          placeholder="Type new reason..."
-                          value={inputValue}
-                          onChange={(e) => setInputValue(e.target.value)}
-                          onPressEnter={handleInputConfirm}
-                          onBlur={handleInputConfirm}
-                        />
-                      </div>
-                    )}
-                    {!inputVisible && (
-                      <Button
-                        type="text"
-                        icon={<PlusOutlined />}
-                        style={{ width: '100%', textAlign: 'left' }}
-                        onClick={showInput}
-                      >
-                        Add new reason
-                      </Button>
-                    )}
-                  </>
-                )}
-              >
-                {/* Always show default options at the top */}
-                {defaultOptions.map((option) => (
-                  <Option key={option.id} value={option.symptomes}>
-                    {option.symptomes}
-                  </Option>
-                ))}
-                
-                {/* Add a divider to separate default options from symptoms */}
-                <Option disabled className="select-divider">
-                  ───────────
-                </Option>
-                
-                {/* Show symptoms from API */}
-                {symptoms.map((symptom) => (
-                  <Option key={symptom.id} value={symptom.symptomes}>
-                    {symptom.symptomes}
-                  </Option>
-                ))}
-                
-                {/* Show custom symptoms */}
-                {customSymptoms.map((symptom, index) => (
-                  <Option key={`custom-${index}`} value={symptom}>
-                    {symptom} (new)
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={24} md={12}>
-            <Form.Item
-              label="Have the patient seen these Doctors?"
-              name="reason"
-              rules={[{ required: false, message: "Please select an option!" }]}
-            >
-              <Radio.Group>
-                <Radio value={"general_consultation"}>First Time</Radio>
-                <Radio value={"follow_up"}>Returning</Radio>
-              </Radio.Group>
-            </Form.Item>
-          </Col>
+      {/* Main Wrapper for Layout Control */}
+      <div className="appointment-form-wrapper">
+        
+        {/* Static Header Info */}
+        <Row
+          className="mb-2 p-2 border th-br-5 th-pointer w-100"
+          justify={"space-between"}
+          align={"middle"}
+          style={{
+            background: "#F0F5FF",
+            border: "1px solid #3F96FE !important",
+            flexShrink: 0,
+          }}
+        >
+          <Space>
+            <Avatar className="mr-2" src={selectedDoctor?.user?.avatar}>
+              {!selectedDoctor?.user?.avatar &&
+                [
+                  selectedDoctor?.user?.name
+                    ?.split(" ")[0]
+                    ?.substring(0, 1)
+                    ?.toUpperCase(),
+                  selectedDoctor?.user?.name
+                    ?.split(" ")[1]
+                    ?.substring(0, 1)
+                    ?.toUpperCase() ?? "",
+                ]?.join("")}
+            </Avatar>
+            <div className="">
+              <div className="">Dr. {selectedDoctor?.registration?.name}</div>
+              <div className="th-12">{selectedDoctor?.user?.contact}</div>
+            </div>
+          </Space>
         </Row>
-        
-        {/* E-Queue Section */}
-        {bookingType === 'equeue' && (
-          <Row gutter={[16, 16]}>
-            <Col span={24}>
-              <Space direction="vertical" className="w-100">
-                <div className="d-flex justify-content-between align-items-center">
-                  <div>
-                    <h5>Select e-Queue</h5>
-                    <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
-                  </div>
 
-                  <Button
-                    size="small"
-                    type="primary"
-                    shape="circle"
-                    onClick={refreshEqueueData}
-                    icon={<SyncOutlined spin={equeueLoading} />}
-                  />
-                </div>
-                
-                {/* Clinic Closed Alert */}
-                {clinicClosedWarning && (
-                  <Alert
-                    message={clinicClosedWarning.message}
-                    type={clinicClosedWarning.type}
-                    showIcon
-                    icon={<ExclamationCircleOutlined />}
-                    closable
-                    onClose={() => setClinicClosedWarning(null)}
-                    style={{ marginBottom: 16 }}
-                  />
-                )}
-                
-                {/* Time Warning Alert */}
-                {timeWarning && (
-                  <Alert
-                    message={timeWarning.message}
-                    type={timeWarning.type}
-                    showIcon
-                    icon={<ExclamationCircleOutlined />}
-                    closable
-                    onClose={() => setTimeWarning(null)}
-                    style={{ marginBottom: 16 }}
-                  />
-                )}
-                
-                <div className="mt-1">
-                  {equeueLoading ? (
-                    <Skeleton className="mt-3" />
-                  ) : equeueData?.length > 0 ? (
-                    <>
-                      <Row gutter={[16, 16]}>
-                        {displayedData.map((item, index) => {
-                          const isToday = isSame(dayjs(item?.date), "day");
-                          const isLateNight = isLateNightEqueue(item);
-                          
-                          return (
-                            <Col
-                              key={index}
-                              xs={24} sm={12} md={12}
-                              className="p-1 mb-1"
-                              onClick={() => handleEqueueSelection(item?.id)}
-                            >
-                              <div
-                                style={{
-                                  background:
-                                    selectedEqueue === item?.id
-                                      ? "#F7FFF6"
-                                      : isLateNight
-                                      ? "#fff2e8"
-                                      : "#fff",
-                                  borderLeft:
-                                    selectedEqueue === item?.id &&
-                                    "4px solid #01A400",
-                                  borderRight:
-                                    isLateNight && "4px solid #fa8c16",
-                                }}
-                                className="card p-2 shadow-sm"
-                              >
-                                <div className="th-16">
-                                  {isToday
-                                    ? "Today"
-                                    : dayjs(item?.date).format("Do MMM, YYYY")}
-                                  {isLateNight && (
-                                    <Tag color="orange" style={{ marginLeft: 8 }}>
-                                      Late Night
-                                    </Tag>
-                                  )}
-                                </div>
-                                <hr className="m-0" />
-                                <div className="mt-2 d-flex align-items-center gap-2">
-                                  <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
-                                    {item?.waiting_no}
-                                  </div>
-                                  <div className="ml-2">
-                                    <div className="th-fw-400">Waiting Number</div>
-                                    <div className="th-18 th-primary th-fw-500">
-                                      {formatExpectedTime(item?.expected_time, item?.date)}
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="mt-2">
-                                  <p className="th-12 m-0">
-                                    *Given Time is approximate can vary by +/-{" "}
-                                    {item?.average_time} Min
-                                  </p>
-                                  {isLateNight && (
-                                    <p className="th-12 m-0 text-warning">
-                                      <strong>Note:</strong> It is recommended to book your appointment tomorrow as it's too late now
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            </Col>
-                          );
-                        })}
-                      </Row>
-                      {equeueData.length > 2 && (
-                        <div className="text-center mt-2">
-                          <Button
-                            icon={showAll ? <UpOutlined /> : <DownOutlined />}
-                            onClick={() => setShowAll(!showAll)}
-                          >
-                            {showAll ? "Show Less" : "Show More"}
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="mx-auto mt-2">
-                      <Empty description="E-Queues not available for this clinic!" />
-                      <div className="th-12 text-center">
-                        Appointment cannot be booked until e-Queue is not created!
-                      </div>
-                      <div className="text-center mt-2">
-                        <Button
-                          onClick={() => {
-                            setShowEqueueModal(true);
-                          }}
-                          type="primary"
-                        >
-                          Create e-Queue
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Space>
-            </Col>
-          </Row>
+        {/* Static Warning */}
+        {returningExpired && (
+          <div className="text-danger mb-3" style={{ flexShrink: 0 }}>
+            *Note :{" "}
+            <i>
+              The returning consultation period has expired, and the consultation
+              fee will now be the same as the initial consultation fee.
+            </i>
+          </div>
         )}
-        
-        {/* Time Slots Section */}
-        {bookingType === 'slot' && (
-          <Row gutter={[16, 16]}>
-            <Col span={24}>
-              <div className="slot-booking-container">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="m-0">Book by time slot</h5>
-                  <Button
-                    size="small"
-                    type="primary"
-                    shape="circle"
-                    onClick={fetchDoctorAvailability}
-                    icon={<SyncOutlined spin={slotsLoading} />}
-                  />
-                </div>
-                
-                {slotsLoading ? (
-                  <Skeleton className="mt-3" />
-                ) : slotsData?.length > 0 ? (
-                  <>
-                    {/* Date Selector - Always show selected date */}
-                    <div className="date-selector mb-4">
-                      <div className="d-flex flex-wrap gap-2">
-                        {quickDates.map((dateItem) => (
+
+        {/* Scrollable Body Section */}
+        <div className="appointment-scrollable-body">
+          <Form
+            onFinish={onSubmit}
+            form={form}
+            id="appointmentForm"
+            layout="vertical"
+            className="mt-2"
+          >
+            <Row gutter={[16, 16]}>
+              <Col xs={24} sm={24} md={12}>
+                <Form.Item
+                  label="What's The Reason for Your Visit?"
+                  name="other_reason"
+                  rules={[{ required: false, message: "Reason is required!" }]}
+                >
+                  <Select
+                    showSearch
+                    placeholder="Select or type to add new reason..."
+                    loading={symptomsLoading}
+                    filterOption={false}
+                    onSearch={handleSearch}
+                    onChange={handleSelectChange}
+                    notFoundContent={null}
+                    allowClear
+                    dropdownRender={(menu) => (
+                      <>
+                        {menu}
+                        {inputVisible && (
+                          <div style={{ padding: 8 }}>
+                            <Input
+                              ref={inputRef}
+                              placeholder="Type new reason..."
+                              value={inputValue}
+                              onChange={(e) => setInputValue(e.target.value)}
+                              onPressEnter={handleInputConfirm}
+                              onBlur={handleInputConfirm}
+                            />
+                          </div>
+                        )}
+                        {!inputVisible && (
                           <Button
-                            key={dateItem.date}
-                            className={`date-pill ${selectedDate === dateItem.date ? 'active' : ''}`}
-                            onClick={() => handleDateChange(dateItem.date)}
+                            type="text"
+                            icon={<PlusOutlined />}
+                            style={{ width: '100%', textAlign: 'left' }}
+                            onClick={showInput}
                           >
-                            {dateItem.label}
-                          </Button>
-                        ))}
-                        
-                        {/* Show selected date if it's not in quick dates */}
-                        {selectedDate && !isQuickDate && (
-                          <Button
-                            className={`date-pill active`}
-                            onClick={() => handleDateChange(selectedDate)}
-                          >
-                            {formatSelectedDate(selectedDate)}
+                            Add new reason
                           </Button>
                         )}
-                        
-                        <Button
-                          className="date-pill calendar-btn"
-                          onClick={() => {
-                            setTempSelectedDate(selectedDate);
-                            setCalendarVisible(true);
-                          }}
-                          icon={<CalendarOutlined />}
-                        >
-                          Next Available
-                        </Button>
+                      </>
+                    )}
+                  >
+                    {/* Always show default options at the top */}
+                    {defaultOptions.map((option) => (
+                      <Option key={option.id} value={option.symptomes}>
+                        {option.symptomes}
+                      </Option>
+                    ))}
+                    
+                    {/* Add a divider to separate default options from symptoms */}
+                    <Option disabled className="select-divider">
+                      ───────────
+                    </Option>
+                    
+                    {/* Show symptoms from API */}
+                    {symptoms.map((symptom) => (
+                      <Option key={symptom.id} value={symptom.symptomes}>
+                        {symptom.symptomes}
+                      </Option>
+                    ))}
+                    
+                    {/* Show custom symptoms */}
+                    {customSymptoms.map((symptom, index) => (
+                      <Option key={`custom-${index}`} value={symptom}>
+                        {symptom} (new)
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={24} md={12}>
+                <Form.Item
+                  label="Have the patient seen these Doctors?"
+                  name="reason"
+                  rules={[{ required: false, message: "Please select an option!" }]}
+                >
+                  <Radio.Group>
+                    <Radio value={"general_consultation"}>First Time</Radio>
+                    <Radio value={"follow_up"}>Returning</Radio>
+                  </Radio.Group>
+                </Form.Item>
+              </Col>
+            </Row>
+            
+            {/* E-Queue Section */}
+            {bookingType === 'equeue' && (
+              <Row gutter={[16, 16]}>
+                <Col span={24}>
+                  <Space direction="vertical" className="w-100">
+                    <div className="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h5>Select e-Queue</h5>
+                        <p className="m-0 th-12">{`Last fetched on ${equeueLastFetched}`}</p>
                       </div>
+
+                      <Button
+                        size="small"
+                        type="primary"
+                        shape="circle"
+                        onClick={refreshEqueueData}
+                        icon={<SyncOutlined spin={equeueLoading} />}
+                      />
                     </div>
                     
-                    {/* Time Slots by Period */}
-                    <div className="time-slots-container">
-                      {morning.length > 0 && (
-                        <div className="time-period mb-4">
-                          <h6 className="time-period-title mb-3">Morning</h6>
-                          <div className="slots-grid">
-                            {morning.map(slot => (
-                              <div
-                                key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                              >
-                                <div 
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                    {/* Clinic Closed Alert */}
+                    {clinicClosedWarning && (
+                      <Alert
+                        message={clinicClosedWarning.message}
+                        type={clinicClosedWarning.type}
+                        showIcon
+                        icon={<ExclamationCircleOutlined />}
+                        closable
+                        onClose={() => setClinicClosedWarning(null)}
+                        style={{ marginBottom: 16 }}
+                      />
+                    )}
+                    
+                    {/* Time Warning Alert */}
+                    {timeWarning && (
+                      <Alert
+                        message={timeWarning.message}
+                        type={timeWarning.type}
+                        showIcon
+                        icon={<ExclamationCircleOutlined />}
+                        closable
+                        onClose={() => setTimeWarning(null)}
+                        style={{ marginBottom: 16 }}
+                      />
+                    )}
+                    
+                    <div className="mt-1">
+                      {equeueLoading ? (
+                        <Skeleton className="mt-3" />
+                      ) : equeueData?.length > 0 ? (
+                        <>
+                          <Row gutter={[16, 16]}>
+                            {displayedData.map((item, index) => {
+                              const isToday = isSame(dayjs(item?.date), "day");
+                              const isLateNight = isLateNightEqueue(item);
+                              
+                              return (
+                                <Col
+                                  key={index}
+                                  xs={24} sm={12} md={12}
+                                  className="p-1 mb-1"
+                                  onClick={() => handleEqueueSelection(item?.id)}
                                 >
-                                  {formatTime(slot.start_time)}
-                                </div>
-                              </div>
-                            ))}
+                                  <div
+                                    style={{
+                                      background:
+                                        selectedEqueue === item?.id
+                                          ? "#F7FFF6"
+                                          : isLateNight
+                                          ? "#fff2e8"
+                                          : "#fff",
+                                      borderLeft:
+                                        selectedEqueue === item?.id &&
+                                        "4px solid #01A400",
+                                      borderRight:
+                                        isLateNight && "4px solid #fa8c16",
+                                    }}
+                                    className="card p-2 shadow-sm"
+                                  >
+                                    <div className="th-16">
+                                      {isToday
+                                        ? "Today"
+                                        : dayjs(item?.date).format("Do MMM, YYYY")}
+                                      {isLateNight && (
+                                        <Tag color="orange" style={{ marginLeft: 8 }}>
+                                          Late Night
+                                        </Tag>
+                                      )}
+                                    </div>
+                                    <hr className="m-0" />
+                                    <div className="mt-2 d-flex align-items-center gap-2">
+                                      <div className="py-1 px-3 th-26 th-fw-600 card shadow-sm text-danger th-br-10">
+                                        {item?.waiting_no}
+                                      </div>
+                                      <div className="ml-2">
+                                        <div className="th-fw-400">Waiting Number</div>
+                                        <div className="th-18 th-primary th-fw-500">
+                                          {formatExpectedTime(item?.expected_time, item?.date)}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="mt-2">
+                                      <p className="th-12 m-0">
+                                        *Given Time is approximate can vary by +/-{" "}
+                                        {item?.average_time} Min
+                                      </p>
+                                      {isLateNight && (
+                                        <p className="th-12 m-0 text-warning">
+                                          <strong>Note:</strong> It is recommended to book your appointment tomorrow as it's too late now
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                </Col>
+                              );
+                            })}
+                          </Row>
+                          {equeueData.length > 2 && (
+                            <div className="text-center mt-2">
+                              <Button
+                                icon={showAll ? <UpOutlined /> : <DownOutlined />}
+                                onClick={() => setShowAll(!showAll)}
+                              >
+                                {showAll ? "Show Less" : "Show More"}
+                              </Button>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="mx-auto mt-2">
+                          <Empty description="E-Queues not available for this clinic!" />
+                          <div className="th-12 text-center">
+                            Appointment cannot be booked until e-Queue is not created!
                           </div>
-                        </div>
-                      )}
-                      
-                      {afternoon.length > 0 && (
-                        <div className="time-period mb-4">
-                          <h6 className="time-period-title mb-3">Afternoon</h6>
-                          <div className="slots-grid">
-                            {afternoon.map(slot => (
-                              <div
-                                key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                              >
-                                <div 
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                >
-                                  {formatTime(slot.start_time)}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      
-                      {evening.length > 0 && (
-                        <div className="time-period mb-4">
-                          <h6 className="time-period-title mb-3">Evening</h6>
-                          <div className="slots-grid">
-                            {evening.map(slot => (
-                              <div
-                                key={slot.id}
-                                className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                                onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
-                              >
-                                <div 
-                                  className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
-                                >
-                                  {formatTime(slot.start_time)}
-                                </div>
-                              </div>
-                            ))}
+                          <div className="text-center mt-2">
+                            <Button
+                              onClick={() => {
+                                setShowEqueueModal(true);
+                              }}
+                              type="primary"
+                            >
+                              Create e-Queue
+                            </Button>
                           </div>
                         </div>
                       )}
                     </div>
-                  </>
-                ) : (
-                  <div className="mx-auto mt-2">
-                    <Empty description="No slots available for this doctor!" />
-                    <div className="th-12 text-center">
-                      Please try selecting a different doctor or check back later.
+                  </Space>
+                </Col>
+              </Row>
+            )}
+            
+            {/* Time Slots Section */}
+            {bookingType === 'slot' && (
+              <Row gutter={[16, 16]}>
+                <Col span={24}>
+                  <div className="slot-booking-container">
+                    <div className="d-flex justify-content-between align-items-center mb-3">
+                      <h5 className="m-0">Book by time slot</h5>
+                      <Button
+                        size="small"
+                        type="primary"
+                        shape="circle"
+                        onClick={fetchDoctorAvailability}
+                        icon={<SyncOutlined spin={slotsLoading} />}
+                      />
                     </div>
+                    
+                    {slotsLoading ? (
+                      <Skeleton className="mt-3" />
+                    ) : slotsData?.length > 0 ? (
+                      <>
+                        {/* Date Selector - Always show selected date */}
+                        <div className="date-selector mb-4">
+                          <div className="d-flex flex-wrap gap-2">
+                            {quickDates.map((dateItem) => (
+                              <Button
+                                key={dateItem.date}
+                                className={`date-pill ${selectedDate === dateItem.date ? 'active' : ''}`}
+                                onClick={() => handleDateChange(dateItem.date)}
+                              >
+                                {dateItem.label}
+                              </Button>
+                            ))}
+                            
+                            {/* Show selected date if it's not in quick dates */}
+                            {selectedDate && !isQuickDate && (
+                              <Button
+                                className={`date-pill active`}
+                                onClick={() => handleDateChange(selectedDate)}
+                              >
+                                {formatSelectedDate(selectedDate)}
+                              </Button>
+                            )}
+                            
+                            <Button
+                              className="date-pill calendar-btn"
+                              onClick={() => {
+                                setTempSelectedDate(selectedDate);
+                                setCalendarVisible(true);
+                              }}
+                              icon={<CalendarOutlined />}
+                            >
+                              Next Available
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        {/* Time Slots by Period */}
+                        <div className="time-slots-container">
+                          {morning.length > 0 && (
+                            <div className="time-period mb-4">
+                              <h6 className="time-period-title mb-3">Morning</h6>
+                              <div className="slots-grid">
+                                {morning.map(slot => (
+                                  <div
+                                    key={slot.id}
+                                    className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                    onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                  >
+                                    <div 
+                                      className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    >
+                                      {formatTime(slot.start_time)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {afternoon.length > 0 && (
+                            <div className="time-period mb-4">
+                              <h6 className="time-period-title mb-3">Afternoon</h6>
+                              <div className="slots-grid">
+                                {afternoon.map(slot => (
+                                  <div
+                                    key={slot.id}
+                                    className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                    onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                  >
+                                    <div 
+                                      className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    >
+                                      {formatTime(slot.start_time)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {evening.length > 0 && (
+                            <div className="time-period mb-4">
+                              <h6 className="time-period-title mb-3">Evening</h6>
+                              <div className="slots-grid">
+                                {evening.map(slot => (
+                                  <div
+                                    key={slot.id}
+                                    className={`time-slot-wrapper ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    onClick={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                    onTouchStart={() => !isSlotDisabled(slot) && handleSlotSelection(slot.id)}
+                                  >
+                                    <div 
+                                      className={`time-slot-btn ${selectedSlot === slot.id ? 'selected' : ''} ${isSlotDisabled(slot) ? 'disabled' : ''}`}
+                                    >
+                                      {formatTime(slot.start_time)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="mx-auto mt-2">
+                        <Empty description="No slots available for this doctor!" />
+                        <div className="th-12 text-center">
+                          Please try selecting a different doctor or check back later.
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </Col>
-          </Row>
-        )}
-      </Form>
-      <div className="d-flex justify-content-end flex-wrap mt-3">
-        <Button
-          form="appointmentForm"
-          loading={loading}
-          htmlType="submit"
-          type="primary"
-          style={{ marginRight: 12 }}
-        >
-          Submit
-        </Button>
+                </Col>
+              </Row>
+            )}
+          </Form>
+        </div>
 
-        <Button
-          loading={printLoading}
-          type="primary"
-          icon={<PrinterOutlined />}
-          onClick={handlePrint}
-        >
-          Submit & Print
-        </Button>
+        {/* Fixed Footer */}
+        <div className="appointment-fixed-footer">
+          <div className="d-flex justify-content-end flex-wrap">
+            <Button
+              form="appointmentForm"
+              loading={loading}
+              htmlType="submit"
+              type="primary"
+              style={{ marginRight: 12 }}
+            >
+              Submit
+            </Button>
+
+            <Button
+              loading={printLoading}
+              type="primary"
+              icon={<PrinterOutlined />}
+              onClick={handlePrint}
+            >
+              Submit & Print
+            </Button>
+          </div>
+        </div>
+
       </div>
 
       <ExplicitEqueueModal
@@ -1746,6 +1763,32 @@ export default function AppointmentForm({
       </Modal>
       
       <style jsx>{`
+        .appointment-form-wrapper {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          max-height: 85vh; /* Fallback if parent isn't flex */
+        }
+
+        .appointment-scrollable-body {
+          flex: 1;
+          overflow-y: auto;
+          padding-right: 8px; /* Space for scrollbar */
+          padding-bottom: 20px; /* Ensure content isn't hidden behind footer shadow */
+        }
+
+        .appointment-fixed-footer {
+          flex-shrink: 0;
+          margin-top: 16px;
+          padding-top: 16px;
+          border-top: 1px solid #f0f0f0;
+          background-color: #fff;
+          position: sticky;
+          bottom: 0;
+          z-index: 10;
+          box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+        }
+
         .date-pill {
           border-radius: 20px;
           padding: 6px 16px;
