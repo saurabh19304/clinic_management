@@ -11283,6 +11283,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       // -----------------------------------------------------
       const payload = {
         top_n: 10,
+        doctor: doctorId,
         branch: branchId, // Added Branch ID
         patient_gender: patientGender,
         patient_age: patientAge,
