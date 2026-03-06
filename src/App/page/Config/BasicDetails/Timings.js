@@ -336,10 +336,11 @@
 import React, { useState, useEffect } from 'react';
 import { Form, TimePicker, Switch, Button, Card, Row, Col, message, Typography, Divider } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { InfoCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 const Timings = () => {
     const [form] = Form.useForm();
@@ -705,6 +706,44 @@ const Timings = () => {
                         </Col>
                     </Row>
                 </Form>
+            </Card>
+            <Card
+                bordered={false}
+                style={{
+                    margin: '20px',
+                    marginTop: 0,
+                    background: 'linear-gradient(135deg, #f6ffed 0%, #f9f9f9 100%)',
+                    borderRadius: '12px',
+                    border: '1px dashed #b7eb8f'
+                }}
+            >
+                <Row align="middle" gutter={16}>
+                    <Col flex="none">
+                        <div style={{
+                            background: '#52c41a',
+                            borderRadius: '50%',
+                            width: '40px',
+                            height: '40px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'white',
+                            fontSize: '16px'
+                        }}>
+                            <InfoCircleOutlined />
+                        </div>
+                    </Col>
+                    <Col flex="auto">
+                        <Text style={{ color: '#595959', fontSize: '14px' }}>
+                            <strong>Need Help?</strong> If you are unsure how to configure timings, contact support for quick assistance.
+                        </Text>
+                    </Col>
+                    <Col flex="none">
+                        <Button type="link" style={{ color: '#1890ff', padding: 0 }}>
+                            Contact Support
+                        </Button>
+                    </Col>
+                </Row>
             </Card>
         </>
     );
