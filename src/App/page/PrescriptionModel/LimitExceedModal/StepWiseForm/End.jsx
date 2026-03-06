@@ -1,10 +1,15 @@
 import React from "react";
 import DoneIcon from "../../../../assest/images/done-filled.svg";
 import FailedIcon from "../../../../assest/images/failed_filled.svg";
-import dayjs from "dayjs";
 import { format } from "../../../../utils/timeProvider";
 import { Button } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
+
+const formatCurrencyInr = (value) => {
+  const amount = Number(value) || 0;
+  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+};
+
 const End = ({
   totalPrice,
   onClose,
@@ -34,34 +39,36 @@ const End = ({
                 margin: "auto",
               }}
             >
-              <img src={paymentStatus ? DoneIcon : FailedIcon} height={50} />
+              <img
+                src={paymentStatus ? DoneIcon : FailedIcon}
+                height={50}
+                alt={paymentStatus ? "Payment success" : "Payment failed"}
+              />
             </div>
             <div className="mt-4 text-center">
               <div className="th-16  th-fw-600 ">
                 Payment {paymentStatus ? "Confirmed" : "Failed"}
               </div>
               {paymentStatus && (
-                <p className="m-0 th-12">We have started switching you over!</p>
+                <p className="m-0 th-12">Your subscription is being activated.</p>
               )}
               <div className="mt-3">
                 {paymentStatus && (
                   <>
                     <p className="m-0">Paid</p>
                     <p className="m-0 th-28 th-fw-600 pr-2">
-                      ₹ {totalPrice + gst}
+                      {formatCurrencyInr(totalPrice + gst)}
                     </p>
                   </>
                 )}
 
-                <p className="text-center th-12">
-                  {format("Do MMMM YYYY, h:mm a")}
-                </p>
+                <p className="text-center th-12">{format("Do MMMM YYYY, h:mm a")}</p>
               </div>
             </div>
             {paymentStatus ? (
               <>
                 {invoiceLink && (
-                  <a href={invoiceLink} target="__blank">
+                  <a href={invoiceLink} target="__blank" rel="noreferrer">
                     <Button icon={<LinkOutlined />} className="w-100 mb-2">
                       Open Invoice
                     </Button>

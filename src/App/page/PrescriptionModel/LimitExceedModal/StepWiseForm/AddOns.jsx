@@ -1,6 +1,10 @@
-import { MinusOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, InputNumber } from "antd";
-import React, { useState } from "react";
+import React from "react";
+
+const formatCurrencyInr = (value) => {
+  const amount = Number(value) || 0;
+  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+};
 
 const AddOns = ({
   selectedPlan,
@@ -17,14 +21,12 @@ const AddOns = ({
           <div className=" ">
             <div className="th-plan-card">
               <div className="d-flex justify-content-between">
-                <div className="th-16 th-primary th-fw-600">
-                  {selectedPlan?.title}
-                </div>
+                <div className="th-16 th-primary th-fw-600">{selectedPlan?.title}</div>
                 <div className="th-16 th-fw-600 pr-2">
-                  ₹ {selectedPlan?.price}/-
+                  {`${formatCurrencyInr(selectedPlan?.price)}/-`}
                 </div>
               </div>
-              <div className="th-fw-500 ">Logins included : </div>
+              <div className="th-fw-500 ">Logins included:</div>
               <ul className="th-bullet ">
                 <li>2 Doctors</li>
                 <li>1 Receptionist</li>
@@ -36,7 +38,7 @@ const AddOns = ({
                 <div className="d-flex justify-content-between align-items-center">
                   <div className="">
                     <div className="th-fw-600">Doctor</div>
-                    <p className="m-0 th-12">₹ 999 / extra doctor</p>
+                    <p className="m-0 th-12">Rs 999 / extra doctor</p>
                   </div>
                   <InputNumber
                     style={{ maxWidth: "100px" }}
@@ -60,8 +62,9 @@ const AddOns = ({
                           userSelect: "none",
                         }}
                         onClick={() => {
-                          if (extraDoctors != 0)
+                          if (extraDoctors != 0) {
                             setExtraDoctors((prev) => prev - 1);
+                          }
                         }}
                       >
                         -
@@ -76,7 +79,7 @@ const AddOns = ({
                 <div className="d-flex justify-content-between align-items-center">
                   <div className="">
                     <div className="th-fw-600">Receptionist</div>
-                    <p className="m-0 th-12">₹ 300 / extra doctor</p>
+                    <p className="m-0 th-12">Rs 300 / extra receptionist</p>
                   </div>
                   <InputNumber
                     value={extraReceptionists}
@@ -96,12 +99,13 @@ const AddOns = ({
                     addonBefore={
                       <span
                         style={{
-                          cursor: extraDoctors == 0 ? "not-allowed" : "pointer",
+                          cursor: extraReceptionists == 0 ? "not-allowed" : "pointer",
                           userSelect: "none",
                         }}
                         onClick={() => {
-                          if (extraReceptionists != 0)
+                          if (extraReceptionists != 0) {
                             setExtraReceptionists((prev) => prev - 1);
+                          }
                         }}
                       >
                         -
@@ -122,17 +126,17 @@ const AddOns = ({
             <div className="mt-3 d-flex justify-content-between align-items-center">
               <div className="">Base Plan</div>
               <div className="th-14 th-fw-600 pr-2">
-                ₹ {selectedPlan?.price}/-
+                {`${formatCurrencyInr(selectedPlan?.price)}/-`}
               </div>
             </div>
             {extraDoctors > 0 && (
               <div className="mt-2 d-flex justify-content-between align-items-center">
                 <div className="">
                   <div className="">Doctors</div>
-                  <div className="th-10">{extraDoctors} X ₹999/-</div>
+                  <div className="th-10">{extraDoctors} x Rs 999/-</div>
                 </div>
                 <div className="th-14 th-fw-600 pr-2">
-                  ₹ {999 * extraDoctors}/-
+                  {`${formatCurrencyInr(999 * extraDoctors)}/-`}
                 </div>
               </div>
             )}
@@ -140,10 +144,10 @@ const AddOns = ({
               <div className="mt-2 d-flex justify-content-between align-items-center">
                 <div className="">
                   <div className="">Receptionists</div>
-                  <div className="th-10">{extraReceptionists} X ₹300/-</div>
+                  <div className="th-10">{extraReceptionists} x Rs 300/-</div>
                 </div>
                 <div className="th-14 th-fw-600 pr-2">
-                  ₹ {300 * extraReceptionists}/-
+                  {`${formatCurrencyInr(300 * extraReceptionists)}/-`}
                 </div>
               </div>
             )}
@@ -151,11 +155,9 @@ const AddOns = ({
             <div className="mt-2 d-flex justify-content-between align-items-center">
               <div className="th-fw-600">Total Amount</div>
               <div className="th-14 th-fw-600 pr-2">
-                ₹{" "}
-                {selectedPlan?.price +
-                  999 * extraDoctors +
-                  300 * extraReceptionists}
-                /-
+                {`${formatCurrencyInr(
+                  selectedPlan?.price + 999 * extraDoctors + 300 * extraReceptionists
+                )}/-`}
               </div>
             </div>
             <div className="mt-3">

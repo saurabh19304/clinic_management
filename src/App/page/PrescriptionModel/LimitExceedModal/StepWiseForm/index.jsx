@@ -4,7 +4,6 @@ import {
   LeftOutlined,
   LoadingOutlined,
   OrderedListOutlined,
-  PlusCircleOutlined,
 } from "@ant-design/icons";
 import { Spin, Steps, message } from "antd";
 import React, { useState } from "react";
@@ -161,7 +160,7 @@ const StepWiseForm = ({ onClose }) => {
             >
               <LoadingOutlined className="th-30" />
               <div className="th-black">
-                Don't press/go back, we are processing you payment!
+                Do not press back or refresh. We are processing your payment.
               </div>
             </div>
           </div>
@@ -178,7 +177,7 @@ const StepWiseForm = ({ onClose }) => {
           </div>
         )}
         <h5 className="text-center th-primary th-fw-600">
-          Subscribe to Welldone Health in 4 easy steps
+          Subscribe to Welldone Health in 3 easy steps
         </h5>
         <div className="mt-4 px-5 ">
           <Steps

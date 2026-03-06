@@ -1,8 +1,32 @@
-import { LeftOutlined, RightOutlined } from "@ant-design/icons";
+import { RightOutlined } from "@ant-design/icons";
 import { Empty, Skeleton } from "antd";
 import SkeletonAvatar from "antd/es/skeleton/Avatar";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
+
+const formatCurrencyInr = (value) => {
+  const amount = Number(value) || 0;
+  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+};
+
+const formatValidity = (duration) => {
+  const months = Number(duration);
+  if (!Number.isFinite(months) || months <= 0) {
+    return "Validity: N/A";
+  }
+  return `Validity: ${months} ${months === 1 ? "Month" : "Months"}`;
+};
+
+const normalizePlanText = (text = "") =>
+  String(text)
+    .replace(/\bAppoitmet\b/gi, "Appointment")
+    .replace(/\bAppoitment\b/gi, "Appointment")
+    .replace(/\bReal[-\s]?time\b/gi, "Real-Time")
+    .replace(/\bequeue\b/gi, "eQueue")
+    .replace(/\beQueue\s+model\b/gi, "eQueue Model")
+    .replace(/\bBooking\s*\/\s*eQueue\b/gi, "Booking / eQueue")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 // const plans = [
 //   {
 //     id: 1,
@@ -54,7 +78,7 @@ const Plan = ({ onSelectPlan }) => {
             <div
               key={each}
               className={
-                "th-plan-card d-flex justify-content-between align-items-center mb-4 position-relative th-pointer "
+                "th-plan-card d-flex justify-content-between align-items-start mb-4 position-relative th-pointer "
               }
             >
               <div className="">
@@ -85,7 +109,7 @@ const Plan = ({ onSelectPlan }) => {
               <div
                 key={plan?.id}
                 className={
-                  "th-plan-card d-flex justify-content-between align-items-center mb-4 position-relative th-pointer " +
+                  "th-plan-card d-flex justify-content-between align-items-start mb-4 position-relative th-pointer " +
                   (plan?.recommended ? "mt-5" : "")
                 }
                 onClick={() => {
@@ -98,13 +122,17 @@ const Plan = ({ onSelectPlan }) => {
                   </div>
                 )}
                 <div className="mr-2">
-                  <div className="th-16 th-fw-600">{plan?.plan_name}</div>
-                  <p className="m-0 mt-1">Validity : {plan?.duration} Month</p>
-                  <p className="m-0 mt-1">{planDetails?.description}</p>
+                  <div className="th-16 th-fw-600">
+                    {normalizePlanText(plan?.plan_name)}
+                  </div>
+                  <p className="m-0 mt-1">{formatValidity(plan?.duration)}</p>
+                  <p className="m-0 mt-1">
+                    {normalizePlanText(planDetails?.description)}
+                  </p>
                 </div>
-                <div className="d-flex">
+                <div className="d-flex align-items-center">
                   <div className="th-16 th-fw-600 pr-2">
-                    {`₹${plan?.charge}/-`}
+                    {`${formatCurrencyInr(plan?.charge)}/-`}
                   </div>
                   <RightOutlined />
                 </div>
@@ -125,3 +153,4 @@ const Plan = ({ onSelectPlan }) => {
 };
 
 export default Plan;
+
