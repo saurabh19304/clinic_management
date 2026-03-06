@@ -6,7 +6,7 @@ import "./index.css";
 import { Button } from "antd";
 import StepWiseForm from "./StepWiseForm";
 const subsrciptionPoints = [
-  "Register and get Six-month subscription at ₹4999*, subscribe now and start getting unlimited patients.",
+  "Register and get a six-month subscription at Rs. 4999*.",
   "This offer is limited to practicing on Welldone Health.",
   "This offer is for India-based Doctors who register for the first time with Welldone Health.",
   "Register to practice at Welldone Health for the first time and complete your registration between January 1, 2025 and May 31, 2025.",
@@ -82,3 +82,4 @@ const LimitExceedModal = ({ open, onClose }) => {
 };
 
 export default LimitExceedModal;
+
