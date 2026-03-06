@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Form,
   Input,
@@ -9,7 +9,6 @@ import {
   Col,
   Typography,
   Card,
-  Tag,
   message,
   Image,
 } from "antd";
@@ -24,6 +23,14 @@ import experienceImg from "../Profile/Images/experienceIcon.webp";
 import axios from "axios";
 import dayjs from "dayjs";
 
+const DEFAULT_MEMBERSHIP_TYPES = [
+  "National",
+  "State",
+  "Regional",
+  "International",
+  "Local",
+];
+
 const Membership = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
@@ -32,10 +39,35 @@ const Membership = () => {
   const [loading, setLoading] = useState(false);
   const [membershipList, setMembershipList] = useState([]);
   const [currentCard, setCurrentCard] = useState();
+  const [cityStateList, setCityStateList] = useState([]);
+  const [cityStateLoading, setCityStateLoading] = useState(false);
 
   useEffect(() => {
     getMembershipData();
+    getCityStateData();
   }, []);
+
+  const membershipTypeOptions = useMemo(() => {
+    const values = [
+      ...DEFAULT_MEMBERSHIP_TYPES,
+      ...membershipList.map((each) => each?.membership_type).filter(Boolean),
+    ];
+    return [...new Set(values)].map((value) => ({
+      label: value,
+      value,
+    }));
+  }, [membershipList]);
+
+  const cityStateOptions = useMemo(() => {
+    const values = [
+      ...cityStateList,
+      ...membershipList.map((each) => each?.city).filter(Boolean),
+    ];
+    return [...new Set(values)].map((value) => ({
+      label: value,
+      value,
+    }));
+  }, [cityStateList, membershipList]);
 
   const handleRemoveMembership = (id) => {
     axios
@@ -66,7 +98,6 @@ const Membership = () => {
       membership_type,
       organisation,
       specialty,
-      organisation,
       city,
       from_date: experience[0] ? dayjs(experience[0]).format("YYYY-MM-DD") : "",
       to_date: experience[1] ? dayjs(experience[1]).format("YYYY-MM-DD") : "",
@@ -105,6 +136,42 @@ const Membership = () => {
       })
       .catch((error) => console.log(error))
       .finally(() => setLoading(false));
+  };
+
+  const getCityStateData = async () => {
+    setCityStateLoading(true);
+    try {
+      const res = await axios.get(`/apiV1/clinic-patient-city/`);
+      const cityStateValues = (res?.data?.result ?? [])
+        .map((item) => {
+          if (typeof item === "string") return item;
+          const cityName = item?.name ?? item?.city ?? item?.city_name ?? "";
+          const stateName =
+            item?.state?.name ?? item?.state_name ?? item?.state ?? "";
+          if (cityName && stateName) return `${cityName}, ${stateName}`;
+          return cityName || stateName || "";
+        })
+        .filter(Boolean);
+
+      if (cityStateValues.length > 0) {
+        setCityStateList([...new Set(cityStateValues)]);
+        return;
+      }
+
+      throw new Error("No city data available");
+    } catch (error) {
+      try {
+        const res = await axios.get(`/apiV1/state/`);
+        const stateValues = (res?.data ?? [])
+          .map((each) => each?.name ?? "")
+          .filter(Boolean);
+        setCityStateList([...new Set(stateValues)]);
+      } catch (fallbackError) {
+        setCityStateList([]);
+      }
+    } finally {
+      setCityStateLoading(false);
+    }
   };
 
   const handleCardClick = (data) => {
@@ -180,10 +247,15 @@ const Membership = () => {
                 name={"membership_type"}
                 label="Type"
                 rules={[
-                  { required: "true", message: "Please enter membership type" },
+                  { required: "true", message: "Please select membership type" },
                 ]}
               >
-                <Input placeholder="Type" />
+                <Select
+                  placeholder="Select Type"
+                  options={membershipTypeOptions}
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
 
@@ -216,10 +288,16 @@ const Membership = () => {
                 name={"city"}
                 label="City with State"
                 rules={[
-                  { required: "true", message: "Please enter city/state" },
+                  { required: "true", message: "Please select city/state" },
                 ]}
               >
-                <Input placeholder="City with State" />
+                <Select
+                  placeholder="Select City with State"
+                  options={cityStateOptions}
+                  showSearch
+                  optionFilterProp="label"
+                  loading={cityStateLoading}
+                />
               </Form.Item>
             </Col>
 
@@ -256,7 +334,7 @@ const Membership = () => {
                   <Card
                     style={{ marginBottom: "10px" }}
                     className={`${
-                      currentCard == each?.id
+                      currentCard === each?.id
                         ? "border border-5 border-secondary"
                         : ""
                     }`}
