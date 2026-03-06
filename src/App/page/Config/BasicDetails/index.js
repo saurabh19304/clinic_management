@@ -202,10 +202,10 @@ const BasicDetails = () => {
                 flexDirection: 'column',
                 height: '100%'
               }}>
-                {/* Icon and Importance Tag */}
+                {/* Icon */}
                 <div style={{ 
                   display: 'flex', 
-                  justifyContent: 'space-between', 
+                  justifyContent: 'flex-start',
                   alignItems: 'flex-start',
                   marginBottom: '16px'
                 }}>
@@ -223,32 +223,44 @@ const BasicDetails = () => {
                   }}>
                     {item.icon}
                   </div>
-                  <Tag 
-                    color={
-                      item.importance === "High" ? "#ff4d4f" : 
-                      item.importance === "Medium" ? "#fa8c16" : "default"
-                    } 
-                    style={{ 
-                      borderRadius: '4px',
-                      padding: '2px 8px',
-                      border: 'none',
-                      margin: 0,
-                      fontWeight: 500
-                    }}
-                  >
-                    {item.importance} Priority
-                  </Tag>
                 </div>
                 
                 {/* Content Section */}
                 <div style={{ flex: 1 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      gap: "10px",
+                      flexWrap: "wrap",
+                      marginBottom: "8px",
+                    }}
+                  >
                   <Title level={5} style={{ 
-                    margin: '0 0 8px 0',
+                    margin: 0,
                     color: '#262626',
                     fontWeight: 600
                   }}>
                     {item.title}
                   </Title>
+                    <Tag 
+                      color={
+                        item.importance === "High" ? "#ff4d4f" : 
+                        item.importance === "Medium" ? "#fa8c16" : "default"
+                      } 
+                      style={{ 
+                        borderRadius: '4px',
+                        padding: '2px 8px',
+                        border: 'none',
+                        margin: 0,
+                        fontWeight: 500,
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {item.importance} Priority
+                    </Tag>
+                  </div>
                   <Text style={{ 
                     color: '#8c8c8c',
                     fontSize: '14px',
