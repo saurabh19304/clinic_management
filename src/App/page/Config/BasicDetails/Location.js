@@ -210,6 +210,7 @@ const MapComponent = () => {
                   )}
                   <iframe
                     src={iframeSrc}
+                    title="Clinic Location Map"
                     width="100%"
                     height="400"
                     loading="eager"
@@ -229,11 +230,11 @@ const MapComponent = () => {
 
               <Card style={{ marginBottom: "20px", padding: "20px" }}>
                 <Space direction="vertical" size="small">
-                  <Row>
+                  <Row justify="space-between" align="middle" gutter={[12, 12]}>
                     <Col>
                       <Title
                         level={4}
-                        style={{ marginBottom: "10px", marginRight: "20px" }}
+                        style={{ margin: 0 }}
                       >
                         Instructions:
                       </Title>
@@ -241,6 +242,8 @@ const MapComponent = () => {
                     <Col>
                       <Button
                         type="primary"
+                        size="middle"
+                        style={{ minHeight: "38px", padding: "0 16px" }}
                         onClick={() =>
                           window.open("https://www.google.com/maps", "_blank")
                         }
@@ -252,39 +255,46 @@ const MapComponent = () => {
                   <Space
                     direction="vertical"
                     size="small"
-                    style={{ marginBottom: "20px" }}
+                    style={{ marginBottom: "20px", lineHeight: 1.7 }}
                   >
-                    <Text>
+                    <Text style={{ lineHeight: 1.7 }}>
                       1. Click on the <strong>Open Google Map</strong> Button
                     </Text>
-                    <Text>2. Select your Clinic/Hospital on the map</Text>
-                    <Text>
-                      3. After selecting your hospital from the map, click on 3
-                      lines at the top left upper corner of the sidebar.
+                    <Text style={{ lineHeight: 1.7 }}>
+                      2. Select your Clinic/Hospital on the map.
                     </Text>
-                    <Text>
+                    <Text style={{ lineHeight: 1.7 }}>
+                      3. After selecting your hospital, click on the menu icon
+                      (three lines) in the top-left corner of the sidebar.
+                    </Text>
+                    <Text style={{ lineHeight: 1.7 }}>
                       4. Select <strong>Share or embed link option</strong>.
                     </Text>
-                    <Text>
+                    <Text style={{ lineHeight: 1.7 }}>
                       5. Click on <strong>Embed a map</strong> tab on it.
                     </Text>
-                    <Text>
-                      6. Click on <strong>Copy HTML</strong> option and paste in
-                      the above input field.
+                    <Text style={{ lineHeight: 1.7 }}>
+                      6. Click on the <strong>Copy HTML</strong> option, then
+                      paste it into the input field above.
                     </Text>
                   </Space>
                 </Space>
               </Card>
 
-              <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  loading={submitLoading}
-                >
-                  Submit
-                </Button>
-              </Form.Item>
+              <Row justify="end">
+                <Col>
+                  <Form.Item style={{ marginBottom: 0 }}>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      loading={submitLoading}
+                      style={{ minHeight: "38px", minWidth: "112px", padding: "0 18px" }}
+                    >
+                      Submit
+                    </Button>
+                  </Form.Item>
+                </Col>
+              </Row>
             </Col>
           </Row>
         </Form>
