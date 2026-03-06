@@ -34,7 +34,7 @@ const LimitExceedModal = ({ open, onClose }) => {
           ) : (
             <div className="">
               <h5 className="text-danger th-fw-600">
-                Your daily limit of new cases have exceeded!
+                Your daily limit of new cases has exceeded!
               </h5>
               <div className="row mt-3">
                 <div className="col-md-6">
