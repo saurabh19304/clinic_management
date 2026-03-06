@@ -365,7 +365,15 @@ const LoginPage = () => {
   }, [isFromWellDoneSite, isIOS, authValue?.currUser]);
 
   // Handle navigation to external URLs - memoized
-  const handleExternalNavigation = useCallback((url, openInNewTab = false) => {
+  const handleExternalNavigation = useCallback((url, openInNewTab = false, forceLocalFallback = false) => {
+    const doLocalNavigation = () => {
+      if (openInNewTab) {
+        window.open(url, "_blank");
+      } else {
+        window.location.href = url;
+      }
+    };
+
     if (isFromWellDoneSite) {
       try {
         window.parent.postMessage({
@@ -389,15 +397,24 @@ const LoginPage = () => {
             }
           }, 100);
         }
+
+        if (forceLocalFallback) {
+          setTimeout(() => {
+            try {
+              doLocalNavigation();
+            } catch (fallbackError) {
+              console.warn("Local fallback navigation failed:", fallbackError);
+            }
+          }, 600);
+        }
       } catch (e) {
         console.warn('Navigation message failed:', e);
+        if (forceLocalFallback) {
+          doLocalNavigation();
+        }
       }
     } else {
-      if (openInNewTab) {
-        window.open(url, '_blank');
-      } else {
-        window.location.href = url;
-      }
+      doLocalNavigation();
     }
   }, [isFromWellDoneSite, isIOS]);
 
@@ -1125,7 +1142,7 @@ const LoginPage = () => {
               <IOSButton 
                 type="primary" 
                 onClick={() => {
-                  handleExternalNavigation('/dashboard', false);
+                  handleExternalNavigation("/dashboard", false, true);
                 }}
                 data-touchable="true"
               >
