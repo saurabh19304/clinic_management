@@ -39,6 +39,66 @@ const Owner = () => {
     useState(false);
   const [id, setId] = useState("");
 
+  const getDigitsFromEvent = (e) => (e?.target?.value || "").replace(/\D/g, "");
+  const getProofNumberFromEvent = (e) =>
+    (e?.target?.value || "").toUpperCase().replace(/\s/g, "");
+  const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
+  const alphaNumericUpper = (value = "") =>
+    String(value).toUpperCase().replace(/\s/g, "");
+
+  const handleDigitsInputChange = (fieldName, maxLength) => (e) => {
+    const sanitizedValue = digitsOnly(e?.target?.value).slice(0, maxLength);
+    form.setFieldsValue({ [fieldName]: sanitizedValue });
+  };
+
+  const handleProofInputChange = (e) => {
+    const sanitizedValue = alphaNumericUpper(e?.target?.value).slice(0, 20);
+    form.setFieldsValue({ id_number: sanitizedValue });
+  };
+
+  const validateIdProofNumber = (_, value) => {
+    const selectedIdProof = form.getFieldValue("id_proff");
+    if (!value) {
+      return Promise.reject(new Error("Please enter proof no."));
+    }
+
+    const normalizedValue = value.toUpperCase().trim();
+
+    const validationMap = {
+      aadhar_card: {
+        regex: /^\d{12}$/,
+        message: "Aadhaar number must be 12 digits",
+      },
+      pan_card: {
+        regex: /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/,
+        message: "PAN must be in format AAAAA9999A",
+      },
+      voter_id: {
+        regex: /^[A-Z]{3}[0-9]{7}$/,
+        message: "Voter ID must be in format AAA9999999",
+      },
+      Passport: {
+        regex: /^[A-Z]{1}[0-9]{7}$/,
+        message: "Passport number must be in format A1234567",
+      },
+      driving_license: {
+        regex: /^[A-Z0-9]{8,20}$/,
+        message: "Driving license must be 8 to 20 alphanumeric characters",
+      },
+    };
+
+    const selectedValidation = validationMap[selectedIdProof];
+    if (!selectedValidation) {
+      return Promise.resolve();
+    }
+
+    if (!selectedValidation.regex.test(normalizedValue)) {
+      return Promise.reject(new Error(selectedValidation.message));
+    }
+
+    return Promise.resolve();
+  };
+
   const handleSubmit = (values) => {
     setSubmitLoading(true);
     if (isPrefill) {
@@ -89,10 +149,9 @@ const Owner = () => {
       state: data?.state,
       district: data?.district,
       city: data?.city,
-      pincode: data?.pincode,
-
-      std_code: data?.std_code,
-      telephone: data?.telephone,
+      pincode: digitsOnly(data?.pincode).slice(0, 6),
+      std_code: digitsOnly(data?.std_code).slice(0, 6),
+      telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
     });
   };
@@ -104,13 +163,13 @@ const Owner = () => {
       state: data?.state,
       district: data?.district,
       city: data?.city,
-      pincode: data?.pincode,
-      phone: data?.phone,
-      std_code: data?.std_code,
-      telephone: data?.telephone,
+      pincode: digitsOnly(data?.pincode).slice(0, 6),
+      phone: digitsOnly(data?.phone).slice(0, 10),
+      std_code: digitsOnly(data?.std_code).slice(0, 6),
+      telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
       id_proff: data?.id_proff,
-      id_number: data?.id_number,
+      id_number: alphaNumericUpper(data?.id_number).slice(0, 20),
     });
   };
 
@@ -280,9 +339,21 @@ const Owner = () => {
               <Form.Item
                 name="pincode"
                 label="Pin code"
-                rules={[{ required: "true", message: "Please enter pincode" }]}
+                rules={[
+                  { required: true, message: "Please enter pincode" },
+                  {
+                    pattern: /^\d{6}$/,
+                    message: "Pin code must be exactly 6 digits",
+                  },
+                ]}
+                getValueFromEvent={getDigitsFromEvent}
               >
-                <Input placeholder="Enter pincode" />
+                <Input
+                  placeholder="Enter pincode"
+                  maxLength={6}
+                  inputMode="numeric"
+                  onChange={handleDigitsInputChange("pincode", 6)}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
@@ -290,22 +361,62 @@ const Owner = () => {
                 name="phone"
                 label="Mobile Number"
                 rules={[
-                  { required: "true", message: "Please enter mobile number" },
+                  { required: true, message: "Please enter mobile number" },
+                  {
+                    pattern: /^\d{10}$/,
+                    message: "Mobile number must be exactly 10 digits",
+                  },
                 ]}
+                getValueFromEvent={getDigitsFromEvent}
               >
-                <Input placeholder="Enter Mobile Number" />
+                <Input
+                  placeholder="Enter Mobile Number"
+                  maxLength={10}
+                  inputMode="numeric"
+                  onChange={handleDigitsInputChange("phone", 10)}
+                />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="std_code" label="STD code">
-                <Input placeholder="Enter STD code" />
+              <Form.Item
+                name="std_code"
+                label="STD code"
+                rules={[
+                  {
+                    pattern: /^\d*$/,
+                    message: "STD code must contain numbers only",
+                  },
+                ]}
+                getValueFromEvent={getDigitsFromEvent}
+              >
+                <Input
+                  placeholder="Enter STD code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  onChange={handleDigitsInputChange("std_code", 6)}
+                />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="telephone" label="Telephone">
-                <Input placeholder="Enter telephone" />
+              <Form.Item
+                name="telephone"
+                label="Telephone"
+                rules={[
+                  {
+                    pattern: /^\d*$/,
+                    message: "Telephone must contain numbers only",
+                  },
+                ]}
+                getValueFromEvent={getDigitsFromEvent}
+              >
+                <Input
+                  placeholder="Enter telephone"
+                  inputMode="numeric"
+                  maxLength={12}
+                  onChange={handleDigitsInputChange("telephone", 12)}
+                />
               </Form.Item>
             </Col>
 
@@ -330,7 +441,13 @@ const Owner = () => {
                   },
                 ]}
               >
-                <Select placeholder={"Selecet ID Proof"}>
+                <Select
+                  placeholder={"Selecet ID Proof"}
+                  onChange={() => {
+                    form.setFieldsValue({ id_number: "" });
+                    form.validateFields(["id_number"]);
+                  }}
+                >
                   {idProofOptions}
                 </Select>
               </Form.Item>
@@ -340,11 +457,17 @@ const Owner = () => {
               <Form.Item
                 name="id_number"
                 label="Proof No."
+                dependencies={["id_proff"]}
                 rules={[
-                  { required: "true", message: "Please enter proof no." },
+                  { validator: validateIdProofNumber },
                 ]}
+                getValueFromEvent={getProofNumberFromEvent}
               >
-                <Input placeholder="Enter Proof No." />
+                <Input
+                  placeholder="Enter Proof No."
+                  maxLength={20}
+                  onChange={handleProofInputChange}
+                />
               </Form.Item>
             </Col>
           </Row>
