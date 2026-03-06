@@ -1345,7 +1345,7 @@ const LoginPage = () => {
                   onClick={switchToRegister}
                   data-touchable="true"
                 >
-                  Register for new account
+                  Register for a new account
                 </IOSButton>
               </div>
             </div>
