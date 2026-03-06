@@ -6,10 +6,10 @@ import "./index.css";
 import { Button } from "antd";
 import StepWiseForm from "./StepWiseForm";
 const subsrciptionPoints = [
-  "Register and get a six-month subscription at Rs. 4999*.",
-  "This offer is limited to practicing on Welldone Health.",
-  "This offer is for India-based Doctors who register for the first time with Welldone Health.",
-  "Register to practice at Welldone Health for the first time and complete your registration between January 1, 2025 and May 31, 2025.",
+  "Register now and get a six-month subscription at Rs 4,999*.",
+  "This offer is limited to doctors practicing on Welldone Health.",
+  "This offer is for India-based doctors who register on Welldone Health for the first time.",
+  "Register on Welldone Health for the first time and complete your registration between January 1, 2025, and May 31, 2025.",
 ];
 const LimitExceedModal = ({ open, onClose }) => {
   const [stepWiseForm, setStepWiseForm] = useState(false);
@@ -32,18 +32,18 @@ const LimitExceedModal = ({ open, onClose }) => {
               }}
             />
           ) : (
-            <div className="">
-              <h5 className="text-danger th-fw-600">
-                Your daily limit of new cases has exceeded!
+            <div className="th-limit-exceed-copy">
+              <h5 className="text-danger th-fw-600 th-limit-exceed-title">
+                Your daily limit for new cases has been exceeded.
               </h5>
               <div className="row mt-3">
                 <div className="col-md-6">
                   <div className="mt-2">
-                    <div className="th-primary th-16 th-fw-600">
+                    <div className="th-primary th-16 th-fw-600 th-limit-exceed-subtitle">
                       Subscribe now and start getting unlimited patients.
                     </div>
                     <div className="mt-2">
-                      <ul className="text-justify th-bullet th-primary th-fw-500">
+                      <ul className="th-bullet th-primary th-fw-500 th-limit-exceed-list">
                         {subsrciptionPoints?.map((each) => (
                           <li key={each} className="mb-2">
                             {each}
@@ -59,10 +59,10 @@ const LimitExceedModal = ({ open, onClose }) => {
                         className="w-100 th-br-20"
                         type="primary"
                       >
-                        Buy Subscription and validate your profile
+                        Buy subscription and validate your profile
                       </Button>
-                      <p className="text-center th-12">
-                        Limited period offer. *Terms and conditions apply
+                      <p className="th-12 th-limit-exceed-note">
+                        Limited-period offer. *Terms and conditions apply.
                       </p>
                     </div>
                   </div>
