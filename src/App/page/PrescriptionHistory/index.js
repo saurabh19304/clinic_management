@@ -7,6 +7,7 @@ import { useData } from "../../../context/data-context";
 import moment from "moment";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
+import { toDisplayText } from "../../utils/errorHelper";
 
 function PrescriptionHistory() {
   const [search, setSearch] = useState();
@@ -101,7 +102,7 @@ function PrescriptionHistory() {
       key: "payment_method",
       dataIndex: "payment_method",
       width: "150px",
-      render: (text) => <span className="text-capitalize">{text}</span>,
+      render: (text) => <span className="text-capitalize">{toDisplayText(text)}</span>,
     },
     {
       title: "Appointment Mode",
@@ -122,7 +123,7 @@ function PrescriptionHistory() {
       key: "services_opted",
       dataIndex: "services_opted",
       width: "150px",
-      render: (text) => <span className="text-capitalize">{text}</span>,
+      render: (text) => <span className="text-capitalize">{toDisplayText(text)}</span>,
     },
     {
       title: "Type",

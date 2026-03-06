@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { getErrorMessage } from '../../../utils/errorHelper';
 import './MobileNumber.css';
 
 const MobileNumber = () => {
@@ -141,6 +142,8 @@ const MobileNumber = () => {
         }
     };
 
+    const displayMessage = getErrorMessage(message, '');
+
     return (
         <div className="mobile-number-container">
             {!txnId ? (
@@ -177,7 +180,7 @@ const MobileNumber = () => {
             ) : (
                 <div className="otp-verification">
                     <h2>Confirm OTP</h2>
-                    <p>{message}</p>
+                    <p>{displayMessage}</p>
                     <div className="otp-inputs">
                         {otp.map((digit, idx) => (
                             <input

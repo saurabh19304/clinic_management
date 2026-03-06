@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useProgress } from '../../../../context/ProgressContext';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { getErrorMessage } from '../../../utils/errorHelper';
 import "./AadhaarAuthentication.css"
 
 // Constants
@@ -62,6 +63,7 @@ function AadhaarAuthentication() {
     } = useProgress();
 
     const navigate = useNavigate();
+    const displayMessage = getErrorMessage(message, '');
 
     // Timer Effects
     useEffect(() => {
@@ -90,7 +92,8 @@ function AadhaarAuthentication() {
     };
 
     const setError = (field, message) => {
-        setErrors(prev => ({ ...prev, [field]: message }));
+        const errorMsg = typeof message === 'string' ? message : JSON.stringify(message);
+        setErrors(prev => ({ ...prev, [field]: errorMsg }));
     };
 
     const validateMobileNumber = (mobile) => {
@@ -429,7 +432,7 @@ function AadhaarAuthentication() {
                 ))}
             </div>
             {error && (
-                <p className="otp-error-text">{error}</p>
+                <p className="otp-error-text">{typeof error === 'string' ? error : JSON.stringify(error)}</p>
             )}
         </div>
     );
@@ -439,7 +442,7 @@ function AadhaarAuthentication() {
             {/* Header */}
             <div className="aadhaar-auth-header">
                 <h2 className="aadhaar-auth-title">Confirm OTP</h2>
-                <p className="aadhaar-auth-subtitle">{message}</p>
+                <p className="aadhaar-auth-subtitle">{displayMessage}</p>
             </div>
 
             {/* API Error Display */}

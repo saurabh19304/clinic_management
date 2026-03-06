@@ -8,6 +8,7 @@ import QRCode from "qrcode.react";
 
 import Logo from "../../assest/images/welldone.png";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { getErrorMessage } from "../../utils/errorHelper";
 
 function EqueueOnTv() {
   const dataValue = useData();
@@ -70,7 +71,7 @@ function EqueueOnTv() {
         }
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error(getErrorMessage(err?.response?.data));
       })
       .finally(() => {
         // setLoading(false);
@@ -247,9 +248,8 @@ function EqueueOnTv() {
                     <h2>
                       {equeueActive?.is_active
                         ? "Doctor is available"
-                        : `Doctor is not available - ( ${
-                            equeueActive?.reason ?? ""
-                          } )`}
+                        : `Doctor is not available - ( ${equeueActive?.reason ?? ""
+                        } )`}
                     </h2>
                     <p className="text-center">
                       To view available all the time, Scan the QR, Download the
@@ -351,10 +351,9 @@ function EqueueOnTv() {
                     borderRadius: "50%",
                     backgroundSize: "cover",
                     backgroundPosition: "center",
-                    backgroundImage: `url(${
-                      selectedDoctorDetails?.registration?.profile_picture ??
+                    backgroundImage: `url(${selectedDoctorDetails?.registration?.profile_picture ??
                       PLACEHOLDER_DOC_IMAGE
-                    })`,
+                      })`,
                   }}
                   className="shadow-lg"
                 />
@@ -394,7 +393,7 @@ function EqueueOnTv() {
                       width: "180px",
                       height: "180px",
                     }}
-                    // className="qr-code"
+                  // className="qr-code"
                   />
                 </div>
               </div>

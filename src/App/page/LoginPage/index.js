@@ -401,6 +401,14 @@ const LoginPage = () => {
     }
   }, [isFromWellDoneSite, isIOS]);
 
+  const handleManualDashboardRedirect = useCallback(() => {
+    // Always notify parent first (embedded flow), then force local fallback navigation.
+    handleExternalNavigation('/dashboard', false);
+    setTimeout(() => {
+      window.location.href = '/dashboard';
+    }, 150);
+  }, [handleExternalNavigation]);
+
   // Timer effect with enhanced iOS support - fixed dependencies
   useEffect(() => {
     if (isActive) {
@@ -1124,9 +1132,8 @@ const LoginPage = () => {
               <p>You are being redirected to the dashboard...</p>
               <IOSButton 
                 type="primary" 
-                onClick={() => {
-                  handleExternalNavigation('/dashboard', false);
-                }}
+                onClick={handleManualDashboardRedirect}
+                href="/dashboard"
                 data-touchable="true"
               >
                 Click here if not redirected automatically
@@ -1155,13 +1162,13 @@ const LoginPage = () => {
       className="bg-white"
       style={{ 
         minHeight: "100vh", 
-        overflowY: "hidden",
+        overflowY: "auto",
         ...iosStyles.container
       }}
     >
       <Col md={12} xs={24}>
         <div 
-          style={{ cursor: "pointer", margin: "10px 0 0 10px" }}
+          style={{ cursor: "pointer", padding: "12px 12px 0" }}
           onClick={() => handleExternalNavigation("https://practice.welldonehealth.in/", false)}
           data-touchable="true"
         >
@@ -1172,13 +1179,16 @@ const LoginPage = () => {
           />
         </div>
         <div className="th-flex-center" style={{ 
-          height: "100vh",
+          minHeight: "calc(100vh - 72px)",
+          alignItems: "flex-start",
+          paddingTop: "8px",
+          paddingBottom: "16px",
           ...iosStyles.form
         }}>
           {!register ? (
             <div style={{ maxWidth: "420px" }} className="w-100 p-3 p-sm-4">
-              <div className="d-flex justify-content-between">
-                <h3>Sign In</h3>
+              <div className="d-flex justify-content-between align-items-start">
+                <h3 style={{ marginBottom: 0 }}>Sign In</h3>
                 <a
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
@@ -1189,7 +1199,7 @@ const LoginPage = () => {
                   Need Help?
                 </a>
               </div>
-              <p className="text-secondary pt-1">
+              <p className="text-secondary" style={{ marginTop: "6px", marginBottom: "16px" }}>
                 {!loginOTP ? "Login with password" : "Login with OTP"}
               </p>
               <Form
@@ -1311,8 +1321,7 @@ const LoginPage = () => {
                 data-touchable="true"
                 style={{ minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
-                Want to sign in with{" "}
-                <span>{!loginOTP ? "OTP" : "password"}</span> ?
+                {`Want to sign in with ${!loginOTP ? "OTP" : "password"}?`}
               </div>
 
               {loginOTPReceived && loginOTP && (
@@ -1346,14 +1355,14 @@ const LoginPage = () => {
                   onClick={switchToRegister}
                   data-touchable="true"
                 >
-                  Register for new account
+                  Register for a new account
                 </IOSButton>
               </div>
             </div>
           ) : (
-            <div style={{ maxWidth: "420px" }} className="w-100 p-3 p-sm-4">
-              <div className="d-flex justify-content-between">
-                <h3 className="mb-1 mt-lg-5">Register</h3>
+            <div style={{ maxWidth: "420px", marginTop: "16px" }} className="w-100 p-3 p-sm-4">
+              <div className="d-flex justify-content-between align-items-start">
+                <h3 style={{ marginBottom: 0 }}>Register</h3>
                 <a
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"

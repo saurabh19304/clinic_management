@@ -862,12 +862,13 @@ import {
   Form,
 } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import html2pdf from "html2pdf.js";
+import html2pdf from "html2pdf.js/dist/html2pdf.min.js";
 import axios from "axios";
 import dayjs from "dayjs";
 import { format } from "../../utils/timeProvider";
 import { debounce } from "lodash";
 import clinicLogo from "../../assest/images/Clinic_avatar.png";
+import { toDisplayText } from "../../utils/errorHelper";
 
 function Billing() {
   const [billingList, setBillingList] = useState([]);
@@ -1201,7 +1202,7 @@ function Billing() {
       width: "auto",
       render: (text) => (
         <div className="text-center" style={{ whiteSpace: "nowrap" }}>
-          {text ?? "N/A"}
+          {toDisplayText(text)}
         </div>
       ),
     },
@@ -1229,7 +1230,7 @@ function Billing() {
       dataIndex: "doctor_name",
       width: "auto",
       render: (text) => (
-        <div style={{ whiteSpace: "nowrap" }}>{text ?? "N/A"}</div>
+        <div style={{ whiteSpace: "nowrap" }}>{toDisplayText(text)}</div>
       ),
     },
     {
@@ -1273,7 +1274,7 @@ function Billing() {
           const serviceNames = services.map((service) => service.service);
           return <span>{serviceNames ? serviceNames.join(", ") : "N/A"}</span>;
         } catch (error) {
-          return <span>{text ? text : "N/A"}</span>;
+          return <span>{toDisplayText(text)}</span>;
         }
       },
     },
@@ -1287,17 +1288,21 @@ function Billing() {
         }
 
         try {
+          if (typeof text !== "string") {
+            return <span style={{ textTransform: "capitalize" }}>{toDisplayText(text)}</span>;
+          }
           const parsed = JSON.parse(text.replace(/'/g, '"'));
           if (typeof parsed === "object" && parsed !== null && Object.keys(parsed).length === 1) {
             const value = Object.values(parsed)[0];
-            return <span style={{ textTransform: "capitalize" }}>{value}</span>;
+            return <span style={{ textTransform: "capitalize" }}>{toDisplayText(value)}</span>;
           }
         } catch (error) {
           // If parsing fails, it's a plain string
         }
 
         // Add badge for online payment methods
-        const isOnlinePayment = ['card', 'phonepe', 'gpay'].includes(text.toLowerCase());
+        const normalizedText = String(toDisplayText(text, "")).toLowerCase();
+        const isOnlinePayment = ['card', 'phonepe', 'gpay'].includes(normalizedText);
         return (
           <span>
             {isOnlinePayment && (
@@ -1307,7 +1312,7 @@ function Billing() {
                 style={{ backgroundColor: "#52c41a", marginRight: 8 }} 
               />
             )}
-            <span style={{ textTransform: "capitalize" }}>{text}</span>
+            <span style={{ textTransform: "capitalize" }}>{toDisplayText(text)}</span>
           </span>
         );
       },
@@ -1317,8 +1322,9 @@ function Billing() {
       key: "payment_status",
       dataIndex: "payment_status",
       render: (text) => {
+        const safeText = String(toDisplayText(text, "unknown"));
         let color;
-        switch (text.toLowerCase()) {
+        switch (safeText.toLowerCase()) {
           case "success":
             color = "green";
             break;
@@ -1332,7 +1338,7 @@ function Billing() {
             color = "gray";
         }
         return (
-          <span style={{ textTransform: "capitalize", color }}>{text}</span>
+          <span style={{ textTransform: "capitalize", color }}>{safeText}</span>
         );
       },
     },

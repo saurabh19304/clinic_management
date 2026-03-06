@@ -1,18 +1,12 @@
 import React from "react";
 import DoneIcon from "../../../../assest/images/done-filled.svg";
 import FailedIcon from "../../../../assest/images/failed_filled.svg";
-import dayjs from "dayjs";
 import { format } from "../../../../utils/timeProvider";
 import { Button } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
-const End = ({
-  totalPrice,
-  onClose,
-  paymentStatus,
-  retryPayment,
-  invoiceLink,
-}) => {
-  const gst = Number((totalPrice * 0.18).toFixed(2)) ?? 0;
+
+const End = ({ totalPrice, onClose, paymentStatus, retryPayment, invoiceLink }) => {
+  const gst = Number((totalPrice * 0.18).toFixed(2)) || 0;
 
   return (
     <React.Fragment>
@@ -34,10 +28,10 @@ const End = ({
                 margin: "auto",
               }}
             >
-              <img src={paymentStatus ? DoneIcon : FailedIcon} height={50} />
+              <img src={paymentStatus ? DoneIcon : FailedIcon} height={50} alt="Payment status" />
             </div>
             <div className="mt-4 text-center">
-              <div className="th-16  th-fw-600 ">
+              <div className="th-16 th-fw-600">
                 Payment {paymentStatus ? "Confirmed" : "Failed"}
               </div>
               {paymentStatus && (
@@ -48,20 +42,18 @@ const End = ({
                   <>
                     <p className="m-0">Paid</p>
                     <p className="m-0 th-28 th-fw-600 pr-2">
-                      ₹ {totalPrice + gst}
+                      ₹ {(totalPrice + gst).toFixed(2)}
                     </p>
                   </>
                 )}
 
-                <p className="text-center th-12">
-                  {format("Do MMMM YYYY, h:mm a")}
-                </p>
+                <p className="text-center th-12">{format("Do MMMM YYYY, h:mm a")}</p>
               </div>
             </div>
             {paymentStatus ? (
               <>
                 {invoiceLink && (
-                  <a href={invoiceLink} target="__blank">
+                  <a href={invoiceLink} target="_blank" rel="noreferrer">
                     <Button icon={<LinkOutlined />} className="w-100 mb-2">
                       Open Invoice
                     </Button>

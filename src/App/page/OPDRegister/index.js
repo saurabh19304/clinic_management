@@ -50,6 +50,7 @@ import generateQR from "../../utils/generateQr";
 import generateInvoiceNo from "../../utils/generateInvoiceNo";
 import { useForm } from "antd/es/form/Form";
 import calculateAge from "../../utils/calculateAge";
+import { toDisplayText } from "../../utils/errorHelper";
 
 const { Title, Text } = Typography;
 
@@ -941,7 +942,7 @@ function OPDRegister() {
       title: "Patient Name",
       key: "patient_name",
       dataIndex: "patient_name",
-      render: (text) => <span className="text-capitalize">{text}</span>,
+      render: (text) => <span className="text-capitalize">{toDisplayText(text)}</span>,
     },
     {
       title: "Gender & Age",

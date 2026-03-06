@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import axios from "axios";
 import timeProvider from "../App/utils/timeProvider";
+import { getErrorMessage } from "../App/utils/errorHelper";
 
 // Create the context
 const SubscriptionDataContext = createContext();
@@ -23,7 +24,7 @@ export const SubscriptionDataProvider = ({ children }) => {
   const fetchSubscriptionData = useCallback((params = {}) => {
     setLoading(true);
     setError(null);
-    
+
     axios
       .get(`/apiV1/dashboard/`, { params: { ...params } })
       .then((res) => {
@@ -31,7 +32,7 @@ export const SubscriptionDataProvider = ({ children }) => {
       })
       .catch((error) => {
         console.log(error);
-        setError(error);
+        setError(getErrorMessage(error?.response?.data));
       })
       .finally(() => setLoading(false));
   }, []);
@@ -45,7 +46,7 @@ export const SubscriptionDataProvider = ({ children }) => {
   const getSubscriptionRemainingDays = () => {
     if (subscription && subscription.length > 0) {
       const endDate = new Date(subscription[0].end_date);
-      const remainingTime = -timeProvider.diff(endDate,'days');
+      const remainingTime = -timeProvider.diff(endDate, 'days');
       return remainingTime;
     }
     return 0; // Default to 0 if no subscription data
@@ -59,7 +60,7 @@ export const SubscriptionDataProvider = ({ children }) => {
       } else {
         return false; // Subscription is inactive
       }
-    } 
+    }
     return false; // No subscription data available
   };
 

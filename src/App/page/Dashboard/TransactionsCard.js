@@ -1,4 +1,6 @@
 import React from "react";
+import { ArrowRightOutlined } from "@ant-design/icons";
+import { Link } from "react-router-dom";
 import TransactionIcon from "../../assest/images/dashboard/transaction-icon.svg";
 import SubscriptionIcon from "../../assest/images/dashboard/transaction-subscription.svg";
 import IncomingIcon from "../../assest/images/dashboard/transaction-incoming.svg";
@@ -24,9 +26,16 @@ const iconsColorsMapping = {
 const TransactionsCard = ({ transactionData }) => (
   <div className="shadow-sm px-3 py-3 th-br-20 detail-card h-100">
     {/* Transaction History Header */}
-    <div className="d-flex align-items-center mb-3">
-      <img className="mr-2" src={TransactionIcon} height={18} alt="Transaction Icon" />
-      <p className="m-0 th-18 th-fw-500">Transaction History</p>
+    <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="d-flex align-items-center">
+        <img className="mr-2" src={TransactionIcon} height={18} alt="Transaction Icon" />
+        <p className="m-0 th-18 th-fw-500">Transaction History</p>
+      </div>
+      <Link to="/billing">
+        <div className="th-bg-grey-1 th-br-8 px-3 py-1">
+          See All <ArrowRightOutlined />
+        </div>
+      </Link>
     </div>
 
     {/* Transaction List */}

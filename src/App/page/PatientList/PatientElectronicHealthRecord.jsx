@@ -64,7 +64,7 @@
 //     dragStart: { x: 0, y: 0 },
 //     currentImageIndex: 0, // Index of the image in the preview
 //   });
-  
+
 //   const imageRef = useRef(null);
 
 //   // Helper function to generate unique file identifier
@@ -79,7 +79,7 @@
 //   const markFileAsViewed = (fileIdentifier) => {
 //     setViewedFiles(prev => new Set([...prev, fileIdentifier]));
 //   };
-  
+
 //   const [viewedFiles, setViewedFiles] = useState(new Set());
 
 //   // Helper function to check if file has been viewed
@@ -93,14 +93,14 @@
 //     try {
 //       const fileToUpdate = ehrData[fileIndex];
 //       if (!fileToUpdate) return;
-      
+
 //       const updatedFiles = ehrData.map((file, index) => {
 //         if (index === fileIndex) {
 //           return { ...file, is_opened: true, highlight: true };
 //         }
 //         return file;
 //       });
-      
+
 //       const putData = { files: updatedFiles };
 //       await axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData);
 //       fetchEHRData();
@@ -115,7 +115,7 @@
 //     const fileIdentifier = getFileIdentifier({ file }, index);
 //     markFileAsViewed(fileIdentifier);
 //     await handleMarkFileAsOpened(index, fileIdentifier);
-    
+
 //     const fileExtension = file.split(".").pop().toLowerCase();
 //     if (fileExtension === "pdf") {
 //       window.open(file, "_blank");
@@ -144,7 +144,7 @@
 //   const handleZoomOut = () => {
 //     setPreviewState(prev => ({ ...prev, zoomLevel: Math.max(prev.zoomLevel - 0.25, 0.5) }));
 //   };
-  
+
 //   const handleReset = () => {
 //     setPreviewState(prev => ({ ...prev, zoomLevel: 1, rotation: 0, position: { x: 0, y: 0 } }));
 //   };
@@ -176,15 +176,15 @@
 //       onOk() {
 //         const fileIndex = ehrData.findIndex(file => file.file === previewState.url);
 //         if (fileIndex === -1) return;
-        
+
 //         const updatedFiles = ehrData.filter((_, index) => index !== fileIndex);
 //         const putData = { files: updatedFiles };
-        
+
 //         axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData)
 //           .then(() => {
 //             message.success('File deleted successfully');
 //             setEhrData(updatedFiles);
-            
+
 //             // Close preview or navigate to the next image
 //             if (updatedFiles.length === 0) {
 //               setPreviewState(prev => ({ ...prev, visible: false }));
@@ -302,7 +302,7 @@
 //   useEffect(() => {
 //     const handleKeyDown = (e) => {
 //       if (!previewState.visible) return;
-      
+
 //       switch (e.key) {
 //         case 'Escape':
 //           setPreviewState(prev => ({ ...prev, visible: false }));
@@ -424,7 +424,7 @@
 //   }
 
 //   if (error) {
-//     return <Alert message="Error" description={error} type="error" showIcon />;
+//     return <Alert message="Error" description={typeof error === 'string' ? error : JSON.stringify(error)} type="error" showIcon />;
 //   }
 
 //   return (
@@ -651,7 +651,7 @@
 //           justify-content: center;
 //           transition: background-color 0.2s, opacity 0.2s;
 //         }
-        
+
 //         .nav-button:hover {
 //             background-color: rgba(0, 0, 0, 0.7);
 //         }
@@ -740,7 +740,7 @@
 //           background-color: rgba(255, 120, 117, 0.1);
 //           color: #ff4d4f;
 //         }
-        
+
 //         .zoom-indicator {
 //             min-width: 45px;
 //             text-align: center;
@@ -756,21 +756,21 @@
 //             gap: 8px;
 //             padding: 8px;
 //           }
-          
+
 //           .toolbar-group {
 //             padding: 0 4px;
 //           }
-          
+
 //           .preview-toolbar .ant-btn {
 //             width: 32px;
 //             height: 32px;
 //             font-size: 14px;
 //           }
-          
+
 //           .preview-title {
 //             font-size: 14px;
 //           }
-          
+
 //           .nav-button {
 //               width: 40px;
 //               height: 40px;
@@ -823,6 +823,7 @@ import {
 } from "@ant-design/icons";
 import FileUploadModal from "../PatientProfile/FileUploadModal";
 import { format } from "../../utils/timeProvider";
+import { getErrorMessage } from "../../utils/errorHelper";
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -851,7 +852,7 @@ const PatientElectronicHealthRecord = () => {
     dragStart: { x: 0, y: 0 },
     currentImageIndex: 0,
   });
-  
+
   const imageRef = useRef(null);
 
   const getFileUrl = (file) => {
@@ -890,7 +891,7 @@ const PatientElectronicHealthRecord = () => {
   const markFileAsViewed = (fileIdentifier) => {
     setViewedFiles(prev => new Set([...prev, fileIdentifier]));
   };
-  
+
   const isFileViewed = (fileIdentifier) => {
     return viewedFiles.has(fileIdentifier);
   };
@@ -899,14 +900,14 @@ const PatientElectronicHealthRecord = () => {
     try {
       const fileToUpdate = ehrData[fileIndex];
       if (!fileToUpdate) return;
-      
+
       const updatedFiles = ehrData.map((file, index) => {
         if (index === fileIndex) {
           return { ...file, is_opened: true, highlight: true };
         }
         return file;
       });
-      
+
       const putData = { files: updatedFiles };
       await axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData);
       fetchEHRData();
@@ -922,11 +923,11 @@ const PatientElectronicHealthRecord = () => {
       message.error("File data is not available.");
       return;
     }
-    
+
     const fileIdentifier = getFileIdentifier(ehrData[index], index);
     markFileAsViewed(fileIdentifier);
     await handleMarkFileAsOpened(index, fileIdentifier);
-    
+
     const fileExtension = fileUrl.split(".").pop().toLowerCase();
     if (fileExtension === "pdf") {
       window.open(fileUrl, "_blank");
@@ -969,15 +970,15 @@ const PatientElectronicHealthRecord = () => {
       onOk() {
         const fileIndex = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
         if (fileIndex === -1) return;
-        
+
         const updatedFiles = ehrData.filter((_, index) => index !== fileIndex);
         const putData = { files: updatedFiles };
-        
+
         axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData)
           .then(() => {
             message.success('File deleted successfully');
             setEhrData(updatedFiles);
-            
+
             if (updatedFiles.length === 0) {
               setPreviewState(prev => ({ ...prev, visible: false }));
               setSelectedFile(null);
@@ -1133,7 +1134,7 @@ const PatientElectronicHealthRecord = () => {
         }
       })
       .catch((err) => {
-        setError(err.response?.data?.message || "Failed to fetch health record");
+        setError(getErrorMessage(err.response?.data, "Failed to fetch health record"));
       })
       .finally(() => {
         setLoading(false);
@@ -1141,10 +1142,10 @@ const PatientElectronicHealthRecord = () => {
   };
 
   const handleSubmitFiles = (uploadedFiles) => {
-    const fileList = uploadedFiles?.map((each) => ({ 
+    const fileList = uploadedFiles?.map((each) => ({
       file: each.file_url,
       date: format("YYYY-MM-DD"),
-      compression: each.compression 
+      compression: each.compression
     }));
     const formData = { files: [...fileList, ...(ehrData ?? [])] };
 
@@ -1156,7 +1157,7 @@ const PatientElectronicHealthRecord = () => {
           fetchEHRData();
         })
         .catch((err) => {
-          message.error(err?.response?.data?.message ?? "Something went wrong!");
+          message.error(getErrorMessage(err?.response?.data));
         });
     } else {
       formData.patient = patientData?.id;
@@ -1167,7 +1168,7 @@ const PatientElectronicHealthRecord = () => {
           fetchEHRData();
         })
         .catch((err) => {
-          message.error(err?.response?.data?.message ?? "Something went wrong!");
+          message.error(getErrorMessage(err?.response?.data));
         });
     }
   };
@@ -1177,7 +1178,7 @@ const PatientElectronicHealthRecord = () => {
   }
 
   if (error) {
-    return <Alert message="Error" description={error} type="error" showIcon />;
+    return <Alert message="Error" description={typeof error === 'string' ? error : JSON.stringify(error)} type="error" showIcon />;
   }
 
   return (
@@ -1203,7 +1204,7 @@ const PatientElectronicHealthRecord = () => {
                     const isViewed = isFileViewed(fileIdentifier);
                     const fileName = extractFileName(item);
                     const isClickable = !!fileUrl;
-                    
+
                     return (
                       <List.Item
                         key={item.date + (fileUrl || '')}

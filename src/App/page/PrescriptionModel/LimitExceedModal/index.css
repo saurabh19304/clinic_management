@@ -1,6 +1,7 @@
 ul.th-bullet {
     list-style: none;
     padding-left: 20px;
+    margin-bottom: 0;
 }
 /* ul.th-bullet li {
     background: url('../../../assest/images/mdi_tick.svg') no-repeat left center;
@@ -10,6 +11,7 @@ ul.th-bullet {
 ul.th-bullet li {
     position: relative;
     padding-left: 20px;
+    line-height: 1.45;
 }
 ul.th-bullet li::before {
     content: "\2713"; /* Unicode for bullet point */
@@ -17,7 +19,7 @@ ul.th-bullet li::before {
     font-size: 16px;
     position: absolute;
     left: 0;
-    top: 0;
+    top: 1px;
 }
 
 .th-plan-card{
@@ -45,4 +47,28 @@ ul.th-bullet li::before {
     border-radius: 4px;
     outline: none;
     border: none;
+}
+
+.limit-exceed-modal .ant-modal-body {
+    padding-top: 12px;
+}
+
+.limit-exceed-content {
+    text-align: left;
+}
+
+.offer-heading {
+    line-height: 1.4;
+}
+
+.subscription-list {
+    padding-left: 0;
+}
+
+.offer-cta {
+    margin-top: 12px;
+}
+
+.offer-terms {
+    margin: 8px 0 0;
 }

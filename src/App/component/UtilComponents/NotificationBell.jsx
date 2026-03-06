@@ -30,6 +30,12 @@ function formatTs(iso) {
 
 function renderMessage(msg) {
   if (!msg) return "";
+  if (typeof msg !== "string") {
+    if (typeof msg === "object") {
+      return msg?.message || msg?.error || msg?.detail || JSON.stringify(msg);
+    }
+    return String(msg);
+  }
   const regex = /(\[[^\]]+\])/g;
   const parts = msg.split(regex);
   return (

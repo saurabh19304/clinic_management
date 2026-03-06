@@ -22,6 +22,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import EditPatientModal from "../../component/EditPatientModal";
+import { getErrorMessage } from "../../utils/errorHelper";
 
 const { Text } = Typography;
 
@@ -45,19 +46,19 @@ const PatientList = () => {
   // Function to calculate age from DOB (same as in EditModal)
   const calculateAge = (dob) => {
     if (!dob) return null;
-    
+
     try {
       const birthDate = new Date(dob);
       const today = new Date();
-      
+
       let years = today.getFullYear() - birthDate.getFullYear();
       let months = today.getMonth() - birthDate.getMonth();
-      
+
       if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
         years--;
         months += 12;
       }
-      
+
       // Adjust for day difference
       if (today.getDate() < birthDate.getDate()) {
         months--;
@@ -66,7 +67,7 @@ const PatientList = () => {
           months += 12;
         }
       }
-      
+
       return { years, months };
     } catch (error) {
       console.error("Error calculating age:", error);
@@ -77,11 +78,11 @@ const PatientList = () => {
   // Function to format age for display (same as in EditModal)
   const formatAgeDisplay = (age) => {
     if (!age || (age.years === undefined && age.months === undefined)) return "N/A";
-    
+
     const parts = [];
     if (age.years > 0) parts.push(`${age.years} year${age.years > 1 ? 's' : ''}`);
     if (age.months > 0) parts.push(`${age.months} month${age.months > 1 ? 's' : ''}`);
-    
+
     return parts.length > 0 ? parts.join(', ') : "0 months";
   };
 
@@ -105,7 +106,7 @@ const PatientList = () => {
         total: response.data.count,
       }));
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to fetch data");
+      setError(getErrorMessage(err.response?.data, "Failed to fetch data"));
     } finally {
       setLoading(false);
     }
@@ -230,7 +231,7 @@ const PatientList = () => {
   ];
 
   if (error) {
-    return <Alert message="Error" description={error} type="error" showIcon />;
+    return <Alert message="Error" description={typeof error === 'string' ? error : JSON.stringify(error)} type="error" showIcon />;
   }
 
   return (

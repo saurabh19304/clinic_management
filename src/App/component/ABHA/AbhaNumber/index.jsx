@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { getErrorMessage } from '../../../utils/errorHelper';
 import './AbhaNumber.css';
 
 export default function AbhaNumber() {
@@ -150,6 +151,8 @@ export default function AbhaNumber() {
         }
     };
 
+    const displayMessage = getErrorMessage(message, '');
+
     return (
         <div>
             {!txnId ?
@@ -197,7 +200,7 @@ export default function AbhaNumber() {
                 </div> :
                 <div className="otp-container">
                     <h2 className="otp-title">Confirm OTP</h2>
-                    <p className="otp-message">{message}</p>
+                    <p className="otp-message">{displayMessage}</p>
 
                     <div className="otp-input-group">
                         {otp.map((digit, idx) => (

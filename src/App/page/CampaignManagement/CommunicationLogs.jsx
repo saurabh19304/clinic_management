@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from "../../utils/errorHelper";
 
 const CommunicationLogs = () => {
   const [patients, setPatients] = useState([]);
@@ -37,7 +38,7 @@ const CommunicationLogs = () => {
       'or': 'Odia',
       'as': 'Assamese'
     };
-    
+
     return languageMap[languageCode] || languageCode;
   };
 
@@ -46,7 +47,7 @@ const CommunicationLogs = () => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -66,30 +67,30 @@ const CommunicationLogs = () => {
   const fetchData = async (isFailed = false) => {
     setLoading(true);
     setError(null);
-    
+
     try {
       // Build base URL with branch ID
       let baseUrl = `https://apidemo.welldonehealth.in/apiV1/message-logs/?branch=${selectedBranch}`;
-      
+
       // Add failed flag if needed
       if (isFailed) {
         baseUrl += '&is_failed=true';
       }
-      
+
       // Add date filter
       if (dateFilter === 'Today') {
         baseUrl += '&date_filter=1_day';
       } else if (dateFilter === 'Custom Date' && customDate) {
         baseUrl += `&date_filter=custom&date=${customDate}`;
       }
-      
+
       // Add search term if provided
       if (searchTerm && searchTerm.trim()) {
         baseUrl += `&search=${encodeURIComponent(searchTerm.trim())}`;
       }
-      
+
       console.log('Fetching data from:', baseUrl); // Debug log
-      
+
       const response = await fetch(baseUrl, {
         method: 'GET',
         headers: {
@@ -97,7 +98,7 @@ const CommunicationLogs = () => {
           'Authorization': `Bearer ${authToken}` // Add Bearer token to headers
         }
       });
-      
+
       if (!response.ok) {
         if (response.status === 401) {
           // If unauthorized, show token input
@@ -106,9 +107,9 @@ const CommunicationLogs = () => {
         }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       const data = await response.json();
-      
+
       if (isFailed) {
         // Transform failed logs data to match component structure
         const transformedFailedLogs = data.logs.map(item => ({
@@ -124,7 +125,7 @@ const CommunicationLogs = () => {
           channel: item.channel,
           reason: item.failure_reason || 'Unknown' // Using failure_reason from API response
         }));
-        
+
         setFailedLogs(transformedFailedLogs);
         setTotalItems(data.total_contacts || 0);
       } else {
@@ -144,12 +145,12 @@ const CommunicationLogs = () => {
           sentAt: formatDateTwoLines(item.sent_at),
           deliveryStatus: item.delivery_status
         }));
-        
+
         setPatients(transformedPatients);
         setTotalItems(data.total_contacts || 0);
       }
     } catch (err) {
-      setError(err.message);
+      setError(getErrorMessage(err?.response?.data));
       console.error('Error fetching data:', err);
     } finally {
       setLoading(false);
@@ -159,7 +160,7 @@ const CommunicationLogs = () => {
   // Format date and time in two-line format
   const formatDateTwoLines = (dateString) => {
     if (!dateString) return 'N/A';
-    
+
     try {
       const date = new Date(dateString);
       const formattedDate = date.toLocaleDateString('en-GB', {
@@ -172,7 +173,7 @@ const CommunicationLogs = () => {
         minute: '2-digit',
         hour12: true
       });
-      
+
       return { date: formattedDate, time: formattedTime };
     } catch (e) {
       return { date: 'N/A', time: 'N/A' };
@@ -182,7 +183,7 @@ const CommunicationLogs = () => {
   // Format date only from API response
   const formatDateOnly = (dateString) => {
     if (!dateString) return 'N/A';
-    
+
     try {
       const date = new Date(dateString);
       const formattedDate = date.toLocaleDateString('en-GB', {
@@ -190,7 +191,7 @@ const CommunicationLogs = () => {
         month: '2-digit',
         year: 'numeric'
       }).replace(/\//g, '-');
-      
+
       return formattedDate;
     } catch (e) {
       return 'N/A';
@@ -265,7 +266,7 @@ const CommunicationLogs = () => {
   // Get reason badge style based on failure reason
   const getReasonStyle = (reason) => {
     if (!reason) return { backgroundColor: '#f5f5f5', color: '#8c8c8c', border: '1px solid #d9d9d9' };
-    
+
     // Check for specific failure reasons
     if (reason.includes('Insufficient Credits')) {
       return { backgroundColor: '#fff1f0', color: '#f5222d', border: '1px solid #ffa39e' };
@@ -286,22 +287,22 @@ const CommunicationLogs = () => {
 
   // WhatsApp Icon SVG Component
   const WhatsAppIcon = ({ size = 20 }) => (
-    <svg 
-      width={size} 
-      height={size} 
-      viewBox="0 0 24 24" 
-      fill="none" 
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path 
-        d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.123-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" 
+      <path
+        d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.123-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
         fill="#25D366"
       />
     </svg>
   );
 
   return (
-    <div style={{ 
+    <div style={{
       fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
       backgroundColor: '#ffffff',
       padding: isMobile ? '10px' : '20px',
@@ -311,17 +312,17 @@ const CommunicationLogs = () => {
       overflow: 'hidden'
     }}>
       {/* Top Section with Total Contacts, Search, and Date Filter */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
         alignItems: isMobile ? 'flex-start' : 'center',
         marginBottom: '20px',
         gap: isMobile ? '10px' : '20px',
         flexDirection: isMobile ? 'column' : 'row'
       }}>
         {/* Total Contacts */}
-        <div style={{ 
-          fontSize: isMobile ? '14px' : '16px', 
+        <div style={{
+          fontSize: isMobile ? '14px' : '16px',
           fontWeight: '500',
           color: '#262626',
           display: 'flex',
@@ -329,7 +330,7 @@ const CommunicationLogs = () => {
           gap: '8px',
           width: isMobile ? '100%' : 'auto'
         }}>
-          <span style={{ 
+          <span style={{
             fontSize: isMobile ? '16px' : '18px',
             color: '#1890ff'
           }}>📊</span>
@@ -337,7 +338,7 @@ const CommunicationLogs = () => {
         </div>
 
         {/* Search Bar */}
-        <div style={{ 
+        <div style={{
           flex: 1,
           maxWidth: isMobile ? '100%' : '400px',
           position: 'relative',
@@ -348,12 +349,12 @@ const CommunicationLogs = () => {
             display: 'flex',
             alignItems: 'center'
           }}>
-            <svg 
-              width="16" 
-              height="16" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
               strokeWidth="2"
               style={{
                 position: 'absolute',
@@ -409,12 +410,12 @@ const CommunicationLogs = () => {
             onMouseEnter={(e) => e.target.style.borderColor = '#40a9ff'}
             onMouseLeave={(e) => e.target.style.borderColor = '#d9d9d9'}
           >
-            <svg 
-              width="16" 
-              height="16" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
               strokeWidth="2"
             >
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -422,21 +423,21 @@ const CommunicationLogs = () => {
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            {dateFilter === 'Custom Date' && customDate ? 
+            {dateFilter === 'Custom Date' && customDate ?
               customDate : dateFilter}
-            <svg 
-              width="12" 
-              height="12" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
               strokeWidth="2"
               style={{ marginLeft: '4px' }}
             >
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
-          
+
           {/* Dropdown Menu */}
           {showCalendar && (
             <div style={{
@@ -585,8 +586,8 @@ const CommunicationLogs = () => {
       )}
 
       {/* Tabs */}
-      <div style={{ 
-        display: 'flex', 
+      <div style={{
+        display: 'flex',
         borderBottom: '1px solid #f0f0f0',
         marginBottom: '20px',
         overflowX: 'auto'
@@ -634,9 +635,9 @@ const CommunicationLogs = () => {
       </div>
 
       {/* Header */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
         alignItems: 'center',
         marginBottom: '20px',
         paddingBottom: '16px',
@@ -644,9 +645,9 @@ const CommunicationLogs = () => {
         gap: isMobile ? '10px' : '0'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <h1 style={{ 
-            fontSize: isMobile ? '18px' : '20px', 
-            fontWeight: '600', 
+          <h1 style={{
+            fontSize: isMobile ? '18px' : '20px',
+            fontWeight: '600',
             color: '#262626',
             margin: '0'
           }}>
@@ -657,9 +658,9 @@ const CommunicationLogs = () => {
 
       {/* Loading State */}
       {loading && (
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
           alignItems: 'center',
           padding: '40px',
           color: '#8c8c8c'
@@ -670,9 +671,9 @@ const CommunicationLogs = () => {
 
       {/* Error State */}
       {error && (
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
           alignItems: 'center',
           padding: '40px',
           color: '#f5222d',
@@ -680,32 +681,32 @@ const CommunicationLogs = () => {
           borderRadius: '6px',
           marginBottom: '20px'
         }}>
-          Error: {error}
+          Error: {typeof error === 'string' ? error : JSON.stringify(error)}
         </div>
       )}
 
       {/* Table */}
       {!loading && !error && (
-        <div style={{ 
+        <div style={{
           overflowX: 'auto',
           borderRadius: '6px',
           border: '1px solid #f0f0f0',
           marginBottom: '20px'
         }}>
-          <table style={{ 
-            width: '100%', 
+          <table style={{
+            width: '100%',
             borderCollapse: 'collapse',
             fontSize: isMobile ? '12px' : '14px',
             minWidth: isMobile ? '600px' : '100%'
           }}>
             <thead>
-              <tr style={{ 
+              <tr style={{
                 backgroundColor: '#fafafa',
                 borderBottom: '1px solid #f0f0f0'
               }}>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -714,9 +715,9 @@ const CommunicationLogs = () => {
                 }}>
                   Date & Time
                 </th>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -725,9 +726,9 @@ const CommunicationLogs = () => {
                 }}>
                   Patient Name
                 </th>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -736,9 +737,9 @@ const CommunicationLogs = () => {
                 }}>
                   Last Visited
                 </th>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -747,9 +748,9 @@ const CommunicationLogs = () => {
                 }}>
                   Template Name
                 </th>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -758,9 +759,9 @@ const CommunicationLogs = () => {
                 }}>
                   Mobile Number
                 </th>
-                <th style={{ 
-                  padding: isMobile ? '8px 10px' : '12px 16px', 
-                  textAlign: 'left', 
+                <th style={{
+                  padding: isMobile ? '8px 10px' : '12px 16px',
+                  textAlign: 'left',
                   fontWeight: '500',
                   color: '#595959',
                   fontSize: isMobile ? '11px' : '13px',
@@ -771,9 +772,9 @@ const CommunicationLogs = () => {
                 </th>
                 {activeTab === 'all' && (
                   <>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -782,9 +783,9 @@ const CommunicationLogs = () => {
                     }}>
                       Price
                     </th>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -793,9 +794,9 @@ const CommunicationLogs = () => {
                     }}>
                       Channel
                     </th>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -804,9 +805,9 @@ const CommunicationLogs = () => {
                     }}>
                       Sent At
                     </th>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -819,9 +820,9 @@ const CommunicationLogs = () => {
                 )}
                 {activeTab === 'failed' && (
                   <>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -830,9 +831,9 @@ const CommunicationLogs = () => {
                     }}>
                       Channel
                     </th>
-                    <th style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
-                      textAlign: 'left', 
+                    <th style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
+                      textAlign: 'left',
                       fontWeight: '500',
                       color: '#595959',
                       fontSize: isMobile ? '11px' : '13px',
@@ -848,31 +849,31 @@ const CommunicationLogs = () => {
             <tbody>
               {currentItems.length > 0 ? (
                 currentItems.map((item) => (
-                  <tr key={item.id} style={{ 
+                  <tr key={item.id} style={{
                     borderBottom: '1px solid #f0f0f0',
                     transition: 'background-color 0.2s'
                   }}>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap',
                       verticalAlign: 'top'
                     }}>
-                      <div style={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
+                      <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'flex-start',
                         lineHeight: '1.4'
                       }}>
-                        <div style={{ 
+                        <div style={{
                           fontFamily: 'inherit',
                           fontSize: isMobile ? '12px' : '14px',
                           color: '#262626'
                         }}>
                           {item.date.date}
                         </div>
-                        <div style={{ 
+                        <div style={{
                           fontFamily: 'inherit',
                           fontSize: isMobile ? '12px' : '14px',
                           color: '#262626'
@@ -881,8 +882,8 @@ const CommunicationLogs = () => {
                         </div>
                       </div>
                     </td>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap'
@@ -894,32 +895,32 @@ const CommunicationLogs = () => {
                         </div>
                       </div>
                     </td>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap'
                     }}>
                       {item.lastVisited}
                     </td>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap'
                     }}>
                       {item.template}
                     </td>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap'
                     }}>
                       {item.mobile}
                     </td>
-                    <td style={{ 
-                      padding: isMobile ? '8px 10px' : '12px 16px', 
+                    <td style={{
+                      padding: isMobile ? '8px 10px' : '12px 16px',
                       color: '#262626',
                       fontSize: isMobile ? '12px' : '14px',
                       whiteSpace: 'nowrap'
@@ -928,16 +929,16 @@ const CommunicationLogs = () => {
                     </td>
                     {activeTab === 'all' && (
                       <>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           color: '#262626',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap'
                         }}>
                           {item.price.toFixed(2)}
                         </td>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           color: '#262626',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap'
@@ -947,27 +948,27 @@ const CommunicationLogs = () => {
                             {item.channel}
                           </div>
                         </td>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           color: '#262626',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap',
                           verticalAlign: 'top'
                         }}>
-                          <div style={{ 
-                            display: 'flex', 
-                            flexDirection: 'column', 
+                          <div style={{
+                            display: 'flex',
+                            flexDirection: 'column',
                             alignItems: 'flex-start',
                             lineHeight: '1.4'
                           }}>
-                            <div style={{ 
+                            <div style={{
                               fontFamily: 'inherit',
                               fontSize: isMobile ? '12px' : '14px',
                               color: '#262626'
                             }}>
                               {item.sentAt.date}
                             </div>
-                            <div style={{ 
+                            <div style={{
                               fontFamily: 'inherit',
                               fontSize: isMobile ? '12px' : '14px',
                               color: '#262626'
@@ -976,8 +977,8 @@ const CommunicationLogs = () => {
                             </div>
                           </div>
                         </td>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap'
                         }}>
@@ -995,8 +996,8 @@ const CommunicationLogs = () => {
                     )}
                     {activeTab === 'failed' && (
                       <>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           color: '#262626',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap'
@@ -1006,8 +1007,8 @@ const CommunicationLogs = () => {
                             {item.channel}
                           </div>
                         </td>
-                        <td style={{ 
-                          padding: isMobile ? '8px 10px' : '12px 16px', 
+                        <td style={{
+                          padding: isMobile ? '8px 10px' : '12px 16px',
                           fontSize: isMobile ? '12px' : '14px',
                           whiteSpace: 'nowrap'
                         }}>
@@ -1027,7 +1028,7 @@ const CommunicationLogs = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={activeTab === 'all' ? 10 : 8} style={{ 
+                  <td colSpan={activeTab === 'all' ? 10 : 8} style={{
                     padding: '40px',
                     textAlign: 'center',
                     color: '#8c8c8c'
@@ -1043,17 +1044,17 @@ const CommunicationLogs = () => {
 
       {/* Pagination */}
       {!loading && !error && totalPages > 1 && (
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           marginTop: '16px',
           padding: '0 4px',
           flexDirection: isMobile ? 'column' : 'row',
           gap: isMobile ? '10px' : '0'
         }}>
-          <div style={{ 
-            fontSize: isMobile ? '12px' : '14px', 
+          <div style={{
+            fontSize: isMobile ? '12px' : '14px',
             color: '#8c8c8c',
             textAlign: isMobile ? 'center' : 'left'
           }}>
@@ -1081,10 +1082,10 @@ const CommunicationLogs = () => {
             </button>
             <div style={{ display: 'flex', gap: '4px' }}>
               {/* Show limited page numbers on mobile */}
-              {(isMobile ? 
-                (currentPage === 1 ? [1, 2, 3] : 
-                 currentPage === totalPages ? [totalPages-2, totalPages-1, totalPages] :
-                 [currentPage-1, currentPage, currentPage+1]) :
+              {(isMobile ?
+                (currentPage === 1 ? [1, 2, 3] :
+                  currentPage === totalPages ? [totalPages - 2, totalPages - 1, totalPages] :
+                    [currentPage - 1, currentPage, currentPage + 1]) :
                 [...Array(totalPages)].map((_, i) => i + 1)
               ).map((pageNum) => (
                 <button
