@@ -159,13 +159,7 @@ const ProfessionFees = () => {
           </Tabs>
           <div className="d-flex justify-content-end mt-4">
             <Form.Item>
-              <Button
-                type="primary"
-                htmlType="submit"
-                onClick={() => {
-                  form.submit();
-                }}
-              >
+              <Button type="primary" htmlType="submit">
                 Submit
               </Button>
             </Form.Item>
