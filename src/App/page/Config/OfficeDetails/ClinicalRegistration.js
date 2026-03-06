@@ -545,7 +545,7 @@
 //         <Typography>
 //           <span style={{ color: "red" }}>Important Note : </span>
 //           This information should be as per the Council Register as it cannot be
-//           changed once it is fully authorized. (Follow Registartion Authority
+//           changed once it is fully authorized. (Follow Registration Authority
 //           Documents)
 //         </Typography>
 //       </Form >
@@ -1324,7 +1324,7 @@ const ClinicalRegistration = () => {
         <Typography>
           <span style={{ color: "red" }}>Important Note : </span>
           This information should be as per the Council Register as it cannot be
-          changed once it is fully authorized. (Follow Registartion Authority
+          changed once it is fully authorized. (Follow Registration Authority
           Documents)
         </Typography>
       </Form >

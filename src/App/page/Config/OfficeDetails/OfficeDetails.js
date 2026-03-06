@@ -337,7 +337,7 @@ const OfficeDetails = () => {
           <Typography>
             <span style={{ color: "red" }}>Important Note : </span>
             This information should be as per the Council Register as it can not
-            be changed once it is fully authorized. (Follow Registartion
+            be changed once it is fully authorized. (Follow Registration
             Authority Documents)
           </Typography>
         </Form>
