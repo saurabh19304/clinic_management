@@ -142,6 +142,7 @@ const SocialMedia = () => {
             }}
           >
             <ArrowLeftOutlined />
+            <span style={{ marginLeft: "6px" }}>Back</span>
           </Button>
         </Col>
       </Row>
