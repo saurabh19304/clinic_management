@@ -1161,7 +1161,7 @@ const LoginPage = () => {
     >
       <Col md={12} xs={24}>
         <div 
-          style={{ cursor: "pointer", margin: "10px 0 0 10px" }}
+          style={{ cursor: "pointer", margin: "12px 0 0 12px", position: "relative", zIndex: 2 }}
           onClick={() => handleExternalNavigation("https://practice.welldonehealth.in/", false)}
           data-touchable="true"
         >
@@ -1172,7 +1172,9 @@ const LoginPage = () => {
           />
         </div>
         <div className="th-flex-center" style={{ 
-          height: "100vh",
+          minHeight: "calc(100vh - 72px)",
+          padding: "8px 0 24px",
+          alignItems: register ? "flex-start" : "center",
           ...iosStyles.form
         }}>
           {!register ? (
@@ -1366,8 +1368,8 @@ const LoginPage = () => {
             </div>
           ) : (
             <div style={{ maxWidth: "420px" }} className="w-100 p-3 p-sm-4">
-              <div className="d-flex justify-content-between">
-                <h3 className="mb-1 mt-lg-5">Register</h3>
+              <div className="d-flex justify-content-between align-items-center" style={{ marginTop: "8px" }}>
+                <h3 className="mb-1">Register</h3>
                 <a
                   href="https://www.youtube.com/watch?v=PDLNsprFQRg"
                   target="__blank"
