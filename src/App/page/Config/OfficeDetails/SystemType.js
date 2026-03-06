@@ -840,7 +840,18 @@ const SystemType = () => {
           <Row gutter={18}>
             <Col xs={24} sm={12} md={12} lg={12} xl={6}>
               <Form.Item name={"specialty"} label="Specialty">
-                <Input ref={inputRef} placeholder="Add Specialty" />
+                <Input
+                  ref={inputRef}
+                  placeholder="Add Specialty"
+                  onChange={() => {
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: [],
+                      },
+                    ]);
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col
@@ -858,8 +869,19 @@ const SystemType = () => {
                   const specialty = inputRef.current?.input?.value?.trim();
                   if (specialty) {
                     handleAddSpecialty(specialty);
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: [],
+                      },
+                    ]);
                   } else {
-                    message.error("Please enter a specialty.");
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: ["Please enter a specialty."],
+                      },
+                    ]);
                   }
                 }}
               >
