@@ -1309,9 +1309,20 @@ const LoginPage = () => {
                 className="th-pointer"
                 onClick={toggleLoginMethod}
                 data-touchable="true"
-                style={{ minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  minHeight: "44px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginTop: "4px",
+                  padding: "10px 12px",
+                  borderRadius: "10px",
+                  background: "#F7FAFF",
+                  fontSize: "14px",
+                  fontWeight: 500,
+                }}
               >
-                {`Want to sign in with ${!loginOTP ? "OTP" : "password"}?`}
+                {`Want to sign in with ${!loginOTP ? "OTP" : "Password"}?`}
               </div>
 
               {loginOTPReceived && loginOTP && (
@@ -1337,13 +1348,17 @@ const LoginPage = () => {
                 </div>
               )}
 
-              <div className="d-flex flex-column justify-content-center align-items-center">
-                <Divider />
-                <p>Don't have an account?</p>
+              <div
+                className="d-flex flex-column justify-content-center align-items-center"
+                style={{ marginTop: "12px", paddingTop: "8px", gap: "8px" }}
+              >
+                <Divider style={{ margin: "8px 0" }} />
+                <p style={{ marginBottom: 0 }}>Don't have an account?</p>
                 <IOSButton 
                   className="w-100" 
                   onClick={switchToRegister}
                   data-touchable="true"
+                  style={{ marginTop: "2px" }}
                 >
                   Register for a new account
                 </IOSButton>
