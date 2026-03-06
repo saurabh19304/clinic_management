@@ -4,6 +4,7 @@ import {
   LeftOutlined,
   LoadingOutlined,
   OrderedListOutlined,
+  PlusCircleOutlined,
 } from "@ant-design/icons";
 import { Spin, Steps, message } from "antd";
 import React, { useState } from "react";
@@ -11,7 +12,6 @@ import Plan from "./Plan";
 import Billing from "./Billing";
 import End from "./End";
 import axios from "axios";
-
 const steps = [
   {
     key: 0,
@@ -29,7 +29,6 @@ const steps = [
     icon: <CheckCircleOutlined />,
   },
 ];
-
 const StepWiseForm = ({ onClose }) => {
   const [statusLoading, setStatusLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -40,83 +39,43 @@ const StepWiseForm = ({ onClose }) => {
     success: false,
     invoiceLink: null,
   });
-
-  const sanitizeBillingData = (data = {}) => ({
-    house_no: String(data?.house_no ?? "").trim().replace(/\s+/g, " "),
-    area: String(data?.area ?? "").trim().replace(/\s+/g, " "),
-    landmark: String(data?.landmark ?? "").trim().replace(/\s+/g, " "),
-    town: String(data?.town ?? "").trim().replace(/\s+/g, " "),
-    pincode: String(data?.pincode ?? "").trim(),
-    state: String(data?.state ?? "").trim().replace(/\s+/g, " "),
-  });
-
-  const isValidBillingData = (data) => {
-    if (!data?.house_no || data.house_no.length < 3 || data.house_no.length > 120) return false;
-    if (!data?.area || data.area.length < 3 || data.area.length > 120) return false;
-    if (data?.landmark && data.landmark.length > 80) return false;
-    if (!/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(data?.town || "")) return false;
-    if (!/^\d{6}$/.test(data?.pincode || "")) return false;
-    if (!/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(data?.state || "")) return false;
-    return true;
-  };
-
+  // const [extraDoctors, setExtraDoctors] = useState(0);
+  // const [extraReceptionists, setExtraReceptionists] = useState(0);
   const onSelectPlan = (plan) => {
     setSelectedPlan(plan);
     setTotalExcludingGst(Number(plan?.charge));
     setCurrentStep((prev) => prev + 1);
   };
 
+  // const onAddOn = (total) => {
+  //   setTotalExcludingGst(total);
+  //   setCurrentStep((prev) => prev + 1);
+  // };
+
   const onPay = (price, billing_data) => {
-    const normalizedBillingData = sanitizeBillingData(billing_data);
-
-    if (!selectedPlan?.id || !Number.isFinite(Number(selectedPlan?.charge)) || Number(selectedPlan?.charge) <= 0) {
-      message.error("Invalid plan details. Please reselect your plan and try again.");
-      return;
-    }
-
-    if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
-      message.error("Invalid payment amount. Please try again.");
-      return;
-    }
-
-    if (!isValidBillingData(normalizedBillingData)) {
-      message.error("Please enter valid billing details.");
-      return;
-    }
-
     setPaymentLoading(true);
-
     const serviceJson = [
       {
-        charge: Number(selectedPlan?.charge),
+        charge: selectedPlan?.charge,
         service: selectedPlan?.plan_name,
         gst: (price - totalExcludingGst).toFixed(2),
       },
     ];
-
     const formData = {
       plan: selectedPlan?.id,
-      amount: Number(Number(price).toFixed(2)),
+      amount: price,
       service_json: JSON.stringify(serviceJson),
-      billing_address_json: JSON.stringify(normalizedBillingData),
+      billing_address_json: JSON.stringify(billing_data),
     };
-
     axios
       .post(`/apiV1/rzp/rzp-payment-gateway/`, formData)
       .then((res) => {
-        const orderId = res?.data?.order_id;
-        const planUserMappingId = res?.data?.plan;
-
-        if (!orderId || !planUserMappingId) {
-          message.error("Unable to initiate payment. Please try again.");
-          return;
-        }
-
-        openRazorPay(orderId, planUserMappingId, selectedPlan);
+        // message.success("Click to pay!");
+        openRazorPay(res.data?.order_id, res?.data?.plan, selectedPlan);
       })
       .catch((err) => {
-        console.error("Payment gateway init error:", err);
-        message.error(err?.response?.data?.message ?? "Unable to initialize payment. Please try again.");
+        console.log({ err });
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
         setPaymentLoading(false);
@@ -124,31 +83,17 @@ const StepWiseForm = ({ onClose }) => {
   };
 
   const openRazorPay = (orderId, planUserMappingId, plan) => {
-    if (!window?.Razorpay) {
-      message.error("Payment service is unavailable. Please refresh and try again.");
-      return;
-    }
-
     const RZP_KEY = process.env.RZP_KEY;
-    if (!RZP_KEY) {
-      message.error("Payment configuration missing. Please contact support.");
-      return;
-    }
 
-    if (!orderId || !planUserMappingId || !plan?.charge) {
-      message.error("Invalid payment request. Please try again.");
-      return;
-    }
-
-    const options = {
+    var options = {
       key: RZP_KEY,
-      amount: plan?.charge,
+      amount: plan?.charge, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
       currency: "INR",
       name: "Welldone Health",
       description: plan?.service,
       image:
         "https://clinic.welldonehealth.in/static/media/favIcon.212454f12da9c0677c76.png",
-      order_id: orderId,
+      order_id: orderId, //This is a sample Order ID. Pass the `id` obtained in the response of Step 1
       handler: function (response) {
         checkPaymentStatus({ ...response, plan: planUserMappingId });
       },
@@ -157,34 +102,19 @@ const StepWiseForm = ({ onClose }) => {
         color: "#42BAF8",
       },
     };
+    var rzp1 = new window.Razorpay(options);
 
-    try {
-      const rzp1 = new window.Razorpay(options);
-
-      rzp1.on("payment.failed", function (response) {
-        const responseObj = {
-          razorpay_order_id: response?.error?.metadata?.order_id,
-          razorpay_payment_id: response?.error?.metadata?.payment_id,
-          plan: planUserMappingId,
-        };
-        checkPaymentStatus(responseObj);
-      });
-
-      rzp1.open();
-    } catch (error) {
-      console.error("Razorpay open error:", error);
-      message.error("Unable to open payment gateway. Please try again.");
-    }
+    rzp1.on("payment.failed", function (response) {
+      const responseObj = {
+        razorpay_order_id: response.error.data.error.metadata.order_id,
+        razorpay_payment_id: response.error.data.error.metadata.payment_id,
+      };
+      checkPaymentStatus(responseObj);
+    });
+    rzp1.open();
   };
 
   const checkPaymentStatus = (response) => {
-    if (!response?.razorpay_order_id || !response?.razorpay_payment_id) {
-      setPaymentDetails({ success: false, invoiceLink: null });
-      setCurrentStep((prev) => prev + 1);
-      message.error("Payment was not completed. Please try again.");
-      return;
-    }
-
     setStatusLoading(true);
     const formData = {
       razorpay_order_id: response?.razorpay_order_id,
@@ -192,27 +122,20 @@ const StepWiseForm = ({ onClose }) => {
       razorpay_signature: response?.razorpay_signature,
       plan: response?.plan,
     };
-
+    // if (!response?.razorpay_signature) delete formData.razorpay_signature;
     axios
       .post(`/apiV1/rzp/rzp-verify-gateway/`, formData)
       .then((res) => {
-        if (res?.data?.success === true) {
+        if (res?.data?.success == true) {
           message.success("Payment completed!");
           setPaymentDetails({
             success: true,
             invoiceLink: res?.data?.invoice,
           });
-        } else {
-          message.error("Payment verification failed.");
-          setPaymentDetails({
-            success: false,
-            invoiceLink: null,
-          });
         }
         setCurrentStep((prev) => prev + 1);
       })
-      .catch((error) => {
-        console.error("Payment verification error:", error);
+      .catch(() => {
         message.error("Payment failed!");
         setPaymentDetails({
           success: false,
@@ -238,7 +161,7 @@ const StepWiseForm = ({ onClose }) => {
             >
               <LoadingOutlined className="th-30" />
               <div className="th-black">
-                Please do not press Back. We are processing your payment.
+                Don't press/go back, we are processing you payment!
               </div>
             </div>
           </div>
@@ -254,13 +177,16 @@ const StepWiseForm = ({ onClose }) => {
             />
           </div>
         )}
-
         <h5 className="text-center th-primary th-fw-600">
-          Subscribe to Welldone Health in 3 easy steps
+          Subscribe to Welldone Health in 4 easy steps
         </h5>
-
-        <div className="mt-4 px-5">
-          <Steps size="small" items={steps} current={currentStep} />
+        <div className="mt-4 px-5 ">
+          <Steps
+            size="small"
+            items={steps}
+            current={currentStep}
+            // onChange={(e) => setCurrentStep(e)}
+          />
           <div
             className="th-hidden-scrollbar"
             style={{
@@ -269,8 +195,18 @@ const StepWiseForm = ({ onClose }) => {
               overflowX: "hidden",
             }}
           >
-            {currentStep === 0 && <Plan onSelectPlan={onSelectPlan} />}
-            {currentStep === 1 && (
+            {currentStep == 0 && <Plan onSelectPlan={onSelectPlan} />}
+            {/* {currentStep == 1 && (
+            <AddOns
+              selectedPlan={selectedPlan}
+              onAddOn={onAddOn}
+              extraDoctors={extraDoctors}
+              extraReceptionists={extraReceptionists}
+              setExtraDoctors={setExtraDoctors}
+              setExtraReceptionists={setExtraReceptionists}
+            />
+          )} */}
+            {currentStep == 1 && (
               <Billing
                 totalPrice={totalExcludingGst}
                 onPay={onPay}
@@ -278,7 +214,7 @@ const StepWiseForm = ({ onClose }) => {
                 setStatusLoading={setStatusLoading}
               />
             )}
-            {currentStep === 2 && (
+            {currentStep == 2 && (
               <End
                 onClose={onClose}
                 totalPrice={totalExcludingGst}

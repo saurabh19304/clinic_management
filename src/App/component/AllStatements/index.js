@@ -4,13 +4,12 @@ import { Search } from 'lucide-react';
 import './AllStatements.css';
 import { useData } from '../../../context/data-context';
 import axios from "axios";
-import { getErrorMessage } from '../../utils/errorHelper';
 
 function AllStatements({ token }) {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const [currentPage, setCurrentPage] = u?seState(1);
+    const [currentPage, setCurrentPage] = useState(1);
     const [defaultDoctor, setDefaultDoctor] = useState(0);
     const [settlements, setSettlements] = useState([]);
     const [totalPages, setTotalPages] = useState(0);
@@ -65,7 +64,7 @@ function AllStatements({ token }) {
                 }
             } catch (error) {
                 console.error('Error fetching default doctor data:', error);
-                setError(getErrorMessage(error?.response?.data, 'Failed to fetch doctor data'));
+                setError('Failed to fetch doctor data');
             } finally {
                 setIsLoading(false);
             }
@@ -114,7 +113,7 @@ function AllStatements({ token }) {
                 }
             } catch (error) {
                 console.error('Error fetching settlements data:', error);
-                setError(getErrorMessage(error?.response?.data, 'Failed to fetch settlements data'));
+                setError('Failed to fetch settlements data');
             } finally {
                 setIsLoading(false);
             }
@@ -164,7 +163,7 @@ function AllStatements({ token }) {
             URL.revokeObjectURL(url);
         } catch (error) {
             console.error('Error fetching settlement statement:', error);
-            setError(getErrorMessage(error?.response?.data, 'Failed to download CSV'));
+            setError('Failed to download CSV');
         }
     };
 
@@ -233,11 +232,7 @@ function AllStatements({ token }) {
                 </div>
             </div>
 
-            {error && (
-                <div className="welldone-error-message">
-                    {typeof error === 'string' ? error : getErrorMessage(error, 'Something went wrong!')}
-                </div>
-            )}
+            {error && <div className="welldone-error-message">{error}</div>}
 
             <div className="welldone-table-container">
                 {isLoading ? (

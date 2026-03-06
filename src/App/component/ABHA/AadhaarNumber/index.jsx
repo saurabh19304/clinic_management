@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { getErrorMessage } from '../../../utils/errorHelper';
 import './AadhaarNumber.css';
 
 export default function AadhaarForm() {
@@ -175,8 +174,6 @@ export default function AadhaarForm() {
     }
   };
 
-  const displayMessage = getErrorMessage(message, '');
-
   return (
     <div className="aadhaar-form">
       {!txnId ? (
@@ -262,7 +259,7 @@ export default function AadhaarForm() {
       ) : (
         <div className="otp-container">
           <h2 className="otp-title">Confirm OTP</h2>
-          <p className="otp-message">{displayMessage}</p>
+          <p className="otp-message">{message}</p>
 
           <div className="otp-input-group">
             {otp.map((digit, idx) => (

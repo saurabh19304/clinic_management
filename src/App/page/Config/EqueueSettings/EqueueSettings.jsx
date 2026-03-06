@@ -3,7 +3,6 @@ import { Card, InputNumber, Button, message, Form, Typography, Row, Col, Spin, A
 import { SaveOutlined, SettingOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
-import { getErrorMessage } from '../../../utils/errorHelper';
 
 const { Title, Text } = Typography;
 const { Step } = Steps;
@@ -12,7 +11,7 @@ const EqueueSettings = () => {
   const [form] = Form.useForm();
   const { dataState } = useData();
   const { selectedBranch } = dataState;
-
+  
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [currentPosition, setCurrentPosition] = useState(null);
@@ -35,12 +34,12 @@ const EqueueSettings = () => {
       const response = await axios.get(`/apiV1/user-branch/${selectedBranch}/`);
       const position = response.data?.preferred_queue_position;
       setCurrentPosition(position);
-      form.setFieldsValue({
-        preferred_queue_position: position
+      form.setFieldsValue({ 
+        preferred_queue_position: position 
       });
     } catch (error) {
       console.error('Error fetching queue position:', error);
-
+      
       // Handle 404 error by creating a new entry with value 0
       if (error?.response?.status === 404) {
         try {
@@ -48,16 +47,22 @@ const EqueueSettings = () => {
             preferred_queue_position: 0
           });
           setCurrentPosition(0);
-          form.setFieldsValue({
-            preferred_queue_position: 0
+          form.setFieldsValue({ 
+            preferred_queue_position: 0 
           });
           message.info('Queue position initialized to default value');
         } catch (postError) {
           console.error('Error creating queue position:', postError);
-          message.error(getErrorMessage(postError?.response?.data, 'Failed to initialize queue position'));
+          message.error(
+            postError?.response?.data?.message || 
+            'Failed to initialize queue position'
+          );
         }
       } else {
-        message.error(getErrorMessage(error?.response?.data, 'Failed to fetch current queue position'));
+        message.error(
+          error?.response?.data?.message || 
+          'Failed to fetch current queue position'
+        );
       }
     } finally {
       setFetchLoading(false);
@@ -75,20 +80,23 @@ const EqueueSettings = () => {
       await axios.put(`/apiV1/user-branch/${selectedBranch}/`, {
         preferred_queue_position: values.preferred_queue_position
       });
-
+      
       setCurrentPosition(values.preferred_queue_position);
       message.success('Your preferred position has been saved successfully!');
     } catch (error) {
       console.error('Error updating queue position:', error);
-      message.error(getErrorMessage(error?.response?.data, 'Failed to update your preferred position'));
+      message.error(
+        error?.response?.data?.message || 
+        'Failed to update your preferred position'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleReset = () => {
-    form.setFieldsValue({
-      preferred_queue_position: currentPosition
+    form.setFieldsValue({ 
+      preferred_queue_position: currentPosition 
     });
   };
 
@@ -100,24 +108,24 @@ const EqueueSettings = () => {
             title={
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{
-                  background: '#1890ff',
-                  borderRadius: '50%',
-                  width: '48px',
-                  height: '48px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontSize: '24px'
-                }}>
-                  <SettingOutlined />
-                </div>
+                    <div style={{
+              background: '#1890ff',
+              borderRadius: '50%',
+              width: '48px',
+              height: '48px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontSize: '24px'
+            }}>
+              <SettingOutlined />
+            </div>
                 <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>Equeue Settings</h1>
               </div>
             }
             bordered={false}
-            style={{
+            style={{ 
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
               borderRadius: '12px'
             }}
@@ -146,11 +154,11 @@ const EqueueSettings = () => {
                   icon={<InfoCircleOutlined />}
                   style={{ marginBottom: '24px', borderRadius: '8px' }}
                 />
-
+                
                 <div style={{ marginBottom: '24px' }}>
-                  <Steps
-                    progressDot
-                    current={-1}
+                  <Steps 
+                    progressDot 
+                    current={-1} 
                     size="small"
                     style={{ marginBottom: '20px' }}
                   >
@@ -158,7 +166,7 @@ const EqueueSettings = () => {
                     <Step title="Create Appointment" />
                     <Step title="Start at Your Position" />
                   </Steps>
-
+                  
                   <Title level={5} style={{ marginBottom: '8px', color: '#262626' }}>
                     Your Preferred Starting Position
                   </Title>
@@ -177,7 +185,7 @@ const EqueueSettings = () => {
                   <Form.Item
                     label={
                       <span style={{ fontWeight: 500 }}>
-                        Position Number
+                        Position Number 
                         <span style={{ color: '#ff4d4f', marginLeft: '4px' }}>*</span>
                       </span>
                     }
@@ -213,7 +221,7 @@ const EqueueSettings = () => {
                           htmlType="submit"
                           loading={loading}
                           size="large"
-                          style={{
+                          style={{ 
                             width: '100%',
                             backgroundColor: '#1890ff',
                             borderColor: '#1890ff',
@@ -231,7 +239,7 @@ const EqueueSettings = () => {
                           type="default"
                           onClick={handleReset}
                           size="large"
-                          style={{
+                          style={{ 
                             width: '100%',
                             borderRadius: '6px',
                             height: '44px'
@@ -246,16 +254,16 @@ const EqueueSettings = () => {
                 </Form>
 
                 {currentPosition !== null && (
-                  <div style={{
-                    marginTop: '32px',
-                    padding: '16px',
-                    backgroundColor: '#f6ffed',
+                  <div style={{ 
+                    marginTop: '32px', 
+                    padding: '16px', 
+                    backgroundColor: '#f6ffed', 
                     borderRadius: '8px',
                     border: '1px solid #b7eb8f'
                   }}>
                     <Text strong style={{ color: '#389e0d' }}>Current Setting: </Text>
-                    <Text
-                      style={{
+                    <Text 
+                      style={{ 
                         backgroundColor: '#389e0d',
                         color: 'white',
                         padding: '2px 8px',

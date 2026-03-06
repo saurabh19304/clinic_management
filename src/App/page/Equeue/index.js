@@ -38,8 +38,6 @@ import { startOfDay } from "../../utils/timeProvider";
 import { useForm } from "antd/es/form/Form";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
 
-import { getErrorMessage, toDisplayText } from "../../utils/errorHelper";
-
 const { useBreakpoint } = Grid;
 
 function Equeue() {
@@ -80,20 +78,20 @@ function Equeue() {
     if (current && current < dayjs().startOf('day')) {
       return true;
     }
-
+    
     // Can't select days before start date
     const startDate = holidayFormRef.getFieldValue('start_date');
     if (startDate && current) {
       return current.isBefore(startDate, 'day');
     }
-
+    
     return false;
   };
 
   // Get doctor ID from local storage or context
   useEffect(() => {
     let doctorId = null;
-
+    
     // Try to get from localStorage first
     try {
       const localDoctorId = localStorage.getItem('doctorId');
@@ -103,12 +101,12 @@ function Equeue() {
     } catch (error) {
       console.error('Error getting doctorId from localStorage:', error);
     }
-
+    
     // Fallback to context if localStorage doesn't work
     if (!doctorId && contextDoctor) {
       doctorId = contextDoctor;
     }
-
+    
     // Set the selected doctor if we have a valid ID
     if (doctorId && !isNaN(doctorId)) {
       setSelectedDoctor(doctorId);
@@ -125,7 +123,7 @@ function Equeue() {
         setDoctors(res?.data);
       })
       .catch((err) => {
-        message.error(getErrorMessage(err?.response?.data));
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
 
@@ -152,7 +150,7 @@ function Equeue() {
         setEqueueCreatedFor(res?.data?.map((each) => each?.date));
       })
       .catch((err) => {
-        message.error(getErrorMessage(err?.response?.data));
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
         setLoading(false);
@@ -165,7 +163,7 @@ function Equeue() {
       console.error('No doctor ID provided for fetching holidays');
       return;
     }
-
+    
     setLoading(true);
     axios
       .get(`apiV1/doctor-holiday/`, { params: { doctor: doctorId } })
@@ -173,7 +171,7 @@ function Equeue() {
         setDoctorHolidays(res?.data || []);
       })
       .catch((err) => {
-        message.error(getErrorMessage(err?.response?.data, "Failed to fetch holidays!"));
+        message.error(err?.response?.data?.message ?? "Failed to fetch holidays!");
       })
       .finally(() => {
         setLoading(false);
@@ -186,7 +184,7 @@ function Equeue() {
       message.error("No doctor selected. Please refresh the page and try again.");
       return;
     }
-
+    
     setLoading(true);
     const payload = {
       doctor: selectedDoctor, // Ensure doctor is included
@@ -200,9 +198,9 @@ function Equeue() {
     // Updated URL to include doctor ID as query parameter
     const baseUrl = `apiV1/doctor-holiday/`;
     const urlWithDoctorParam = `${baseUrl}?doctor=${selectedDoctor}`;
-
+    
     // Updated PUT request URL to match the specification
-    const request = holidayEditId
+    const request = holidayEditId 
       ? axios.put(urlWithDoctorParam, { ...payload, id: holidayEditId })
       : axios.post(urlWithDoctorParam, payload);
 
@@ -216,7 +214,11 @@ function Equeue() {
       })
       .catch((err) => {
         console.error('Holiday API error:', err.response?.data); // For debugging
-        message.error(getErrorMessage(err?.response?.data, "Failed to save holiday!"));
+        if (err.response?.data?.doctor) {
+          message.error("Doctor field is required");
+        } else {
+          message.error(err?.response?.data?.message ?? "Failed to save holiday!");
+        }
       })
       .finally(() => {
         setLoading(false);
@@ -233,7 +235,7 @@ function Equeue() {
         fetchDoctorHolidays(selectedDoctor);
       })
       .catch((err) => {
-        message.error(getErrorMessage(err?.response?.data, "Failed to delete holiday!"));
+        message.error(err?.response?.data?.message ?? "Failed to delete holiday!");
       })
       .finally(() => {
         setLoading(false);
@@ -243,7 +245,7 @@ function Equeue() {
   // Check if a date is a holiday
   const isHoliday = (date) => {
     if (!doctorHolidays.length) return false;
-
+    
     const checkDate = dayjs(date).format('YYYY-MM-DD');
     return doctorHolidays.some(holiday => {
       const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
@@ -255,7 +257,7 @@ function Equeue() {
   // Get holiday info for a date
   const getHolidayInfo = (date) => {
     if (!doctorHolidays.length) return null;
-
+    
     const checkDate = dayjs(date).format('YYYY-MM-DD');
     return doctorHolidays.find(holiday => {
       const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
@@ -269,14 +271,14 @@ function Equeue() {
       message.error("Appointment limit cannot exceed 200!");
       return;
     }
-
+    
     // Check if the date is a holiday
     if (isHoliday(values.date)) {
       const holidayInfo = getHolidayInfo(values.date);
       message.error(`Cannot create e-queue on ${dayjs(values.date).format('DD MMM YYYY')} due to holiday: ${holidayInfo.reason}`);
       return;
     }
-
+    
     const formValues = {
       average_time: values?.average_time,
       doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
@@ -298,9 +300,9 @@ function Equeue() {
         onCloseModal();
       })
       .catch((err) => {
-        message.error(getErrorMessage(err?.response?.data));
+        message.error(err?.response?.data ?? "Something went wrong!");
       })
-      .finally(() => { });
+      .finally(() => {});
   };
 
   const changeStatus = (record, status, reason) => {
@@ -316,9 +318,9 @@ function Equeue() {
         setRemarkModal(false);
         message.success("Status updated successfully!");
       })
-      .catch((error) => {
-        message.error(getErrorMessage(error?.response?.data));
-      })
+      .catch((error) =>
+        message.error(error?.response?.data?.message ?? "Something went wrong!")
+      )
       .finally(() => setLoading(false));
   };
 
@@ -373,11 +375,11 @@ function Equeue() {
     const holidayInfo = getHolidayInfo(value);
     if (holidayInfo) {
       return (
-        <div className="holiday-indicator" style={{
-          backgroundColor: '#ff4d4f',
-          color: 'white',
-          fontSize: '10px',
-          padding: '1px 3px',
+        <div className="holiday-indicator" style={{ 
+          backgroundColor: '#ff4d4f', 
+          color: 'white', 
+          fontSize: '10px', 
+          padding: '1px 3px', 
           borderRadius: '2px',
           marginTop: '2px',
           textAlign: 'center',
@@ -407,9 +409,9 @@ function Equeue() {
                 {dayjs(date).format("DD MMM YYYY")}
               </span>
               {holidayInfo && (
-                <Tag color="red" style={{
-                  marginLeft: '2px',
-                  fontSize: '9px',
+                <Tag color="red" style={{ 
+                  marginLeft: '2px', 
+                  fontSize: '9px', 
                   padding: '0 4px',
                   display: 'block',
                   marginTop: '2px'
@@ -431,7 +433,7 @@ function Equeue() {
         },
         render: (text) => (
           <span style={{ fontSize: screens.xs ? '11px' : '14px' }} title={text}>
-            {toDisplayText(text)}
+            {text}
           </span>
         ),
         responsive: ['sm', 'md', 'lg'],
@@ -459,7 +461,7 @@ function Equeue() {
         width: screens.xs ? 60 : 80,
         render: (text) => (
           <span style={{ fontSize: screens.xs ? '11px' : '14px' }}>
-            {toDisplayText(text, 0)} min
+            {text} min
           </span>
         ),
         responsive: ['sm', 'md', 'lg'],
@@ -489,7 +491,7 @@ function Equeue() {
           const holidayInfo = getHolidayInfo(record.date);
           if (holidayInfo) {
             return (
-              <Tag
+              <Tag 
                 color="orange"
                 style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
               >
@@ -498,7 +500,7 @@ function Equeue() {
             );
           }
           return (
-            <Tag
+            <Tag 
               color={isActive ? "green" : "red"}
               style={{ fontSize: screens.xs ? '9px' : '12px', padding: '0 4px' }}
             >
@@ -516,8 +518,8 @@ function Equeue() {
       render: (record) => {
         const holidayInfo = getHolidayInfo(record.date);
         return (
-          <Space
-            direction={screens.xs ? "vertical" : "horizontal"}
+          <Space 
+            direction={screens.xs ? "vertical" : "horizontal"} 
             size={screens.xs ? 2 : 4}
           >
             <Switch
@@ -579,7 +581,7 @@ function Equeue() {
   };
 
   const isMobile = screens.xs;
-
+  
   return (
     <React.Fragment>
       <div className="my-3" style={{ padding: isMobile ? '0 4px' : '0' }}>
@@ -655,7 +657,7 @@ function Equeue() {
                 href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
                 target="__blank"
                 className="d-flex align-items-center justify-content-center"
-                style={{
+                style={{ 
                   textDecoration: 'none',
                   color: 'inherit',
                   fontSize: isMobile ? '13px' : '14px',
@@ -668,7 +670,7 @@ function Equeue() {
             </div>
           </div>
         </div>
-
+        
         {/* Doctor Filter Section - Fully Responsive */}
         <div className="my-2">
           <Select
@@ -683,7 +685,7 @@ function Equeue() {
             filterOption={(input, option) =>
               (option?.label?.toLowerCase() ?? "").includes(input)
             }
-            style={{
+            style={{ 
               width: "100%"
             }}
             allowClear
@@ -694,7 +696,7 @@ function Equeue() {
             value={selectedDoctor}
           />
         </div>
-
+        
         {/* Table Section - Fully Responsive */}
         <div className="table-responsive">
           <Table
@@ -715,17 +717,17 @@ function Equeue() {
           />
         </div>
       </div>
-
+      
       {/* Edit Drawer - Fully Responsive */}
       <Drawer
         footer={[
           <Button key="cancel" onClick={onCloseModal} size={isMobile ? "small" : "middle"}>
             Cancel
           </Button>,
-          <Button
-            key="update"
-            type="primary"
-            htmlType="submit"
+          <Button 
+            key="update" 
+            type="primary" 
+            htmlType="submit" 
             form="equeueEditForm"
             size={isMobile ? "small" : "middle"}
           >
@@ -758,9 +760,9 @@ function Equeue() {
                   },
                 ]}
               >
-                <InputNumber
-                  className="w-100"
-                  min={1}
+                <InputNumber 
+                  className="w-100" 
+                  min={1} 
                   max={200}
                   placeholder="Max 200 appointments"
                   size={isMobile ? "small" : "middle"}
@@ -775,10 +777,10 @@ function Equeue() {
                   { required: true, message: "Enter average checkup time!" },
                 ]}
               >
-                <InputNumber
-                  className="w-100"
-                  min={1}
-                  max={60}
+                <InputNumber 
+                  className="w-100" 
+                  min={1} 
+                  max={60} 
                   size={isMobile ? "small" : "middle"}
                 />
               </Form.Item>
@@ -791,10 +793,10 @@ function Equeue() {
                   { required: true, message: "Enter doctor visiting time!" },
                 ]}
               >
-                <TimePicker
-                  use12Hours
-                  format="h:mm a"
-                  className="w-100"
+                <TimePicker 
+                  use12Hours 
+                  format="h:mm a" 
+                  className="w-100" 
                   size={isMobile ? "small" : "middle"}
                 />
               </Form.Item>
@@ -807,15 +809,15 @@ function Equeue() {
                   { required: true, message: "Enter doctor closing time!" },
                 ]}
               >
-                <TimePicker
-                  use12Hours
-                  format="h:mm a"
-                  className="w-100"
+                <TimePicker 
+                  use12Hours 
+                  format="h:mm a" 
+                  className="w-100" 
                   size={isMobile ? "small" : "middle"}
                 />
               </Form.Item>
             </Col>
-
+            
             <Col xs={24}>
               <Form.Item label="Breaks">
                 <Form.List name="breaks">
@@ -886,7 +888,7 @@ function Equeue() {
           </Row>
         </Form>
       </Drawer>
-
+      
       {/* Holiday Calendar Modal - FIXED: Improved responsiveness and removed duplicate dates */}
       <Modal
         title="Holiday Calendar"
@@ -903,15 +905,15 @@ function Equeue() {
           <Row justify="space-between" align="middle" gutter={[8, 8]}>
             <Col xs={24} sm={8}>
               <Space size="small" wrap>
-                <Button
-                  onClick={handlePrevYear}
+                <Button 
+                  onClick={handlePrevYear} 
                   style={{ cursor: 'pointer' }}
                   size={isMobile ? "small" : "middle"}
                 >
                   ◀ Year
                 </Button>
-                <Button
-                  onClick={handlePrevMonth}
+                <Button 
+                  onClick={handlePrevMonth} 
                   style={{ cursor: 'pointer' }}
                   size={isMobile ? "small" : "middle"}
                 >
@@ -926,15 +928,15 @@ function Equeue() {
             </Col>
             <Col xs={24} sm={8} style={{ textAlign: 'right' }}>
               <Space size="small" wrap>
-                <Button
-                  onClick={handleNextMonth}
+                <Button 
+                  onClick={handleNextMonth} 
                   style={{ cursor: 'pointer' }}
                   size={isMobile ? "small" : "middle"}
                 >
                   Month ▶
                 </Button>
-                <Button
-                  onClick={handleNextYear}
+                <Button 
+                  onClick={handleNextYear} 
                   style={{ cursor: 'pointer' }}
                   size={isMobile ? "small" : "middle"}
                 >
@@ -945,11 +947,11 @@ function Equeue() {
           </Row>
         </div>
         <div style={{ overflow: 'auto' }}>
-          <Calendar
+          <Calendar 
             value={dayjs().year(currentYear).month(currentMonth)}
             fullscreen={false}
             dateCellRender={dateCellRender}
-            style={{
+            style={{ 
               width: '100%',
               minWidth: isMobile ? '280px' : 'auto'
             }}
@@ -986,7 +988,7 @@ function Equeue() {
             <Form.Item name="doctor" hidden>
               <Input />
             </Form.Item>
-
+            
             <Row gutter={[16, 8]}>
               <Col xs={24} sm={12}>
                 <Form.Item
@@ -994,7 +996,7 @@ function Equeue() {
                   label="Start Date"
                   rules={[{ required: true, message: "Please select start date!" }]}
                 >
-                  <DatePicker
+                  <DatePicker 
                     style={{ width: "100%" }}
                     size={isMobile ? "small" : "middle"}
                     disabledDate={disabledDate}
@@ -1025,7 +1027,7 @@ function Equeue() {
                     }),
                   ]}
                 >
-                  <DatePicker
+                  <DatePicker 
                     style={{ width: "100%" }}
                     size={isMobile ? "small" : "middle"}
                     disabledDate={disabledEndDate}
@@ -1038,17 +1040,17 @@ function Equeue() {
                   label="Reason"
                   rules={[{ required: true, message: "Please enter reason!" }]}
                 >
-                  <Input.TextArea
-                    rows={2}
+                  <Input.TextArea 
+                    rows={2} 
                     size={isMobile ? "small" : "middle"}
                   />
                 </Form.Item>
               </Col>
               <Col xs={24}>
                 <Form.Item>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
+                  <Button 
+                    type="primary" 
+                    htmlType="submit" 
                     loading={loading}
                     size={isMobile ? "small" : "middle"}
                   >
@@ -1059,9 +1061,9 @@ function Equeue() {
             </Row>
           </Form>
         </div>
-
+        
         <Divider />
-
+        
         <List
           header={<div>Holiday List</div>}
           bordered
@@ -1103,22 +1105,22 @@ function Equeue() {
             >
               <List.Item.Meta
                 title={`${dayjs(item.start_date).format('DD MMM YYYY')} - ${dayjs(item.end_date).format('DD MMM YYYY')}`}
-                description={toDisplayText(item.reason)}
+                description={item.reason}
               />
             </List.Item>
           )}
         />
       </Modal>
-
+      
       <ExplicitEqueueModal
         open={showModal}
         onCloseModal={onCloseModal}
         callbackFunc={fetchEQueueInfo}
-        preSelectedDoctor={selectedDoctor}
+        selectedDoctor={selectedDoctor}
         isHoliday={isHoliday}
         getHolidayInfo={getHolidayInfo}
       />
-
+      
       <Modal
         open={remarkModal}
         closeIcon={null}
@@ -1127,10 +1129,10 @@ function Equeue() {
           <Button key="close" onClick={onCloseRemarkModal} size={isMobile ? "small" : "middle"}>
             Close
           </Button>,
-          <Button
-            key="submit"
-            htmlType="submit"
-            form="remarkForm"
+          <Button 
+            key="submit" 
+            htmlType="submit" 
+            form="remarkForm" 
             type="primary"
             size={isMobile ? "small" : "middle"}
           >
@@ -1140,7 +1142,7 @@ function Equeue() {
         width={screens.xs ? "95%" : "520px"}
       >
         <Form
-          form={formRef}
+          ref={formRef}
           layout="vertical"
           id="remarkForm"
           onFinish={(values) => {

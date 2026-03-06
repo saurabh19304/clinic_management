@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState } from 'react';
-import { getErrorMessage } from '../App/utils/errorHelper';
 
 // Create the context with a default value
 const ProgressContext = createContext({
@@ -10,19 +9,11 @@ const ProgressContext = createContext({
 // Create a provider component
 export const ProgressProvider = ({ children }) => {
     const [currentStep, setCurrentStep] = useState(1);// Default step is 1
-    const [message, setMessageState] = useState('');
+    const [message, setMessage] = useState('');
     const [txnId, setTxnId] = useState('')
     const [token, setToken] = useState('')
     const [aadhaar, setAadhaar] = useState('')
     const [profile, setProfile] = useState({});
-
-    const setMessage = (nextMessage) => {
-        if (typeof nextMessage === 'string') {
-            setMessageState(nextMessage);
-            return;
-        }
-        setMessageState(getErrorMessage(nextMessage, ''));
-    };
 
     return (
         <ProgressContext.Provider value={{ currentStep, setCurrentStep, message, setMessage, txnId, setTxnId, token, setToken, aadhaar, setAadhaar, profile, setProfile }}>
