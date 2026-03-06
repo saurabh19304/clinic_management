@@ -473,6 +473,11 @@ import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 
+const SPECIALTY_REGEX = /^[A-Za-z][A-Za-z\s&().'-]{2,49}$/;
+
+const normalizeSpecialty = (value = "") =>
+  value.replace(/\s+/g, " ").trim();
+
 const SystemType = () => {
   const [form] = useForm();
   const navigate = useNavigate();
@@ -532,11 +537,13 @@ const SystemType = () => {
     { label: "Sowa-Rigpa", value: "sowa_rigpa" },
     { label: "Yoga", value: "yoga" },
   ]);
+  const [validSpecialtyNames, setValidSpecialtyNames] = useState([]);
 
   useEffect(() => {
     getSystemTypeData();
     getSystemOfMedicineData();
     getClinicalServicesData();
+    getPracticeSpecialtyData();
   }, []);
 
   const getSystemTypeData = () => {
@@ -588,6 +595,21 @@ const SystemType = () => {
       .catch((error) => console.log(error))
       .finally(() => {
         setLoading(false);
+      });
+  };
+
+  const getPracticeSpecialtyData = () => {
+    axios
+      .get(`/apiV1/practice-specialty/`)
+      .then((res) => {
+        const names =
+          res?.data
+            ?.map((each) => normalizeSpecialty(each?.specialty || ""))
+            .filter(Boolean) || [];
+        setValidSpecialtyNames(names);
+      })
+      .catch((error) => {
+        console.log(error);
       });
   };
 
@@ -704,14 +726,40 @@ const SystemType = () => {
     }
   };
 
-  const handleAddSpecialty = () => {
-    const { specialty } = form.getFieldsValue();
-    if (specialty?.length > 0) {
-      setSpecialtyList([...specialtyList, specialty]);
-      form.setFieldsValue({ specialty: "" });
-    } else {
-      focusInput();
+  const handleAddSpecialty = (value) => {
+    const specialty = normalizeSpecialty(value ?? form.getFieldValue("specialty"));
+
+    if (!specialty) {
+      return "Please enter a specialty.";
     }
+
+    if (/\d/.test(specialty)) {
+      return "Specialty cannot contain numbers.";
+    }
+
+    if (!SPECIALTY_REGEX.test(specialty)) {
+      return "Enter a valid specialty (3-50 characters; letters, spaces, &, (, ), ., apostrophe, and hyphen only).";
+    }
+
+    if (validSpecialtyNames.length > 0) {
+      const isKnownSpecialty = validSpecialtyNames.some(
+        (name) => name.toLowerCase() === specialty.toLowerCase()
+      );
+      if (!isKnownSpecialty) {
+        return "Please enter a valid medical specialty.";
+      }
+    }
+
+    const alreadyExists = specialtyList.some(
+      (each) => normalizeSpecialty(each).toLowerCase() === specialty.toLowerCase()
+    );
+    if (alreadyExists) {
+      return "This specialty is already added.";
+    }
+
+    setSpecialtyList([...specialtyList, specialty]);
+    form.setFieldsValue({ specialty: "" });
+    return null;
   };
 
   const handleRemoveSpecialty = (tag) => {
@@ -866,20 +914,21 @@ const SystemType = () => {
                 size="medium"
                 type="primary"
                 onClick={() => {
-                  const specialty = inputRef.current?.input?.value?.trim();
-                  if (specialty) {
-                    handleAddSpecialty(specialty);
+                  const specialty = inputRef.current?.input?.value;
+                  const errorMessage = handleAddSpecialty(specialty);
+                  if (errorMessage) {
                     form.setFields([
                       {
                         name: "specialty",
-                        errors: [],
+                        errors: [errorMessage],
                       },
                     ]);
+                    focusInput();
                   } else {
                     form.setFields([
                       {
                         name: "specialty",
-                        errors: ["Please enter a specialty."],
+                        errors: [],
                       },
                     ]);
                   }
