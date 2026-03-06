@@ -1311,8 +1311,7 @@ const LoginPage = () => {
                 data-touchable="true"
                 style={{ minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
-                Want to sign in with{" "}
-                <span>{!loginOTP ? "OTP" : "password"}</span> ?
+                {`Want to sign in with ${!loginOTP ? "OTP" : "password"}?`}
               </div>
 
               {loginOTPReceived && loginOTP && (
