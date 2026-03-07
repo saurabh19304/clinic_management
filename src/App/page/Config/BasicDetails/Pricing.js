@@ -5,6 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 const { Text } = Typography;
+const MESSAGE_KEYS = {
+    CHARGE_WARNING: 'pricing-charge-warning',
+};
 
 const Pricing = () => {
     const [services, setServices] = useState([]);
@@ -62,7 +65,11 @@ const Pricing = () => {
     const addService = async () => {
         const normalizedCharge = sanitizeChargeInput(newCharge);
         if (!newService || !normalizedCharge) {
-            message.warning('Please enter both service name and charge');
+            message.open({
+                key: MESSAGE_KEYS.CHARGE_WARNING,
+                type: 'warning',
+                content: 'Please enter both service name and charge',
+            });
             return;
         }
 
@@ -80,6 +87,7 @@ const Pricing = () => {
             setNewService('');
             setNewCharge('');
             setNewGST('');
+            message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
             message.success('Service added successfully');
         } catch (error) {
             console.error('Failed to add service:', error);
@@ -138,7 +146,11 @@ const Pricing = () => {
     const saveEdit = async () => {
         const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
         if (!editServiceName || !normalizedEditCharge) {
-            message.warning('Please enter both service name and charge');
+            message.open({
+                key: MESSAGE_KEYS.CHARGE_WARNING,
+                type: 'warning',
+                content: 'Please enter both service name and charge',
+            });
             return;
         }
 
@@ -150,6 +162,7 @@ const Pricing = () => {
 
         await editService(editingItem, updatedService);
         cancelEdit();
+        message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
     };
 
     return (

@@ -14,6 +14,32 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 
+const MESSAGE_KEYS = {
+  PAN_REQUIRED: "pan-gst-pan-required",
+  PAN_VERIFY: "pan-gst-pan-verify",
+  PAN_SUBMIT: "pan-gst-pan-submit",
+};
+
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const handlePanKeyDown = (event) => {
+  const allowedKeys = [
+    "Backspace",
+    "Delete",
+    "ArrowLeft",
+    "ArrowRight",
+    "Home",
+    "End",
+    "Tab",
+    "Enter",
+  ];
+  if (allowedKeys.includes(event.key) || event.metaKey || event.ctrlKey) {
+    return;
+  }
+  if (event.key.length === 1 && !/[A-Za-z0-9]/.test(event.key)) {
+    event.preventDefault();
+  }
+};
+
 const PanGSTDetails = () => {
   const navigate = useNavigate();
   const [prefillData, setPrefillData] = useState(false);
@@ -72,7 +98,11 @@ const PanGSTDetails = () => {
   const verifyPan = () => {
     const panNumber = form.getFieldValue("pan_number");
     if (!panNumber) {
-      message.error("Please enter a PAN number");
+      message.open({
+        key: MESSAGE_KEYS.PAN_REQUIRED,
+        type: "warning",
+        content: "Please enter a PAN number",
+      });
       return;
     }
 
@@ -87,15 +117,24 @@ const PanGSTDetails = () => {
 
         if (status == 200) {
           setIsPanVerified(true);
+          message.destroy(MESSAGE_KEYS.PAN_VERIFY);
           message.success(`PAN verified successfully`);
         } else {
           setIsPanVerified(false);
-          message.error(apiMessage);
+          message.open({
+            key: MESSAGE_KEYS.PAN_VERIFY,
+            type: "error",
+            content: apiMessage,
+          });
         }
       })
       .catch((error) => {
         console.error("PAN verification error:", error);
-        message.error("PAN verification failed due to an internal error.");
+        message.open({
+          key: MESSAGE_KEYS.PAN_VERIFY,
+          type: "error",
+          content: "PAN verification failed due to an internal error.",
+        });
       })
       .finally(() => {
         setIsVerifying(false);
@@ -104,7 +143,11 @@ const PanGSTDetails = () => {
 
   const handleSubmit = () => {
     if (!isPanVerified) {
-      message.error("Please verify the PAN number before submitting");
+      message.open({
+        key: MESSAGE_KEYS.PAN_SUBMIT,
+        type: "warning",
+        content: "Please verify the PAN number before submitting",
+      });
       return;
     }
 
@@ -147,6 +190,9 @@ const PanGSTDetails = () => {
 
     apiCall
       .then(() => {
+        message.destroy(MESSAGE_KEYS.PAN_SUBMIT);
+        message.destroy(MESSAGE_KEYS.PAN_VERIFY);
+        message.destroy(MESSAGE_KEYS.PAN_REQUIRED);
         message.success("Successfully Submitted");
         fetchData();
         navigate("/config/basic-details")
@@ -218,10 +264,38 @@ const PanGSTDetails = () => {
                 shouldUpdate
                 name={"pan_number"}
                 label="Pan Card Number"
-                required
+                rules={[
+                  { required: true, message: "Please enter PAN card number" },
+                  {
+                    pattern: PAN_REGEX,
+                    message:
+                      "PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)",
+                  },
+                ]}
               >
                 <Input
                   placeholder="Enter Pan Number"
+                  maxLength={10}
+                  inputMode="latin"
+                  onKeyDown={(event) => {
+                    const allowedKeys = [
+                      "Backspace",
+                      "Delete",
+                      "ArrowLeft",
+                      "ArrowRight",
+                      "Tab",
+                      "Enter",
+                    ];
+                    if (
+                      event.key.length === 1 &&
+                      !/[A-Za-z0-9]/.test(event.key)
+                    ) {
+                      event.preventDefault();
+                    }
+                    if (!event.ctrlKey && !event.metaKey && allowedKeys.includes(event.key)) {
+                      return;
+                    }
+                  }}
                   onChange={(e) => {
                     form.setFieldsValue({
                       pan_number: e.target.value?.toUpperCase(),

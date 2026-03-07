@@ -25,6 +25,20 @@ const normalizePlanText = (text = "") =>
     .replace(/\bequeue\b/gi, "eQueue")
     .replace(/\beQueue\s+model\b/gi, "eQueue Model")
     .replace(/\bBooking\s*\/\s*eQueue\b/gi, "Booking / eQueue")
+    .replace(
+      /(Available with )?Patient physical queue management except online appointment booking option for the patient side\./gi,
+      "Includes patient physical queue management but does not include online appointment booking for patients."
+    )
+    .replace(/\bPatient physical queue management\b/g, "patient physical queue management")
+    .replace(/\bfor\s+(\d+)\s*Month\b/gi, (_, num) => {
+      const plural = Number(num) === 1 ? "Month" : "Months";
+      return `for ${num} ${plural}`;
+    })
+    .replace(
+      /\bValidity\s*:\s*(\d+)\s*Month\b/gi,
+      (_, num) =>
+        `Validity: ${num} ${Number(num) === 1 ? "Month" : "Months"}`
+    )
     .replace(/\s{2,}/g, " ")
     .trim();
 // const plans = [

@@ -1325,62 +1325,86 @@ const LoginPage = () => {
               </Form>
 
               <div
-                className="th-pointer"
-                onClick={toggleLoginMethod}
-                data-touchable="true"
                 style={{
-                  minHeight: "44px",
+                  marginTop: "20px",
+                  width: "100%",
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
-                  justifyContent: "center",
-                  marginTop: "4px",
-                  padding: "10px 12px",
-                  borderRadius: "10px",
-                  background: "#F7FAFF",
-                  fontSize: "14px",
-                  fontWeight: 500,
+                  gap: "16px",
                 }}
               >
-                {`Want to sign in with ${!loginOTP ? "OTP" : "Password"}?`}
-              </div>
-
-              {loginOTPReceived && loginOTP && (
-                <div className="col-md-12">
-                  <div className="d-flex justify-content-between align-items-center pl-0 mt-3">
-                    <IOSButton
-                      type="primary"
-                      disabled={seconds > 0}
-                      onClick={() => sendLoginOTP(loginContact)}
-                      htmlType="button"
-                      className="w-50"
-                      loading={loading}
-                      data-touchable="true"
-                    >
-                      Resend OTP
-                    </IOSButton>
-                    {seconds > 0 && (
-                      <div className="font-size-16">
-                        {formatTime()}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div
-                className="d-flex flex-column justify-content-center align-items-center"
-                style={{ marginTop: "12px", paddingTop: "8px", gap: "8px" }}
-              >
-                <Divider style={{ margin: "8px 0" }} />
-                <p style={{ marginBottom: 0 }}>Don't have an account?</p>
-                <IOSButton 
-                  className="w-100" 
-                  onClick={switchToRegister}
+                <div
+                  className="th-pointer"
+                  onClick={toggleLoginMethod}
                   data-touchable="true"
-                  style={{ marginTop: "2px" }}
+                  style={{
+                    minHeight: "44px",
+                    width: "100%",
+                    maxWidth: "420px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "10px 12px",
+                    borderRadius: "10px",
+                    background: "#F7FAFF",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                  }}
                 >
-                  Register for a new account
-                </IOSButton>
+                  {`Want to sign in with ${!loginOTP ? "OTP" : "Password"}?`}
+                </div>
+
+                {loginOTPReceived && loginOTP && (
+                  <div
+                    className="col-md-12"
+                    style={{
+                      width: "100%",
+                      maxWidth: "420px",
+                    }}
+                  >
+                    <div className="d-flex justify-content-between align-items-center pl-0 mt-2">
+                      <IOSButton
+                        type="primary"
+                        disabled={seconds > 0}
+                        onClick={() => sendLoginOTP(loginContact)}
+                        htmlType="button"
+                        className="w-50"
+                        loading={loading}
+                        data-touchable="true"
+                      >
+                        Resend OTP
+                      </IOSButton>
+                      {seconds > 0 && (
+                        <div className="font-size-16">
+                          {formatTime()}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <Divider style={{ margin: "0", width: "100%", maxWidth: "420px" }} />
+
+                <div
+                  className="d-flex flex-column justify-content-center align-items-center"
+                  style={{
+                    width: "100%",
+                    maxWidth: "420px",
+                    gap: "12px",
+                    textAlign: "center",
+                  }}
+                >
+                  <p style={{ margin: 0 }}>Don't have an account?</p>
+                  <IOSButton
+                    className="w-100"
+                    onClick={switchToRegister}
+                    data-touchable="true"
+                    type="primary"
+                  >
+                    Create New Account
+                  </IOSButton>
+                </div>
               </div>
             </div>
           ) : (
