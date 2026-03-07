@@ -6,6 +6,11 @@ import axios from 'axios';
 
 const { Option } = Select;
 const { Title, Text } = Typography;
+const MESSAGE_KEYS = {
+    IFSC_REQUIRED: 'bank-details-ifsc-required',
+    IFSC_VERIFY: 'bank-details-ifsc-verify',
+    IFSC_SUBMIT: 'bank-details-ifsc-submit',
+};
 
 const BankDetails = () => {
     const [bankDetails, setBankDetails] = useState([]);
@@ -41,13 +46,20 @@ const BankDetails = () => {
     };
 
     const handleCancel = () => {
+        message.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
+        message.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+        message.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
         setIsModalVisible(false);
         form.resetFields();
     };
 
     const onFinish = async (values) => {
         if (!isIFSCVerified) {
-            message.error('Please verify the IFSC Code before submitting');
+            message.open({
+                key: MESSAGE_KEYS.IFSC_SUBMIT,
+                type: 'error',
+                content: 'Please verify the IFSC Code before submitting',
+            });
             return;
         }
 
@@ -58,6 +70,9 @@ const BankDetails = () => {
         try {
             await axios.post('/apiV1/bank-account/', obj);
             message.success('Bank details added successfully');
+            message.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
+            message.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+            message.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
             setIsModalVisible(false);
             form.resetFields();
             fetchBankDetails();
@@ -93,7 +108,11 @@ const BankDetails = () => {
     const verifyIfscCode = () => {
         const ifscCode = form.getFieldValue('ifsc_code');
         if (!ifscCode) {
-            message.error('Please enter IFSC code');
+            message.open({
+                key: MESSAGE_KEYS.IFSC_REQUIRED,
+                type: 'error',
+                content: 'Please enter IFSC code',
+            });
             return;
         }
 
@@ -107,16 +126,28 @@ const BankDetails = () => {
 
                 if (status == 200) {
                     setIsIFSCVerified(true);
-                    message.success(`IFSC code is verified successfully`);
+                    message.open({
+                        key: MESSAGE_KEYS.IFSC_VERIFY,
+                        type: 'success',
+                        content: 'IFSC code is verified successfully',
+                    });
                     setResMessage(apiMessage)
                 } else {
                     setIsIFSCVerified(false);
-                    message.error(`IFSC code verification failed`);
+                    message.open({
+                        key: MESSAGE_KEYS.IFSC_VERIFY,
+                        type: 'error',
+                        content: 'IFSC code verification failed',
+                    });
                 }
             })
             .catch((error) => {
                 console.error('PAN verification error:', error);
-                message.error('PAN verification failed due to an internal error.');
+                message.open({
+                    key: MESSAGE_KEYS.IFSC_VERIFY,
+                    type: 'error',
+                    content: 'PAN verification failed due to an internal error.',
+                });
             })
             .finally(() => {
                 setIsVerifying(false);
