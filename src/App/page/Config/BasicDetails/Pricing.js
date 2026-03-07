@@ -42,8 +42,26 @@ const Pricing = () => {
         }
     };
 
+    const sanitizeChargeInput = (value) => {
+        return value?.replace(/\D/g, '') ?? '';
+    };
+
+    const preventNonDigitKey = (event) => {
+        if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+            event.preventDefault();
+        }
+    };
+
+    const preventNonDigitPaste = (event) => {
+        const pasted = event.clipboardData.getData('text');
+        if (pasted && !/^\d+$/.test(pasted)) {
+            event.preventDefault();
+        }
+    };
+
     const addService = async () => {
-        if (!newService || !newCharge) {
+        const normalizedCharge = sanitizeChargeInput(newCharge);
+        if (!newService || !normalizedCharge) {
             message.warning('Please enter both service name and charge');
             return;
         }
@@ -52,7 +70,7 @@ const Pricing = () => {
         try {
             const response = await axios.post('/apiV1/service-charge/', {
                 service: newService,
-                charge: parseInt(newCharge),
+                charge: parseInt(normalizedCharge),
                 // gst: newGST ? parseFloat(newGST) : undefined,
                 gst: 1,
                 branch: selectedBranch?.id,
@@ -106,7 +124,7 @@ const Pricing = () => {
         }
         setEditingItem(item.id);
         setEditServiceName(item.service);
-        setEditChargeValue(item.charge.toString());
+        setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
         // setEditGSTValue(item.gst ? item.gst.toString().slice(0, -1) : '');
     };
 
@@ -118,14 +136,15 @@ const Pricing = () => {
     };
 
     const saveEdit = async () => {
-        if (!editServiceName || !editChargeValue) {
+        const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
+        if (!editServiceName || !normalizedEditCharge) {
             message.warning('Please enter both service name and charge');
             return;
         }
 
         const updatedService = {
             service: editServiceName,
-            charge: parseInt(editChargeValue),
+            charge: parseInt(normalizedEditCharge),
             // gst: editGSTValue ? parseFloat(editGSTValue) : 1,
         };
 
@@ -197,7 +216,12 @@ const Pricing = () => {
                                             />
                                             <Input
                                                 value={editChargeValue}
-                                                onChange={(e) => setEditChargeValue(e.target.value)}
+                                                onChange={(e) => setEditChargeValue(sanitizeChargeInput(e.target.value))}
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                maxLength={7}
+                                                onKeyDown={preventNonDigitKey}
+                                                onPaste={preventNonDigitPaste}
                                                 placeholder="Charge"
                                                 prefix="₹"
                                                 style={{ width: '120px' }}
@@ -246,7 +270,12 @@ const Pricing = () => {
                                 <Input
                                     placeholder="Enter Charge (₹)"
                                     value={newCharge}
-                                    onChange={(e) => setNewCharge(e.target.value)}
+                                    onChange={(e) => setNewCharge(sanitizeChargeInput(e.target.value))}
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={7}
+                                    onKeyDown={preventNonDigitKey}
+                                    onPaste={preventNonDigitPaste}
                                     style={{ marginBottom: '8px' }}
                                 />
                             </Col>
