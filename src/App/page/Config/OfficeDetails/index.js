@@ -19,6 +19,12 @@ import {
 const OfficeDetails = () => {
   const { Title, Text } = Typography;
   const navigate = useNavigate();
+  const SUPPORT_EMAIL = "rakeshnandre433@gmail.com";
+
+  const handleContactSupport = () => {
+    const subject = encodeURIComponent("Support Request - Office Details");
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}`;
+  };
 
   // Card data for mapping
   const cardItems = [
@@ -344,7 +350,11 @@ const OfficeDetails = () => {
             </Text>
           </Col>
           <Col flex="none">
-            <Button type="link" style={{ color: '#1890ff', padding: 0 }}>
+            <Button
+              type="link"
+              style={{ color: '#1890ff', padding: 0 }}
+              onClick={handleContactSupport}
+            >
               Contact Support
             </Button>
           </Col>
