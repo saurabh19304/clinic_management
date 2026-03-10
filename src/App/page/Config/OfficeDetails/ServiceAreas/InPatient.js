@@ -22,7 +22,9 @@ const InPatient = ({ sharedData, setSharedData }) => {
         };
         form.setFieldsValue({
             ...checkboxValues,
-            inpatient_no_of_beds: data?.inpatient_no_of_beds ? Number(data?.inpatient_no_of_beds) : null
+            inpatient_no_of_beds: data?.inpatient_no_of_beds
+                ? String(data?.inpatient_no_of_beds)
+                : undefined
         });
     };
 
@@ -41,12 +43,18 @@ const InPatient = ({ sharedData, setSharedData }) => {
             inpatient_type: inpatientArr.toString(),
             inpatient_no_of_beds: (() => {
                 const bedValue = values?.inpatient_no_of_beds;
+                if (typeof bedValue === 'number' && Number.isFinite(bedValue)) {
+                    return bedValue;
+                }
                 if (typeof bedValue === 'string' && /^\d+$/.test(bedValue)) {
                     return Number(bedValue);
                 }
                 return null;
             })()
         }));
+
+        // This child form is not directly submitted, so validate on change to surface errors.
+        form.validateFields(['inpatient_no_of_beds']).catch(() => { });
     };
 
     return (
@@ -143,6 +151,10 @@ const InPatient = ({ sharedData, setSharedData }) => {
                         <Form.Item
                             name="inpatient_no_of_beds"
                             label="Number of Beds"
+                            validateTrigger={['onChange', 'onBlur']}
+                            normalize={(value) =>
+                                (value || '').replace(/\D/g, '').slice(0, 4)
+                            }
                             rules={[
                                 { required: true, message: 'Number of beds is required' },
                                 {
