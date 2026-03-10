@@ -135,7 +135,7 @@ const RMPAuthorization = () => {
       registration_no,
       country,
       state,
-      contact_address,
+      contact_address: contact_address?.trim(),
       registration_date: dayjs(registration_date).format("YYYY-MM-DD"),
       valid_upto: dayjs(valid_upto).format("YYYY-MM-DD"),
       practice_specialty,
@@ -386,9 +386,35 @@ const RMPAuthorization = () => {
               <Form.Item
                 name={"contact_address"}
                 label="Contact Address Details"
-                rules={[{ required: "true", message: "Please enter address" }]}
+                rules={[
+                  { required: true, message: "Please enter address" },
+                  { whitespace: true, message: "Please enter address" },
+                  {
+                    max: 200,
+                    message: "Address cannot exceed 200 characters",
+                  },
+                  {
+                    pattern: /^[A-Za-z0-9\s,./#()&'-]+$/,
+                    message: "Address contains invalid characters",
+                  },
+                  {
+                    validator: (_, value) => {
+                      if (!value) return Promise.resolve();
+                      const trimmedValue = value.trim();
+                      if (/^\d+$/.test(trimmedValue)) {
+                        return Promise.reject(
+                          new Error("Address cannot be only numbers")
+                        );
+                      }
+                      return Promise.resolve();
+                    },
+                  },
+                ]}
               >
-                <Input placeholder="Address as per council register" />
+                <Input
+                  placeholder="Address as per council register"
+                  maxLength={200}
+                />
               </Form.Item>
             </Col>
 

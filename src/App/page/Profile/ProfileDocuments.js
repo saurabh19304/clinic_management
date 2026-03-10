@@ -21,6 +21,10 @@ import {
 import axios from "axios";
 
 const { Title } = Typography;
+const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
+const MAX_FILE_SIZE_MB = 5;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 const ProfileDocuments = () => {
   const [form] = Form.useForm();
@@ -93,11 +97,23 @@ const ProfileDocuments = () => {
       .finally(() => setLoading(false));
   };
 
+  const getDisplayFileName = (doc) => {
+    if (doc?.file_name) return doc.file_name;
+    const fileUrl = doc?.file || doc?.image || "";
+    if (!fileUrl) return "Document";
+    const lastSegment = fileUrl.split("/").pop() || "Document";
+    try {
+      return decodeURIComponent(lastSegment);
+    } catch (e) {
+      return lastSegment;
+    }
+  };
+
   const renderDocumentPreviews = (fileType) => {
     const relevantDocs = documents.filter(doc => doc.file_type === fileType);
     return (
       <Space direction="vertical" size="small" className="mt-2" style={{ width: '100%' }}>
-        {relevantDocs.map((doc, index) => (
+        {relevantDocs.map((doc) => (
           <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
             <a
               href={doc.file || doc.image}
@@ -106,8 +122,8 @@ const ProfileDocuments = () => {
               style={{ display: 'flex', alignItems: 'center' }}
             >
               {doc.file?.endsWith('.pdf') ? <FilePdfOutlined /> : <FileImageOutlined />}
-              <span style={{ marginLeft: '8px', textTransform: 'capitalize' }}>
-                {`${fileType} Document ${index + 1}: ${doc.file_name || `File ${index + 1}`}`}
+              <span style={{ marginLeft: '8px' }}>
+                {getDisplayFileName(doc)}
               </span>
             </a>
             <Popconfirm
@@ -129,25 +145,51 @@ const ProfileDocuments = () => {
     );
   };
 
+  const renderUploadGuideline = () => (
+    <div className="th-12 th-grey mt-2">
+      Supported formats: PDF, JPG, JPEG, PNG | Upload file size limit: 5 MB
+    </div>
+  );
+
   const uploadProps = (fileType) => ({
     beforeUpload: (file) => {
-      setFileList({
-        ...fileList,
-        [fileType]: [...fileList[fileType], file],
-      });
+      const fileName = file?.name?.toLowerCase?.() || "";
+      const hasAllowedExtension = ALLOWED_EXTENSIONS.some((ext) =>
+        fileName.endsWith(ext)
+      );
+      const hasAllowedMimeType = ALLOWED_MIME_TYPES.includes(file?.type);
+      const isAllowedType = hasAllowedExtension || hasAllowedMimeType;
+
+      if (!isAllowedType) {
+        message.error("Only PDF, JPG, JPEG, and PNG files are allowed.");
+        return Upload.LIST_IGNORE;
+      }
+
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        message.error("File size must be less than 5 MB.");
+        return Upload.LIST_IGNORE;
+      }
+
+      setFileList((prev) => ({
+        ...prev,
+        [fileType]: [...prev[fileType], file],
+      }));
       return false;
     },
     fileList: fileList[fileType],
     onRemove: (file) => {
-      const index = fileList[fileType].indexOf(file);
-      const newFileList = fileList[fileType].slice();
-      newFileList.splice(index, 1);
-      setFileList({
-        ...fileList,
-        [fileType]: newFileList,
+      setFileList((prev) => {
+        const index = prev[fileType].indexOf(file);
+        const newFileList = prev[fileType].slice();
+        newFileList.splice(index, 1);
+        return {
+          ...prev,
+          [fileType]: newFileList,
+        };
       });
     },
     multiple: true,
+    accept: ".pdf,.jpg,.jpeg,.png",
   });
 
   return (
@@ -181,8 +223,9 @@ const ProfileDocuments = () => {
               <Card className="w-100 m-2">
                 <Form.Item label="Proof of Register Medical Practitioner (RMP)">
                   <Upload {...uploadProps("file")} multiple>
-                    <Button icon={<UploadOutlined />}>Select RMP Documents</Button>
+                  <Button icon={<UploadOutlined />}>Select RMP Documents</Button>
                   </Upload>
+                  {renderUploadGuideline()}
                   <Button
                     type="primary"
                     onClick={() => handleUpload("file")}
@@ -201,6 +244,7 @@ const ProfileDocuments = () => {
                   <Upload {...uploadProps("education")} multiple>
                     <Button icon={<UploadOutlined />}>Select Education Documents</Button>
                   </Upload>
+                  {renderUploadGuideline()}
                   <Button
                     type="primary"
                     onClick={() => handleUpload("education")}
@@ -219,6 +263,7 @@ const ProfileDocuments = () => {
                   <Upload {...uploadProps("experience")} multiple>
                     <Button icon={<UploadOutlined />}>Select Experience Documents</Button>
                   </Upload>
+                  {renderUploadGuideline()}
                   <Button
                     onClick={() => handleUpload("experience")}
                     disabled={fileList.experience.length === 0}
