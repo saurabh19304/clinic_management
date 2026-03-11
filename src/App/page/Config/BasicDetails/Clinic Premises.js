@@ -19,7 +19,7 @@ import {
   CameraOutlined,
   HomeOutlined,
   EnvironmentOutlined,
-  ArrowLeftOutlined
+  LeftOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -229,10 +229,10 @@ const ClinicPremises = () => {
           <Button
             className="ml-4 my-2"
             type="primary"
-            icon={<ArrowLeftOutlined />}
+            icon={<LeftOutlined />}
             onClick={() => navigate('/config/basic-details')}
           >
-            Go Back
+            Back
           </Button>
         </Col>
       </Row>

@@ -336,7 +336,7 @@
 import React, { useState, useEffect } from 'react';
 import { Form, TimePicker, Switch, Button, Card, Row, Col, message, Typography, Divider } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { InfoCircleOutlined, PlayCircleOutlined, MessageOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, PlayCircleOutlined, MessageOutlined, LeftOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
 
@@ -622,6 +622,7 @@ const Timings = () => {
                     <Button
                         className="mx-4 my-2"
                         type="primary"
+                        icon={<LeftOutlined />}
                         onClick={() => navigate('/config/basic-details')}
                     >
                         Back

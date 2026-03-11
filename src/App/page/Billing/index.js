@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, Table, Typography, Button, message, Space, Spin } from "antd";
 import { useNavigate } from "react-router-dom";
+import { DashboardOutlined } from "@ant-design/icons";
 import axios from "axios";
 
 const { Title, Text } = Typography;
@@ -113,20 +114,44 @@ const Billing = () => {
     <div style={{ padding: "24px" }}>
       <Card
         title={
-          <Space direction="vertical" size="small">
-            <Title level={3} style={{ margin: 0 }}>
-              Transaction History
-            </Title>
-            <Text type="secondary">
-              View full transaction history across payments, subscriptions, and
-              refunds.
-            </Text>
-          </Space>
-        }
-        extra={
-          <Button onClick={() => navigate("/dashboard")} type="text">
-            Go back to dashboard
-          </Button>
+          <div style={{ width: "100%" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
+              <Space direction="vertical" size="small">
+                <Title level={3} style={{ margin: 0 }}>
+                  Transaction History
+                </Title>
+                <Text type="secondary">
+                  View full transaction history across payments, subscriptions,
+                  and refunds.
+                </Text>
+              </Space>
+              <Button
+                type="primary"
+                size="large"
+                icon={<DashboardOutlined />}
+                onClick={() => navigate("/dashboard")}
+                style={{
+                  borderRadius: "8px",
+                  height: "40px",
+                  padding: "0 16px",
+                  background:
+                    "linear-gradient(135deg, #1890ff 0%, #096dd9 100%)",
+                  border: "none",
+                  boxShadow: "0 2px 8px rgba(24, 144, 255, 0.4)",
+                }}
+              >
+                Go to Dashboard
+              </Button>
+            </div>
+          </div>
         }
       >
         <Space

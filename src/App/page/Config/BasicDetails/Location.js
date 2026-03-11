@@ -11,6 +11,7 @@ import {
   Form,
   Spin,
 } from "antd";
+import { LeftOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
@@ -137,6 +138,7 @@ const MapComponent = () => {
           <Button
             className="ml-4 my-2"
             type="primary"
+            icon={<LeftOutlined />}
             onClick={() => navigate("/config/basic-details")}
           >
             Back
