@@ -41,10 +41,10 @@ const Owner = () => {
 
   const getDigitsFromEvent = (e) => (e?.target?.value || "").replace(/\D/g, "");
   const getProofNumberFromEvent = (e) =>
-    (e?.target?.value || "").toUpperCase().replace(/\s/g, "");
+    (e?.target?.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
   const alphaNumericUpper = (value = "") =>
-    String(value).toUpperCase().replace(/\s/g, "");
+    String(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
 
   const handleDigitsInputChange = (fieldName, maxLength) => (e) => {
     const sanitizedValue = digitsOnly(e?.target?.value).slice(0, maxLength);
@@ -60,6 +60,9 @@ const Owner = () => {
     const selectedIdProof = form.getFieldValue("id_proff");
     if (!value) {
       return Promise.reject(new Error("Please enter proof no."));
+    }
+    if (!selectedIdProof) {
+      return Promise.reject(new Error("Please select ID proof type first."));
     }
 
     const normalizedValue = value.toUpperCase().trim();
@@ -339,6 +342,7 @@ const Owner = () => {
               <Form.Item
                 name="pincode"
                 label="Pin code"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { required: true, message: "Please enter pincode" },
                   {
@@ -360,6 +364,7 @@ const Owner = () => {
               <Form.Item
                 name="phone"
                 label="Mobile Number"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { required: true, message: "Please enter mobile number" },
                   {
@@ -382,10 +387,19 @@ const Owner = () => {
               <Form.Item
                 name="std_code"
                 label="STD code"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
                     pattern: /^\d*$/,
                     message: "STD code must contain numbers only",
+                  },
+                  {
+                    validator: (_, value) => {
+                      if (!value || value.length === 0 || value.length >= 2) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error("STD code must be at least 2 digits"));
+                    },
                   },
                 ]}
                 getValueFromEvent={getDigitsFromEvent}
@@ -403,10 +417,19 @@ const Owner = () => {
               <Form.Item
                 name="telephone"
                 label="Telephone"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
                     pattern: /^\d*$/,
                     message: "Telephone must contain numbers only",
+                  },
+                  {
+                    validator: (_, value) => {
+                      if (!value || value.length === 0 || value.length >= 5) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error("Telephone must be at least 5 digits"));
+                    },
                   },
                 ]}
                 getValueFromEvent={getDigitsFromEvent}
@@ -458,6 +481,7 @@ const Owner = () => {
                 name="id_number"
                 label="Proof No."
                 dependencies={["id_proff"]}
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { validator: validateIdProofNumber },
                 ]}

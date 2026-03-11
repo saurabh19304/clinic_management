@@ -16,6 +16,7 @@ const MobileNumber = () => {
     const navigate = useNavigate();
 
     const isValidMobileNumber = (number) => /^[0-9]{10}$/.test(number);
+    const getOtpString = (otpArray) => otpArray.join('').replace(/\D/g, '').slice(0, 6);
 
     useEffect(() => {
         const countdown = setInterval(() => {
@@ -32,7 +33,7 @@ const MobileNumber = () => {
     }, []);
 
     const handleChange = (e, idx) => {
-        const value = e.target.value.replace(/\D/, '');
+        const value = e.target.value.replace(/\D/g, '').slice(-1);
         const newOtp = [...otp];
         newOtp[idx] = value;
         setOtp(newOtp);
@@ -82,7 +83,7 @@ const MobileNumber = () => {
     };
 
     const verifyOTP = async () => {
-        const otpValue = otp.join('');
+        const otpValue = getOtpString(otp);
 
         if (otpValue.length !== 6 || verifying) {
             if (otpValue.length !== 6) {
@@ -131,7 +132,7 @@ const MobileNumber = () => {
     };
 
     const validateOtp = () => {
-        const otpValue = otp.join('');
+        const otpValue = getOtpString(otp);
         return otpValue.length === 6;
     };
 
@@ -208,10 +209,10 @@ const MobileNumber = () => {
                     </div>
                     <button
                         style={{
-                            backgroundColor: `${otp.join('').length !== 6 || verifying ? "#afd6ff" : "#007bff"}`,
+                            backgroundColor: `${!validateOtp() || verifying ? "#afd6ff" : "#007bff"}`,
                             cursor: verifying ? 'not-allowed' : 'pointer'
                         }}
-                        disabled={otp.join('').length !== 6 || verifying}
+                        disabled={!validateOtp() || verifying}
                         onClick={verifyOTP}
                         className="verify-btn"
                     >

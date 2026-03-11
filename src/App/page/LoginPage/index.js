@@ -48,6 +48,10 @@ const api = axios.create({
   }
 });
 
+const sanitizeOTP = (otp) => {
+  return (otp ?? "").toString().replace(/\D/g, "").slice(0, 6);
+};
+
 // Add request interceptor for debugging
 api.interceptors.request.use(
   (config) => {
@@ -875,11 +879,17 @@ const LoginPage = () => {
       if (!loginOTPReceived) {
         sendLoginOTP(values.contact);
       } else {
+        const sanitizedOtp = sanitizeOTP(values.otp);
+        if (sanitizedOtp.length !== 6) {
+          message.error("Please enter a valid 6-digit OTP.");
+          return;
+        }
+
         setLoading(true);
         
         api.post(`/apiV1/verify-otp/`, {
           contact: values.contact,
-          otp: values.otp,
+          otp: sanitizedOtp,
           method: "login",
         })
           .then((response) => {
@@ -918,12 +928,18 @@ const LoginPage = () => {
       }
       sendRegistrationOTP(values.contact);
     } else if (registrationStep === 2) {
+      const sanitizedOtp = sanitizeOTP(values.otp);
+      if (sanitizedOtp.length !== 6) {
+        message.error("Please enter a valid 6-digit OTP.");
+        return;
+      }
+
       setLoading(true);
       
       api.post(`/apiV1/verify-signup-otp/`, {
         name: values.name,
         contact: values.contact,
-        otp: values.otp,
+        otp: sanitizedOtp,
         email: values.email
       })
         .then((response) => {
@@ -1301,7 +1317,7 @@ const LoginPage = () => {
                       }}
                       value={loginData.otp}
                       onChange={(e) => {
-                        handleFormFieldChange('otp', e.target.value);
+                        handleFormFieldChange('otp', sanitizeOTP(e.target.value));
                       }}
                     />
                   </Form.Item>
@@ -1526,6 +1542,9 @@ const LoginPage = () => {
                       maxLength={6} 
                       inputMode="numeric" 
                       pattern="[0-9]*"
+                      onChange={(e) => {
+                        registerForm.setFieldsValue({ otp: sanitizeOTP(e.target.value) });
+                      }}
                       style={{ 
                         fontSize: '16px',
                         minHeight: '44px' // iOS minimum touch target

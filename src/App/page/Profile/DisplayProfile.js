@@ -69,8 +69,8 @@ const DisplayProfile = () => {
   const containerRef = useRef(null);
 
   const [countryList, setCountryList] = useState([
-    { id: 1, value: "india", label: "India" },
-    { id: 2, value: "other", label: "Other" },
+    { id: 1, value: "India", label: "India" },
+    { id: 2, value: "Other", label: "Other" },
   ]);
   const [stateList, setStateList] = useState([]);
   const [suffixList] = useState([
@@ -499,9 +499,15 @@ const DisplayProfile = () => {
       .join(" ");
 
   const formatSuffix = (suffix = "") => {
-    const cleaned = String(suffix).trim().replace(/\.+$/g, "");
+    const cleaned = String(suffix).trim().replace(/\./g, "");
     if (!cleaned) return "";
     return `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1).toLowerCase()}.`;
+  };
+
+  const commonButtonStyle = {
+    height: "42px",
+    padding: "0 20px",
+    borderRadius: "8px",
   };
 
   const getFormattedAddress = (addr = {}) =>
@@ -821,7 +827,7 @@ const DisplayProfile = () => {
                 </Col>
 
                 <Col xs={24} sm={12} md={12} lg={6} xl={6}>
-                  <Form.Item name={"middle_name"} label="Middle Name (Optional)">
+                  <Form.Item name={"middle_name"} label="Middle Name">
                     <Input placeholder="Middle Name" />
                   </Form.Item>
                 </Col>
@@ -902,9 +908,9 @@ const DisplayProfile = () => {
                             <div
                               key={addr?.id}
                               className="d-flex justify-content-between align-items-center mb-2"
-                              style={{ gap: "12px" }}
+                              style={{ gap: "12px", width: "100%" }}
                             >
-                              <Radio value={addr?.id} style={{ flex: 1, marginRight: 0 }}>
+                              <Radio value={addr?.id} style={{ flex: 1, marginRight: 0, lineHeight: "20px" }}>
                                 {getFormattedAddress(addr)}
                               </Radio>
                               <Popconfirm
@@ -920,7 +926,7 @@ const DisplayProfile = () => {
                                   size="small"
                                   icon={<DeleteOutlined />}
                                   loading={addressLoading}
-                                  style={{ padding: "4px 8px" }}
+                                  style={{ minWidth: "32px", height: "32px" }}
                                   onClick={(e) => e.stopPropagation()}
                                 />
                               </Popconfirm>
@@ -931,16 +937,18 @@ const DisplayProfile = () => {
                       <Button
                         icon={<PlusOutlined />}
                         onClick={() => setIsNewAddress(true)}
+                        style={commonButtonStyle}
                       >
-                        Add New Address
+                        + Add New Address
                       </Button>
                     </Col>
                   ) : (
                     <Button
                       icon={<PlusOutlined />}
                       onClick={() => setIsNewAddress(true)}
-                      >
-                      Add New Address
+                      style={commonButtonStyle}
+                    >
+                      + Add New Address
                     </Button>
                   )}
                 </Col>
@@ -953,7 +961,7 @@ const DisplayProfile = () => {
                         form={"form"}
                         loading={loading}
                         size="large"
-                        style={{ height: "42px", padding: "0 24px" }}
+                        style={commonButtonStyle}
                       >
                         Save Profile
                       </Button>
@@ -1007,7 +1015,12 @@ const DisplayProfile = () => {
                       onChange={handleImageChange}
                       showUploadList={false}
                     >
-                      <Button icon={<UploadOutlined />} block size="large" style={{ height: "42px" }}>
+                      <Button
+                        icon={<UploadOutlined />}
+                        block
+                        size="large"
+                        style={commonButtonStyle}
+                      >
                         Select Image
                       </Button>
                     </Upload>
@@ -1019,7 +1032,7 @@ const DisplayProfile = () => {
                     loading={pictureLoading}
                     onClick={handleSubmitProfile}
                     size="large"
-                    style={{ marginTop: "12px", height: "42px" }}
+                    style={{ ...commonButtonStyle, marginTop: "12px" }}
                   >
                     Upload Picture
                   </Button>
