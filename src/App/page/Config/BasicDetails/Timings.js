@@ -755,9 +755,7 @@ const Timings = () => {
                                 type="link"
                                 icon={<MessageOutlined />}
                                 style={{ color: '#1677ff', padding: 0 }}
-                                onClick={() =>
-                                    message.info('Contact support at support@welldonehealth.in for assistance.')
-                                }
+                                href="mailto:support@welldonehealth.in?subject=Support%20Request%20-%20Establishment%20Timings"
                             >
                                 Contact Support
                             </Button>

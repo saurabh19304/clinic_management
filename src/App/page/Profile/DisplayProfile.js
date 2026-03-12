@@ -1040,26 +1040,34 @@ const DisplayProfile = () => {
                 <Col xs={24} sm={24} md={24} lg={24} xl={12}>
                   <Card
                     title={
-                      <div className="d-flex align-items-center" style={{ gap: "8px" }}>
+                      <div className="d-flex align-items-center" style={{ gap: "8px", margin: 0 }}>
                         <BulbOutlined style={{ color: "#faad14", fontSize: "18px" }} />
-                        <span>Tips for Professional Photos</span>
+                        <span>Tips for Professional Photo</span>
                       </div>
                     }
+                    headStyle={{ padding: "0 20px" }}
+                    bodyStyle={{ padding: "16px 20px 20px 20px" }}
                     style={{ 
-                      textAlign: "justify",
+                      textAlign: "left",
                       backgroundColor: "#fffbe6",
-                      border: "1px solid #ffe58f"
+                      border: "1px solid #ffe58f",
+                      height: "100%"
                     }}
                   >
-                    <Text>
-                      <ul style={{ paddingLeft: "20px", margin: "8px 0 0 0", lineHeight: "1.8" }}>
-                        <li>Wear professional attire (apron with stethoscope)</li>
-                        <li>Use good lighting and a neutral background</li>
-                        <li>Ensure the image is clear and high-quality</li>
-                        <li>Maintain a professional and approachable expression</li>
-                        <li>This image will be visible to patients during appointments</li>
-                      </ul>
-                    </Text>
+                    <ul
+                      style={{
+                        margin: 0,
+                        paddingLeft: "20px",
+                        lineHeight: "1.8",
+                        listStylePosition: "outside",
+                      }}
+                    >
+                      <li>Wear professional attire (apron with stethoscope)</li>
+                      <li>Use good lighting and a neutral background</li>
+                      <li>Ensure the image is clear and high-quality</li>
+                      <li>Maintain a professional and approachable expression</li>
+                      <li>This image will be visible to patients during appointments</li>
+                    </ul>
                   </Card>
                 </Col>
               </Row>

@@ -39,22 +39,23 @@ const Owner = () => {
     useState(false);
   const [id, setId] = useState("");
 
-  const getDigitsFromEvent = (e) => (e?.target?.value || "").replace(/\D/g, "");
-  const getProofNumberFromEvent = (e) =>
-    (e?.target?.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
   const alphaNumericUpper = (value = "") =>
     String(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-  const handleDigitsInputChange = (fieldName, maxLength) => (e) => {
-    const sanitizedValue = digitsOnly(e?.target?.value).slice(0, maxLength);
-    form.setFieldsValue({ [fieldName]: sanitizedValue });
+  const sanitizeNumeric = (value = "", maxLength = 0) =>
+    digitsOnly(value).slice(0, maxLength);
+  const getProofMaxLength = (proofType) => {
+    const maxLengthMap = {
+      aadhar_card: 12,
+      pan_card: 10,
+      voter_id: 10,
+      Passport: 8,
+      driving_license: 20,
+    };
+    return maxLengthMap[proofType] || 20;
   };
-
-  const handleProofInputChange = (e) => {
-    const sanitizedValue = alphaNumericUpper(e?.target?.value).slice(0, 20);
-    form.setFieldsValue({ id_number: sanitizedValue });
-  };
+  const sanitizeProofNumber = (value = "", proofType) =>
+    alphaNumericUpper(value).slice(0, getProofMaxLength(proofType));
 
   const validateIdProofNumber = (_, value) => {
     const selectedIdProof = form.getFieldValue("id_proff");
@@ -350,13 +351,12 @@ const Owner = () => {
                     message: "Pin code must be exactly 6 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 6)}
               >
                 <Input
                   placeholder="Enter pincode"
                   maxLength={6}
                   inputMode="numeric"
-                  onChange={handleDigitsInputChange("pincode", 6)}
                 />
               </Form.Item>
             </Col>
@@ -372,13 +372,12 @@ const Owner = () => {
                     message: "Mobile number must be exactly 10 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 10)}
               >
                 <Input
                   placeholder="Enter Mobile Number"
                   maxLength={10}
                   inputMode="numeric"
-                  onChange={handleDigitsInputChange("phone", 10)}
                 />
               </Form.Item>
             </Col>
@@ -390,25 +389,16 @@ const Owner = () => {
                 validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
-                    pattern: /^\d*$/,
-                    message: "STD code must contain numbers only",
-                  },
-                  {
-                    validator: (_, value) => {
-                      if (!value || value.length === 0 || value.length >= 2) {
-                        return Promise.resolve();
-                      }
-                      return Promise.reject(new Error("STD code must be at least 2 digits"));
-                    },
+                    pattern: /^$|^\d{2,6}$/,
+                    message: "STD code must be 2 to 6 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 6)}
               >
                 <Input
                   placeholder="Enter STD code"
                   inputMode="numeric"
                   maxLength={6}
-                  onChange={handleDigitsInputChange("std_code", 6)}
                 />
               </Form.Item>
             </Col>
@@ -420,25 +410,16 @@ const Owner = () => {
                 validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
-                    pattern: /^\d*$/,
-                    message: "Telephone must contain numbers only",
-                  },
-                  {
-                    validator: (_, value) => {
-                      if (!value || value.length === 0 || value.length >= 5) {
-                        return Promise.resolve();
-                      }
-                      return Promise.reject(new Error("Telephone must be at least 5 digits"));
-                    },
+                    pattern: /^$|^\d{5,12}$/,
+                    message: "Telephone must be 5 to 12 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 12)}
               >
                 <Input
                   placeholder="Enter telephone"
                   inputMode="numeric"
                   maxLength={12}
-                  onChange={handleDigitsInputChange("telephone", 12)}
                 />
               </Form.Item>
             </Col>
@@ -485,12 +466,13 @@ const Owner = () => {
                 rules={[
                   { validator: validateIdProofNumber },
                 ]}
-                getValueFromEvent={getProofNumberFromEvent}
+                normalize={(value) =>
+                  sanitizeProofNumber(value, form.getFieldValue("id_proff"))
+                }
               >
                 <Input
                   placeholder="Enter Proof No."
-                  maxLength={20}
-                  onChange={handleProofInputChange}
+                  maxLength={getProofMaxLength(form.getFieldValue("id_proff"))}
                 />
               </Form.Item>
             </Col>
