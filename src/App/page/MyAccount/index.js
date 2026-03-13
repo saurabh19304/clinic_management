@@ -18,11 +18,14 @@ import { useAuth } from "../../../context/auth-context";
 import axios from "axios";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
 import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
+import BackButton from "../../component/BackButton/BackButton";
 
 function MyAccount() {
   const [form] = useForm();
   const [emailForm] = Form.useForm();
   const [phoneForm] = Form.useForm();
+  const navigate = useNavigate();
   const authData = useAuth();
   const avatarRef = useRef();
   const [userDetails, setUserDetails] = useState();
@@ -165,6 +168,14 @@ function MyAccount() {
 
   return (
     <React.Fragment>
+      <div className="px-3 pt-3 d-flex justify-content-between align-items-center flex-wrap">
+        <BackButton
+          label="Dashboard"
+          type="default"
+          onClick={() => navigate("/dashboard")}
+        />
+        <div className="th-16 th-fw-500">My Account</div>
+      </div>
       <Tabs size="large" className="px-3">
         <TabPane tab="Profile" key="1">
           <Spin spinning={submitLoading} indicator={<LoadingOutlined />}>
@@ -435,15 +446,22 @@ function MyAccount() {
           <Form.Item
             name="contact"
             label="Phone Number"
+            getValueFromEvent={(e) =>
+              e?.target?.value?.replace(/\D/g, "").slice(0, 10)
+            }
             rules={[
               { required: true, message: "Phone number is required" },
               {
-                pattern: /^[0-9]{10,15}$/,
-                message: "Enter 10 to 15 digits",
+                pattern: /^[0-9]{10}$/,
+                message: "Enter a valid 10-digit phone number",
               },
             ]}
           >
-            <Input placeholder="Enter phone number" maxLength={15} />
+            <Input
+              placeholder="Enter phone number"
+              maxLength={10}
+              inputMode="numeric"
+            />
           </Form.Item>
           <div className="d-flex justify-content-end">
             <Button

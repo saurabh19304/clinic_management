@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Modal, Form, Input, Select, message, Row, Col, Typography, Tag, Space } from 'antd';
-import { DeleteOutlined, BankOutlined, CheckCircleOutlined, LeftOutlined } from '@ant-design/icons';
+import { DeleteOutlined, BankOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Option } = Select;
 const { Title, Text } = Typography;
@@ -225,9 +226,10 @@ const BankDetails = () => {
                     <Title level={3}>Establishment Deposit Method</Title>
                 </Col>
                 <Col>
-                    <Button className="ml-4 my-2" type="primary" icon={<LeftOutlined />} onClick={() => navigate('/config/basic-details')}>
-                        Back
-                    </Button>
+                    <BackButton
+                        className="ml-4 my-2"
+                        onClick={() => navigate('/config/basic-details')}
+                    />
                 </Col>
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>

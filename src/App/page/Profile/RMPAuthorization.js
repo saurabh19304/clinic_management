@@ -16,6 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import axios from "axios";
+import BackButton from "../../component/BackButton/BackButton";
 
 const RMPAuthorization = () => {
   const [form] = Form.useForm();
@@ -209,15 +210,12 @@ const RMPAuthorization = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/doctor-profile");
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -336,7 +334,7 @@ const RMPAuthorization = () => {
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name="valid_upto"
-                label="Valid UpTo"
+                label="Valid up to"
                 rules={[{ required: "true", message: "Please select date" }]}
               >
                 <DatePicker style={{ width: "100%" }} />
@@ -470,8 +468,8 @@ const RMPAuthorization = () => {
           <Typography>
             <span style={{ color: "red" }}>Important Note : </span>
             This information should be as per the Council Register as it cannot
-            be changed once it is fully authorized. (Follow Registration
-            Authority Documents)
+            be changed once it is fully authorized. (Follow Registration Authority
+            Documents)
           </Typography>
 
           <div className="d-flex justify-content-end mt-4">

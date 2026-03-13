@@ -18,12 +18,12 @@ import {
   EditOutlined,
   CameraOutlined,
   HomeOutlined,
-  EnvironmentOutlined,
-  LeftOutlined
+  EnvironmentOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './ClinicPremises.css';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
@@ -226,14 +226,10 @@ const ClinicPremises = () => {
           </Title>
         </Col>
         <Col>
-          <Button
-            className="ml-4 my-2"
-            type="primary"
-            icon={<LeftOutlined />}
+          <BackButton
             onClick={() => navigate('/config/basic-details')}
-          >
-            Back
-          </Button>
+            className="ml-4 my-2"
+          />
         </Col>
       </Row>
 

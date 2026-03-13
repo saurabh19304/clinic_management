@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ArrowLeftOutlined,
   DeleteTwoTone,
   EyeTwoTone,
   HomeOutlined,
@@ -13,6 +12,7 @@ import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import MyTinyEditor from "../../../component/UtilComponents/MyTinyMCE";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const ClinicalDisplay = () => {
   const [form] = useForm();
@@ -117,15 +117,12 @@ const ClinicalDisplay = () => {
           <Typography.Title level={4}>Clinical Display</Typography.Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-profile', { state: "3" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Card

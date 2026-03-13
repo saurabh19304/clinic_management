@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ArrowLeftOutlined,
   ToTopOutlined,
   GlobalOutlined,
   GoogleOutlined,
@@ -25,6 +24,7 @@ import {
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
 import UploadImage from "../../../component/UploadImage";
 import { useAuth } from "../../../../context/auth-context";
 
@@ -134,16 +134,12 @@ const SocialMedia = () => {
           <Typography.Title level={4}>Social Media</Typography.Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-profile', { state: "3" });
             }}
-          >
-            <ArrowLeftOutlined />
-            <span style={{ marginLeft: "6px" }}>Back</span>
-          </Button>
+          />
         </Col>
       </Row>
       <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>

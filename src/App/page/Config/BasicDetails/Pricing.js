@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Input, Button, List, Typography, message, Row, Col, Tag, Spin } from 'antd';
-import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined, LeftOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Text } = Typography;
 const MESSAGE_KEYS = {
@@ -174,14 +175,10 @@ const Pricing = () => {
                     </Typography.Title>
                 </Col>
                 <Col>
-                    <Button
+                    <BackButton
                         className="ml-4 my-2"
-                        type="primary"
-                        icon={<LeftOutlined />}
                         onClick={() => navigate('/config/basic-details')}
-                    >
-                        Back
-                    </Button>
+                    />
                 </Col>
             </Row>
             <Card style={{ backgroundColor: '#FAFAFA', margin: '20px' }}>

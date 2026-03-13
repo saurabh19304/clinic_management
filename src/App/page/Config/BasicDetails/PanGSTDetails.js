@@ -10,10 +10,10 @@ import {
   Card,
   message,
 } from "antd";
-import { LeftOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const MESSAGE_KEYS = {
   PAN_REQUIRED: "pan-gst-pan-required",
@@ -248,14 +248,10 @@ const PanGSTDetails = () => {
           </Typography.Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2 mx-2"
-            type={"primary"}
-            icon={<LeftOutlined />}
             onClick={() => navigate("/config/basic-details")}
-          >
-            Back
-          </Button>
+          />
         </Col>
       </Row>
       <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>

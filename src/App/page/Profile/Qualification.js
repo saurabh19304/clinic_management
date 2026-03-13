@@ -23,6 +23,7 @@ import {
 import graduationImage from "../Profile/Images/garduation.png";
 import axios from "axios";
 import dayjs from "dayjs";
+import BackButton from "../../component/BackButton/BackButton";
 
 export const Qualification = () => {
   const [form] = Form.useForm();
@@ -126,15 +127,12 @@ export const Qualification = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/doctor-profile');
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card

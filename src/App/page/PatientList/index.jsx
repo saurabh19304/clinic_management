@@ -144,6 +144,30 @@ const PatientList = () => {
     setSearchText(value);
   };
 
+  const isABHAVerified = (record) => {
+    const flagCandidates = [
+      record?.is_abha_verified,
+      record?.abha_verified,
+      record?.isAbhaVerified,
+      record?.abhaIsVerified,
+    ];
+
+    const statusCandidates = [
+      record?.abha_verification_status,
+      record?.abhaVerificationStatus,
+    ];
+
+    const explicitFlag = flagCandidates.find(
+      (value) => value !== undefined && value !== null
+    );
+    if (explicitFlag !== undefined) return Boolean(explicitFlag);
+
+    return statusCandidates.some(
+      (status) =>
+        typeof status === "string" && status.toLowerCase() === "verified"
+    );
+  };
+
   const columns = [
     {
       title: "Name",
@@ -156,6 +180,7 @@ const PatientList = () => {
             {record.first_name} {record.middle_name || ""}{" "}
             {record.last_name || ""}
           </Text>
+          {isABHAVerified(record) && <Tag color="blue">ABHA</Tag>}
           <EditOutlined
             className="th-pointer"
             onClick={() => {

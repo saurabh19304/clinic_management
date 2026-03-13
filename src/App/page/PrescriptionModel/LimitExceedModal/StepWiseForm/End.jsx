@@ -7,7 +7,10 @@ import { LinkOutlined } from "@ant-design/icons";
 
 const formatCurrencyInr = (value) => {
   const amount = Number(value) || 0;
-  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+  return `₹ ${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
 };
 
 const End = ({

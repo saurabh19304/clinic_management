@@ -6,8 +6,8 @@ import Laboratory from "./Laboratory";
 import ImagingCenter from "./ImagingCenter";
 import Other from "./Other";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import axios from "axios";
+import BackButton from "../../../../component/BackButton/BackButton";
 
 const ServiceAreas = () => {
   const navigate = useNavigate();
@@ -116,15 +116,12 @@ const ServiceAreas = () => {
           </Typography>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/office-details");
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Card className="m-2" loading={loading}>

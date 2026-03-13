@@ -33,6 +33,7 @@ import {
 import dayjs from "dayjs";
 import axios from "axios";
 import { useAuth } from "../../../context/auth-context";
+import BackButton from "../../component/BackButton/BackButton";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
@@ -509,6 +510,10 @@ const DisplayProfile = () => {
     padding: "0 20px",
     borderRadius: "8px",
   };
+  const imageActionButtonStyle = {
+    ...commonButtonStyle,
+    width: "100%",
+  };
 
   const getFormattedAddress = (addr = {}) =>
     [
@@ -770,15 +775,12 @@ const DisplayProfile = () => {
           </Space>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/doctor-profile");
             }}
-          >
-            Go Back
-          </Button>
+          />
         </Col>
       </Row>
       <Card className="m-3 p-2" style={{ backgroundColor: "#FAFAFA" }}>
@@ -897,8 +899,8 @@ const DisplayProfile = () => {
               </Row>
               <Row>
                 <Col span={24}>
-                  {address?.length > 0 ? (
-                    <Col className="d-block">
+                  <div className="d-block">
+                    {address?.length > 0 ? (
                       <Form.Item name={"address"} label="Address">
                         <Radio.Group
                           onChange={(e) => handleAddressChange(e.target.value)}
@@ -934,6 +936,8 @@ const DisplayProfile = () => {
                           ))}
                         </Radio.Group>
                       </Form.Item>
+                    ) : null}
+                    <div style={{ marginTop: address?.length > 0 ? "4px" : 0 }}>
                       <Button
                         icon={<PlusOutlined />}
                         onClick={() => setIsNewAddress(true)}
@@ -941,16 +945,8 @@ const DisplayProfile = () => {
                       >
                         + Add New Address
                       </Button>
-                    </Col>
-                  ) : (
-                    <Button
-                      icon={<PlusOutlined />}
-                      onClick={() => setIsNewAddress(true)}
-                      style={commonButtonStyle}
-                    >
-                      + Add New Address
-                    </Button>
-                  )}
+                    </div>
+                  </div>
                 </Col>
                 <Col span={24}>
                   <div className="d-flex justify-content-end mt-8">
@@ -1014,12 +1010,13 @@ const DisplayProfile = () => {
                       beforeUpload={() => false}
                       onChange={handleImageChange}
                       showUploadList={false}
+                      style={{ width: "100%" }}
                     >
                       <Button
                         icon={<UploadOutlined />}
                         block
                         size="large"
-                        style={commonButtonStyle}
+                        style={imageActionButtonStyle}
                       >
                         Select Image
                       </Button>
@@ -1032,7 +1029,7 @@ const DisplayProfile = () => {
                     loading={pictureLoading}
                     onClick={handleSubmitProfile}
                     size="large"
-                    style={{ ...commonButtonStyle, marginTop: "12px" }}
+                    style={{ ...imageActionButtonStyle, marginTop: "12px" }}
                   >
                     Upload Picture
                   </Button>

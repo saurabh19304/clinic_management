@@ -573,7 +573,6 @@ import {
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeftOutlined,
   CloseSquareFilled,
   PhoneOutlined,
   EnvironmentOutlined,
@@ -584,6 +583,7 @@ import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
 import styles from './clinicalRegistration.scss'
+import BackButton from "../../../component/BackButton/BackButton";
 
 const ClinicalRegistration = () => {
   const { Title, Text } = Typography;
@@ -1004,16 +1004,12 @@ const ClinicalRegistration = () => {
     <>
       <Row className="text-center m-2">
         <Col span={24} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-details', { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-            <span style={{ marginLeft: "6px" }}>Back</span>
-          </Button>
+          />
         </Col>
         <Col span={24}>
           <Title level={4}>

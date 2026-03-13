@@ -10,12 +10,14 @@ import {
   ExclamationCircleOutlined,
   ArrowRightOutlined,
   EditOutlined,
-  SaveOutlined
+  SaveOutlined,
+  MoreOutlined,
 } from "@ant-design/icons";
 import {
   Button,
   Calendar,
   DatePicker,
+  Dropdown,
   Form,
   Input,
   Modal,
@@ -1106,14 +1108,26 @@ function OPDRegister() {
       key: "amount",
       render: (data) => (
         <Space>
-          <Button
-            loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
-            icon={<DownloadOutlined />}
-            size="small"
-            onClick={() => downloadInvoice(data)}
+          <Dropdown
+            trigger={["click"]}
+            placement="bottomRight"
+            menu={{
+              items: [
+                {
+                  key: "download-invoice",
+                  icon: <DownloadOutlined />,
+                  label: "Download Invoice",
+                  onClick: () => downloadInvoice(data),
+                },
+              ],
+            }}
           >
-            Invoice
-          </Button>
+            <Button
+              loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
+              icon={<MoreOutlined />}
+              size="small"
+            />
+          </Dropdown>
         </Space>
       ),
     });

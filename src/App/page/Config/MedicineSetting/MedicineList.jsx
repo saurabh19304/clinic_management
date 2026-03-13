@@ -392,6 +392,40 @@ const MedicineList = () => {
   const [form] = Form.useForm();
   const { dataState } = useAuth();
 
+  const normalizeMedicineName = (value = "") =>
+    value.toString().trim().replace(/\s+/g, " ").toLowerCase();
+
+  const getUniqueMedicines = (list = []) => {
+    const seen = new Set();
+
+    return list.filter((medicine) => {
+      const normalizedName = normalizeMedicineName(medicine?.product_name);
+
+      if (!normalizedName || seen.has(normalizedName)) {
+        return false;
+      }
+
+      seen.add(normalizedName);
+      return true;
+    });
+  };
+
+  const hasDuplicateMedicineName = (productName) => {
+    const normalizedName = normalizeMedicineName(productName);
+
+    if (!normalizedName) {
+      return false;
+    }
+
+    return medicines.some((medicine) => {
+      if (editingMedicine?.id && medicine?.id === editingMedicine.id) {
+        return false;
+      }
+
+      return normalizeMedicineName(medicine?.product_name) === normalizedName;
+    });
+  };
+
   // Required columns for validation
   const requiredColumns = ["product_name", "drug_form", "composition_name", "manufacturer"];
 
@@ -413,10 +447,10 @@ const MedicineList = () => {
         },
       })
       .then((response) => {
-        setMedicines(response.data.results);
+        setMedicines(getUniqueMedicines(response.data.results));
         setPagination((prev) => ({
           ...prev,
-          total: response.data.count,
+          total: getUniqueMedicines(response.data.results).length,
         }));
       })
       .catch((error) => {
@@ -436,6 +470,11 @@ const MedicineList = () => {
   };
 
   const handleSearch = (value) => {
+    if (!value?.trim()) {
+      message.warning("Please enter a search term");
+      return;
+    }
+
     setSearchTerm(value);
     setPagination(prev => ({
       ...prev,
@@ -452,6 +491,16 @@ const MedicineList = () => {
   };
 
   const addDrugHandler = (values) => {
+    if (hasDuplicateMedicineName(values?.product_name)) {
+      form.setFields([
+        {
+          name: "product_name",
+          errors: ["This medicine already exists in the list."],
+        },
+      ]);
+      return;
+    }
+
     const apiCall = editingMedicine
       ? axios.put(`/apiV1/branch-medicine-catlog/${editingMedicine.id}/`, {
           ...editingMedicine,
@@ -758,6 +807,11 @@ const MedicineList = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           onSearch={handleSearch}
           onClear={handleSearchClear}
+          onPressEnter={(e) => {
+            if (!e.target.value?.trim()) {
+              message.warning("Please enter a search term");
+            }
+          }}
           style={{ maxWidth: 400 }}
         />
       </div>
@@ -792,8 +846,18 @@ const MedicineList = () => {
         >
           <Form.Item
             label="Product Name"
-            name="product_name"
-            rules={[{ required: true, message: "Please enter Product Name!" }]}
+          name="product_name"
+            rules={[
+              { required: true, message: "Please enter Product Name!" },
+              {
+                validator: (_, value) =>
+                  hasDuplicateMedicineName(value)
+                    ? Promise.reject(
+                        new Error("This medicine already exists in the list.")
+                      )
+                    : Promise.resolve(),
+              },
+            ]}
           >
             <Input type="text" />
           </Form.Item>

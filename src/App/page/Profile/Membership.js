@@ -22,6 +22,7 @@ import {
 import experienceImg from "../Profile/Images/experienceIcon.webp";
 import axios from "axios";
 import dayjs from "dayjs";
+import BackButton from "../../component/BackButton/BackButton";
 
 const DEFAULT_MEMBERSHIP_TYPES = [
   "National",
@@ -240,15 +241,12 @@ const Membership = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/doctor-profile');
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card

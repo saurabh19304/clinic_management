@@ -104,13 +104,7 @@ const LoginPage = () => {
   const [register, setRegister] = useState(false);
   const [registrationStep, setRegistrationStep] = useState(1);
   const [registerForm] = Form.useForm();
-
-  // User existence validation states for registration
-  const [userExistsCheckLoading, setUserExistsCheckLoading] = useState(false);
-  const [userExists, setUserExists] = useState(false);
-  const [contactChecked, setContactChecked] = useState("");
-  const [contactToCheck, setContactToCheck] = useState("");
-  const checkUserTimeoutRef = useRef(null);
+  const [registrationContact, setRegistrationContact] = useState("");
 
   // User existence validation states for login
   const [loginUserCheckLoading, setLoginUserCheckLoading] = useState(false);
@@ -598,25 +592,6 @@ const LoginPage = () => {
     }
   }, [authValue?.token, isFromWellDoneSite, sendLoginSuccessMessage]);
 
-  // Debounced user existence check effect for registration - fixed dependencies
-  useEffect(() => {
-    if (contactToCheck && register && registrationStep === 1) {
-      if (checkUserTimeoutRef.current) {
-        clearTimeout(checkUserTimeoutRef.current);
-      }
-      
-      checkUserTimeoutRef.current = setTimeout(() => {
-        checkUserExists(contactToCheck);
-      }, 500);
-    }
-
-    return () => {
-      if (checkUserTimeoutRef.current) {
-        clearTimeout(checkUserTimeoutRef.current);
-      }
-    };
-  }, [contactToCheck, register, registrationStep]);
-
   // Debounced user existence check effect for login - fixed dependencies
   useEffect(() => {
     if (loginContactToCheck && !register && !loginOTP) {
@@ -692,36 +667,6 @@ const LoginPage = () => {
     return false;
   }
 
-  const checkUserExists = (contact) => {
-    if (checkPhoneNumber(contact)) {
-      setUserExistsCheckLoading(true);
-      setContactChecked(contact);
-      
-      api.get(`/apiV1/user/?contact=${contact}`)
-        .then((res) => {
-          if (res.data && res.data.length > 0) {
-            setUserExists(true);
-            message.error("User already exists with this contact number. Please login instead.");
-          } else {
-            setUserExists(false);
-          }
-        })
-        .catch((err) => {
-          if (err.response?.status === 404) {
-            setUserExists(false);
-          } else {
-            setUserExists(false);
-          }
-        })
-        .finally(() => {
-          setUserExistsCheckLoading(false);
-        });
-    } else {
-      setUserExists(false);
-      setContactChecked("");
-    }
-  };
-
   const checkLoginUserExists = (contact) => {
     if (contact.length === 10 && /^\d{10}$/.test(contact)) {
       setLoginUserCheckLoading(true);
@@ -751,18 +696,10 @@ const LoginPage = () => {
     setRegister(true);
     setLoginOTP(false);
     setLoginOTPReceived(false);
-    setUserExists(false);
-    setContactChecked("");
-    setContactToCheck("");
-    setUserExistsCheckLoading(false);
-    
-    registerForm.setFieldsValue({ contact: contact });
+    setRegistrationContact("");
     
     if (timerRef.current) {
       clearInterval(timerRef.current);
-    }
-    if (checkUserTimeoutRef.current) {
-      clearTimeout(checkUserTimeoutRef.current);
     }
     if (checkLoginUserTimeoutRef.current) {
       clearTimeout(checkLoginUserTimeoutRef.current);
@@ -780,16 +717,7 @@ const LoginPage = () => {
     setSeconds(300);
     setIsActive(false);
     
-    message.info("Contact number not registered. Please complete your registration.");
-  };
-
-  const handleContactChange = (e) => {
-    const contact = e.target.value;
-    if (register && registrationStep === 1) {
-      setUserExists(false);
-      setContactChecked("");
-      setContactToCheck(contact);
-    }
+    message.info("Contact number not registered. Complete registration using Aadhaar-linked mobile OTP.");
   };
 
   const handleLoginContactChange = (e) => {
@@ -824,17 +752,23 @@ const LoginPage = () => {
       });
   };
 
-  const sendRegistrationOTP = (contact) => {
+  const sendRegistrationOTP = () => {
     setLoading(true);
-    if (!checkPhoneNumber(contact)) {
-      setLoading(false);
-      return;
-    }
-    
-    api.post(`/apiV1/generate-signup-otp/`, { contact: contact, method: "signup" })
+    api.post(`/apiV1/generate-signup-otp/`, {
+      method: "signup",
+      use_aadhaar_linked_mobile: true,
+    })
       .then((res) => {
+        const linkedContact =
+          res?.data?.contact ||
+          res?.data?.aadhaar_linked_mobile ||
+          "";
+        if (linkedContact) {
+          setRegistrationContact(linkedContact);
+          registerForm.setFieldsValue({ contact: linkedContact });
+        }
         resetTimer();
-        message.success("OTP sent to your contact number");
+        message.success("OTP sent to your Aadhaar-linked mobile number");
         setRegistrationStep(2);
       })
       .catch((err) => {
@@ -922,11 +856,7 @@ const LoginPage = () => {
 
   const handleRegistrationSubmit = (values) => {
     if (registrationStep === 1) {
-      if (userExists) {
-        message.error("User already exists with this contact number. Please login instead.");
-        return;
-      }
-      sendRegistrationOTP(values.contact);
+      sendRegistrationOTP();
     } else if (registrationStep === 2) {
       const sanitizedOtp = sanitizeOTP(values.otp);
       if (sanitizedOtp.length !== 6) {
@@ -935,14 +865,27 @@ const LoginPage = () => {
       }
 
       setLoading(true);
-      
-      api.post(`/apiV1/verify-signup-otp/`, {
+
+      const verifyPayload = {
         name: values.name,
-        contact: values.contact,
         otp: sanitizedOtp,
-        email: values.email
-      })
+        email: values.email,
+        method: "signup",
+      };
+      if (registrationContact) {
+        verifyPayload.contact = registrationContact;
+      }
+
+      api.post(`/apiV1/verify-signup-otp/`, verifyPayload)
         .then((response) => {
+          const linkedContact =
+            response?.data?.contact ||
+            response?.data?.aadhaar_linked_mobile ||
+            registrationContact;
+          if (linkedContact) {
+            setRegistrationContact(linkedContact);
+            registerForm.setFieldsValue({ contact: linkedContact });
+          }
           setRegistrationStep(3);
           message.success("OTP verified successfully!");
         })
@@ -960,10 +903,16 @@ const LoginPage = () => {
         return;
       }
 
+      const resolvedContact = values.contact || registrationContact;
+      if (!resolvedContact) {
+        message.error("Unable to resolve Aadhaar-linked mobile number. Please retry OTP verification.");
+        return;
+      }
+
       setLoading(true);
       const registrationData = {
         name: values.name,
-        contact: values.contact,
+        contact: resolvedContact,
         email: values.email,
         password: values.password,
         roles: 8
@@ -973,7 +922,7 @@ const LoginPage = () => {
         .then((res) => {
           message.success("User successfully Created");
           loginHandler({
-            contact: values.contact,
+            contact: resolvedContact,
             password: values.password
           });
           
@@ -1032,18 +981,12 @@ const LoginPage = () => {
   const resetRegistration = () => {
     setRegister(false);
     setRegistrationStep(1);
+    setRegistrationContact("");
     registerForm.resetFields();
-    setUserExists(false);
-    setContactChecked("");
-    setContactToCheck("");
-    setUserExistsCheckLoading(false);
     setLoginContactToCheck("");
     setLoginUserCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
-    }
-    if (checkUserTimeoutRef.current) {
-      clearTimeout(checkUserTimeoutRef.current);
     }
     if (checkLoginUserTimeoutRef.current) {
       clearTimeout(checkLoginUserTimeoutRef.current);
@@ -1067,17 +1010,11 @@ const LoginPage = () => {
     setRegister(true);
     setLoginOTP(false);
     setLoginOTPReceived(false);
-    setUserExists(false);
-    setContactChecked("");
-    setContactToCheck("");
-    setUserExistsCheckLoading(false);
+    setRegistrationContact("");
     setLoginContactToCheck("");
     setLoginUserCheckLoading(false);
     if (timerRef.current) {
       clearInterval(timerRef.current);
-    }
-    if (checkUserTimeoutRef.current) {
-      clearTimeout(checkUserTimeoutRef.current);
     }
     if (checkLoginUserTimeoutRef.current) {
       clearTimeout(checkLoginUserTimeoutRef.current);
@@ -1098,12 +1035,7 @@ const LoginPage = () => {
   };
 
   const handleResendOTP = () => {
-    const contact = registerForm.getFieldValue('contact');
-    if (contact) {
-      sendRegistrationOTP(contact);
-    } else {
-      message.error("Contact number is required to resend OTP");
-    }
+    sendRegistrationOTP();
   };
 
   // Enhanced button component for iOS - memoized
@@ -1440,7 +1372,10 @@ const LoginPage = () => {
 
               {registrationStep === 2 && (
                 <div className="mb-3">
-                  <p>OTP has been sent to your contact number. Please enter the OTP to verify.</p>
+                  <p>
+                    OTP has been sent to your Aadhaar-linked mobile number.
+                    Please enter the OTP to verify.
+                  </p>
                   {seconds > 0 && (
                     <p className="text-primary">
                       Time remaining: {formatTime()}
@@ -1451,7 +1386,9 @@ const LoginPage = () => {
 
               {registrationStep === 3 && (
                 <div className="mb-3">
-                  <p className="text-success">Contact verified successfully! Please set your password.</p>
+                  <p className="text-success">
+                    Aadhaar-linked mobile verified successfully! Please set your password.
+                  </p>
                 </div>
               )}
 
@@ -1496,33 +1433,6 @@ const LoginPage = () => {
                   <Input 
                     inputMode="email" 
                     autoComplete="email"
-                    style={{ 
-                      fontSize: '16px',
-                      minHeight: '44px' // iOS minimum touch target
-                    }}
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  label="Contact"
-                  name="contact"
-                  style={{ marginBottom: '8px' }}
-                  validateStatus={userExists ? 'error' : contactChecked && !userExists ? 'success' : ''}
-                  help={userExists ? 'User already exists with this contact number. Please login instead.' : ''}
-                  rules={[
-                    { required: true, message: "Please input your contact!" },
-                    {
-                      pattern: /^\d{10}$/,
-                      message: "Please enter a valid 10-digit number",
-                    },
-                  ]}
-                >
-                  <Input 
-                    maxLength={10} 
-                    onChange={handleContactChange}
-                    suffix={userExistsCheckLoading ? <span>Checking...</span> : null}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
                     style={{ 
                       fontSize: '16px',
                       minHeight: '44px' // iOS minimum touch target
@@ -1619,14 +1529,11 @@ const LoginPage = () => {
                     htmlType="submit"
                     className="w-100"
                     style={{ marginBottom: '8px' }}
-                    loading={loading || userExistsCheckLoading}
-                    disabled={registrationStep === 1 && userExists}
+                    loading={loading}
                     data-touchable="true"
                   >
                     {registrationStep === 1
-                      ? userExists 
-                        ? 'User Already Exists'
-                        : 'Generate OTP'
+                      ? 'Send OTP'
                       : registrationStep === 2
                         ? 'Verify OTP'
                         : 'Submit'}
