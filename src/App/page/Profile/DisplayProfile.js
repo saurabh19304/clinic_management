@@ -16,6 +16,7 @@ import {
   Space,
   Upload,
   Slider,
+  Popconfirm,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
@@ -27,10 +28,12 @@ import {
   RotateRightOutlined,
   CheckOutlined,
   ReloadOutlined,
+  DeleteOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import axios from "axios";
 import { useAuth } from "../../../context/auth-context";
+import BackButton from "../../component/BackButton/BackButton";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
@@ -67,8 +70,8 @@ const DisplayProfile = () => {
   const containerRef = useRef(null);
 
   const [countryList, setCountryList] = useState([
-    { id: 1, value: "india", label: "India" },
-    { id: 2, value: "other", label: "Other" },
+    { id: 1, value: "India", label: "India" },
+    { id: 2, value: "Other", label: "Other" },
   ]);
   const [stateList, setStateList] = useState([]);
   const [suffixList] = useState([
@@ -315,6 +318,27 @@ const DisplayProfile = () => {
       });
   };
 
+  const handleDeleteAddress = (addressId) => {
+    setAddressLoading(true);
+    axios
+      .delete(`/apiV1/registration-address/${addressId}/`)
+      .then(() => {
+        message.success("Address deleted successfully");
+        if (form.getFieldValue("address") === addressId) {
+          form.setFieldsValue({ address: undefined });
+        }
+        getProfileData();
+        refetchCurrentUser();
+      })
+      .catch((error) => {
+        console.error("Error deleting address:", error);
+        message.error("Failed to delete address");
+      })
+      .finally(() => {
+        setAddressLoading(false);
+      });
+  };
+
   const handleImageChange = (info) => {
     if (info.file) {
       const reader = new FileReader();
@@ -465,6 +489,44 @@ const DisplayProfile = () => {
       {each?.profession}
     </Select.Option>
   ));
+
+  const formatTitleCase = (value = "") =>
+    String(value)
+      .trim()
+      .replace(/\s+/g, " ")
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+      .join(" ");
+
+  const formatSuffix = (suffix = "") => {
+    const cleaned = String(suffix).trim().replace(/\./g, "");
+    if (!cleaned) return "";
+    return `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1).toLowerCase()}.`;
+  };
+
+  const commonButtonStyle = {
+    height: "42px",
+    padding: "0 20px",
+    borderRadius: "8px",
+  };
+  const imageActionButtonStyle = {
+    ...commonButtonStyle,
+    width: "100%",
+  };
+
+  const getFormattedAddress = (addr = {}) =>
+    [
+      addr?.apartment,
+      addr?.area,
+      addr?.city,
+      addr?.state,
+      addr?.country,
+      addr?.pincode,
+    ]
+      .filter(Boolean)
+      .map((part) => formatTitleCase(part))
+      .join(", ");
   
   // Function to get the full doctor name
   const getDoctorName = () => {
@@ -473,10 +535,10 @@ const DisplayProfile = () => {
     const { suffix, first_name, middle_name, last_name } = doctorData;
     const nameParts = [];
     
-    if (suffix) nameParts.push(suffix.charAt(0).toUpperCase() + suffix.slice(1) + ".");
-    if (first_name) nameParts.push(first_name);
-    if (middle_name) nameParts.push(middle_name);
-    if (last_name) nameParts.push(last_name);
+    if (suffix) nameParts.push(formatSuffix(suffix));
+    if (first_name) nameParts.push(formatTitleCase(first_name));
+    if (middle_name) nameParts.push(formatTitleCase(middle_name));
+    if (last_name) nameParts.push(formatTitleCase(last_name));
     
     return nameParts.join(" ");
   };
@@ -713,15 +775,12 @@ const DisplayProfile = () => {
           </Space>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/doctor-profile");
             }}
-          >
-            Go Back
-          </Button>
+          />
         </Col>
       </Row>
       <Card className="m-3 p-2" style={{ backgroundColor: "#FAFAFA" }}>
@@ -734,21 +793,21 @@ const DisplayProfile = () => {
               onFinish={handleSubmitProfileDetails}
             >
               <Row gutter={12}>
-                <Col xs={24} sm={12} md={12} lg={12} xl={12} className="d-flex">
+                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
                   <Form.Item
                     name={"suffix"}
                     label="Suffix"
-                    className="w-[100] mr-2"
                     rules={[
                       { required: true, message: "Please select suffix" },
                     ]}
                   >
                     <Select placeholder="Select Suffix">{suffixOptions}</Select>
                   </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
                   <Form.Item
                     name={"first_name"}
                     label="First Name"
-                    style={{ width: "100%" }}
                     rules={[
                       { required: true, message: "Please enter first name" },
                     ]}
@@ -757,7 +816,7 @@ const DisplayProfile = () => {
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
                   <Form.Item
                     name={"last_name"}
                     label="Last Name"
@@ -769,8 +828,8 @@ const DisplayProfile = () => {
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
-                  <Form.Item name={"middle_name"} label="Middle Name(optional)">
+                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
+                  <Form.Item name={"middle_name"} label="Middle Name">
                     <Input placeholder="Middle Name" />
                   </Form.Item>
                 </Col>
@@ -840,34 +899,54 @@ const DisplayProfile = () => {
               </Row>
               <Row>
                 <Col span={24}>
-                  {address?.length > 0 ? (
-                    <Col className="d-block">
+                  <div className="d-block">
+                    {address?.length > 0 ? (
                       <Form.Item name={"address"} label="Address">
                         <Radio.Group
                           onChange={(e) => handleAddressChange(e.target.value)}
+                          style={{ width: "100%" }}
                         >
                           {address.map((addr) => (
-                            <Radio key={addr?.id} value={addr?.id}>
-                              {`${addr?.apartment}, ${addr?.area}, ${addr?.city}, ${addr?.state}, ${addr?.country}, ${addr?.pincode}`}
-                            </Radio>
+                            <div
+                              key={addr?.id}
+                              className="d-flex justify-content-between align-items-center mb-2"
+                              style={{ gap: "12px", width: "100%" }}
+                            >
+                              <Radio value={addr?.id} style={{ flex: 1, marginRight: 0, lineHeight: "20px" }}>
+                                {getFormattedAddress(addr)}
+                              </Radio>
+                              <Popconfirm
+                                title="Delete this address?"
+                                description="This action cannot be undone."
+                                okText="Delete"
+                                cancelText="Cancel"
+                                onConfirm={() => handleDeleteAddress(addr?.id)}
+                              >
+                                <Button
+                                  type="text"
+                                  danger
+                                  size="small"
+                                  icon={<DeleteOutlined />}
+                                  loading={addressLoading}
+                                  style={{ minWidth: "32px", height: "32px" }}
+                                  onClick={(e) => e.stopPropagation()}
+                                />
+                              </Popconfirm>
+                            </div>
                           ))}
                         </Radio.Group>
                       </Form.Item>
+                    ) : null}
+                    <div style={{ marginTop: address?.length > 0 ? "4px" : 0 }}>
                       <Button
                         icon={<PlusOutlined />}
                         onClick={() => setIsNewAddress(true)}
+                        style={commonButtonStyle}
                       >
-                        Add New Address
+                        + Add New Address
                       </Button>
-                    </Col>
-                  ) : (
-                    <Button
-                      icon={<PlusOutlined />}
-                      onClick={() => setIsNewAddress(true)}
-                      >
-                      Add New Address
-                    </Button>
-                  )}
+                    </div>
+                  </div>
                 </Col>
                 <Col span={24}>
                   <div className="d-flex justify-content-end mt-8">
@@ -878,6 +957,7 @@ const DisplayProfile = () => {
                         form={"form"}
                         loading={loading}
                         size="large"
+                        style={commonButtonStyle}
                       >
                         Save Profile
                       </Button>
@@ -930,8 +1010,14 @@ const DisplayProfile = () => {
                       beforeUpload={() => false}
                       onChange={handleImageChange}
                       showUploadList={false}
+                      style={{ width: "100%" }}
                     >
-                      <Button icon={<UploadOutlined />} block>
+                      <Button
+                        icon={<UploadOutlined />}
+                        block
+                        size="large"
+                        style={imageActionButtonStyle}
+                      >
                         Select Image
                       </Button>
                     </Upload>
@@ -942,34 +1028,43 @@ const DisplayProfile = () => {
                     disabled={!profilePicture}
                     loading={pictureLoading}
                     onClick={handleSubmitProfile}
-                    style={{ marginTop: "8px" }}
+                    size="large"
+                    style={{ ...imageActionButtonStyle, marginTop: "12px" }}
                   >
                     Upload Picture
                   </Button>
                 </Col>
                 <Col xs={24} sm={24} md={24} lg={24} xl={12}>
                   <Card
-                    title={"Tips for Professional Photos"}
-                    extra={
-                      <BulbOutlined
-                        style={{ color: "#faad14", fontSize: "20px" }}
-                      />
+                    title={
+                      <div className="d-flex align-items-center" style={{ gap: "8px", margin: 0 }}>
+                        <BulbOutlined style={{ color: "#faad14", fontSize: "18px" }} />
+                        <span>Tips for Professional Photo</span>
+                      </div>
                     }
+                    headStyle={{ padding: "0 20px" }}
+                    bodyStyle={{ padding: "16px 20px 20px 20px" }}
                     style={{ 
-                      textAlign: "justify",
+                      textAlign: "left",
                       backgroundColor: "#fffbe6",
-                      border: "1px solid #ffe58f"
+                      border: "1px solid #ffe58f",
+                      height: "100%"
                     }}
                   >
-                    <Text>
-                      <ul style={{ paddingLeft: "20px", margin: 0 }}>
-                        <li>Wear professional attire (apron with stethoscope)</li>
-                        <li>Use good lighting and a neutral background</li>
-                        <li>Ensure the image is clear and high-quality</li>
-                        <li>Maintain a professional and approachable expression</li>
-                        <li>This image will be visible to patients during appointments</li>
-                      </ul>
-                    </Text>
+                    <ul
+                      style={{
+                        margin: 0,
+                        paddingLeft: "20px",
+                        lineHeight: "1.8",
+                        listStylePosition: "outside",
+                      }}
+                    >
+                      <li>Wear professional attire (apron with stethoscope)</li>
+                      <li>Use good lighting and a neutral background</li>
+                      <li>Ensure the image is clear and high-quality</li>
+                      <li>Maintain a professional and approachable expression</li>
+                      <li>This image will be visible to patients during appointments</li>
+                    </ul>
                   </Card>
                 </Col>
               </Row>
@@ -1077,9 +1172,20 @@ const DisplayProfile = () => {
                     label="Pincode"
                     rules={[
                       { required: true, message: "This field is required" },
+                      {
+                        pattern: /^\d{6}$/,
+                        message: "Pincode must be exactly 6 digits",
+                      },
                     ]}
+                    normalize={(value) =>
+                      (value || "").replace(/\D/g, "").slice(0, 6)
+                    }
                   >
-                    <Input placeholder="Pincode" maxLength={6} />
+                    <Input
+                      placeholder="Pincode"
+                      maxLength={6}
+                      inputMode="numeric"
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={24}>

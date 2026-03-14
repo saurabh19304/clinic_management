@@ -13,6 +13,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const MESSAGE_KEYS = {
   PAN_REQUIRED: "pan-gst-pan-required",
@@ -21,6 +22,20 @@ const MESSAGE_KEYS = {
 };
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const PAN_HOLDER_NAME_REGEX = /^[A-Za-z][A-Za-z\s.]{1,78}[A-Za-z.]$/;
+
+const sanitizePanNumber = (value = "") =>
+  String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 10);
+
+const sanitizePanHolderName = (value = "") =>
+  String(value)
+    .replace(/[^A-Za-z\s.]/g, "")
+    .replace(/\s{2,}/g, " ")
+    .slice(0, 80);
+
 const handlePanKeyDown = (event) => {
   const allowedKeys = [
     "Backspace",
@@ -96,12 +111,26 @@ const PanGSTDetails = () => {
   };
 
   const verifyPan = () => {
-    const panNumber = form.getFieldValue("pan_number");
+    const panNumber = sanitizePanNumber(form.getFieldValue("pan_number"));
     if (!panNumber) {
       message.open({
         key: MESSAGE_KEYS.PAN_REQUIRED,
         type: "warning",
         content: "Please enter a PAN number",
+      });
+      return;
+    }
+    if (!PAN_REGEX.test(panNumber)) {
+      form.setFields([
+        {
+          name: "pan_number",
+          errors: ["PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)"],
+        },
+      ]);
+      message.open({
+        key: MESSAGE_KEYS.PAN_VERIFY,
+        type: "warning",
+        content: "Enter a valid PAN format before verification",
       });
       return;
     }
@@ -219,13 +248,10 @@ const PanGSTDetails = () => {
           </Typography.Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2 mx-2"
-            type={"primary"}
             onClick={() => navigate("/config/basic-details")}
-          >
-            Back
-          </Button>
+          />
         </Col>
       </Row>
       <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>
@@ -272,6 +298,7 @@ const PanGSTDetails = () => {
                       "PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)",
                   },
                 ]}
+                normalize={(value) => sanitizePanNumber(value)}
               >
                 <Input
                   placeholder="Enter Pan Number"
@@ -298,7 +325,7 @@ const PanGSTDetails = () => {
                   }}
                   onChange={(e) => {
                     form.setFieldsValue({
-                      pan_number: e.target.value?.toUpperCase(),
+                      pan_number: sanitizePanNumber(e.target.value),
                     });
                   }}
                   suffix={
@@ -323,9 +350,25 @@ const PanGSTDetails = () => {
               <Form.Item
                 name={"pan_holder_name"}
                 label="Name of Pan Card Holder"
-                required
+                rules={[
+                  { required: true, message: "Please enter PAN card holder name" },
+                  {
+                    pattern: PAN_HOLDER_NAME_REGEX,
+                    message:
+                      "Name can contain letters, spaces and dots only",
+                  },
+                ]}
+                normalize={(value) => sanitizePanHolderName(value)}
               >
-                <Input placeholder="Enter Pan Number" />
+                <Input
+                  placeholder="Enter PAN holder name"
+                  maxLength={80}
+                  onChange={(e) => {
+                    form.setFieldsValue({
+                      pan_holder_name: sanitizePanHolderName(e.target.value),
+                    });
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>

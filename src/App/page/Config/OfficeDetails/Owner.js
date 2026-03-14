@@ -12,7 +12,7 @@ import {
   message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftOutlined } from "@ant-design/icons";
+import BackButton from "../../../component/BackButton/BackButton";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -39,27 +39,31 @@ const Owner = () => {
     useState(false);
   const [id, setId] = useState("");
 
-  const getDigitsFromEvent = (e) => (e?.target?.value || "").replace(/\D/g, "");
-  const getProofNumberFromEvent = (e) =>
-    (e?.target?.value || "").toUpperCase().replace(/\s/g, "");
   const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
   const alphaNumericUpper = (value = "") =>
-    String(value).toUpperCase().replace(/\s/g, "");
-
-  const handleDigitsInputChange = (fieldName, maxLength) => (e) => {
-    const sanitizedValue = digitsOnly(e?.target?.value).slice(0, maxLength);
-    form.setFieldsValue({ [fieldName]: sanitizedValue });
+    String(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const sanitizeNumeric = (value = "", maxLength = 0) =>
+    digitsOnly(value).slice(0, maxLength);
+  const getProofMaxLength = (proofType) => {
+    const maxLengthMap = {
+      aadhar_card: 12,
+      pan_card: 10,
+      voter_id: 10,
+      Passport: 8,
+      driving_license: 20,
+    };
+    return maxLengthMap[proofType] || 20;
   };
-
-  const handleProofInputChange = (e) => {
-    const sanitizedValue = alphaNumericUpper(e?.target?.value).slice(0, 20);
-    form.setFieldsValue({ id_number: sanitizedValue });
-  };
+  const sanitizeProofNumber = (value = "", proofType) =>
+    alphaNumericUpper(value).slice(0, getProofMaxLength(proofType));
 
   const validateIdProofNumber = (_, value) => {
     const selectedIdProof = form.getFieldValue("id_proff");
     if (!value) {
       return Promise.reject(new Error("Please enter proof no."));
+    }
+    if (!selectedIdProof) {
+      return Promise.reject(new Error("Please select ID proof type first."));
     }
 
     const normalizedValue = value.toUpperCase().trim();
@@ -233,15 +237,12 @@ const Owner = () => {
           <Title level={3}>Owner Details</Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/office-details", { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Col span={24} className="ml-4">
@@ -339,6 +340,7 @@ const Owner = () => {
               <Form.Item
                 name="pincode"
                 label="Pin code"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { required: true, message: "Please enter pincode" },
                   {
@@ -346,13 +348,12 @@ const Owner = () => {
                     message: "Pin code must be exactly 6 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 6)}
               >
                 <Input
                   placeholder="Enter pincode"
                   maxLength={6}
                   inputMode="numeric"
-                  onChange={handleDigitsInputChange("pincode", 6)}
                 />
               </Form.Item>
             </Col>
@@ -360,6 +361,7 @@ const Owner = () => {
               <Form.Item
                 name="phone"
                 label="Mobile Number"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { required: true, message: "Please enter mobile number" },
                   {
@@ -367,13 +369,12 @@ const Owner = () => {
                     message: "Mobile number must be exactly 10 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 10)}
               >
                 <Input
                   placeholder="Enter Mobile Number"
                   maxLength={10}
                   inputMode="numeric"
-                  onChange={handleDigitsInputChange("phone", 10)}
                 />
               </Form.Item>
             </Col>
@@ -382,19 +383,19 @@ const Owner = () => {
               <Form.Item
                 name="std_code"
                 label="STD code"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
-                    pattern: /^\d*$/,
-                    message: "STD code must contain numbers only",
+                    pattern: /^$|^\d{2,6}$/,
+                    message: "STD code must be 2 to 6 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 6)}
               >
                 <Input
                   placeholder="Enter STD code"
                   inputMode="numeric"
                   maxLength={6}
-                  onChange={handleDigitsInputChange("std_code", 6)}
                 />
               </Form.Item>
             </Col>
@@ -403,19 +404,19 @@ const Owner = () => {
               <Form.Item
                 name="telephone"
                 label="Telephone"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   {
-                    pattern: /^\d*$/,
-                    message: "Telephone must contain numbers only",
+                    pattern: /^$|^\d{5,12}$/,
+                    message: "Telephone must be 5 to 12 digits",
                   },
                 ]}
-                getValueFromEvent={getDigitsFromEvent}
+                normalize={(value) => sanitizeNumeric(value, 12)}
               >
                 <Input
                   placeholder="Enter telephone"
                   inputMode="numeric"
                   maxLength={12}
-                  onChange={handleDigitsInputChange("telephone", 12)}
                 />
               </Form.Item>
             </Col>
@@ -458,15 +459,17 @@ const Owner = () => {
                 name="id_number"
                 label="Proof No."
                 dependencies={["id_proff"]}
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
                   { validator: validateIdProofNumber },
                 ]}
-                getValueFromEvent={getProofNumberFromEvent}
+                normalize={(value) =>
+                  sanitizeProofNumber(value, form.getFieldValue("id_proff"))
+                }
               >
                 <Input
                   placeholder="Enter Proof No."
-                  maxLength={20}
-                  onChange={handleProofInputChange}
+                  maxLength={getProofMaxLength(form.getFieldValue("id_proff"))}
                 />
               </Form.Item>
             </Col>

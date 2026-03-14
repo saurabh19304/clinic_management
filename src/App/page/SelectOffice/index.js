@@ -44,19 +44,9 @@ function SelectOffice() {
   const [pendingDataFetched, setPendingDataFetched] = useState(false);
   const navigate = useNavigate();
   const currUserData = authValue?.currUser;
-  const role = currUserData?.roles?.id;
   
   // Check if user has active subscription
   const hasActiveSubscription = currUserData?.hasActiveSubscription ?? false;
-
-  useEffect(() => {
-    // Only fetch data for the default tab on component load
-    if (selectedTab === "1") {
-      fetchBranchList();
-    } else {
-      fetchBranchRequests();
-    }
-  }, []);
 
   useEffect(() => {
     // Fetch data only when tab changes and if that tab's data hasn't been fetched yet
@@ -225,6 +215,35 @@ function SelectOffice() {
     axios
       .put(`/apiV1/user/${authValue?.currUser?.id}/`, obj)
       .then(() => {
+        const selectedBranchData = branchList.find((item) => item?.id === branch);
+        if (selectedBranchData) {
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "selectedBranch",
+              value: selectedBranchData?.id,
+            },
+          });
+          dataValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "selectedBranchDetails",
+              value: selectedBranchData,
+            },
+          });
+          authValue.dispatch({
+            type: "SET_STATE",
+            payload: {
+              key: "user",
+              value: {
+                ...authValue?.currUser,
+                current_branch: selectedBranchData,
+                default_branch: selectedBranchData,
+                roles: selectedBranchData?.roles,
+              },
+            },
+          });
+        }
         message.success("Default branch saved!");
       })
       .catch((err) => {
@@ -241,56 +260,19 @@ function SelectOffice() {
       });
   }
 
-  // Function to check for duplicate branches
-  const checkForDuplicateBranch = (hospitalName, branchName) => {
-    // Check in existing branches
-    const existsInBranches = branchList.some(
-      branch => 
-        branch.establishment_name?.toLowerCase() === hospitalName.toLowerCase() && 
-        branch.branch?.toLowerCase() === branchName.toLowerCase()
-    );
-    
-    if (existsInBranches) {
-      return true;
-    }
-    
-    // Check in pending requests
-    const existsInPending = pendingRequests.some(
-      request => 
-        request.establishment_name?.toLowerCase() === hospitalName.toLowerCase() && 
-        request.branch_data?.toLowerCase() === branchName.toLowerCase()
-    );
-    
-    if (existsInPending) {
-      return true;
-    }
-    
-    return false;
+  // MiniOnboardingModal handles branch registration; callback only refreshes UI.
+  const handleBranchCreation = async () => {
+    setCreateBranchModal(false);
+    setBranchDataFetched(false);
+    fetchBranchList();
   };
 
-  // Modified callback function for MiniOnboardingModal
-  const handleBranchCreation = async (values) => {
-    const { establishment_name, branch } = values;
-    
-    // Check for duplicates before submitting
-    if (checkForDuplicateBranch(establishment_name, branch)) {
-      message.error("This hospital branch already exists!");
+  const handleCreateClinicClick = () => {
+    if (!hasActiveSubscription) {
+      message.warning("You need an active subscription to add a new clinic/hospital.");
       return;
     }
-    
-    // If no duplicates, proceed with API call
-    try {
-      const response = await axios.post('apiV1/branch/', values);
-      message.success("Hospital branch created successfully!");
-      setCreateBranchModal(false);
-      fetchBranchList(); // Refresh the list
-    } catch (error) {
-      if (error.response?.status === 400 && error.response?.data?.message?.includes("already exists")) {
-        message.error("This hospital branch already exists.");
-      } else {
-        message.error(error.response?.data?.message || "Failed to create hospital branch.");
-      }
-    }
+    setCreateBranchModal(true);
   };
 
   // Custom tab component with badge for pending requests
@@ -370,9 +352,8 @@ function SelectOffice() {
                 <Tooltip title={!hasActiveSubscription ? "You need an active subscription to add a new clinic/hospital" : ""}>
                   <Button
                     icon={<PlusOutlined />}
-                    onClick={() => hasActiveSubscription && setCreateBranchModal(true)}
+                    onClick={handleCreateClinicClick}
                     type="primary"
-                    disabled={!hasActiveSubscription}
                   >
                     New Clinic/ Hospital
                   </Button>
@@ -498,31 +479,35 @@ function SelectOffice() {
                                 >
                                   Go to office
                                 </Button>
-                                {selectedBranch !== branch?.id && (
-                                  <Dropdown
-                                    menu={{
-                                      items: [
-                                        {
-                                          key: 1,
-                                          label: "Mark as default",
-                                          icon: (
-                                            <i className="far fa-bookmark" />
-                                          ),
-                                          onClick: (data) => {
+                                <Dropdown
+                                  menu={{
+                                    items: [
+                                      {
+                                        key: 1,
+                                        label:
+                                          selectedBranch === branch?.id
+                                            ? "Already default"
+                                            : "Mark as default",
+                                        icon: (
+                                          <i className="far fa-bookmark" />
+                                        ),
+                                        disabled: selectedBranch === branch?.id,
+                                        onClick: () => {
+                                          if (selectedBranch !== branch?.id) {
                                             handleMakeDefault(branch?.id);
-                                          },
+                                          }
                                         },
-                                      ],
-                                    }}
-                                    placement="bottomRight"
-                                    trigger={["click"]}
-                                  >
-                                    <Button
-                                      className=""
-                                      icon={<EllipsisOutlined rotate={90} />}
-                                    />
-                                  </Dropdown>
-                                )}
+                                      },
+                                    ],
+                                  }}
+                                  placement="bottomRight"
+                                  trigger={["click"]}
+                                >
+                                  <Button
+                                    className=""
+                                    icon={<EllipsisOutlined rotate={90} />}
+                                  />
+                                </Dropdown>
                               </>
                             )}
                           </Space>

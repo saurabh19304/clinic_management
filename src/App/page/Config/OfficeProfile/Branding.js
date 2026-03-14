@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ArrowLeftOutlined,
   DesktopOutlined,
   MobileOutlined,
   UploadOutlined,
@@ -29,6 +28,7 @@ import {
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Title, Text } = Typography;
 const { Dragger } = Upload;
@@ -768,14 +768,12 @@ const Branding = () => {
           <Text type="secondary" style={{ fontSize: '16px' }}>Customize how your practice appears to patients</Text>
         </Col>
         <Col>
-          <Button
+          <BackButton
             onClick={() => navigate("/config/office-profile")}
-            icon={<ArrowLeftOutlined />}
             size="large"
+            label="Back to Profile"
             style={{ borderRadius: '8px' }}
-          >
-            Back to Profile
-          </Button>
+          />
         </Col>
       </Row>
 

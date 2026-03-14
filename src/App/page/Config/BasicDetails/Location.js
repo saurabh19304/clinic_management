@@ -13,6 +13,7 @@ import {
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { TextArea } = Input;
 const { Title, Text } = Typography;
@@ -134,13 +135,10 @@ const MapComponent = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type="primary"
             onClick={() => navigate("/config/basic-details")}
-          >
-            Back
-          </Button>
+          />
         </Col>
       </Row>
       <Card

@@ -5,6 +5,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Modal,
   Select,
   Spin,
   Tabs,
@@ -17,9 +18,14 @@ import { useAuth } from "../../../context/auth-context";
 import axios from "axios";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
 import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
+import BackButton from "../../component/BackButton/BackButton";
 
 function MyAccount() {
   const [form] = useForm();
+  const [emailForm] = Form.useForm();
+  const [phoneForm] = Form.useForm();
+  const navigate = useNavigate();
   const authData = useAuth();
   const avatarRef = useRef();
   const [userDetails, setUserDetails] = useState();
@@ -28,6 +34,10 @@ function MyAccount() {
   const { changePassword, changePasswordHandler, refetchCurrentUser } =
     authData;
   const [submitLoading, setSubmitLoading] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [emailSubmitLoading, setEmailSubmitLoading] = useState(false);
+  const [phoneSubmitLoading, setPhoneSubmitLoading] = useState(false);
   useEffect(() => {
     fetchUserDetails();
   }, []);
@@ -95,8 +105,77 @@ function MyAccount() {
         setSubmitLoading(false);
       });
   };
+
+  const openEmailModal = () => {
+    emailForm.setFieldsValue({
+      email: userDetails?.email ?? authData?.currUser?.email ?? "",
+    });
+    setEmailModalOpen(true);
+  };
+
+  const openPhoneModal = () => {
+    phoneForm.setFieldsValue({
+      contact: userDetails?.contact ?? authData?.currUser?.contact ?? "",
+    });
+    setPhoneModalOpen(true);
+  };
+
+  const handleUpdateEmail = (values) => {
+    const id = authData?.currUser?.id;
+    if (!id) {
+      message.error("User not found");
+      return;
+    }
+    setEmailSubmitLoading(true);
+    axios
+      .put(`/apiV1/user/${id}/`, { email: values.email })
+      .then(() => {
+        message.success("Email address updated successfully!");
+        setEmailModalOpen(false);
+        refetchCurrentUser();
+        fetchUserDetails();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setEmailSubmitLoading(false);
+      });
+  };
+
+  const handleUpdatePhone = (values) => {
+    const id = authData?.currUser?.id;
+    if (!id) {
+      message.error("User not found");
+      return;
+    }
+    setPhoneSubmitLoading(true);
+    axios
+      .put(`/apiV1/user/${id}/`, { contact: values.contact })
+      .then(() => {
+        message.success("Phone number updated successfully!");
+        setPhoneModalOpen(false);
+        refetchCurrentUser();
+        fetchUserDetails();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setPhoneSubmitLoading(false);
+      });
+  };
+
   return (
     <React.Fragment>
+      <div className="px-3 pt-3 d-flex justify-content-between align-items-center flex-wrap">
+        <BackButton
+          label="Dashboard"
+          type="default"
+          onClick={() => navigate("/dashboard")}
+        />
+        <div className="th-16 th-fw-500">My Account</div>
+      </div>
       <Tabs size="large" className="px-3">
         <TabPane tab="Profile" key="1">
           <Spin spinning={submitLoading} indicator={<LoadingOutlined />}>
@@ -232,7 +311,18 @@ function MyAccount() {
                           <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
                         </div>
                       </div>
-                      <div className="my-2 text-center th-primary">
+                      <div
+                        className="my-2 text-center th-primary"
+                        role="button"
+                        tabIndex={0}
+                        onClick={openEmailModal}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            openEmailModal();
+                          }
+                        }}
+                        style={{ cursor: "pointer" }}
+                      >
                         + Add Email Address
                       </div>
                     </div>
@@ -259,7 +349,18 @@ function MyAccount() {
                           <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
                         </div>
                       </div>
-                      <div className="my-2 text-center th-primary">
+                      <div
+                        className="my-2 text-center th-primary"
+                        role="button"
+                        tabIndex={0}
+                        onClick={openPhoneModal}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            openPhoneModal();
+                          }
+                        }}
+                        style={{ cursor: "pointer" }}
+                      >
                         + Add Phone Number
                       </div>
                     </div>
@@ -294,6 +395,86 @@ function MyAccount() {
         openchangePasswordModal={changePassword}
         setOpenChangePasswordModal={changePasswordHandler}
       />
+      <Modal
+        title="Add Email Address"
+        open={emailModalOpen}
+        onCancel={() => setEmailModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={emailForm}
+          layout="vertical"
+          onFinish={handleUpdateEmail}
+          id="emailForm"
+        >
+          <Form.Item
+            name="email"
+            label="Email Address"
+            rules={[
+              { required: true, message: "Email is required" },
+              { type: "email", message: "Enter a valid email address" },
+            ]}
+          >
+            <Input placeholder="Enter email address" />
+          </Form.Item>
+          <div className="d-flex justify-content-end">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={emailSubmitLoading}
+              form="emailForm"
+            >
+              Save Email
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+      <Modal
+        title="Add Phone Number"
+        open={phoneModalOpen}
+        onCancel={() => setPhoneModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={phoneForm}
+          layout="vertical"
+          onFinish={handleUpdatePhone}
+          id="phoneForm"
+        >
+          <Form.Item
+            name="contact"
+            label="Phone Number"
+            getValueFromEvent={(e) =>
+              e?.target?.value?.replace(/\D/g, "").slice(0, 10)
+            }
+            rules={[
+              { required: true, message: "Phone number is required" },
+              {
+                pattern: /^[0-9]{10}$/,
+                message: "Enter a valid 10-digit phone number",
+              },
+            ]}
+          >
+            <Input
+              placeholder="Enter phone number"
+              maxLength={10}
+              inputMode="numeric"
+            />
+          </Form.Item>
+          <div className="d-flex justify-content-end">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={phoneSubmitLoading}
+              form="phoneForm"
+            >
+              Save Phone
+            </Button>
+          </div>
+        </Form>
+      </Modal>
     </React.Fragment>
   );
 }

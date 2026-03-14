@@ -4,7 +4,10 @@ import React, { useEffect, useRef } from "react";
 
 const formatCurrencyInr = (value) => {
   const amount = Number(value) || 0;
-  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+  return `₹ ${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
 };
 
 const VALIDATION = {
@@ -191,21 +194,23 @@ const Billing = ({
             <hr className="m-0" />
             <div className="mt-3 d-flex justify-content-between align-items-center">
               <div className="">Subtotal</div>
-              <div className="th-14 th-fw-600 pr-2">
-                {`${formatCurrencyInr(totalPrice)}/-`}
+              <div className="th-14 th-fw-600 pr-2 text-end" style={{ minWidth: "130px" }}>
+                {formatCurrencyInr(totalPrice)}
               </div>
             </div>
             <div className="mt-2 d-flex justify-content-between align-items-center">
               <div className="">
                 <div className="">Tax</div>
               </div>
-              <div className="th-14 th-fw-600 pr-2">{`${formatCurrencyInr(gst)}/-`}</div>
+              <div className="th-14 th-fw-600 pr-2 text-end" style={{ minWidth: "130px" }}>
+                {formatCurrencyInr(gst)}
+              </div>
             </div>
             <hr className="mt-2 mb-0" />
             <div className="mt-2 d-flex justify-content-between align-items-center">
               <div className="th-fw-600">Total Amount</div>
-              <div className="th-14 th-fw-600 pr-2">
-                {`${formatCurrencyInr((totalPrice + gst).toFixed(2))}/-`}
+              <div className="th-14 th-fw-600 pr-2 text-end" style={{ minWidth: "130px" }}>
+                {formatCurrencyInr(totalPrice + gst)}
               </div>
             </div>
             <div className="mt-3 ">

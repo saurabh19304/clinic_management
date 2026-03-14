@@ -3,6 +3,7 @@ import { Card, Button, Modal, Form, Input, Select, message, Row, Col, Typography
 import { DeleteOutlined, BankOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Option } = Select;
 const { Title, Text } = Typography;
@@ -10,16 +11,19 @@ const MESSAGE_KEYS = {
     IFSC_REQUIRED: 'bank-details-ifsc-required',
     IFSC_VERIFY: 'bank-details-ifsc-verify',
     IFSC_SUBMIT: 'bank-details-ifsc-submit',
+    GENERAL: 'bank-details-general',
 };
 
 const BankDetails = () => {
     const [bankDetails, setBankDetails] = useState([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [form] = Form.useForm();
+    const [messageApi, contextHolder] = message.useMessage();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [isIFSCVerified, setIsIFSCVerified] = useState(false);
     const [isVerifying, setIsVerifying] = useState(false);
+    const [submitLoading, setSubmitLoading] = useState(false);
     const [resMessage, setResMessage] = useState(null);
     const [selectedBranchDetails] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
@@ -35,27 +39,36 @@ const BankDetails = () => {
             setBankDetails(response?.data);
         } catch (error) {
             console.error('Error fetching bank details:', error);
-            message.error('Failed to fetch bank details');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'error',
+                content: 'Failed to fetch bank details',
+            });
         } finally {
             setLoading(false);
         }
     };
 
     const showModal = () => {
+        messageApi.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
+        messageApi.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+        messageApi.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
+        setIsIFSCVerified(false);
+        setResMessage(null);
         setIsModalVisible(true);
     };
 
     const handleCancel = () => {
-        message.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
-        message.destroy(MESSAGE_KEYS.IFSC_VERIFY);
-        message.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
+        messageApi.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
+        messageApi.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+        messageApi.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
         setIsModalVisible(false);
         form.resetFields();
     };
 
     const onFinish = async (values) => {
         if (!isIFSCVerified) {
-            message.open({
+            messageApi.open({
                 key: MESSAGE_KEYS.IFSC_SUBMIT,
                 type: 'error',
                 content: 'Please verify the IFSC Code before submitting',
@@ -65,53 +78,92 @@ const BankDetails = () => {
 
         let obj = {
             ...values,
+            ifsc_code: values?.ifsc_code?.trim()?.toUpperCase(),
             branch: selectedBranchDetails?.id
         }
+        setSubmitLoading(true);
         try {
             await axios.post('/apiV1/bank-account/', obj);
-            message.success('Bank details added successfully');
-            message.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
-            message.destroy(MESSAGE_KEYS.IFSC_VERIFY);
-            message.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'success',
+                content: 'Bank details added successfully',
+            });
+            messageApi.destroy(MESSAGE_KEYS.IFSC_REQUIRED);
+            messageApi.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+            messageApi.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
             setIsModalVisible(false);
             form.resetFields();
             fetchBankDetails();
             setResMessage(null);
         } catch (error) {
             console.error('Error adding bank details:', error);
-            message.error('Failed to add bank details');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'error',
+                content: 'Failed to add bank details',
+            });
+        } finally {
+            setSubmitLoading(false);
         }
     };
 
     const handleDelete = async (id) => {
         try {
             await axios.delete(`/apiV1/bank-account/${id}/`);
-            message.success('Bank details deleted successfully');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'success',
+                content: 'Bank details deleted successfully',
+            });
             fetchBankDetails();
         } catch (error) {
             console.error('Error deleting bank details:', error);
-            message.error('Failed to delete bank details');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'error',
+                content: 'Failed to delete bank details',
+            });
         }
     };
 
     const handleSetDefault = async (id) => {
         try {
             await axios.put(`/apiV1/bank-account/${id}/`, { is_default: true });
-            message.success('Default bank details updated');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'success',
+                content: 'Default bank details updated',
+            });
             fetchBankDetails();
         } catch (error) {
             console.error('Error setting default bank:', error);
-            message.error('Failed to set default bank');
+            messageApi.open({
+                key: MESSAGE_KEYS.GENERAL,
+                type: 'error',
+                content: 'Failed to set default bank',
+            });
         }
     };
 
     const verifyIfscCode = () => {
-        const ifscCode = form.getFieldValue('ifsc_code');
+        const ifscCodeRaw = form.getFieldValue('ifsc_code');
+        const ifscCode = ifscCodeRaw?.trim()?.toUpperCase();
+        form.setFieldValue('ifsc_code', ifscCode);
         if (!ifscCode) {
-            message.open({
+            messageApi.open({
                 key: MESSAGE_KEYS.IFSC_REQUIRED,
                 type: 'error',
                 content: 'Please enter IFSC code',
+            });
+            return;
+        }
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+            setIsIFSCVerified(false);
+            messageApi.open({
+                key: MESSAGE_KEYS.IFSC_VERIFY,
+                type: 'error',
+                content: 'Please enter a valid IFSC code (Example: SBIN0000270)',
             });
             return;
         }
@@ -122,31 +174,43 @@ const BankDetails = () => {
 
         axios.post('/apiV1/ifsc/', formData)
             .then((response) => {
-                const { valid, message: apiMessage, status } = response.data;
+                const apiData = response?.data || {};
+                const apiMessage = apiData?.message || '';
+                const status = apiData?.status;
+                const explicitlyFailed =
+                    status === false ||
+                    status === 400 ||
+                    status === 404 ||
+                    status === 422 ||
+                    /fail|invalid|not\s*found|incorrect/i.test(String(apiMessage));
+                const verificationPassed = response?.status === 200 && !explicitlyFailed;
 
-                if (status == 200) {
+                if (verificationPassed) {
                     setIsIFSCVerified(true);
-                    message.open({
+                    messageApi.open({
                         key: MESSAGE_KEYS.IFSC_VERIFY,
                         type: 'success',
                         content: 'IFSC code is verified successfully',
                     });
-                    setResMessage(apiMessage)
+                    setResMessage(apiMessage || null);
                 } else {
                     setIsIFSCVerified(false);
-                    message.open({
+                    messageApi.open({
                         key: MESSAGE_KEYS.IFSC_VERIFY,
                         type: 'error',
                         content: 'IFSC code verification failed',
                     });
+                    setResMessage(null);
                 }
             })
             .catch((error) => {
-                console.error('PAN verification error:', error);
-                message.open({
+                console.error('IFSC verification error:', error);
+                setIsIFSCVerified(false);
+                setResMessage(null);
+                messageApi.open({
                     key: MESSAGE_KEYS.IFSC_VERIFY,
                     type: 'error',
-                    content: 'PAN verification failed due to an internal error.',
+                    content: 'IFSC verification failed due to an internal error.',
                 });
             })
             .finally(() => {
@@ -156,14 +220,16 @@ const BankDetails = () => {
 
     return (
         <div className="p-4">
+            {contextHolder}
             <Row style={{ display: "flex", justifyContent: "space-between" }}>
                 <Col className="d-flex align-items-center">
                     <Title level={3}>Establishment Deposit Method</Title>
                 </Col>
                 <Col>
-                    <Button className="ml-4 my-2" type="primary" onClick={() => navigate('/config/basic-details')}>
-                        Go Back
-                    </Button>
+                    <BackButton
+                        className="ml-4 my-2"
+                        onClick={() => navigate('/config/basic-details')}
+                    />
                 </Col>
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA" }} loading={loading}>
@@ -226,7 +292,19 @@ const BankDetails = () => {
                 onCancel={handleCancel}
                 footer={null}
             >
-                <Form form={form} onFinish={onFinish} layout="vertical">
+                <Form
+                    form={form}
+                    onFinish={onFinish}
+                    layout="vertical"
+                    onValuesChange={(changedValues) => {
+                        if (Object.prototype.hasOwnProperty.call(changedValues, 'ifsc_code')) {
+                            setIsIFSCVerified(false);
+                            setResMessage(null);
+                            messageApi.destroy(MESSAGE_KEYS.IFSC_VERIFY);
+                            messageApi.destroy(MESSAGE_KEYS.IFSC_SUBMIT);
+                        }
+                    }}
+                >
                     <Form.Item
                         name="account_holder_name"
                         label="Account Holder Name"
@@ -289,11 +367,21 @@ const BankDetails = () => {
                                 { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: 'Please enter a valid IFSC code (Example: SBIN0000270)' }
                             ]}
                         >
-                            <Input placeholder='Enter 11 digit IFSC code (Example : SBIN0000270)' suffix={
+                            <Input
+                                placeholder='Enter 11 digit IFSC code (Example : SBIN0000270)'
+                                maxLength={11}
+                                onChange={(e) => {
+                                    const normalized = e.target.value?.toUpperCase()?.replace(/[^A-Z0-9]/g, '').slice(0, 11);
+                                    form.setFieldValue('ifsc_code', normalized);
+                                }}
+                                suffix={
                                 <Button
                                     size='small'
+                                    type='primary'
+                                    htmlType='button'
                                     onClick={verifyIfscCode}
                                     loading={isVerifying}
+                                    disabled={isVerifying}
                                     style={{
                                         backgroundColor: isIFSCVerified ? 'green' : '#1677ff',
                                         borderColor: isIFSCVerified ? '#52c41a' : undefined,
@@ -302,7 +390,8 @@ const BankDetails = () => {
                                 >
                                     {isIFSCVerified ? 'Verified' : 'Verify'}
                                 </Button>
-                            } />
+                            }
+                            />
                         </Form.Item>
                         {
                             resMessage ?
@@ -344,7 +433,7 @@ const BankDetails = () => {
                     <Row justify="end" style={{ marginTop: '20px' }}>
                         <Col>
                             <Form.Item>
-                                <Button type="primary" htmlType="submit">
+                                <Button type="primary" htmlType="submit" loading={submitLoading} disabled={submitLoading}>
                                     Submit
                                 </Button>
                             </Form.Item>

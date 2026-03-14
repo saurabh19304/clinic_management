@@ -6,7 +6,11 @@ import React, { useEffect, useState } from "react";
 
 const formatCurrencyInr = (value) => {
   const amount = Number(value) || 0;
-  return `Rs ${new Intl.NumberFormat("en-IN").format(amount)}`;
+  const hasDecimals = !Number.isInteger(amount);
+  return `₹ ${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  }).format(amount)}`;
 };
 
 const formatValidity = (duration) => {
@@ -135,7 +139,7 @@ const Plan = ({ onSelectPlan }) => {
                     Recommended for you
                   </div>
                 )}
-                <div className="mr-2">
+                <div className="mr-2" style={{ flex: 1, minWidth: 0 }}>
                   <div className="th-16 th-fw-600">
                     {normalizePlanText(plan?.plan_name)}
                   </div>
@@ -144,9 +148,15 @@ const Plan = ({ onSelectPlan }) => {
                     {normalizePlanText(planDetails?.description)}
                   </p>
                 </div>
-                <div className="d-flex align-items-center">
-                  <div className="th-16 th-fw-600 pr-2">
-                    {`${formatCurrencyInr(plan?.charge)}/-`}
+                <div
+                  className="d-flex align-items-center justify-content-end"
+                  style={{ minWidth: "140px", flexShrink: 0 }}
+                >
+                  <div
+                    className="th-16 th-fw-600 pr-2 text-end"
+                    style={{ minWidth: "110px" }}
+                  >
+                    {formatCurrencyInr(plan?.charge)}
                   </div>
                   <RightOutlined />
                 </div>

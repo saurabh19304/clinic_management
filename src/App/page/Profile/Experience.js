@@ -23,6 +23,7 @@ import {
 import experienceImg from "../Profile/Images/docProfile.png";
 import axios from "axios";
 import dayjs from "dayjs";
+import BackButton from "../../component/BackButton/BackButton";
 
 const Experience = () => {
   const [form] = Form.useForm();
@@ -136,15 +137,12 @@ const Experience = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/doctor-profile');
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card

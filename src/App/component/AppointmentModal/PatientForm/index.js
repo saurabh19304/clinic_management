@@ -836,8 +836,8 @@ export default function PatientForm({
       ) : (
         <Card 
           title={
-            <div className="d-flex align-items-center">
-              <SearchOutlined className="me-1" />
+            <div className="find-patient-title">
+              <SearchOutlined />
               <span className="mobile-card-title">Find Patient</span>
             </div>
           }
@@ -1076,6 +1076,28 @@ export default function PatientForm({
         .patient-search-card {
           border-radius: 6px;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .find-patient-title {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          line-height: 1;
+        }
+
+        .find-patient-title :global(.anticon) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 15px;
+          line-height: 1;
+        }
+
+        .find-patient-title .mobile-card-title {
+          display: inline-flex;
+          align-items: center;
+          line-height: 1.2;
+          margin: 0;
         }
         
         .search-mode-selector {

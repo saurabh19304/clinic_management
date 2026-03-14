@@ -336,9 +336,10 @@
 import React, { useState, useEffect } from 'react';
 import { Form, TimePicker, Switch, Button, Card, Row, Col, message, Typography, Divider } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, PlayCircleOutlined, MessageOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Title, Text } = Typography;
 
@@ -619,13 +620,10 @@ const Timings = () => {
                     </Title>
                 </Col>
                 <Col>
-                    <Button
+                    <BackButton
                         className="mx-4 my-2"
-                        type="primary"
                         onClick={() => navigate('/config/basic-details')}
-                    >
-                        Back
-                    </Button>
+                    />
                 </Col>
             </Row>
             <Card style={{ backgroundColor: "#FAFAFA", margin: '20px' }} loading={loading}>
@@ -708,7 +706,7 @@ const Timings = () => {
                 </Form>
             </Card>
             <Card
-                bordered={false}
+                title={<span style={{ fontWeight: 600 }}>Need Help?</span>}
                 style={{
                     margin: '20px',
                     marginTop: 0,
@@ -735,13 +733,30 @@ const Timings = () => {
                     </Col>
                     <Col flex="auto">
                         <Text style={{ color: '#595959', fontSize: '14px' }}>
-                            <strong>Need Help?</strong> If you are unsure how to configure timings, contact support for quick assistance.
+                            If you are unsure how to configure establishment timings, use the help options below for quick assistance.
                         </Text>
                     </Col>
                     <Col flex="none">
-                        <Button type="link" style={{ color: '#1890ff', padding: 0 }}>
-                            Contact Support
-                        </Button>
+                        <div className="d-flex align-items-center" style={{ gap: '12px' }}>
+                            <Button
+                                type="link"
+                                icon={<PlayCircleOutlined />}
+                                style={{ color: '#1677ff', padding: 0 }}
+                                onClick={() =>
+                                    message.info('Tutorial: Set opening/closing times, then add optional lunch breaks per day.')
+                                }
+                            >
+                                Quick Tutorial
+                            </Button>
+                            <Button
+                                type="link"
+                                icon={<MessageOutlined />}
+                                style={{ color: '#1677ff', padding: 0 }}
+                                href="mailto:support@welldonehealth.in?subject=Support%20Request%20-%20Establishment%20Timings"
+                            >
+                                Contact Support
+                            </Button>
+                        </div>
                     </Col>
                 </Row>
             </Card>

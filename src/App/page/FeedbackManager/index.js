@@ -1236,6 +1236,7 @@ const FeedbackManager = () => {
   })
   
   const auth = useAuth()
+  const VISIBILITY_MESSAGE_KEY = "feedback-visibility-updated"
 
   // Number formatting utilities
   const formatNumber = (num, decimals = 1) => {
@@ -1626,13 +1627,20 @@ const FeedbackManager = () => {
   }, [activeTab, searchText, feedbackData])
 
   // Toggle public/private status for a single feedback
-  const toggleFeedbackVisibility = (key) => {
+  const toggleFeedbackVisibility = (key, nextPublic) => {
     setFeedbackData(prevData => 
       prevData.map(item => 
-        item.key === key ? { ...item, public: !item.public } : item
+        item.key === key
+          ? { ...item, public: typeof nextPublic === "boolean" ? nextPublic : !item.public }
+          : item
       )
     )
-    message.success("Feedback visibility updated")
+    message.open({
+      key: VISIBILITY_MESSAGE_KEY,
+      type: "success",
+      content: "Feedback visibility updated",
+      duration: 1.5,
+    })
   }
 
   // Toggle public/private status for selected feedbacks
@@ -1647,7 +1655,12 @@ const FeedbackManager = () => {
         selectedRowKeys.includes(item.key) ? { ...item, public: makePublic } : item
       )
     )
-    message.success(`${selectedRowKeys.length} feedback(s) made ${makePublic ? 'public' : 'private'}`)
+    message.open({
+      key: VISIBILITY_MESSAGE_KEY,
+      type: "success",
+      content: `${selectedRowKeys.length} feedback(s) made ${makePublic ? "public" : "private"}`,
+      duration: 1.8,
+    })
     setSelectedRowKeys([])
   }
 
@@ -1904,18 +1917,21 @@ const FeedbackManager = () => {
           {renderComment(record.comment, record)}
         </div>
         
-        <div className="flex justify-between items-center">
-          <Space>
-            <Text className="text-xs">{record.public ? "Public" : "Private"}</Text>
-            <Switch 
-              checked={record.public} 
-              size="small" 
-              onChange={(checked) => {
-                // Switch onChange receives the checked value, not an event
-                toggleFeedbackVisibility(record.key)
-              }}
-            />
-          </Space>
+        <div
+          className="flex justify-end items-center gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Text className={`text-xs ${!record.public ? "font-semibold text-gray-800" : "text-gray-500"}`}>
+            Private
+          </Text>
+          <Switch
+            checked={record.public}
+            size="small"
+            onChange={(checked) => toggleFeedbackVisibility(record.key, checked)}
+          />
+          <Text className={`text-xs ${record.public ? "font-semibold text-green-700" : "text-gray-500"}`}>
+            Public
+          </Text>
         </div>
       </div>
     )
@@ -1966,16 +1982,21 @@ const FeedbackManager = () => {
       title: "Visibility",
       key: "action",
       render: (_, record) => (
-        <Space>
-          <Text className="text-sm">{record.public ? "Public" : "Private"}</Text>
-          <Switch 
-            checked={record.public} 
-            size="small" 
-            onChange={() => toggleFeedbackVisibility(record.key)}
+        <div className="flex items-center gap-2" style={{ minWidth: 150 }}>
+          <Text className={`text-xs ${!record.public ? "font-semibold text-gray-800" : "text-gray-500"}`}>
+            Private
+          </Text>
+          <Switch
+            checked={record.public}
+            size="small"
+            onChange={(checked) => toggleFeedbackVisibility(record.key, checked)}
           />
-        </Space>
+          <Text className={`text-xs ${record.public ? "font-semibold text-green-700" : "text-gray-500"}`}>
+            Public
+          </Text>
+        </div>
       ),
-      width: 120,
+      width: 180,
       responsive: ['md'],
     },
   ]

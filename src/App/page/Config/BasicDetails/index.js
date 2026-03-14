@@ -8,11 +8,11 @@ import {
   DollarCircleOutlined,
   IdcardOutlined,
   BankOutlined,
-  DashboardOutlined,
   InfoCircleOutlined,
   CheckCircleOutlined,
   CameraOutlined
 } from "@ant-design/icons";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const BasicDetails = () => {
   const { Title, Text } = Typography;
@@ -113,22 +113,11 @@ const BasicDetails = () => {
           </Space>
         </Col>
         <Col>
-          <Button
-            type="primary"
-            size="large"
-            icon={<DashboardOutlined />}
+          <BackButton
+            label="Back to Dashboard"
+            type="default"
             onClick={() => navigate("/dashboard")}
-            style={{
-              borderRadius: '8px',
-              height: '40px',
-              padding: '0 16px',
-              background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
-              border: 'none',
-              boxShadow: '0 2px 8px rgba(24, 144, 255, 0.4)'
-            }}
-          >
-            Go to Dashboard
-          </Button>
+          />
         </Col>
       </Row>
 

@@ -18,12 +18,12 @@ import {
   EditOutlined,
   CameraOutlined,
   HomeOutlined,
-  EnvironmentOutlined,
-  ArrowLeftOutlined
+  EnvironmentOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './ClinicPremises.css';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
@@ -212,21 +212,28 @@ const ClinicPremises = () => {
 
   return (
     <div className="clinic-premises-container">
-      {/* Header with Go Back Button */}
-      <div className="header-with-back">
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          onClick={() => navigate('/config/basic-details')}
-          className="go-back-button"
-          size="large"
-        >
-          Go Back
-        </Button>
-      </div>
+      <Row
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "10px",
+        }}
+      >
+        <Col className="d-flex align-items-center">
+          <Title level={3} className="m-0">
+            Upload Clinic Photos
+          </Title>
+        </Col>
+        <Col>
+          <BackButton
+            onClick={() => navigate('/config/basic-details')}
+            className="ml-4 my-2"
+          />
+        </Col>
+      </Row>
 
-      <div className="header-section">
-        <Title level={2}>Upload Clinic Photos</Title>
+      <div className="header-section" style={{ textAlign: "left", padding: "0 10px" }}>
         <Paragraph type="secondary">
           Uploaded images will automatically include the clinic's logo as a subtle watermark.
         </Paragraph>
