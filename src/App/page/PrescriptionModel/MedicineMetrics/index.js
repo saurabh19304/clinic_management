@@ -1384,6 +1384,7 @@ import {
 } from "@ant-design/icons";
 import { Draggable } from "react-beautiful-dnd";
 import { getTimestamp } from "../../../utils/timeProvider";
+import { Cross, X } from "lucide-react";
 const { Option } = Select;
 
 function MedicineMetrics({
@@ -1614,7 +1615,7 @@ function MedicineMetrics({
     
     if (!med.isTapering) {
       med.isTapering = true;
-      med.taperingSteps = [
+      med.taperingSteps = [ 
         {
           frequency: med.frequency || "",
           frequency_obj: med.frequency_obj || null,
@@ -1801,13 +1802,12 @@ function MedicineMetrics({
 
   return (
     <tr
-      className=""
       style={{fontSize: "2rem"}}
       ref={providedProps.innerRef}
       {...providedProps.draggableProps}
       {...providedProps.dragHandleProps}
     >
-      <td className="th-12 " style={{ width: "10%"}}>
+      <td className="th-12" style={{ width: "10%"}}>
         <UnorderedListOutlined className="pr-2" />
         <Select
           id={`type-select-row-${index}`}
@@ -1839,7 +1839,7 @@ function MedicineMetrics({
           ))}
         </Select>
       </td>
-      <td className="th-12" style={{ width: "20%" }}>
+      <td className="th-12" style={{ width: "20%", position: "relative" }}>
         <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
         <div
           className="th-10 truncate-lines"
@@ -1852,6 +1852,31 @@ function MedicineMetrics({
             <span style={{fontSize: '1.2em'}}>{medicine?.composition_name}</span>
           </Tooltip>
         </div>
+          <div style={{ position: "absolute", bottom: 0, right: 0 }}>
+            <button
+              size="small"
+              style={{
+                fontSize: "0.75em",
+                padding: "2px 8px",
+                border: "1px solid #ccc",
+                borderRadius: "4px 0 0 0",
+                background: "#f5f5f5",
+                cursor: "pointer",
+                color: "#333",
+                margin: 0,
+                display: "block",
+              }}
+              onClick={() => {
+                if (!medicine.isTapering) {
+                  handleToggleTapering(index)
+                }else{
+                  handleAddTaperStep(index);
+                }
+              }}
+            >
+              + Dose
+            </button>
+          </div>
       </td>
       
       {/* Dosage Frequency Column */}
@@ -2164,7 +2189,7 @@ function MedicineMetrics({
                         <Option value="Week(s)">Week(s)</Option>
                         <Option value="Month(s)">Month(s)</Option>
                     </Select>
-                    {/* Show Add button for the last step */}
+                    {/* Show Add button for the last step
                     {i === stepsToRender.length - 1 && medicine.isTapering && (
                         <Tooltip title="Add next taper step">
                             <PlusCircleOutlined 
@@ -2172,7 +2197,7 @@ function MedicineMetrics({
                                 onClick={() => handleAddTaperStep(index)}
                             />
                         </Tooltip>
-                    )}
+                    )} */}
                 </div>
             ))}
         </Space>
@@ -2180,16 +2205,17 @@ function MedicineMetrics({
 
       {/* Actions Column */}
       <td>
-        <Space direction="vertical" size="small">
+        {/* <Space direction="horizontal" size={4} className="pl-1"> */}
             <Tooltip title="Delete">
                 <Button
-                    shape="square"
-                    onClick={() => handleRemovePrescrip(index)}
-                    danger
-                    icon={<DeleteOutlined />}
+                  type="text"
+                  shape="square"
+                  onClick={() => handleRemovePrescrip(index)}
+                  danger
+                  icon={<X />}
                 />
             </Tooltip>
-            <Tooltip title="Tapering Dose">
+            {/* <Tooltip title="Tapering Dose">
                 <Switch
                     checked={medicine.isTapering || false}
                     onChange={() => handleToggleTapering(index)}
@@ -2197,8 +2223,8 @@ function MedicineMetrics({
                     unCheckedChildren="Off"
                     size="small"
                 />
-            </Tooltip>
-        </Space>
+            </Tooltip> */}
+        {/* </Space> */}
       </td>
     </tr>
   );
