@@ -8668,6 +8668,8 @@ import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
+import AddNewQuestionModal from "../../component/MedicalHistoryModal";
+import GroupIcon from "../../assest/images/Group.png";
 
 // Helper function to capitalize first letter
 const capitalizeFirstLetter = (str) => {
@@ -8695,6 +8697,81 @@ const formatFollowUpDate = (date) => {
   
   return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
 };
+
+const MEDICAL_HISTORY_CATEGORIES = [
+  {
+    key: "medicalProblems",
+    label: "Previous Medical Conditions/Medical Problems",
+    subtitle: "Select medical problem",
+    presets: ["T2DM", "Hypertension", "Hypothymiidism", "High BP", "Hyperthyroidism", "Hyperlipidemia", "CKD", "Diabetes", "Cibesity", "Weight loss", "Retinopathy"]
+  },
+  {
+    key: "surgicalHistory",
+    label: "Procedure/ Surgical History",
+    subtitle: "Have you undergone any procedures?",
+    type: "yesno"  // special: Yes / No / Don't Know
+  },
+  {
+    key: "familyHistory",
+    label: "Family History",
+    subtitle: "What are the illnesses that run in your family?",
+    presets: ["Hypertension", "Hypothyroidism", "Hyperthyroidism", "Obesity", "CKD-chronic kidney disease", "Retinopathy", "Hyperlipidemia", "BP-High blood pressure"]
+  },
+  {
+    key: "lifestyle",
+    label: "Life style",
+    subtitle: "Lifestyle Details",
+    presets: ["Smoking", "Drinking", "Food Habits", "Tobacco", "Exercise", "Drugs", "Travelling", "Sleep Pattern"]
+  },
+  {
+    key: "socialBehavioral",
+    label: "Social and Behavioral History",
+    presets: []
+  },
+  {
+    key: "riskFactors",
+    label: "Risk Factor",
+    subtitle: "Any high risk factors?",
+    presets: ["Iodine deficiency", "Breast cancer", "Over weight", "Diabetes", "Lupus"]
+  },
+  {
+    key: "otherSpecifiedDisease",
+    label: "Other specified Disease",
+    presets: []
+  },
+  {
+    key: "allergicInfo",
+    label: "Allergic Information",
+    type: "allergy"  // special: Food/Drug/Others sub-groups
+  },
+  {
+    key: "travelHistory",
+    label: "Travel History",
+    presets: []
+  },
+  {
+    key: "otherMedicalHistory",
+    label: "Other Medical History",
+    presets: []
+  },
+  {
+    key: "other",
+    label: "Other",
+    type: "text_fields"  // hospitalization, significant history text boxes
+  },
+  {
+    key: "custom",
+    label: "Custom",
+    presets: []
+  }
+];
+
+const MOST_USED_HISTORY = [
+  "No Personal Medical History",
+  "Heart disease",
+  "Asthma",
+  "Diabetes"
+];
 function PrescriptionModel() {
   const [form] = Form.useForm();
   const [addNewDrugForm] = Form.useForm();
@@ -8754,6 +8831,7 @@ const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "
   const investigationsRef = useRef(null);
 
   // Subsection refs for Clinic Notes
+  const medicalHistoryRef = useRef(null);
   const complaintsRef = useRef(null);
   const summaryRef = useRef(null);
   const diagnosisRef = useRef(null);
@@ -8827,6 +8905,27 @@ const [lastPrescriptionData, setLastPrescriptionData] = useState(null);
 const [dataSource, setDataSource] = useState(null); // 'draft', 'last-case', or null
 const [loadingLastCase, setLoadingLastCase] = useState(false);
 
+
+//Medical History
+const [medicalHistoryData, setMedicalHistoryData] = useState({
+  mostUsed: [],
+  medicalProblems: [],
+  surgicalHistory: { hasDone: null, items: [] }, // Yes / No / Don't Know
+  familyHistory: [],
+  lifestyle: [],
+  socialBehavioral: [],
+  riskFactors: [],
+  otherSpecifiedDisease: [],
+  allergicInfo: { food: [], drug: [], others: [], otherText: "" },
+  travelHistory: [],
+  otherMedicalHistory: [],
+  other: { hospitalization: "", significantHistory: "" },
+  custom: []
+
+})
+const [medicalHistorySearch, setMedicalHistorySearch] = useState("");
+const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
+
   const validateSymptomInput = (input) => {
     // Allow alphanumeric, spaces, commas, periods, and basic punctuation
     // const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
@@ -8853,6 +8952,7 @@ const [loadingLastCase, setLoadingLastCase] = useState(false);
       'follow-up': followUpRef,
       'diagnostic': diagnosticRef,
       // Subsections under Clinic Notes
+      'medical-history': medicalHistoryRef,
       'complaints': complaintsRef,
       'summary': summaryRef,
       'diagnosis': diagnosisRef,
@@ -8993,7 +9093,9 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
         advice: { show: true },
         diagnostics: { show: true },
         instructions: { show: true },
-        next_follow_up: { show: true }
+        next_follow_up: { show: true },
+        history:  {show: true}
+        
       };
       setEmrSettings(defaultSettings);
       return defaultSettings;
@@ -14263,7 +14365,16 @@ const handleMedicineSearch = async (searchTerm) => {
                 </div>
 
                 {/* Clinic Notes Subsections */}
-                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['complaints', 'summary', 'diagnosis', 'findings', 'observations-sub'].includes(activeSection) ? 'expanded' : ''}`}>
+                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['medical-history','complaints', 'summary', 'diagnosis', 'findings', 'observations-sub'].includes(activeSection) ? 'expanded' : ''}`}>
+                  {getEmrSetting('history', 'show') &&
+                    <div
+                      className={`sidebar-nav-child-item ${activeSection === 'medical-history' ? 'active' : ''}`}
+                      onClick={() => scrollToSection('clinic-notes', 'medical-history')}
+                    >
+                      <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
+                      <p>Medical History</p>
+                    </div>
+                  }
                   {getEmrSetting('symptoms', 'show') &&
                     <div
                       className={`sidebar-nav-child-item ${activeSection === 'complaints' ? 'active' : ''}`}
@@ -14458,280 +14569,452 @@ const handleMedicineSearch = async (searchTerm) => {
                 {/* Clinic Notes Section */}
                 <div id="clinic-notes" ref={clinicNotesRef} className="section-container">
                   <h4 className="section-title">Clinic Notes</h4>
+                  {getEmrSetting('history', 'show') && (
+                    <div
+                    ref={medicalHistoryRef}
+                    id="complaints"
+                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
+                    >
+                      <div
+                        className="d-flex mb-1 justify-content-between align-items-center"
+                        onClick={() => toggleSubSection('medical-history')}
+                        style={{ cursor: 'pointer' }}
+                      >
+                      <div className="d-flex align-items-center gap-2">
+                        <SectionHeader 
+                          title={"Mediacl History"}
+                          icon={<i className="fas fa-file-medical"></i>}
+                          iconBgColor={"#6c757d"}
+                          iconColor={"#fff"}
+                        />
+                          <Button
+                          size="small"
+                          icon={<i className="fas fa-eraser"></i>}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMedicalHistoryData({
+                              mostUsed: [], medicalProblems: [],
+                              surgicalHistory: { hasDone: null, items: [] },
+                              familyHistory: [], lifestyle: [], socialBehavioral: [],
+                              riskFactors: [], otherSpecifiedDisease: [],
+                              allergicInfo: { food: [], drug: [], others: [], otherText: "" },
+                              travelHistory: [], otherMedicalHistory: [],
+                              other: { hospitalization: "", significantHistory: "" },
+                              custom: []
+                            })
+                          }}
+                          
+                          >
+                            ClearAll
+                          </Button>
+                        </div>
+                         <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "medical-history" ? "open" : ""}`}
+                          style={{ fontSize: "16px", marginRight: "8px" }}
+                        />              
+                      </div>
+                      {activeSubSection !== 'medical-history' && (
+                        <div className="d-flex gap-2 flex-wrap px-1">
+                          {[...medicalHistoryData.mostUsed, ...medicalHistoryData.medicalProblems,
+                            ...medicalHistoryData.familyHistory, ...medicalHistoryData.riskFactors]
+                            .map((tag, i) => <Tag key={i}>{tag}</Tag>)}
+                        </div>
+                      )}
 
-                 {getEmrSetting('symptoms', 'show') && (
-  <div
-    ref={complaintsRef}
-    id="complaints"
-    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
-  >
-    <div
-      className="d-flex mb-1 justify-content-between align-items-center"
-      onClick={() => toggleSubSection('complaints')}
-      style={{ cursor: 'pointer' }}
-    >
-      <SectionHeader
-        title={"Complaint / Symptoms"}
-        icon={<i className="fas fa-cog"></i>}
-        iconBgColor={"#7698D6"}
-        iconColor={"#fff"}
-      />
-      <div className="ms-auto d-flex align-items-center">
-        <DownOutlined
-          className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
-          style={{
-            fontSize: "16px",
-            marginRight: "8px",
-          }}
-        />
-        {/* Original UI - Switch with label */}
-        <span
-          className="d-flex align-items-center gap-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="th-12 text-muted">Severity popup</span>
-          <Switch
-            size="small"
-            checked={enableSymptomPopup}
-            onChange={(checked) => {
-              setEnableSymptomPopup(checked);
-              message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
-            }}
-          />
-        </span>
-      </div>
-    </div>
+                      {activeSubSection === 'medical-history' && (
+                        <div>
+                          <div className="d-flex justify-content-between align-items-center mb-3 px-1">
+                            <Input
+                              prefix={<SearchOutlined />}
+                              placeholder="Search Medical History"
+                              style={{ width: 260 }}
+                              value={medicalHistorySearch}
+                              onChange={(e) => setMedicalHistorySearch(e.target.value)}
+                              allowClear
+                            />
+                            <Button icon={<PlusOutlined />} onClick={() => setShowAddQuestionModal(true)}>Add New Question</Button>
+                          </div>
+                          <AddNewQuestionModal
+                            open={showAddQuestionModal}
+                            onClose={() => setShowAddQuestionModal(false)}
+                            onSubmit={(newQ) => {
+                              // add to medicalHistoryData.custom
+                              setMedicalHistoryData(prev => ({
+                                ...prev,
+                                custom: [...prev.custom, newQ]
+                              }));
+                            }}
+                          />
+                          <div className="px-1 mb-3">
+                              <div className="mb-3"><img src={GroupIcon} alt="Group"  className="mb-2 "/> <strong>Most used</strong></div>                            <div className="d-flex gap-2 flex-wrap">
+                              {MOST_USED_HISTORY.map((item) => {
+                                const isSelected = medicalHistoryData.mostUsed.includes(item);
+                                return (
+                                    <Tag
+                                      key={item}
+                                      style={{ cursor: "pointer" }}
+                                      color={isSelected ? "#1a3c6e" : ""}
+                                      onClick={() => setMedicalHistoryData(prev => ({
+                                        ...prev,
+                                        mostUsed: isSelected
+                                          ? prev.mostUsed.filter(x => x !== item)
+                                          : [...prev.mostUsed, item]
+                                      }))}
+                                    >
+                                      {item}
+                                    </Tag>
+                                )
+                              })}
+                            
+                            </div>  
+                          </div>
 
-    {activeSubSection !== 'complaints' ? (
-      <>
-        {/* Closed View: show only selected symptom chips */}
-        <div className="d-flex gap-3 flex-wrap">
-          {selectedSymptoms.map((each, index) => {
-            const severityData = symptomSeverityData[each?.id];
-            const label = each?.symptomes || each?.label || each?.name || '';
-            const severityText = getSeverityText(severityData);
+                             <Collapse
+                              bordered={false}
+                              style={{ background: "#f0f2f5", borderRadius: 8 }}
+                              items={MEDICAL_HISTORY_CATEGORIES.map(cat => ({
+                              key: cat.key,
+                              label: <strong>{cat.label}</strong>,
+                              extra: <PlusOutlined />,
+                              children: cat.type === "yesno" ? (
+                                <div>
+                                  <div className="mb-2">{cat.subtitle}</div>
+                                  <Space>
+                                    {["Yes", "No", "Don't Know"].map(opt => (
+                                      <Tag
+                                        key={opt}
+                                        style={{ cursor: "pointer" }}
+                                        color={medicalHistoryData.surgicalHistory.hasDone === opt ? "#1a3c6e" : ""}
+                                        onClick={() => setMedicalHistoryData(prev => ({
+                                          ...prev,
+                                          surgicalHistory: { ...prev.surgicalHistory, hasDone: opt }
+                                        }))}
+                                      >{opt}</Tag>
+                                    ))}
+                                  </Space>
+                                </div>
+                                ) : cat.type === "text_fields" ? (
+                                <div>
+                                  <div className="mb-1">Any hospitilization records?</div>
+                                  <Input
+                                    value={medicalHistoryData.other.hospitalization}
+                                    onChange={e => setMedicalHistoryData(prev => ({
+                                      ...prev, other: { ...prev.other, hospitalization: e.target.value }
+                                    }))}
+                                    className="mb-2"
+                                  />
+                                  <div className="mb-1">Any significant medical history?</div>
+                                  <Input
+                                    value={medicalHistoryData.other.significantHistory}
+                                    onChange={e => setMedicalHistoryData(prev => ({
+                                      ...prev, other: { ...prev.other, significantHistory: e.target.value }
+                                    }))}
+                                  />
+                                </div>
+                              ) : (
+                                <div>
+                                  {cat.subtitle && <div className="mb-2">{cat.subtitle}</div>}
+                                  <div className="d-flex gap-2 flex-wrap">
+                                    {(cat.presets || []).map(preset => {
+                                      const selected = (medicalHistoryData[cat.key] || []).includes(preset);
+                                      return (
+                                        <Tag
+                                          key={preset}
+                                          style={{ cursor: "pointer" }}
+                                          color={selected ? "#1a3c6e" : ""}
+                                          onClick={() => setMedicalHistoryData(prev => {
+                                            const arr = prev[cat.key] || [];
+                                            return {
+                                              ...prev,
+                                              [cat.key]: selected ? arr.filter(x => x !== preset) : [...arr, preset]
+                                            };
+                                          })}
+                                        >{preset}</Tag>
+                                      );
+                                    })}
+                                    <Tag style={{ cursor: "pointer", borderStyle: "dashed" }}>+ Add more</Tag>
+                                  </div>
+                                </div>
+                              )
+                            }))}
+                          />
+                          </div>
+                      )}
+                    </div>
+                  )}
+                  {getEmrSetting('symptoms', 'show') && (
+                  <div
+                    ref={complaintsRef}
+                    id="complaints"
+                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
+                  >
+                    <div
+                      className="d-flex mb-1 justify-content-between align-items-center"
+                      onClick={() => toggleSubSection('complaints')}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <SectionHeader
+                        title={"Complaint / Symptoms"}
+                        icon={<i className="fas fa-cog"></i>}
+                        iconBgColor={"#7698D6"}
+                        iconColor={"#fff"}
+                      />
+                      <div className="ms-auto d-flex align-items-center">
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
+                        {/* Original UI - Switch with label */}
+                        <span
+                          className="d-flex align-items-center gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="th-12 text-muted">Severity popup</span>
+                          <Switch
+                            size="small"
+                            checked={enableSymptomPopup}
+                            onChange={(checked) => {
+                              setEnableSymptomPopup(checked);
+                              message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
+                            }}
+                          />
+                        </span>
+                      </div>
+                    </div>
 
-            return (
-              <Tag
-                key={`${each?.id || label}-${index}`}
-                color={""}
-                className="th-pointer my-1"
-                closable
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                onClick={() => {
-                  if (enableSymptomPopup) {
-                    setSymptomSeverityModalData({
-                      open: true,
-                      symptom: each?.id,
-                      symptomData: { label },
-                      severityData: severityData,
-                    });
-                  } else {
-                    // If popup disabled, remove symptom on click
-                    handleRemoveSymptoms(each?.id);
-                    setPrefilledObservations(
-                      prefilledObservations?.filter(
-                        (e) => e?.data?.symptomes_fk !== each?.id
-                      )
-                    );
-                    setPrefilledDiagnosis(
-                      prefilledDiagnosis?.filter(
-                        (e) => e?.data?.symptomes_fk !== each?.id
-                      )
-                    );
-                  }
-                }}
-                onClose={() => {
-                  handleRemoveSymptoms(each?.id);
-                  setPrefilledObservations(
-                    prefilledObservations?.filter(
-                      (e) => e?.data?.symptomes_fk !== each?.id
-                    )
-                  );
-                  setPrefilledDiagnosis(
-                    prefilledDiagnosis?.filter(
-                      (e) => e?.data?.symptomes_fk !== each?.id
-                    )
-                  );
-                }}
-              >
-                {label} {severityText}
-              </Tag>
-            );
-          })}
-        </div>
-      </>
-    ) : (
-      <>
-        {/* Open View */}
-        <div>
-          <AutoComplete
-            className="w-100 my-2"
-            value={symptomFieldValue}
-            options={symptomOptions}
-            style={{ width: 200 }}
-            onSelect={onSymptomSelect}
-            placeholder={
-              <div>
-                <SearchOutlined /> Search Symptoms...
-              </div>
-            }
-            onChange={(newValue) => {
-              if (validateSymptomInput(newValue) || newValue === "") {
-                setSymptomFieldValue(newValue);
-              } else {
-                message.error("Invalid characters. Only letters, numbers, spaces, and basic punctuation are allowed.");
-              }
-            }}
-            size="large"
-            onKeyPress={(e) => {
-              if (
-                e.key === "Enter" &&
-                !symptomLoading &&
-                symptomFieldValue &&
-                symptomFieldValue?.length > 3 &&
-                validateSymptomInput(symptomFieldValue)
-              ) {
-                handleAddSymptom("Symptom", symptomFieldValue);
-              } else if (e.key === "Enter" && !validateSymptomInput(symptomFieldValue)) {
-                message.error("Invalid characters in symptom description");
-              }
-            }}
-            suffixIcon={
-              symptomLoading ? (
-                <Spin />
-              ) : symptomFieldValue &&
-                symptomFieldValue?.length > 3 ? (
-                <div
-                  onClick={() => {
-                    handleAddSymptom("Symptom", symptomFieldValue);
-                  }}
-                  style={{ pointerEvents: "auto" }}
-                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                >
-                  <EnterOutlined />
-                </div>
-              ) : (
-                ""
-              )
-            }
-          />
-        </div>
-        <div className="d-flex gap-3 flex-wrap">
-          {/* Most Used Symptoms */}
-          {mostUsedSymptoms.map((symptom, index) => {
-            const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-            const severityData = symptomSeverityData[symptom.data.id];
-            const severityText = getSeverityText(severityData);
+                    {activeSubSection !== 'complaints' ? (
+                      <>
+                        {/* Closed View: show only selected symptom chips */}
+                        <div className="d-flex gap-3 flex-wrap">
+                          {selectedSymptoms.map((each, index) => {
+                            const severityData = symptomSeverityData[each?.id];
+                            const label = each?.symptomes || each?.label || each?.name || '';
+                            const severityText = getSeverityText(severityData);
 
-            return (
-              <Tag
-                key={`most-${symptom.data.id}`}
-                className="m-1 th-pointer"
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={!isSelected ? getRandomColor(index) : ""}
-                onClick={() => {
-                  if (!isSelected) {
-                    onSymptomSelect(symptom.value, symptom);
-                    // Auto-open popup if enabled
-                    if (enableSymptomPopup) {
-                      setTimeout(() => {
-                        setSymptomSeverityModalData({
-                          open: true,
-                          symptom: symptom.data.id,
-                          symptomData: { label: symptom.value },
-                        });
-                      }, 100);
-                    }
-                  } else {
-                    if (enableSymptomPopup) {
-                      setSymptomSeverityModalData({
-                        open: true,
-                        symptom: symptom.data.id,
-                        symptomData: { label: symptom.data.symptomes },
-                        severityData: symptomSeverityData[symptom.data.id],
-                      });
-                    } else {
-                      // Remove if popup disabled
-                      handleRemoveSymptoms(symptom.data.id);
-                      setPrefilledObservations(
-                        prefilledObservations?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.data.id
-                        )
-                      );
-                      setPrefilledDiagnosis(
-                        prefilledDiagnosis?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.data.id
-                        )
-                      );
-                    }
-                  }
-                }}
-              >
-                {symptom.value} {severityText}
-              </Tag>
-            );
-          })}
+                            return (
+                              <Tag
+                                key={`${each?.id || label}-${index}`}
+                                color={""}
+                                className="th-pointer my-1"
+                                closable
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                onClick={() => {
+                                  if (enableSymptomPopup) {
+                                    setSymptomSeverityModalData({
+                                      open: true,
+                                      symptom: each?.id,
+                                      symptomData: { label },
+                                      severityData: severityData,
+                                    });
+                                  } else {
+                                    // If popup disabled, remove symptom on click
+                                    handleRemoveSymptoms(each?.id);
+                                    setPrefilledObservations(
+                                      prefilledObservations?.filter(
+                                        (e) => e?.data?.symptomes_fk !== each?.id
+                                      )
+                                    );
+                                    setPrefilledDiagnosis(
+                                      prefilledDiagnosis?.filter(
+                                        (e) => e?.data?.symptomes_fk !== each?.id
+                                      )
+                                    );
+                                  }
+                                }}
+                                onClose={() => {
+                                  handleRemoveSymptoms(each?.id);
+                                  setPrefilledObservations(
+                                    prefilledObservations?.filter(
+                                      (e) => e?.data?.symptomes_fk !== each?.id
+                                    )
+                                  );
+                                  setPrefilledDiagnosis(
+                                    prefilledDiagnosis?.filter(
+                                      (e) => e?.data?.symptomes_fk !== each?.id
+                                    )
+                                  );
+                                }}
+                              >
+                                {label} {severityText}
+                              </Tag>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Open View */}
+                        <div>
+                          <AutoComplete
+                            className="w-100 my-2"
+                            value={symptomFieldValue}
+                            options={symptomOptions}
+                            style={{ width: 200 }}
+                            onSelect={onSymptomSelect}
+                            placeholder={
+                              <div>
+                                <SearchOutlined /> Search Symptoms...
+                              </div>
+                            }
+                            onChange={(newValue) => {
+                              if (validateSymptomInput(newValue) || newValue === "") {
+                                setSymptomFieldValue(newValue);
+                              } else {
+                                message.error("Invalid characters. Only letters, numbers, spaces, and basic punctuation are allowed.");
+                              }
+                            }}
+                            size="large"
+                            onKeyPress={(e) => {
+                              if (
+                                e.key === "Enter" &&
+                                !symptomLoading &&
+                                symptomFieldValue &&
+                                symptomFieldValue?.length > 3 &&
+                                validateSymptomInput(symptomFieldValue)
+                              ) {
+                                handleAddSymptom("Symptom", symptomFieldValue);
+                              } else if (e.key === "Enter" && !validateSymptomInput(symptomFieldValue)) {
+                                message.error("Invalid characters in symptom description");
+                              }
+                            }}
+                            suffixIcon={
+                              symptomLoading ? (
+                                <Spin />
+                              ) : symptomFieldValue &&
+                                symptomFieldValue?.length > 3 ? (
+                                <div
+                                  onClick={() => {
+                                    handleAddSymptom("Symptom", symptomFieldValue);
+                                  }}
+                                  style={{ pointerEvents: "auto" }}
+                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                                >
+                                  <EnterOutlined />
+                                </div>
+                              ) : (
+                                ""
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="d-flex gap-3 flex-wrap">
+                          {/* Most Used Symptoms */}
+                          {mostUsedSymptoms.map((symptom, index) => {
+                            const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
+                            const severityData = symptomSeverityData[symptom.data.id];
+                            const severityText = getSeverityText(severityData);
 
-          {/* Selected Only Symptoms */}
-          {selectedSymptoms
-            .filter(symptom => !mostUsedSymptoms.some(item => item.data.id === symptom.id))
-            .map((symptom, index) => {
-              const severityData = symptomSeverityData[symptom.id];
-              const severityText = getSeverityText(severityData);
+                            return (
+                              <Tag
+                                key={`most-${symptom.data.id}`}
+                                className="m-1 th-pointer"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                color={!isSelected ? getRandomColor(index) : ""}
+                                onClick={() => {
+                                  if (!isSelected) {
+                                    onSymptomSelect(symptom.value, symptom);
+                                    // Auto-open popup if enabled
+                                    if (enableSymptomPopup) {
+                                      setTimeout(() => {
+                                        setSymptomSeverityModalData({
+                                          open: true,
+                                          symptom: symptom.data.id,
+                                          symptomData: { label: symptom.value },
+                                        });
+                                      }, 100);
+                                    }
+                                  } else {
+                                    if (enableSymptomPopup) {
+                                      setSymptomSeverityModalData({
+                                        open: true,
+                                        symptom: symptom.data.id,
+                                        symptomData: { label: symptom.data.symptomes },
+                                        severityData: symptomSeverityData[symptom.data.id],
+                                      });
+                                    } else {
+                                      // Remove if popup disabled
+                                      handleRemoveSymptoms(symptom.data.id);
+                                      setPrefilledObservations(
+                                        prefilledObservations?.filter(
+                                          (e) => e?.data?.symptomes_fk !== symptom.data.id
+                                        )
+                                      );
+                                      setPrefilledDiagnosis(
+                                        prefilledDiagnosis?.filter(
+                                          (e) => e?.data?.symptomes_fk !== symptom.data.id
+                                        )
+                                      );
+                                    }
+                                  }
+                                }}
+                              >
+                                {symptom.value} {severityText}
+                              </Tag>
+                            );
+                          })}
 
-              return (
-                <Tag
-                  key={`selected-${symptom.id}`}
-                  color=""
-                  closable
-                  style={{ cursor: "pointer", fontSize: "16px" }}
-                  onClick={() => {
-                    if (enableSymptomPopup) {
-                      setSymptomSeverityModalData({
-                        open: true,
-                        symptom: symptom.id,
-                        symptomData: { label: symptom.symptomes },
-                        severityData: symptomSeverityData[symptom.id],
-                      });
-                    } else {
-                      // Remove if popup disabled
-                      handleRemoveSymptoms(symptom.id);
-                      setPrefilledObservations(
-                        prefilledObservations?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.id
-                        )
-                      );
-                      setPrefilledDiagnosis(
-                        prefilledDiagnosis?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.id
-                        )
-                      );
-                    }
-                  }}
-                  onClose={() => {
-                    handleRemoveSymptoms(symptom.id);
-                    setPrefilledObservations(
-                      prefilledObservations?.filter(
-                        (e) => e?.data?.symptomes_fk !== symptom.id
-                      )
-                    );
-                    setPrefilledDiagnosis(
-                      prefilledDiagnosis?.filter(
-                        (e) => e?.data?.symptomes_fk !== symptom.id
-                      )
-                    );
-                  }}
-                >
-                  {symptom.symptomes} {severityText}
-                </Tag>
-              );
-            })}
-        </div>
-      </>
-    )}
-  </div>
-)}
+                          {/* Selected Only Symptoms */}
+                          {selectedSymptoms
+                            .filter(symptom => !mostUsedSymptoms.some(item => item.data.id === symptom.id))
+                            .map((symptom, index) => {
+                              const severityData = symptomSeverityData[symptom.id];
+                              const severityText = getSeverityText(severityData);
+
+                              return (
+                                <Tag
+                                  key={`selected-${symptom.id}`}
+                                  color=""
+                                  closable
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  onClick={() => {
+                                    if (enableSymptomPopup) {
+                                      setSymptomSeverityModalData({
+                                        open: true,
+                                        symptom: symptom.id,
+                                        symptomData: { label: symptom.symptomes },
+                                        severityData: symptomSeverityData[symptom.id],
+                                      });
+                                    } else {
+                                      // Remove if popup disabled
+                                      handleRemoveSymptoms(symptom.id);
+                                      setPrefilledObservations(
+                                        prefilledObservations?.filter(
+                                          (e) => e?.data?.symptomes_fk !== symptom.id
+                                        )
+                                      );
+                                      setPrefilledDiagnosis(
+                                        prefilledDiagnosis?.filter(
+                                          (e) => e?.data?.symptomes_fk !== symptom.id
+                                        )
+                                      );
+                                    }
+                                  }}
+                                  onClose={() => {
+                                    handleRemoveSymptoms(symptom.id);
+                                    setPrefilledObservations(
+                                      prefilledObservations?.filter(
+                                        (e) => e?.data?.symptomes_fk !== symptom.id
+                                      )
+                                    );
+                                    setPrefilledDiagnosis(
+                                      prefilledDiagnosis?.filter(
+                                        (e) => e?.data?.symptomes_fk !== symptom.id
+                                      )
+                                    );
+                                  }}
+                                >
+                                  {symptom.symptomes} {severityText}
+                                </Tag>
+                              );
+                            })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  )}
                   {/* Findings (formerly Observation) */}
                   {getEmrSetting('findings', 'show') && (
                     <div ref={findingsRef} id="findings" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
@@ -15394,7 +15677,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             <Droppable droppableId="prescriptionTable">
                               {(provided) => (
                                 <table
-                                  className="w-100 mt-2"
+                                  className="w-100 mt-2 medicine-header"
                                   style={{
                                     width: "100%",
                                     whiteSpace: "nowrap",
@@ -16020,26 +16303,26 @@ const handleMedicineSearch = async (searchTerm) => {
                     {/* Advice */}
                     {getEmrSetting('advice', 'show') && (
                     <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-  <div className="d-flex mb-1 justify-content-between align-items-center"
-    onClick={() => toggleSubSection('advice')}
-    style={{ cursor: 'pointer' }}
-  >
-    <SectionHeader
-      title={"Advice"}
-      icon={<i className="fas fa-comment-medical"></i>}
-      iconBgColor={"#15803D"}
-      iconColor={"#fff"}
-    />
-    <div className="ms-auto d-flex align-items-center">
-      <DownOutlined
-        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-        style={{
-          fontSize: "16px",
-          marginRight: "8px",
-        }}
-      />
-    </div>
-  </div>
+                  <div className="d-flex mb-1 justify-content-between align-items-center"
+                    onClick={() => toggleSubSection('advice')}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <SectionHeader
+                      title={"Advice"}
+                      icon={<i className="fas fa-comment-medical"></i>}
+                      iconBgColor={"#15803D"}
+                      iconColor={"#fff"}
+                    />
+                    <div className="ms-auto d-flex align-items-center">
+                      <DownOutlined
+                        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
+                        style={{
+                          fontSize: "16px",
+                          marginRight: "8px",
+                        }}
+                      />
+                    </div>
+                  </div>
   <div>
     <div
       className={`my-2 rounded`}

@@ -169,6 +169,25 @@
   max-height: 1000px; /* large enough to fit full content */
 }
 
+.medicine-header {
+  border-collapse: separate;
+  border-spacing: 4px 12px;
+}
+
+.medicine-header th, .medicine-header td {
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+}
+
+.medicine-header th {
+  font-weight: 600;
+  background-color: #f0f0f0;
+}
+.medicine-header td:last-child, .medicine-header th:last-child {
+  border: none;
+}
+
 @media (max-width: 1400px) {
     .sidebar-nav-container {
       display: none;
