@@ -4,14 +4,25 @@
   height: 100%;
 }
 
-/* Tablet: 768px–1199px */
+.phone-prop-illustration {
+  max-width: 300px;
+  aspect-ratio: 477 / 967;
+  background-image: url('../../assest/images/code/phone_prop.svg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+/* Tablet: 768px-1199px */
 @media (max-width: 1199px) {
-  .device-list-container{
+  .device-list-container {
     height: 60%;
   }
+
   .scanner-container {
     height: 40%;
   }
+
   .hide-on-tablet {
     display: none !important;
   }
@@ -27,4 +38,3 @@
     height: 60%;
   }
 }
-

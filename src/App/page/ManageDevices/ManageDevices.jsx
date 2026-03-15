@@ -5,7 +5,6 @@ import { MobileOutlined, DesktopOutlined, LogoutOutlined } from '@ant-design/ico
 import dayjs from 'dayjs'; // Optional: for formatting time
 import { CodeVerifierModal, TVPairing } from '../../component/TVParing'
 import DevicesSVG from '../../assest/images/dashboard/devices.svg'
-import PhonePropSVG from '../../assest/images/code/phone_prop.svg'
 import './ManageDevices.css';
 import axios from 'axios';
 
@@ -192,16 +191,11 @@ const ManageDevices = () => {
                       alignItems: 'center',
                     }}
                   >
-                    <img
-                      src={PhonePropSVG}
-                      alt="Phone"
-                      className='hide-on-tablet'
-                      style={{
-                        width: '100%',
-                        maxWidth: '300px',
-                        height: 'auto',
-                        objectFit: 'contain',
-                      }}
+                    <div
+                      role="img"
+                      aria-label="Phone"
+                      className='hide-on-tablet phone-prop-illustration'
+                      style={{ width: '100%' }}
                     />
                   </div>
                   <div
