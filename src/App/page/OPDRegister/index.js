@@ -12,6 +12,7 @@ import {
   EditOutlined,
   SaveOutlined,
   MoreOutlined,
+  PrinterOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -353,7 +354,7 @@ function OPDRegister() {
     });
   }
 
-  const downloadInvoice = async (data) => {
+  const createInvoicePdf = async (data) => {
     let params = { appointment: data?.id };
     setInvoiceStates((prev) => ({
       ...prev,
@@ -395,24 +396,53 @@ function OPDRegister() {
         
         const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
         const qrCodeDataUrl = await generateQR(qrLink);
-        const pdfBlob = generateInvoice(details, qrCodeDataUrl);
-        const blobUrl = URL.createObjectURL(pdfBlob);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = blobUrl;
-        downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        URL.revokeObjectURL(blobUrl);
-        message.success("Invoice will be downloaded!");
+        return generateInvoice(details, qrCodeDataUrl);
       })
-      .catch(() => message.error("Failed to load payment history!"))
+      .catch(() => {
+        message.error("Failed to load invoice!");
+        return null;
+      })
       .finally(() => {
         setInvoiceStates((prev) => ({
           id: null,
           loading: false,
         }));
       });
+  };
+
+  const downloadInvoice = async (data) => {
+    const pdfBlob = await createInvoicePdf(data);
+    if (!pdfBlob) return;
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const downloadLink = document.createElement("a");
+    downloadLink.href = blobUrl;
+    downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    URL.revokeObjectURL(blobUrl);
+    message.success("Invoice downloaded successfully!");
+  };
+
+  const printInvoice = async (data) => {
+    const pdfBlob = await createInvoicePdf(data);
+    if (!pdfBlob) return;
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const printWindow = window.open(blobUrl, "_blank");
+
+    if (!printWindow) {
+      URL.revokeObjectURL(blobUrl);
+      message.error("Unable to open print preview. Please allow pop-ups.");
+      return;
+    }
+
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    };
   };
 
   const handleCloseAppointment = (data) => {
@@ -1113,6 +1143,12 @@ function OPDRegister() {
             placement="bottomRight"
             menu={{
               items: [
+                {
+                  key: "print-invoice",
+                  icon: <PrinterOutlined />,
+                  label: "Print Invoice",
+                  onClick: () => printInvoice(data),
+                },
                 {
                   key: "download-invoice",
                   icon: <DownloadOutlined />,

@@ -175,6 +175,39 @@ function calculateAge(dob) {
   return age;
 }
 
+function isABHAVerified(details) {
+  const flagCandidates = [
+    details?.patient__is_abha_verified,
+    details?.patient__abha_verified,
+    details?.is_abha_verified,
+    details?.abha_verified,
+    details?.patient__isAbhaVerified,
+    details?.patient__abhaIsVerified,
+    details?.isAbhaVerified,
+    details?.abhaIsVerified,
+  ];
+
+  const statusCandidates = [
+    details?.patient__abha_verification_status,
+    details?.abha_verification_status,
+    details?.patient__abhaVerificationStatus,
+    details?.abhaVerificationStatus,
+  ];
+
+  const explicitFlag = flagCandidates.find(
+    (value) => value !== undefined && value !== null
+  );
+
+  if (explicitFlag !== undefined) {
+    return Boolean(explicitFlag);
+  }
+
+  return statusCandidates.some(
+    (status) =>
+      typeof status === "string" && status.toLowerCase() === "verified"
+  );
+}
+
 function PatientCard({ details, onClick, selected, collapsed }) {
   const navigate = useNavigate();
   let name = [
@@ -259,7 +292,10 @@ function PatientCard({ details, onClick, selected, collapsed }) {
       </div>
       {!collapsed && (
         <div className="patient-card__details">
-          <h6>{name}</h6>
+          <h6 className="d-flex align-items-center gap-2 flex-wrap">
+            <span>{name}</span>
+            {isABHAVerified(details) && <Tag color="blue">ABHA</Tag>}
+          </h6>
           <p className="m-0">
             {patientAge && `${patientAge}, `}
             <span className="text-capitalize">{details?.patient__gender}</span>

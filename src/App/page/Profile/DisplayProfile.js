@@ -490,6 +490,17 @@ const DisplayProfile = () => {
     </Select.Option>
   ));
 
+  const nameValidationRule = {
+    pattern: /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/,
+    message: "Only letters, spaces, apostrophes, and hyphens are allowed",
+  };
+
+  const normalizeTextInput = (value) =>
+    (value || "").replace(/\s+/g, " ").trimStart();
+
+  const disableFutureDates = (current) =>
+    current && current.endOf("day").isAfter(dayjs().endOf("day"));
+
   const formatTitleCase = (value = "") =>
     String(value)
       .trim()
@@ -810,9 +821,11 @@ const DisplayProfile = () => {
                     label="First Name"
                     rules={[
                       { required: true, message: "Please enter first name" },
+                      nameValidationRule,
                     ]}
+                    normalize={normalizeTextInput}
                   >
-                    <Input placeholder="First Name" />
+                    <Input placeholder="First Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
@@ -822,15 +835,28 @@ const DisplayProfile = () => {
                     label="Last Name"
                     rules={[
                       { required: true, message: "Please enter last name" },
+                      nameValidationRule,
                     ]}
+                    normalize={normalizeTextInput}
                   >
-                    <Input placeholder="Last Name" />
+                    <Input placeholder="Last Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
                 <Col xs={24} sm={12} md={12} lg={6} xl={6}>
-                  <Form.Item name={"middle_name"} label="Middle Name">
-                    <Input placeholder="Middle Name" />
+                  <Form.Item
+                    name={"middle_name"}
+                    label="Middle Name"
+                    rules={[
+                      {
+                        pattern: /^$|^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/,
+                        message:
+                          "Only letters, spaces, apostrophes, and hyphens are allowed",
+                      },
+                    ]}
+                    normalize={normalizeTextInput}
+                  >
+                    <Input placeholder="Middle Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
@@ -839,10 +865,16 @@ const DisplayProfile = () => {
                     name="birth_date"
                     label="Date of Birth"
                     rules={[
-                      { required: true, message: "Please enter birth date" },
+                      {
+                        required: true,
+                        message: "Please select date of birth",
+                      },
                     ]}
                   >
-                    <DatePicker style={{ width: "100%" }} />
+                    <DatePicker
+                      style={{ width: "100%" }}
+                      disabledDate={disableFutureDates}
+                    />
                   </Form.Item>
                 </Col>
 
@@ -943,7 +975,7 @@ const DisplayProfile = () => {
                         onClick={() => setIsNewAddress(true)}
                         style={commonButtonStyle}
                       >
-                        + Add New Address
+                        Add New Address
                       </Button>
                     </div>
                   </div>
@@ -968,7 +1000,7 @@ const DisplayProfile = () => {
             </Form>
           </Col>
           <Col xs={24} sm={24} md={24} lg={12} xl={12}>
-            <Card className="mt-4" title={"Profile Picture"} style={{ border: "1px solid #d9d9d9" }}>
+            <Card title={"Profile Picture"} style={{ border: "1px solid #d9d9d9" }}>
               <Row gutter={16}>
                 <Col xs={24} sm={24} md={24} lg={24} xl={12}>
                   <div style={{ textAlign: "center", marginBottom: "16px" }}>
