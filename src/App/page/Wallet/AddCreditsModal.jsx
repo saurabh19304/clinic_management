@@ -1350,7 +1350,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
         <Space>
           {presetAmounts.map(amount => (
             <Button key={amount} type={selectedAmount === amount ? "primary" : "default"} onClick={() => handlePresetClick(amount)}>
-              +{amount}
+              Add {amount}
             </Button>
           ))}
         </Space>

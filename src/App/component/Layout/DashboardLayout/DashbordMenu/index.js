@@ -194,13 +194,6 @@ export const settingsMenu = [
         roles: [6, 7, 8],
         key: 11.3,
       },
-      {
-        icon: <TeamOutlined />,
-        label: "Invite User",
-        route: "/config/office-invites",
-        roles: [7, 8],
-        key: 11.4,
-      },
     ],
   },
   {
@@ -244,5 +237,12 @@ export const settingsMenu = [
     route: "/config/emr",
     roles: [4, 7],
     key: 17,
+  },
+  {
+    icon: <TeamOutlined />,
+    label: "Invite User",
+    route: "/config/office-invites",
+    roles: [7, 8],
+    key: 18,
   },
 ];

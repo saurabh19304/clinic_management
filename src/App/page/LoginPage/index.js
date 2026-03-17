@@ -1070,6 +1070,18 @@ const LoginPage = () => {
     };
   }, [isIOS, keyboardHeight]);
 
+  const getPostLoginRedirectPath = useCallback(() => {
+    if (authValue?.currUser?.default_branch) {
+      return "/";
+    }
+    return "/select-office";
+  }, [authValue?.currUser?.default_branch]);
+
+  const handleManualDashboardRedirect = useCallback(() => {
+    const redirectPath = getPostLoginRedirectPath();
+    handleExternalNavigation(redirectPath, false, true);
+  }, [getPostLoginRedirectPath, handleExternalNavigation]);
+
   // Redirect if already logged in
   if (authValue?.token) {
     if (isFromWellDoneSite) {
@@ -1089,9 +1101,7 @@ const LoginPage = () => {
               <p>You are being redirected to the dashboard...</p>
               <IOSButton 
                 type="primary" 
-                onClick={() => {
-                  handleExternalNavigation("/dashboard", false, true);
-                }}
+                onClick={handleManualDashboardRedirect}
                 data-touchable="true"
               >
                 Click here if not redirected automatically

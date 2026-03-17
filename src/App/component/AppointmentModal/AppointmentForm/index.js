@@ -57,6 +57,7 @@ export default function AppointmentForm({
   const [inputVisible, setInputVisible] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef(null);
+  const reasonSelectRef = useRef(null);
   const {
     selectedBranch,
     selectedDoctorDetails,
@@ -568,6 +569,13 @@ export default function AppointmentForm({
         form.setFieldValue('other_reason', value);
       }
     }
+  };
+
+  const handleReasonSelect = (value) => {
+    handleSelectChange(value);
+    setInputVisible(false);
+    setInputValue("");
+    reasonSelectRef.current?.blur?.();
   };
 
   // Refresh equeue data using the new unified API
@@ -1220,12 +1228,14 @@ export default function AppointmentForm({
                   rules={[{ required: false, message: "Reason is required!" }]}
                 >
                   <Select
+                    ref={reasonSelectRef}
                     showSearch
                     placeholder="Select or type to add new reason..."
                     loading={symptomsLoading}
                     filterOption={false}
                     onSearch={handleSearch}
                     onChange={handleSelectChange}
+                    onSelect={handleReasonSelect}
                     notFoundContent={null}
                     allowClear
                     dropdownRender={(menu) => (
