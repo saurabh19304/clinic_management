@@ -1406,10 +1406,27 @@ const Campaigns = () => {
           isEditing ? (
             // Edit mode footer - only show for non-sent campaigns
             selectedCampaign && !isSentCampaign(selectedCampaign) ? (
-              <>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                  gap: "12px",
+                  width: "100%",
+                }}
+              >
                 <Button
                   icon={<CloseOutlined />}
                   onClick={handleCancelEdit}
+                  style={{
+                    height: "40px",
+                    padding: "0 18px",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
                   Cancel
                 </Button>
@@ -1418,10 +1435,19 @@ const Campaigns = () => {
                   icon={<SaveOutlined />}
                   onClick={handleSaveClick}
                   loading={updateLoading}
+                  style={{
+                    height: "40px",
+                    padding: "0 18px",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
                   Save Changes
                 </Button>
-              </>
+              </div>
             ) : (
               // For sent campaigns in edit mode (shouldn't happen), just show close button
               <Button

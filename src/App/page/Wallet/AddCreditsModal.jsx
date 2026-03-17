@@ -1121,6 +1121,13 @@ import axios from "axios";
 
 const { Text, Title } = Typography;
 
+const ADDRESS_VALIDATION = {
+  houseNo: /^(?=.*[A-Za-z0-9])[A-Za-z0-9][A-Za-z0-9\s,./#-]{1,79}$/,
+  area: /^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9\s,./#-]{2,99}$/,
+  town: /^(?=.*[A-Za-z])[A-Za-z][A-Za-z\s.-]{1,59}$/,
+  pincode: /^[1-9][0-9]{5}$/,
+};
+
 const AddCreditsModal = ({ visible, onClose }) => {
   const [selectedAmount, setSelectedAmount] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
@@ -1244,26 +1251,28 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
   const handleEdit = () => setEditMode(true);
 
-  const handleSave = () => {
-    form.validateFields()
-      .then(values => {
-        // Find state ID by name for storage - search in allStates
-        const stateObj = allStates.find(state => state.name === values.state);
-        const stateId = stateObj ? stateObj.id : values.state;
-        
-        setBillingDetails({
-          ...billingDetails,
-          address: values.houseNo,
-          city: values.area,
-          pincode: values.pinCode,
-          state: stateId, // Store the ID for API compatibility
-          district: values.district
-        });
-        setEditMode(false);
-      })
-      .catch(errorInfo => {
-        console.log('Validation failed:', errorInfo);
-      });
+  const persistBillingDetails = (values) => {
+    const stateObj = allStates.find((state) => state.name === values.state);
+    const stateId = stateObj ? stateObj.id : values.state;
+
+    setBillingDetails({
+      ...billingDetails,
+      address: values.houseNo.trim(),
+      city: values.area.trim(),
+      pincode: values.pinCode.trim(),
+      state: stateId,
+      district: values.district?.trim(),
+    });
+    setEditMode(false);
+  };
+
+  const handleSave = async () => {
+    try {
+      const values = await form.validateFields();
+      persistBillingDetails(values);
+    } catch (errorInfo) {
+      console.log('Validation failed:', errorInfo);
+    }
   };
 
   const handleCancel = () => {
@@ -1292,9 +1301,20 @@ const AddCreditsModal = ({ visible, onClose }) => {
       .catch(() => message.error('Failed to copy to clipboard'));
   };
 
-  const handleProceed = (e) => {
+  const handleProceed = async (e) => {
     e.preventDefault();
     if (!isValidAmount()) return;
+
+    if (editMode) {
+      try {
+        const values = await form.validateFields();
+        persistBillingDetails(values);
+      } catch (errorInfo) {
+        console.log('Validation failed:', errorInfo);
+        return;
+      }
+    }
+
     const baseAmount = getAmount();
     const netPayableAmount = calculateNetAmount();
     // Changed from > 200000 to >= 200000
@@ -1479,18 +1499,36 @@ const AddCreditsModal = ({ visible, onClose }) => {
                     <Form.Item
                       label={<span>House No./Building/Apartment<span style={{ color: "red" }}> *</span></span>}
                       name="houseNo"
-                      rules={[{ required: true, message: "This field is required" }]}
+                      rules={[
+                        { required: true, message: "Please enter House No. / Building / Apartment" },
+                        { whitespace: true, message: "House No. / Building / Apartment cannot be empty" },
+                        { max: 80, message: "House No. / Building / Apartment cannot exceed 80 characters" },
+                        {
+                          transform: (value) => value?.trim(),
+                          pattern: ADDRESS_VALIDATION.houseNo,
+                          message: "Enter a valid house/building/apartment value using 2-80 characters.",
+                        },
+                      ]}
                     >
-                      <Input placeholder="Enter house/building number" />
+                      <Input placeholder="Enter house/building number" maxLength={80} />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12}>
                     <Form.Item
                       label={<span>Area/Colony/Street/Sector/Village<span style={{ color: "red" }}> *</span></span>}
                       name="area"
-                      rules={[{ required: true, message: "This field is required" }]}
+                      rules={[
+                        { required: true, message: "Please enter Area / Colony / Street / Sector / Village" },
+                        { whitespace: true, message: "Area / Colony / Street / Sector / Village cannot be empty" },
+                        { max: 100, message: "Area / Colony / Street / Sector / Village cannot exceed 100 characters" },
+                        {
+                          transform: (value) => value?.trim(),
+                          pattern: ADDRESS_VALIDATION.area,
+                          message: "Enter a valid area using 3-100 characters with letters, numbers, spaces, or , . / # -",
+                        },
+                      ]}
                     >
-                      <Input placeholder="Enter area/colony/street" />
+                      <Input placeholder="Enter area/colony/street" maxLength={100} />
                     </Form.Item>
                   </Col>
                 </Row>
@@ -1504,9 +1542,17 @@ const AddCreditsModal = ({ visible, onClose }) => {
                     <Form.Item
                       label={<span>Town/City<span style={{ color: "red" }}> *</span></span>}
                       name="town"
-                      rules={[{ required: true, message: "This field is required" }]}
+                      rules={[
+                        { required: true, message: "Please enter Town / City" },
+                        { whitespace: true, message: "Town / City cannot be empty" },
+                        {
+                          transform: (value) => value?.trim(),
+                          pattern: ADDRESS_VALIDATION.town,
+                          message: "Enter a valid town/city name using 2-60 letters, spaces, dots, or hyphens.",
+                        },
+                      ]}
                     >
-                      <Input placeholder="Enter town/city" />
+                      <Input placeholder="Enter town/city" maxLength={60} />
                     </Form.Item>
                   </Col>
                 </Row>
@@ -1515,28 +1561,43 @@ const AddCreditsModal = ({ visible, onClose }) => {
                     <Form.Item
                       label={<span>Pin Code<span style={{ color: "red" }}> *</span></span>}
                       name="pinCode"
+                      getValueFromEvent={(e) =>
+                        e?.target?.value?.replace(/\D/g, "").slice(0, 6) ?? ""
+                      }
                       rules={[
-                        { required: true, message: "This field is required" },
-                        { pattern: /^[0-9]{6}$/, message: "Please enter a valid 6-digit pin code" }
+                        { required: true, message: "Please enter Pin Code" },
+                        {
+                          transform: (value) => value?.trim(),
+                          pattern: ADDRESS_VALIDATION.pincode,
+                          message: "Pin Code must be exactly 6 digits and cannot start with 0.",
+                        }
                       ]}
                     >
-                      <Input placeholder="Enter 6-digit pin code" maxLength={6} />
+                      <Input placeholder="Enter 6-digit pin code" maxLength={6} inputMode="numeric" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={8}>
                     <Form.Item
                       label={<span>District Name<span style={{ color: "red" }}> *</span></span>}
                       name="district"
-                      rules={[{ required: true, message: "This field is required" }]}
+                      rules={[
+                        { required: true, message: "Please enter District Name" },
+                        { whitespace: true, message: "District Name cannot be empty" },
+                        {
+                          transform: (value) => value?.trim(),
+                          pattern: /^(?=.*[A-Za-z])[A-Za-z][A-Za-z\s.-]{1,59}$/,
+                          message: "Enter a valid district name using 2-60 letters, spaces, dots, or hyphens.",
+                        },
+                      ]}
                     >
-                      <Input placeholder="Enter district name" />
+                      <Input placeholder="Enter district name" maxLength={60} />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={8}>
                     <Form.Item
                       label={<span>State/Province/Region<span style={{ color: "red" }}> *</span></span>}
                       name="state"
-                      rules={[{ required: true, message: "This field is required" }]}
+                      rules={[{ required: true, message: "Please select State / Province / Region" }]}
                     >
                       <Select
                         showSearch

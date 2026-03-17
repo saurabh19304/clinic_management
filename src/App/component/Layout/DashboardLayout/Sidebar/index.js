@@ -118,6 +118,9 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     const settingsRoute = role === 8 ? '/config/office-profile' : '/config/doctor-profile';
     handleNavigation(settingsRoute);
   };
+
+  const brandLabel = "Well-done Health";
+
   return (
     <React.Fragment>
       <MyDesktop>
@@ -144,28 +147,29 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             <div>
               <Space
                 className="demo-logo-vertical p-2 py-3 text-center d-flex justify-content-center"
-                align="end"
+                align="center"
                 style={{ 
                   letterSpacing: "1px", 
                   fontSize: "16px", 
-                  gap: 2.2,
+                  gap: 8,
                   color: "#000000",
                   borderBottom: "1px solid #f0f0f0",
-                  marginBottom: "8px"
+                  marginBottom: "8px",
+                  minHeight: "64px"
                 }}
               >
                 <img  
-                  style={{ cursor: "pointer" }}  
+                  style={{ cursor: "pointer", display: "block" }}  
                   onClick={handleLogoClick}   
                   src={Logo} 
-                  height={30} 
+                  height={32} 
                   alt="Logo"
                 />
                 <span 
-                  style={{ cursor: "pointer", fontWeight: "600" }} 
+                  style={{ cursor: "pointer", fontWeight: "600", lineHeight: 1.2 }} 
                   onClick={() => handleNavigation('/')}
                 > 
-                  {!collapsed && "WellDone"}  
+                  {!collapsed && brandLabel}
                 </span>
               </Space>
 
@@ -229,17 +233,18 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           title={
             <Space
               className="demo-logo-vertical p-2 text-center d-flex justify-content-center"
-              align="end"
+              align="center"
               style={{ 
                 letterSpacing: "1px", 
                 fontSize: "16px", 
-                gap: 1,
+                gap: 8,
                 color: "#000000",
-                fontWeight: "600"
+                fontWeight: "600",
+                minHeight: "48px"
               }}
             >
-              <img src={Logo} height={30} alt="Logo" />
-              {"WellDone"}
+              <img src={Logo} height={32} alt="Logo" style={{ display: "block" }} />
+              {brandLabel}
             </Space>
           }
         >

@@ -226,7 +226,7 @@ export const settingsMenu = [
   },
   {
     icon: <FaUsersGear />,
-    label: "Equeue Settings",
+    label: "Queue Settings",
     route: "/config/equeue",
     roles: [4, 7],
     key: 15,
