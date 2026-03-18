@@ -76,6 +76,33 @@ export default function PatientForm({
   // New state for UHID search
   const [searchUhid, setSearchUhid] = useState("");
 
+  const isABHAVerified = (patient) => {
+    const flagCandidates = [
+      patient?.is_abha_verified,
+      patient?.abha_verified,
+      patient?.isAbhaVerified,
+      patient?.abhaIsVerified,
+    ];
+
+    const statusCandidates = [
+      patient?.abha_verification_status,
+      patient?.abhaVerificationStatus,
+    ];
+
+    const explicitFlag = flagCandidates.find(
+      (value) => value !== undefined && value !== null
+    );
+
+    if (explicitFlag !== undefined) {
+      return Boolean(explicitFlag);
+    }
+
+    return statusCandidates.some(
+      (status) =>
+        typeof status === "string" && status.toLowerCase() === "verified"
+    );
+  };
+
   // Function to split full name into first, middle, and last name
   const splitFullName = (fullName) => {
     if (!fullName || typeof fullName !== 'string') {
@@ -946,6 +973,11 @@ export default function PatientForm({
                             <span className="patient-gender">
                               ({each?.gender?.substring(0, 1)?.toUpperCase()})
                             </span>
+                            {isABHAVerified(each) && (
+                              <Tag color="blue" className="ms-2">
+                                ABHA
+                              </Tag>
+                            )}
                           </div>
                           
                           {/* Display UHID if available */}

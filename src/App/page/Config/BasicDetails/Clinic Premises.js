@@ -34,7 +34,8 @@ const ClinicPremises = () => {
   const [indoorPhotos, setIndoorPhotos] = useState([]);
   const [pageSetupId, setPageSetupId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [uploadingOutdoor, setUploadingOutdoor] = useState(false);
+  const [uploadingIndoor, setUploadingIndoor] = useState(false);
 
   // Fetch existing images on component mount
   useEffect(() => {
@@ -99,7 +100,9 @@ const ClinicPremises = () => {
       return false;
     }
 
-    setUploading(true);
+    const setUploadingState = type === 'outdoor' ? setUploadingOutdoor : setUploadingIndoor;
+
+    setUploadingState(true);
     const formData = new FormData();
     formData.append('page_setup', pageSetupId);
     formData.append('image_type', type);
@@ -136,15 +139,14 @@ const ClinicPremises = () => {
 
         message.success(`${file.name} uploaded successfully`);
       }
-      
-      setUploading(false);
-      return false; // Prevent default upload behavior
     } catch (error) {
       console.error('Error uploading image:', error);
       message.error(`Failed to upload ${file.name}`);
-      setUploading(false);
-      return false;
+    } finally {
+      setUploadingState(false);
     }
+
+    return false;
   };
 
   const handleRemove = async (uid, type) => {
@@ -260,13 +262,13 @@ const ClinicPremises = () => {
                   Upload photos of the clinic exterior, entrance, or signage to help patients recognize your location.
                 </Paragraph>
                 
-                <Dragger {...uploadProps('outdoor')} className="upload-area" disabled={uploading}>
+                <Dragger {...uploadProps('outdoor')} className="upload-area" disabled={uploadingOutdoor}>
                   <p className="ant-upload-drag-icon">
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
                   <p className="ant-upload-hint">Support for a single or bulk upload of outdoor clinic photos</p>
-                  {uploading && <Spin tip="Uploading..." />}
+                  {uploadingOutdoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 
                 {outdoorPhotos.length > 0 && (
@@ -338,13 +340,13 @@ const ClinicPremises = () => {
                   Upload photos of reception areas, treatment rooms, and equipment to showcase your clinic's facilities.
                 </Paragraph>
                 
-                <Dragger {...uploadProps('indoor')} className="upload-area" disabled={uploading}>
+                <Dragger {...uploadProps('indoor')} className="upload-area" disabled={uploadingIndoor}>
                   <p className="ant-upload-drag-icon">
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
                   <p className="ant-upload-hint">Support for a single or bulk upload of indoor clinic photos</p>
-                  {uploading && <Spin tip="Uploading..." />}
+                  {uploadingIndoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 
                 {indoorPhotos.length > 0 && (

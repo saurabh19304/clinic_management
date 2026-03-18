@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useProgress } from '../../../../context/ProgressContext';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import "./AadhaarAuthentication.css"
 
 // Constants
@@ -420,6 +421,7 @@ function AadhaarAuthentication() {
 
     const handleViewProfile = () => {
         setShowOldProfileModal(false);
+        notifyABHAVerificationUpdate();
         navigate('/abha/profile');
         setCurrentStep(1);
     };

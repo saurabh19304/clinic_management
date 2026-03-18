@@ -10,6 +10,8 @@ export default function ConcentCollection() {
     const [isAadhaarValid, setIsAadhaarValid] = useState(false);
     const [isAadhaarConfirmed, setIsAadhaarConfirmed] = useState(false);
     const [aadhaarError, setAadhaarError] = useState('');
+    const [hasConsent, setHasConsent] = useState(false);
+    const [consentError, setConsentError] = useState('');
     const { setAadhaar } = useProgress();
     const [verifying, setVerifying] = useState(false)
 
@@ -70,6 +72,11 @@ export default function ConcentCollection() {
             setAadhaarError('Please enter a valid Aadhaar number.');
             return;
         }
+        if (!hasConsent) {
+            setConsentError('Please provide your consent before proceeding.');
+            return;
+        }
+        setConsentError('');
         setVerifying(true)
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
@@ -87,6 +94,8 @@ export default function ConcentCollection() {
             setVerifying(false)
         }
     };
+
+    const sendOtpDisabled = !isAadhaarConfirmed || verifying || !hasConsent;
 
     return (
         <div>
@@ -174,11 +183,20 @@ export default function ConcentCollection() {
                                 <input
                                     type="checkbox"
                                     id="agree"
-                                    checked={true}
+                                    checked={hasConsent}
+                                    onChange={(event) => {
+                                        setHasConsent(event.target.checked);
+                                        if (consentError) {
+                                            setConsentError('');
+                                        }
+                                    }}
                                     className="consent-checkbox"
                                 />
                                 <label htmlFor="agree" className="consent-label">I agree</label>
                             </div>
+                            {consentError && (
+                                <p className="error-message">{consentError}</p>
+                            )}
                         </div>
                     </div>
 
@@ -187,8 +205,8 @@ export default function ConcentCollection() {
                             Back
                         </a>
                         <button
-                            disabled={!isAadhaarConfirmed || verifying}
-                            style={{ backgroundColor: `${(!isAadhaarConfirmed || verifying) ? "#afd6ff" : "#007bff"}` }}
+                            disabled={sendOtpDisabled}
+                            style={{ backgroundColor: `${sendOtpDisabled ? "#afd6ff" : "#007bff"}` }}
                             onClick={nextProcess}
                             className="next-button"
                         >

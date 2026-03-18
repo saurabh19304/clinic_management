@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import './MobileNumber.css';
 
 const MobileNumber = () => {
@@ -108,6 +109,7 @@ const MobileNumber = () => {
                         Ttoken: res.data.token
                     });
                     localStorage.setItem('token', newResponse.data.token);
+                    notifyABHAVerificationUpdate();
                     navigate('/abha/profile');
                 } catch (error) {
                     console.error('Error in user verification:', error);

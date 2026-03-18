@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useProgress } from '../../../../context/ProgressContext';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import './ABHA_AddressCreation.css';
 
 function ABHA_AddressCreation() {
@@ -53,6 +54,7 @@ function ABHA_AddressCreation() {
                     abhaAddress: abhaAddress,
                     token: token
                 })
+                notifyABHAVerificationUpdate();
                 navigate('/abha/profile')
 
             } catch (error) {

@@ -445,6 +445,23 @@ function OPDRegister() {
     };
   };
 
+  const getInvoiceMenuItems = (data) => [
+    {
+      key: "print-invoice",
+      icon: <PrinterOutlined />,
+      label: "Print Invoice",
+      disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
+      onClick: () => printInvoice(data),
+    },
+    {
+      key: "download-invoice",
+      icon: <DownloadOutlined />,
+      label: "Download Invoice",
+      disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
+      onClick: () => downloadInvoice(data),
+    },
+  ];
+
   const handleCloseAppointment = (data) => {
     setSpecificAppointmentData({
       loading: true,
@@ -1142,27 +1159,16 @@ function OPDRegister() {
             trigger={["click"]}
             placement="bottomRight"
             menu={{
-              items: [
-                {
-                  key: "print-invoice",
-                  icon: <PrinterOutlined />,
-                  label: "Print Invoice",
-                  onClick: () => printInvoice(data),
-                },
-                {
-                  key: "download-invoice",
-                  icon: <DownloadOutlined />,
-                  label: "Download Invoice",
-                  onClick: () => downloadInvoice(data),
-                },
-              ],
+              items: getInvoiceMenuItems(data),
             }}
           >
             <Button
               loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
               icon={<MoreOutlined />}
               size="small"
-            />
+            >
+              Invoice
+            </Button>
           </Dropdown>
         </Space>
       ),
