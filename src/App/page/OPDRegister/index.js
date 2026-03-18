@@ -12,7 +12,7 @@ import {
   EditOutlined,
   SaveOutlined,
   MoreOutlined,
-  PrinterOutlined,
+  EyeOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -361,53 +361,52 @@ function OPDRegister() {
       loading: true,
       id: data?.id,
     }));
-    
-    axios
-      .get(`/apiV1/service-history/`, { params: { ...params } })
-      .then(async (res) => {
-        const servicesPaid = transformData(res?.data);
-        const invoiceNo = generateInvoiceNo();
-        const details = {
-          appointmentDetails: {
-            appointmentNumber: data?.appointment_number,
-            appointmentDate: data?.appointment_date,
-            bookedDate: data?.created_at,
-            opdNumber: data?.equeue_no,
-          },
-          patientDetails: {
-            name: data?.patient_name,
-            age: data?.patient_age,
-            gender: data?.patient_gender,
-            address: data?.patient_address || "",
-            patientId: data?.patient,
-          },
-          clinicDetails: {
-            doctorName: data?.doctor_name,
-            clinicAddress: data?.clinic_address,
-            clinicPan: data?.clinic_pan,
-            clinicGst: data?.clinic_gst_no,
-            clinicName: data?.clinic_name,
-            clinicNameShort: data?.clinic_name_short,
-          },
-          servicesPaid: servicesPaid,
-          invoiceNo: invoiceNo,
-          invoiceDate: format("YYYY-MM-DD"),
-        };
-        
-        const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
-        const qrCodeDataUrl = await generateQR(qrLink);
-        return generateInvoice(details, qrCodeDataUrl);
-      })
-      .catch(() => {
-        message.error("Failed to load invoice!");
-        return null;
-      })
-      .finally(() => {
-        setInvoiceStates((prev) => ({
-          id: null,
-          loading: false,
-        }));
+
+    try {
+      const res = await axios.get(`/apiV1/service-history/`, {
+        params: { ...params },
       });
+      const servicesPaid = transformData(res?.data);
+      const invoiceNo = generateInvoiceNo();
+      const details = {
+        appointmentDetails: {
+          appointmentNumber: data?.appointment_number,
+          appointmentDate: data?.appointment_date,
+          bookedDate: data?.created_at,
+          opdNumber: data?.equeue_no,
+        },
+        patientDetails: {
+          name: data?.patient_name,
+          age: data?.patient_age,
+          gender: data?.patient_gender,
+          address: data?.patient_address || "",
+          patientId: data?.patient,
+        },
+        clinicDetails: {
+          doctorName: data?.doctor_name,
+          clinicAddress: data?.clinic_address,
+          clinicPan: data?.clinic_pan,
+          clinicGst: data?.clinic_gst_no,
+          clinicName: data?.clinic_name,
+          clinicNameShort: data?.clinic_name_short,
+        },
+        servicesPaid: servicesPaid,
+        invoiceNo: invoiceNo,
+        invoiceDate: format("YYYY-MM-DD"),
+      };
+
+      const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
+      const qrCodeDataUrl = await generateQR(qrLink);
+      return generateInvoice(details, qrCodeDataUrl);
+    } catch (error) {
+      message.error("Failed to load invoice!");
+      return null;
+    } finally {
+      setInvoiceStates((prev) => ({
+        id: null,
+        loading: false,
+      }));
+    }
   };
 
   const downloadInvoice = async (data) => {
@@ -425,33 +424,24 @@ function OPDRegister() {
     message.success("Invoice downloaded successfully!");
   };
 
-  const printInvoice = async (data) => {
+  const viewInvoice = async (data) => {
     const pdfBlob = await createInvoicePdf(data);
     if (!pdfBlob) return;
 
     const blobUrl = URL.createObjectURL(pdfBlob);
-    const printWindow = window.open(blobUrl, "_blank");
-
-    if (!printWindow) {
+    window.open(blobUrl, "_blank");
+    setTimeout(() => {
       URL.revokeObjectURL(blobUrl);
-      message.error("Unable to open print preview. Please allow pop-ups.");
-      return;
-    }
-
-    printWindow.onload = () => {
-      printWindow.focus();
-      printWindow.print();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    };
+    }, 5000);
   };
 
   const getInvoiceMenuItems = (data) => [
     {
-      key: "print-invoice",
-      icon: <PrinterOutlined />,
-      label: "Print Invoice",
+      key: "view-invoice",
+      icon: <EyeOutlined />,
+      label: "View Invoice",
       disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
-      onClick: () => printInvoice(data),
+      onClick: () => viewInvoice(data),
     },
     {
       key: "download-invoice",
