@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Layout, theme } from "antd";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -14,6 +14,8 @@ import MyMobile from "../../UtilComponents/MyMobile";
 // import NotificationBell from "../../../UtilComponents/NotificationBell";
 
 const { Content } = Layout;
+const APPOINTMENT_MODAL_HISTORY_KEY = "appointmentModalOpen";
+
 function ChatwootScript() {
   const location = useLocation();
 
@@ -69,14 +71,92 @@ const DashboardLayout = ({ children, visible }) => {
   const { openAppointmentModal } = storedData;
   const [collapsed, setCollapsed] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const modalOpenRef = useRef(false);
   const {
     token: { colorBgContainer },
   } = theme.useToken();
+
+  const syncAppointmentModalState = (isOpen) => {
+    setModalOpen(isOpen);
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "openAppointmentModal",
+        value: isOpen,
+      },
+    });
+  };
+
+  const clearAppointmentModalHistoryState = () => {
+    if (!window.history.state?.[APPOINTMENT_MODAL_HISTORY_KEY]) {
+      return;
+    }
+
+    const nextState = { ...(window.history.state || {}) };
+    delete nextState[APPOINTMENT_MODAL_HISTORY_KEY];
+    window.history.replaceState(nextState, "", window.location.href);
+  };
+
+  const closeAppointmentModal = ({ historyMode = "back" } = {}) => {
+    if (historyMode === "replace") {
+      clearAppointmentModalHistoryState();
+      syncAppointmentModalState(false);
+      return;
+    }
+
+    if (historyMode === "back" && window.history.state?.[APPOINTMENT_MODAL_HISTORY_KEY]) {
+      syncAppointmentModalState(false);
+      window.history.back();
+      return;
+    }
+
+    syncAppointmentModalState(false);
+  };
+
   useEffect(() => {
     if (openAppointmentModal) {
       setModalOpen(openAppointmentModal);
     }
   }, [openAppointmentModal]);
+
+  useEffect(() => {
+    modalOpenRef.current = modalOpen;
+  }, [modalOpen]);
+
+  useEffect(() => {
+    if (!modalOpen) {
+      return;
+    }
+
+    if (window.history.state?.[APPOINTMENT_MODAL_HISTORY_KEY]) {
+      return;
+    }
+
+    window.history.pushState(
+      {
+        ...(window.history.state || {}),
+        [APPOINTMENT_MODAL_HISTORY_KEY]: true,
+      },
+      "",
+      window.location.href
+    );
+  }, [modalOpen]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!modalOpenRef.current) {
+        return;
+      }
+
+      syncAppointmentModalState(false);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
 
   return visible ? (
     <Layout style={{ height: "100vh" }}>
@@ -96,14 +176,7 @@ const DashboardLayout = ({ children, visible }) => {
             setCollapsed={setCollapsed}
             collapsed={collapsed}
             modalOpen={() => {
-              setModalOpen(true);
-              dataValue.dispatch({
-                type: "SET_STATE",
-                payload: {
-                  key: "openAppointmentModal",
-                  value: true,
-                },
-              });
+              syncAppointmentModalState(true);
             }}
           />
           <ChatwootScript />
@@ -128,14 +201,7 @@ const DashboardLayout = ({ children, visible }) => {
             setCollapsed={setCollapsed}
             collapsed={collapsed}
             modalOpen={() => {
-              setModalOpen(true);
-              dataValue.dispatch({
-                type: "SET_STATE",
-                payload: {
-                  key: "openAppointmentModal",
-                  value: true,
-                },
-              });
+              syncAppointmentModalState(true);
             }}
           />
           <ChatwootScript />
@@ -158,16 +224,7 @@ const DashboardLayout = ({ children, visible }) => {
       {modalOpen && (
         <AppointmentModal
           modalVisible={modalOpen}
-          closeModal={() => {
-            setModalOpen(false);
-            dataValue.dispatch({
-              type: "SET_STATE",
-              payload: {
-                key: "openAppointmentModal",
-                value: false,
-              },
-            });
-          }}
+          closeModal={closeAppointmentModal}
         />
       )}
       <EqueueModal />

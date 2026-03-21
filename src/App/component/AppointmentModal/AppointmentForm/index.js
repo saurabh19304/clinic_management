@@ -43,6 +43,9 @@ export default function AppointmentForm({
   contact,
   selectedDoctor,
 }) {
+  const closeAfterSuccess = () => {
+    closeModal({ historyMode: "replace" });
+  };
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const [loading, setLoading] = useState(false);
@@ -900,7 +903,7 @@ export default function AppointmentForm({
         .then(() => {
           message.success("Slot Appointment Booked Successfully!");
           form.resetFields();
-          closeModal();
+          closeAfterSuccess();
           const newAppointmentCounter = appointmentCounter + 1;
           dataValue.dispatch({
             type: "SET_STATE",
@@ -946,7 +949,7 @@ export default function AppointmentForm({
         .then(() => {
           message.success("Appointment Booked Successfully!");
           form.resetFields();
-          closeModal();
+          closeAfterSuccess();
           const newAppointmentCounter = appointmentCounter + 1;
           dataValue.dispatch({
             type: "SET_STATE",
@@ -1103,7 +1106,7 @@ export default function AppointmentForm({
       // Close the modal and reset form after printing
       setShowPrintModal(false);
       form.resetFields();
-      closeModal();
+      closeAfterSuccess();
     }, 500);
   };
   
