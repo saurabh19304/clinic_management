@@ -27,6 +27,8 @@ import BackButton from "../../../component/BackButton/BackButton";
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
+const MAX_FILE_SIZE_MB = 10;
+const MAX_IMAGES_PER_SECTION = 10;
 
 const ClinicPremises = () => {
   const navigate = useNavigate();
@@ -95,9 +97,21 @@ const ClinicPremises = () => {
   };
 
   const handleUpload = async (file, type) => {
+    const currentPhotos = type === 'outdoor' ? outdoorPhotos : indoorPhotos;
+
     if (!pageSetupId) {
       message.error('Page setup ID not found. Please refresh the page.');
       return false;
+    }
+
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
+      return Upload.LIST_IGNORE;
+    }
+
+    if (currentPhotos.length >= MAX_IMAGES_PER_SECTION) {
+      message.error(`You can upload a maximum of ${MAX_IMAGES_PER_SECTION} ${type} photos.`);
+      return Upload.LIST_IGNORE;
     }
 
     const setUploadingState = type === 'outdoor' ? setUploadingOutdoor : setUploadingIndoor;
@@ -187,7 +201,11 @@ const ClinicPremises = () => {
   };
 
   const handleReplace = (file, type) => {
-    // For simplicity, we'll just add the new one
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
+      return;
+    }
+
     handleUpload(file, type);
   };
 
@@ -267,7 +285,9 @@ const ClinicPremises = () => {
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">Support for a single or bulk upload of outdoor clinic photos</p>
+                  <p className="ant-upload-hint">
+                    Support for single or bulk upload of outdoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
+                  </p>
                   {uploadingOutdoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 
@@ -345,7 +365,9 @@ const ClinicPremises = () => {
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">Support for a single or bulk upload of indoor clinic photos</p>
+                  <p className="ant-upload-hint">
+                    Support for single or bulk upload of indoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
+                  </p>
                   {uploadingIndoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 

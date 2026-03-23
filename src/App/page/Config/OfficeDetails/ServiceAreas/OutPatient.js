@@ -1,174 +1,83 @@
-import { useForm } from 'antd/es/form/Form';
-import React, { useEffect, useState } from 'react';
-import { Row, Col, Button, Form, Checkbox, message } from 'antd';
-import axios from 'axios';
+import { useForm } from "antd/es/form/Form";
+import React, { useEffect } from "react";
+import { Row, Col, Form, Checkbox } from "antd";
+
+const options = [
+  ["single_practitioner", "Single Practitioner"],
+  ["polyclinic", "Polyclinic"],
+  ["sub_center", "Sub-Center"],
+  ["physiotherapy_clinic", "Physiotherapy / Occupational Therapy Clinic"],
+  ["infertility_clinic", "Infertility Clinic"],
+  ["mobile_clinic", "Mobile Clinic"],
+  ["dental_clinic", "Dental Clinic"],
+  ["dispensary", "Dispensary"],
+  ["day_care_center", "Day Care Center"],
+  ["dialysis_center", "Dialysis Center"],
+];
+
+const itemStyle = {
+  backgroundColor: "#f8fafc",
+  padding: "14px 16px",
+  borderRadius: "12px",
+  border: "1px solid #e5edf5",
+  minHeight: 72,
+  display: "flex",
+  alignItems: "center",
+};
 
 const OutPatient = ({ sharedData, setSharedData }) => {
-    const [form] = useForm();
+  const [form] = useForm();
 
-    useEffect(() => {
-        if (sharedData) {
-            handlePrefill(sharedData);
-        }
-    }, [sharedData]);
+  useEffect(() => {
+    if (sharedData) {
+      const outpatientTypes = Array.isArray(sharedData?.outpatient_type)
+        ? sharedData.outpatient_type
+        : [];
 
-    const handlePrefill = (data) => {
-        const outpatientTypes = Array.isArray(data?.outpatient_type) ? data.outpatient_type : [];
-        const checkboxValues = {
-            single_practitioner: outpatientTypes.includes('single_practitioner'),
-            polyclinic: outpatientTypes.includes('polyclinic') || outpatientTypes.includes('poly_clinic'),
-            sub_center: outpatientTypes.includes('sub_center'),
-            physiotherapy_clinic: outpatientTypes.includes('physiotherapy_clinic'),
-            infertility_clinic: outpatientTypes.includes('infertility_clinic'),
-            mobile_clinic: outpatientTypes.includes('mobile_clinic'),
-            dental_clinic: outpatientTypes.includes('dental_clinic'),
-            dispensary: outpatientTypes.includes('dispensary'),
-            day_care_center: outpatientTypes.includes('day_care_center'),
-            dialysis_center: outpatientTypes.includes('dialysis_center'),
-        };
-        form.setFieldsValue({
-            ...checkboxValues
-        });
-    };
+      const checkboxValues = {
+        single_practitioner: outpatientTypes.includes("single_practitioner"),
+        polyclinic:
+          outpatientTypes.includes("polyclinic") ||
+          outpatientTypes.includes("poly_clinic"),
+        sub_center: outpatientTypes.includes("sub_center"),
+        physiotherapy_clinic: outpatientTypes.includes("physiotherapy_clinic"),
+        infertility_clinic: outpatientTypes.includes("infertility_clinic"),
+        mobile_clinic: outpatientTypes.includes("mobile_clinic"),
+        dental_clinic: outpatientTypes.includes("dental_clinic"),
+        dispensary: outpatientTypes.includes("dispensary"),
+        day_care_center: outpatientTypes.includes("day_care_center"),
+        dialysis_center: outpatientTypes.includes("dialysis_center"),
+      };
 
-    const handleChange = () => {
-        const values = form.getFieldsValue();
-        let outpatientArr = [];
-        for (const key in values) {
-            if (values[key] === true) {
-                outpatientArr.push(key);
-            }
-        }
+      form.setFieldsValue(checkboxValues);
+    }
+  }, [sharedData, form]);
 
-        setSharedData(prevData => ({
-            ...prevData,
-            outpatient_type: outpatientArr
-        }));
-    };
+  const handleChange = () => {
+    const values = form.getFieldsValue();
+    const outpatientArr = Object.keys(values).filter((key) => values[key] === true);
 
-    return (
-        <>
-            <Form
-                form={form}
-                id="form"
-                layout="vertical"
-                onValuesChange={handleChange}
-            >
-                <Row gutter={18} style={{ margin: 'auto', padding: 'auto' }}>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="single_practitioner" valuePropName="checked">
-                            <Checkbox>Single Practitioner</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="polyclinic" valuePropName="checked">
-                            <Checkbox>Polyclinic</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="sub_center" valuePropName="checked">
-                            <Checkbox>Sub-Center</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="physiotherapy_clinic" valuePropName="checked">
-                            <Checkbox>Physiotherapy / Occupational Therapy Clinic</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="infertility_clinic" valuePropName="checked">
-                            <Checkbox>Infertility Clinic</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="mobile_clinic" valuePropName="checked">
-                            <Checkbox>Mobile Clinic</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="dental_clinic" valuePropName="checked">
-                            <Checkbox>Dental Clinic</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="dispensary" valuePropName="checked">
-                            <Checkbox>Dispensary</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="day_care_center" valuePropName="checked">
-                            <Checkbox>Day Care Center</Checkbox>
-                        </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} md={8} lg={6} xl={5} style={{
-                        backgroundColor: '#FAFAFA',
-                        padding: '15px',
-                        margin: '10px',
-                        height: '70px',
-                        borderRadius: '10px'
-                    }}>
-                        <Form.Item name="dialysis_center" valuePropName="checked">
-                            <Checkbox>Dialysis Center</Checkbox>
-                        </Form.Item>
-                    </Col>
-                </Row>
-            </Form>
-        </>
-    );
+    setSharedData((prevData) => ({
+      ...prevData,
+      outpatient_type: outpatientArr,
+    }));
+  };
+
+  return (
+    <Form form={form} layout="vertical" onValuesChange={handleChange}>
+      <Row gutter={[16, 16]}>
+        {options.map(([name, label]) => (
+          <Col xs={24} sm={12} lg={8} key={name}>
+            <div style={itemStyle}>
+              <Form.Item name={name} valuePropName="checked" style={{ marginBottom: 0, width: "100%" }}>
+                <Checkbox>{label}</Checkbox>
+              </Form.Item>
+            </div>
+          </Col>
+        ))}
+      </Row>
+    </Form>
+  );
 };
 
 export default OutPatient;

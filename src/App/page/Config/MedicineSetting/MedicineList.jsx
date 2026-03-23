@@ -374,6 +374,58 @@ const { TextArea } = Input;
 const { Search } = Input;
 const { Dragger } = Upload;
 
+const createFieldLabel = (label, required = false) => (
+  <span>
+    {label}
+    {required && <span style={{ color: "red" }}> *</span>}
+  </span>
+);
+
+const getMedicineFieldRules = ({
+  label,
+  required = false,
+  max = 100,
+  allowNewLines = false,
+}) => {
+  const pattern = allowNewLines
+    ? /^[A-Za-z0-9][A-Za-z0-9\s.,/()+%&-]*$/
+    : /^[A-Za-z0-9][A-Za-z0-9\s.,/()+%&-]*$/;
+
+  const rules = [];
+
+  if (required) {
+    rules.push({ required: true, message: `Please enter ${label}.` });
+    rules.push({ whitespace: true, message: `${label} cannot be empty.` });
+  }
+
+  rules.push({ max, message: `${label} cannot exceed ${max} characters.` });
+  rules.push({
+    validator: (_, value) => {
+      const normalizedValue = value?.trim();
+
+      if (!normalizedValue) {
+        return Promise.resolve();
+      }
+
+      const valueToValidate = allowNewLines
+        ? normalizedValue.replace(/\n/g, " ")
+        : normalizedValue;
+
+      if (!pattern.test(valueToValidate)) {
+        return Promise.reject(
+          new Error(
+            `${label} can only contain letters, numbers, spaces, and . , / ( ) + % & -`
+          )
+        );
+      }
+
+      return Promise.resolve();
+    },
+  });
+
+  return rules;
+};
+
 const MedicineList = () => {
   const [medicines, setMedicines] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -845,10 +897,10 @@ const MedicineList = () => {
           layout="vertical"
         >
           <Form.Item
-            label="Product Name"
-          name="product_name"
+            label={createFieldLabel("Product Name", true)}
+            name="product_name"
             rules={[
-              { required: true, message: "Please enter Product Name!" },
+              ...getMedicineFieldRules({ label: "Product Name", required: true, max: 120 }),
               {
                 validator: (_, value) =>
                   hasDuplicateMedicineName(value)
@@ -859,76 +911,85 @@ const MedicineList = () => {
               },
             ]}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
           <Form.Item
-            label="Manufacturer"
+            label={createFieldLabel("Manufacturer")}
             name="manufacturer"
-            rules={[{ message: "Please enter Manufacturer!" }]}
+            rules={getMedicineFieldRules({ label: "Manufacturer", max: 120 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
           <Form.Item
-            label="Drug Form"
+            label={createFieldLabel("Drug Form", true)}
             name="drug_form"
-            rules={[{ required: true, message: "Please enter Drug Form!" }]}
+            rules={getMedicineFieldRules({ label: "Drug Form", required: true, max: 80 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={80} />
           </Form.Item>
           <Form.Item
-            label="Composition Name"
+            label={createFieldLabel("Composition Name", true)}
             name="composition_name"
-            rules={[
-              { required: true, message: "Please enter Composition Name!" },
-            ]}
+            rules={getMedicineFieldRules({
+              label: "Composition Name",
+              required: true,
+              max: 300,
+              allowNewLines: true,
+            })}
           >
-            <TextArea rows={3} />
+            <TextArea rows={3} maxLength={300} />
           </Form.Item>
           <Form.Item
-            label="Shedule"
+            label={createFieldLabel("Schedule")}
             name="shedule"
-            rules={[{ message: "Please enter Shedule!" }]}
+            rules={getMedicineFieldRules({ label: "Schedule", max: 80 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={80} />
           </Form.Item>
           <Form.Item
-            label="Therapeutic Class"
+            label={createFieldLabel("Therapeutic Class")}
             name="therapeutic_class"
-            rules={[{ message: "Please enter Therapeutic Class!" }]}
+            rules={getMedicineFieldRules({ label: "Therapeutic Class", max: 120 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
           <Form.Item
-            label="Prescription"
+            label={createFieldLabel("Prescription")}
             name="prescription"
-            rules={[{ message: "Please enter Prescription!" }]}
+            rules={getMedicineFieldRules({ label: "Prescription", max: 120 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
           <Form.Item
-            label="Route Of Administration"
+            label={createFieldLabel("Route Of Administration")}
             name="route_of_administration"
-            rules={[{ message: "Please enter Route Of Administration!" }]}
+            rules={getMedicineFieldRules({ label: "Route Of Administration", max: 120 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
           <Form.Item
-            label="Intake"
+            label={createFieldLabel("Intake")}
             name="intake"
-            rules={[{ message: "Please enter Intake!" }]}
+            rules={getMedicineFieldRules({ label: "Intake", max: 80 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={80} />
           </Form.Item>
           <Form.Item
-            label="Storage"
+            label={createFieldLabel("Storage")}
             name="storage"
-            rules={[{ message: "Please enter Storage!" }]}
+            rules={getMedicineFieldRules({ label: "Storage", max: 120 })}
           >
-            <Input type="text" />
+            <Input type="text" maxLength={120} />
           </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit">
-              {editingMedicine ? "Update" : "Add"}
+          <Form.Item style={{ marginBottom: 0, marginTop: 24 }}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              style={{ borderRadius: 8, fontWeight: 600 }}
+            >
+              {editingMedicine ? "Update Medicine" : "Add Medicine"}
             </Button>
           </Form.Item>
         </Form>

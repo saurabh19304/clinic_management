@@ -33,6 +33,16 @@ import BackButton from "../../../component/BackButton/BackButton";
 const { Title, Text } = Typography;
 const { Dragger } = Upload;
 
+const ALLOWED_IMAGE_TYPES = [
+  "image/svg+xml",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/gif",
+];
+
+const ALLOWED_IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".gif"];
+
 const Branding = () => {
   const [form] = useForm();
   const navigate = useNavigate();
@@ -210,6 +220,26 @@ const Branding = () => {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const validateBrandAssetFile = (file) => {
+    const fileName = file?.name?.toLowerCase?.() || "";
+    const hasValidType = ALLOWED_IMAGE_TYPES.includes(file.type);
+    const hasValidExtension = ALLOWED_IMAGE_EXTENSIONS.some((ext) =>
+      fileName.endsWith(ext)
+    );
+
+    if (!hasValidType && !hasValidExtension) {
+      message.error("Only SVG, PNG, JPG, JPEG, or GIF files are supported.");
+      return Upload.LIST_IGNORE;
+    }
+
+    if (file.size > 10000000) {
+      message.error("File must be smaller than 10MB");
+      return Upload.LIST_IGNORE;
+    }
+
+    return true;
   };
 
   const handleDeleteImage = (type) => {
@@ -540,13 +570,12 @@ const Branding = () => {
                 <Dragger
                   name="logo"
                   multiple={false}
-                  accept="image/*"
+                  accept=".svg,.png,.jpg,.jpeg,.gif"
                   showUploadList={false}
                   beforeUpload={(file) => {
-                    // Check file size (max 10MB)
-                    if (file.size > 10000000) {
-                      message.error('File must be smaller than 10MB');
-                      return false;
+                    const validationResult = validateBrandAssetFile(file);
+                    if (validationResult !== true) {
+                      return validationResult;
                     }
                     handleImageChange(file, 'logo');
                     return false;
@@ -613,12 +642,12 @@ const Branding = () => {
                 <Dragger
                   name="desktopBanner"
                   multiple={false}
-                  accept="image/*"
+                  accept=".svg,.png,.jpg,.jpeg,.gif"
                   showUploadList={false}
                   beforeUpload={(file) => {
-                    if (file.size > 10000000) {
-                      message.error('File must be smaller than 10MB');
-                      return false;
+                    const validationResult = validateBrandAssetFile(file);
+                    if (validationResult !== true) {
+                      return validationResult;
                     }
                     handleImageChange(file, 'desktop');
                     return false;
@@ -691,12 +720,12 @@ const Branding = () => {
                 <Dragger
                   name="mobileBanner"
                   multiple={false}
-                  accept="image/*"
+                  accept=".svg,.png,.jpg,.jpeg,.gif"
                   showUploadList={false}
                   beforeUpload={(file) => {
-                    if (file.size > 10000000) {
-                      message.error('File must be smaller than 10MB');
-                      return false;
+                    const validationResult = validateBrandAssetFile(file);
+                    if (validationResult !== true) {
+                      return validationResult;
                     }
                     handleImageChange(file, 'mobile');
                     return false;

@@ -672,6 +672,9 @@ import { WarningOutlined, InfoCircleOutlined, SaveOutlined, MailOutlined, PhoneO
 
 const { Text, Title, Paragraph } = Typography;
 
+const sanitizeContactNumber = (value = "") =>
+  value.replace(/\D/g, "").slice(0, 10);
+
 const CommunicationDetails = () => {
   const [form] = Form.useForm();
   const [settingsId, setSettingsId] = useState(null);
@@ -686,7 +689,7 @@ const CommunicationDetails = () => {
         if (data && data.id) {
           setSettingsId(data.id);
           form.setFieldsValue({
-            contactNumber: data.contact,
+            contactNumber: sanitizeContactNumber(data.contact),
             email: data.email,
             smsLanguage: data.sms_language,
             whatsappLanguage: data.whatsapp_language,
@@ -706,7 +709,7 @@ const CommunicationDetails = () => {
     setIsSaving(true);
     try {
       const payload = {
-        contact: values.contactNumber,
+        contact: sanitizeContactNumber(values.contactNumber),
         email: values.email,
         sms_language: values.smsLanguage,
         whatsapp_language: values.whatsappLanguage,
@@ -874,22 +877,28 @@ const CommunicationDetails = () => {
                   </Space>
                 }
                 name="contactNumber"
+                getValueFromEvent={(e) => sanitizeContactNumber(e?.target?.value)}
                 rules={[
                   {
                     required: true,
                     message: "Please enter your contact number",
                   },
-                  { max: 15, message: "Maximum 15 characters allowed" },
+                  {
+                    len: 10,
+                    message: "Please enter a valid 10-digit mobile number",
+                  },
                 ]}
                 extra={
                   <Text type="secondary" style={{ fontSize: "12px" }}>
-                    Maximum 15 characters & represented as [Contact number]
+                    Enter a valid 10-digit mobile number. It will be represented as [Contact number]
                   </Text>
                 }
                 style={{ marginBottom: 20 }}
               >
                 <Input 
-                  placeholder="+91-XXXXXXXXXX" 
+                  placeholder="XXXXXXXXXX"
+                  maxLength={10}
+                  inputMode="numeric"
                   size="large"
                   style={{ borderRadius: "8px" }}
                 />

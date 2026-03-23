@@ -1115,7 +1115,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Modal, Button, Input, Space, Typography, Divider, Alert, Spin, Form, Card, Row, Col, message, Tooltip, Select } from "antd";
-import { EditOutlined, CheckOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
+import { EditOutlined, CloseOutlined, CopyOutlined } from "@ant-design/icons";
 import usePayment from "../../../shared/hooks/usePayment";
 import axios from "axios";
 
@@ -1468,10 +1468,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
               {!editMode ? (
                 <Button type="text" icon={<EditOutlined />} onClick={handleEdit} style={{ color: "#1890ff" }} />
               ) : (
-                <Space>
-                  <Button type="text" icon={<CheckOutlined />} onClick={handleSave} style={{ color: "#52c41a" }} />
-                  <Button type="text" icon={<CloseOutlined />} onClick={handleCancel} style={{ color: "#f5222d" }} />
-                </Space>
+                <Button type="text" icon={<CloseOutlined />} onClick={handleCancel} style={{ color: "#f5222d" }} />
               )}
             </div>
           }
@@ -1616,6 +1613,14 @@ const AddCreditsModal = ({ visible, onClose }) => {
                     </Form.Item>
                   </Col>
                 </Row>
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                  <Space>
+                    <Button onClick={handleCancel}>Cancel</Button>
+                    <Button type="primary" onClick={handleSave}>
+                      Save
+                    </Button>
+                  </Space>
+                </div>
               </Form>
             )}
           </Spin>
