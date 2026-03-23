@@ -1426,6 +1426,24 @@ function ManageOffice() {
   // Fixed typo: invitaionPageSize -> invitationPageSize
   const [invitationPageSize, setInvitationPageSize] = useState(5);
 
+  const showManageOfficeError = (error, key = "manage-office-error") => {
+    message.open({
+      key,
+      type: "error",
+      content: error?.response?.data?.message ?? "Something went wrong!",
+      duration: 3,
+    });
+  };
+
+  const showManageOfficeValidation = (content, key = "manage-office-validation") => {
+    message.open({
+      key,
+      type: "warning",
+      content,
+      duration: 3,
+    });
+  };
+
   // Fetch all office members once
   const fetchofficeMembers = (params = {}) => {
     setBranchLoading(true);
@@ -1444,7 +1462,7 @@ function ManageOffice() {
         setOfficeMembers(filtered);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-members-error");
       })
       .finally(() => {
         setBranchLoading(false);
@@ -1627,7 +1645,7 @@ function ManageOffice() {
         }
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-invitation-status-error");
       })
       .finally(() => {
         setInvitationLoading(false);
@@ -1708,7 +1726,7 @@ function ManageOffice() {
         }
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-search-error");
         setDoctorList([]);
       })
       .finally(() => {
@@ -1757,7 +1775,7 @@ function ManageOffice() {
         refreshData();
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-send-invite-error");
       })
       .finally(() => {
         setSubmitLoader(false);
@@ -1786,7 +1804,7 @@ function ManageOffice() {
         }, 'pending');
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-resend-invite-error");
       })
       .finally(() => {
         setRevokeLoading(false);
@@ -1810,7 +1828,7 @@ function ManageOffice() {
         }, 'pending');
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-revoke-invite-error");
       })
       .finally(() => {
         setRevokeLoading(false);
@@ -1833,7 +1851,7 @@ function ManageOffice() {
         refreshData();
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        showManageOfficeError(err, "manage-office-member-action-error");
       })
       .finally(() => { });
   }
@@ -2461,7 +2479,11 @@ function ManageOffice() {
                       }}
                       onClick={() => {
                         if (!inviteRole) {
-                          return message.error("Please select a role first!");
+                          showManageOfficeValidation(
+                            "Please select a role first!",
+                            "manage-office-role-required"
+                          );
+                          return;
                         }
                         referDocAndStaff(
                           {

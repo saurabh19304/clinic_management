@@ -4,7 +4,7 @@ import { PlusOutlined } from "@ant-design/icons";
 
 const { Text } = Typography;
 
-const SERVICE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s&()\-/,]*$/;
+const SERVICE_NAME_PATTERN = /^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9\s&()\-/,]*$/;
 
 const parseServices = (value) =>
   String(value || "")
@@ -14,6 +14,24 @@ const parseServices = (value) =>
 
 const normalizeService = (value = "") =>
   value.trim().replace(/\s+/g, " ");
+
+const validateServiceName = (value = "") => {
+  const trimmedValue = normalizeService(value);
+
+  if (!trimmedValue) {
+    return "Please enter a service name.";
+  }
+
+  if (!SERVICE_NAME_PATTERN.test(trimmedValue)) {
+    return "Service name must include letters and can only use letters, numbers, spaces, and & ( ) - / ,";
+  }
+
+  if (/^\d+$/.test(trimmedValue)) {
+    return "Service name cannot contain only numbers.";
+  }
+
+  return "";
+};
 
 const areSameServices = (currentServices = [], nextServices = []) =>
   currentServices.length === nextServices.length &&
@@ -34,6 +52,7 @@ const updateParentServices = (setSharedData, nextServices) => {
 const Other = ({ sharedData, setSharedData }) => {
   const [services, setServices] = useState([]);
   const [inputValue, setInputValue] = useState("");
+  const [inputError, setInputError] = useState("");
 
   useEffect(() => {
     const nextServices = parseServices(sharedData?.others);
@@ -47,6 +66,13 @@ const Other = ({ sharedData, setSharedData }) => {
     [services]
   );
 
+  const currentValidationError = useMemo(() => {
+    if (!inputValue.trim()) {
+      return "";
+    }
+    return validateServiceName(inputValue);
+  }, [inputValue]);
+
   const handleRemove = (serviceToRemove) => {
     setServices((prevServices) => {
       const nextServices = prevServices.filter(
@@ -59,20 +85,16 @@ const Other = ({ sharedData, setSharedData }) => {
 
   const handleAddService = () => {
     const trimmedValue = normalizeService(inputValue);
+    const validationError = validateServiceName(trimmedValue);
 
-    if (!trimmedValue) {
-      message.warning("Please enter a service name.");
-      return;
-    }
-
-    if (!SERVICE_NAME_PATTERN.test(trimmedValue)) {
-      message.error(
-        "Service name can only contain letters, numbers, spaces, and & ( ) - / ,"
-      );
+    if (validationError) {
+      setInputError(validationError);
+      message.error(validationError);
       return;
     }
 
     if (normalizedServices.includes(trimmedValue.toLowerCase())) {
+      setInputError("This service has already been added.");
       message.warning("This service has already been added.");
       return;
     }
@@ -83,6 +105,7 @@ const Other = ({ sharedData, setSharedData }) => {
       return nextServices;
     });
     setInputValue("");
+    setInputError("");
   };
 
   return (
@@ -100,15 +123,31 @@ const Other = ({ sharedData, setSharedData }) => {
         <Input
           value={inputValue}
           placeholder="Enter service name"
-          onChange={(e) => setInputValue(e.target.value)}
+          status={inputError || currentValidationError ? "error" : ""}
+          onChange={(e) => {
+            const nextValue = e.target.value;
+            setInputValue(nextValue);
+            setInputError(validateServiceName(nextValue));
+          }}
+          onBlur={() => setInputError(validateServiceName(inputValue))}
           onPressEnter={handleAddService}
           maxLength={80}
           style={{ flex: "1 1 280px", minWidth: 220 }}
         />
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleAddService}>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={handleAddService}
+          disabled={!inputValue.trim() || Boolean(currentValidationError)}
+        >
           Add Service
         </Button>
       </div>
+      {inputError || currentValidationError ? (
+        <Text type="danger" style={{ fontSize: 12 }}>
+          {inputError || currentValidationError}
+        </Text>
+      ) : null}
 
       <div
         style={{

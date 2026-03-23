@@ -2580,29 +2580,29 @@ const FeedbackManager = () => {
               <Card className="border-0 shadow-md rounded-xl bg-blue-50">
                 <Title level={5} className="text-blue-800">Quick Tips</Title>
                 <div className="space-y-3 mt-4">
-                  <div className="flex items-start gap-2">
-                    <div className="bg-blue-100 p-1 rounded-full flex-shrink-0">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-blue-100 rounded-full flex-shrink-0 flex items-center justify-center" style={{ width: 28, height: 28 }}>
                       <EyeFilled className="text-blue-600" />
                     </div>
-                    <Text className="text-sm">Click on words to mask/unmask them</Text>
+                    <Text className="text-sm" style={{ lineHeight: 1.6 }}>Click any word to hide or show it.</Text>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <div className="bg-blue-100 p-1 rounded-full flex-shrink-0">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-blue-100 rounded-full flex-shrink-0 flex items-center justify-center" style={{ width: 28, height: 28 }}>
                       <EyeInvisibleFilled className="text-blue-600" />
                     </div>
-                    <Text className="text-sm">Use "Mask All" to hide entire comments</Text>
+                    <Text className="text-sm" style={{ lineHeight: 1.6 }}>Use "Hide All" to cover the full comment at once.</Text>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <div className="bg-blue-100 p-1 rounded-full flex-shrink-0">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-blue-100 rounded-full flex-shrink-0 flex items-center justify-center" style={{ width: 28, height: 28 }}>
                       <EyeOutlined className="text-blue-600" />
                     </div>
-                    <Text className="text-sm">Click the eye icon to temporarily reveal content</Text>
+                    <Text className="text-sm" style={{ lineHeight: 1.6 }}>Use the eye icon to briefly view hidden text.</Text>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <div className="bg-blue-100 p-1 rounded-full flex-shrink-0">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-blue-100 rounded-full flex-shrink-0 flex items-center justify-center" style={{ width: 28, height: 28 }}>
                       <UserOutlined className="text-blue-600" />
                     </div>
-                    <Text className="text-sm">Select multiple reviews to update visibility</Text>
+                    <Text className="text-sm" style={{ lineHeight: 1.6 }}>Select multiple reviews to update visibility together.</Text>
                   </div>
                 </div>
               </Card>
@@ -2616,39 +2616,41 @@ const FeedbackManager = () => {
         title="Feedback Manager Features Guide"
         visible={isHelpModalVisible}
         onCancel={() => setIsHelpModalVisible(false)}
-        footer={[
-          <Button key="close" onClick={() => setIsHelpModalVisible(false)}>
-            Got It
-          </Button>
-        ]}
+        footer={
+          <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 8 }}>
+            <Button type="primary" onClick={() => setIsHelpModalVisible(false)}>
+              Got It
+            </Button>
+          </div>
+        }
         width={600}
       >
         <div className="space-y-4 my-4">
-          <div className="p-3 bg-blue-50 rounded-lg">
-            <Title level={5} className="text-blue-700">Word Masking</Title>
-            <Text className="text-gray-700">
-              Click on individual words in comments to mask or unmask them. Masked words appear as "•••••" to protect sensitive information.
+          <div className="p-3 bg-blue-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Title level={5} className="text-blue-700" style={{ margin: 0 }}>Hide Sensitive Words</Title>
+            <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
+              Click any word in a comment to hide or show it. Hidden words appear as "•••••" so sensitive details stay protected.
             </Text>
           </div>
           
-          <div className="p-3 bg-green-50 rounded-lg">
-            <Title level={5} className="text-green-700">Bulk Actions</Title>
-            <Text className="text-gray-700">
+          <div className="p-3 bg-green-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Title level={5} className="text-green-700" style={{ margin: 0 }}>Bulk Actions</Title>
+            <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
               Use checkboxes to select individual reviews or "Select All" to perform actions on multiple reviews at once.
-              Make selected reviews public or private in bulk, or mask/unmask all comments simultaneously.
+              You can make selected reviews public or private, or hide or show full comments in one step.
             </Text>
           </div>
           
-          <div className="p-3 bg-amber-50 rounded-lg">
-            <Title level={5} className="text-amber-700">Temporary Reveal</Title>
-            <Text className="text-gray-700">
-              Click the eye icon to temporarily reveal masked content for 3 seconds. This allows you to quickly view masked information without permanently unmasking it.
+          <div className="p-3 bg-amber-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Title level={5} className="text-amber-700" style={{ margin: 0 }}>Quick View</Title>
+            <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
+              Click the eye icon to briefly view hidden text for 3 seconds without changing the saved setting.
             </Text>
           </div>
           
-          <div className="p-3 bg-purple-50 rounded-lg">
-            <Title level={5} className="text-purple-700">Filtering</Title>
-            <Text className="text-gray-700">
+          <div className="p-3 bg-purple-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Title level={5} className="text-purple-700" style={{ margin: 0 }}>Filtering</Title>
+            <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
               Use the tabs to filter feedback by rating type (All, Positive, Neutral, Negative) and the search box to find specific feedback by patient or content.
             </Text>
           </div>

@@ -91,7 +91,7 @@ api.interceptors.response.use(
 
 const LoginPage = () => {
   const authValue = useAuth();
-  const { loginHandler, loginLoading, otpHandler } = authValue;
+  const { loginHandler, loginLoading, otpHandler, authInitialized } = authValue;
   const [loading, setLoading] = useState(false);
   
   // Login OTP states
@@ -1083,7 +1083,11 @@ const LoginPage = () => {
   }, [getPostLoginRedirectPath, handleExternalNavigation]);
 
   // Redirect if already logged in
-  if (authValue?.token) {
+  if (!authInitialized) {
+    return null;
+  }
+
+  if (authValue?.token && authValue?.currUser) {
     if (isFromWellDoneSite) {
       const messageSent = sendLoginSuccessMessage();
       
