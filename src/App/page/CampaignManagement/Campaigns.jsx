@@ -193,6 +193,7 @@ const Campaigns = () => {
       return Promise.reject(new Error('Please select camp date first'));
     }
     
+    
     const send = dayjs(value);
     const camp = dayjs(campDate);
     const today = dayjs().startOf('day');
