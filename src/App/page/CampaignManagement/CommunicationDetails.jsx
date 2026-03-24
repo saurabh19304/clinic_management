@@ -961,24 +961,9 @@ const CommunicationDetails = () => {
                         form.validateFields(['whatsappLanguage']);
                       }}
                     >
-                      <Select.Option value="hi">
-                        <Space>
-                          <span>🇮🇳</span>
-                          <span>Hindi</span>
-                        </Space>
-                      </Select.Option>
-                      <Select.Option value="en">
-                        <Space>
-                          <span>🇺🇸</span>
-                          <span>English</span>
-                        </Space>
-                      </Select.Option>
-                      <Select.Option value="mr">
-                        <Space>
-                          <span>🇮🇳</span>
-                          <span>Marathi</span>
-                        </Space>
-                      </Select.Option>
+                      <Select.Option value="hi">Hindi</Select.Option>
+                      <Select.Option value="en">English</Select.Option>
+                      <Select.Option value="mr">Marathi</Select.Option>
                     </Select>
                   </Form.Item>
                 </Col>
@@ -1005,24 +990,9 @@ const CommunicationDetails = () => {
                       size="large"
                       style={{ borderRadius: "8px" }}
                     >
-                      <Select.Option value="hi">
-                        <Space>
-                          <span>🇮🇳</span>
-                          <span>Hindi</span>
-                        </Space>
-                      </Select.Option>
-                      <Select.Option value="en">
-                        <Space>
-                          <span>🇺🇸</span>
-                          <span>English</span>
-                        </Space>
-                      </Select.Option>
-                      <Select.Option value="mr">
-                        <Space>
-                          <span>🇮🇳</span>
-                          <span>Marathi</span>
-                        </Space>
-                      </Select.Option>
+                      <Select.Option value="hi">Hindi</Select.Option>
+                      <Select.Option value="en">English</Select.Option>
+                      <Select.Option value="mr">Marathi</Select.Option>
                     </Select>
                   </Form.Item>
                 </Col>
