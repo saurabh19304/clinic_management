@@ -13,15 +13,10 @@ import {
   message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeftOutlined,
-  CloseSquareFilled,
-  PhoneOutlined,
-  EnvironmentOutlined,
-  HomeOutlined,
-} from "@ant-design/icons";
+import { CloseSquareFilled, PhoneOutlined, EnvironmentOutlined, HomeOutlined } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const OfficeDetails = () => {
   const { Title } = Typography;
@@ -144,15 +139,12 @@ const OfficeDetails = () => {
           <Title level={3}>Details of Clinical Establishment</Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-details', { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -337,7 +329,7 @@ const OfficeDetails = () => {
           <Typography>
             <span style={{ color: "red" }}>Important Note : </span>
             This information should be as per the Council Register as it can not
-            be changed once it is fully authorized. (Follow Registartion
+            be changed once it is fully authorized. (Follow Registration
             Authority Documents)
           </Typography>
         </Form>

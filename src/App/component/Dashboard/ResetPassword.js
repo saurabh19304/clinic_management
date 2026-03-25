@@ -17,6 +17,10 @@ import { useAuth } from "../../../context/auth-context";
 import { LoadingOutlined } from "@ant-design/icons";
 import OtpInput from "../OtpInput";
 
+const sanitizeOTP = (otp) => {
+  return (otp ?? "").toString().replace(/\D/g, "").slice(0, 6);
+};
+
 function ChangePasswordModal({
   openchangePasswordModal,
   setOpenChangePasswordModal,
@@ -146,12 +150,18 @@ function ChangePasswordModal({
   const [otpVerifyLoading, setOtpVerifyLoading] = useState(false);
   
   const verifyOTP = () => {
+    const sanitizedOtp = sanitizeOTP(otp);
+    if (sanitizedOtp.length !== 6) {
+      message.error("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
     setOtpVerifyLoading(true);
     let contact = authData.currUser.contact?.toString() ?? "";
     axios
       .post(`/apiV1/verify-otp/`, {
         contact: contact,
-        otp: otp,
+        otp: sanitizedOtp,
         method: "reset",
       })
       .then((res) => {
@@ -238,12 +248,12 @@ function ChangePasswordModal({
                 <OtpInput
                   length={6}
                   onOtpChange={(value) => {
-                    setOtp(value);
+                    setOtp(sanitizeOTP(value));
                   }}
                 />
               </div>
               <Button
-                disabled={otp.length !== 6}
+                disabled={sanitizeOTP(otp).length !== 6}
                 type="primary"
                 htmlType="submit"
                 className="mt-3 w-100"

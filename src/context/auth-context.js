@@ -2,7 +2,7 @@
 import { message, notification } from "antd";
 import axios from "axios";
 import jwtDecode from "jwt-decode";
-import { createContext, useContext, useReducer, useState } from "react";
+import { createContext, useCallback, useContext, useReducer, useState } from "react";
 import { useEffect } from "react";
 import { getTimestamp } from "../App/utils/timeProvider";
 
@@ -67,8 +67,10 @@ const AuthProvider = ({ children }) => {
   const [currUser, setCurrUser] = useState(localCurrentUser);
   const [changePassword, setChangePassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(false);
 
-  const getCurrentUser = async (authToken) => {
+  const getCurrentUser = useCallback(async (authToken, options = {}) => {
+    const { silent = false } = options;
     try {
       const cookieToken = document.cookie.replace(
         /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
@@ -85,13 +87,23 @@ const AuthProvider = ({ children }) => {
       return currentUserRes;
     } catch (error) {
       console.log("getCurrentUser error", error?.response?.data?.message);
-      notification.error({
-        message:
-          error?.response?.data?.message?.toString() ?? "Something went wrong!",
-      });
+      if (!silent) {
+        notification.error({
+          message:
+            error?.response?.data?.message?.toString() ?? "Something went wrong!",
+        });
+      }
       return;
     }
-  };
+  }, []);
+
+  const clearAuthState = useCallback(() => {
+    setToken("");
+    setCurrUser(null);
+    localStorage.clear();
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
+    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
+  }, []);
 
   const loginHandler = async (values) => {
     const formData = new FormData();
@@ -103,7 +115,7 @@ const AuthProvider = ({ children }) => {
       const currUserResponse = await getCurrentUser(
         loginResponse?.data?.access
       );
-      if (currUserResponse == undefined || !currUserResponse) {
+      if (currUserResponse === undefined || !currUserResponse) {
         return;
       }
       setToken(loginResponse?.data?.access);
@@ -145,7 +157,7 @@ const AuthProvider = ({ children }) => {
         }
       }
       if (currUserResponse) {
-        if (currUserResponse?.data?.roles?.id == 6) {
+        if (currUserResponse?.data?.roles?.id === 6) {
           window.location.replace("/pause-equeue");
         } else window.location.reload();
       }
@@ -275,16 +287,8 @@ const AuthProvider = ({ children }) => {
   };
 
   // Clear token and redirect to login page
-  const clearTokenAndRedirect = () => {
-    setToken("");
-    setCurrUser(null);
-
-    // Clear all localStorage
-    localStorage.clear();
-
-    // Clear cookie with all attributes that might be set
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=None; secure;";
+  const clearTokenAndRedirect = useCallback(() => {
+    clearAuthState();
 
     // Clear browser cache for current page
     if (window.caches) {
@@ -297,7 +301,7 @@ const AuthProvider = ({ children }) => {
 
     // Redirect to login page
     window.location.href = '/login';
-  };
+  }, [clearAuthState]);
 
   const logoutHandler = () => {
     const defaultBranch = currUser?.default_branch?.id;
@@ -364,7 +368,52 @@ const AuthProvider = ({ children }) => {
         }
       }
     }
-  }, [token]); // Dependency array ensures this runs when token changes
+  }, [clearTokenAndRedirect, token]); // Dependency array ensures this runs when token changes
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const bootstrapAuth = async () => {
+      if (!localAuthToken) {
+        if (isMounted) {
+          setAuthInitialized(true);
+        }
+        return;
+      }
+
+      try {
+        const currUserResponse = await getCurrentUser(localAuthToken, {
+          silent: true,
+        });
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (currUserResponse?.data) {
+          setToken(localAuthToken);
+          setCurrUser(currUserResponse.data);
+          localStorage.setItem("user", JSON.stringify(currUserResponse.data));
+        } else {
+          clearAuthState();
+        }
+      } catch (error) {
+        if (isMounted) {
+          clearAuthState();
+        }
+      } finally {
+        if (isMounted) {
+          setAuthInitialized(true);
+        }
+      }
+    };
+
+    bootstrapAuth();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [clearAuthState, getCurrentUser, localAuthToken]);
 
   const [dataState, dispatch] = useReducer(dataReducer, currUser);
 
@@ -378,6 +427,7 @@ const AuthProvider = ({ children }) => {
         otpHandler,
         refetchCurrentUser,
         loginLoading,
+        authInitialized,
         changePassword,
         changePasswordHandler,
         dispatch,

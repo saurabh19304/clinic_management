@@ -1,4 +1,4 @@
-import { Row, Col, Button, Tabs, Typography, Card, message } from "antd";
+import { Row, Col, Button, Tabs, Typography, Card, message, Space } from "antd";
 import React, { useEffect, useState } from "react";
 import OutPatient from "./OutPatient";
 import InPatient from "./InPatient";
@@ -6,8 +6,51 @@ import Laboratory from "./Laboratory";
 import ImagingCenter from "./ImagingCenter";
 import Other from "./Other";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import axios from "axios";
+import BackButton from "../../../../component/BackButton/BackButton";
+
+const { Title, Text } = Typography;
+
+const pageStyle = {
+  padding: "24px 16px 40px",
+};
+
+const cardStyle = {
+  maxWidth: 900,
+  margin: "0 auto",
+  borderRadius: 18,
+  boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+  border: "1px solid #edf1f7",
+};
+
+const tabsStyle = {
+  marginTop: 8,
+};
+
+const hasAnyServiceSelection = (sharedData = {}) => {
+  const serviceFields = [
+    sharedData.outpatient_type,
+    sharedData.inpatient_type,
+    sharedData.laboratory_type,
+    sharedData.imaging_center_type,
+    sharedData.others,
+  ];
+
+  return serviceFields.some((field) => {
+    if (Array.isArray(field)) {
+      return field.filter(Boolean).length > 0;
+    }
+
+    if (typeof field === "string") {
+      return field
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean).length > 0;
+    }
+
+    return false;
+  });
+};
 
 const ServiceAreas = () => {
   const navigate = useNavigate();
@@ -15,8 +58,7 @@ const ServiceAreas = () => {
   const [id, setId] = useState();
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
-  const { Title } = Typography;
-
+  const [activeTab, setActiveTab] = useState("1");
   const [sharedData, setSharedData] = useState({});
 
   useEffect(() => {
@@ -34,39 +76,36 @@ const ServiceAreas = () => {
           setSharedData(res?.data[0]);
         }
       })
-      .catch((error) => message.error("Something went wrong"))
+      .catch(() => message.error("Something went wrong"))
       .finally(() => {
         setLoading(false);
       });
   };
 
   const handleSubmit = () => {
-    setSubmitLoading(true);
-    if (isPrefill) {
-      axios
-        .put(`/apiV1/type-of-establishment/${id}/`, sharedData)
-        .then((res) => {
-          getServiceAreaData();
-          message.success("Successfully Submitted");
-          navigate("/config/office-details");
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
-    } else {
-      axios
-        .post(`/apiV1/type-of-establishment/`, sharedData)
-        .then((res) => {
-          getServiceAreaData();
-          message.success("Successfully Submitted");
-          navigate("/config/office-details");
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+    if (!hasAnyServiceSelection(sharedData)) {
+      message.warning("Please select or add at least one service area before submitting.");
+      return;
     }
+
+    setSubmitLoading(true);
+
+    const request = isPrefill
+      ? axios.put(`/apiV1/type-of-establishment/${id}/`, sharedData)
+      : axios.post(`/apiV1/type-of-establishment/`, sharedData);
+
+    request
+      .then(() => {
+        getServiceAreaData();
+        message.success("Successfully submitted");
+        navigate("/config/office-details");
+      })
+      .catch(() => {
+        message.error("Failed to save service areas");
+      })
+      .finally(() => {
+        setSubmitLoading(false);
+      });
   };
 
   const items = [
@@ -106,36 +145,46 @@ const ServiceAreas = () => {
   ];
 
   return (
-    <React.Fragment>
-      <Row className="m-3">
-        <Col xs={22} sm={22} md={18}>
-          <Title level={3}>Convenience Service Available</Title>
-          <Typography level={5}>
-            (Please tick whichever is applicable) - You can select more than one
-            option
-          </Typography>
-        </Col>
-        <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
-            className="ml-4 my-2"
-            type={"primary"}
-            onClick={() => {
-              navigate("/config/office-details");
-            }}
-          >
-            <ArrowLeftOutlined />
+    <div style={pageStyle}>
+      <Card loading={loading} style={cardStyle} bodyStyle={{ padding: 24 }}>
+        <Row align="top" justify="space-between" gutter={[16, 16]}>
+          <Col xs={24} md={20}>
+            <Space direction="vertical" size={6} style={{ width: "100%" }}>
+              <Title level={3} style={{ margin: 0 }}>
+                Convenience Service Available
+              </Title>
+              <Text type="secondary">
+                Please select whichever options are applicable. You can choose more than one service area.
+              </Text>
+            </Space>
+          </Col>
+          <Col xs={24} md={4} style={{ display: "flex", justifyContent: "flex-end" }}>
+            <BackButton
+              onClick={() => {
+                navigate("/config/office-details");
+              }}
+            />
+          </Col>
+        </Row>
+
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={items}
+          type="card"
+          size="large"
+          destroyInactiveTabPane={false}
+          style={tabsStyle}
+          tabBarStyle={{ marginBottom: 20 }}
+        />
+
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+          <Button type="primary" onClick={handleSubmit} loading={submitLoading}>
+            Submit
           </Button>
-        </Col>
-      </Row>
-      <Card className="m-2" loading={loading}>
-        <Tabs defaultActiveKey="1" items={items} />
+        </div>
       </Card>
-      <div className="d-flex justify-content-end mt-4">
-        <Button type="primary" onClick={handleSubmit} loading={submitLoading}>
-          Submit
-        </Button>
-      </div>
-    </React.Fragment>
+    </div>
   );
 };
 

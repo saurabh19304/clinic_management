@@ -76,6 +76,33 @@ export default function PatientForm({
   // New state for UHID search
   const [searchUhid, setSearchUhid] = useState("");
 
+  const isABHAVerified = (patient) => {
+    const flagCandidates = [
+      patient?.is_abha_verified,
+      patient?.abha_verified,
+      patient?.isAbhaVerified,
+      patient?.abhaIsVerified,
+    ];
+
+    const statusCandidates = [
+      patient?.abha_verification_status,
+      patient?.abhaVerificationStatus,
+    ];
+
+    const explicitFlag = flagCandidates.find(
+      (value) => value !== undefined && value !== null
+    );
+
+    if (explicitFlag !== undefined) {
+      return Boolean(explicitFlag);
+    }
+
+    return statusCandidates.some(
+      (status) =>
+        typeof status === "string" && status.toLowerCase() === "verified"
+    );
+  };
+
   // Function to split full name into first, middle, and last name
   const splitFullName = (fullName) => {
     if (!fullName || typeof fullName !== 'string') {
@@ -836,8 +863,8 @@ export default function PatientForm({
       ) : (
         <Card 
           title={
-            <div className="d-flex align-items-center">
-              <SearchOutlined className="me-1" />
+            <div className="find-patient-title">
+              <SearchOutlined />
               <span className="mobile-card-title">Find Patient</span>
             </div>
           }
@@ -946,6 +973,11 @@ export default function PatientForm({
                             <span className="patient-gender">
                               ({each?.gender?.substring(0, 1)?.toUpperCase()})
                             </span>
+                            {isABHAVerified(each) && (
+                              <Tag color="blue" className="ms-2">
+                                ABHA
+                              </Tag>
+                            )}
                           </div>
                           
                           {/* Display UHID if available */}
@@ -1076,6 +1108,28 @@ export default function PatientForm({
         .patient-search-card {
           border-radius: 6px;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .find-patient-title {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          line-height: 1;
+        }
+
+        .find-patient-title :global(.anticon) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 15px;
+          line-height: 1;
+        }
+
+        .find-patient-title .mobile-card-title {
+          display: inline-flex;
+          align-items: center;
+          line-height: 1.2;
+          margin: 0;
         }
         
         .search-mode-selector {

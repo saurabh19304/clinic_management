@@ -4,6 +4,7 @@ import Title from "antd/es/typography/Title";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import BackButton from "../../component/BackButton/BackButton";
 
 const ProfessionFees = () => {
   const navigate = useNavigate();
@@ -77,15 +78,12 @@ const ProfessionFees = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/doctor-profile");
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -159,13 +157,7 @@ const ProfessionFees = () => {
           </Tabs>
           <div className="d-flex justify-content-end mt-4">
             <Form.Item>
-              <Button
-                type="primary"
-                htmlType="submit"
-                onClick={() => {
-                  form.submit();
-                }}
-              >
+              <Button type="primary" htmlType="submit">
                 Submit
               </Button>
             </Form.Item>

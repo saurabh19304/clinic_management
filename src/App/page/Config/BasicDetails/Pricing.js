@@ -3,8 +3,12 @@ import { Card, Input, Button, List, Typography, message, Row, Col, Tag, Spin } f
 import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Text } = Typography;
+const MESSAGE_KEYS = {
+    CHARGE_WARNING: 'pricing-charge-warning',
+};
 
 const Pricing = () => {
     const [services, setServices] = useState([]);
@@ -42,9 +46,31 @@ const Pricing = () => {
         }
     };
 
+    const sanitizeChargeInput = (value) => {
+        return value?.replace(/\D/g, '') ?? '';
+    };
+
+    const preventNonDigitKey = (event) => {
+        if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+            event.preventDefault();
+        }
+    };
+
+    const preventNonDigitPaste = (event) => {
+        const pasted = event.clipboardData.getData('text');
+        if (pasted && !/^\d+$/.test(pasted)) {
+            event.preventDefault();
+        }
+    };
+
     const addService = async () => {
-        if (!newService || !newCharge) {
-            message.warning('Please enter both service name and charge');
+        const normalizedCharge = sanitizeChargeInput(newCharge);
+        if (!newService || !normalizedCharge) {
+            message.open({
+                key: MESSAGE_KEYS.CHARGE_WARNING,
+                type: 'warning',
+                content: 'Please enter both service name and charge',
+            });
             return;
         }
 
@@ -52,7 +78,7 @@ const Pricing = () => {
         try {
             const response = await axios.post('/apiV1/service-charge/', {
                 service: newService,
-                charge: parseInt(newCharge),
+                charge: parseInt(normalizedCharge),
                 // gst: newGST ? parseFloat(newGST) : undefined,
                 gst: 1,
                 branch: selectedBranch?.id,
@@ -62,6 +88,7 @@ const Pricing = () => {
             setNewService('');
             setNewCharge('');
             setNewGST('');
+            message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
             message.success('Service added successfully');
         } catch (error) {
             console.error('Failed to add service:', error);
@@ -106,7 +133,7 @@ const Pricing = () => {
         }
         setEditingItem(item.id);
         setEditServiceName(item.service);
-        setEditChargeValue(item.charge.toString());
+        setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
         // setEditGSTValue(item.gst ? item.gst.toString().slice(0, -1) : '');
     };
 
@@ -118,19 +145,25 @@ const Pricing = () => {
     };
 
     const saveEdit = async () => {
-        if (!editServiceName || !editChargeValue) {
-            message.warning('Please enter both service name and charge');
+        const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
+        if (!editServiceName || !normalizedEditCharge) {
+            message.open({
+                key: MESSAGE_KEYS.CHARGE_WARNING,
+                type: 'warning',
+                content: 'Please enter both service name and charge',
+            });
             return;
         }
 
         const updatedService = {
             service: editServiceName,
-            charge: parseInt(editChargeValue),
+            charge: parseInt(normalizedEditCharge),
             // gst: editGSTValue ? parseFloat(editGSTValue) : 1,
         };
 
         await editService(editingItem, updatedService);
         cancelEdit();
+        message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
     };
 
     return (
@@ -142,13 +175,10 @@ const Pricing = () => {
                     </Typography.Title>
                 </Col>
                 <Col>
-                    <Button
+                    <BackButton
                         className="ml-4 my-2"
-                        type="primary"
                         onClick={() => navigate('/config/basic-details')}
-                    >
-                        Go Back
-                    </Button>
+                    />
                 </Col>
             </Row>
             <Card style={{ backgroundColor: '#FAFAFA', margin: '20px' }}>
@@ -197,7 +227,12 @@ const Pricing = () => {
                                             />
                                             <Input
                                                 value={editChargeValue}
-                                                onChange={(e) => setEditChargeValue(e.target.value)}
+                                                onChange={(e) => setEditChargeValue(sanitizeChargeInput(e.target.value))}
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                maxLength={7}
+                                                onKeyDown={preventNonDigitKey}
+                                                onPaste={preventNonDigitPaste}
                                                 placeholder="Charge"
                                                 prefix="₹"
                                                 style={{ width: '120px' }}
@@ -246,7 +281,12 @@ const Pricing = () => {
                                 <Input
                                     placeholder="Enter Charge (₹)"
                                     value={newCharge}
-                                    onChange={(e) => setNewCharge(e.target.value)}
+                                    onChange={(e) => setNewCharge(sanitizeChargeInput(e.target.value))}
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={7}
+                                    onKeyDown={preventNonDigitKey}
+                                    onPaste={preventNonDigitPaste}
                                     style={{ marginBottom: '8px' }}
                                 />
                             </Col>

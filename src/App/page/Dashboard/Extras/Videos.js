@@ -1,16 +1,26 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import ExtraCard from "./ExtraCard";
 import VideoIcon from "../../../assest/images/dashboard/video-guide-icon.svg";
-import VideoThumbnail from "../../../assest/images/dashboard/video-thumbnail.png";
-import { Col, Tag } from "antd";
+import { Button, Col, Tag } from "antd";
 const Videos = ({ data }) => {
-  if (data?.length == 0) {
+  const [showAll, setShowAll] = useState(false);
+  const videos = data ?? [];
+
+  const visibleVideos = useMemo(() => {
+    if (showAll) {
+      return videos;
+    }
+    return videos.slice(0, 3);
+  }, [videos, showAll]);
+
+  if (videos.length === 0) {
     return null;
   }
+
   return (
     <Col md={8} xs={24}>
       <ExtraCard title={"Video Guide"} icon={VideoIcon}>
-        {data?.map((each) => (
+        {visibleVideos?.map((each) => (
           <a key={each?.id} href={each?.link} target="__blank">
             <div
               className="d-flex align-items-center mb-3 th-black"
@@ -33,6 +43,13 @@ const Videos = ({ data }) => {
           </a>
           
         ))}
+        {videos.length > 3 ? (
+          <div className="d-flex justify-content-end">
+            <Button type="link" onClick={() => setShowAll((prev) => !prev)}>
+              {showAll ? "View Less" : "See All"}
+            </Button>
+          </div>
+        ) : null}
       </ExtraCard>
     </Col>
   );

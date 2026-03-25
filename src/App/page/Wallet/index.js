@@ -37,8 +37,8 @@ const WalletDashboard = () => {
   }, []);
 
   useEffect(() => {
-    fetchWalletTransactions(pagination.current);
-  }, [pagination.current]);
+    fetchWalletTransactions(pagination.current, pagination.pageSize);
+  }, [pagination.current, pagination.pageSize]);
 
   const fetchWalletDashboard = async () => {
     setLoadingWallet(true);
@@ -52,10 +52,12 @@ const WalletDashboard = () => {
     }
   };
 
-  const fetchWalletTransactions = async (page) => {
+  const fetchWalletTransactions = async (page, pageSize) => {
     setLoadingTransactions(true);
     try {
-      const { data } = await axios.get(`/apiV1/welldone-wallet/?page=${page}`);
+      const { data } = await axios.get(
+        `/apiV1/welldone-wallet/?page=${page}&page_size=${pageSize}`
+      );
       setTransactions(
         data.results.map((txn) => ({
           key: txn.id,
@@ -100,7 +102,11 @@ const WalletDashboard = () => {
   ];
 
   const handleTableChange = (newPagination) => {
-    setPagination(newPagination);
+    setPagination((prev) => ({
+      ...prev,
+      current: newPagination.current,
+      pageSize: newPagination.pageSize,
+    }));
   };
 
   return (
@@ -184,7 +190,11 @@ const WalletDashboard = () => {
           <Table
             columns={columns}
             dataSource={transactions}
-            pagination={pagination}
+            pagination={{
+              ...pagination,
+              showSizeChanger: true,
+              pageSizeOptions: ["5", "10", "20", "50"],
+            }}
             onChange={handleTableChange}
             scroll={{ x: "max-content" }}
           />
@@ -196,7 +206,7 @@ const WalletDashboard = () => {
         onClose={() => {
           setModalVisible(false);
           fetchWalletDashboard();
-          fetchWalletTransactions(pagination.current);
+          fetchWalletTransactions(pagination.current, pagination.pageSize);
         }}
       />
     </div>

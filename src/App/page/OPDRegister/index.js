@@ -10,12 +10,15 @@ import {
   ExclamationCircleOutlined,
   ArrowRightOutlined,
   EditOutlined,
-  SaveOutlined
+  SaveOutlined,
+  MoreOutlined,
+  EyeOutlined,
 } from "@ant-design/icons";
 import {
   Button,
   Calendar,
   DatePicker,
+  Dropdown,
   Form,
   Input,
   Modal,
@@ -351,67 +354,103 @@ function OPDRegister() {
     });
   }
 
-  const downloadInvoice = async (data) => {
+  const createInvoicePdf = async (data) => {
     let params = { appointment: data?.id };
     setInvoiceStates((prev) => ({
       ...prev,
       loading: true,
       id: data?.id,
     }));
-    
-    axios
-      .get(`/apiV1/service-history/`, { params: { ...params } })
-      .then(async (res) => {
-        const servicesPaid = transformData(res?.data);
-        const invoiceNo = generateInvoiceNo();
-        const details = {
-          appointmentDetails: {
-            appointmentNumber: data?.appointment_number,
-            appointmentDate: data?.appointment_date,
-            bookedDate: data?.created_at,
-            opdNumber: data?.equeue_no,
-          },
-          patientDetails: {
-            name: data?.patient_name,
-            age: data?.patient_age,
-            gender: data?.patient_gender,
-            address: data?.patient_address || "",
-            patientId: data?.patient,
-          },
-          clinicDetails: {
-            doctorName: data?.doctor_name,
-            clinicAddress: data?.clinic_address,
-            clinicPan: data?.clinic_pan,
-            clinicGst: data?.clinic_gst_no,
-            clinicName: data?.clinic_name,
-            clinicNameShort: data?.clinic_name_short,
-          },
-          servicesPaid: servicesPaid,
-          invoiceNo: invoiceNo,
-          invoiceDate: format("YYYY-MM-DD"),
-        };
-        
-        const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
-        const qrCodeDataUrl = await generateQR(qrLink);
-        const pdfBlob = generateInvoice(details, qrCodeDataUrl);
-        const blobUrl = URL.createObjectURL(pdfBlob);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = blobUrl;
-        downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        URL.revokeObjectURL(blobUrl);
-        message.success("Invoice will be downloaded!");
-      })
-      .catch(() => message.error("Failed to load payment history!"))
-      .finally(() => {
-        setInvoiceStates((prev) => ({
-          id: null,
-          loading: false,
-        }));
+
+    try {
+      const res = await axios.get(`/apiV1/service-history/`, {
+        params: { ...params },
       });
+      const servicesPaid = transformData(res?.data);
+      const invoiceNo = generateInvoiceNo();
+      const details = {
+        appointmentDetails: {
+          appointmentNumber: data?.appointment_number,
+          appointmentDate: data?.appointment_date,
+          bookedDate: data?.created_at,
+          opdNumber: data?.equeue_no,
+        },
+        patientDetails: {
+          name: data?.patient_name,
+          age: data?.patient_age,
+          gender: data?.patient_gender,
+          address: data?.patient_address || "",
+          patientId: data?.patient,
+        },
+        clinicDetails: {
+          doctorName: data?.doctor_name,
+          clinicAddress: data?.clinic_address,
+          clinicPan: data?.clinic_pan,
+          clinicGst: data?.clinic_gst_no,
+          clinicName: data?.clinic_name,
+          clinicNameShort: data?.clinic_name_short,
+        },
+        servicesPaid: servicesPaid,
+        invoiceNo: invoiceNo,
+        invoiceDate: format("YYYY-MM-DD"),
+      };
+
+      const qrLink = `https://welldonehealth.in/appointment-history/${data?.id}`;
+      const qrCodeDataUrl = await generateQR(qrLink);
+      return generateInvoice(details, qrCodeDataUrl);
+    } catch (error) {
+      message.error("Failed to load invoice!");
+      return null;
+    } finally {
+      setInvoiceStates((prev) => ({
+        id: null,
+        loading: false,
+      }));
+    }
   };
+
+  const downloadInvoice = async (data) => {
+    const pdfBlob = await createInvoicePdf(data);
+    if (!pdfBlob) return;
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const downloadLink = document.createElement("a");
+    downloadLink.href = blobUrl;
+    downloadLink.download = `invoice_${data?.appointment_number}.pdf`;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    URL.revokeObjectURL(blobUrl);
+    message.success("Invoice downloaded successfully!");
+  };
+
+  const viewInvoice = async (data) => {
+    const pdfBlob = await createInvoicePdf(data);
+    if (!pdfBlob) return;
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    window.open(blobUrl, "_blank");
+    setTimeout(() => {
+      URL.revokeObjectURL(blobUrl);
+    }, 5000);
+  };
+
+  const getInvoiceMenuItems = (data) => [
+    {
+      key: "view-invoice",
+      icon: <EyeOutlined />,
+      label: "View Invoice",
+      disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
+      onClick: () => viewInvoice(data),
+    },
+    {
+      key: "download-invoice",
+      icon: <DownloadOutlined />,
+      label: "Download Invoice",
+      disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
+      onClick: () => downloadInvoice(data),
+    },
+  ];
 
   const handleCloseAppointment = (data) => {
     setSpecificAppointmentData({
@@ -1106,14 +1145,21 @@ function OPDRegister() {
       key: "amount",
       render: (data) => (
         <Space>
-          <Button
-            loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
-            icon={<DownloadOutlined />}
-            size="small"
-            onClick={() => downloadInvoice(data)}
+          <Dropdown
+            trigger={["click"]}
+            placement="bottomRight"
+            menu={{
+              items: getInvoiceMenuItems(data),
+            }}
           >
-            Invoice
-          </Button>
+            <Button
+              loading={invoiceStates?.loading && invoiceStates?.id == data?.id}
+              icon={<MoreOutlined />}
+              size="small"
+            >
+              Invoice
+            </Button>
+          </Dropdown>
         </Space>
       ),
     });

@@ -44,7 +44,6 @@ export const TransactionView = () => {
     const storedData = dataValue?.dataState;
     const { selectedBranch } = storedData;
 
-    console.log("++", user?.roles?.id)
     useEffect(() => {
         fetchPayOut({ page: 1, branch: role == 1 ? null : selectedBranch });
         fetchSettlementPeriodData()

@@ -10,10 +10,8 @@ function OtpInput({ length, className, onOtpChange }) {
   }, []);
 
   const handleInputChange = (value, index) => {
-    if (isNaN(value)) {
-      return;
-    }
-    let newValue = value.substring(value?.length - 1);
+    const cleaned = (value ?? "").replace(/\D/g, "");
+    let newValue = cleaned ? cleaned.substring(cleaned.length - 1) : "";
     let newOtp = [...otp];
     newOtp[index] = newValue;
     setOtp([...newOtp]);
@@ -26,7 +24,7 @@ function OtpInput({ length, className, onOtpChange }) {
   };
 
   const handleBackSpace = (e, index) => {
-    if (e.key == "Backspace" && !otp[index]) {
+    if (e.key === "Backspace" && !otp[index]) {
       if (inputRefs.current[index - 1]) {
         inputRefs.current[index - 1].focus();
       }
@@ -47,7 +45,10 @@ function OtpInput({ length, className, onOtpChange }) {
           key={index}
           value={item}
           className="otp-input"
-          type="number"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={1}
         />
       ))}
     </div>

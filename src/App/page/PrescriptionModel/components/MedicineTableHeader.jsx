@@ -4,6 +4,7 @@ import { useData } from "../../../../context/data-context";
 import { Select, Button, Input, message } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 
+
 const objectMap1 = {
   dosage: "frequency",
   instruction: "Intake",
@@ -265,8 +266,8 @@ const MedicineTableHeader = ({
       {renderSelect()}
 
       <thead>
-        <tr>
-          <th style={{ width: "10%" }}>Type</th>
+        <tr style={{backgroundColor: "gray"}}>
+          <th style={{ width: "10%"}}>Type</th>
           <th style={{ width: "20%" }}>Drug & Composition</th>
 
           <th
@@ -314,8 +315,6 @@ const MedicineTableHeader = ({
           >
             Duration Type
           </th>
-
-          <th></th>
         </tr>
       </thead>
     </>

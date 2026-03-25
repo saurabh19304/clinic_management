@@ -8,17 +8,23 @@ import {
   TeamOutlined,
   LaptopOutlined,
   PartitionOutlined,
-  DashboardOutlined,
   SafetyCertificateOutlined,
   IdcardOutlined,
   SettingOutlined,
   GlobalOutlined,
   InfoCircleOutlined
 } from "@ant-design/icons";
+import BackButton from "../../../component/BackButton/BackButton";
 
 const OfficeDetails = () => {
   const { Title, Text } = Typography;
   const navigate = useNavigate();
+  const SUPPORT_EMAIL = "rakeshnandre433@gmail.com";
+
+  const handleContactSupport = () => {
+    const subject = encodeURIComponent("Support Request - Office Details");
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}`;
+  };
 
   // Card data for mapping
   const cardItems = [
@@ -99,22 +105,11 @@ const OfficeDetails = () => {
           </Space>
         </Col>
         <Col>
-          <Button
-            type="primary"
-            size="large"
-            icon={<DashboardOutlined />}
+          <BackButton
+            label="Back to Dashboard"
+            type="default"
             onClick={() => navigate("/dashboard")}
-            style={{
-              borderRadius: '8px',
-              height: '40px',
-              padding: '0 16px',
-              background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
-              border: 'none',
-              boxShadow: '0 2px 8px rgba(24, 144, 255, 0.4)'
-            }}
-          >
-            Dashboard
-          </Button>
+          />
         </Col>
       </Row>
 
@@ -140,9 +135,9 @@ const OfficeDetails = () => {
           borderRadius: '12px',
           border: '1px solid #f0f0f0'
         }}
-        bodyStyle={{ padding: '16px 24px' }}
+        bodyStyle={{ padding: '20px 24px' }}
       >
-        <Row align="middle" gutter={16}>
+        <Row align="middle" gutter={16} wrap={false}>
           <Col flex="none">
             <div style={{
               background: '#1890ff',
@@ -153,16 +148,36 @@ const OfficeDetails = () => {
               alignItems: 'center',
               justifyContent: 'center',
               color: 'white',
-              fontSize: '16px'
+              fontSize: '18px',
+              lineHeight: 1,
+              flexShrink: 0
             }}>
               <SettingOutlined />
             </div>
           </Col>
           <Col flex="auto">
-            <Text style={{ color: '#595959', fontSize: '14px' }}>
-              <strong>Setup Progress:</strong> Complete all required sections to fully verify your establishment. 
-              Required sections are marked with a red tag.
-            </Text>
+            <Space direction="vertical" size={6} style={{ width: '100%' }}>
+              <Text style={{ color: '#595959', fontSize: '14px', lineHeight: 1.6, display: 'block' }}>
+                <strong>Setup Progress:</strong> Complete all required sections to fully verify your establishment.
+              </Text>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <Tag
+                  color="#ff4d4f"
+                  style={{
+                    borderRadius: '4px',
+                    padding: '2px 8px',
+                    border: 'none',
+                    margin: 0,
+                    fontWeight: 500
+                  }}
+                >
+                  Required
+                </Tag>
+                <Text style={{ color: '#8c8c8c', fontSize: '13px', lineHeight: 1.5 }}>
+                  This red tag matches required sections listed below.
+                </Text>
+              </div>
+            </Space>
           </Col>
         </Row>
       </Card>
@@ -324,7 +339,11 @@ const OfficeDetails = () => {
             </Text>
           </Col>
           <Col flex="none">
-            <Button type="link" style={{ color: '#1890ff', padding: 0 }}>
+            <Button
+              type="link"
+              style={{ color: '#1890ff', padding: 0 }}
+              onClick={handleContactSupport}
+            >
               Contact Support
             </Button>
           </Col>

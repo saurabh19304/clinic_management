@@ -8,6 +8,10 @@ export default function ConcentCollection() {
     const [aadhaarNumber, setAadhaarNumber] = useState(['', '', '']);
     const [isAadhaarVisible, setIsAadhaarVisible] = useState(true);
     const [isAadhaarValid, setIsAadhaarValid] = useState(false);
+    const [isAadhaarConfirmed, setIsAadhaarConfirmed] = useState(false);
+    const [aadhaarError, setAadhaarError] = useState('');
+    const [hasConsent, setHasConsent] = useState(false);
+    const [consentError, setConsentError] = useState('');
     const { setAadhaar } = useProgress();
     const [verifying, setVerifying] = useState(false)
 
@@ -17,10 +21,12 @@ export default function ConcentCollection() {
         const newAadhaar = [...aadhaarNumber];
         newAadhaar[index] = value;
         setAadhaarNumber(newAadhaar);
+        setIsAadhaarConfirmed(false);
+        setAadhaarError('');
 
         const id = newAadhaar[0] + newAadhaar[1] + newAadhaar[2];
         if (id.length === 12) {
-            setIsAadhaarValid(true); // Mark Aadhaar as valid
+            setIsAadhaarValid(/^\d{12}$/.test(id)); // Mark Aadhaar as valid
         } else {
             setIsAadhaarValid(false); // Mark Aadhaar as invalid
         }
@@ -38,24 +44,42 @@ export default function ConcentCollection() {
             if (prevInput) prevInput.focus();
         }
         else if (e.key === 'Enter') {
-            if (isAadhaarValid && aadhaarNumber.join('').length === 12) {
-                nextProcess();
-            } else {
-                alert('Please enter a valid Aadhaar number.');
-            }
+            confirmAadhaar();
         }
+    };
+
+    const confirmAadhaar = () => {
+        const id = aadhaarNumber.join('');
+        if (!/^\d{12}$/.test(id)) {
+            setIsAadhaarValid(false);
+            setIsAadhaarConfirmed(false);
+            setAadhaarError('Please enter a valid 12-digit Aadhaar number.');
+            return;
+        }
+        setIsAadhaarValid(true);
+        setIsAadhaarConfirmed(true);
+        setAadhaarError('');
+        setAadhaar(id);
     };
 
     const nextProcess = async () => {
         const id = aadhaarNumber.join('');
-        if (!isAadhaarValid || id.length !== 12) {
-            alert('Please enter a valid Aadhaar number.');
+        if (!isAadhaarConfirmed) {
+            setAadhaarError('Please confirm Aadhaar number before proceeding.');
             return;
         }
+        if (!isAadhaarValid || id.length !== 12) {
+            setAadhaarError('Please enter a valid Aadhaar number.');
+            return;
+        }
+        if (!hasConsent) {
+            setConsentError('Please provide your consent before proceeding.');
+            return;
+        }
+        setConsentError('');
         setVerifying(true)
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/otp/', { loginId: id });
-            setAadhaar(id);
             setMessage(response.data.message);
             setTxnId(response.data.txnId);
             setCurrentStep(2); // Proceed to the next step
@@ -70,6 +94,8 @@ export default function ConcentCollection() {
             setVerifying(false)
         }
     };
+
+    const sendOtpDisabled = !isAadhaarConfirmed || verifying || !hasConsent;
 
     return (
         <div>
@@ -121,8 +147,26 @@ export default function ConcentCollection() {
                                 {isAadhaarVisible ? <Eye size={20} /> : <EyeOff size={20} />}
                             </button>
                         </div>
-                        {!isAadhaarValid && (
-                            <p className="error-message">Please enter a valid Aadhaar number.</p>
+                        {aadhaarError && (
+                            <p className="error-message">{aadhaarError}</p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={confirmAadhaar}
+                            disabled={verifying || aadhaarNumber.join('').length !== 12}
+                            className="next-button"
+                            style={{
+                                marginTop: '12px',
+                                backgroundColor: `${(verifying || aadhaarNumber.join('').length !== 12) ? "#afd6ff" : "#007bff"}`,
+                                cursor: (verifying || aadhaarNumber.join('').length !== 12) ? 'not-allowed' : 'pointer'
+                            }}
+                        >
+                            Confirm Aadhaar
+                        </button>
+                        {isAadhaarConfirmed && !aadhaarError && (
+                            <p style={{ color: '#1f8b4c', marginTop: '8px' }}>
+                                Aadhaar number confirmed.
+                            </p>
                         )}
                     </div>
 
@@ -139,11 +183,20 @@ export default function ConcentCollection() {
                                 <input
                                     type="checkbox"
                                     id="agree"
-                                    checked={true}
+                                    checked={hasConsent}
+                                    onChange={(event) => {
+                                        setHasConsent(event.target.checked);
+                                        if (consentError) {
+                                            setConsentError('');
+                                        }
+                                    }}
                                     className="consent-checkbox"
                                 />
                                 <label htmlFor="agree" className="consent-label">I agree</label>
                             </div>
+                            {consentError && (
+                                <p className="error-message">{consentError}</p>
+                            )}
                         </div>
                     </div>
 
@@ -152,12 +205,12 @@ export default function ConcentCollection() {
                             Back
                         </a>
                         <button
-                            disabled={((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12)}
-                            style={{ backgroundColor: `${((aadhaarNumber[0].length + aadhaarNumber[1].length + aadhaarNumber[2].length) < 12) ? "#afd6ff" : "#007bff"}` }}
+                            disabled={sendOtpDisabled}
+                            style={{ backgroundColor: `${sendOtpDisabled ? "#afd6ff" : "#007bff"}` }}
                             onClick={nextProcess}
                             className="next-button"
                         >
-                            Next
+                            Send OTP
                         </button>
                     </div>
                 </div>

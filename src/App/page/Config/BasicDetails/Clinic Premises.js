@@ -18,15 +18,17 @@ import {
   EditOutlined,
   CameraOutlined,
   HomeOutlined,
-  EnvironmentOutlined,
-  ArrowLeftOutlined
+  EnvironmentOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './ClinicPremises.css';
+import BackButton from "../../../component/BackButton/BackButton";
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
+const MAX_FILE_SIZE_MB = 10;
+const MAX_IMAGES_PER_SECTION = 10;
 
 const ClinicPremises = () => {
   const navigate = useNavigate();
@@ -34,7 +36,8 @@ const ClinicPremises = () => {
   const [indoorPhotos, setIndoorPhotos] = useState([]);
   const [pageSetupId, setPageSetupId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [uploadingOutdoor, setUploadingOutdoor] = useState(false);
+  const [uploadingIndoor, setUploadingIndoor] = useState(false);
 
   // Fetch existing images on component mount
   useEffect(() => {
@@ -94,12 +97,26 @@ const ClinicPremises = () => {
   };
 
   const handleUpload = async (file, type) => {
+    const currentPhotos = type === 'outdoor' ? outdoorPhotos : indoorPhotos;
+
     if (!pageSetupId) {
       message.error('Page setup ID not found. Please refresh the page.');
       return false;
     }
 
-    setUploading(true);
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
+      return Upload.LIST_IGNORE;
+    }
+
+    if (currentPhotos.length >= MAX_IMAGES_PER_SECTION) {
+      message.error(`You can upload a maximum of ${MAX_IMAGES_PER_SECTION} ${type} photos.`);
+      return Upload.LIST_IGNORE;
+    }
+
+    const setUploadingState = type === 'outdoor' ? setUploadingOutdoor : setUploadingIndoor;
+
+    setUploadingState(true);
     const formData = new FormData();
     formData.append('page_setup', pageSetupId);
     formData.append('image_type', type);
@@ -136,15 +153,14 @@ const ClinicPremises = () => {
 
         message.success(`${file.name} uploaded successfully`);
       }
-      
-      setUploading(false);
-      return false; // Prevent default upload behavior
     } catch (error) {
       console.error('Error uploading image:', error);
       message.error(`Failed to upload ${file.name}`);
-      setUploading(false);
-      return false;
+    } finally {
+      setUploadingState(false);
     }
+
+    return false;
   };
 
   const handleRemove = async (uid, type) => {
@@ -185,7 +201,11 @@ const ClinicPremises = () => {
   };
 
   const handleReplace = (file, type) => {
-    // For simplicity, we'll just add the new one
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
+      return;
+    }
+
     handleUpload(file, type);
   };
 
@@ -212,21 +232,28 @@ const ClinicPremises = () => {
 
   return (
     <div className="clinic-premises-container">
-      {/* Header with Go Back Button */}
-      <div className="header-with-back">
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          onClick={() => navigate('/config/basic-details')}
-          className="go-back-button"
-          size="large"
-        >
-          Go Back
-        </Button>
-      </div>
+      <Row
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "10px",
+        }}
+      >
+        <Col className="d-flex align-items-center">
+          <Title level={3} className="m-0">
+            Upload Clinic Photos
+          </Title>
+        </Col>
+        <Col>
+          <BackButton
+            onClick={() => navigate('/config/basic-details')}
+            className="ml-4 my-2"
+          />
+        </Col>
+      </Row>
 
-      <div className="header-section">
-        <Title level={2}>Upload Clinic Photos</Title>
+      <div className="header-section" style={{ textAlign: "left", padding: "0 10px" }}>
         <Paragraph type="secondary">
           Uploaded images will automatically include the clinic's logo as a subtle watermark.
         </Paragraph>
@@ -253,13 +280,15 @@ const ClinicPremises = () => {
                   Upload photos of the clinic exterior, entrance, or signage to help patients recognize your location.
                 </Paragraph>
                 
-                <Dragger {...uploadProps('outdoor')} className="upload-area" disabled={uploading}>
+                <Dragger {...uploadProps('outdoor')} className="upload-area" disabled={uploadingOutdoor}>
                   <p className="ant-upload-drag-icon">
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">Support for a single or bulk upload of outdoor clinic photos</p>
-                  {uploading && <Spin tip="Uploading..." />}
+                  <p className="ant-upload-hint">
+                    Support for single or bulk upload of outdoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
+                  </p>
+                  {uploadingOutdoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 
                 {outdoorPhotos.length > 0 && (
@@ -331,13 +360,15 @@ const ClinicPremises = () => {
                   Upload photos of reception areas, treatment rooms, and equipment to showcase your clinic's facilities.
                 </Paragraph>
                 
-                <Dragger {...uploadProps('indoor')} className="upload-area" disabled={uploading}>
+                <Dragger {...uploadProps('indoor')} className="upload-area" disabled={uploadingIndoor}>
                   <p className="ant-upload-drag-icon">
                     <InboxOutlined />
                   </p>
                   <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">Support for a single or bulk upload of indoor clinic photos</p>
-                  {uploading && <Spin tip="Uploading..." />}
+                  <p className="ant-upload-hint">
+                    Support for single or bulk upload of indoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
+                  </p>
+                  {uploadingIndoor && <Spin tip="Uploading..." />}
                 </Dragger>
                 
                 {indoorPhotos.length > 0 && (
@@ -428,6 +459,5 @@ const ClinicPremises = () => {
     </div>
   );
 };
-
 
 export default ClinicPremises;

@@ -469,9 +469,14 @@ import {
   message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
+
+const SPECIALTY_REGEX = /^[A-Za-z][A-Za-z\s&().'-]{2,49}$/;
+
+const normalizeSpecialty = (value = "") =>
+  value.replace(/\s+/g, " ").trim();
 
 const SystemType = () => {
   const [form] = useForm();
@@ -532,11 +537,13 @@ const SystemType = () => {
     { label: "Sowa-Rigpa", value: "sowa_rigpa" },
     { label: "Yoga", value: "yoga" },
   ]);
+  const [validSpecialtyNames, setValidSpecialtyNames] = useState([]);
 
   useEffect(() => {
     getSystemTypeData();
     getSystemOfMedicineData();
     getClinicalServicesData();
+    getPracticeSpecialtyData();
   }, []);
 
   const getSystemTypeData = () => {
@@ -588,6 +595,21 @@ const SystemType = () => {
       .catch((error) => console.log(error))
       .finally(() => {
         setLoading(false);
+      });
+  };
+
+  const getPracticeSpecialtyData = () => {
+    axios
+      .get(`/apiV1/practice-specialty/`)
+      .then((res) => {
+        const names =
+          res?.data
+            ?.map((each) => normalizeSpecialty(each?.specialty || ""))
+            .filter(Boolean) || [];
+        setValidSpecialtyNames(names);
+      })
+      .catch((error) => {
+        console.log(error);
       });
   };
 
@@ -704,14 +726,40 @@ const SystemType = () => {
     }
   };
 
-  const handleAddSpecialty = () => {
-    const { specialty } = form.getFieldsValue();
-    if (specialty?.length > 0) {
-      setSpecialtyList([...specialtyList, specialty]);
-      form.setFieldsValue({ specialty: "" });
-    } else {
-      focusInput();
+  const handleAddSpecialty = (value) => {
+    const specialty = normalizeSpecialty(value ?? form.getFieldValue("specialty"));
+
+    if (!specialty) {
+      return "Please enter a specialty.";
     }
+
+    if (/\d/.test(specialty)) {
+      return "Specialty cannot contain numbers.";
+    }
+
+    if (!SPECIALTY_REGEX.test(specialty)) {
+      return "Enter a valid specialty (3-50 characters; letters, spaces, &, (, ), ., apostrophe, and hyphen only).";
+    }
+
+    if (validSpecialtyNames.length > 0) {
+      const isKnownSpecialty = validSpecialtyNames.some(
+        (name) => name.toLowerCase() === specialty.toLowerCase()
+      );
+      if (!isKnownSpecialty) {
+        return "Please enter a valid medical specialty.";
+      }
+    }
+
+    const alreadyExists = specialtyList.some(
+      (each) => normalizeSpecialty(each).toLowerCase() === specialty.toLowerCase()
+    );
+    if (alreadyExists) {
+      return "This specialty is already added.";
+    }
+
+    setSpecialtyList([...specialtyList, specialty]);
+    form.setFieldsValue({ specialty: "" });
+    return null;
   };
 
   const handleRemoveSpecialty = (tag) => {
@@ -754,15 +802,12 @@ const SystemType = () => {
           <Title level={3}>System Type</Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/office-details", { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -840,7 +885,18 @@ const SystemType = () => {
           <Row gutter={18}>
             <Col xs={24} sm={12} md={12} lg={12} xl={6}>
               <Form.Item name={"specialty"} label="Specialty">
-                <Input ref={inputRef} placeholder="Add Specialty" />
+                <Input
+                  ref={inputRef}
+                  placeholder="Add Specialty"
+                  onChange={() => {
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: [],
+                      },
+                    ]);
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col
@@ -855,11 +911,23 @@ const SystemType = () => {
                 size="medium"
                 type="primary"
                 onClick={() => {
-                  const specialty = inputRef.current?.input?.value?.trim();
-                  if (specialty) {
-                    handleAddSpecialty(specialty);
+                  const specialty = inputRef.current?.input?.value;
+                  const errorMessage = handleAddSpecialty(specialty);
+                  if (errorMessage) {
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: [errorMessage],
+                      },
+                    ]);
+                    focusInput();
                   } else {
-                    message.error("Please enter a specialty.");
+                    form.setFields([
+                      {
+                        name: "specialty",
+                        errors: [],
+                      },
+                    ]);
                   }
                 }}
               >

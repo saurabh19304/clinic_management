@@ -25,7 +25,8 @@ import {
   ExternalLink,
   Info,
   MapPin,
-  ChevronDown
+  ChevronDown,
+  ArrowLeft
 } from 'lucide-react';
 import axios from 'axios';
 import { message } from 'antd';
@@ -1250,16 +1251,49 @@ const PheripheralOpd = () => {
       }}>
         {/* Header Section */}
         <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-          <h1 style={{ 
-            fontSize: isMobile ? '20px' : '24px', 
-            fontWeight: '700', 
-            color: '#1e293b', 
-            marginBottom: '16px', 
-            letterSpacing: '-0.025em',
-            textAlign: isMobile ? 'center' : 'left'
-          }}>
-            Doctor Visiting & OPD Timings
-          </h1>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: isMobile ? 'stretch' : 'center',
+              gap: '12px',
+              flexDirection: isMobile ? 'column' : 'row',
+              marginBottom: '16px'
+            }}
+          >
+            <h1 style={{ 
+              fontSize: isMobile ? '20px' : '24px', 
+              fontWeight: '700', 
+              color: '#1e293b', 
+              margin: 0, 
+              letterSpacing: '-0.025em',
+              textAlign: isMobile ? 'center' : 'left'
+            }}>
+              Doctor Visiting & OPD Timings
+            </h1>
+            <button
+              type="button"
+              onClick={() => navigate('/config/doctor-profile')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                alignSelf: isMobile ? 'center' : 'flex-start',
+                padding: '8px 14px',
+                backgroundColor: '#1677ff',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+            >
+              <ArrowLeft size={16} />
+              Back
+            </button>
+          </div>
           
           {/* Network Status Indicator */}
           {!isOnline && (

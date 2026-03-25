@@ -12,7 +12,7 @@ import {
   message,
 } from "antd";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftOutlined } from "@ant-design/icons";
+import BackButton from "../../../component/BackButton/BackButton";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -38,6 +38,70 @@ const Owner = () => {
   const [isSameAsClinicalEstablishment, setIsSameAsClinicalEstablishment] =
     useState(false);
   const [id, setId] = useState("");
+
+  const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
+  const alphaNumericUpper = (value = "") =>
+    String(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const sanitizeNumeric = (value = "", maxLength = 0) =>
+    digitsOnly(value).slice(0, maxLength);
+  const getProofMaxLength = (proofType) => {
+    const maxLengthMap = {
+      aadhar_card: 12,
+      pan_card: 10,
+      voter_id: 10,
+      Passport: 8,
+      driving_license: 20,
+    };
+    return maxLengthMap[proofType] || 20;
+  };
+  const sanitizeProofNumber = (value = "", proofType) =>
+    alphaNumericUpper(value).slice(0, getProofMaxLength(proofType));
+
+  const validateIdProofNumber = (_, value) => {
+    const selectedIdProof = form.getFieldValue("id_proff");
+    if (!value) {
+      return Promise.reject(new Error("Please enter proof no."));
+    }
+    if (!selectedIdProof) {
+      return Promise.reject(new Error("Please select ID proof type first."));
+    }
+
+    const normalizedValue = value.toUpperCase().trim();
+
+    const validationMap = {
+      aadhar_card: {
+        regex: /^\d{12}$/,
+        message: "Aadhaar number must be 12 digits",
+      },
+      pan_card: {
+        regex: /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/,
+        message: "PAN must be in format AAAAA9999A",
+      },
+      voter_id: {
+        regex: /^[A-Z]{3}[0-9]{7}$/,
+        message: "Voter ID must be in format AAA9999999",
+      },
+      Passport: {
+        regex: /^[A-Z]{1}[0-9]{7}$/,
+        message: "Passport number must be in format A1234567",
+      },
+      driving_license: {
+        regex: /^[A-Z0-9]{8,20}$/,
+        message: "Driving license must be 8 to 20 alphanumeric characters",
+      },
+    };
+
+    const selectedValidation = validationMap[selectedIdProof];
+    if (!selectedValidation) {
+      return Promise.resolve();
+    }
+
+    if (!selectedValidation.regex.test(normalizedValue)) {
+      return Promise.reject(new Error(selectedValidation.message));
+    }
+
+    return Promise.resolve();
+  };
 
   const handleSubmit = (values) => {
     setSubmitLoading(true);
@@ -89,10 +153,9 @@ const Owner = () => {
       state: data?.state,
       district: data?.district,
       city: data?.city,
-      pincode: data?.pincode,
-
-      std_code: data?.std_code,
-      telephone: data?.telephone,
+      pincode: digitsOnly(data?.pincode).slice(0, 6),
+      std_code: digitsOnly(data?.std_code).slice(0, 6),
+      telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
     });
   };
@@ -104,13 +167,13 @@ const Owner = () => {
       state: data?.state,
       district: data?.district,
       city: data?.city,
-      pincode: data?.pincode,
-      phone: data?.phone,
-      std_code: data?.std_code,
-      telephone: data?.telephone,
+      pincode: digitsOnly(data?.pincode).slice(0, 6),
+      phone: digitsOnly(data?.phone).slice(0, 10),
+      std_code: digitsOnly(data?.std_code).slice(0, 6),
+      telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
       id_proff: data?.id_proff,
-      id_number: data?.id_number,
+      id_number: alphaNumericUpper(data?.id_number).slice(0, 20),
     });
   };
 
@@ -174,15 +237,12 @@ const Owner = () => {
           <Title level={3}>Owner Details</Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/office-details", { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Col span={24} className="ml-4">
@@ -280,32 +340,84 @@ const Owner = () => {
               <Form.Item
                 name="pincode"
                 label="Pin code"
-                rules={[{ required: "true", message: "Please enter pincode" }]}
+                validateTrigger={["onChange", "onBlur"]}
+                rules={[
+                  { required: true, message: "Please enter pincode" },
+                  {
+                    pattern: /^\d{6}$/,
+                    message: "Pin code must be exactly 6 digits",
+                  },
+                ]}
+                normalize={(value) => sanitizeNumeric(value, 6)}
               >
-                <Input placeholder="Enter pincode" />
+                <Input
+                  placeholder="Enter pincode"
+                  maxLength={6}
+                  inputMode="numeric"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name="phone"
                 label="Mobile Number"
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
-                  { required: "true", message: "Please enter mobile number" },
+                  { required: true, message: "Please enter mobile number" },
+                  {
+                    pattern: /^\d{10}$/,
+                    message: "Mobile number must be exactly 10 digits",
+                  },
                 ]}
+                normalize={(value) => sanitizeNumeric(value, 10)}
               >
-                <Input placeholder="Enter Mobile Number" />
+                <Input
+                  placeholder="Enter Mobile Number"
+                  maxLength={10}
+                  inputMode="numeric"
+                />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="std_code" label="STD code">
-                <Input placeholder="Enter STD code" />
+              <Form.Item
+                name="std_code"
+                label="STD code"
+                validateTrigger={["onChange", "onBlur"]}
+                rules={[
+                  {
+                    pattern: /^$|^\d{2,6}$/,
+                    message: "STD code must be 2 to 6 digits",
+                  },
+                ]}
+                normalize={(value) => sanitizeNumeric(value, 6)}
+              >
+                <Input
+                  placeholder="Enter STD code"
+                  inputMode="numeric"
+                  maxLength={6}
+                />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item name="telephone" label="Telephone">
-                <Input placeholder="Enter telephone" />
+              <Form.Item
+                name="telephone"
+                label="Telephone"
+                validateTrigger={["onChange", "onBlur"]}
+                rules={[
+                  {
+                    pattern: /^$|^\d{5,12}$/,
+                    message: "Telephone must be 5 to 12 digits",
+                  },
+                ]}
+                normalize={(value) => sanitizeNumeric(value, 12)}
+              >
+                <Input
+                  placeholder="Enter telephone"
+                  inputMode="numeric"
+                  maxLength={12}
+                />
               </Form.Item>
             </Col>
 
@@ -330,7 +442,13 @@ const Owner = () => {
                   },
                 ]}
               >
-                <Select placeholder={"Selecet ID Proof"}>
+                <Select
+                  placeholder={"Selecet ID Proof"}
+                  onChange={() => {
+                    form.setFieldsValue({ id_number: "" });
+                    form.validateFields(["id_number"]);
+                  }}
+                >
                   {idProofOptions}
                 </Select>
               </Form.Item>
@@ -340,11 +458,19 @@ const Owner = () => {
               <Form.Item
                 name="id_number"
                 label="Proof No."
+                dependencies={["id_proff"]}
+                validateTrigger={["onChange", "onBlur"]}
                 rules={[
-                  { required: "true", message: "Please enter proof no." },
+                  { validator: validateIdProofNumber },
                 ]}
+                normalize={(value) =>
+                  sanitizeProofNumber(value, form.getFieldValue("id_proff"))
+                }
               >
-                <Input placeholder="Enter Proof No." />
+                <Input
+                  placeholder="Enter Proof No."
+                  maxLength={getProofMaxLength(form.getFieldValue("id_proff"))}
+                />
               </Form.Item>
             </Col>
           </Row>

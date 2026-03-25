@@ -121,7 +121,7 @@ const EqueueSettings = () => {
             }}>
               <SettingOutlined />
             </div>
-                <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>Equeue Settings</h1>
+                <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>Queue Settings</h1>
               </div>
             }
             bordered={false}

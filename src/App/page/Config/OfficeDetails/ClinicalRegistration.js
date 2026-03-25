@@ -545,7 +545,7 @@
 //         <Typography>
 //           <span style={{ color: "red" }}>Important Note : </span>
 //           This information should be as per the Council Register as it cannot be
-//           changed once it is fully authorized. (Follow Registartion Authority
+//           changed once it is fully authorized. (Follow Registration Authority
 //           Documents)
 //         </Typography>
 //       </Form >
@@ -573,7 +573,6 @@ import {
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeftOutlined,
   CloseSquareFilled,
   PhoneOutlined,
   EnvironmentOutlined,
@@ -584,6 +583,7 @@ import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
 import styles from './clinicalRegistration.scss'
+import BackButton from "../../../component/BackButton/BackButton";
 
 const ClinicalRegistration = () => {
   const { Title, Text } = Typography;
@@ -1004,15 +1004,12 @@ const ClinicalRegistration = () => {
     <>
       <Row className="text-center m-2">
         <Col span={24} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-details', { state: "4" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
         <Col span={24}>
           <Title level={4}>
@@ -1324,7 +1321,7 @@ const ClinicalRegistration = () => {
         <Typography>
           <span style={{ color: "red" }}>Important Note : </span>
           This information should be as per the Council Register as it cannot be
-          changed once it is fully authorized. (Follow Registartion Authority
+          changed once it is fully authorized. (Follow Registration Authority
           Documents)
         </Typography>
       </Form >

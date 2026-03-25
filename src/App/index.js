@@ -427,12 +427,12 @@ const routes = [
     Component: lazy(() => import("./page/Config/EMRSettings/EMRSettings")),
     roles: [4, 7],
   },
-  // {
-  //   path: "/config/office-invites",
-  //   exact: true,
-  //   Component: lazy(() => import("./page/Config/OfficeInvites/OfficeInvites")),
-  //   roles: [4, 7],
-  // },
+  {
+    path: "/config/office-invites",
+    exact: true,
+    Component: lazy(() => import("./page/Config/OfficeInvites/OfficeInvites")),
+    roles: [1, 4, 7, 8],
+  },
   {
     path: "/config/opd-settings",
     exact: true,

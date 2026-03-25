@@ -219,7 +219,7 @@ export const settingsMenu = [
   },
   {
     icon: <FaUsersGear />,
-    label: "Equeue Settings",
+    label: "Queue Settings",
     route: "/config/equeue",
     roles: [4, 7],
     key: 15,
@@ -240,9 +240,9 @@ export const settingsMenu = [
   },
   {
     icon: <TeamOutlined />,
-    label: "Office/Invite Settings",
+    label: "Invite User",
     route: "/config/office-invites",
-    roles: [4, 7],
+    roles: [7, 8],
     key: 18,
-  }
+  },
 ];

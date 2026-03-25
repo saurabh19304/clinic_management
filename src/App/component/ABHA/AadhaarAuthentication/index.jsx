@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useProgress } from '../../../../context/ProgressContext';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import "./AadhaarAuthentication.css"
 
 // Constants
@@ -97,8 +98,12 @@ function AadhaarAuthentication() {
         return mobile.length === MOBILE_NUMBER_LENGTH && /^\d{10}$/.test(mobile);
     };
 
+    const getOTPString = (otpArray) => {
+        return otpArray.join('').replace(/\D/g, '').slice(0, OTP_LENGTH);
+    };
+
     const validateOTP = (otpArray) => {
-        const otpString = otpArray.join('');
+        const otpString = getOTPString(otpArray);
         return otpString.length === OTP_LENGTH && /^\d{6}$/.test(otpString);
     };
 
@@ -108,9 +113,11 @@ function AadhaarAuthentication() {
             if (value && !/^\d$/.test(value)) return;
 
             clearError(errorField);
-            const newOtp = [...otpState];
-            newOtp[index] = value;
-            setOtpState(newOtp);
+            setOtpState((prev) => {
+                const newOtp = [...prev];
+                newOtp[index] = value;
+                return newOtp;
+            });
 
             if (value && index < OTP_LENGTH - 1) {
                 inputRefs.current[index + 1]?.focus();
@@ -122,17 +129,24 @@ function AadhaarAuthentication() {
                 if (!otpState[index] && index > 0) {
                     inputRefs.current[index - 1]?.focus();
                 } else {
-                    const newOtp = [...otpState];
-                    newOtp[index] = '';
-                    setOtpState(newOtp);
+                    setOtpState((prev) => {
+                        const newOtp = [...prev];
+                        newOtp[index] = '';
+                        return newOtp;
+                    });
                 }
             }
             else if (e.key === 'Enter') {
-                if (validateOTP(otpState)) {
+                const currentOtpArray = inputRefs.current
+                    .slice(0, OTP_LENGTH)
+                    .map((input) => (input?.value || '').replace(/\D/g, '').slice(0, 1));
+                const otpValue = getOTPString(currentOtpArray);
+
+                if (otpValue.length === OTP_LENGTH) {
                     if (errorField === 'aadhaarOtp') {
-                        verifyAadhaarOTP(otpState.join(''), mobileNumber, txnId);
+                        verifyAadhaarOTP(otpValue, mobileNumber, txnId);
                     } else if (errorField === 'mobileOtp') {
-                        verifyMobileOTP(otpState.join(''), mobileNumber, txnId);
+                        verifyMobileOTP(otpValue, mobileNumber, txnId);
                     }
                 } else {
                     setError(errorField, 'Please enter a valid OTP.');
@@ -142,6 +156,7 @@ function AadhaarAuthentication() {
 
         handlePaste: (e) => {
             e.preventDefault();
+            clearError(errorField);
             const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);
             const newOtp = Array(OTP_LENGTH).fill('');
 
@@ -190,8 +205,9 @@ function AadhaarAuthentication() {
 
     const verifyAadhaarOTP = async (otpValue, mobile, transactionId) => {
         setVerifying(true)
+        const sanitizedOtp = otpValue.replace(/\D/g, '').slice(0, OTP_LENGTH);
 
-        if (otpValue.length !== 6) {
+        if (sanitizedOtp.length !== OTP_LENGTH) {
             alert('Please enter a Valid OTP');
             return;
         }
@@ -199,7 +215,7 @@ function AadhaarAuthentication() {
         try {
             const response = await axios.post('apiV1/abdm/enrollment/aadhaar/verify-otp/', {
                 txnId: transactionId,
-                otp: otpValue,
+                otp: sanitizedOtp,
                 mobile: mobile,
             });
 
@@ -215,8 +231,9 @@ function AadhaarAuthentication() {
 
     const verifyMobileOTP = async (otpValue, mobile, transactionId) => {
         setVerifying(true)
+        const sanitizedOtp = otpValue.replace(/\D/g, '').slice(0, OTP_LENGTH);
 
-        if (otpValue.length !== 6) {
+        if (sanitizedOtp.length !== OTP_LENGTH) {
             alert('Please enter a Valid OTP.')
             return;
         }
@@ -224,7 +241,7 @@ function AadhaarAuthentication() {
         try {
             const response = await axios.post('apiV1/abdm/enrollment/mobile/verify-otp/', {
                 txnId: transactionId,
-                otp: otpValue,
+                otp: sanitizedOtp,
                 mobile: mobile,
             });
 
@@ -303,7 +320,7 @@ function AadhaarAuthentication() {
         setIsLoading(true);
 
         try {
-            const otpValue = aadhaarOtp.join('');
+            const otpValue = getOTPString(aadhaarOtp);
             const result = await verifyAadhaarOTP(otpValue, mobileNumber, txnId);
 
             if (!result.success) {
@@ -375,7 +392,7 @@ function AadhaarAuthentication() {
         setIsLoading(true);
 
         try {
-            const otpValue = mobileOtp.join('');
+            const otpValue = getOTPString(mobileOtp);
             const result = await verifyMobileOTP(otpValue, mobileNumber, txnId);
 
             if (result.success) {
@@ -404,6 +421,7 @@ function AadhaarAuthentication() {
 
     const handleViewProfile = () => {
         setShowOldProfileModal(false);
+        notifyABHAVerificationUpdate();
         navigate('/abha/profile');
         setCurrentStep(1);
     };
@@ -512,8 +530,8 @@ function AadhaarAuthentication() {
             {/* Next Button */}
             <button
                 onClick={handleNext}
-                disabled={isLoading || aadhaarOtp.length !== 6 || mobileNumber.length !== 10}
-                style={{ backgroundColor: `${(isLoading || aadhaarOtp.length !== 6 || mobileNumber.length !== 10) ? "#afd6ff" : "#007bff"}` }}
+                disabled={isLoading || getOTPString(aadhaarOtp).length !== OTP_LENGTH || mobileNumber.length !== MOBILE_NUMBER_LENGTH}
+                style={{ backgroundColor: `${(isLoading || getOTPString(aadhaarOtp).length !== OTP_LENGTH || mobileNumber.length !== MOBILE_NUMBER_LENGTH) ? "#afd6ff" : "#007bff"}` }}
                 className="main-action-button"
             >
                 {isLoading ? 'Processing...' : 'Next'}
@@ -604,8 +622,8 @@ function AadhaarAuthentication() {
 
                         <button
                             onClick={handleValidateMobile}
-                            disabled={isLoading || mobileOtp.length !== 6}
-                            style={{ backgroundColor: `${(isLoading || mobileOtp.length !== 6) ? "#afd6ff" : "#007bff"}` }}
+                            disabled={isLoading || getOTPString(mobileOtp).length !== OTP_LENGTH}
+                            style={{ backgroundColor: `${(isLoading || getOTPString(mobileOtp).length !== OTP_LENGTH) ? "#afd6ff" : "#007bff"}` }}
                             className="main-action-button"
                         >
                             {isLoading ? 'Verifying...' : 'Continue'}

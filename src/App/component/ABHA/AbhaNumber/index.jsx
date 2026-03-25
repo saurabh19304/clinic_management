@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import './AbhaNumber.css';
 
 export default function AbhaNumber() {
@@ -81,6 +82,7 @@ export default function AbhaNumber() {
             localStorage.setItem('token', response.data.token);
 
             if (response.data.authResult === "success") {
+                notifyABHAVerificationUpdate();
                 navigate('/abha/profile');
             } else {
                 alert(response.data.message);

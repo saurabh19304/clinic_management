@@ -563,8 +563,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   // UPDATED - Function to disable dates for "Schedule for Later" in Medical Camp
   const disableScheduleDatesForMedicalCamp = (current) => {
-    // Disable dates before today
-    if (current && current < dayjs().startOf('day')) {
+    // Allow scheduling only on dates after today
+    if (current && current < dayjs().add(1, 'day').startOf('day')) {
       return true;
     }
     
@@ -596,8 +596,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     // Get the camp date
     const campDate = form.getFieldValue('camp_date');
     
-    // If selected date is before today, reject
-    if (value && value < dayjs().startOf('day')) {
+    // Allow scheduling only on dates after today
+    if (value && value < dayjs().add(1, 'day').startOf('day')) {
       return Promise.reject(new Error('Please select a future date'));
     }
     
@@ -621,8 +621,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
 
   // UPDATED - Function to disable dates for "Schedule for Later" in Clinic Closure
   const disableScheduleDatesForClinicClosure = (current) => {
-    // Disable dates before today
-    if (current && current < dayjs().startOf('day')) {
+    // Allow scheduling only on dates after today
+    if (current && current < dayjs().add(1, 'day').startOf('day')) {
       return true;
     }
     
@@ -654,8 +654,8 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     // Get the closure start date
     const closureFromDate = form.getFieldValue('closure_from_date');
     
-    // If selected date is before today, reject
-    if (value && value < dayjs().startOf('day')) {
+    // Allow scheduling only on dates after today
+    if (value && value < dayjs().add(1, 'day').startOf('day')) {
       return Promise.reject(new Error('Please select a future date'));
     }
     

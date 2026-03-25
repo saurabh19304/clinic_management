@@ -50,9 +50,31 @@ dayjs.extend(timezone);
 const { Option } = Select;
 const { Title, Text } = Typography;
 const { Search } = Input;
-const { Meta } = Card;
 const { Group: RadioGroup } = Radio;
 const { TextArea } = Input;
+
+const campaignCardStyle = {
+  borderRadius: "12px",
+  height: "100%",
+  overflow: "hidden",
+  border: "1px solid #f0f0f0",
+  background: "linear-gradient(135deg, #fff 0%, #f9f9f9 100%)"
+};
+
+const campaignCardBodyStyle = {
+  padding: "16px",
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  height: "100%"
+};
+
+const campaignInfoRowStyle = {
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "8px",
+  marginBottom: "8px"
+};
 
 const Campaigns = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -170,6 +192,7 @@ const Campaigns = () => {
     if (!campDate) {
       return Promise.reject(new Error('Please select camp date first'));
     }
+    
     
     const send = dayjs(value);
     const camp = dayjs(campDate);
@@ -1054,63 +1077,34 @@ const Campaigns = () => {
                   >
                     <Card
                       hoverable
-                      style={{
-                        borderRadius: "12px",
-                        height: "100%",
-                        overflow: "hidden",
-                        border: "1px solid #f0f0f0",
-                        background: "linear-gradient(135deg, #fff 0%, #f9f9f9 100%)"
-                      }}
-                      bodyStyle={{ padding: "16px" }}
-                      actions={[
-                        <Button
-                          type="primary"
-                          size="small"
-                          icon={<EyeOutlined />}
-                          onClick={() => handleViewDetails(campaign)}
-                        >
-                          View Details
-                        </Button>,
-                        // <Popconfirm
-                        //   title="Are you sure you want to delete this campaign?"
-                        //   onConfirm={() => deleteCampaign(campaign.id)}
-                        //   okText="Yes"
-                        //   cancelText="No"
-                        // >
-                        //   <Button
-                        //     danger
-                        //     size="small"
-                        //     icon={<DeleteOutlined />}
-                        //     loading={deleteLoading}
-                        //   >
-                        //     Delete
-                        //   </Button>
-                        // </Popconfirm>
-                      ]}
+                      style={campaignCardStyle}
+                      bodyStyle={campaignCardBodyStyle}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
                         <Text strong style={{ fontSize: "16px" }}>
                           #{index + 1}
                         </Text>
                         <Badge status="warning" text="Scheduled" />
                       </div>
 
-                      <Meta
-                        title={campaign.message_template__template_name}
-                        description={
-                          <div style={{ marginTop: "12px" }}>
-                            <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                      <div style={{ flex: 1, minHeight: 0 }}>
+                        <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px", wordBreak: "break-word" }}>
+                          {campaign.message_template__template_name}
+                        </Text>
+
+                        <div>
+                            <div style={campaignInfoRowStyle}>
                               <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                              <Text type="secondary">
+                              <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                 Scheduled: {getInputFieldValue(campaign, 'send_date') ? dayjs(getInputFieldValue(campaign, 'send_date')).format('MMM DD, YYYY') : 'Not set'}
                               </Text>
                             </div>
 
                             {/* Display scheduled_count from API */}
                             {campaign.scheduled_count !== undefined && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <SendOutlined style={{ marginRight: "8px", color: "#faad14" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Scheduled Count: {campaign.scheduled_count}
                                 </Text>
                               </div>
@@ -1118,9 +1112,9 @@ const Campaigns = () => {
 
                             {/* Display reserved amount */}
                             {campaign.reserved_amount !== undefined && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <DollarOutlined style={{ marginRight: "8px", color: "#52c41a" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Reserved: {campaign.reserved_amount.toFixed(2)} credits
                                 </Text>
                               </div>
@@ -1128,9 +1122,9 @@ const Campaigns = () => {
 
                             {/* For clinic/hospital closure campaigns */}
                             {isClinicClosureCampaign(campaign) && getInputFieldValue(campaign, 'closure_start_date') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Closure: {dayjs(getInputFieldValue(campaign, 'closure_start_date')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'closure_end_date')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1138,9 +1132,9 @@ const Campaigns = () => {
 
                             {/* For medical camp campaigns - show camp date and time */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_date') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Camp: {dayjs(getInputFieldValue(campaign, 'camp_date')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1148,9 +1142,9 @@ const Campaigns = () => {
 
                             {/* Show camp time if available */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_time_start') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <TimeIcon style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Time: {getInputFieldValue(campaign, 'camp_time_start')} - {getInputFieldValue(campaign, 'camp_time_end')}
                                 </Text>
                               </div>
@@ -1158,9 +1152,9 @@ const Campaigns = () => {
 
                             {/* Show clinic name for medical camp */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_clinic_name') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <EnvironmentOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   {getInputFieldValue(campaign, 'camp_clinic_name')}
                                 </Text>
                               </div>
@@ -1168,9 +1162,9 @@ const Campaigns = () => {
 
                             {/* For medical camp campaigns - only show custom dates if they exist and visit range is custom */}
                             {isMedicalCampCampaign(campaign) && hasCustomDates(campaign) && isVisitRangeCustom(campaign) && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Visit: {dayjs(getInputFieldValue(campaign, 'custom_date_start')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'custom_date_end')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1178,25 +1172,35 @@ const Campaigns = () => {
 
                             {/* Display visit range with full text */}
                             {getInputFieldValue(campaign, 'visit_range') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Patient Visit Range: {formatVisitRange(getInputFieldValue(campaign, 'visit_range'))}
                                 </Text>
                               </div>
                             )}
 
                             {getInputFieldValue(campaign, 'closure_days') && (
-                              <div style={{ display: "flex", alignItems: "center" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <ThunderboltOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Duration: {getInputFieldValue(campaign, 'closure_days')} days
                                 </Text>
                               </div>
                             )}
-                          </div>
-                        }
-                      />
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "12px", borderTop: "1px solid #f0f0f0" }}>
+                        <Button
+                          type="primary"
+                          size="small"
+                          icon={<EyeOutlined />}
+                          onClick={() => handleViewDetails(campaign)}
+                        >
+                          View Details
+                        </Button>
+                      </div>
                     </Card>
                   </motion.div>
                 </Col>
@@ -1250,41 +1254,26 @@ const Campaigns = () => {
                   >
                     <Card
                       hoverable
-                      style={{
-                        borderRadius: "12px",
-                        height: "100%",
-                        overflow: "hidden",
-                        border: "1px solid #f0f0f0",
-                        background: "linear-gradient(135deg, #fff 0%, #f9f9f9 100%)"
-                      }}
-                      bodyStyle={{ padding: "16px" }}
-                      actions={[
-                        <Button
-                          type="primary"
-                          size="small"
-                          icon={<EyeOutlined />}
-                          onClick={() => handleViewDetails(campaign)}
-                        >
-                          View Details
-                        </Button>
-                      ]}
+                      style={campaignCardStyle}
+                      bodyStyle={campaignCardBodyStyle}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
                         <Text strong style={{ fontSize: "16px" }}>
                           #{index + 1}
                         </Text>
                         <Badge status="success" text="Sent" />
                       </div>
 
-                      <Meta
-                        title={campaign.message_template__template_name}
-                        description={
-                          <div style={{ marginTop: "12px" }}>
+                      <div style={{ flex: 1, minHeight: 0 }}>
+                        <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px", wordBreak: "break-word" }}>
+                          {campaign.message_template__template_name}
+                        </Text>
+                        <div>
                             {/* Display sent date and time with new format - REMOVED "Send Date" field */}
                             {campaign.sent_time_and_date && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Sent: {formatSentDateTime(campaign.sent_time_and_date)}
                                 </Text>
                               </div>
@@ -1292,9 +1281,9 @@ const Campaigns = () => {
 
                             {/* Only show sent count if it has a value */}
                             {campaign.last_sent_count !== undefined && campaign.last_sent_count !== null && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <SendOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Sent Count: {campaign.last_sent_count}
                                 </Text>
                               </div>
@@ -1304,9 +1293,9 @@ const Campaigns = () => {
                             {isClinicClosureCampaign(campaign) && 
                              getInputFieldValue(campaign, 'closure_start_date') && 
                              getInputFieldValue(campaign, 'closure_end_date') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Closure: {dayjs(getInputFieldValue(campaign, 'closure_start_date')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'closure_end_date')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1314,9 +1303,9 @@ const Campaigns = () => {
 
                             {/* For medical camp campaigns - only show camp date if it has a value */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_date') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Camp: {dayjs(getInputFieldValue(campaign, 'camp_date')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1326,9 +1315,9 @@ const Campaigns = () => {
                             {isMedicalCampCampaign(campaign) && 
                              getInputFieldValue(campaign, 'camp_time_start') && 
                              getInputFieldValue(campaign, 'camp_time_end') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <TimeIcon style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Time: {getInputFieldValue(campaign, 'camp_time_start')} - {getInputFieldValue(campaign, 'camp_time_end')}
                                 </Text>
                               </div>
@@ -1336,9 +1325,9 @@ const Campaigns = () => {
 
                             {/* Show clinic name only if it has a value */}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_clinic_name') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <EnvironmentOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   {getInputFieldValue(campaign, 'camp_clinic_name')}
                                 </Text>
                               </div>
@@ -1348,9 +1337,9 @@ const Campaigns = () => {
                             {isMedicalCampCampaign(campaign) && 
                              hasCustomDates(campaign) && 
                              isVisitRangeCustom(campaign) && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Visit: {dayjs(getInputFieldValue(campaign, 'custom_date_start')).format('MMM DD')} - {dayjs(getInputFieldValue(campaign, 'custom_date_end')).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
@@ -1358,9 +1347,9 @@ const Campaigns = () => {
 
                             {/* Display visit range with full text */}
                             {getInputFieldValue(campaign, 'visit_range') && (
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "8px" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Patient Visit Range: {formatVisitRange(getInputFieldValue(campaign, 'visit_range'))}
                                 </Text>
                               </div>
@@ -1368,16 +1357,26 @@ const Campaigns = () => {
 
                             {/* Show duration only if it has a value */}
                             {getInputFieldValue(campaign, 'closure_days') && (
-                              <div style={{ display: "flex", alignItems: "center" }}>
+                              <div style={campaignInfoRowStyle}>
                                 <ThunderboltOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
-                                <Text type="secondary">
+                                <Text type="secondary" style={{ wordBreak: "break-word" }}>
                                   Duration: {getInputFieldValue(campaign, 'closure_days')} days
                                 </Text>
                               </div>
                             )}
-                          </div>
-                        }
-                      />
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "12px", borderTop: "1px solid #f0f0f0" }}>
+                        <Button
+                          type="primary"
+                          size="small"
+                          icon={<EyeOutlined />}
+                          onClick={() => handleViewDetails(campaign)}
+                        >
+                          View Details
+                        </Button>
+                      </div>
                     </Card>
                   </motion.div>
                 </Col>
@@ -1406,10 +1405,27 @@ const Campaigns = () => {
           isEditing ? (
             // Edit mode footer - only show for non-sent campaigns
             selectedCampaign && !isSentCampaign(selectedCampaign) ? (
-              <>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                  gap: "12px",
+                  width: "100%",
+                }}
+              >
                 <Button
                   icon={<CloseOutlined />}
                   onClick={handleCancelEdit}
+                  style={{
+                    height: "40px",
+                    padding: "0 18px",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
                   Cancel
                 </Button>
@@ -1418,10 +1434,19 @@ const Campaigns = () => {
                   icon={<SaveOutlined />}
                   onClick={handleSaveClick}
                   loading={updateLoading}
+                  style={{
+                    height: "40px",
+                    padding: "0 18px",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
                   Save Changes
                 </Button>
-              </>
+              </div>
             ) : (
               // For sent campaigns in edit mode (shouldn't happen), just show close button
               <Button

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import './AadhaarNumber.css';
 
 export default function AadhaarForm() {
@@ -101,6 +102,7 @@ export default function AadhaarForm() {
       localStorage.setItem('token', response.data.token);
 
       if (response.data.authResult === 'success') {
+        notifyABHAVerificationUpdate();
         navigate('/abha/profile');
       } else {
         alert(response.data.message);

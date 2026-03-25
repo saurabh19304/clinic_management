@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ArrowLeftOutlined,
   DeleteTwoTone,
   EyeTwoTone,
   HomeOutlined,
@@ -13,10 +12,15 @@ import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import MyTinyEditor from "../../../component/UtilComponents/MyTinyMCE";
 import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
+
+const SUBJECT_PATTERN = /^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9\s.,&()'/-]{1,99}$/;
+const sanitizeSubjectInput = (value = "") =>
+  value.replace(/[^A-Za-z0-9\s.,&()'/-]/g, "");
 
 const ClinicalDisplay = () => {
   const [form] = useForm();
-  const { Title } = Typography;
+  const { Title, Text } = Typography;
   const navigate = useNavigate();
   const [selectedBranch] = useState(
     JSON.parse(localStorage.getItem("selectedBranchDetails"))
@@ -29,17 +33,70 @@ const ClinicalDisplay = () => {
   const [message, setMessage] = useState("");
   const [statement, setStatement] = useState("");
   const [id, setId] = useState("");
+  const [subjectError, setSubjectError] = useState("");
 
   useEffect(() => {
     getPageSetUpData();
   }, []);
 
+  const validateSubject = (value) => {
+    const trimmedValue = value?.trim().replace(/\s+/g, " ");
+
+    if (!trimmedValue) {
+      return "Please enter a subject";
+    }
+
+    if (!SUBJECT_PATTERN.test(trimmedValue)) {
+      return "Subject must contain meaningful text and can only use letters, numbers, spaces, and . , & ( ) ' / -";
+    }
+
+    if (/^\d+$/.test(trimmedValue)) {
+      return "Subject cannot contain only numbers";
+    }
+
+    if (/\d{4,}/.test(trimmedValue)) {
+      return "Subject cannot contain long numeric sequences";
+    }
+
+    if (/[.,&()'/-]\d{2,}$/.test(trimmedValue) || /\d{2,}$/.test(trimmedValue)) {
+      return "Subject should not end with random numbers";
+    }
+
+    const lettersOnly = trimmedValue.replace(/[^A-Za-z]/g, "");
+    if (lettersOnly.length < 3) {
+      return "Subject must contain meaningful text";
+    }
+
+    return null;
+  };
+
+  const handleSubjectChange = (value) => {
+    const sanitizedValue = sanitizeSubjectInput(value);
+    setSubjct(sanitizedValue);
+
+    if (!sanitizedValue.trim()) {
+      setSubjectError("");
+      return;
+    }
+
+    setSubjectError(validateSubject(sanitizedValue) || "");
+  };
+
   const handleSubmit = () => {
+    const normalizedSubject = subject?.trim().replace(/\s+/g, " ");
+    const subjectError = validateSubject(normalizedSubject);
+
+    if (subjectError) {
+      setSubjectError(subjectError);
+      message.error(subjectError);
+      return;
+    }
+
     let formData = new FormData();
 
     formData.append("display_message", message);
     formData.append("statement", statement);
-    formData.append("subject", subject);
+    formData.append("subject", normalizedSubject);
     setSubmitLoading(true);
     if (isPrefill) {
       axios
@@ -94,12 +151,17 @@ const ClinicalDisplay = () => {
     });
     setStatement(data?.statement ?? "");
     setMessage(data?.display_message ?? "");
-    setSubjct(data?.subject ?? "")
+    setSubjct(sanitizeSubjectInput(data?.subject ?? ""));
   };
 
   const handlePreviewClick = () => {
     if (!isPreview) {
-      let value = form.getFieldsValue();
+      const subjectError = validateSubject(subject);
+      if (subjectError) {
+        setSubjectError(subjectError);
+        message.error(subjectError);
+        return;
+      }
       setIsPreview(true);
     } else {
       setIsPreview(false);
@@ -117,15 +179,12 @@ const ClinicalDisplay = () => {
           <Typography.Title level={4}>Clinical Display</Typography.Title>
         </Col>
         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/office-profile', { state: "3" });
             }}
-          >
-            <ArrowLeftOutlined />
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -138,14 +197,23 @@ const ClinicalDisplay = () => {
             <Col span={24}>
               <Card
                 title={
-                  <Input
-                    value={subject}
-                    bordered={false}
-                    className="m-0 p-0"
-                    style={{ fontWeight: '500' }}
-                    placeholder="Subject"
-                    onChange={(e) => setSubjct(e.target.value)}
-                  />
+                  <div>
+                    <Input
+                      value={subject}
+                      bordered={false}
+                      className="m-0 p-0"
+                      style={{ fontWeight: '500' }}
+                      placeholder="Subject"
+                      maxLength={100}
+                      onChange={(e) => handleSubjectChange(e.target.value)}
+                      onBlur={() => setSubjectError(validateSubject(subject) || "")}
+                    />
+                    {subjectError ? (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {subjectError}
+                      </Text>
+                    ) : null}
+                  </div>
                 }
                 extra={[
                   <Button
@@ -175,6 +243,7 @@ const ClinicalDisplay = () => {
                     onClick={() => {
                       setMessage("");
                       setSubjct("");
+                      setSubjectError("");
                       form.resetFields();
                     }}
                     icon={<DeleteTwoTone twoToneColor="#FF0000" />}

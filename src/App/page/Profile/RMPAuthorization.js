@@ -16,6 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import axios from "axios";
+import BackButton from "../../component/BackButton/BackButton";
 
 const RMPAuthorization = () => {
   const [form] = Form.useForm();
@@ -135,7 +136,7 @@ const RMPAuthorization = () => {
       registration_no,
       country,
       state,
-      contact_address,
+      contact_address: contact_address?.trim(),
       registration_date: dayjs(registration_date).format("YYYY-MM-DD"),
       valid_upto: dayjs(valid_upto).format("YYYY-MM-DD"),
       practice_specialty,
@@ -209,15 +210,12 @@ const RMPAuthorization = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate("/config/doctor-profile");
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card
@@ -336,7 +334,7 @@ const RMPAuthorization = () => {
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name="valid_upto"
-                label="Valid UpTo"
+                label="Valid up to"
                 rules={[{ required: "true", message: "Please select date" }]}
               >
                 <DatePicker style={{ width: "100%" }} />
@@ -386,9 +384,35 @@ const RMPAuthorization = () => {
               <Form.Item
                 name={"contact_address"}
                 label="Contact Address Details"
-                rules={[{ required: "true", message: "Please enter address" }]}
+                rules={[
+                  { required: true, message: "Please enter address" },
+                  { whitespace: true, message: "Please enter address" },
+                  {
+                    max: 200,
+                    message: "Address cannot exceed 200 characters",
+                  },
+                  {
+                    pattern: /^[A-Za-z0-9\s,./#()&'-]+$/,
+                    message: "Address contains invalid characters",
+                  },
+                  {
+                    validator: (_, value) => {
+                      if (!value) return Promise.resolve();
+                      const trimmedValue = value.trim();
+                      if (/^\d+$/.test(trimmedValue)) {
+                        return Promise.reject(
+                          new Error("Address cannot be only numbers")
+                        );
+                      }
+                      return Promise.resolve();
+                    },
+                  },
+                ]}
               >
-                <Input placeholder="Address as per council register" />
+                <Input
+                  placeholder="Address as per council register"
+                  maxLength={200}
+                />
               </Form.Item>
             </Col>
 
@@ -444,8 +468,8 @@ const RMPAuthorization = () => {
           <Typography>
             <span style={{ color: "red" }}>Important Note : </span>
             This information should be as per the Council Register as it cannot
-            be changed once it is fully authorized. (Follow Registartion
-            Authority Documents)
+            be changed once it is fully authorized. (Follow Registration Authority
+            Documents)
           </Typography>
 
           <div className="d-flex justify-content-end mt-4">

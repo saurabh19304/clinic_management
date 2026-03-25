@@ -23,6 +23,7 @@ import {
 import achievementsIcon from "../Profile/Images/achievements.png";
 import axios from "axios";
 import dayjs from "dayjs";
+import BackButton from "../../component/BackButton/BackButton";
 
 const Accomplishment = () => {
   const [form] = Form.useForm();
@@ -126,15 +127,12 @@ const Accomplishment = () => {
           </Title>
         </Col>
         <Col>
-          <Button
+          <BackButton
             className="ml-4 my-2"
-            type={"primary"}
             onClick={() => {
               navigate('/config/doctor-profile');
             }}
-          >
-            Go Back{" "}
-          </Button>
+          />
         </Col>
       </Row>
       <Card

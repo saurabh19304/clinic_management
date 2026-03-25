@@ -5,21 +5,79 @@ import {
   Form,
   Input,
   InputNumber,
+  Modal,
   Select,
+  Space,
   Spin,
+  Tag,
   Tabs,
+  Typography,
   message,
 } from "antd";
 import { useForm } from "antd/es/form/Form";
 import TabPane from "antd/es/tabs/TabPane";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../context/auth-context";
 import axios from "axios";
 import ChangePasswordModal from "../../component/Dashboard/ResetPassword";
+import OTPInput from "../../component/UtilComponents/OTPInput";
 import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
+import BackButton from "../../component/BackButton/BackButton";
+
+const OTP_LENGTH = 6;
+const OTP_RESEND_SECONDS = 30;
+
+const sanitizeEmail = (value) => (value ?? "").trim().toLowerCase();
+const sanitizePhone = (value) => (value ?? "").toString().replace(/\D/g, "").slice(0, 10);
+const sanitizeOtp = (value) => (value ?? "").toString().replace(/\D/g, "").slice(0, OTP_LENGTH);
+
+const readVerificationFlag = (source, keys, fallback = false) => {
+  for (const key of keys) {
+    const value = source?.[key];
+    if (typeof value === "boolean") {
+      return value;
+    }
+    if (typeof value === "string") {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === "verified") {
+        return true;
+      }
+      if (normalized === "not verified" || normalized === "unverified") {
+        return false;
+      }
+    }
+  }
+  return fallback;
+};
+
+const maskEmail = (email) => {
+  const sanitized = sanitizeEmail(email);
+  if (!sanitized.includes("@")) {
+    return sanitized;
+  }
+  const [name, domain] = sanitized.split("@");
+  if (!name) {
+    return sanitized;
+  }
+  const visibleName =
+    name.length <= 2 ? `${name[0] ?? ""}*` : `${name.slice(0, 2)}${"*".repeat(Math.max(name.length - 2, 1))}`;
+  return `${visibleName}@${domain}`;
+};
+
+const maskPhone = (phone) => {
+  const sanitized = sanitizePhone(phone);
+  if (sanitized.length < 4) {
+    return sanitized;
+  }
+  return `+91-XXXXXX${sanitized.slice(-4)}`;
+};
 
 function MyAccount() {
   const [form] = useForm();
+  const [emailForm] = Form.useForm();
+  const [phoneForm] = Form.useForm();
+  const navigate = useNavigate();
   const authData = useAuth();
   const avatarRef = useRef();
   const [userDetails, setUserDetails] = useState();
@@ -28,11 +86,23 @@ function MyAccount() {
   const { changePassword, changePasswordHandler, refetchCurrentUser } =
     authData;
   const [submitLoading, setSubmitLoading] = useState(false);
-  useEffect(() => {
-    fetchUserDetails();
-  }, []);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [emailSubmitLoading, setEmailSubmitLoading] = useState(false);
+  const [phoneSubmitLoading, setPhoneSubmitLoading] = useState(false);
+  const [verificationOverrides, setVerificationOverrides] = useState({});
+  const [otpModalState, setOtpModalState] = useState({
+    open: false,
+    field: null,
+    value: "",
+  });
+  const [otpValue, setOtpValue] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
+  const [otpError, setOtpError] = useState("");
 
-  function fetchUserDetails() {
+  const fetchUserDetails = useCallback(() => {
     let id = authData?.currUser?.id;
     setLoading(true);
     axios
@@ -52,8 +122,204 @@ function MyAccount() {
       .finally(() => {
         setLoading(false);
       });
-  }
+  }, [authData?.currUser?.id, form]);
+
+  useEffect(() => {
+    fetchUserDetails();
+  }, [fetchUserDetails]);
+
+  useEffect(() => {
+    if (!resendCountdown) {
+      return undefined;
+    }
+    const interval = window.setInterval(() => {
+      setResendCountdown((current) => {
+        if (current <= 1) {
+          window.clearInterval(interval);
+          return 0;
+        }
+        return current - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [resendCountdown]);
+
   const [avatarLoading, setAvatarLoading] = useState(false);
+
+  const resolveContactVerification = (field) => {
+    const sourceValue =
+      field === "email"
+        ? sanitizeEmail(userDetails?.email ?? authData?.currUser?.email)
+        : sanitizePhone(userDetails?.contact ?? authData?.currUser?.contact);
+    const fallbackVerified = Boolean(sourceValue);
+    const sourceVerified =
+      field === "email"
+        ? readVerificationFlag(
+            userDetails,
+            ["email_verified", "is_email_verified", "verified_email", "email_verification_status"],
+            fallbackVerified
+          )
+        : readVerificationFlag(
+            userDetails,
+            ["contact_verified", "phone_verified", "mobile_verified", "is_contact_verified", "contact_verification_status"],
+            fallbackVerified
+          );
+    const override = verificationOverrides[field];
+
+    if (override && override.value === sourceValue) {
+      return {
+        value: sourceValue,
+        verified: override.verified,
+      };
+    }
+
+    return {
+      value: sourceValue,
+      verified: sourceVerified,
+    };
+  };
+
+  const emailVerification = resolveContactVerification("email");
+  const phoneVerification = resolveContactVerification("phone");
+
+  const updateVerificationOverride = (field, value, verified) => {
+    setVerificationOverrides((current) => ({
+      ...current,
+      [field]: {
+        value,
+        verified,
+      },
+    }));
+  };
+
+  const openOtpVerificationModal = (field) => {
+    const currentValue =
+      field === "email" ? emailVerification.value : phoneVerification.value;
+    if (!currentValue) {
+      message.error(
+        field === "email"
+          ? "Please add an email address first."
+          : "Please add a mobile number first."
+      );
+      return;
+    }
+
+    setOtpValue("");
+    setOtpError("");
+    setOtpModalState({
+      open: true,
+      field,
+      value: currentValue,
+    });
+    sendVerificationOtp(field, currentValue);
+  };
+
+  const closeOtpModal = (forceClose = false) => {
+    if (!forceClose && (otpSending || otpVerifying)) {
+      return;
+    }
+    setOtpModalState({
+      open: false,
+      field: null,
+      value: "",
+    });
+    setOtpValue("");
+    setOtpError("");
+    setResendCountdown(0);
+  };
+
+  const getOtpPayload = (field, value, otp = "") => {
+    const basePayload =
+      field === "email"
+        ? {
+            email: sanitizeEmail(value),
+            method: "verify_email",
+            type: "email",
+            channel: "email",
+          }
+        : {
+            contact: sanitizePhone(value),
+            method: "verify_contact",
+            type: "mobile",
+            channel: "sms",
+          };
+
+    if (otp) {
+      return {
+        ...basePayload,
+        otp: sanitizeOtp(otp),
+      };
+    }
+
+    return basePayload;
+  };
+
+  const sendVerificationOtp = (field, value, isResend = false) => {
+    setOtpSending(true);
+    setOtpError("");
+
+    axios
+      .post("/apiV1/generate-otp/", getOtpPayload(field, value))
+      .then(() => {
+        setResendCountdown(OTP_RESEND_SECONDS);
+        message.success(
+          field === "email"
+            ? `OTP sent to ${maskEmail(value)}`
+            : `OTP sent to ${maskPhone(value)}`
+        );
+        if (isResend) {
+          setOtpValue("");
+        }
+      })
+      .catch((err) => {
+        setOtpError(err?.response?.data?.message ?? "Unable to send OTP right now.");
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setOtpSending(false);
+      });
+  };
+
+  const verifyContactOtp = () => {
+    const sanitizedOtp = sanitizeOtp(otpValue);
+    if (sanitizedOtp.length !== OTP_LENGTH) {
+      setOtpError("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    setOtpVerifying(true);
+    setOtpError("");
+
+    axios
+      .post(
+        "/apiV1/verify-otp/",
+        getOtpPayload(otpModalState.field, otpModalState.value, sanitizedOtp)
+      )
+      .then(() => {
+        updateVerificationOverride(
+          otpModalState.field,
+          otpModalState.value,
+          true
+        );
+        message.success(
+          otpModalState.field === "email"
+            ? "Email verified successfully!"
+            : "Mobile number verified successfully!"
+        );
+        refetchCurrentUser();
+        fetchUserDetails();
+        closeOtpModal(true);
+      })
+      .catch((err) => {
+        const errorMessage =
+          err?.response?.data?.message ?? "Invalid OTP. Please try again.";
+        setOtpError(errorMessage);
+        message.error(errorMessage);
+      })
+      .finally(() => {
+        setOtpVerifying(false);
+      });
+  };
 
   const handleChangeAvatar = (file) => {
     setAvatarLoading(true);
@@ -95,8 +361,97 @@ function MyAccount() {
         setSubmitLoading(false);
       });
   };
+
+  const openEmailModal = () => {
+    emailForm.setFieldsValue({
+      email: emailVerification.value ?? "",
+    });
+    setEmailModalOpen(true);
+  };
+
+  const openPhoneModal = () => {
+    phoneForm.setFieldsValue({
+      contact: phoneVerification.value ?? "",
+    });
+    setPhoneModalOpen(true);
+  };
+
+  const handleUpdateEmail = (values) => {
+    const id = authData?.currUser?.id;
+    if (!id) {
+      message.error("User not found");
+      return;
+    }
+    const nextEmail = sanitizeEmail(values.email);
+    if (!nextEmail) {
+      message.error("Email is required");
+      return;
+    }
+    if (nextEmail === emailVerification.value) {
+      setEmailModalOpen(false);
+      return;
+    }
+    setEmailSubmitLoading(true);
+    axios
+      .put(`/apiV1/user/${id}/`, { email: nextEmail })
+      .then(() => {
+        updateVerificationOverride("email", nextEmail, false);
+        message.success("Email address updated. Verification required.");
+        setEmailModalOpen(false);
+        refetchCurrentUser();
+        fetchUserDetails();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setEmailSubmitLoading(false);
+      });
+  };
+
+  const handleUpdatePhone = (values) => {
+    const id = authData?.currUser?.id;
+    if (!id) {
+      message.error("User not found");
+      return;
+    }
+    const nextPhone = sanitizePhone(values.contact);
+    if (!nextPhone) {
+      message.error("Phone number is required");
+      return;
+    }
+    if (nextPhone === phoneVerification.value) {
+      setPhoneModalOpen(false);
+      return;
+    }
+    setPhoneSubmitLoading(true);
+    axios
+      .put(`/apiV1/user/${id}/`, { contact: nextPhone })
+      .then(() => {
+        updateVerificationOverride("phone", nextPhone, false);
+        message.success("Phone number updated. Verification required.");
+        setPhoneModalOpen(false);
+        refetchCurrentUser();
+        fetchUserDetails();
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setPhoneSubmitLoading(false);
+      });
+  };
+
   return (
     <React.Fragment>
+      <div className="px-3 pt-3 d-flex justify-content-between align-items-center flex-wrap">
+        <BackButton
+          label="Dashboard"
+          type="default"
+          onClick={() => navigate("/dashboard")}
+        />
+        <div className="th-16 th-fw-500">My Account</div>
+      </div>
       <Tabs size="large" className="px-3">
         <TabPane tab="Profile" key="1">
           <Spin spinning={submitLoading} indicator={<LoadingOutlined />}>
@@ -137,6 +492,7 @@ function MyAccount() {
                       danger
                       onClick={() => setAvatarData()}
                       icon={<UndoOutlined />}
+                      loading={avatarLoading}
                     >
                       Undo
                     </Button>
@@ -146,6 +502,7 @@ function MyAccount() {
                         avatarRef.current.click();
                       }}
                       type="primary"
+                      loading={avatarLoading}
                     >
                       Upload Image
                     </Button>
@@ -212,7 +569,12 @@ function MyAccount() {
                   <div className="col-md-6 ">
                     <div className="th-grey-card p-2 th-br-4 d-flex flex-column justify-content-between h-100">
                       <div className="">
-                        <p className="th-fw-500 m-0">My Email Address</p>
+                        <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                          <p className="th-fw-500 m-0">My Email Address</p>
+                          <Tag color={emailVerification.verified ? "success" : "warning"}>
+                            {emailVerification.verified ? "Verified" : "Not Verified"}
+                          </Tag>
+                        </div>
                         <p className="th-12 m-0">
                           You can use the following email addresses to sign in
                           to your account and also to reset your password if you
@@ -225,22 +587,47 @@ function MyAccount() {
                           style={{ background: "#BADAFF" }}
                           icon={<i className="far fa-envelope th-primary" />}
                         />
-                        <div className="">
-                          <p className="m-0 mx-2">
-                            {authData?.currUser?.email}
+                        <div className="mx-2">
+                          <p className="m-0">{emailVerification.value || "No email added yet"}</p>
+                          <p className="m-0 th-12 th-grey">
+                            {emailVerification.verified
+                              ? "Verified email address"
+                              : "Verification required before it is treated as valid"}
                           </p>
-                          <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
                         </div>
                       </div>
-                      <div className="my-2 text-center th-primary">
-                        + Add Email Address
+                      <div className="mt-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <div
+                          className="th-primary"
+                          role="button"
+                          tabIndex={0}
+                          onClick={openEmailModal}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              openEmailModal();
+                            }
+                          }}
+                          style={{ cursor: "pointer" }}
+                        >
+                          {emailVerification.value ? "Edit Email Address" : "+ Add Email Address"}
+                        </div>
+                        {!emailVerification.verified && emailVerification.value ? (
+                          <Button type="primary" onClick={() => openOtpVerificationModal("email")}>
+                            Verify
+                          </Button>
+                        ) : null}
                       </div>
                     </div>
                   </div>
                   <div className="col-md-6 ">
                     <div className="th-grey-card p-2 th-br-4 h-100 d-flex flex-column justify-content-between">
                       <div className="">
-                        <p className="th-fw-500 m-0">My Mobile Numbers</p>
+                        <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                          <p className="th-fw-500 m-0">My Mobile Numbers</p>
+                          <Tag color={phoneVerification.verified ? "success" : "warning"}>
+                            {phoneVerification.verified ? "Verified" : "Not Verified"}
+                          </Tag>
+                        </div>
                         <p className="th-12 m-0">
                           View and manage all of the mobile numbers associated
                           with your account.
@@ -252,15 +639,39 @@ function MyAccount() {
                           style={{ background: "#BADAFF" }}
                           icon={<i className="fas fa-phone-alt th-primary" />}
                         />
-                        <div className="">
-                          <p className="m-0 mx-2">
-                            +91-{authData?.currUser?.contact}
+                        <div className="mx-2">
+                          <p className="m-0">
+                            {phoneVerification.value
+                              ? `+91-${phoneVerification.value}`
+                              : "No mobile number added yet"}
                           </p>
-                          <p className="m-0 mx-2 th-12 th-grey">1 Year Ago</p>
+                          <p className="m-0 th-12 th-grey">
+                            {phoneVerification.verified
+                              ? "Verified mobile number"
+                              : "Verification required before it is treated as valid"}
+                          </p>
                         </div>
                       </div>
-                      <div className="my-2 text-center th-primary">
-                        + Add Phone Number
+                      <div className="mt-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <div
+                          className="th-primary"
+                          role="button"
+                          tabIndex={0}
+                          onClick={openPhoneModal}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              openPhoneModal();
+                            }
+                          }}
+                          style={{ cursor: "pointer" }}
+                        >
+                          {phoneVerification.value ? "Edit Phone Number" : "+ Add Phone Number"}
+                        </div>
+                        {!phoneVerification.verified && phoneVerification.value ? (
+                          <Button type="primary" onClick={() => openOtpVerificationModal("phone")}>
+                            Verify
+                          </Button>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -294,6 +705,168 @@ function MyAccount() {
         openchangePasswordModal={changePassword}
         setOpenChangePasswordModal={changePasswordHandler}
       />
+      <Modal
+        title={emailVerification.value ? "Edit Email Address" : "Add Email Address"}
+        open={emailModalOpen}
+        onCancel={() => setEmailModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={emailForm}
+          layout="vertical"
+          onFinish={handleUpdateEmail}
+          id="emailForm"
+        >
+          <Form.Item
+            name="email"
+            label="Email Address"
+            rules={[
+              { required: true, message: "Email is required" },
+              { type: "email", message: "Enter a valid email address" },
+            ]}
+          >
+            <Input placeholder="Enter email address" />
+          </Form.Item>
+          <Typography.Text type="secondary" className="d-block mb-3">
+            Saving a new email will mark it as Not Verified until OTP confirmation is completed.
+          </Typography.Text>
+          <div className="d-flex justify-content-end">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={emailSubmitLoading}
+              form="emailForm"
+            >
+              Save Email
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+      <Modal
+        title={phoneVerification.value ? "Edit Phone Number" : "Add Phone Number"}
+        open={phoneModalOpen}
+        onCancel={() => setPhoneModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={phoneForm}
+          layout="vertical"
+          onFinish={handleUpdatePhone}
+          id="phoneForm"
+        >
+          <Form.Item
+            name="contact"
+            label="Phone Number"
+            getValueFromEvent={(e) =>
+              e?.target?.value?.replace(/\D/g, "").slice(0, 10)
+            }
+            rules={[
+              { required: true, message: "Phone number is required" },
+              {
+                pattern: /^[0-9]{10}$/,
+                message: "Enter a valid 10-digit phone number",
+              },
+            ]}
+          >
+            <Input
+              placeholder="Enter phone number"
+              maxLength={10}
+              inputMode="numeric"
+            />
+          </Form.Item>
+          <Typography.Text type="secondary" className="d-block mb-3">
+            Saving a new mobile number will mark it as Not Verified until OTP confirmation is completed.
+          </Typography.Text>
+          <div className="d-flex justify-content-end">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={phoneSubmitLoading}
+              form="phoneForm"
+            >
+              Save Phone
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+      <Modal
+        title={
+          otpModalState.field === "email"
+            ? "Verify Email Address"
+            : "Verify Mobile Number"
+        }
+        open={otpModalState.open}
+        onCancel={closeOtpModal}
+        footer={null}
+        destroyOnClose
+        maskClosable={false}
+      >
+        <Space direction="vertical" size={16} className="w-100">
+          <Typography.Text type="secondary">
+            {otpModalState.field === "email"
+              ? `Enter the 6-digit OTP sent to ${maskEmail(otpModalState.value)}`
+              : `Enter the 6-digit OTP sent to ${maskPhone(otpModalState.value)}`}
+          </Typography.Text>
+
+          <OTPInput
+            length={OTP_LENGTH}
+            value={otpValue}
+            onChange={(value) => {
+              setOtpValue(sanitizeOtp(value));
+              if (otpError) {
+                setOtpError("");
+              }
+            }}
+            onComplete={(value) => {
+              setOtpValue(sanitizeOtp(value));
+            }}
+            disabled={otpSending || otpVerifying}
+            size="large"
+          />
+
+          {otpError ? (
+            <Typography.Text type="danger">{otpError}</Typography.Text>
+          ) : null}
+
+          <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <Typography.Text type="secondary">
+              {resendCountdown > 0
+                ? `Resend OTP in ${resendCountdown}s`
+                : "Didn't receive the OTP?"}
+            </Typography.Text>
+            <Button
+              type="link"
+              className="p-0"
+              disabled={otpSending || otpVerifying || resendCountdown > 0}
+              onClick={() =>
+                sendVerificationOtp(
+                  otpModalState.field,
+                  otpModalState.value,
+                  true
+                )
+              }
+            >
+              Resend OTP
+            </Button>
+          </div>
+
+          <div className="d-flex justify-content-end gap-2">
+            <Button onClick={closeOtpModal} disabled={otpSending || otpVerifying}>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              onClick={verifyContactOtp}
+              loading={otpVerifying}
+              disabled={otpSending || sanitizeOtp(otpValue).length !== OTP_LENGTH}
+            >
+              Verify
+            </Button>
+          </div>
+        </Space>
+      </Modal>
     </React.Fragment>
   );
 }

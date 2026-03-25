@@ -1068,7 +1068,7 @@ function MiniOnboardingModal({
         .then(() => {
           message.success("Onboarded successfully!");
           if (onlyClinic || onlyDoctor) {
-            callBackFunction();
+            callBackFunction?.(values);
             onClose();
             refetchCurrentUser();
           } else {
