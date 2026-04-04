@@ -570,20 +570,128 @@ import {
   Segmented,
   Space,
   message,
+  Checkbox,
+  Alert,
+  Tag,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
-  CloseSquareFilled,
-  PhoneOutlined,
-  EnvironmentOutlined,
-  HomeOutlined,
   CloseOutlined,
+  InboxOutlined,
 } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
 import dayjs from "dayjs";
-import styles from './clinicalRegistration.scss'
 import BackButton from "../../../component/BackButton/BackButton";
+
+const OWNERSHIP_OPTIONS = [
+  { label: "Government", value: "government" },
+  { label: "Private", value: "private" },
+  { label: "Public Private Partnership", value: "ppp" },
+];
+
+const OWNERSHIP_SUBTYPE_OPTIONS = [
+  { label: "Central", value: "central" },
+  { label: "State", value: "state" },
+  { label: "Local Body", value: "local_body" },
+];
+
+const OWNERSHIP_SUBTYPE_TWO_OPTIONS = [
+  { label: "Ministry", value: "ministry" },
+  { label: "Autonomous Body", value: "autonomous_body" },
+];
+
+const SYSTEM_OF_MEDICINE_OPTIONS = [
+  { label: "Allopathy", value: "allopathy" },
+  { label: "Ayurveda", value: "ayurveda" },
+  { label: "Homeopathy", value: "homeopathy" },
+  { label: "Unani", value: "unani" },
+];
+
+const FACILITY_TYPE_OPTIONS = [
+  { label: "Clinic / Dispensary", value: "clinic" },
+  { label: "Hospital", value: "hospital" },
+  { label: "Medical College", value: "medical_college" },
+  { label: "Laboratory", value: "laboratory" },
+  { label: "Pharmacy", value: "pharmacy" },
+];
+
+const SERVICE_TYPE_OPTIONS = [
+  { label: "OPD", value: "opd" },
+  { label: "IPD", value: "ipd" },
+  { label: "Daycare", value: "daycare" },
+];
+
+const SPECIALIZATION_OPTIONS = [
+  { label: "General Medicine", value: "general_medicine" },
+  { label: "Orthopedics", value: "orthopedics" },
+  { label: "Pediatrics", value: "pediatrics" },
+  { label: "Gynecology", value: "gynecology" },
+];
+
+const DAYS_OF_OPERATION_OPTIONS = [
+  { label: "Monday", value: "monday" },
+  { label: "Tuesday", value: "tuesday" },
+  { label: "Wednesday", value: "wednesday" },
+  { label: "Thursday", value: "thursday" },
+  { label: "Friday", value: "friday" },
+  { label: "Saturday", value: "saturday" },
+  { label: "Sunday", value: "sunday" },
+];
+
+const HFR_STATUS_COLORS = {
+  approved: "success",
+  submitted: "processing",
+  draft: "default",
+  rejected: "error",
+};
+
+const FACILITY_IMAGE_ACCEPT = ".png,.jpg,.jpeg";
+const ADDRESS_PROOF_ACCEPT = ".png,.jpg,.jpeg,.pdf";
+const MAX_UPLOAD_SIZE_MB = 5;
+const ADDRESS_PROOF_OPTIONS = [
+  { label: "Electricity Bill", value: "electricity_bill" },
+  { label: "Water Bill", value: "water_bill" },
+  { label: "Property Tax Receipt", value: "property_tax" },
+  { label: "Rent Agreement", value: "rent_agreement" },
+];
+
+const toTitleCase = (value = "") =>
+  String(value)
+    .replace(/_/g, " ")
+    .replace(/\w\S*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+
+const extractErrorMessage = (error, fallbackMessage) =>
+  error?.response?.data?.detail ||
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  fallbackMessage;
+
+const getSingleSelectValue = (value, options = []) => {
+  if (!value) {
+    return "";
+  }
+
+  const normalizedValue = String(value).toLowerCase();
+  const matchedOption = options.find(
+    (option) =>
+      option.value === normalizedValue ||
+      option.label.toLowerCase() === normalizedValue ||
+      option.label.toLowerCase() === normalizedValue.replace(/_/g, " ")
+  );
+
+  return matchedOption?.value || normalizedValue.replace(/\s+/g, "_");
+};
+
+const getMultiSelectValues = (values, options = []) => {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+
+  return values
+    .map((value) => getSingleSelectValue(value, options))
+    .filter(Boolean);
+};
 
 const ClinicalRegistration = () => {
   const { Title, Text } = Typography;
@@ -598,8 +706,50 @@ const ClinicalRegistration = () => {
     JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
   );
   const [isPreview, setIsPreview] = useState(false);
-  const [previewData, setPreviewData] = useState({});
   const [registrationTypes, setRegistrationTypes] = useState([]);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [buildingPhotoName, setBuildingPhotoName] = useState("");
+  const [buildingPhotoFile, setBuildingPhotoFile] = useState(null);
+  const [boardPhotoName, setBoardPhotoName] = useState("");
+  const [boardPhotoFile, setBoardPhotoFile] = useState(null);
+  const [addressProofType, setAddressProofType] = useState("");
+  const [addressProofName, setAddressProofName] = useState("");
+  const [addressProofFile, setAddressProofFile] = useState(null);
+  const [linkedProgramType, setLinkedProgramType] = useState("");
+  const [linkedProgramId, setLinkedProgramId] = useState("");
+  const [usesHmis, setUsesHmis] = useState("no");
+  const [hmisName, setHmisName] = useState("");
+  const [publicDisplaySettings, setPublicDisplaySettings] = useState({
+    phone: true,
+    email: false,
+    address: true,
+    timings: true,
+    registration: true,
+  });
+  const [facilityOwnership, setFacilityOwnership] = useState("");
+  const [ownershipSubtype, setOwnershipSubtype] = useState("");
+  const [ownershipSubtypeTwo, setOwnershipSubtypeTwo] = useState("");
+  const [systemsOfMedicine, setSystemsOfMedicine] = useState([]);
+  const [facilityType, setFacilityType] = useState("");
+  const [serviceTypes, setServiceTypes] = useState([]);
+  const [specializationServices, setSpecializationServices] = useState([]);
+  const [totalBeds, setTotalBeds] = useState("");
+  const [icuBeds, setIcuBeds] = useState("");
+  const [daysOfOperation, setDaysOfOperation] = useState([]);
+  const [shiftTimings, setShiftTimings] = useState("");
+  const [programLookupMessage, setProgramLookupMessage] = useState("");
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [otp, setOtp] = useState("");
+  const [facilityWorkflow, setFacilityWorkflow] = useState({
+    detailsSaved: false,
+    eSignInitiated: false,
+    otpVerified: false,
+    txnId: "",
+    facilityId: "",
+    facilityStatus: "",
+    certificateReady: false,
+  });
   const [branchValues, setBranchValues] = useState({
     establishment_name: "",
     branch_name: "",
@@ -608,8 +758,12 @@ const ClinicalRegistration = () => {
     state_name: "", // Add state_name to store the display name
     district: "",
     city: "",
-    pincode: "",
+      pincode: "",
   });
+  const branchId =
+    selectedBranchDetails?.id ||
+    selectedBranchDetails?.branch_id ||
+    selectedBranchDetails?.branch;
 
   // Function to handle numeric input validation with length limit
   const handleNumericInput = (e, fieldName, maxLength) => {
@@ -627,6 +781,7 @@ const ClinicalRegistration = () => {
     // Update branchValues if needed
     if (fieldName === 'pincode') {
       handleBranchValues(fieldName, limitedValue);
+      handlePincodeLookup(limitedValue);
     }
     
     return limitedValue;
@@ -777,7 +932,10 @@ const ClinicalRegistration = () => {
     getRegistrationData();
     getStateList();
     getRegistrationList();
-    // form.setFieldsValue({ branch: selectedBranchDetails?.branch });
+    if (branchId) {
+      hydrateHfrDraft();
+      fetchFacilityStatus();
+    }
   }, []);
 
   const handlePreviewClick = () => {
@@ -796,6 +954,292 @@ const ClinicalRegistration = () => {
 
   const closePreview = () => {
     setIsPreview(false);
+  };
+
+  const updateWorkflowState = (updates) => {
+    setFacilityWorkflow((prev) => ({
+      ...prev,
+      ...updates,
+    }));
+  };
+
+  const hydrateHfrDraft = async () => {
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/draft/`, {
+        params: { branch_id: branchId },
+      });
+
+      const draft = res?.data?.data || res?.data || {};
+      if (!draft || Object.keys(draft).length === 0) {
+        return;
+      }
+
+      const facilityName = draft?.facility_name || draft?.establishment_name || "";
+      const stateValue = draft?.state_id || draft?.state || "";
+
+      form.setFieldsValue({
+        establishment_name: facilityName,
+        address: draft?.address || "",
+        state: stateValue,
+        district: draft?.district || "",
+        city: draft?.city || "",
+        pincode: draft?.pincode || "",
+      });
+
+      setFacilityOwnership(getSingleSelectValue(draft?.ownership, OWNERSHIP_OPTIONS));
+      setOwnershipSubtype(getSingleSelectValue(draft?.ownership_subtype, OWNERSHIP_SUBTYPE_OPTIONS));
+      setOwnershipSubtypeTwo(
+        getSingleSelectValue(draft?.ownership_subtype_two, OWNERSHIP_SUBTYPE_TWO_OPTIONS)
+      );
+      setSystemsOfMedicine(
+        getMultiSelectValues(
+          Array.isArray(draft?.system_of_medicine)
+            ? draft.system_of_medicine
+            : draft?.system_of_medicine
+              ? [draft.system_of_medicine]
+              : [],
+          SYSTEM_OF_MEDICINE_OPTIONS
+        )
+      );
+      setFacilityType(getSingleSelectValue(draft?.facility_type, FACILITY_TYPE_OPTIONS));
+      setServiceTypes(
+        getMultiSelectValues(
+          Array.isArray(draft?.type_of_service)
+            ? draft.type_of_service
+            : draft?.type_of_service
+              ? [draft.type_of_service]
+              : [],
+          SERVICE_TYPE_OPTIONS
+        )
+      );
+      setSpecializationServices(
+        getMultiSelectValues(draft?.specializations || [], SPECIALIZATION_OPTIONS)
+      );
+      setTotalBeds(draft?.total_beds ? String(draft.total_beds) : "");
+      setIcuBeds(draft?.icu_beds ? String(draft.icu_beds) : "");
+      setDaysOfOperation(
+        getMultiSelectValues(draft?.days_of_operation || [], DAYS_OF_OPERATION_OPTIONS)
+      );
+      setShiftTimings(
+        draft?.shift_timings?.morning ||
+          draft?.shift_timings?.general ||
+          draft?.shift_timings ||
+          ""
+      );
+      setLinkedProgramType(draft?.linked_program_type || "");
+      setLinkedProgramId(draft?.linked_program_id || "");
+      setUsesHmis(draft?.hmis_enabled ? "yes" : "no");
+      setHmisName(draft?.hmis_name || "");
+      setAddressProofType(draft?.address_proof_type || "");
+      setBuildingPhotoName(draft?.building_photo_name || draft?.building_photo ? "Uploaded" : "");
+      setBoardPhotoName(draft?.board_photo_name || draft?.board_photo ? "Uploaded" : "");
+      setAddressProofName(draft?.address_proof_name || draft?.address_proof ? "Uploaded" : "");
+      setPublicDisplaySettings(
+        draft?.public_display_settings || {
+          phone: true,
+          email: false,
+          address: true,
+          timings: true,
+          registration: true,
+        }
+      );
+
+      updateWorkflowState({
+        detailsSaved: true,
+        facilityId: draft?.facility_id || draft?.hfr_id || "",
+        facilityStatus: draft?.status || "draft",
+        certificateReady: (draft?.status || "").toLowerCase() === "approved",
+      });
+    } catch (error) {
+      if (error?.response?.status !== 404) {
+        console.log(error);
+      }
+    }
+  };
+
+  const fetchFacilityStatus = async (showSuccessMessage = false) => {
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/status/`, {
+        params: { branch_id: branchId },
+      });
+      const statusData = res?.data?.data || res?.data || {};
+      const facilityStatus = (statusData?.status || "").toLowerCase();
+      updateWorkflowState({
+        detailsSaved: facilityStatus ? true : facilityWorkflow.detailsSaved,
+        otpVerified: facilityStatus === "submitted" || facilityStatus === "approved",
+        facilityId: statusData?.facility_id || statusData?.hfr_id || facilityWorkflow.facilityId,
+        facilityStatus,
+        certificateReady: facilityStatus === "approved",
+      });
+
+      if (showSuccessMessage && facilityStatus) {
+        message.success(`Facility status: ${facilityStatus}`);
+      }
+    } catch (error) {
+      if (error?.response?.status !== 404) {
+        message.error(extractErrorMessage(error, "Unable to fetch facility status."));
+      }
+    }
+  };
+
+  const handlePincodeLookup = async (pincodeValue) => {
+    if (!/^\d{6}$/.test(pincodeValue)) {
+      return;
+    }
+
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/pincode/`, {
+        params: { pincode: pincodeValue },
+      });
+
+      const lookup = res?.data?.data || res?.data || {};
+      const stateValue = lookup?.state_id || lookup?.state || "";
+      const stateName = lookup?.state_name || lookup?.state || getStateNameById(stateValue);
+
+      form.setFieldsValue({
+        state: stateValue,
+        district: lookup?.district || "",
+        city: lookup?.city || "",
+      });
+      handleBranchValues("state", stateValue);
+      handleBranchValues("state_name", stateName);
+      handleBranchValues("district", lookup?.district || "");
+      handleBranchValues("city", lookup?.city || "");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to find location for this pincode."));
+    }
+  };
+
+  const handleLinkedProgramSearch = async () => {
+    if (!linkedProgramType || !linkedProgramId.trim()) {
+      message.error("Please select a linked program and enter the registration ID.");
+      return;
+    }
+
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/linked-program/`, {
+        params: {
+          program_type: linkedProgramType,
+          program_id: linkedProgramId.trim(),
+        },
+      });
+
+      const lookup = res?.data?.data || res?.data || {};
+      setProgramLookupMessage("Linked program details found.");
+      form.setFieldsValue({
+        establishment_name:
+          form.getFieldValue("establishment_name") || lookup?.facility_name || lookup?.establishment_name,
+        address: form.getFieldValue("address") || lookup?.address,
+        district: form.getFieldValue("district") || lookup?.district,
+        city: form.getFieldValue("city") || lookup?.city,
+        pincode: form.getFieldValue("pincode") || lookup?.pincode,
+      });
+
+      if (!form.getFieldValue("pincode") && lookup?.pincode) {
+        await handlePincodeLookup(lookup.pincode);
+      }
+    } catch (error) {
+      setProgramLookupMessage(
+        extractErrorMessage(error, "No linked program data found for the entered registration ID.")
+      );
+    }
+  };
+
+  const handleMockFileChange = (event, setName, setFile, allowedExtensions) => {
+    const file = event?.target?.files?.[0];
+    if (!file) {
+      setName("");
+      setFile(null);
+      return;
+    }
+
+    const extension = `.${(file.name.split(".").pop() || "").toLowerCase()}`;
+    if (!allowedExtensions.includes(extension)) {
+      message.error(`Unsupported file format. Allowed: ${allowedExtensions.join(", ")}`);
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_SIZE_MB * 1024 * 1024) {
+      message.error(`File size must be ${MAX_UPLOAD_SIZE_MB}MB or smaller.`);
+      event.target.value = "";
+      return;
+    }
+
+    setName(file.name);
+    setFile(file);
+  };
+
+  const renderUploadInput = ({
+    title,
+    hint,
+    accept,
+    fileName,
+    onChange,
+  }) => (
+    <div
+      style={{
+        border: "1.5px dashed #bfc9d9",
+        borderRadius: 12,
+        background: "#fbfcfe",
+        padding: 18,
+        minHeight: 190,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+      }}
+    >
+      <div>
+        <Text strong>{title}</Text>
+        <div
+          style={{
+            marginTop: 14,
+            textAlign: "center",
+            padding: "24px 12px",
+            borderRadius: 10,
+            background: "#f7f9fc",
+          }}
+        >
+          <InboxOutlined style={{ fontSize: 28, color: "#1677ff", marginBottom: 10 }} />
+          <div style={{ fontWeight: 500 }}>Drag and drop files, or Browse</div>
+          <Text type="secondary" style={{ display: "block", marginTop: 8 }}>
+            {hint}
+          </Text>
+        </div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Input type="file" accept={accept} onChange={onChange} />
+        {fileName ? (
+          <Text type="secondary" style={{ display: "block", marginTop: 8 }}>
+            {fileName}
+          </Text>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  const validateAdvancedWorkflow = () => {
+    if (!buildingPhotoName || !boardPhotoName) {
+      message.error("Please upload both facility building and board photographs.");
+      return false;
+    }
+
+    if (!addressProofType || !addressProofName) {
+      message.error("Please select address proof type and upload the address proof.");
+      return false;
+    }
+
+    if (linkedProgramType && !linkedProgramId.trim()) {
+      message.error("Please enter the linked program registration ID.");
+      return false;
+    }
+
+    if (usesHmis === "yes" && !hmisName.trim()) {
+      message.error("Please enter the HMIS name.");
+      return false;
+    }
+
+    return true;
   };
 
   const getStateList = () => {
@@ -875,7 +1319,42 @@ const ClinicalRegistration = () => {
     }));
   };
 
-  const handleSubmitDetails = () => {
+  const uploadFacilityDocument = async (uploadType, file) => {
+    if (!file) {
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("branch_id", branchId);
+    formData.append("upload_type", uploadType);
+    formData.append("file", file);
+
+    await axios.post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  };
+
+  const saveGovernmentRegistration = async (payload) => {
+    if (isPrefill && id) {
+      await axios.put(`/apiV1/government/${id}/`, payload);
+      return;
+    }
+
+    await axios.post(`/apiV1/government/`, payload);
+  };
+
+  const handleSubmitDetails = async () => {
+    if (!validateAdvancedWorkflow()) {
+      return;
+    }
+
+    if (!branchId) {
+      message.error("Branch information is missing. Please reselect the facility branch.");
+      return;
+    }
+
     const {
       certificate_number,
       registration_type,
@@ -906,7 +1385,7 @@ const ClinicalRegistration = () => {
       std_code,
       telephone,
       email,
-      branch: selectedBranchDetails?.id,
+      branch: branchId,
       branch_name,
       phone,
     };
@@ -925,30 +1404,151 @@ const ClinicalRegistration = () => {
     }
 
     setSubmitLoading(true);
-    if (isPrefill && id) {
-      axios
-        .put(`/apiV1/government/${id}/`, obj)
-        .then((res) => {
-          getRegistrationData();
-          message.success("Successfully Submitted");
-          navigate('/config/office-details', { state: "4" });
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
+    try {
+      await saveGovernmentRegistration(obj);
+
+      await axios.post(`/apiV1/abdm/hfr/facility/draft/`, {
+        branch_id: branchId,
+        facility_name: establishment_name,
+        pincode,
+        state: getStateNameById(state),
+        district,
+        city,
+        address,
+      });
+
+      await uploadFacilityDocument("building_photo", buildingPhotoFile);
+      await uploadFacilityDocument("board_photo", boardPhotoFile);
+      await uploadFacilityDocument("address_proof", addressProofFile);
+
+      if (linkedProgramType && linkedProgramId.trim()) {
+        await axios.post(`/apiV1/abdm/hfr/facility/linked-program/`, {
+          branch_id: branchId,
+          linked_program_type: linkedProgramType,
+          linked_program_id: linkedProgramId.trim(),
+          hmis_enabled: usesHmis === "yes",
+          hmis_name: usesHmis === "yes" ? hmisName.trim() : "",
         });
-    } else {
-      axios
-        .post(`/apiV1/government/`, obj)
-        .then((res) => {
-          getRegistrationData();
-              message.success("Successfully Submitted"); 
-          navigate('/config/office-details', { state: "4" });
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+      }
+
+      await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
+        branch_id: branchId,
+        public_display_settings: publicDisplaySettings,
+        declaration_accepted: consentChecked,
+      });
+
+      getRegistrationData();
+      updateWorkflowState({
+        detailsSaved: true,
+        eSignInitiated: false,
+        otpVerified: false,
+        facilityStatus: "draft",
+        certificateReady: false,
+      });
+      message.success("Facility draft saved successfully.");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to save facility details."));
+    } finally {
+      setSubmitLoading(false);
+      fetchFacilityStatus();
+    }
+  };
+
+  const handleESignSubmit = async () => {
+    if (!facilityWorkflow.detailsSaved) {
+      message.error("Please save facility details before starting e-sign.");
+      return;
+    }
+
+    if (!consentChecked) {
+      message.error("Please accept the declaration before e-sign.");
+      return;
+    }
+
+    if (!/^\d{12}$/.test(aadhaarNumber)) {
+      message.error("Please enter a valid 12-digit Aadhaar number.");
+      return;
+    }
+
+    setWorkflowLoading(true);
+
+    try {
+      await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
+        branch_id: branchId,
+        public_display_settings: publicDisplaySettings,
+        declaration_accepted: true,
+      });
+
+      const res = await axios.post(`/apiV1/abdm/hfr/facility/esign/init/`, {
+        branch_id: branchId,
+        aadhaar_number: aadhaarNumber,
+      });
+
+      const txnId = res?.data?.txn_id || res?.data?.data?.txn_id || "";
+      updateWorkflowState({
+        eSignInitiated: true,
+        txnId,
+      });
+      message.success("OTP sent to Aadhaar-linked mobile number.");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to initiate e-sign."));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      message.error("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    if (!facilityWorkflow.txnId) {
+      message.error("E-sign transaction is missing. Please initiate e-sign again.");
+      return;
+    }
+
+    setWorkflowLoading(true);
+
+    try {
+      await axios.post(`/apiV1/abdm/hfr/facility/esign/verify/`, {
+        branch_id: branchId,
+        txn_id: facilityWorkflow.txnId,
+        otp,
+      });
+
+      updateWorkflowState({
+        otpVerified: true,
+      });
+      await fetchFacilityStatus();
+      message.success("OTP verified and facility submitted.");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to verify OTP."));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const handleDownloadCertificate = async () => {
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/certificate/`, {
+        params: { branch_id: branchId },
+        responseType: "blob",
+      });
+
+      const certificateUrl = URL.createObjectURL(new Blob([res.data]));
+      const anchor = document.createElement("a");
+      anchor.href = certificateUrl;
+      anchor.download = `${branchValues?.establishment_name || "facility"}-certificate.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(certificateUrl);
+    } catch (error) {
+      if (error?.response?.status === 403) {
+        message.error("Certificate is available only after facility approval.");
+        return;
+      }
+
+      message.error(extractErrorMessage(error, "Unable to download certificate."));
     }
   };
 

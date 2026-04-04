@@ -16841,6 +16841,7 @@ const handleMedicineSearch = async (searchTerm) => {
           form={addNewDrugForm}
           onFinish={addDrugHandler}
           layout="vertical"
+          className="add-drug-form"
         >
           <Form.Item
             label="Product Name"
@@ -16962,9 +16963,9 @@ const handleMedicineSearch = async (searchTerm) => {
           </Form.Item>
 
           <Form.Item
-            label="Shedule"
+            label="Schedule"
             name="shedule"
-            rules={[{ message: "Please enter Shedule!" }]}
+            rules={[{ message: "Please enter Schedule!" }]}
           >
             <Input type="text" />
           </Form.Item>

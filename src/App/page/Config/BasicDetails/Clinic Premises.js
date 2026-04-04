@@ -1,24 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Typography, 
-  Card, 
-  Upload, 
-  Button, 
-  Row, 
-  Col, 
-  Space, 
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Typography,
+  Card,
+  Upload,
+  Button,
+  Row,
+  Col,
+  Space,
   message,
-  Divider,
-  Image,
-  Spin
+  Select,
+  Spin,
 } from 'antd';
-import { 
-  InboxOutlined, 
-  DeleteOutlined, 
-  EditOutlined,
-  CameraOutlined,
+import {
+  InboxOutlined,
+  DeleteOutlined,
   HomeOutlined,
-  EnvironmentOutlined
+  EnvironmentOutlined,
+  FileTextOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -27,102 +25,163 @@ import BackButton from "../../../component/BackButton/BackButton";
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
-const MAX_FILE_SIZE_MB = 10;
-const MAX_IMAGES_PER_SECTION = 10;
+
+const MAX_FILE_SIZE_MB = 5;
+const IMAGE_ACCEPT = '.png,.jpg,.jpeg';
+const ADDRESS_PROOF_ACCEPT = '.png,.jpg,.jpeg,.pdf';
+const ADDRESS_PROOF_OPTIONS = [
+  'Electricity Bill',
+  'Water Bill',
+  'Property Tax Receipt',
+  'Rent Agreement',
+];
+
+const UPLOAD_META = {
+  buildingPhoto: {
+    title: 'Facility Building Photograph',
+    description: 'Upload a clear photo of the building or premises.',
+    icon: <HomeOutlined />,
+    accept: IMAGE_ACCEPT,
+    helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
+    backendType: 'outdoor',
+  },
+  boardPhoto: {
+    title: 'Facility Board Photograph',
+    description: 'Upload the facility board or nameplate image.',
+    icon: <EnvironmentOutlined />,
+    accept: IMAGE_ACCEPT,
+    helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
+    backendType: 'indoor',
+  },
+  addressProofFile: {
+    title: 'Address Proof Upload',
+    description: 'Upload the selected address proof document.',
+    icon: <FileTextOutlined />,
+    accept: ADDRESS_PROOF_ACCEPT,
+    helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG/PDF',
+  },
+};
 
 const ClinicPremises = () => {
   const navigate = useNavigate();
-  const [outdoorPhotos, setOutdoorPhotos] = useState([]);
-  const [indoorPhotos, setIndoorPhotos] = useState([]);
   const [pageSetupId, setPageSetupId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [uploadingOutdoor, setUploadingOutdoor] = useState(false);
-  const [uploadingIndoor, setUploadingIndoor] = useState(false);
+  const [uploadingField, setUploadingField] = useState('');
+  const [uploads, setUploads] = useState({
+    buildingPhoto: null,
+    boardPhoto: null,
+    addressProofType: '',
+    addressProofFile: null,
+  });
 
-  // Fetch existing images on component mount
   useEffect(() => {
     fetchClinicImages();
   }, []);
+
+  const addressProofReady = useMemo(
+    () => Boolean(uploads.addressProofType && uploads.addressProofFile),
+    [uploads.addressProofFile, uploads.addressProofType]
+  );
+
+  const getFileExtension = (fileName = '') => {
+    const parts = fileName.split('.');
+    return parts.length > 1 ? `.${parts.pop().toLowerCase()}` : '';
+  };
+
+  const isAllowedFile = (file, accept) => {
+    const allowed = accept.split(',').map((item) => item.trim().toLowerCase());
+    return allowed.includes(getFileExtension(file.name));
+  };
+
+  const updateUpload = (key, value) => {
+    setUploads((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
 
   const fetchClinicImages = async () => {
     try {
       setLoading(true);
       const selectedBranch = localStorage.getItem('selectedBranch');
-      
+
       if (!selectedBranch) {
         message.error('No branch selected. Please select a branch first.');
-        setLoading(false);
         return;
       }
 
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/page-setup/?branch=${selectedBranch}`);
-      
+
       if (response.data && response.data.length > 0) {
         const pageSetup = response.data[0];
         setPageSetupId(pageSetup.id);
-        
-        // Process indoor images
-        if (pageSetup.clinic_images && pageSetup.clinic_images.indoor) {
-          const indoorImages = pageSetup.clinic_images.indoor.map(img => ({
-            uid: img.id,
-            name: `indoor-${img.id}`,
+
+        const outdoorImage = pageSetup?.clinic_images?.outdoor?.[0];
+        const indoorImage = pageSetup?.clinic_images?.indoor?.[0];
+
+        if (outdoorImage) {
+          updateUpload('buildingPhoto', {
+            uid: outdoorImage.id,
+            name: `building-${outdoorImage.id}`,
             status: 'done',
-            url: img.image,
-            id: img.id,
-            image_type: img.image_type
-          }));
-          setIndoorPhotos(indoorImages);
+            url: outdoorImage.image,
+            id: outdoorImage.id,
+            image_type: 'outdoor',
+          });
         }
-        
-        // Process outdoor images
-        if (pageSetup.clinic_images && pageSetup.clinic_images.outdoor) {
-          const outdoorImages = pageSetup.clinic_images.outdoor.map(img => ({
-            uid: img.id,
-            name: `outdoor-${img.id}`,
+
+        if (indoorImage) {
+          updateUpload('boardPhoto', {
+            uid: indoorImage.id,
+            name: `board-${indoorImage.id}`,
             status: 'done',
-            url: img.image,
-            id: img.id,
-            image_type: img.image_type
-          }));
-          setOutdoorPhotos(outdoorImages);
+            url: indoorImage.image,
+            id: indoorImage.id,
+            image_type: 'indoor',
+          });
         }
       }
-      
-      setLoading(false);
     } catch (error) {
       console.error('Error fetching clinic images:', error);
-      message.error('Failed to fetch clinic images');
+      message.error('Failed to fetch facility uploads');
+    } finally {
       setLoading(false);
     }
   };
 
-  const handleUpload = async (file, type) => {
-    const currentPhotos = type === 'outdoor' ? outdoorPhotos : indoorPhotos;
+  const uploadToBackend = async (file, fieldKey) => {
+    const selectedBranch = localStorage.getItem('selectedBranch');
+    if (!selectedBranch) {
+      message.error('No branch selected. Please select a branch first.');
+      return Upload.LIST_IGNORE;
+    }
 
     if (!pageSetupId) {
       message.error('Page setup ID not found. Please refresh the page.');
-      return false;
-    }
-
-    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
       return Upload.LIST_IGNORE;
     }
 
-    if (currentPhotos.length >= MAX_IMAGES_PER_SECTION) {
-      message.error(`You can upload a maximum of ${MAX_IMAGES_PER_SECTION} ${type} photos.`);
-      return Upload.LIST_IGNORE;
+    const meta = UPLOAD_META[fieldKey];
+    if (!meta?.backendType) {
+      return true;
     }
 
-    const setUploadingState = type === 'outdoor' ? setUploadingOutdoor : setUploadingIndoor;
-
-    setUploadingState(true);
+    setUploadingField(fieldKey);
     const formData = new FormData();
     formData.append('page_setup', pageSetupId);
-    formData.append('image_type', type);
+    formData.append('image_type', meta.backendType);
     formData.append('images', file);
 
     try {
+      const existing = uploads[fieldKey];
+      if (existing?.id) {
+        try {
+          await axios.delete(`https://apidemo.welldonehealth.in/apiV1/page-setup-images/?image_id=${existing.id}`);
+        } catch (deleteError) {
+          console.error('Error replacing existing image:', deleteError);
+        }
+      }
+
       const response = await axios.post(
         'https://apidemo.welldonehealth.in/apiV1/page-setup-images/',
         formData,
@@ -133,101 +192,141 @@ const ClinicPremises = () => {
         }
       );
 
-      if (response.data) {
-        // Add the new image to the state
-        const newImage = {
-          uid: response.data.id || Date.now(),
-          name: file.name,
-          status: 'done',
-          url: URL.createObjectURL(file),
-          id: response.data.id,
-          image_type: type,
-          isNew: true // Flag to indicate this is a newly uploaded image
-        };
-
-        if (type === 'outdoor') {
-          setOutdoorPhotos(prev => [...prev, newImage]);
-        } else {
-          setIndoorPhotos(prev => [...prev, newImage]);
-        }
-
-        message.success(`${file.name} uploaded successfully`);
-      }
+      updateUpload(fieldKey, {
+        uid: response?.data?.id || Date.now(),
+        name: file.name,
+        status: 'done',
+        url: URL.createObjectURL(file),
+        id: response?.data?.id,
+        image_type: meta.backendType,
+      });
+      message.success(`${meta.title} uploaded successfully`);
     } catch (error) {
-      console.error('Error uploading image:', error);
-      message.error(`Failed to upload ${file.name}`);
+      console.error('Error uploading file:', error);
+      message.error(`Failed to upload ${meta.title}`);
     } finally {
-      setUploadingState(false);
+      setUploadingField('');
     }
 
-    return false;
+    return Upload.LIST_IGNORE;
   };
 
-  const handleRemove = async (uid, type) => {
-    const photoToRemove = type === 'outdoor' 
-      ? outdoorPhotos.find(photo => photo.uid === uid)
-      : indoorPhotos.find(photo => photo.uid === uid);
-    
-    if (!photoToRemove) {
-      message.error('Image not found');
+  const handleFileSelect = async (file, fieldKey) => {
+    const meta = UPLOAD_META[fieldKey];
+    if (!isAllowedFile(file, meta.accept)) {
+      message.error(meta.helper);
+      return Upload.LIST_IGNORE;
+    }
+
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.error(`File must be smaller than ${MAX_FILE_SIZE_MB}MB`);
+      return Upload.LIST_IGNORE;
+    }
+
+    if (fieldKey === 'addressProofFile') {
+      updateUpload(fieldKey, {
+        uid: Date.now(),
+        name: file.name,
+        status: 'done',
+        originFileObj: file,
+      });
+      return Upload.LIST_IGNORE;
+    }
+
+    return uploadToBackend(file, fieldKey);
+  };
+
+  const handleRemove = async (fieldKey) => {
+    const currentFile = uploads[fieldKey];
+    if (!currentFile) {
       return;
     }
 
-    // If it's a newly uploaded image that hasn't been saved to the server yet
-    if (photoToRemove.isNew) {
-      if (type === 'outdoor') {
-        setOutdoorPhotos(prev => prev.filter(photo => photo.uid !== uid));
-      } else {
-        setIndoorPhotos(prev => prev.filter(photo => photo.uid !== uid));
-      }
-      message.success('Image removed');
+    if (fieldKey === 'addressProofFile' || !currentFile.id) {
+      updateUpload(fieldKey, null);
       return;
     }
 
     try {
-      await axios.delete(`https://apidemo.welldonehealth.in/apiV1/page-setup-images/?image_id=${photoToRemove.id}`);
-      
-      if (type === 'outdoor') {
-        setOutdoorPhotos(prev => prev.filter(photo => photo.uid !== uid));
-      } else {
-        setIndoorPhotos(prev => prev.filter(photo => photo.uid !== uid));
-      }
-      
-      message.success('Image removed successfully');
+      await axios.delete(`https://apidemo.welldonehealth.in/apiV1/page-setup-images/?image_id=${currentFile.id}`);
+      updateUpload(fieldKey, null);
+      message.success('File removed successfully');
     } catch (error) {
-      console.error('Error removing image:', error);
-      message.error('Failed to remove image');
+      console.error('Error removing file:', error);
+      message.error('Failed to remove file');
     }
   };
 
-  const handleReplace = (file, type) => {
-    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      message.error(`Each image must be smaller than ${MAX_FILE_SIZE_MB}MB`);
-      return;
-    }
-
-    handleUpload(file, type);
+  const handleAddAddressProof = () => {
+    message.success('Address proof added to the draft');
   };
-
-  const uploadProps = (type) => ({
-    name: 'file',
-    multiple: true,
-    accept: 'image/*',
-    beforeUpload: (file) => handleUpload(file, type),
-    showUploadList: false,
-  });
 
   const handleSave = (isDraft) => {
-    if (outdoorPhotos.length === 0 && indoorPhotos.length === 0) {
-      message.warning('Please upload at least one photo');
+    if (!uploads.buildingPhoto && !uploads.boardPhoto && !uploads.addressProofFile) {
+      message.warning('Please upload at least one document');
       return;
     }
-    
-    if (isDraft) {
-      message.success('Saved as draft');
-    } else {
-      message.success('Photos published successfully');
-    }
+
+    message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
+  };
+
+  const renderUploadBox = (fieldKey) => {
+    const meta = UPLOAD_META[fieldKey];
+    const currentFile = uploads[fieldKey];
+    const isUploading = uploadingField === fieldKey;
+
+    return (
+      <Card className="facility-upload-card" bordered={false}>
+        <Space className="facility-upload-header" size={12}>
+          <div className="facility-upload-icon">{meta.icon}</div>
+          <div>
+            <Title level={5} className="facility-upload-title">
+              {meta.title}
+            </Title>
+            <Text type="secondary">{meta.description}</Text>
+          </div>
+        </Space>
+
+        <Dragger
+          className="facility-upload-dropzone"
+          accept={meta.accept}
+          multiple={false}
+          showUploadList={false}
+          beforeUpload={(file) => handleFileSelect(file, fieldKey)}
+          disabled={isUploading}
+        >
+          <p className="ant-upload-drag-icon">
+            <InboxOutlined />
+          </p>
+          <p className="ant-upload-text">Drag and drop files, or Browse</p>
+          <p className="ant-upload-hint">{meta.helper}</p>
+          {isUploading && <Spin size="small" />}
+        </Dragger>
+
+        {currentFile && (
+          <div className="facility-upload-file">
+            <div>
+              <Text strong>{currentFile.name}</Text>
+              {currentFile.url && (
+                <div className="facility-upload-preview-link">
+                  <a href={currentFile.url} target="_blank" rel="noreferrer">
+                    View uploaded file
+                  </a>
+                </div>
+              )}
+            </div>
+            <Button
+              type="text"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleRemove(fieldKey)}
+            >
+              Remove
+            </Button>
+          </div>
+        )}
+      </Card>
+    );
   };
 
   return (
@@ -242,7 +341,7 @@ const ClinicPremises = () => {
       >
         <Col className="d-flex align-items-center">
           <Title level={3} className="m-0">
-            Upload Clinic Photos
+            Upload Facility Documents
           </Title>
         </Col>
         <Col>
@@ -255,7 +354,7 @@ const ClinicPremises = () => {
 
       <div className="header-section" style={{ textAlign: "left", padding: "0 10px" }}>
         <Paragraph type="secondary">
-          Uploaded images will automatically include the clinic's logo as a subtle watermark.
+          Upload facility photographs and address proof documents for verification.
         </Paragraph>
       </div>
 
@@ -265,188 +364,66 @@ const ClinicPremises = () => {
         </div>
       ) : (
         <>
-          <Row gutter={[24, 24]}>
-            <Col xs={24} lg={12}>
-              <Card 
-                className="photo-upload-card"
-                title={
-                  <Space>
-                    <EnvironmentOutlined />
-                    <span>Outdoor Photos</span>
-                  </Space>
-                }
-              >
-                <Paragraph type="secondary" className="section-description">
-                  Upload photos of the clinic exterior, entrance, or signage to help patients recognize your location.
-                </Paragraph>
-                
-                <Dragger {...uploadProps('outdoor')} className="upload-area" disabled={uploadingOutdoor}>
-                  <p className="ant-upload-drag-icon">
-                    <InboxOutlined />
-                  </p>
-                  <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">
-                    Support for single or bulk upload of outdoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
-                  </p>
-                  {uploadingOutdoor && <Spin tip="Uploading..." />}
-                </Dragger>
-                
-                {outdoorPhotos.length > 0 && (
-                  <div className="photo-preview-grid">
-                    <Title level={5}>Preview ({outdoorPhotos.length})</Title>
-                    <Row gutter={[16, 16]}>
-                      {outdoorPhotos.map(photo => (
-                        <Col span={12} key={photo.uid}>
-                          <div className="photo-preview-item">
-                            <div className="photo-preview-container">
-                              <Image
-                                src={photo.url}
-                                alt={photo.name}
-                                className="preview-image"
-                                preview={false}
-                              />
-                              <div className="watermark">Clinic Logo</div>
-                            </div>
-                            <div className="photo-actions">
-                              <Button 
-                                type="text" 
-                                icon={<EditOutlined />} 
-                                size="small"
-                                onClick={() => document.getElementById(`replace-outdoor-${photo.uid}`).click()}
-                              >
-                                Replace
-                              </Button>
-                              <Button 
-                                type="text" 
-                                danger 
-                                icon={<DeleteOutlined />} 
-                                size="small"
-                                onClick={() => handleRemove(photo.uid, 'outdoor')}
-                              >
-                                Remove
-                              </Button>
-                              <input
-                                id={`replace-outdoor-${photo.uid}`}
-                                type="file"
-                                accept="image/*"
-                                style={{ display: 'none' }}
-                                onChange={(e) => {
-                                  if (e.target.files && e.target.files[0]) {
-                                    handleReplace(e.target.files[0], 'outdoor');
-                                  }
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </Col>
-                      ))}
-                    </Row>
+          <Row gutter={[20, 20]}>
+            <Col xs={24} md={12}>
+              {renderUploadBox('buildingPhoto')}
+            </Col>
+            <Col xs={24} md={12}>
+              {renderUploadBox('boardPhoto')}
+            </Col>
+            <Col xs={24} md={12}>
+              <Card className="facility-upload-card" bordered={false}>
+                <Space className="facility-upload-header" size={12}>
+                  <div className="facility-upload-icon">
+                    <FileTextOutlined />
                   </div>
-                )}
+                  <div>
+                    <Title level={5} className="facility-upload-title">
+                      Address Proof Type
+                    </Title>
+                    <Text type="secondary">Select the document you are uploading.</Text>
+                  </div>
+                </Space>
+
+                <Select
+                  className="facility-upload-select"
+                  placeholder="Select address proof"
+                  value={uploads.addressProofType || undefined}
+                  onChange={(value) => updateUpload('addressProofType', value)}
+                  options={ADDRESS_PROOF_OPTIONS.map((item) => ({
+                    label: item,
+                    value: item,
+                  }))}
+                />
               </Card>
             </Col>
-            
-            <Col xs={24} lg={12}>
-              <Card 
-                className="photo-upload-card"
-                title={
-                  <Space>
-                    <HomeOutlined />
-                    <span>Indoor Photos</span>
-                  </Space>
-                }
-              >
-                <Paragraph type="secondary" className="section-description">
-                  Upload photos of reception areas, treatment rooms, and equipment to showcase your clinic's facilities.
-                </Paragraph>
-                
-                <Dragger {...uploadProps('indoor')} className="upload-area" disabled={uploadingIndoor}>
-                  <p className="ant-upload-drag-icon">
-                    <InboxOutlined />
-                  </p>
-                  <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                  <p className="ant-upload-hint">
-                    Support for single or bulk upload of indoor clinic photos. Maximum {MAX_IMAGES_PER_SECTION} images, up to {MAX_FILE_SIZE_MB}MB each.
-                  </p>
-                  {uploadingIndoor && <Spin tip="Uploading..." />}
-                </Dragger>
-                
-                {indoorPhotos.length > 0 && (
-                  <div className="photo-preview-grid">
-                    <Title level={5}>Preview ({indoorPhotos.length})</Title>
-                    <Row gutter={[16, 16]}>
-                      {indoorPhotos.map(photo => (
-                        <Col span={12} key={photo.uid}>
-                          <div className="photo-preview-item">
-                            <div className="photo-preview-container">
-                              <Image
-                                src={photo.url}
-                                alt={photo.name}
-                                className="preview-image"
-                                preview={false}
-                              />
-                              <div className="watermark">Clinic Logo</div>
-                            </div>
-                            <div className="photo-actions">
-                              <Button 
-                                type="text" 
-                                icon={<EditOutlined />} 
-                                size="small"
-                                onClick={() => document.getElementById(`replace-indoor-${photo.uid}`).click()}
-                              >
-                                Replace
-                              </Button>
-                              <Button 
-                                type="text" 
-                                danger 
-                                icon={<DeleteOutlined />} 
-                                size="small"
-                                onClick={() => handleRemove(photo.uid, 'indoor')}
-                              >
-                                Remove
-                              </Button>
-                              <input
-                                id={`replace-indoor-${photo.uid}`}
-                                type="file"
-                                accept="image/*"
-                                style={{ display: 'none' }}
-                                onChange={(e) => {
-                                  if (e.target.files && e.target.files[0]) {
-                                    handleReplace(e.target.files[0], 'indoor');
-                                  }
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </Col>
-                      ))}
-                    </Row>
-                  </div>
-                )}
-              </Card>
+            <Col xs={24} md={12}>
+              {renderUploadBox('addressProofFile')}
             </Col>
           </Row>
 
-          <Divider />
-          
-          <div className="info-section">
-            <Paragraph type="secondary" className="watermark-info">
-              <CameraOutlined style={{ marginRight: 8 }} />
-              The watermark is applied automatically in a consistent position and low opacity for a professional look.
-            </Paragraph>
+          <div className="facility-upload-footer">
+            <Button
+              type="default"
+              size="large"
+              disabled={!addressProofReady}
+              onClick={handleAddAddressProof}
+            >
+              Add Address Proof
+            </Button>
           </div>
 
           <div className="action-buttons">
             <Space size="middle">
-              <Button 
-                type="default" 
+              <Button
+                type="default"
                 size="large"
                 onClick={() => handleSave(true)}
               >
                 Save as Draft
               </Button>
-              <Button 
-                type="primary" 
+              <Button
+                type="primary"
                 size="large"
                 onClick={() => handleSave(false)}
               >

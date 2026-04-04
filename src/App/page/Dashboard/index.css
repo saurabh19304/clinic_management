@@ -88,6 +88,79 @@
   overflow: hidden;
 }
 
+.dashboard-layout-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-layout-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.dashboard-overview-grid__main,
+.dashboard-overview-grid__side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dashboard-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  grid-auto-rows: 1fr;
+  align-items: start;
+}
+
+.dashboard-cards-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-grid-item {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+}
+
+.dashboard-grid-item > * {
+  width: 100%;
+  height: 100%;
+}
+
+.dashboard-cards-grid .detail-card,
+.dashboard-cards-grid .transaction-card,
+.dashboard-cards-grid .abd-card,
+.dashboard-cards-grid .dashboard-surface-card {
+  min-height: 250px;
+  height: 100%;
+}
+
+.dashboard-cards-grid .detail-card {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.dashboard-cards-grid .detail-card > div:last-child {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto !important;
+}
+
 .festival-header {
   margin-bottom: 24px;
 }
@@ -148,7 +221,205 @@
   gap: 4px;
 }
 
+.dashboard-top-col {
+  display: flex;
+}
+
+.dashboard-top-col > * {
+  width: 100%;
+  height: 100%;
+}
+
+.dashboard-card-col {
+  display: flex;
+}
+
+.dashboard-card-col > * {
+  width: 100%;
+  height: 100%;
+}
+
+.dashboard-top-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.dashboard-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dashboard-right-column,
+.dashboard-left-stack,
+.dashboard-top-grid > .festival-shortcuts-card {
+  min-width: 0;
+}
+
+.dashboard-right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-self: start;
+}
+
+.dashboard-surface-card {
+  border-radius: 16px !important;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.detail-card,
+.transaction-card,
+.abd-card,
+.dashboard-surface-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-promo-card {
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  text-align: center;
+  overflow: hidden;
+}
+
+.dashboard-promo-card:hover {
+  box-shadow: 0 18px 32px rgba(15, 23, 42, 0.14);
+  transform: translateY(-2px);
+}
+
+.dashboard-promo-card--loading {
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-promo-card--subscribed {
+  text-align: left;
+}
+
+.dashboard-promo-card__top,
+.dashboard-promo-card__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-promo-card__title {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dashboard-promo-card__subtitle {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 260px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.dashboard-promo-card__media {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+}
+
+.dashboard-promo-card__image {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+  max-height: 128px;
+  object-fit: contain;
+}
+
+.dashboard-promo-card__cta {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.dashboard-promo-card__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px rgba(37, 99, 235, 0.28);
+}
+
+.dashboard-promo-card__subscribed-body {
+  max-height: 100%;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.dashboard-bottom-grid {
+  margin-top: 0;
+}
+
+.dashboard-manager-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.dashboard-manager-switcher__label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dashboard-transfer-alert {
+  margin-bottom: 8px;
+  border-radius: 14px;
+}
+
+.dashboard-view-tabs .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+
+.dashboard-view-tabs .ant-tabs-tab {
+  font-weight: 600;
+}
+
 /* Clinic Card */
+.facility-card-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
 .festival-clinic-card {
   border-radius: 16px;
   overflow: hidden;
@@ -158,6 +429,11 @@
   min-height: 200px;
   display: flex;
   align-items: center;
+}
+
+.festival-clinic-card--compact {
+  min-height: 160px !important;
+  height: 100%;
 }
 
 .festival-clinic-card:hover {
@@ -179,6 +455,50 @@
   gap: 4px;
   margin-top: 8px;
 }
+
+.facility-card-action-btn {
+  width: fit-content;
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.facility-card-action-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.facility-action-card {
+  height: 100%;
+  min-height: 220px;
+}
+
+.facility-action-card .ant-card-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.facility-action-card .abd-card__actions {
+  margin-top: auto;
+}
+
+.facility-card-shell .festival-clinic-card {
+  min-height: 220px;
+}
+
+.facility-action-card .abd-card__title.ant-typography {
+  font-size: 18px;
+}
+
 
 .star-icon {
   width: 16px;
@@ -288,6 +608,276 @@
   font-size: 14px;
 }
 
+.abd-card {
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  width: 100%;
+}
+
+.abd-card:hover {
+  transform: translateY(-2px);
+}
+
+.abd-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.abd-card__title.ant-typography {
+  margin-bottom: 4px !important;
+}
+
+.abd-card__subtitle {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.abd-card__close-btn {
+  padding-right: 0 !important;
+  color: #64748b !important;
+  font-weight: 500;
+}
+
+.abd-card__search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.abd-card__search-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.abd-card__search-grid--single {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.abd-card__results {
+  min-height: 110px;
+  transition: all 0.25s ease;
+}
+
+.abd-card__loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 4px 6px;
+  color: #475569;
+}
+
+.abd-card__result-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: abd-fade-in 0.25s ease;
+}
+
+.abd-card__table .ant-table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.abd-card__form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.abd-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.transfer-facility-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.hpid-creation-card,
+.transfer-facility-card,
+.software-linkage-launcher-card,
+.facility-registration-launcher-card,
+.add-healthcare-launcher-card,
+.managed-facilities-card,
+.role-management-card {
+  min-height: 280px;
+  height: 100%;
+}
+
+.hpid-creation-card .ant-card-body,
+.transfer-facility-card .ant-card-body,
+.software-linkage-launcher-card .ant-card-body,
+.facility-registration-launcher-card .ant-card-body,
+.add-healthcare-launcher-card .ant-card-body,
+.managed-facilities-card .ant-card-body,
+.role-management-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.hpid-creation-card .abd-card__search-panel,
+.transfer-facility-card .abd-card__search-panel {
+  flex: 1;
+  gap: 10px;
+}
+
+.hpid-creation-card .abd-card__actions,
+.transfer-facility-card .abd-card__actions,
+.software-linkage-launcher-card .abd-card__actions,
+.facility-registration-launcher-card .abd-card__actions,
+.add-healthcare-launcher-card .abd-card__actions,
+.managed-facilities-card .abd-card__actions,
+.role-management-card .abd-card__actions {
+  margin-top: auto;
+}
+
+.abd-card__duplicate-text {
+  color: #b45309;
+  font-weight: 500;
+}
+
+.abd-card__empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  animation: abd-fade-in 0.25s ease;
+}
+
+.abd-card__alert {
+  border-radius: 12px;
+}
+
+.abd-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.abd-card__stat {
+  padding: 14px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(241, 245, 249, 0.95));
+}
+
+.abd-card__stat-label {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.abd-card__stat-value.ant-typography {
+  margin: 0 !important;
+  color: #0f172a;
+}
+
+.abd-card__section {
+  padding: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.abd-card__section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.abd-card__section-step {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.abd-card__section-title.ant-typography {
+  margin: 0 !important;
+}
+
+.abd-card__section-meta {
+  max-width: 320px;
+  color: #64748b;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.abd-card__selection-panel {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.abd-role-change__bullet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.abd-role-change__bullet-item {
+  display: block;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.abd-role-change__radio-group {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #f8fafc;
+}
+
+.abd-card__selection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.abd-card__field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.abd-card__empty-state--boxed {
+  border: 1px dashed rgba(148, 163, 184, 0.5);
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 18px 12px;
+}
+
 /* Animations */
 @keyframes rangoli-glow {
   0%, 100% {
@@ -307,6 +897,17 @@
   }
 }
 
+@keyframes abd-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .diya-icon {
   animation: diya-flicker 2s ease-in-out infinite;
 }
@@ -318,6 +919,10 @@
     align-items: flex-start;
     gap: 16px;
   }
+
+  .dashboard-manager-switcher {
+    width: 100%;
+  }
   
   .theme-selector {
     width: 100%;
@@ -326,6 +931,78 @@
   
   .theme-button {
     flex: 1;
+  }
+
+  .abd-card__search-grid,
+  .abd-card__search-grid--single,
+  .abd-card__form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .abd-card__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .abd-card__actions {
+    align-items: flex-start;
+  }
+
+  .abd-card__section-header,
+  .abd-card__selection-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .abd-card__section-meta {
+    max-width: none;
+    text-align: left;
+  }
+
+}
+
+@media (min-width: 768px) {
+  .dashboard-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facility-card-shell {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .facility-card-shell > .festival-clinic-card {
+    grid-column: span 1;
+  }
+
+  .dashboard-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-right-column {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-overview-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  }
+
+  .dashboard-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .facility-card-shell > .festival-clinic-card {
+    grid-column: span 1;
+  }
+}
+
+@media (min-width: 992px) {
+  .dashboard-top-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-right-column {
+    grid-column: auto;
   }
 }
 
@@ -884,6 +1561,7 @@
   margin-bottom: 20px;
   position: relative;
 }
+
 
 .header-divider {
   height: 2px;

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRightOutlined, CheckCircleOutlined } from "@ant-design/icons";
+import { Spin } from "antd";
 import SubscribeCardDoctorImg from "../../assest/images/dashboard/doctor_img_1.png";
-import { Spin } from "antd"; // Ant Design's spinner for loading state
 import LimitExceedModal from "../PrescriptionModel/LimitExceedModal";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import MyMobile from "../../component/UtilComponents/MyMobile";
@@ -10,7 +10,8 @@ import { useSubscriptionData } from "../../../context/subscription-data-context"
 const SubscriptionCard = ({ subscriptionData, data }) => {
   const [loading, setLoading] = useState(true);
   const [subscriptionModal, setSubscriptionModal] = useState(false);
-  const {isSubscriptionActive} = useSubscriptionData();
+  const { isSubscriptionActive } = useSubscriptionData();
+
   useEffect(() => {
     if (Array.isArray(subscriptionData)) {
       setLoading(false);
@@ -23,10 +24,7 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
 
   if (loading) {
     return (
-      <div
-        className="d-flex justify-content-center align-items-center"
-        style={{ height: "100%" }}
-      >
+      <div className="dashboard-promo-card dashboard-promo-card--loading">
         <Spin size="large" />
       </div>
     );
@@ -36,23 +34,39 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
     if (data?.length > 0) {
       return (
         <>
-          <MyDesktop>
-            <img
-              className="th-br-20 shadow-sm th-pointer"
-              src={data[0]?.image_url}
-              height={215}
-              width={"100%"}
-              onClick={openSubscriptionModal}
-            />
-          </MyDesktop>
-          <MyMobile>
-            <img
-              className="th-br-20 shadow-sm th-pointer"
-              src={data[0]?.image_url}
-              width={"100%"}
-              onClick={openSubscriptionModal}
-            />
-          </MyMobile>
+          <div className="dashboard-promo-card th-pointer" onClick={openSubscriptionModal}>
+            <div className="dashboard-promo-card__top">
+              <h3 className="dashboard-promo-card__title">Buy Now</h3>
+              <p className="dashboard-promo-card__subtitle">
+                Upgrade your clinic setup and unlock tools that help you grow patient engagement faster.
+              </p>
+            </div>
+
+            <div className="dashboard-promo-card__media">
+              <MyDesktop>
+                <img
+                  className="dashboard-promo-card__image"
+                  src={data[0]?.image_url}
+                  alt="Promotion"
+                />
+              </MyDesktop>
+              <MyMobile>
+                <img
+                  className="dashboard-promo-card__image"
+                  src={data[0]?.image_url}
+                  alt="Promotion"
+                />
+              </MyMobile>
+            </div>
+
+            <div className="dashboard-promo-card__bottom">
+              <button type="button" className="dashboard-promo-card__cta">
+                Buy Now
+                <ArrowRightOutlined />
+              </button>
+            </div>
+          </div>
+
           <LimitExceedModal
             open={subscriptionModal}
             onClose={() => {
@@ -62,38 +76,31 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
         </>
       );
     }
+
     return (
-      <div
-        className="shadow-sm th-bg-primary  th-br-20 detail-card th-pointer"
-        style={{ overflow: "hidden" }}
-        onClick={openSubscriptionModal}
-      >
-        <div className="row ">
-          <div className="col-8 text-center text-white px-4 pt-2">
-            <p className="m-0 th-26 th-fw-600 ">Register now</p>
-            <p className="m-0 th-fw-600">
-              & get membership at just ₹999/- with 6-month subscription free*
-            </p>
-            <p className="m-0 mt-2 th-12 th-fw-600">
-              Expand your clinical practice from waiting for patients to
-              continuous Real-time patient flow.
-            </p>
-          </div>
-          <div className="col-4 overflow-hidden">
-            <img
-              src={SubscribeCardDoctorImg}
-              className="w-100"
-              style={{ maxHeight: "200px", objectFit: "contain" }}
-            />
-          </div>
+      <div className="dashboard-promo-card th-pointer" onClick={openSubscriptionModal}>
+        <div className="dashboard-promo-card__top">
+          <h3 className="dashboard-promo-card__title">Buy Now</h3>
+          <p className="dashboard-promo-card__subtitle">
+            Get membership at just Rs.999 with 6-month subscription free and expand your clinical practice with real-time patient flow.
+          </p>
         </div>
-        <div className="px-2 th-primary th-10 bg-white">
-          Limited period offer. *Terms and conditions apply
+
+        <div className="dashboard-promo-card__media">
+          <img
+            src={SubscribeCardDoctorImg}
+            className="dashboard-promo-card__image"
+            alt="Subscription promotion"
+          />
         </div>
-        <div className="text-white m-0 px-3 py-2 d-flex justify-content-between align-items-center">
-          <div className="">Register now to start getting patients</div>
-          <ArrowRightOutlined />
+
+        <div className="dashboard-promo-card__bottom">
+          <button type="button" className="dashboard-promo-card__cta">
+            Buy Now
+            <ArrowRightOutlined />
+          </button>
         </div>
+
         <LimitExceedModal
           open={subscriptionModal}
           onClose={() => {
@@ -105,38 +112,32 @@ const SubscriptionCard = ({ subscriptionData, data }) => {
   }
 
   return (
-    <div className="shadow-sm th-bg-white h-100 th-br-20 detail-card p-3">
-      <div className="row" style={{ maxHeight: "180px", overflowY: "scroll" }}>
-        <div className="col-12 px-3 pt-1">
-          <div className="d-flex align-items-center mb-2">
-            <CheckCircleOutlined
-              style={{ fontSize: "20px", color: "#52c41a", marginRight: "8px" }}
-            />
-            <p className="th-16 th-fw-700 m-0">🎉 Thank You for Subscribing!</p>
-          </div>
-          <p className="m-0 th-14 th-fw-500 mb-2">
-            Welcome to <b>Welldone Health</b>! You’ve subscribed to the{" "}
-            <b>{subscriptionData?.[0]?.plan_name}</b> for
-            <b> {subscriptionData?.[0]?.duration}</b> months, unlocking full
-            access to our EMR software and standard features.
-          </p>
-          <div className="pt-2">
-            <p className="th-fw-600">Next Steps:</p>
-            <ul className="pl-3">
-              <li className="mb-1">
-                ✅ Complete setup (add patients, configure settings, etc.)
-              </li>
-              <li className="mb-1">
-                ❓ Need help? Visit our Help Center or contact support. 💪
-              </li>
-            </ul>
-            <p>We’re excited to support your health management journey!</p>
-          </div>
-          <p className="mt-2">
-            <b>Best regards,</b> <br />
-            <span className="th-fw-600">The Welldone Health Team 🌟</span>
-          </p>
+    <div className="dashboard-promo-card dashboard-promo-card--subscribed">
+      <div className="dashboard-promo-card__subscribed-body">
+        <div className="d-flex align-items-center mb-2">
+          <CheckCircleOutlined
+            style={{ fontSize: "20px", color: "#52c41a", marginRight: "8px" }}
+          />
+          <p className="th-16 th-fw-700 m-0">Thank You for Subscribing!</p>
         </div>
+        <p className="m-0 th-14 th-fw-500 mb-2">
+          Welcome to <b>Welldone Health</b>. You have subscribed to the{" "}
+          <b>{subscriptionData?.[0]?.plan_name}</b> plan for
+          <b> {subscriptionData?.[0]?.duration}</b> months, unlocking full access to the EMR software and standard features.
+        </p>
+        <div className="pt-2">
+          <p className="th-fw-600">Next Steps:</p>
+          <ul className="pl-3 mb-2">
+            <li className="mb-1">Complete setup and configure your workspace.</li>
+            <li className="mb-1">Visit the Help Center or contact support if needed.</li>
+          </ul>
+          <p className="m-0">We are excited to support your health management journey.</p>
+        </div>
+        <p className="mt-3 mb-0">
+          <b>Best regards,</b>
+          <br />
+          <span className="th-fw-600">The Welldone Health Team</span>
+        </p>
       </div>
     </div>
   );

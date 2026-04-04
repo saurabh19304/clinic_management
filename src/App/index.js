@@ -26,6 +26,7 @@ import Aadhar from "./page/ABHA/Aadhar";
 import Profile from "./page/ABHA/Profile";
 import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
+import DoctorProfile from "./page/Profile";
 
 import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
@@ -179,18 +180,18 @@ const routes = [
     path: "/config/office-profile",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-details",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/doctor-profile",
     exact: true,
-    Component: lazy(() => import("./page/Profile")),
+    Component: DoctorProfile,
     roles: [1, 4, 6, 7, 8],
   },
   {
@@ -227,7 +228,7 @@ const routes = [
     path: "/patient-list",
     exact: true,
     Component: lazy(() => import("./page/PatientList")),
-    roles: [6, 7, 8],
+    roles: [4, 6, 7, 8],
   },
   {
     path: "/patient-electronic-health-record",
@@ -235,7 +236,7 @@ const routes = [
     Component: lazy(() =>
       import("./page/PatientList/PatientElectronicHealthRecord")
     ),
-    roles: [6, 7, 8],
+    roles: [4, 6, 7, 8],
   },
   {
     path: "/config/doctor-profile/accomplishment",
@@ -306,7 +307,7 @@ const routes = [
   {
     path: "/profile",
     exact: true,
-    Component: lazy(() => import("./page/Profile")),
+    Component: DoctorProfile,
     roles: [1, 4, 7, 8],
   },
   {
@@ -315,49 +316,49 @@ const routes = [
     Component: lazy(() =>
       import("./page/Config/OfficeDetails/ClinicalRegistration")
     ),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/office-details",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/OfficeDetails")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/basic-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails")),
-    roles: [1, 6, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/config/office-details/system-type",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/SystemType")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-details/owner",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/Owner")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-details/person-incharge",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/PersonIncharge")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-details/service-areas",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeDetails/ServiceAreas")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-profile/branding",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/Branding")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-profile/clinical-display",
@@ -365,49 +366,61 @@ const routes = [
     Component: lazy(() =>
       import("./page/Config/OfficeProfile/ClinicalDisplay")
     ),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/config/office-profile/social-media",
     exact: true,
     Component: lazy(() => import("./page/Config/OfficeProfile/SocialMedia")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/location",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Location")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/timings",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Timings")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/pricing",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Pricing")),
-    roles: [1, 6, 7, 8],
+    roles: [1, 4, 6, 7, 8],
   },
   {
     path: "/clinic-premises",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/Clinic Premises")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/linked-ids-hmis",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/LinkedIdsAndHmis")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/e-sign-submission-certificate",
+    exact: true,
+    Component: lazy(() => import("./page/Config/BasicDetails/ESignSubmissionCertificate")),
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/pan-gst-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/PanGSTDetails")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/bank-details",
     exact: true,
     Component: lazy(() => import("./page/Config/BasicDetails/BankDetails")),
-    roles: [1, 7, 8],
+    roles: [1, 4, 7, 8],
   },
   {
     path: "/subscription-payment-status",

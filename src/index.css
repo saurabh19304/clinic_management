@@ -32,6 +32,22 @@ code {
   background-color: #F5F5F5;
 }
 
+.add-drug-form .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.add-drug-form .ant-form-item-label > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.add-drug-form .ant-form-item-label > label.ant-form-item-required::before,
+.add-drug-form .ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before {
+  position: static;
+  margin-inline-end: 0;
+}
+
 /* Slick slider styles */
 .slick-slider .slick-dots {
   bottom: 200px;

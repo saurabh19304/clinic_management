@@ -10,7 +10,9 @@ import {
   BankOutlined,
   InfoCircleOutlined,
   CheckCircleOutlined,
-  CameraOutlined
+  CameraOutlined,
+  LinkOutlined,
+  SafetyCertificateOutlined
 } from "@ant-design/icons";
 import BackButton from "../../../component/BackButton/BackButton";
 
@@ -61,6 +63,28 @@ const BasicDetails = () => {
       path: "/clinic-premises",
       color: "#13c2c2",
       gradient: "linear-gradient(135deg, #13c2c2 0%, #08979c 100%)",
+      status: "not-started",
+      importance: "High"
+    },
+    {
+      key: "linked-ids-hmis",
+      title: "Linked IDs And HMIS",
+      description: "Update linked database IDs and mention the HMIS name if the facility uses any HMIS",
+      icon: <LinkOutlined />,
+      path: "/linked-ids-hmis",
+      color: "#2f54eb",
+      gradient: "linear-gradient(135deg, #2f54eb 0%, #1d39c4 100%)",
+      status: "not-started",
+      importance: "High"
+    },
+    {
+      key: "e-sign-submission-certificate",
+      title: "E-sign, Submission And Certificate",
+      description: "Complete declaration, Aadhaar e-sign, OTP verification, submission status, and certificate download",
+      icon: <SafetyCertificateOutlined />,
+      path: "/e-sign-submission-certificate",
+      color: "#0f766e",
+      gradient: "linear-gradient(135deg, #0f766e 0%, #115e59 100%)",
       status: "not-started",
       importance: "High"
     },

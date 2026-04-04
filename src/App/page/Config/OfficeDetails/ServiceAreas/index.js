@@ -5,6 +5,7 @@ import InPatient from "./InPatient";
 import Laboratory from "./Laboratory";
 import ImagingCenter from "./ImagingCenter";
 import Other from "./Other";
+import MedicalInfrastructure from "./MedicalInfrastructure";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import BackButton from "../../../../component/BackButton/BackButton";
@@ -177,6 +178,8 @@ const ServiceAreas = () => {
           style={tabsStyle}
           tabBarStyle={{ marginBottom: 20 }}
         />
+
+        <MedicalInfrastructure sharedData={sharedData} setSharedData={setSharedData} />
 
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
           <Button type="primary" onClick={handleSubmit} loading={submitLoading}>

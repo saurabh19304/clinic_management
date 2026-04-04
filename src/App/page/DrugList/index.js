@@ -346,6 +346,7 @@ function DrugList() {
           form={form}
           onFinish={addDrugHandler}
           layout="vertical"
+          className="add-drug-form"
         >
           <Form.Item
             label="Product Name"
@@ -383,9 +384,9 @@ function DrugList() {
           </Form.Item>
 
           <Form.Item
-            label="Shedule"
+            label="Schedule"
             name="shedule"
-            rules={[{ message: "Please enter Shedule!" }]}
+            rules={[{ message: "Please enter Schedule!" }]}
           >
             <Input type="text" />
           </Form.Item>
@@ -476,10 +477,10 @@ function DrugList() {
             </Form.Item>
 
             <Form.Item
-              label="Shedule"
+              label="Schedule"
               className="w-50 ml-1"
               name="shedule"
-              rules={[{ message: "Please enter Shedule!" }]}
+              rules={[{ message: "Please enter Schedule!" }]}
             >
               <Input type="text" />
             </Form.Item>

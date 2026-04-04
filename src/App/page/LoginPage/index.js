@@ -765,7 +765,9 @@ const LoginPage = () => {
           "";
         if (linkedContact) {
           setRegistrationContact(linkedContact);
-          registerForm.setFieldsValue({ contact: linkedContact });
+          if (!registerForm.getFieldValue("contact")) {
+            registerForm.setFieldsValue({ contact: linkedContact });
+          }
         }
         resetTimer();
         message.success("OTP sent to your Aadhaar-linked mobile number");
@@ -884,7 +886,9 @@ const LoginPage = () => {
             registrationContact;
           if (linkedContact) {
             setRegistrationContact(linkedContact);
-            registerForm.setFieldsValue({ contact: linkedContact });
+            if (!values.contact) {
+              registerForm.setFieldsValue({ contact: linkedContact });
+            }
           }
           setRegistrationStep(3);
           message.success("OTP verified successfully!");
@@ -1079,6 +1083,24 @@ const LoginPage = () => {
 
   const handleManualDashboardRedirect = useCallback(() => {
     const redirectPath = getPostLoginRedirectPath();
+    try {
+      if (window.top && window.top !== window) {
+        window.top.location.href = redirectPath;
+        return;
+      }
+    } catch (error) {
+      console.warn("Top window redirect failed:", error);
+    }
+
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.location.href = redirectPath;
+        return;
+      }
+    } catch (error) {
+      console.warn("Parent window redirect failed:", error);
+    }
+
     handleExternalNavigation(redirectPath, false, true);
   }, [getPostLoginRedirectPath, handleExternalNavigation]);
 
@@ -1103,13 +1125,23 @@ const LoginPage = () => {
               />
               <h3>Login Successful!</h3>
               <p>You are being redirected to the dashboard...</p>
-              <IOSButton 
-                type="primary" 
-                onClick={handleManualDashboardRedirect}
+              <a
+                href={getPostLoginRedirectPath()}
+                onClick={(event) => {
+                  event.preventDefault();
+                  handleManualDashboardRedirect();
+                }}
                 data-touchable="true"
+                style={{
+                  color: "#1677ff",
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                  display: "inline-block",
+                  marginTop: "8px",
+                }}
               >
                 Click here if not redirected automatically
-              </IOSButton>
+              </a>
             </div>
           </div>
         );
@@ -1454,6 +1486,46 @@ const LoginPage = () => {
                   />
                 </Form.Item>
 
+                <Form.Item
+                  label="Phone Number"
+                  name="contact"
+                  style={{ marginBottom: '8px' }}
+                  rules={[
+                    {
+                      required: true,
+                      message: "Please input your phone number!",
+                    },
+                    {
+                      validator: (_, value) => {
+                        if (!value || /^\d{10}$/.test(value)) {
+                          return Promise.resolve();
+                        }
+                        return Promise.reject(new Error("Please enter a valid 10-digit phone number!"));
+                      },
+                    },
+                  ]}
+                  extra={
+                    registrationContact && registrationContact !== registerForm.getFieldValue("contact")
+                      ? `Aadhaar-linked mobile detected: ${registrationContact}`
+                      : undefined
+                  }
+                >
+                  <Input
+                    maxLength={10}
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    onChange={(e) => {
+                      registerForm.setFieldsValue({
+                        contact: e.target.value.replace(/\D/g, ""),
+                      });
+                    }}
+                    style={{
+                      fontSize: '16px',
+                      minHeight: '44px'
+                    }}
+                  />
+                </Form.Item>
+
                 {registrationStep === 2 && (
                   <Form.Item
                     label="Enter OTP"
@@ -1477,65 +1549,75 @@ const LoginPage = () => {
                   </Form.Item>
                 )}
 
-                {registrationStep === 3 && (
-                  <>
-                    <Form.Item
-                      label="Password"
-                      name="password"
-                      style={{ marginBottom: '8px' }}
-                      extra="Password Requirements: At least 8 characters, One uppercase letter (A-Z), One lowercase letter (a-z), One number (0-9), One special character (@, $, !, %, *, ?, &)"
-                      rules={[
-                        {
-                          required: true,
-                          message: "Please input your password!",
-                        },
-                        {
-                          pattern:
-                            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-                          message:
-                            "Password must be at least 8 characters long, include one uppercase letter, one lowercase letter, one number, and one special character.",
-                        },
-                      ]}
-                    >
-                      <Input.Password 
-                        placeholder="Enter your password (e.g., Password@123)"
-                        autoComplete="new-password"
-                        style={{ 
-                          fontSize: '16px',
-                          minHeight: '44px' // iOS minimum touch target
-                        }}
-                      />
-                    </Form.Item>
+                <Form.Item
+                  label="Password"
+                  name="password"
+                  style={{ marginBottom: '8px' }}
+                  extra={
+                    "Password Requirements: At least 8 characters, One uppercase letter (A-Z), One lowercase letter (a-z), One number (0-9), One special character (@, $, !, %, *, ?, &)"
+                  }
+                  rules={[
+                    {
+                      required: registrationStep === 3,
+                      message: "Please input your password!",
+                    },
+                    {
+                      validator: (_, value) => {
+                        if (registrationStep !== 3 || !value) {
+                          return Promise.resolve();
+                        }
+                        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(value)
+                          ? Promise.resolve()
+                          : Promise.reject(
+                              new Error(
+                                "Password must be at least 8 characters long, include one uppercase letter, one lowercase letter, one number, and one special character."
+                              )
+                            );
+                      },
+                    },
+                  ]}
+                >
+                  <Input.Password 
+                    placeholder="Enter your password (e.g., Password@123)"
+                    autoComplete="new-password"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px'
+                    }}
+                  />
+                </Form.Item>
 
-                    <Form.Item
-                      label="Confirm Password"
-                      name="confirm_password"
-                      style={{ marginBottom: '8px' }}
-                      rules={[
-                        {
-                          required: true,
-                          message: "Please confirm your password!",
-                        },
-                        ({ getFieldValue }) => ({
-                          validator(_, value) {
-                            if (!value || getFieldValue('password') === value) {
-                              return Promise.resolve();
-                            }
-                            return Promise.reject(new Error('The two passwords do not match!'));
-                          },
-                        }),
-                      ]}
-                    >
-                      <Input.Password 
-                        autoComplete="new-password"
-                        style={{ 
-                          fontSize: '16px',
-                          minHeight: '44px' // iOS minimum touch target
-                        }}
-                      />
-                    </Form.Item>
-                  </>
-                )}
+                <Form.Item
+                  label="Retype Password"
+                  name="confirm_password"
+                  style={{ marginBottom: '8px' }}
+                  rules={[
+                    {
+                      required: registrationStep === 3,
+                      message: "Please confirm your password!",
+                    },
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        if (registrationStep !== 3 || !value) {
+                          return Promise.resolve();
+                        }
+                        if (getFieldValue('password') === value) {
+                          return Promise.resolve();
+                        }
+                        return Promise.reject(new Error('The two passwords do not match!'));
+                      },
+                    }),
+                  ]}
+                >
+                  <Input.Password 
+                    placeholder="Retype your password"
+                    autoComplete="new-password"
+                    style={{ 
+                      fontSize: '16px',
+                      minHeight: '44px'
+                    }}
+                  />
+                </Form.Item>
 
                 <Form.Item>
                   <IOSButton

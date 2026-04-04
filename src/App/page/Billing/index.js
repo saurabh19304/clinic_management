@@ -3,6 +3,7 @@ import { Card, Table, Typography, Button, message, Space, Spin, Tag, Row, Col, S
 import { useNavigate } from "react-router-dom";
 import { DashboardOutlined, ReloadOutlined } from "@ant-design/icons";
 import axios from "axios";
+import { useData } from "../../../context/data-context";
 
 const { Title, Text } = Typography;
 
@@ -153,15 +154,26 @@ const normalizeTransaction = (record, index) => {
 
 const Billing = () => {
   const navigate = useNavigate();
+  const dataValue = useData();
+  const storedData = dataValue?.dataState || {};
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
   const selectedBranch =
-    JSON.parse(localStorage.getItem("selectedBranchDetails"))?.id;
+    storedData?.selectedBranch ||
+    JSON.parse(localStorage.getItem("selectedBranch")) ||
+    JSON.parse(localStorage.getItem("selectedBranchDetails"))?.id ||
+    JSON.parse(localStorage.getItem("selectedBranchDetails"))?.branch;
+  const selectedDoctor =
+    storedData?.selectedDoctor ||
+    JSON.parse(localStorage.getItem("selectedDoctor"));
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
     try {
-      const params = selectedBranch ? { branch: selectedBranch } : {};
+      const params = {
+        ...(selectedBranch ? { branch: selectedBranch } : {}),
+        ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
+      };
       const response = await axios.get("/apiV1/dashboard/", { params });
       const normalizedTransactions = (response?.data?.payment_over_view || []).map(
         normalizeTransaction
@@ -171,12 +183,12 @@ const Billing = () => {
       console.error("Failed to load transaction history:", error);
       message.error(
         error?.response?.data?.message ||
-          "Unable to load transaction history. Please try again."
+          "Unable to load payment data. Please try again."
       );
     } finally {
       setLoading(false);
     }
-  }, [selectedBranch]);
+  }, [selectedBranch, selectedDoctor]);
 
   useEffect(() => {
     fetchTransactions();
@@ -303,7 +315,7 @@ const Billing = () => {
                   Transaction History
                 </Title>
                 <Text type="secondary">
-                  View payments, subscriptions, refunds, and reverted transaction updates.
+                  View payments, subscriptions, refunds, and reverted transaction updates for the active doctor and branch.
                 </Text>
               </Space>
               <Space>

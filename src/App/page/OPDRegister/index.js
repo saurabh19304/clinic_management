@@ -441,16 +441,25 @@ function OPDRegister() {
       icon: <EyeOutlined />,
       label: "View Invoice",
       disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
-      onClick: () => viewInvoice(data),
     },
     {
       key: "download-invoice",
       icon: <DownloadOutlined />,
       label: "Download Invoice",
       disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
-      onClick: () => downloadInvoice(data),
     },
   ];
+
+  const handleInvoiceMenuClick = ({ key }, data) => {
+    if (key === "view-invoice") {
+      viewInvoice(data);
+      return;
+    }
+
+    if (key === "download-invoice") {
+      downloadInvoice(data);
+    }
+  };
 
   const handleCloseAppointment = (data) => {
     setSpecificAppointmentData({
@@ -1150,6 +1159,7 @@ function OPDRegister() {
             placement="bottomRight"
             menu={{
               items: getInvoiceMenuItems(data),
+              onClick: (info) => handleInvoiceMenuClick(info, data),
             }}
           >
             <Button

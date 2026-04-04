@@ -1,0 +1,368 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Button, Card, Checkbox, Col, Input, Row, Space, Tag, Typography, message } from "antd";
+import { FilePdfOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import BackButton from "../../../component/BackButton/BackButton";
+
+const { Title, Paragraph, Text } = Typography;
+
+const HFR_STATUS_COLORS = {
+  draft: "default",
+  submitted: "processing",
+  approved: "success",
+  rejected: "error",
+};
+
+const toTitleCase = (value = "") =>
+  value
+    .split("_")
+    .filter(Boolean)
+    .map((item) => item.charAt(0).toUpperCase() + item.slice(1))
+    .join(" ");
+
+const extractErrorMessage = (error, fallbackMessage) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.detail ||
+  error?.response?.data?.error ||
+  fallbackMessage;
+
+const ESignSubmissionCertificate = () => {
+  const navigate = useNavigate();
+  const selectedBranch = localStorage.getItem("selectedBranch");
+  const [loading, setLoading] = useState(false);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [otp, setOtp] = useState("");
+  const [facilityName, setFacilityName] = useState("");
+  const [facilityWorkflow, setFacilityWorkflow] = useState({
+    detailsSaved: false,
+    eSignInitiated: false,
+    otpVerified: false,
+    txnId: "",
+    facilityId: "",
+    facilityStatus: "",
+    certificateReady: false,
+  });
+
+  const canInitiateEsign = useMemo(
+    () => facilityWorkflow.detailsSaved && consentChecked && /^\d{12}$/.test(aadhaarNumber),
+    [aadhaarNumber, consentChecked, facilityWorkflow.detailsSaved]
+  );
+
+  const updateWorkflowState = (updates) => {
+    setFacilityWorkflow((prev) => ({ ...prev, ...updates }));
+  };
+
+  const fetchFacilityStatus = async (showSuccessMessage = false) => {
+    if (!selectedBranch) {
+      return;
+    }
+
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/draft/`, {
+        params: { branch_id: selectedBranch },
+      });
+      const draft = res?.data?.data || res?.data || {};
+      const facilityStatus = (draft?.status || "").toLowerCase();
+
+      setFacilityName(draft?.facility_name || draft?.establishment_name || "");
+      setConsentChecked(Boolean(draft?.declaration_accepted));
+      updateWorkflowState({
+        detailsSaved: Object.keys(draft || {}).length > 0,
+        otpVerified: facilityStatus === "submitted" || facilityStatus === "approved",
+        facilityId: draft?.facility_id || draft?.hfr_id || "",
+        facilityStatus,
+        certificateReady: facilityStatus === "approved",
+      });
+
+      if (showSuccessMessage && facilityStatus) {
+        message.success(`Facility status: ${toTitleCase(facilityStatus)}`);
+      }
+    } catch (error) {
+      if (error?.response?.status !== 404) {
+        message.error(extractErrorMessage(error, "Unable to fetch facility status."));
+      }
+    }
+  };
+
+  useEffect(() => {
+    const hydrate = async () => {
+      if (!selectedBranch) {
+        return;
+      }
+
+      setLoading(true);
+      await fetchFacilityStatus();
+      setLoading(false);
+    };
+
+    hydrate();
+  }, [selectedBranch]);
+
+  const handleESignSubmit = async () => {
+    if (!facilityWorkflow.detailsSaved) {
+      message.error("Please complete and save the facility details before e-sign.");
+      return;
+    }
+
+    if (!consentChecked) {
+      message.error("Please accept the declaration before e-sign.");
+      return;
+    }
+
+    if (!/^\d{12}$/.test(aadhaarNumber)) {
+      message.error("Please enter a valid 12-digit Aadhaar number.");
+      return;
+    }
+
+    if (!selectedBranch) {
+      message.error("Selected branch is missing.");
+      return;
+    }
+
+    setWorkflowLoading(true);
+    try {
+      await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
+        branch_id: selectedBranch,
+        declaration_accepted: true,
+      });
+
+      const res = await axios.post(`/apiV1/abdm/hfr/facility/esign/init/`, {
+        branch_id: selectedBranch,
+        aadhaar_number: aadhaarNumber,
+      });
+
+      const txnId = res?.data?.txn_id || res?.data?.data?.txn_id || "";
+      updateWorkflowState({
+        eSignInitiated: true,
+        txnId,
+      });
+      message.success("OTP sent to the registered mobile number linked with Aadhaar.");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to initiate e-sign."));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      message.error("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    if (!facilityWorkflow.txnId) {
+      message.error("E-sign transaction is missing. Please initiate e-sign again.");
+      return;
+    }
+
+    setWorkflowLoading(true);
+    try {
+      await axios.post(`/apiV1/abdm/hfr/facility/esign/verify/`, {
+        branch_id: selectedBranch,
+        txn_id: facilityWorkflow.txnId,
+        otp,
+      });
+
+      updateWorkflowState({
+        otpVerified: true,
+        facilityStatus: "submitted",
+      });
+      await fetchFacilityStatus();
+      message.success("PDF generated and facility submitted for verification.");
+    } catch (error) {
+      message.error(extractErrorMessage(error, "Unable to verify OTP."));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const handleDownloadCertificate = async () => {
+    try {
+      const res = await axios.get(`/apiV1/abdm/hfr/facility/certificate/`, {
+        params: { branch_id: selectedBranch },
+        responseType: "blob",
+      });
+
+      const certificateUrl = URL.createObjectURL(new Blob([res.data]));
+      const anchor = document.createElement("a");
+      anchor.href = certificateUrl;
+      anchor.download = `${facilityName || "facility"}-certificate.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(certificateUrl);
+    } catch (error) {
+      if (error?.response?.status === 403) {
+        message.error("Certificate is visible only after facility approval.");
+        return;
+      }
+
+      message.error(extractErrorMessage(error, "Unable to download certificate."));
+    }
+  };
+
+  return (
+    <div style={{ padding: "24px", maxWidth: "1100px", margin: "0 auto" }}>
+      <Row
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "10px",
+        }}
+      >
+        <Col>
+          <Title level={3} className="m-0">
+            E-sign, Submission And Certificate
+          </Title>
+          <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+            Complete the final declaration, Aadhaar based e-sign, OTP verification, facility
+            submission, and certificate download workflow.
+          </Paragraph>
+        </Col>
+        <Col>
+          <BackButton onClick={() => navigate("/config/basic-details")} className="ml-4 my-2" />
+        </Col>
+      </Row>
+
+      <Alert
+        type="info"
+        showIcon
+        icon={<SafetyCertificateOutlined />}
+        style={{ marginBottom: 24 }}
+        message="Complete submission and certificate workflow"
+        description="Accept the declaration, complete Aadhaar based e-sign, verify OTP, and monitor facility status until the certificate becomes available after approval."
+      />
+
+      <Card loading={loading} style={{ borderRadius: 14 }}>
+        {!selectedBranch ? (
+          <Alert
+            type="warning"
+            showIcon
+            message="No branch selected"
+            description="Select a branch first so the facility submission workflow can be completed."
+          />
+        ) : null}
+
+        <Space direction="vertical" size={16} style={{ width: "100%" }}>
+          <div>
+            <Paragraph style={{ marginTop: 8, marginBottom: 0 }}>
+              Accept the declaration to continue with facility submission.
+            </Paragraph>
+          </div>
+
+          <Checkbox checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)}>
+            I have read, understood, and agree to the declaration for submitting this facility.
+          </Checkbox>
+
+          <div>
+            <Paragraph style={{ marginTop: 8, marginBottom: 12 }}>
+              Enter the Aadhaar number to initiate e-sign.
+            </Paragraph>
+            <Row gutter={[12, 12]}>
+              <Col xs={24} md={8}>
+                <Input
+                  placeholder="Enter Aadhaar Number"
+                  maxLength={12}
+                  value={aadhaarNumber}
+                  onChange={(event) => setAadhaarNumber(event.target.value.replace(/\D/g, ""))}
+                />
+              </Col>
+              <Col xs={24} md={8}>
+                <Button
+                  type="primary"
+                  loading={workflowLoading}
+                  onClick={handleESignSubmit}
+                  disabled={!canInitiateEsign || workflowLoading || !selectedBranch}
+                >
+                  E-sign & Submit
+                </Button>
+              </Col>
+              <Col xs={24} md={8}>
+                <Button onClick={() => fetchFacilityStatus(true)} disabled={workflowLoading || !selectedBranch}>
+                  Refresh Status
+                </Button>
+              </Col>
+            </Row>
+          </div>
+
+          {facilityWorkflow.eSignInitiated ? (
+            <div>
+              <Paragraph style={{ marginTop: 8, marginBottom: 12 }}>
+                Enter the OTP received on the registered mobile number and submit it to continue.
+              </Paragraph>
+              <Row gutter={[12, 12]}>
+                <Col xs={24} md={8}>
+                  <Input
+                    placeholder="Enter OTP"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
+                  />
+                </Col>
+                <Col xs={24} md={8}>
+                  <Button onClick={handleVerifyOtp} loading={workflowLoading} disabled={workflowLoading}>
+                    Submit
+                  </Button>
+                </Col>
+              </Row>
+            </div>
+          ) : null}
+
+          {facilityWorkflow.eSignInitiated ? (
+            <Alert
+              type="info"
+              showIcon
+              message="OTP sent successfully"
+              description="Enter the OTP received on the Aadhaar-linked mobile number to complete submission."
+            />
+          ) : null}
+
+          {facilityWorkflow.otpVerified ? (
+            <Alert
+              type="success"
+              showIcon
+              message="Submission completed successfully"
+              description="PDF has been generated after successful submission and the Facility ID has been created and submitted for verification."
+            />
+          ) : null}
+
+          {facilityWorkflow.facilityStatus ? (
+            <div>
+              <Paragraph style={{ marginTop: 8, marginBottom: 12 }}>
+                Once the facility is approved by the verifier, the status changes from submitted to
+                approved and the digital certificate becomes available.
+              </Paragraph>
+              <Space wrap>
+                <Tag color={HFR_STATUS_COLORS[facilityWorkflow.facilityStatus] || "processing"}>
+                  Status: {toTitleCase(facilityWorkflow.facilityStatus)}
+                </Tag>
+                {facilityWorkflow.facilityId ? (
+                  <Tag color="blue">Facility ID: {facilityWorkflow.facilityId}</Tag>
+                ) : null}
+              </Space>
+            </div>
+          ) : null}
+
+          {facilityWorkflow.certificateReady ? (
+            <Button icon={<FilePdfOutlined />} onClick={handleDownloadCertificate}>
+              Certificate
+            </Button>
+          ) : null}
+
+          {!facilityWorkflow.detailsSaved ? (
+            <Alert
+              type="warning"
+              showIcon
+              message="Facility details are not saved yet"
+              description="Complete the previous Basic Details cards first, then return here for e-sign and submission."
+            />
+          ) : null}
+        </Space>
+      </Card>
+    </div>
+  );
+};
+
+export default ESignSubmissionCertificate;

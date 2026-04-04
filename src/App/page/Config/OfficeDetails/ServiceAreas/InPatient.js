@@ -1,6 +1,6 @@
 import { useForm } from "antd/es/form/Form";
 import React, { useEffect } from "react";
-import { Row, Col, Form, Checkbox, Input } from "antd";
+import { Row, Col, Form, Checkbox } from "antd";
 
 const options = [
   ["hospital", "Hospital"],
@@ -38,9 +38,6 @@ const InPatient = ({ sharedData, setSharedData }) => {
       community_health_center: inpatientTypes.includes("community_health_center"),
       sanatorium: inpatientTypes.includes("sanatorium"),
       palliative_care: inpatientTypes.includes("palliative_care"),
-      inpatient_no_of_beds: sharedData?.inpatient_no_of_beds
-        ? String(sharedData.inpatient_no_of_beds)
-        : undefined,
     });
   }, [sharedData, form]);
 
@@ -51,19 +48,7 @@ const InPatient = ({ sharedData, setSharedData }) => {
     setSharedData((prevData) => ({
       ...prevData,
       inpatient_type: inpatientArr.toString(),
-      inpatient_no_of_beds: (() => {
-        const bedValue = values?.inpatient_no_of_beds;
-        if (typeof bedValue === "number" && Number.isFinite(bedValue)) {
-          return bedValue;
-        }
-        if (typeof bedValue === "string" && /^\d+$/.test(bedValue)) {
-          return Number(bedValue);
-        }
-        return null;
-      })(),
     }));
-
-    form.validateFields(["inpatient_no_of_beds"]).catch(() => {});
   };
 
   return (
@@ -78,43 +63,6 @@ const InPatient = ({ sharedData, setSharedData }) => {
             </div>
           </Col>
         ))}
-        <Col xs={24} md={12}>
-          <Form.Item
-            name="inpatient_no_of_beds"
-            label="Number of Beds"
-            validateTrigger={["onChange", "onBlur"]}
-            normalize={(value) => (value || "").replace(/\D/g, "").slice(0, 4)}
-            rules={[
-              { required: true, message: "Number of beds is required" },
-              {
-                validator: (_, value) => {
-                  if (value === undefined || value === null || value === "") {
-                    return Promise.resolve();
-                  }
-                  if (typeof value !== "string" || !/^\d+$/.test(value)) {
-                    return Promise.reject(new Error("Please enter digits only"));
-                  }
-                  const numberValue = Number(value);
-                  if (numberValue < 1) {
-                    return Promise.reject(new Error("Number of beds must be at least 1"));
-                  }
-                  if (numberValue > 5000) {
-                    return Promise.reject(new Error("Number of beds cannot exceed 5000"));
-                  }
-                  return Promise.resolve();
-                },
-              },
-            ]}
-            style={{ marginTop: 8 }}
-          >
-            <Input
-              placeholder="Enter number of beds"
-              maxLength={4}
-              inputMode="numeric"
-              pattern="[0-9]*"
-            />
-          </Form.Item>
-        </Col>
       </Row>
     </Form>
   );

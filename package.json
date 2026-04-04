@@ -5,6 +5,7 @@
   "proxy": "https://apidemo.welldonehealth.in",
   "dependencies": {
     "@ant-design/icons": "^5.2.4",
+    "@anthropic-ai/sdk": "^0.80.0",
     "@emotion/react": "^11.11.0",
     "@emotion/styled": "^11.11.0",
     "@testing-library/jest-dom": "^5.16.5",

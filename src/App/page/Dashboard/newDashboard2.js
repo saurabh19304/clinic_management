@@ -1,4 +1,4 @@
-import { Card, Col, Row, Typography, Button, Switch, Space, Badge, Avatar } from "antd";
+import { Card, Col, Row, Typography, Button, Switch, Space, Badge, Avatar, Modal } from "antd";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useData } from "../../../context/data-context";
@@ -19,6 +19,13 @@ import PerformanceCard from "./PerformanceCard";
 import OPDCard from "./OPDCard";
 import ReceptionCard from "./ReceptionCard";
 import TransactionsCard from "./TransactionsCard";
+import AddHealthcareProfessionalsCard from "./AddHealthcareProfessionalsCard";
+import SoftwareLinkageCard from "./SoftwareLinkageCard";
+import HPIDCreationCard from "./HPIDCreationCard";
+import ManagedFacilitiesCard from "./ManagedFacilitiesCard";
+import TransferFacilityCard from "./TransferFacilityCard";
+import TransferRequestsCard from "./TransferRequestsCard";
+import RoleManagementCard from "./RoleManagementCard";
 import Features from "./Extras/Features";
 import Videos from "./Extras/Videos";
 import WhatsNew from "./Extras/WhatsNew";
@@ -27,7 +34,51 @@ import AnatomyDrawer from "../../component/AnatomyDrawer";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
 import _ from "lodash";
 import EqueueTvModal from "../../component/EqueueTvModal";
+import { getCurrentManagerSession, getTransferEligibleManagers, getTransferRequestsForManager, setCurrentManagerSession } from "./nhprWorkflowStore";
 import { Crown, Zap, Flame, Sparkles, Star, Calendar, Settings, Moon, Sun } from "lucide-react";
+
+const buildFacilityOptions = (selectedBranchDetails) => {
+  const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+  const candidateCollections = [
+    storedUser?.branches,
+    storedUser?.branch_list,
+    storedUser?.facilities,
+    storedUser?.establishments,
+    storedUser?.accessible_branches,
+    storedUser?.current_branch ? [storedUser.current_branch] : [],
+    storedUser?.default_branch ? [storedUser.default_branch] : [],
+    selectedBranchDetails ? [selectedBranchDetails] : [],
+  ];
+
+  const facilityMap = new Map();
+
+  candidateCollections.flat().filter(Boolean).forEach((facility) => {
+    const value = facility?.id ?? facility?.branch ?? facility?.value;
+    const label =
+      facility?.establishment_name ??
+      facility?.name ??
+      facility?.branch_name ??
+      facility?.label;
+
+    if (!value || !label || facilityMap.has(String(value))) {
+      return;
+    }
+
+    facilityMap.set(String(value), {
+      value: String(value),
+      label,
+    });
+  });
+
+  if (facilityMap.size === 0) {
+    facilityMap.set("default-facility", {
+      value: "default-facility",
+      label: selectedBranchDetails?.establishment_name || "Krishana Clinic",
+    });
+  }
+
+  return Array.from(facilityMap.values());
+};
 
 // Festival Theme Configuration
 const festivalThemes = [
@@ -134,6 +185,13 @@ const NewDashboard2 = () => {
   const [festivalMode, setFestivalMode] = useState(true);
   const [festivalData, setFestivalData] = useState(null);
   const [festivalLoading, setFestivalLoading] = useState(true);
+  const [showAddProfessional, setShowAddProfessional] = useState(false);
+  const [showSoftwareLinkage, setShowSoftwareLinkage] = useState(false);
+  const [currentManager, setCurrentManager] = useState(getCurrentManagerSession());
+  const [managerOptions, setManagerOptions] = useState(getTransferEligibleManagers());
+  const [pendingRequests, setPendingRequests] = useState(
+    getTransferRequestsForManager(getCurrentManagerSession()?.hpid)
+  );
   
   // Fetch festival data from API
   useEffect(() => {
@@ -169,6 +227,11 @@ const NewDashboard2 = () => {
 
   const theme = festivalThemes[currentTheme];
   const isFestivalTheme = theme.name !== "normal" && festivalMode;
+  const facilityName = selectedBranchDetails?.establishment_name || "Krishana Clinic";
+  const facilityOptions = buildFacilityOptions(selectedBranchDetails);
+  const pendingRequestCount = pendingRequests.filter(
+    (request) => request.status === "Pending"
+  ).length;
 
   const shortcutItems = [
     {
@@ -231,6 +294,19 @@ const NewDashboard2 = () => {
       doctor: selectedDoctor,
       branch: selectedBranch,
     });
+  }, []);
+
+  useEffect(() => {
+    const syncManagerContext = () => {
+      const session = getCurrentManagerSession();
+      setCurrentManager(session);
+      setManagerOptions(getTransferEligibleManagers());
+      setPendingRequests(getTransferRequestsForManager(session?.hpid));
+    };
+
+    syncManagerContext();
+    window.addEventListener("nhpr-storage-updated", syncManagerContext);
+    return () => window.removeEventListener("nhpr-storage-updated", syncManagerContext);
   }, []);
 
   const fetchDashboardData = (params = {}) => {
@@ -355,12 +431,12 @@ const NewDashboard2 = () => {
       </div>
 
       <Row gutter={[16, 16]}>
-        <Col md={8} xs={24}>
+        <Col md={8} xs={24} className="dashboard-top-col">
           <Card
-            className="festival-clinic-card"
+            className="festival-clinic-card festival-clinic-card--compact"
             style={{
               backgroundImage: `url(${ClinicCardBg})`,
-              minHeight: `200px`,
+              minHeight: `160px`,
               border: `2px solid ${theme.colors.primary}40`,
               boxShadow: `0 10px 30px ${theme.colors.primary}30`,
               backgroundBlendMode: festivalMode ? 'overlay' : 'normal',
@@ -393,8 +469,8 @@ const NewDashboard2 = () => {
             <div className="pulse-ring"></div>
           </Card>
         </Col>
-        
-        <Col md={8} xs={24}>
+
+        <Col md={8} xs={24} className="dashboard-top-col">
           <Card 
             className="festival-shortcuts-card" 
             style={{ 
@@ -450,7 +526,7 @@ const NewDashboard2 = () => {
           </Card>
         </Col>
         
-        <Col md={8} xs={24}>
+        <Col md={8} xs={24} className="dashboard-top-col">
           <SubscriptionCard
             data={dashboardLinks["subscription"] ?? []}
             subscriptionData={subscription}
@@ -458,7 +534,7 @@ const NewDashboard2 = () => {
             festivalMode={festivalMode}
           />
         </Col>
-        
+
         <Col md={8} xs={24}>
           <PerformanceCard 
             performanceData={dashboardData?.performance} 
@@ -466,7 +542,7 @@ const NewDashboard2 = () => {
             festivalMode={festivalMode}
           />
         </Col>
-        
+
         <Col md={8} xs={24}>
           <OPDCard 
             opdData={dashboardData?.out_patient_department} 
@@ -482,7 +558,7 @@ const NewDashboard2 = () => {
             festivalMode={festivalMode}
           />
         </Col>
-        
+
         <Col md={8} xs={24}>
           <TransactionsCard
             transactionData={dashboardData?.payment_over_view}
@@ -490,24 +566,122 @@ const NewDashboard2 = () => {
             festivalMode={festivalMode}
           />
         </Col>
-        
-        <Features 
-          data={dashboardLinks["quick_links"] ?? []} 
-          theme={theme} 
-          festivalMode={festivalMode}
-        />
 
         <Videos 
           data={dashboardLinks["youtube"] ?? []} 
           theme={theme} 
           festivalMode={festivalMode}
         />
-
+        
         <WhatsNew 
           data={dashboardLinks["whats_new"] ?? []} 
           theme={theme} 
           festivalMode={festivalMode}
         />
+
+        <Col md={8} xs={24}>
+          <HPIDCreationCard
+            theme={theme}
+            festivalMode={festivalMode}
+            onManagerSessionChange={(managerSession) => {
+              setCurrentManager(managerSession);
+              setPendingRequests(getTransferRequestsForManager(managerSession?.hpid));
+            }}
+          />
+        </Col>
+
+        <Col md={8} xs={24}>
+          <TransferFacilityCard
+            theme={theme}
+            festivalMode={festivalMode}
+            facilityName={facilityName}
+            facilityId={selectedBranch || "default-facility"}
+            facilityOptions={facilityOptions}
+            currentManager={currentManager}
+          />
+        </Col>
+
+        <Col md={8} xs={24} className="dashboard-card-col">
+          <Card
+            className="abd-card software-linkage-launcher-card"
+            style={{
+              background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#3b82f6"}18`,
+            }}
+          >
+            <div className="abd-card__header">
+              <div>
+                <Typography.Title level={4} className="abd-card__title">
+                  Software Linkage
+                </Typography.Title>
+                <Typography.Text className="abd-card__subtitle">
+                  Link bridge software and manage QR setup for {facilityName}.
+                </Typography.Text>
+              </div>
+            </div>
+            <Space className="abd-card__actions">
+              <Button type="primary" size="large" onClick={() => setShowSoftwareLinkage((prev) => !prev)}>
+                {showSoftwareLinkage ? "Close" : "Open"}
+              </Button>
+            </Space>
+          </Card>
+        </Col>
+
+        <Col md={8} xs={24}>
+          <RoleManagementCard
+            theme={theme}
+            festivalMode={festivalMode}
+            facilityId={selectedBranch || "default-facility"}
+          />
+        </Col>
+
+        <Col md={8} xs={24}>
+          <TransferRequestsCard
+            theme={theme}
+            festivalMode={festivalMode}
+            currentManager={currentManager}
+          />
+        </Col>
+
+        <Col md={8} xs={24}>
+          <Card
+            className="abd-card add-healthcare-launcher-card"
+            style={{
+              background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#3b82f6"}18`,
+            }}
+          >
+            <div className="abd-card__header">
+              <div>
+                <Typography.Title level={4} className="abd-card__title">
+                  Add Healthcare Professional
+                </Typography.Title>
+                <Typography.Text className="abd-card__subtitle">
+                  Search and declare professionals for {facilityName}.
+                </Typography.Text>
+              </div>
+            </div>
+            <Space className="abd-card__actions">
+              <Button type="primary" size="large" onClick={() => setShowAddProfessional((prev) => !prev)}>
+                {showAddProfessional ? "Close" : "Open"}
+              </Button>
+            </Space>
+          </Card>
+        </Col>
+
+        <Features 
+          data={dashboardLinks["quick_links"] ?? []} 
+          theme={theme} 
+          festivalMode={festivalMode}
+        />
+
+        <Col md={8} xs={24}>
+          <ManagedFacilitiesCard
+            theme={theme}
+            festivalMode={festivalMode}
+            currentManager={currentManager}
+          />
+        </Col>
       </Row>
 
       <AnatomyDrawer
@@ -529,6 +703,40 @@ const NewDashboard2 = () => {
           }}
         />
       )}
+      <Modal
+        open={showAddProfessional}
+        onCancel={() => setShowAddProfessional(false)}
+        footer={null}
+        width={640}
+        centered
+        destroyOnClose
+        closable={false}
+      >
+        <AddHealthcareProfessionalsCard
+          theme={theme}
+          festivalMode={festivalMode}
+          facilityName={facilityName}
+          facilityId={selectedBranch || "default-facility"}
+          onClose={() => setShowAddProfessional(false)}
+        />
+      </Modal>
+      <Modal
+        open={showSoftwareLinkage}
+        onCancel={() => setShowSoftwareLinkage(false)}
+        footer={null}
+        width={640}
+        centered
+        destroyOnClose
+        closable={false}
+      >
+        <SoftwareLinkageCard
+          theme={theme}
+          festivalMode={festivalMode}
+          facilityId={selectedBranch || ""}
+          facilityName={facilityName}
+          onClose={() => setShowSoftwareLinkage(false)}
+        />
+      </Modal>
     </div>
   );
 };

@@ -10,6 +10,17 @@ const colors = {
   completed: "#01A400",
   delay: "#CD07FF",
 };
+
+const indicatorStyle = (color) => ({
+  width: 14,
+  height: 14,
+  minWidth: 14,
+  borderRadius: "50%",
+  backgroundColor: color,
+  marginTop: 6,
+  boxShadow: `0 0 0 2px ${color}22`,
+});
+
 const ReceptionCard = ({ receptionData }) => {
   const chartOptions = {
     chart: {
@@ -79,7 +90,7 @@ const ReceptionCard = ({ receptionData }) => {
     },
   };
   return (
-    <div className="shadow-sm px-3 py-3  th-br-20 detail-card h-100">
+    <div className="shadow-sm px-3 py-3 th-br-20 detail-card">
       <div className="d-flex align-items-center">
         <img className="mr-2" src={ReceptionIcon} height={18} />
         <p className="m-0 th-18 th-fw-500">Reception Status</p>
@@ -91,10 +102,7 @@ const ReceptionCard = ({ receptionData }) => {
         <div className="row">
           <div className="col-6 p-1">
             <div className="d-flex align-items-start" style={{ gap: 5 }}>
-              <div
-                className="p-2 th-br-50 mt-1"
-                style={{ background: colors["booked"] }}
-              />
+              <div style={indicatorStyle(colors.booked)} />
               <div className="">
                 <div className="">Booked</div>
                 <div className="th-fw-500">{receptionData?.booked}</div>
@@ -103,10 +111,7 @@ const ReceptionCard = ({ receptionData }) => {
           </div>
           <div className="col-6 p-1">
             <div className="d-flex align-items-start" style={{ gap: 5 }}>
-              <div
-                className="p-2 th-br-50 mt-1"
-                style={{ background: colors["reviewed"] }}
-              />
+              <div style={indicatorStyle(colors.reviewed)} />
               <div className="">
                 <div className="">Reviewed</div>
                 <div className="th-fw-500">{receptionData?.review}</div>
@@ -115,22 +120,16 @@ const ReceptionCard = ({ receptionData }) => {
           </div>
           <div className="col-6 p-1">
             <div className="d-flex align-items-start" style={{ gap: 5 }}>
-              <div
-                className="p-2 th-br-50 mt-1"
-                style={{ background: colors["cancelled"] }}
-              />
+              <div style={indicatorStyle(colors.cancelled)} />
               <div className="">
                 <div className="">Cancelled</div>
                 <div className="th-fw-500">{receptionData?.cancelled}</div>
               </div>
             </div>
-          </div>
+          </div> 
           <div className="col-6 p-1">
             <div className="d-flex align-items-start" style={{ gap: 5 }}>
-              <div
-                className="p-2 th-br-50 mt-1"
-                style={{ background: colors["completed"] }}
-              />
+              <div style={indicatorStyle(colors.completed)} />
               <div className="">
                 <div className="">Completed</div>
                 <div className="th-fw-500">
@@ -141,10 +140,7 @@ const ReceptionCard = ({ receptionData }) => {
           </div>
           <div className="col-6 p-1">
             <div className="d-flex align-items-start" style={{ gap: 5 }}>
-              <div
-                className="p-2 th-br-50 mt-1"
-                style={{ background: colors["delay"] }}
-              />
+              <div style={indicatorStyle(colors.delay)} />
               <div className="">
                 <div className="">Delay</div>
                 <div className="th-fw-500">

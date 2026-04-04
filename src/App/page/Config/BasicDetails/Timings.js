@@ -644,7 +644,6 @@ const Timings = () => {
                             <Col key={day} xs={24} sm={12} md={8} lg={6}>
                                 <Card title={day} size="small" headStyle={{
                                     backgroundColor: dayColors[day],
-                                    // color: ['Saturday', 'Tuesday'].includes(day) ? 'rgba(0, 0, 0, 0.85)' : 'white'
                                 }}>
                                     <Form.Item name={`${day}_isOpen`} valuePropName="checked">
                                         <Switch checkedChildren="Open" unCheckedChildren="Closed" />
@@ -655,30 +654,30 @@ const Timings = () => {
                                                 <>
                                                     <Row gutter={8}>
                                                         <Col span={12}>
-                                                            <Form.Item name={`${day}_startTime`} label="Start">
+                                                            <Form.Item name={`${day}_startTime`} label="Shift 1 From">
                                                                 <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                             </Form.Item>
                                                         </Col>
                                                         <Col span={12}>
-                                                            <Form.Item name={`${day}_endTime`} label="End">
+                                                            <Form.Item name={`${day}_endTime`} label="Shift 1 To">
                                                                 <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                             </Form.Item>
                                                         </Col>
                                                     </Row>
                                                     <Form.Item name={`${day}_isLunchBreak`} valuePropName="checked">
-                                                        <Switch checkedChildren="Lunch" unCheckedChildren="No Lunch" />
+                                                        <Switch checkedChildren="Shift 2" unCheckedChildren="No Shift 2" />
                                                     </Form.Item>
                                                     <Form.Item shouldUpdate={(prevValues, currentValues) => prevValues[`${day}_isLunchBreak`] !== currentValues[`${day}_isLunchBreak`]}>
                                                         {({ getFieldValue }) =>
                                                             getFieldValue(`${day}_isLunchBreak`) ? (
                                                                 <Row gutter={8}>
                                                                     <Col span={12}>
-                                                                        <Form.Item name={`${day}_lunchStartTime`} label="Lunch Start">
+                                                                        <Form.Item name={`${day}_lunchStartTime`} label="Shift 2 From">
                                                                             <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                                         </Form.Item>
                                                                     </Col>
                                                                     <Col span={12}>
-                                                                        <Form.Item name={`${day}_lunchEndTime`} label="Lunch End">
+                                                                        <Form.Item name={`${day}_lunchEndTime`} label="Shift 2 To">
                                                                             <TimePicker format="h:mm a" style={{ width: '100%' }} />
                                                                         </Form.Item>
                                                                     </Col>
