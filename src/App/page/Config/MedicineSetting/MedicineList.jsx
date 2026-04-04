@@ -368,7 +368,7 @@ import { useAuth } from "../../../../context/auth-context";
 import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from "@ant-design/icons";
 import { InboxOutlined } from "@ant-design/icons";
 import * as XLSX from 'xlsx';
-import Papa from 'papaparse';
+import Papa from 'papaparse/papaparse.js';
 
 const { TextArea } = Input;
 const { Search } = Input;
