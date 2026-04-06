@@ -131,12 +131,16 @@ const DisplayProfile = () => {
       blood_group,
       profession,
     } = form.getFieldsValue();
+    const normalizedSuffix = normalizeSuffixValue(suffix);
+    const normalizedFirstName = formatTitleCase(first_name);
+    const normalizedLastName = formatTitleCase(last_name);
+    const normalizedMiddleName = formatTitleCase(middle_name);
 
     let formData = new FormData();
-    formData.append("suffix", suffix);
-    formData.append("first_name", first_name);
-    formData.append("last_name", last_name);
-    formData.append("middle_name", middle_name);
+    formData.append("suffix", normalizedSuffix);
+    formData.append("first_name", normalizedFirstName);
+    formData.append("last_name", normalizedLastName);
+    formData.append("middle_name", normalizedMiddleName);
     formData.append("dob", dayjs(birth_date).format("YYYY-MM-DD"));
     formData.append("gender", gender);
     formData.append("blood_group", blood_group);
@@ -275,7 +279,15 @@ const DisplayProfile = () => {
 
   const handleSubmitAddress = () => {
     const formData = addressForm.getFieldsValue();
-    addNewAddressData(formData);
+    const normalizedAddressData = {
+      ...formData,
+      apartment: formatTitleCase(formData?.apartment),
+      area: formatTitleCase(formData?.area),
+      landmark: formatTitleCase(formData?.landmark),
+      city: formatTitleCase(formData?.city),
+      country: formatTitleCase(formData?.country),
+    };
+    addNewAddressData(normalizedAddressData);
   };
 
   const addNewAddressData = (data = {}) => {
@@ -510,20 +522,45 @@ const DisplayProfile = () => {
       .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
       .join(" ");
 
+  const normalizeSuffixValue = (suffix = "") => {
+    const cleaned = String(suffix).trim().replace(/\.+/g, "").toLowerCase();
+    return cleaned ? `${cleaned}.` : "";
+  };
+
   const formatSuffix = (suffix = "") => {
-    const cleaned = String(suffix).trim().replace(/\./g, "");
+    const cleaned = normalizeSuffixValue(suffix).replace(/\./g, "");
     if (!cleaned) return "";
     return `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1).toLowerCase()}.`;
   };
 
   const commonButtonStyle = {
-    height: "42px",
+    minHeight: "42px",
     padding: "0 20px",
     borderRadius: "8px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
   };
   const imageActionButtonStyle = {
     ...commonButtonStyle,
     width: "100%",
+  };
+  const fullWidthFormItemStyle = {
+    width: "100%",
+    marginBottom: "16px",
+  };
+  const addressOptionStyle = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: "12px",
+    width: "100%",
+    padding: "10px 12px",
+    marginBottom: "8px",
+    border: "1px solid #f0f0f0",
+    borderRadius: "8px",
+    backgroundColor: "#fff",
   };
 
   const getFormattedAddress = (addr = {}) =>
@@ -803,19 +840,20 @@ const DisplayProfile = () => {
               layout="vertical"
               onFinish={handleSubmitProfileDetails}
             >
-              <Row gutter={12}>
-                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
+              <Row gutter={[12, 0]} align="top">
+                <Col xs={24} sm={12} md={12} lg={6} xl={6} style={{ display: "flex" }}>
                   <Form.Item
                     name={"suffix"}
                     label="Suffix"
                     rules={[
                       { required: true, message: "Please select suffix" },
                     ]}
+                    style={fullWidthFormItemStyle}
                   >
                     <Select placeholder="Select Suffix">{suffixOptions}</Select>
                   </Form.Item>
                 </Col>
-                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
+                <Col xs={24} sm={12} md={12} lg={6} xl={6} style={{ display: "flex" }}>
                   <Form.Item
                     name={"first_name"}
                     label="First Name"
@@ -824,12 +862,13 @@ const DisplayProfile = () => {
                       nameValidationRule,
                     ]}
                     normalize={normalizeTextInput}
+                    style={fullWidthFormItemStyle}
                   >
                     <Input placeholder="First Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
+                <Col xs={24} sm={12} md={12} lg={6} xl={6} style={{ display: "flex" }}>
                   <Form.Item
                     name={"last_name"}
                     label="Last Name"
@@ -838,12 +877,13 @@ const DisplayProfile = () => {
                       nameValidationRule,
                     ]}
                     normalize={normalizeTextInput}
+                    style={fullWidthFormItemStyle}
                   >
                     <Input placeholder="Last Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={6} xl={6}>
+                <Col xs={24} sm={12} md={12} lg={6} xl={6} style={{ display: "flex" }}>
                   <Form.Item
                     name={"middle_name"}
                     label="Middle Name"
@@ -855,12 +895,13 @@ const DisplayProfile = () => {
                       },
                     ]}
                     normalize={normalizeTextInput}
+                    style={fullWidthFormItemStyle}
                   >
                     <Input placeholder="Middle Name" maxLength={50} />
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={12} md={12} lg={12} xl={12} style={{ display: "flex" }}>
                   <Form.Item
                     name="birth_date"
                     label="Date of Birth"
@@ -870,6 +911,7 @@ const DisplayProfile = () => {
                         message: "Please select date of birth",
                       },
                     ]}
+                    style={fullWidthFormItemStyle}
                   >
                     <DatePicker
                       style={{ width: "100%" }}
@@ -878,13 +920,14 @@ const DisplayProfile = () => {
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={12} md={12} lg={12} xl={12} style={{ display: "flex" }}>
                   <Form.Item
                     name={"gender"}
                     label="Gender"
                     rules={[
                       { required: true, message: "Please select gender" },
                     ]}
+                    style={fullWidthFormItemStyle}
                   >
                     <Select placeholder={"Select Gender"}>
                       {genderOptions}
@@ -892,7 +935,7 @@ const DisplayProfile = () => {
                   </Form.Item>
                 </Col>
 
-                <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                <Col xs={24} sm={12} md={12} lg={12} xl={12} style={{ display: "flex" }}>
                   <Form.Item
                     name={"blood_group"}
                     label="Blood Group"
@@ -902,6 +945,7 @@ const DisplayProfile = () => {
                         message: "Please select blood group",
                       },
                     ]}
+                    style={fullWidthFormItemStyle}
                   >
                     <Select placeholder={"Select Blood Group"}>
                       {bloodGroupOptions}
@@ -922,6 +966,7 @@ const DisplayProfile = () => {
                     rules={[
                       { required: true, message: "Profession is required" },
                     ]}
+                    style={fullWidthFormItemStyle}
                   >
                     <Select placeholder={"Select Profession"}>
                       {professionOptions}
@@ -941,10 +986,12 @@ const DisplayProfile = () => {
                           {address.map((addr) => (
                             <div
                               key={addr?.id}
-                              className="d-flex justify-content-between align-items-center mb-2"
-                              style={{ gap: "12px", width: "100%" }}
+                              style={addressOptionStyle}
                             >
-                              <Radio value={addr?.id} style={{ flex: 1, marginRight: 0, lineHeight: "20px" }}>
+                              <Radio
+                                value={addr?.id}
+                                style={{ flex: 1, marginRight: 0, lineHeight: "20px" }}
+                              >
                                 {getFormattedAddress(addr)}
                               </Radio>
                               <Popconfirm
@@ -960,7 +1007,7 @@ const DisplayProfile = () => {
                                   size="small"
                                   icon={<DeleteOutlined />}
                                   loading={addressLoading}
-                                  style={{ minWidth: "32px", height: "32px" }}
+                                  style={{ minWidth: "32px", height: "32px", marginTop: "2px" }}
                                   onClick={(e) => e.stopPropagation()}
                                 />
                               </Popconfirm>
@@ -1091,10 +1138,10 @@ const DisplayProfile = () => {
                         listStylePosition: "outside",
                       }}
                     >
-                      <li>Wear professional attire (apron with stethoscope)</li>
-                      <li>Use good lighting and a neutral background</li>
-                      <li>Ensure the image is clear and high-quality</li>
-                      <li>Maintain a professional and approachable expression</li>
+                      <li style={{ marginBottom: "8px" }}>Wear professional attire (apron with stethoscope)</li>
+                      <li style={{ marginBottom: "8px" }}>Use good lighting and a neutral background</li>
+                      <li style={{ marginBottom: "8px" }}>Ensure the image is clear and high-quality</li>
+                      <li style={{ marginBottom: "8px" }}>Maintain a professional and approachable expression</li>
                       <li>This image will be visible to patients during appointments</li>
                     </ul>
                   </Card>
