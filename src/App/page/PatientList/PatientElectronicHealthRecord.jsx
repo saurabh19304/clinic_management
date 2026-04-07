@@ -960,6 +960,15 @@ const PatientElectronicHealthRecord = () => {
   };
 
   const handleDelete = () => {
+    const fileIndex = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
+    if (fileIndex === -1) return;
+    
+    const itemToDelete = ehrData[fileIndex];
+    if (itemToDelete?.date !== format("YYYY-MM-DD")) {
+      message.warning("Only files uploaded today can be deleted.");
+      return;
+    }
+
     Modal.confirm({
       title: 'Are you sure you want to delete this file?',
       content: `This action cannot be undone. The file "${previewState.name}" will be permanently deleted.`,
@@ -967,10 +976,10 @@ const PatientElectronicHealthRecord = () => {
       okType: 'danger',
       cancelText: 'Cancel',
       onOk() {
-        const fileIndex = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
-        if (fileIndex === -1) return;
+        const fileIndexToDelete = ehrData.findIndex(item => getFileUrl(item.file) === previewState.url);
+        if (fileIndexToDelete === -1) return;
         
-        const updatedFiles = ehrData.filter((_, index) => index !== fileIndex);
+        const updatedFiles = ehrData.filter((_, index) => index !== fileIndexToDelete);
         const putData = { files: updatedFiles };
         
         axios.put(`/apiV1/electronics-health-record/${recordId}/`, putData)
@@ -1180,6 +1189,9 @@ const PatientElectronicHealthRecord = () => {
     return <Alert message="Error" description={error} type="error" showIcon />;
   }
 
+  const currentPreviewFile = ehrData[previewState.currentImageIndex];
+  const isUploadedToday = currentPreviewFile?.date === format("YYYY-MM-DD");
+
   return (
     <>
       <div style={{ padding: "20px" }}>
@@ -1301,7 +1313,9 @@ const PatientElectronicHealthRecord = () => {
             <div className="toolbar-group">
               <Tooltip title="Download (Ctrl+D)"><Button type="text" icon={<DownloadOutlined />} onClick={handleDownload} /></Tooltip>
               <Tooltip title="Fullscreen (F)"><Button type="text" icon={previewState.isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={handleToggleFullscreen} /></Tooltip>
-              <Tooltip title="Delete"><Button type="text" danger icon={<DeleteOutlined />} onClick={handleDelete} /></Tooltip>
+              <Tooltip title={isUploadedToday ? "Delete" : "Only files uploaded today can be deleted"}>
+                <Button type="text" danger disabled={!isUploadedToday} icon={<DeleteOutlined />} onClick={handleDelete} />
+              </Tooltip>
             </div>
           </div>
         </div>
