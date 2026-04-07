@@ -11,10 +11,18 @@ import {
   message,
   Modal,
   Upload,
+  Alert,
 } from "antd";
 import axios from "axios";
 import { useAuth } from "../../../../context/auth-context";
-import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from "@ant-design/icons";
+import { 
+  DeleteOutlined, 
+  EditOutlined, 
+  PlusOutlined, 
+  SearchOutlined, 
+  UploadOutlined,
+  DownloadOutlined
+} from "@ant-design/icons";
 import { InboxOutlined } from "@ant-design/icons";
 import * as XLSX from 'xlsx';
 
@@ -89,6 +97,7 @@ const MedicineList = () => {
   const [fileList, setFileList] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [validatingFile, setValidatingFile] = useState(false);
+  const [uploadResult, setUploadResult] = useState(null);
   const [form] = Form.useForm();
   const { dataState } = useAuth();
 
@@ -268,6 +277,18 @@ const MedicineList = () => {
   const closeUploadModal = () => {
     setIsUploadModalOpen(false);
     setFileList([]);
+    setUploadResult(null);
+  };
+
+  const downloadTemplate = () => {
+    const csvContent = "data:text/csv;charset=utf-8," + requiredColumns.join(",") + "\n";
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "medicine_upload_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   // Function to validate file columns
@@ -354,8 +375,8 @@ const MedicineList = () => {
         },
       })
       .then((response) => {
-        message.success("Medicines uploaded successfully!");
-        closeUploadModal();
+        message.success("Medicine file processed!");
+        setUploadResult(response.data);
         // Refresh the medicine list
         fetchMedicineList({
           doctor: dataState?.master_data?.id,
@@ -643,7 +664,11 @@ const MedicineList = () => {
         title="Upload Medicines from CSV/Excel"
         open={isUploadModalOpen}
         onCancel={closeUploadModal}
-        footer={[
+        footer={uploadResult ? [
+          <Button key="close" type="primary" onClick={closeUploadModal}>
+            Close
+          </Button>
+        ] : [
           <Button key="cancel" onClick={closeUploadModal}>
             Cancel
           </Button>,
@@ -658,22 +683,67 @@ const MedicineList = () => {
           </Button>,
         ]}
       >
-        <div className="mb-3">
+        {uploadResult ? (
+          <div>
+            <Alert 
+              message="Upload Summary" 
+              type={uploadResult.failed_count === 0 ? "success" : "warning"} 
+              showIcon 
+              className="mb-3" 
+            />
+            <div className="d-flex justify-content-between mb-2">
+              <span>Total Records Processed:</span> <strong>{uploadResult.total_records || 0}</strong>
+            </div>
+            <div className="d-flex justify-content-between mb-2">
+              <span>Inserted Successfully:</span> <strong className="text-success">{uploadResult.inserted_count || 0}</strong>
+            </div>
+            <div className="d-flex justify-content-between mb-3">
+              <span>Failed Records:</span> <strong className="text-danger">{uploadResult.failed_count || 0}</strong>
+            </div>
+            {uploadResult.errors && uploadResult.errors.length > 0 && (
+              <div style={{ maxHeight: 250, overflowY: 'auto', border: '1px solid #f0f0f0', borderRadius: '4px' }}>
+                <Table 
+                   dataSource={uploadResult.errors} 
+                   columns={[
+                     { title: 'Row', dataIndex: 'row', width: 80, align: 'center' }, 
+                     { title: 'Error Details', dataIndex: 'error' }
+                   ]}
+                   pagination={false}
+                   size="small"
+                   rowKey="row"
+                   sticky
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mb-3">
           <p>Please select a CSV or Excel file containing medicine data.</p>
-          <p className="text-warning">
-            <strong>Note:</strong> The file must contain the following columns: 
-            {requiredColumns.join(", ")}
-          </p>
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <p className="text-warning m-0">
+              <strong>Note:</strong> The file must contain exactly these columns: <br/>
+              <b>{requiredColumns.join(", ")}</b>
+            </p>
+            <Button 
+              type="dashed" 
+              icon={<DownloadOutlined />} 
+              onClick={downloadTemplate}
+              size="small"
+            >
+              Download Template
+            </Button>
+          </div>
           <Dragger {...uploadProps}>
-            <p className="ant-upload-drag-icon">
-              <InboxOutlined />
-            </p>
-            <p className="ant-upload-text">Click or drag file to this area to upload</p>
-            <p className="ant-upload-hint">
-              Support for CSV and Excel files only. File will be validated for required columns before upload.
-            </p>
-          </Dragger>
-        </div>
+              <p className="ant-upload-drag-icon">
+                <InboxOutlined />
+              </p>
+              <p className="ant-upload-text">Click or drag file to this area to upload</p>
+              <p className="ant-upload-hint">
+                Support for CSV and Excel files only. File will be validated for required columns before upload.
+              </p>
+            </Dragger>
+          </div>
+        )}
       </Modal>
     </div>
   );
