@@ -137,6 +137,9 @@ const MedicineList = () => {
 
   // Required columns for validation
   const requiredColumns = ["product_name", "drug_form", "composition_name", "manufacturer"];
+  
+  // Optional columns that the backend can also process
+  const optionalColumns = ["route_of_administration", "intake", "storage", "shedule", "therapeutic_class", "prescription"];
 
   useEffect(() => {
     fetchMedicineList({
@@ -159,7 +162,7 @@ const MedicineList = () => {
         setMedicines(getUniqueMedicines(response.data.results));
         setPagination((prev) => ({
           ...prev,
-          total: getUniqueMedicines(response.data.results).length,
+          total: response.data.count || response.data.results.length,
         }));
       })
       .catch((error) => {
@@ -281,7 +284,8 @@ const MedicineList = () => {
   };
 
   const downloadTemplate = () => {
-    const csvContent = "data:text/csv;charset=utf-8," + requiredColumns.join(",") + "\n";
+    const allColumns = [...requiredColumns, ...optionalColumns];
+    const csvContent = "data:text/csv;charset=utf-8," + allColumns.join(",") + "\n";
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
