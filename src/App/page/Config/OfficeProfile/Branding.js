@@ -26,6 +26,7 @@ import {
   Image,
   Modal
 } from "antd";
+import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import BackButton from "../../../component/BackButton/BackButton";
@@ -43,12 +44,23 @@ const ALLOWED_IMAGE_TYPES = [
 
 const ALLOWED_IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".gif"];
 
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 const getSelectedBranchId = () => {
   try {
-    const storedBranchDetails = JSON.parse(
-      localStorage.getItem("selectedBranchDetails")
-    );
-    const storedBranch = JSON.parse(localStorage.getItem("selectedBranch"));
+    const storedBranchDetails = getStoredValue("selectedBranchDetails");
+    const storedBranch = getStoredValue("selectedBranch");
 
     return storedBranchDetails?.id || storedBranch || null;
   } catch (error) {
@@ -77,40 +89,6 @@ const Branding = () => {
   const [apiData, setApiData] = useState({});
   const [selectedBranchId] = useState(getSelectedBranchId);
   
-  // API base URL
-  const API_BASE_URL = "https://apidemo.welldonehealth.in/apiV1";
-  
-  // Function to get authentication token
-  const getAuthToken = () => {
-    // Try multiple common token storage locations
-    const token = localStorage.getItem('token') || 
-                  localStorage.getItem('accessToken') || 
-                  localStorage.getItem('authToken') ||
-                  sessionStorage.getItem('token') ||
-                  sessionStorage.getItem('accessToken') ||
-                  sessionStorage.getItem('authToken');
-    
-    return token;
-  };
-  
-  // Function to get authentication headers
-  const getAuthHeaders = () => {
-    const token = getAuthToken();
-    
-    if (!token) {
-      return {};
-    }
-    
-    // Try different token formats
-    if (token.startsWith('Bearer ')) {
-      return { 'Authorization': token };
-    } else if (token.startsWith('Token ')) {
-      return { 'Authorization': token };
-    } else {
-      return { 'Authorization': `Bearer ${token}` };
-    }
-  };
-  
   // Function to handle authentication errors
   const handleAuthError = (error) => {
     if (error.status === 401) {
@@ -134,29 +112,10 @@ const Branding = () => {
   const fetchBrandingData = async () => {
     try {
       setLoading(true);
-      const headers = {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders()
-      };
-
-      const requestUrl = selectedBranchId
-        ? `${API_BASE_URL}/page-setup/?branch=${selectedBranchId}`
-        : `${API_BASE_URL}/page-setup/`;
-
-      const response = await fetch(requestUrl, {
-        method: 'GET',
-        headers: headers
+      const response = await axios.get("/apiV1/page-setup/", {
+        params: selectedBranchId ? { branch: selectedBranchId } : undefined,
       });
-      
-      if (!response.ok) {
-        const error = { status: response.status };
-        if (handleAuthError(error)) {
-          return; // Stop execution if it's an auth error
-        }
-        throw new Error(`Failed to fetch branding data: ${response.status}`);
-      }
-      
-      const data = await response.json();
+      const data = response.data;
 
       if (data && data.length > 0) {
         const brandingData = data[0];
@@ -184,13 +143,11 @@ const Branding = () => {
       }
     } catch (error) {
       console.error('Error fetching branding data:', error);
-      
-      // Don't show error message for auth errors (handled in handleAuthError)
-      if (error.status !== 401) {
+
+      if (!handleAuthError({ status: error?.response?.status }) && error?.response?.status !== 401) {
         message.error('Failed to load branding settings');
       }
-      
-      // Fallback to localStorage if API fails
+
       try {
         const savedData = localStorage.getItem('brandingSettings');
         if (savedData) {
@@ -327,31 +284,10 @@ const Branding = () => {
         formData.append('mobile_banner_image', mobileBannerFile);
       }
       
-      // Send PUT request to update branding settings
-      const headers = {
-        ...getAuthHeaders()
-        // Note: Don't set Content-Type for FormData - the browser will set it with the correct boundary
-      };
-      
-      const response = await fetch(
-        brandingId
-          ? `${API_BASE_URL}/page-setup/${brandingId}/`
-          : `${API_BASE_URL}/page-setup/`,
-        {
-        method: brandingId ? 'PUT' : 'POST',
-        headers: headers,
-        body: formData,
-      });
-      
-      if (!response.ok) {
-        const error = { status: response.status };
-        if (handleAuthError(error)) {
-          return; // Stop execution if it's an auth error
-        }
-        throw new Error(`Failed to update branding settings: ${response.status}`);
-      }
-      
-      const result = await response.json();
+      const response = brandingId
+        ? await axios.put(`/apiV1/page-setup/${brandingId}/`, formData)
+        : await axios.post(`/apiV1/page-setup/`, formData);
+      const result = response.data;
       setApiData(result);
       
       // Update preview images if the API returns URLs
@@ -383,9 +319,8 @@ const Branding = () => {
       message.success("Branding settings saved successfully!");
     } catch (error) {
       console.error('Error saving branding data:', error);
-      
-      // Don't show error message for auth errors (handled in handleAuthError)
-      if (error.status !== 401) {
+
+      if (!handleAuthError({ status: error?.response?.status }) && error?.response?.status !== 401) {
         message.error('Failed to save branding settings');
       }
     } finally {

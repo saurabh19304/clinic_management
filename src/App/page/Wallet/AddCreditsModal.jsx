@@ -1128,6 +1128,19 @@ const ADDRESS_VALIDATION = {
   pincode: /^[1-9][0-9]{5}$/,
 };
 
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 const AddCreditsModal = ({ visible, onClose }) => {
   const [selectedAmount, setSelectedAmount] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
@@ -1140,6 +1153,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const [editMode, setEditMode] = useState(false);
   const [form] = Form.useForm();
   const presetAmounts = [5000, 10000, 20000];
+  const selectedBranchId = getStoredValue("selectedBranch");
 
   // Default bank details for watermark values
   const defaultBankDetails = {
@@ -1168,7 +1182,9 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const fetchBillingDetails = async () => {
     setLoadingBillingDetails(true);
     try {
-      const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+      const { data } = await axios.get("/apiV1/government/", {
+        params: selectedBranchId ? { branch: selectedBranchId } : undefined,
+      });
       if (data && data.length > 0) {
         setBillingDetails(data[0]);
         
@@ -1197,7 +1213,9 @@ const AddCreditsModal = ({ visible, onClose }) => {
   const fetchBankDetails = async () => {
     setLoadingBankDetails(true);
     try {
-      const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+      const { data } = await axios.get("/apiV1/bank-account/", {
+        params: selectedBranchId ? { branch: selectedBranchId } : undefined,
+      });
       if (data && data.length > 0) {
         setBankDetails(data[0]);
       } else {
@@ -1215,7 +1233,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
   const fetchStates = async () => {
     try {
-      const { data } = await axios.get("https://apidemo.welldonehealth.in/apiV1/state/");
+      const { data } = await axios.get("/apiV1/state/");
       setAllStates(data); // Store all states including inactive
       setStates(data.filter(st => st.status)); // Store only active states for dropdown
     } catch (err) {

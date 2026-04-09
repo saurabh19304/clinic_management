@@ -35,6 +35,19 @@ import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
 // Import useNavigate for navigation
 import { useNavigate } from 'react-router-dom';
 
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 // Import the medical facility icon
 const medicalIconUrl = "https://z-cdn-media.chatglm.cn/files/d25a540d-6e1d-4681-9313-e9e9ac3860aa.png?auth_key=1866675300-eb21e3d57e014d4cbf72038d6c741c5e-0-c4bc37fb7432603b9e249c9fb79a3bc4";
 
@@ -200,8 +213,8 @@ const PheripheralOpd = () => {
   const [scheduleSaveError, setScheduleSaveError] = useState(null);
   
   // Get IDs from local storage
-  const storedBranchId = localStorage.getItem('selectedBranch');
-  const storedDoctorId = localStorage.getItem('selectedDoctor');
+  const storedBranchId = getStoredValue('selectedBranch');
+  const storedDoctorId = getStoredValue('selectedDoctor');
   
   // Form state
   const [appointmentType, setAppointmentType] = useState('QUEUE');
@@ -373,32 +386,8 @@ const PheripheralOpd = () => {
     setBranchError(null);
     
     try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setBranchError('No authentication token found');
-        setIsLoadingBranches(false);
-        return;
-      }
-      
-      const response = await fetch('https://apidemo.welldonehealth.in/apiV1/user-branch/', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setBranchError('Authentication failed (401 Unauthorized)');
-        } else {
-          setBranchError(`Failed to fetch branches: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingBranches(false);
-        return;
-      }
-      
-      const data = await response.json();
+      const response = await axios.get('/apiV1/user-branch/');
+      const data = response.data;
       
       // Transform API data to match our component structure
       const transformedBranches = data.map(branch => ({
@@ -441,32 +430,10 @@ const PheripheralOpd = () => {
     setDoctorsError(null);
     
     try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setDoctorsError('No authentication token found');
-        setIsLoadingDoctors(false);
-        return;
-      }
-      
-      const response = await fetch('https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+      const response = await axios.get('/apiV1/team/', {
+        params: { roles: "4,7" },
       });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setDoctorsError('Authentication failed (401 Unauthorized)');
-        } else {
-          setDoctorsError(`Failed to fetch doctors: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingDoctors(false);
-        return;
-      }
-      
-      const data = await response.json();
+      const data = response.data;
       setDoctors(data);
       
       // Set selected doctor based on stored ID or first available
@@ -510,50 +477,10 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null);
     
     try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        setScheduleError('No authentication token found');
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      const response = await fetch(`https://apidemo.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+      const response = await axios.get('/apiV1/doctor-schedule/', {
+        params: { doctor: doctorId, branch: branchId },
       });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          setScheduleError('Authentication failed (401 Unauthorized)');
-        } else if (response.status === 404) {
-          // No schedule found yet, which is fine
-          console.log('No schedule found for this doctor and branch (404)');
-          setSchedule(null);
-          setScheduleNotFound(true);
-          // Reset form to defaults when no schedule exists
-          resetFormToDefaults();
-        } else {
-          setScheduleError(`Failed to fetch schedule: ${response.status} ${response.statusText}`);
-        }
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      // Check if the response is HTML (which would indicate a 404 page)
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/html')) {
-        console.log('Received HTML response, treating as 404');
-        setSchedule(null);
-        setScheduleNotFound(true);
-        resetFormToDefaults();
-        setIsLoadingSchedule(false);
-        return;
-      }
-      
-      const data = await response.json();
+      const data = response.data;
       setSchedule(data);
       setScheduleNotFound(false);
       
@@ -692,13 +619,6 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null); // Clear any previous errors
     
     try {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        message.error('No authentication token found');
-        setIsSavingSchedule(false);
-        return;
-      }
-      
       // Prepare the shifts array for the API
       const apiShifts = [];
       
@@ -741,21 +661,11 @@ const PheripheralOpd = () => {
       let response;
       if (isUpdate) {
         // Update existing schedule
-        response = await axios.put('https://apidemo.welldonehealth.in/apiV1/doctor-schedule/', payload, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          }
-        });
+        response = await axios.put('/apiV1/doctor-schedule/', payload);
         message.success("Doctor schedule updated successfully!");
       } else {
         // Create new schedule
-        response = await axios.post('https://apidemo.welldonehealth.in/apiV1/doctor-schedule/', payload, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          }
-        });
+        response = await axios.post('/apiV1/doctor-schedule/', payload);
         message.success("Doctor schedule created successfully!");
       }
       
@@ -825,13 +735,7 @@ const PheripheralOpd = () => {
     
     // If no duplicates, proceed with API call
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/branch/', values, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        }
-      });
+      const response = await axios.post('/apiV1/branch/', values);
       message.success("Hospital branch created successfully!");
       setShowOnboardingModal(false);
       fetchBranches(); // Refresh the list

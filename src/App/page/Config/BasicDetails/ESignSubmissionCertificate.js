@@ -6,6 +6,13 @@ import axios from "axios";
 import BackButton from "../../../component/BackButton/BackButton";
 
 const { Title, Paragraph, Text } = Typography;
+const LINKED_IDS_STORAGE_KEY = "basic-details-linked-id-hmis";
+const DEFAULT_PUBLIC_DISPLAY_SETTINGS = {
+  phone: true,
+  email: false,
+  address: true,
+  timings: true,
+};
 
 const HFR_STATUS_COLORS = {
   draft: "default",
@@ -21,21 +28,86 @@ const toTitleCase = (value = "") =>
     .map((item) => item.charAt(0).toUpperCase() + item.slice(1))
     .join(" ");
 
-const extractErrorMessage = (error, fallbackMessage) =>
-  error?.response?.data?.message ||
-  error?.response?.data?.detail ||
-  error?.response?.data?.error ||
-  fallbackMessage;
+const extractErrorMessage = (error, fallbackMessage) => {
+  const responseData = error?.response?.data;
+
+  if (typeof responseData === "string" && responseData.trim()) {
+    return responseData;
+  }
+
+  if (Array.isArray(responseData?.non_field_errors) && responseData.non_field_errors[0]) {
+    return responseData.non_field_errors[0];
+  }
+
+  if (Array.isArray(responseData?.errors) && responseData.errors[0]) {
+    return responseData.errors[0];
+  }
+
+  if (responseData?.errors && typeof responseData.errors === "object") {
+    const firstError = Object.values(responseData.errors).flat?.()[0];
+    if (firstError) {
+      return firstError;
+    }
+  }
+
+  return (
+    responseData?.message ||
+    responseData?.detail ||
+    responseData?.error ||
+    fallbackMessage
+  );
+};
+
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+const getSelectedBranchId = () => {
+  const selectedBranchDetails = getStoredValue("selectedBranchDetails");
+  const selectedBranch = getStoredValue("selectedBranch");
+
+  return selectedBranchDetails?.id || selectedBranch || null;
+};
+
+const readLinkedIdsDraft = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LINKED_IDS_STORAGE_KEY) || "{}");
+  } catch {
+    return {};
+  }
+};
+
+const hasFacilityDraftDetails = (draft = {}) =>
+  Boolean(
+    (draft?.facility_name || draft?.establishment_name) &&
+      draft?.address &&
+      draft?.district &&
+      draft?.city &&
+      (draft?.state_name || draft?.state) &&
+      draft?.pincode
+  );
 
 const ESignSubmissionCertificate = () => {
   const navigate = useNavigate();
-  const selectedBranch = localStorage.getItem("selectedBranch");
+  const selectedBranch = getSelectedBranchId();
   const [loading, setLoading] = useState(false);
   const [workflowLoading, setWorkflowLoading] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
   const [aadhaarNumber, setAadhaarNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [facilityName, setFacilityName] = useState("");
+  const [publicDisplaySettings, setPublicDisplaySettings] = useState(
+    DEFAULT_PUBLIC_DISPLAY_SETTINGS
+  );
   const [facilityWorkflow, setFacilityWorkflow] = useState({
     detailsSaved: false,
     eSignInitiated: false,
@@ -47,8 +119,8 @@ const ESignSubmissionCertificate = () => {
   });
 
   const canInitiateEsign = useMemo(
-    () => facilityWorkflow.detailsSaved && consentChecked && /^\d{12}$/.test(aadhaarNumber),
-    [aadhaarNumber, consentChecked, facilityWorkflow.detailsSaved]
+    () => consentChecked && /^\d{12}$/.test(aadhaarNumber),
+    [aadhaarNumber, consentChecked]
   );
 
   const updateWorkflowState = (updates) => {
@@ -69,8 +141,13 @@ const ESignSubmissionCertificate = () => {
 
       setFacilityName(draft?.facility_name || draft?.establishment_name || "");
       setConsentChecked(Boolean(draft?.declaration_accepted));
+      setPublicDisplaySettings(
+        draft?.public_display_settings ||
+          readLinkedIdsDraft()?.publicDisplaySettings ||
+          DEFAULT_PUBLIC_DISPLAY_SETTINGS
+      );
       updateWorkflowState({
-        detailsSaved: Object.keys(draft || {}).length > 0,
+        detailsSaved: hasFacilityDraftDetails(draft),
         otpVerified: facilityStatus === "submitted" || facilityStatus === "approved",
         facilityId: draft?.facility_id || draft?.hfr_id || "",
         facilityStatus,
@@ -101,12 +178,50 @@ const ESignSubmissionCertificate = () => {
     hydrate();
   }, [selectedBranch]);
 
-  const handleESignSubmit = async () => {
-    if (!facilityWorkflow.detailsSaved) {
-      message.error("Please complete and save the facility details before e-sign.");
-      return;
+  const ensureFacilityDraftReady = async () => {
+    const currentDraftRes = await axios.get(`/apiV1/abdm/hfr/facility/draft/`, {
+      params: { branch_id: selectedBranch },
+    });
+    const currentDraft = currentDraftRes?.data?.data || currentDraftRes?.data || {};
+
+    if (hasFacilityDraftDetails(currentDraft)) {
+      return currentDraft;
     }
 
+    const governmentRes = await axios.get(`/apiV1/government/`);
+    const governmentRecord = Array.isArray(governmentRes?.data)
+      ? governmentRes.data[0]
+      : governmentRes?.data;
+
+    const facilityPayload = {
+      branch_id: selectedBranch,
+      facility_name:
+        governmentRecord?.establishment_name ||
+        governmentRecord?.facility_name ||
+        currentDraft?.facility_name ||
+        currentDraft?.establishment_name ||
+        "",
+      pincode: governmentRecord?.pincode || currentDraft?.pincode || "",
+      state:
+        governmentRecord?.state_name ||
+        governmentRecord?.state ||
+        currentDraft?.state_name ||
+        currentDraft?.state ||
+        "",
+      district: governmentRecord?.district || currentDraft?.district || "",
+      city: governmentRecord?.city || currentDraft?.city || "",
+      address: governmentRecord?.address || currentDraft?.address || "",
+    };
+
+    if (!hasFacilityDraftDetails(facilityPayload)) {
+      throw new Error("Please complete and save the facility basic details before e-sign.");
+    }
+
+    await axios.post(`/apiV1/abdm/hfr/facility/draft/`, facilityPayload);
+    return facilityPayload;
+  };
+
+  const handleESignSubmit = async () => {
     if (!consentChecked) {
       message.error("Please accept the declaration before e-sign.");
       return;
@@ -124,23 +239,39 @@ const ESignSubmissionCertificate = () => {
 
     setWorkflowLoading(true);
     try {
+      await ensureFacilityDraftReady();
+
       await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
         branch_id: selectedBranch,
         declaration_accepted: true,
+        public_display_settings: publicDisplaySettings,
       });
 
-      const res = await axios.post(`/apiV1/abdm/hfr/facility/esign/init/`, {
-        branch_id: selectedBranch,
-        aadhaar_number: aadhaarNumber,
-      });
+      await fetchFacilityStatus();
+
+      let res;
+      try {
+        res = await axios.post(`/apiV1/abdm/hfr/facility/esign/init/`, {
+          branch_id: selectedBranch,
+          aadhaar_number: aadhaarNumber,
+        });
+      } catch (initError) {
+        await fetchFacilityStatus();
+        res = await axios.post(`/apiV1/abdm/hfr/facility/esign/init/`, {
+          branch_id: selectedBranch,
+          aadhaar_number: aadhaarNumber,
+        });
+      }
 
       const txnId = res?.data?.txn_id || res?.data?.data?.txn_id || "";
       updateWorkflowState({
         eSignInitiated: true,
         txnId,
       });
+      await fetchFacilityStatus();
       message.success("OTP sent to the registered mobile number linked with Aadhaar.");
     } catch (error) {
+      await fetchFacilityStatus();
       message.error(extractErrorMessage(error, "Unable to initiate e-sign."));
     } finally {
       setWorkflowLoading(false);

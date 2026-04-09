@@ -337,7 +337,15 @@ const MedicineList = () => {
     formData.append("file", file, file.name);
     
     // Get branch ID from localStorage
-    const selectedBranch = localStorage.getItem("selectedBranch");
+    const selectedBranch = (() => {
+      const value = localStorage.getItem("selectedBranch");
+      if (!value) return null;
+      try {
+        return JSON.parse(value);
+      } catch (error) {
+        return value;
+      }
+    })();
     if (selectedBranch) {
       formData.append("branch", selectedBranch);
     } else {
@@ -348,7 +356,7 @@ const MedicineList = () => {
     setUploading(true);
 
     axios
-      .post("https://apidemo.welldonehealth.in/apiV1/medicine-catlog-upload/", formData, {
+      .post("/apiV1/medicine-catlog-upload/", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },

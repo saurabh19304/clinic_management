@@ -62,12 +62,25 @@ const handlePanKeyDown = (event) => {
   }
 };
 
+const getStoredValue = (key, fallback = null) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 const PanGSTDetails = () => {
   const navigate = useNavigate();
   const [prefillData, setPrefillData] = useState(false);
   const [form] = useForm();
   const [selectedBranchDetails] = useState(
-    JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
+    getStoredValue("selectedBranchDetails", {})
   );
   const [id, setId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -147,7 +160,7 @@ const PanGSTDetails = () => {
     formData.append("pan_number", panNumber);
 
     axios
-      .post("https://apidemo.welldonehealth.in/apiV1/pan/", formData)
+      .post("/apiV1/pan/", formData)
       .then((response) => {
         const { valid, message: apiMessage, status, pan } = response.data;
 

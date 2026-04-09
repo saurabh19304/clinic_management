@@ -198,7 +198,7 @@ const NewDashboard2 = () => {
     const fetchFestivalData = async () => {
       try {
         setFestivalLoading(true);
-        const response = await axios.get("https://apidemo.welldonehealth.in/apiV1/festival/");
+        const response = await axios.get("/apiV1/festival/");
         setFestivalData(response.data);
         
         // Set theme based on API response

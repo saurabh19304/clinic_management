@@ -42,6 +42,19 @@ import {
 } from "@ant-design/icons";
 import { motion, AnimatePresence } from "framer-motion";
 
+const getStoredValue = (key, fallback = null) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 // Extend dayjs with plugins
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
@@ -95,14 +108,14 @@ const Campaigns = () => {
   // Doctor and Branch state
   const [selectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('selectedDoctor') || "195";
+      return getStoredValue('selectedDoctor', "195");
     }
     return "195";
   });
 
   const [selectedBranch] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('selectedBranch') || "212";
+      return getStoredValue('selectedBranch', "212");
     }
     return "212";
   });
@@ -325,7 +338,9 @@ const Campaigns = () => {
 
     setLoading(true);
     axios
-      .get(`https://apidemo.welldonehealth.in/apiV1/campaign-stats/?language=en&doctor=${selectedDoctor}&branch=${selectedBranch}`)
+      .get(`/apiV1/campaign-stats/`, {
+        params: { language: "en", doctor: selectedDoctor, branch: selectedBranch }
+      })
       .then((response) => {
         const data = response.data;
         console.log('API Response:', data); // Debug log
@@ -377,15 +392,7 @@ const Campaigns = () => {
     console.log('Updating campaign:', campaignId, payload); // Debug log
 
     // Try different possible endpoints
-    const endpoints = [
-      `https://apidemo.welldonehealth.in/apiV1/message-campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/message-campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/apiV1/campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/campaign/${campaignId}/`
-    ];
-
-    // Try the first endpoint (most likely)
-    axios.put(endpoints[0], payload, {
+    axios.put(`/apiV1/message-campaign/${campaignId}/`, payload, {
       headers: {
         'Content-Type': 'application/json',
       }
@@ -435,15 +442,7 @@ const Campaigns = () => {
     console.log('Deleting campaign:', campaignId); // Debug log
 
     // Try different possible endpoints
-    const endpoints = [
-      `https://apidemo.welldonehealth.in/apiV1/message-campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/message-campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/apiV1/campaign/${campaignId}/`,
-      `https://apidemo.welldonehealth.in/campaign/${campaignId}/`
-    ];
-
-    // Try the first endpoint (most likely)
-    axios.delete(endpoints[0])
+    axios.delete(`/apiV1/message-campaign/${campaignId}/`)
       .then(response => {
         console.log('Delete response:', response); // Debug log
         message.success('Campaign deleted successfully!');

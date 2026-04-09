@@ -8984,7 +8984,7 @@ const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
 
     setLoadingTimings(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
+      const response = await axios.get(`/apiV1/timings/`, { params: { branch: branchId } });
       console.log('Full response:', response.data);
     
       if (response.data && response.data.length > 0) {
@@ -9070,7 +9070,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     setEmrSettingsLoading(true);
     setEmrSettingsError(false);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/emr-settings/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/emr-settings/${selectedDoctor}/`);
       setEmrSettings(response.data);
       return response.data;
     } catch (error) {
@@ -9990,7 +9990,7 @@ if (Array.isArray(details)) {
         doctor: parseInt(doctorId)
       };
       
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
+      await axios.post('/apiV1/advice-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving advice:", error);
@@ -10017,7 +10017,7 @@ if (Array.isArray(details)) {
         doctor: parseInt(doctorId)
       };
       
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
+      await axios.post('/apiV1/instruction-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving instruction:", error);
@@ -10038,7 +10038,7 @@ if (Array.isArray(details)) {
 
       // Check if this finding already exists in the backend
       try {
-        const existingResponse = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+        const existingResponse = await axios.get(`/apiV1/symptomes-catlog/`, {
           params: {
             branch: parseInt(branchId),
             is_observation: true,
@@ -10068,7 +10068,7 @@ if (Array.isArray(details)) {
         is_observation: true
       };
 
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+      const response = await axios.post('/apiV1/symptomes-catlog/', payload);
       console.log('Finding saved to backend successfully');
       return response.data;
     } catch (error) {
@@ -10095,7 +10095,7 @@ if (Array.isArray(details)) {
         is_observation: true
       };
 
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+      await axios.post('/apiV1/symptomes-catlog/', payload);
       console.log('Observation saved to backend successfully');
     } catch (error) {
       console.error('Failed to save observation to backend:', error);
@@ -10131,7 +10131,7 @@ const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
       branch: parseInt(branchId)
     };
 
-    const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
+    const response = await axios.post('/apiV1/lab-test-catlog/', payload);
     
     // Add the new diagnostic to the list immediately
     if (response.data) {
@@ -10217,7 +10217,7 @@ const handleDiagnosticSearch = useCallback(async (searchText) => {
       return;
     }
 
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/`, {
+    const response = await axios.get(`/apiV1/lab-test-catlog/`, {
       params: {
         search: searchText.trim(),
         branch: parseInt(branchId)
@@ -10284,7 +10284,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         
         if (!doctorId || !branchId) return;
         
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+        const response = await axios.get(`/apiV1/advice-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -10308,7 +10308,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         
         if (!doctorId || !branchId) return;
         
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+        const response = await axios.get(`/apiV1/instruction-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -10346,7 +10346,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
       
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+      const response = await axios.get(`/apiV1/advice-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -10395,7 +10395,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
       
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+      const response = await axios.get(`/apiV1/instruction-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -10755,7 +10755,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     if (!doctorId || !medicineId) return [];
 
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medicine-taper-schedule/`, {
+      const response = await axios.get(`/apiV1/medicine-taper-schedule/`, {
         params: {
           doctor: doctorId,
           medicine: medicineId
@@ -10773,7 +10773,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, []);
 
   function fetchVitals() {
-    axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
+    axios.get(`/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
       setVitalSign({
         weight: res.data?.weight,
         weight_unit: res.data?.weight_unit || "kg",
@@ -11102,7 +11102,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
 
     // Updated API endpoint with branch ID and is_observation parameter
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+    const response = await axios.get(`/apiV1/symptomes-catlog/`, {
       params: {
         branch: parseInt(branchId),
         is_observation: true,
@@ -11321,7 +11321,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     const specialtyId = doctorDetails.practice_specialty;
     if (specialtyId && typeof specialtyId === 'number') {
       try {
-        const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
+        const res = await axios.get(`/apiV1/practice-specialty/`);
         const specialtyObj = res.data.find(s => s.id === specialtyId);
         return specialtyObj ? specialtyObj.specialty : "";
       } catch (error) {
@@ -11340,7 +11340,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       // -----------------------------------------------------
       // 1. FETCH PATIENT DATA
       // -----------------------------------------------------
-      const patientRes = await axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${patient.id}/`);
+      const patientRes = await axios.get(`/apiV1/patient/${patient.id}/`);
       const pData = patientRes.data;
 
       // --- FIX: patient_blood_group ---
@@ -11406,7 +11406,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       // 5. POST REQUEST
       // -----------------------------------------------------
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/emr-predictions/', 
+        '/apiV1/emr-predictions/', 
         payload, 
         { timeout: 15000 }
       );
@@ -11508,11 +11508,11 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const docId = dataValue?.dataState?.selectedDoctor;
       
       if (branchId && docId) {
-          axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+          axios.get(`/apiV1/advice-catlog/`, {
              params: { frequent: true, doctor_id: docId, branch: branchId }
           }).then(res => { if(res.data) setRecentAdvice(res.data); }).catch(() => {});
 
-          axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+          axios.get(`/apiV1/instruction-catlog/`, {
              params: { frequent: true, doctor_id: docId, branch: branchId }
           }).then(res => { if(res.data) setRecentInstructions(res.data); }).catch(() => {});
       }
@@ -11859,7 +11859,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     try {
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/investigation-catalog/',
+        '/apiV1/investigation-catalog/',
         newInvestigations,
         {
           headers: {
@@ -12164,14 +12164,14 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     try {
       console.log('Ã°Å¸â€œÂ¤ Submitting prescription with POST request...');
-      const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
+      const res = await axios.post(`/apiV1/prescription/`, formValue);
       console.log('Prescription POST request successful:', res.status);
       
       // Clear draft after successful submission
       clearLocalDraft();
       
       try {
-        await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
+        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         });
@@ -12267,7 +12267,7 @@ const fetchLastPrescription = useCallback(async () => {
   
   setLoadingLastCase(true);
   try {
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/prescription/`, {
+    const response = await axios.get(`/apiV1/prescription/`, {
       params: {
         patient: patient.id,
         doctor: doctorId,
@@ -12575,7 +12575,7 @@ const loadLastCaseData = useCallback(async () => {
 
       console.log(`Ã°Å¸â€Â Loading investigation templates from backend for branch: ${branchId}`);
 
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
           branch: branchId  // Branch in query params for GET
         }
@@ -12617,7 +12617,7 @@ const loadLastCaseData = useCallback(async () => {
     console.log(`Ã°Å¸â€Â Searching investigations: "${searchTerm}" for branch ${branchId}`);
 
     try {
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
           branch: branchId,  // Branch in query params for GET
           search: searchTerm
@@ -13893,7 +13893,7 @@ const handleMedicineSearch = async (searchTerm) => {
     setCompositionSearchLoading(true);
     try {
       const response = await axios.get(
-        `https://apidemo.welldonehealth.in/apiV1/medicine-composition/?search=${searchTerm}`
+        `/apiV1/medicine-composition/?search=${searchTerm}`
       );
 
       if (response.data && Array.isArray(response.data)) {
@@ -13918,7 +13918,7 @@ const handleMedicineSearch = async (searchTerm) => {
       };
 
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/medicine-composition/',
+        '/apiV1/medicine-composition/',
         payload
       );
 

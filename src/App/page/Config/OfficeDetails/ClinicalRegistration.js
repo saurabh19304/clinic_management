@@ -667,6 +667,20 @@ const extractErrorMessage = (error, fallbackMessage) =>
   error?.response?.data?.error ||
   fallbackMessage;
 
+const buildShiftTimingsPayload = (shiftTimings) => {
+  if (!shiftTimings) {
+    return {};
+  }
+
+  if (typeof shiftTimings === "object") {
+    return shiftTimings;
+  }
+
+  return {
+    general: shiftTimings,
+  };
+};
+
 const getSingleSelectValue = (value, options = []) => {
   if (!value) {
     return "";
@@ -1336,6 +1350,57 @@ const ClinicalRegistration = () => {
     });
   };
 
+  const saveFacilityOwnership = async () => {
+    await axios.post(`/apiV1/abdm/hfr/facility/ownership/`, {
+      branch_id: branchId,
+      ownership: facilityOwnership,
+      ownership_subtype: ownershipSubtype || "",
+      ownership_subtype_two: ownershipSubtypeTwo || "",
+      system_of_medicine: systemsOfMedicine,
+      facility_type: facilityType || "",
+      type_of_service: serviceTypes,
+    });
+  };
+
+  const saveFacilitySpecialization = async () => {
+    await axios.post(`/apiV1/abdm/hfr/facility/specialization/`, {
+      branch_id: branchId,
+      specializations: specializationServices,
+    });
+  };
+
+  const saveFacilityBeds = async () => {
+    await axios.post(`/apiV1/abdm/hfr/facility/beds/`, {
+      branch_id: branchId,
+      total_beds: Number(totalBeds || 0),
+      icu_beds: Number(icuBeds || 0),
+    });
+  };
+
+  const saveFacilityOperationalDetails = async () => {
+    await axios.post(`/apiV1/abdm/hfr/facility/operational/`, {
+      branch_id: branchId,
+      days_of_operation: daysOfOperation,
+      shift_timings: buildShiftTimingsPayload(shiftTimings),
+    });
+  };
+
+  const saveFacilityConfigurations = async () => {
+    const saveTasks = [
+      saveFacilityOwnership(),
+      saveFacilitySpecialization(),
+      saveFacilityBeds(),
+      saveFacilityOperationalDetails(),
+    ];
+
+    const results = await Promise.allSettled(saveTasks);
+    const firstFailure = results.find((result) => result.status === "rejected");
+
+    if (firstFailure) {
+      throw firstFailure.reason;
+    }
+  };
+
   const saveGovernmentRegistration = async (payload) => {
     if (isPrefill && id) {
       await axios.put(`/apiV1/government/${id}/`, payload);
@@ -1416,6 +1481,8 @@ const ClinicalRegistration = () => {
         city,
         address,
       });
+
+      await saveFacilityConfigurations();
 
       await uploadFacilityDocument("building_photo", buildingPhotoFile);
       await uploadFacilityDocument("board_photo", boardPhotoFile);

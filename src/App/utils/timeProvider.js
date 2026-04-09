@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import axios from 'axios';
+import { BASE_URL } from './apiConfig';
 
 // Extend dayjs with timezone support
 dayjs.extend(utc);
@@ -48,7 +49,7 @@ class TimeProvider {
     try {
       // Try multiple time servers for reliability
       const timeServers = [
-        'https://apidemo.welldonehealth.in/apiV1/current-time',
+        `${BASE_URL}apiV1/current-time`,
         'https://timeapi.io/api/time/current/zone?timeZone=Asia%2FKolkata',
         'http://worldclockapi.com/api/json/utc/now'
       ];

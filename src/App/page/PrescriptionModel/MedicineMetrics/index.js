@@ -846,7 +846,7 @@ function MedicineMetrics({
 
       try {
         const response = await axios.post(
-          "https://apidemo.welldonehealth.in/apiV1/predict-drug-usage/",
+          "/apiV1/predict-drug-usage/",
           {
             drug_name: medicine.drug_name,
           },

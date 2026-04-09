@@ -38,6 +38,64 @@ function Profile() {
     return fallback;
   };
 
+  const buildAbhaLinkPayload = (abhaProfile) => ({
+    abha_number: abhaProfile.ABHANumber,
+    abha_address: abhaProfile.preferredAbhaAddress,
+    abha_linked: true,
+    abha_verified: true,
+  });
+
+  const updateEntity = async (url, payload) => {
+    try {
+      await axios.patch(url, payload);
+      return true;
+    } catch (patchError) {
+      try {
+        await axios.put(url, payload);
+        return true;
+      } catch (putError) {
+        throw putError;
+      }
+    }
+  };
+
+  const findClinicPatientId = async (context) => {
+    if (context?.clinicPatientId) {
+      return context.clinicPatientId;
+    }
+
+    if (!context?.patientContact && !context?.patientId) {
+      return null;
+    }
+
+    const params = {
+      page: 1,
+      page_size: 50,
+    };
+
+    if (context?.patientContact) {
+      params.contact = context.patientContact;
+    }
+
+    const response = await axios.get('/apiV1/clinic-patient/', { params });
+    const records = Array.isArray(response?.data?.results)
+      ? response.data.results
+      : Array.isArray(response?.data)
+        ? response.data
+        : [];
+
+    const matchedRecord = records.find((record) => {
+      const recordPatientId = record?.patient?.id ?? record?.patient;
+      return (
+        String(recordPatientId || '') === String(context?.patientId || '') ||
+        String(record?.id || '') === String(context?.clinicPatientId || '') ||
+        String(record?.contact || '') === String(context?.patientContact || '')
+      );
+    });
+
+    return matchedRecord?.id || null;
+  };
+
   const linkAbhaToPatient = async (abhaProfile) => {
     const contextRaw = localStorage.getItem('abhaPatientLinkContext');
     if (!contextRaw || !abhaProfile?.ABHANumber) {
@@ -59,13 +117,22 @@ function Profile() {
 
     setIsLinkingPatient(true);
     try {
-      await axios.patch(`/apiV1/patient/${context.patientId}/`, {
-        abha_number: abhaProfile.ABHANumber,
-        abha_address: abhaProfile.preferredAbhaAddress,
-        abha_linked: true,
-        abha_verified: true,
-      });
+      const payload = buildAbhaLinkPayload(abhaProfile);
+
+      await updateEntity(`/apiV1/patient/${context.patientId}/`, payload);
+
+      try {
+        const clinicPatientId = await findClinicPatientId(context);
+        if (clinicPatientId) {
+          await updateEntity(`/apiV1/clinic-patient/${clinicPatientId}/`, payload);
+        }
+      } catch (clinicSyncError) {
+        console.warn('Clinic patient ABHA sync skipped:', clinicSyncError);
+      }
+
       localStorage.removeItem('abhaPatientLinkContext');
+      localStorage.setItem('abhaStatusSync', String(Date.now()));
+      window.dispatchEvent(new Event('abhaStatusUpdated'));
       alert('ABHA linked with patient successfully.');
       if (context?.returnTo) {
         navigate(context.returnTo);

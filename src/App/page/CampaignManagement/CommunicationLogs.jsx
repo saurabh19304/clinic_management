@@ -1,4 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import axios from "axios";
+
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
 
 const CommunicationLogs = () => {
   const [patients, setPatients] = useState([]);
@@ -13,9 +27,6 @@ const CommunicationLogs = () => {
   const [customDate, setCustomDate] = useState(''); // Store custom date
   const [showCustomDatePicker, setShowCustomDatePicker] = useState(false); // Control custom date picker visibility
   const [totalItems, setTotalItems] = useState(0);
-  const [authToken, setAuthToken] = useState(''); // State for storing the auth token
-  const [showTokenInput, setShowTokenInput] = useState(false); // Control token input visibility
-  const [tempToken, setTempToken] = useState(''); // Temporary token input
   const [selectedBranch, setSelectedBranch] = useState(''); // Branch ID from localStorage
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const itemsPerPage = 10;
@@ -53,12 +64,9 @@ const CommunicationLogs = () => {
 
   // Load branch ID from localStorage on component mount
   useEffect(() => {
-    const branch = localStorage.getItem('selectedBranch');
+    const branch = getStoredValue("selectedBranch");
     if (branch) {
       setSelectedBranch(branch);
-    } else {
-      // Default to 212 if no branch is found
-      setSelectedBranch('212');
     }
   }, []);
 
@@ -68,47 +76,29 @@ const CommunicationLogs = () => {
     setError(null);
     
     try {
-      // Build base URL with branch ID
-      let baseUrl = `https://apidemo.welldonehealth.in/apiV1/message-logs/?branch=${selectedBranch}`;
-      
-      // Add failed flag if needed
+      const params = {
+        branch: selectedBranch,
+      };
+
       if (isFailed) {
-        baseUrl += '&is_failed=true';
+        params.is_failed = true;
       }
-      
-      // Add date filter
+
       if (dateFilter === 'Today') {
-        baseUrl += '&date_filter=1_day';
+        params.date_filter = '1_day';
       } else if (dateFilter === 'Custom Date' && customDate) {
-        baseUrl += `&date_filter=custom&date=${customDate}`;
+        params.date_filter = 'custom';
+        params.date = customDate;
       }
-      
-      // Add search term if provided
+
       if (searchTerm && searchTerm.trim()) {
-        baseUrl += `&search=${encodeURIComponent(searchTerm.trim())}`;
+        params.search = searchTerm.trim();
       }
-      
-      console.log('Fetching data from:', baseUrl); // Debug log
-      
-      const response = await fetch(baseUrl, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}` // Add Bearer token to headers
-        }
+
+      const { data } = await axios.get("/apiV1/message-logs/", {
+        params,
       });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          // If unauthorized, show token input
-          setShowTokenInput(true);
-          throw new Error('Authentication required. Please provide a valid token.');
-        }
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
+
       if (isFailed) {
         // Transform failed logs data to match component structure
         const transformedFailedLogs = data.logs.map(item => ({
@@ -198,33 +188,11 @@ const CommunicationLogs = () => {
   };
 
   // Handle token submission
-  const handleTokenSubmit = () => {
-    if (tempToken.trim()) {
-      setAuthToken(tempToken.trim());
-      setShowTokenInput(false);
-      // Save token to localStorage for persistence
-      localStorage.setItem('authToken', tempToken.trim());
-    }
-  };
-
-  // Load token from localStorage on component mount
   useEffect(() => {
-    const savedToken = localStorage.getItem('authToken');
-    if (savedToken) {
-      setAuthToken(savedToken);
-    } else {
-      // If no token is found, show the token input
-      setShowTokenInput(true);
-    }
-  }, []);
-
-  // Fetch data when component mounts or when filters change
-  // REMOVED customDate from dependencies to prevent unnecessary API calls
-  useEffect(() => {
-    if (authToken && selectedBranch) {
+    if (selectedBranch) {
       fetchData(activeTab === 'failed');
     }
-  }, [activeTab, authToken, selectedBranch, dateFilter, searchTerm]);
+  }, [activeTab, selectedBranch, dateFilter, searchTerm]);
 
   // Get current data based on active tab
   const currentData = activeTab === 'all' ? patients : failedLogs;

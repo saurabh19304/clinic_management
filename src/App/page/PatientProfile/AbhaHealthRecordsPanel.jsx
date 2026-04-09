@@ -26,6 +26,15 @@ const ABHA_NUMBER_KEYS = [
   "patient_abha_number",
 ];
 
+const CLINIC_PATIENT_ID_KEYS = [
+  "clinicPatientId",
+  "clinic_patient_id",
+  "clinicPatientID",
+  "clinic_patient",
+];
+
+const CONTACT_KEYS = ["patient__contact", "contact", "mobile", "phone"];
+
 const extractErrorMessage = (error, fallback = "Something went wrong!") => {
   const data = error?.response?.data;
   if (typeof data?.message === "string" && data.message.trim()) {
@@ -400,10 +409,19 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
                 type="primary"
                 icon={<LinkOutlined />}
                 onClick={() => {
+                  const clinicPatientId =
+                    readStringValue(patientDetails, CLINIC_PATIENT_ID_KEYS) ||
+                    String(patientDetails?.id || "");
+                  const patientContact = readStringValue(
+                    patientDetails,
+                    CONTACT_KEYS
+                  );
                   localStorage.setItem(
                     "abhaPatientLinkContext",
                     JSON.stringify({
                       patientId,
+                      clinicPatientId,
+                      patientContact,
                       returnTo: `/patient-profile?patientId=${patientId}`,
                       createdAt: Date.now(),
                     })
