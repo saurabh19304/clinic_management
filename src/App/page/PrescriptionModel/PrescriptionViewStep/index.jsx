@@ -1,8 +1,7 @@
-
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import "../index.css";
-import { Avatar, Button, Form, Input, Modal, Space, Tag } from "antd";
+import { Avatar, Button, Form, Input, Modal, Select, Space, Tag } from "antd";
 import {
   HeatMapOutlined,
   LeftOutlined,
@@ -10,6 +9,7 @@ import {
   PlusOutlined,
   PrinterOutlined,
   SaveOutlined,
+  TranslationOutlined,
   YoutubeFilled,
 } from "@ant-design/icons";
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
@@ -58,6 +58,32 @@ function PrescriptionViewStep({
   const [form] = useForm();
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
+  const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+
+  useEffect(() => {
+    if (config?.language) setPreviewLanguage(config.language);
+  }, [config?.language]);
+
+  const handleLanguageChange = useCallback((lang) => {
+    setPreviewLanguage(lang);
+    const updatedSettings = { ...(config ?? {}), language: lang };
+    dataValue?.dispatch({
+      type: 'SET_STATE',
+      payload: { key: 'settings', value: updatedSettings },
+    });
+  }, [config, dataValue]);
+
+  const LANGUAGE_OPTIONS = [
+    { value: 'en', label: '🇬🇧 English' },
+    { value: 'hi', label: '🇮🇳 Hindi' },
+    { value: 'mr', label: '🇮🇳 Marathi' },
+    { value: 'gu', label: '🇮🇳 Gujarati' },
+    { value: 'te', label: '🇮🇳 Telugu' },
+    { value: 'ta', label: '🇮🇳 Tamil' },
+    { value: 'kn', label: '🇮🇳 Kannada' },
+    { value: 'bn', label: '🇮🇳 Bengali' },
+    { value: 'pa', label: '🇮🇳 Punjabi' },
+  ];
 
   function saveTemplate(value) {
     saveAsTemplate(value?.title);
@@ -69,26 +95,21 @@ function PrescriptionViewStep({
     advice: advice,
   });
 
-  // Helper function to check if medicine has base data
   const medicineHasBaseData = (medicine) => {
     if (!medicine) return false;
     return medicine?.frequency || medicine?.Intake || medicine?.durationNumber;
   };
 
-  // Transform prescription data to include both base and tapering data for preview
   const transformPrescriptionForPreview = (prescriptionData) => {
     if (!Array.isArray(prescriptionData)) return prescriptionData;
     
     return prescriptionData.map((med, index) => {
-      // Create a copy of the medicine
       const transformedMed = { ...med };
       
-      // Check for Tapering
       const isTapering = med.isTapering || med.is_tapering;
       const steps = isTapering ? (med.taperingSteps || med.taper_schedule) : null;
       const hasBaseData = medicineHasBaseData(med);
       
-      // Add flag to indicate this medicine should show both base and tapering in preview
       if (isTapering && steps && steps.length > 0 && hasBaseData) {
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
@@ -98,11 +119,9 @@ function PrescriptionViewStep({
     });
   };
 
-  // Transform prescription before translation
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
   useEffect(() => {
-    // Translate prescription - use transformed data
     getTranslatedPrescription(
       transformedPrescription,
       config?.language ?? "en"
@@ -114,7 +133,6 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        // Translation error - use original transformed data
         console.log("Prescription translation failed, using original data");
         setTranslatedData((prev) => ({
           ...prev,
@@ -122,7 +140,6 @@ function PrescriptionViewStep({
         }));
       });
 
-    // Translate instructions
     getTranslatedInstruction(
       instruction,
       config?.language ?? "en"
@@ -134,11 +151,9 @@ function PrescriptionViewStep({
         }));
       })
       .catch((err) => {
-        // Translation error - silently continue with original data
         console.log("Instruction translation failed, using original data");
       });
 
-    // Translate advice
     getTranslatedAdvice(advice, config?.language ?? "en")
       .then((data) => {
         setTranslatedData((prev) => ({
@@ -151,9 +166,7 @@ function PrescriptionViewStep({
       });
   }, [config?.language, prescription]);
 
-  // Helper function to safely process advice data
   const getProcessedAdvice = () => {
-    // Use the original advice prop directly to avoid translation issues
     const currentAdvice = advice;
     
     if (!currentAdvice) {
@@ -161,12 +174,10 @@ function PrescriptionViewStep({
     }
     
     if (Array.isArray(currentAdvice)) {
-      // Filter out empty strings but keep the array structure
       return currentAdvice.filter(each => each && each.toString().trim().length > 0);
     }
     
     if (typeof currentAdvice === 'string') {
-      // If it's a string, split by commas and filter
       return currentAdvice.split(',').map(item => item.trim()).filter(item => item.length > 0);
     }
     
@@ -175,28 +186,9 @@ function PrescriptionViewStep({
 
   const processedAdvice = getProcessedAdvice();
 
-  // Add debug logs for prescription data
-  console.log('=== PRESCRIPTION VIEW STEP DEBUG ===');
-  console.log('Original prescription:', prescription);
-  console.log('Transformed prescription:', transformedPrescription);
-  console.log('Translated prescription:', translatedData.prescription);
-  
-  prescription?.forEach((med, index) => {
-    console.log(`Medicine ${index}:`, {
-      name: med.drug_name,
-      isTapering: med.isTapering || med.is_tapering,
-      hasBaseData: medicineHasBaseData(med),
-      frequency: med.frequency,
-      Intake: med.Intake,
-      durationNumber: med.durationNumber,
-      taperingSteps: med.taperingSteps || med.taper_schedule
-    });
-  });
-  console.log('=== END DEBUG ===');
-
   return (
     <>
-      <div className="d-flex justify-content-between px-2">
+      <div className="d-flex justify-content-between align-items-center px-2 py-1">
         <Space className="">
           <Button onClick={editAgain} icon={<LeftOutlined />}>
             Edit Again
@@ -212,6 +204,19 @@ function PrescriptionViewStep({
             </Button>
           )}
         </Space>
+        <Space align="center">
+          <TranslationOutlined style={{ fontSize: 16, color: '#1890ff' }} />
+          <span style={{ fontSize: 13, color: '#555', whiteSpace: 'nowrap' }}>Translate:</span>
+          <Select
+            value={previewLanguage}
+            onChange={handleLanguageChange}
+            options={LANGUAGE_OPTIONS}
+            size="small"
+            style={{ minWidth: 140 }}
+            popupMatchSelectWidth={false}
+          />
+        </Space>
+
         <Space className="">
           <Button
             loading={submitLoading}
@@ -228,7 +233,7 @@ function PrescriptionViewStep({
             type="primary"
             loading={submitLoading}
           >
-            Print & Submit
+            Print &amp; Submit
           </Button>
         </Space>
       </div>

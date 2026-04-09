@@ -147,7 +147,7 @@ const MedicineList = () => {
       page: pagination.current,
       search: searchTerm,
     });
-  }, [pagination.current, searchTerm]);
+  }, [pagination.current, searchTerm]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchMedicineList = (params = {}) => {
     setLoading(true);
@@ -295,7 +295,6 @@ const MedicineList = () => {
     document.body.removeChild(link);
   };
 
-  // Function to validate file columns
   const validateFileColumns = (file) => {
     return new Promise((resolve, reject) => {
       const fileExtension = file.name.split('.').pop().toLowerCase();
@@ -314,7 +313,6 @@ const MedicineList = () => {
         };
         reader.readAsText(file);
       } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
-        // Parse Excel file
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
@@ -355,13 +353,10 @@ const MedicineList = () => {
     }
 
     const formData = new FormData();
-    
-    // Get the actual file object
+
     const file = fileList[0];
-    // Append the file to FormData
     formData.append("file", file, file.name);
-    
-    // Get branch ID from localStorage
+
     const selectedBranch = localStorage.getItem("selectedBranch");
     if (selectedBranch) {
       formData.append("branch", selectedBranch);
@@ -381,7 +376,6 @@ const MedicineList = () => {
       .then((response) => {
         message.success("Medicine file processed!");
         setUploadResult(response.data);
-        // Refresh the medicine list
         fetchMedicineList({
           doctor: dataState?.master_data?.id,
           page: pagination.current,
@@ -406,7 +400,6 @@ const MedicineList = () => {
       setFileList([]);
     },
     beforeUpload: (file) => {
-      // Check if file is CSV or Excel
       const isCSV = file.type === "text/csv";
       const isExcel = file.type === "application/vnd.ms-excel" || 
                      file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -417,8 +410,6 @@ const MedicineList = () => {
       }
       
       setValidatingFile(true);
-      
-      // Validate file columns
       validateFileColumns(file)
         .then(() => {
           message.success("File validation successful. All required columns are present.");
@@ -431,7 +422,7 @@ const MedicineList = () => {
           setValidatingFile(false);
         });
       
-      return false; // Prevent automatic upload
+      return false;
     },
     fileList,
   };

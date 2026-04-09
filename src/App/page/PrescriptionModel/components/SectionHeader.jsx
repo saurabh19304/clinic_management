@@ -4,16 +4,21 @@ const SectionHeader = ({ icon, title, iconBgColor, iconColor }) => {
   return (
     <div className="d-flex px-2 align-items-center" style={{ gap: "10px" }}>
       <div
-        className="p-2 shadow-sm"
+        className="p-2"
         style={{
-          borderRadius: "0px 0px 4px 4px",
-          background: iconBgColor,
-          color: iconColor,
+          borderRadius: "4px",
+          background: "#E6EEFF",
+          color: "#01549A",
+          minWidth: "32px",
+          minHeight: "32px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
         {icon}
       </div>
-      <h5 className="m-0" style={{ color: iconBgColor }}>
+      <h5 className="m-0" style={{ color: "#11151f", fontSize: "16px", fontWeight: 600 }}>
         {title}
       </h5>
     </div>

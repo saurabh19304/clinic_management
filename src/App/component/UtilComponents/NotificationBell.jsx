@@ -477,7 +477,7 @@ const NotificationBell = () => {
     <>
       <Dropdown
         placement="bottomRight"
-        dropdownRender={renderMenu}
+        popupRender={renderMenu}
         trigger={["click"]}
       >
         <Badge count={unreadCount} size="small" overflowCount={99}>

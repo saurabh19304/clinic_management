@@ -208,7 +208,7 @@ const MedicineTableHeader = ({
             handlePropertyChange(objectMap1[activeSelect], e, obj);
           }}
           autoFocus
-          dropdownRender={(menu) => (
+          popupRender={(menu) => (
             <>
               {menu}
               {(activeSelect === "dosage" ||
@@ -265,16 +265,17 @@ const MedicineTableHeader = ({
     <>
       {renderSelect()}
 
-      <thead>
-        <tr style={{backgroundColor: "gray"}}>
-          <th style={{ width: "10%"}}>Type</th>
-          <th style={{ width: "20%" }}>Drug & Composition</th>
+      <thead className="emr-med-table-head">
+        <tr className="emr-med-table-head-row">
+          <th className="emr-med-table-head-cell" style={{ width: "10%"}}>Type</th>
+          <th className="emr-med-table-head-cell" style={{ width: "20%" }}>Drug & Composition</th>
 
           <th
             ref={headers.dosage}
             onClick={() =>
               setActiveSelect((prev) => (prev === "dosage" ? null : "dosage"))
             }
+            className="emr-med-table-head-cell"
             style={{ width: "10%", cursor: "pointer" }}
           >
             Dosage Frequency
@@ -287,6 +288,7 @@ const MedicineTableHeader = ({
                 prev === "instruction" ? null : "instruction"
               )
             }
+            className="emr-med-table-head-cell"
             style={{ width: "25%", cursor: "pointer" }}
           >
             Instruction
@@ -299,6 +301,7 @@ const MedicineTableHeader = ({
                 prev === "duration" ? null : "duration"
               )
             }
+            className="emr-med-table-head-cell"
             style={{ width: "15%", cursor: "pointer" }}
           >
             Duration
@@ -311,6 +314,7 @@ const MedicineTableHeader = ({
                 prev === "durationType" ? null : "durationType"
               )
             }
+            className="emr-med-table-head-cell"
             style={{ width: "15%", cursor: "pointer" }}
           >
             Duration Type

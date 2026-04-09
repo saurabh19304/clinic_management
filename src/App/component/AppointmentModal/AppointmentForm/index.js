@@ -1241,7 +1241,7 @@ export default function AppointmentForm({
                     onSelect={handleReasonSelect}
                     notFoundContent={null}
                     allowClear
-                    dropdownRender={(menu) => (
+                    popupRender={(menu) => (
                       <>
                         {menu}
                         {inputVisible && (

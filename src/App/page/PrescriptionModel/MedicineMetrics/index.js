@@ -1148,6 +1148,7 @@ function MedicineMetrics({
 
   return (
     <tr
+      className="emr-med-table-row"
       style={{fontSize: "2rem"}}
       ref={providedProps.innerRef}
       {...providedProps.draggableProps}
@@ -1185,7 +1186,7 @@ function MedicineMetrics({
           ))}
         </Select>
       </td>
-      <td className="th-12" style={{ width: "20%", position: "relative" }}>
+      <td className="th-12 emr-med-drug-cell" style={{ width: "20%", position: "relative" }}>
         <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
         <div
           className="th-10 truncate-lines"
@@ -1201,6 +1202,7 @@ function MedicineMetrics({
           <div style={{ position: "absolute", bottom: 0, right: 0 }}>
             <button
               size="small"
+              className="emr-med-dose-btn"
               style={{
                 fontSize: "0.75em",
                 padding: "2px 8px",
@@ -1226,7 +1228,7 @@ function MedicineMetrics({
       </td>
       
       {/* Dosage Frequency Column */}
-      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+      <td className="th-12 emr-med-action-cell" style={{ color: "#0997FF", width: "10%" }}>
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
                 <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -1287,7 +1289,7 @@ function MedicineMetrics({
                             }
                             }
                         }}
-                        dropdownRender={(menu) => (
+                        popupRender={(menu) => (
                             <>
                             {menu}
                             <Divider style={{ margin: "8px 0" }} />
@@ -1413,7 +1415,7 @@ function MedicineMetrics({
                             }
                             }
                         }}
-                        dropdownRender={(menu) => (
+                        popupRender={(menu) => (
                             <>
                             {menu}
                             <div
@@ -1550,7 +1552,7 @@ function MedicineMetrics({
       </td>
 
       {/* Actions Column */}
-      <td>
+      <td className="emr-med-action-cell">
         <Space direction="vertical" size="small">
             <Tooltip title="Delete">
                 <Button
