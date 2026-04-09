@@ -54,6 +54,7 @@ import FileUploadModal from "./FileUploadModal";
 import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
+import AbhaHealthRecordsPanel from "./AbhaHealthRecordsPanel";
 
 // Function to calculate age from DOB in years and months
 const calculateAge = (dob) => {
@@ -1166,6 +1167,14 @@ function PatientDetails({
           </Tag>
         </Popconfirm>
       </Space>
+
+      <AbhaHealthRecordsPanel
+        patientId={details?.patient}
+        patientDetails={{
+          ...details,
+          ...vitals,
+        }}
+      />
 
       <div className="mt-3 row"
         style={{

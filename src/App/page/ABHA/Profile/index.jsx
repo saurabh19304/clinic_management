@@ -12,9 +12,71 @@ function Profile() {
   const token = localStorage.getItem('token');
   const [qrUrl, setQrUrl] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isLinkingPatient, setIsLinkingPatient] = useState(false);
   const navigate = useNavigate();
   const [profile, setProfile] = useState({})
   const { setCurrentStep } = useProgress();
+
+  const extractErrorMessage = (error, fallback = 'Something went wrong.') => {
+    const data = error?.response?.data;
+    if (typeof data?.message === 'string' && data.message.trim()) {
+      return data.message;
+    }
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail;
+    }
+    if (data && typeof data === 'object') {
+      for (const value of Object.values(data)) {
+        if (Array.isArray(value) && value[0]) {
+          return value[0];
+        }
+        if (typeof value === 'string' && value.trim()) {
+          return value;
+        }
+      }
+    }
+    return fallback;
+  };
+
+  const linkAbhaToPatient = async (abhaProfile) => {
+    const contextRaw = localStorage.getItem('abhaPatientLinkContext');
+    if (!contextRaw || !abhaProfile?.ABHANumber) {
+      return;
+    }
+
+    let context;
+    try {
+      context = JSON.parse(contextRaw);
+    } catch (error) {
+      localStorage.removeItem('abhaPatientLinkContext');
+      return;
+    }
+
+    if (!context?.patientId) {
+      localStorage.removeItem('abhaPatientLinkContext');
+      return;
+    }
+
+    setIsLinkingPatient(true);
+    try {
+      await axios.patch(`/apiV1/patient/${context.patientId}/`, {
+        abha_number: abhaProfile.ABHANumber,
+        abha_address: abhaProfile.preferredAbhaAddress,
+        abha_linked: true,
+        abha_verified: true,
+      });
+      localStorage.removeItem('abhaPatientLinkContext');
+      alert('ABHA linked with patient successfully.');
+      if (context?.returnTo) {
+        navigate(context.returnTo);
+      }
+    } catch (error) {
+      console.error('Error linking ABHA with patient:', error);
+      alert(extractErrorMessage(error, 'Failed to link ABHA with patient.'));
+    } finally {
+      setIsLinkingPatient(false);
+    }
+  };
 
   useEffect(() => {
     if (token) {
@@ -24,6 +86,7 @@ function Profile() {
             token: token,
           });
           setProfile(response.data)
+          await linkAbhaToPatient(response.data);
         } catch (error) {
           console.error('Error fetching profile:', error);
         }
@@ -137,11 +200,11 @@ function Profile() {
             {/* Download Button */}
             <button
               onClick={downloadProfile}
-              disabled={isDownloading}
+              disabled={isDownloading || isLinkingPatient}
               className={`download-button ${isDownloading ? 'downloading' : ''}`}
             >
               <ArrowDownToLine className="download-icon" />
-              <span>{isDownloading ? 'Downloading...' : 'Download ABHA Card'}</span>
+              <span>{isLinkingPatient ? 'Linking Patient...' : isDownloading ? 'Downloading...' : 'Download ABHA Card'}</span>
             </button>
           </div>
         </div>

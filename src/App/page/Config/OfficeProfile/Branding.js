@@ -43,6 +43,20 @@ const ALLOWED_IMAGE_TYPES = [
 
 const ALLOWED_IMAGE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg", ".gif"];
 
+const getSelectedBranchId = () => {
+  try {
+    const storedBranchDetails = JSON.parse(
+      localStorage.getItem("selectedBranchDetails")
+    );
+    const storedBranch = JSON.parse(localStorage.getItem("selectedBranch"));
+
+    return storedBranchDetails?.id || storedBranch || null;
+  } catch (error) {
+    console.error("Error reading selected branch from storage:", error);
+    return null;
+  }
+};
+
 const Branding = () => {
   const [form] = useForm();
   const navigate = useNavigate();
@@ -61,6 +75,7 @@ const Branding = () => {
   const [previewTitle, setPreviewTitle] = useState('');
   const [brandingId, setBrandingId] = useState(null);
   const [apiData, setApiData] = useState({});
+  const [selectedBranchId] = useState(getSelectedBranchId);
   
   // API base URL
   const API_BASE_URL = "https://apidemo.welldonehealth.in/apiV1";
@@ -123,8 +138,12 @@ const Branding = () => {
         'Content-Type': 'application/json',
         ...getAuthHeaders()
       };
-      
-      const response = await fetch(`${API_BASE_URL}/page-setup/`, {
+
+      const requestUrl = selectedBranchId
+        ? `${API_BASE_URL}/page-setup/?branch=${selectedBranchId}`
+        : `${API_BASE_URL}/page-setup/`;
+
+      const response = await fetch(requestUrl, {
         method: 'GET',
         headers: headers
       });
@@ -138,7 +157,7 @@ const Branding = () => {
       }
       
       const data = await response.json();
-      
+
       if (data && data.length > 0) {
         const brandingData = data[0];
         setApiData(brandingData);
@@ -159,6 +178,9 @@ const Branding = () => {
         if (brandingData.mobile_banner_image) {
           setMobilePreview(brandingData.mobile_banner_image);
         }
+      } else {
+        setApiData({});
+        setBrandingId(null);
       }
     } catch (error) {
       console.error('Error fetching branding data:', error);
@@ -262,8 +284,8 @@ const Branding = () => {
   };
 
   const handleSubmit = async () => {
-    if (!brandingId) {
-      message.error('Branding ID not found. Please refresh the page and try again.');
+    if (!selectedBranchId) {
+      message.error('Selected branch not found. Please reselect the clinic and try again.');
       return;
     }
     
@@ -290,7 +312,7 @@ const Branding = () => {
       formData.append('facebook', apiData.facebook || '');
       formData.append('youtube', apiData.youtube || '');
       formData.append('contact', apiData.contact || '');
-      formData.append('branch', apiData.branch || 789);
+      formData.append('branch', apiData.branch || selectedBranchId);
       
       // Add image files if they exist
       if (logoFile) {
@@ -311,8 +333,12 @@ const Branding = () => {
         // Note: Don't set Content-Type for FormData - the browser will set it with the correct boundary
       };
       
-      const response = await fetch(`${API_BASE_URL}/page-setup/${brandingId}/`, {
-        method: 'PUT',
+      const response = await fetch(
+        brandingId
+          ? `${API_BASE_URL}/page-setup/${brandingId}/`
+          : `${API_BASE_URL}/page-setup/`,
+        {
+        method: brandingId ? 'PUT' : 'POST',
         headers: headers,
         body: formData,
       });
