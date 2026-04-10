@@ -32,23 +32,66 @@ const sanitizeEmail = (value) => (value ?? "").trim().toLowerCase();
 const sanitizePhone = (value) => (value ?? "").toString().replace(/\D/g, "").slice(0, 10);
 const sanitizeOtp = (value) => (value ?? "").toString().replace(/\D/g, "").slice(0, OTP_LENGTH);
 
+const extractErrorMessage = (error, fallback = "Something went wrong!") => {
+  const data = error?.response?.data;
+  if (typeof data?.message === "string" && data.message.trim()) {
+    return data.message;
+  }
+  if (typeof data?.detail === "string" && data.detail.trim()) {
+    return data.detail;
+  }
+  if (Array.isArray(data?.non_field_errors) && data.non_field_errors[0]) {
+    return data.non_field_errors[0];
+  }
+  if (data && typeof data === "object") {
+    for (const value of Object.values(data)) {
+      if (Array.isArray(value) && value[0]) {
+        return value[0];
+      }
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+  return fallback;
+};
+
 const readVerificationFlag = (source, keys, fallback = false) => {
   for (const key of keys) {
     const value = source?.[key];
     if (typeof value === "boolean") {
       return value;
     }
+    if (typeof value === "number") {
+      return value === 1;
+    }
     if (typeof value === "string") {
       const normalized = value.trim().toLowerCase();
-      if (normalized === "verified") {
+      if (["verified", "true", "1", "yes"].includes(normalized)) {
         return true;
       }
-      if (normalized === "not verified" || normalized === "unverified") {
+      if (["not verified", "unverified", "false", "0", "no"].includes(normalized)) {
         return false;
       }
     }
   }
   return fallback;
+};
+
+const CONTACT_VERIFICATION_KEYS = {
+  email: ["email_verified", "is_email_verified", "verified_email", "email_verification_status"],
+  phone: ["contact_verified", "phone_verified", "mobile_verified", "is_contact_verified", "contact_verification_status"],
+};
+
+const resolveVerificationStatus = (sources, field) => {
+  for (const source of sources) {
+    const keys = CONTACT_VERIFICATION_KEYS[field];
+    const hasKnownKey = keys.some((key) => source && source[key] !== undefined && source[key] !== null);
+    if (hasKnownKey) {
+      return readVerificationFlag(source, keys, false);
+    }
+  }
+  return false;
 };
 
 const maskEmail = (email) => {
@@ -151,19 +194,10 @@ function MyAccount() {
       field === "email"
         ? sanitizeEmail(userDetails?.email ?? authData?.currUser?.email)
         : sanitizePhone(userDetails?.contact ?? authData?.currUser?.contact);
-    const fallbackVerified = Boolean(sourceValue);
-    const sourceVerified =
-      field === "email"
-        ? readVerificationFlag(
-            userDetails,
-            ["email_verified", "is_email_verified", "verified_email", "email_verification_status"],
-            fallbackVerified
-          )
-        : readVerificationFlag(
-            userDetails,
-            ["contact_verified", "phone_verified", "mobile_verified", "is_contact_verified", "contact_verification_status"],
-            fallbackVerified
-          );
+    const sourceVerified = resolveVerificationStatus(
+      [userDetails, authData?.currUser],
+      field
+    );
     const override = verificationOverrides[field];
 
     if (override && override.value === sourceValue) {
@@ -192,9 +226,12 @@ function MyAccount() {
     }));
   };
 
-  const openOtpVerificationModal = (field) => {
-    const currentValue =
-      field === "email" ? emailVerification.value : phoneVerification.value;
+  const openOtpVerificationModal = (field, explicitValue) => {
+    const currentValue = explicitValue
+      ? (field === "email" ? sanitizeEmail(explicitValue) : sanitizePhone(explicitValue))
+      : field === "email"
+        ? emailVerification.value
+        : phoneVerification.value;
     if (!currentValue) {
       message.error(
         field === "email"
@@ -229,10 +266,14 @@ function MyAccount() {
   };
 
   const getOtpPayload = (field, value, otp = "") => {
+    const currentContact = sanitizePhone(
+      userDetails?.contact ?? authData?.currUser?.contact
+    );
     const basePayload =
       field === "email"
         ? {
             email: sanitizeEmail(value),
+            contact: currentContact,
             method: "verify_email",
             type: "email",
             channel: "email",
@@ -392,17 +433,16 @@ function MyAccount() {
       return;
     }
     setEmailSubmitLoading(true);
-    axios
-      .put(`/apiV1/user/${id}/`, { email: nextEmail })
+    updateUserContactField(id, "email", nextEmail)
       .then(() => {
         updateVerificationOverride("email", nextEmail, false);
         message.success("Email address updated. Verification required.");
         setEmailModalOpen(false);
-        refetchCurrentUser();
         fetchUserDetails();
+        openOtpVerificationModal("email", nextEmail);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error(extractErrorMessage(err));
       })
       .finally(() => {
         setEmailSubmitLoading(false);
@@ -425,21 +465,46 @@ function MyAccount() {
       return;
     }
     setPhoneSubmitLoading(true);
-    axios
-      .put(`/apiV1/user/${id}/`, { contact: nextPhone })
+    updateUserContactField(id, "contact", nextPhone)
       .then(() => {
         updateVerificationOverride("phone", nextPhone, false);
         message.success("Phone number updated. Verification required.");
         setPhoneModalOpen(false);
-        refetchCurrentUser();
         fetchUserDetails();
+        openOtpVerificationModal("phone", nextPhone);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error(extractErrorMessage(err));
       })
       .finally(() => {
         setPhoneSubmitLoading(false);
       });
+  };
+
+  const updateUserContactField = async (id, field, value) => {
+    const partialPayload = { [field]: value };
+    try {
+      await axios.patch(`/apiV1/user/${id}/`, partialPayload);
+      return;
+    } catch (patchError) {
+      const fullPayload = {
+        name: userDetails?.name ?? authData?.currUser?.name ?? "",
+        age: userDetails?.age ?? authData?.currUser?.age ?? null,
+        gender: userDetails?.gender ?? authData?.currUser?.gender ?? "",
+        email: field === "email"
+          ? value
+          : sanitizeEmail(userDetails?.email ?? authData?.currUser?.email),
+        contact: field === "contact"
+          ? value
+          : sanitizePhone(userDetails?.contact ?? authData?.currUser?.contact),
+      };
+      try {
+        await axios.put(`/apiV1/user/${id}/`, fullPayload);
+        return;
+      } catch (putError) {
+        throw putError?.response ? putError : patchError;
+      }
+    }
   };
 
   return (

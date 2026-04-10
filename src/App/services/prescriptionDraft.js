@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const DRAFT_BASE = 'https://apidemo.welldonehealth.in/apiV1/prescription-draft/';
+const DRAFT_BASE = '/apiV1/prescription-draft/';
 
 // Returns a single draft object or null if not found
 export async function getPrescriptionDraft(doctor, patient) {

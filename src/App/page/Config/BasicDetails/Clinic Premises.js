@@ -62,6 +62,26 @@ const UPLOAD_META = {
   },
 };
 
+const getStoredValue = (key) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
+const getSelectedBranchId = () => {
+  const selectedBranchDetails = getStoredValue('selectedBranchDetails');
+  const selectedBranch = getStoredValue('selectedBranch');
+
+  return selectedBranchDetails?.id || selectedBranch || null;
+};
+
 const ClinicPremises = () => {
   const navigate = useNavigate();
   const [pageSetupId, setPageSetupId] = useState(null);
@@ -103,14 +123,21 @@ const ClinicPremises = () => {
   const fetchClinicImages = async () => {
     try {
       setLoading(true);
-      const selectedBranch = localStorage.getItem('selectedBranch');
+      const selectedBranch = getSelectedBranchId();
 
       if (!selectedBranch) {
         message.error('No branch selected. Please select a branch first.');
         return;
       }
 
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/page-setup/?branch=${selectedBranch}`);
+      const response = await axios.get("/apiV1/page-setup/", {
+        params: { branch: selectedBranch },
+      });
+      const draftResponse = await axios
+        .get(`/apiV1/abdm/hfr/facility/draft/`, {
+          params: { branch_id: selectedBranch },
+        })
+        .catch(() => null);
 
       if (response.data && response.data.length > 0) {
         const pageSetup = response.data[0];
@@ -140,6 +167,20 @@ const ClinicPremises = () => {
             image_type: 'indoor',
           });
         }
+      } else {
+        setPageSetupId(null);
+      }
+
+      const draftData = draftResponse?.data;
+      if (draftData?.address_proof_type || draftData?.address_proof_name || draftData?.address_proof) {
+        updateUpload('addressProofType', draftData?.address_proof_type || '');
+        updateUpload('addressProofFile', {
+          uid: `address-proof-${selectedBranch}`,
+          name: draftData?.address_proof_name || 'Uploaded address proof',
+          status: 'done',
+          url: draftData?.address_proof || null,
+          uploaded: true,
+        });
       }
     } catch (error) {
       console.error('Error fetching clinic images:', error);
@@ -149,15 +190,38 @@ const ClinicPremises = () => {
     }
   };
 
-  const uploadToBackend = async (file, fieldKey) => {
-    const selectedBranch = localStorage.getItem('selectedBranch');
-    if (!selectedBranch) {
-      message.error('No branch selected. Please select a branch first.');
-      return Upload.LIST_IGNORE;
+  const ensurePageSetupId = async () => {
+    if (pageSetupId) {
+      return pageSetupId;
     }
 
-    if (!pageSetupId) {
-      message.error('Page setup ID not found. Please refresh the page.');
+    const selectedBranch = getSelectedBranchId();
+    if (!selectedBranch) {
+      throw new Error('No branch selected. Please select a branch first.');
+    }
+
+    const formData = new FormData();
+    formData.append('branch', selectedBranch);
+
+    const response = await axios.post('/apiV1/page-setup/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    const createdPageSetupId = response?.data?.id;
+    if (!createdPageSetupId) {
+      throw new Error('Page setup could not be created.');
+    }
+
+    setPageSetupId(createdPageSetupId);
+    return createdPageSetupId;
+  };
+
+  const uploadToBackend = async (file, fieldKey) => {
+    const selectedBranch = getSelectedBranchId();
+    if (!selectedBranch) {
+      message.error('No branch selected. Please select a branch first.');
       return Upload.LIST_IGNORE;
     }
 
@@ -173,17 +237,22 @@ const ClinicPremises = () => {
     formData.append('images', file);
 
     try {
+      const resolvedPageSetupId = await ensurePageSetupId();
+      formData.set('page_setup', resolvedPageSetupId);
+
       const existing = uploads[fieldKey];
       if (existing?.id) {
         try {
-          await axios.delete(`https://apidemo.welldonehealth.in/apiV1/page-setup-images/?image_id=${existing.id}`);
+          await axios.delete("/apiV1/page-setup-images/", {
+            params: { image_id: existing.id },
+          });
         } catch (deleteError) {
           console.error('Error replacing existing image:', deleteError);
         }
       }
 
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/page-setup-images/',
+        "/apiV1/page-setup-images/",
         formData,
         {
           headers: {
@@ -203,7 +272,7 @@ const ClinicPremises = () => {
       message.success(`${meta.title} uploaded successfully`);
     } catch (error) {
       console.error('Error uploading file:', error);
-      message.error(`Failed to upload ${meta.title}`);
+      message.error(error?.response?.data?.message || error?.message || `Failed to upload ${meta.title}`);
     } finally {
       setUploadingField('');
     }
@@ -248,7 +317,9 @@ const ClinicPremises = () => {
     }
 
     try {
-      await axios.delete(`https://apidemo.welldonehealth.in/apiV1/page-setup-images/?image_id=${currentFile.id}`);
+      await axios.delete("/apiV1/page-setup-images/", {
+        params: { image_id: currentFile.id },
+      });
       updateUpload(fieldKey, null);
       message.success('File removed successfully');
     } catch (error) {
@@ -258,7 +329,46 @@ const ClinicPremises = () => {
   };
 
   const handleAddAddressProof = () => {
-    message.success('Address proof added to the draft');
+    const selectedBranch = getSelectedBranchId();
+    if (!selectedBranch) {
+      message.error('No branch selected. Please select a branch first.');
+      return;
+    }
+
+    if (!uploads.addressProofType || !uploads.addressProofFile?.originFileObj) {
+      message.error('Please select address proof type and upload the address proof.');
+      return;
+    }
+
+    setUploadingField('addressProofFile');
+
+    const formData = new FormData();
+    formData.append("branch_id", selectedBranch);
+    formData.append("upload_type", "address_proof");
+    formData.append("file", uploads.addressProofFile.originFileObj);
+
+    axios.post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    })
+      .then((response) => {
+        updateUpload('addressProofFile', {
+          uid: response?.data?.id || `address-proof-${selectedBranch}`,
+          name: uploads.addressProofFile?.name || 'Uploaded address proof',
+          status: 'done',
+          url: response?.data?.file || response?.data?.url || null,
+          uploaded: true,
+        });
+        message.success('Address proof uploaded successfully');
+      })
+      .catch((error) => {
+        console.error('Error uploading address proof:', error);
+        message.error(error?.response?.data?.message || 'Failed to upload address proof');
+      })
+      .finally(() => {
+        setUploadingField('');
+      });
   };
 
   const handleSave = (isDraft) => {

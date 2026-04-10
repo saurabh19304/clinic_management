@@ -19,6 +19,7 @@ import "slick-carousel/slick/slick-theme.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import { YoutubeFilled } from "@ant-design/icons";
 import Logo from "../../assest/images/welldone.png"
+import { BASE_URL } from "../../utils/apiConfig";
 
 /**
  * Calculates the timestamp for the upcoming 01:00 AM.
@@ -41,7 +42,7 @@ const getNext1AMTimestamp = () => {
 
 // Configure axios with proper base URL for iOS compatibility
 const api = axios.create({
-  baseURL: "https://apidemo.welldonehealth.in",
+  baseURL: BASE_URL.replace(/\/$/, ""),
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',

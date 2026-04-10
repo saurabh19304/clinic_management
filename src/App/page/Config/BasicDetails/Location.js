@@ -5,6 +5,7 @@ import {
   Typography,
   Card,
   Space,
+  Skeleton,
   message,
   Row,
   Col,
@@ -75,7 +76,15 @@ const MapComponent = () => {
   };
 
   const handleLinkChange = (event) => {
+    const nextValue = event.target.value;
+    if (/<iframe|src\s*=/.test(nextValue)) {
+      setIframeLoading(true);
+    }
     setEmbedLink(event.target.value);
+  };
+
+  const handleLinkPaste = () => {
+    setIframeLoading(true);
   };
 
   const handleIframeLoad = () => {
@@ -166,6 +175,7 @@ const MapComponent = () => {
                     placeholder="Paste your embedded map link"
                     value={embedLink}
                     onChange={handleLinkChange}
+                    onPaste={handleLinkPaste}
                     autoSize={{ minRows: 2, maxRows: 4 }}
                     style={{ marginBottom: "20px" }}
                     disabled={iframeLoading}
@@ -185,44 +195,31 @@ const MapComponent = () => {
                 </div>
               </Form.Item>
 
-              {iframeSrc && (
+              {(iframeSrc || iframeLoading) && (
                 <Card style={{ marginBottom: "20px", position: "relative" }}>
                   {iframeLoading && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        backgroundColor: "rgba(255, 255, 255, 0.8)",
-                        zIndex: 1,
-                        minHeight: "400px",
-                      }}
-                    >
-                      <Spin size="large" tip="Loading map..." />
+                    <div style={{ minHeight: "400px", padding: "8px 0" }}>
+                      <Skeleton active title={{ width: "40%" }} paragraph={{ rows: 8 }} />
                     </div>
                   )}
-                  <iframe
-                    src={iframeSrc}
-                    title="Clinic Location Map"
-                    width="100%"
-                    height="400"
-                    loading="eager"
-                    style={{ 
-                      border: 0,
-                      opacity: iframeLoading ? 0.3 : 1,
-                      transition: "opacity 0.3s ease"
-                    }}
-                    allowFullScreen=""
-                    aria-hidden="false"
-                    tabIndex="0"
-                    onLoad={handleIframeLoad}
-                    onError={handleIframeError}
-                  ></iframe>
+                  {iframeSrc ? (
+                    <iframe
+                      src={iframeSrc}
+                      title="Clinic Location Map"
+                      width="100%"
+                      height="400"
+                      loading="eager"
+                      style={{ 
+                        border: 0,
+                        display: iframeLoading ? "none" : "block",
+                      }}
+                      allowFullScreen=""
+                      aria-hidden="false"
+                      tabIndex="0"
+                      onLoad={handleIframeLoad}
+                      onError={handleIframeError}
+                    ></iframe>
+                  ) : null}
                 </Card>
               )}
 

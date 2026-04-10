@@ -22,6 +22,7 @@ const MESSAGE_KEYS = {
 };
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const GST_REGEX = /^[A-Z0-9]{15}$/;
 const PAN_HOLDER_NAME_REGEX = /^[A-Za-z][A-Za-z\s.]{1,78}[A-Za-z.]$/;
 
 const sanitizePanNumber = (value = "") =>
@@ -35,6 +36,12 @@ const sanitizePanHolderName = (value = "") =>
     .replace(/[^A-Za-z\s.]/g, "")
     .replace(/\s{2,}/g, " ")
     .slice(0, 80);
+
+const sanitizeGstNumber = (value = "") =>
+  String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 15);
 
 const handlePanKeyDown = (event) => {
   const allowedKeys = [
@@ -55,12 +62,25 @@ const handlePanKeyDown = (event) => {
   }
 };
 
+const getStoredValue = (key, fallback = null) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 const PanGSTDetails = () => {
   const navigate = useNavigate();
   const [prefillData, setPrefillData] = useState(false);
   const [form] = useForm();
   const [selectedBranchDetails] = useState(
-    JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
+    getStoredValue("selectedBranchDetails", {})
   );
   const [id, setId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -140,7 +160,7 @@ const PanGSTDetails = () => {
     formData.append("pan_number", panNumber);
 
     axios
-      .post("https://apidemo.welldonehealth.in/apiV1/pan/", formData)
+      .post("/apiV1/pan/", formData)
       .then((response) => {
         const { valid, message: apiMessage, status, pan } = response.data;
 
@@ -183,10 +203,10 @@ const PanGSTDetails = () => {
     let val = form.getFieldsValue();
 
     let obj = {
-      pan_number: val.pan_number,
+      pan_number: sanitizePanNumber(val.pan_number),
       pan_holder_name: val.pan_holder_name,
       is_gst: val.is_gst == "yes" ? true : false,
-      gst_no: val.gst_no,
+      gst_no: sanitizeGstNumber(val.gst_no),
       gst_holder_name: val?.gst_holder_name,
       qualification: val?.qualification,
       branch: selectedBranchDetails?.id,
@@ -392,11 +412,26 @@ const PanGSTDetails = () => {
                     label="is this business registered for GST?"
                     required
                     shouldUpdate
+                    rules={[
+                      { required: true, message: "Please enter GST number" },
+                      {
+                        len: 15,
+                        message: "GST number must be exactly 15 characters",
+                      },
+                      {
+                        pattern: GST_REGEX,
+                        message: "GST number must contain letters and numbers only",
+                      },
+                    ]}
+                    normalize={(value) => sanitizeGstNumber(value)}
                   >
                     <Input
+                      maxLength={15}
+                      inputMode="latin"
+                      onKeyDown={handlePanKeyDown}
                       onChange={(e) => {
                         form.setFieldsValue({
-                          gst_no: e.target.value?.toUpperCase(),
+                          gst_no: sanitizeGstNumber(e.target.value),
                         });
                       }}
                       placeholder="Enter your GSTIN *"

@@ -35,6 +35,9 @@ jest.mock("../../component/Dashboard/MiniOnboardingModal", () => (props) =>
   ) : null
 );
 jest.mock("antd/es/tabs/TabPane", () => (props) => <div>{props.children}</div>);
+jest.mock("qrcode.react", () => (props) => (
+  <div data-testid="qr-code">{props.value}</div>
+));
 
 const axios = require("axios");
 
@@ -116,7 +119,7 @@ describe("SelectOffice - subscription validation", () => {
       name: /new clinic\/ hospital/i,
     });
 
-    userEvent.click(newClinicButton);
+    await userEvent.click(newClinicButton);
 
     expect(message.warning).toHaveBeenCalledWith(
       "You need an active subscription to add a new clinic/hospital."
@@ -124,5 +127,31 @@ describe("SelectOffice - subscription validation", () => {
     expect(
       screen.queryByTestId("create-clinic-modal")
     ).not.toBeInTheDocument();
+  });
+
+  test("opens a clinic-specific QR modal from the office address action", async () => {
+    render(
+      <MemoryRouter>
+        <SelectOffice />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(axios.get).toHaveBeenCalledWith("apiV1/user-branch/");
+    });
+
+    await screen.findByText("Clinic Alpha");
+
+    const qrButton = screen.getByRole("button", {
+      name: /show qr code for clinic alpha/i,
+    });
+
+    await userEvent.click(qrButton);
+
+    expect(screen.getByTestId("clinic-qr-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("qr-code")).toHaveTextContent(
+      "http://localhost:3000/search-listing?is_hospital=false&branch_id=11&clinic_id=11"
+    );
+    expect(screen.getByTestId("qr-code")).toHaveTextContent("clinic=Clinic+Alpha");
   });
 });

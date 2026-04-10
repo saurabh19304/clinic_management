@@ -1,85 +1,103 @@
-import {
-  CaretRightOutlined,
-  CloseCircleFilled,
-  CloseOutlined,
-  DeleteOutlined,
-  DollarCircleOutlined,
-  EditOutlined,
-  EnterOutlined,
-  FilePdfOutlined,
-  HistoryOutlined,
-  InfoCircleOutlined,
-  LogoutOutlined,
-  PlusOutlined,
-  RightOutlined,
-  SearchOutlined,
-  SendOutlined,
-  PhoneOutlined,
-  MailOutlined,
-  DownOutlined,
-  SettingOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
-import {
-  Input,
-  Button,
-  Select,
-  Tag,
-  Checkbox,
-  AutoComplete,
-  message,
-  InputNumber,
-  Form,
-  Modal,
-  Table,
-  Space,
-  Collapse,
-  Empty,
-  Drawer,
-  Tooltip,
-  Spin,
-  DatePicker,
-  Popconfirm,
-  Switch,
-  Avatar,
-} from "antd";
-import axios from "axios";
-import React, { useEffect, useState, useRef, useCallback } from "react";
-import dayjs from "dayjs";
-import { add, format } from "../../utils/timeProvider";
-import { useData } from "../../../context/data-context";
-import PrescriptionPreview from "./PrescriptionPreview/index";
-import { useLocation, useNavigate } from "react-router-dom";
-import moment from "moment";
-import TextArea from "antd/es/input/TextArea";
-import MedicineMetrics from "./MedicineMetrics";
-import MyDesktop from "../../component/UtilComponents/MyDesktop";
-import getRandomColor from "../../component/UtilComponents/getRandomColor";
-import _ from "lodash";
-import AnatomyDrawer from "../../component/AnatomyDrawer";
-import "./index.css";
-import "../Dashboard/index.css";
-import PrescriptionViewStep from "./PrescriptionViewStep";
-import TemplateDrawer from "../../component/TemplateDrawer";
-import printPrescription from "../../utils/printPrescription";
-import getPrescriptionBody from "./getPrescriptionBody";
-import LimitExceedModal from "./LimitExceedModal";
-import PaymentModal from "../../component/PaymentModal";
-import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
-import { getAllTranslated } from "../../utils/getTranslations";
-import SymptomSeverityModal from "./SymptomSeverityModal/index";
-import { followupOptions, mapPatientPrefix, getFollowUpDisplayText} from "../../utils/constants";
-import calculateAge from "../../utils/calculateAge";
-import SectionHeader from "./components/SectionHeader";
-import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import MedicineTableHeader from "./components/MedicineTableHeader";
-import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
-import AddNewQuestionModal from "../../component/MedicalHistoryModal";
-import DictationParser from "../../component/DictationParser";
-import ReportReader, { isOutOfRange } from "../../component/ReportReader";
+// import {
+//   CalendarOutlined,
+//   CaretRightOutlined,
+//   CloseCircleFilled,
+//   CloseOutlined,
+//   DeleteOutlined,
+//   DollarCircleOutlined,
+//   EditOutlined,
+//   EnterOutlined,
+//   FilePdfOutlined,
+//   HistoryOutlined,
+//   InfoCircleOutlined,
+//   LeftOutlined,
+//   LogoutOutlined,
+//   PlusOutlined,
+//   RightOutlined,
+//   SearchOutlined,
+//   SendOutlined,
+//   YoutubeFilled,
+//   PhoneOutlined,
+//   MailOutlined,
+//   ArrowRightOutlined,
+//   RightCircleFilled,
+//   DownOutlined,
+//   SettingOutlined
+// } from "@ant-design/icons";
 
+// import {
+//   Input,
+//   Button,
+//   Select,
+//   Tag,
+//   Divider,
+//   AutoComplete,
+//   Upload,
+//   message,
+//   InputNumber,
+//   Form,
+//   Modal,
+//   Table,
+//   Space,
+//   Image,
+//   Collapse,
+//   Empty,
+//   Drawer,
+//   Tooltip,
+//   Spin,
+//   Card,
+//   Calendar, 
+//   DatePicker,
+//   Popconfirm,
+//   Steps,
+//   Col,
+//   Switch,
+//   List,
+// } from "antd";
 
+// import { UploadOutlined, UserOutlined } from "@ant-design/icons";
+// import axios from "axios";
+// import React, { useEffect, useState, useRef, useCallback } from "react";
+// import dayjs from "dayjs";
+// import { now, add, format } from "../../utils/timeProvider";
+// import { Avatar } from "antd";
+// import { useData } from "../../../context/data-context";
+// import PrescriptionPreview from "./PrescriptionPreview/index";
+
+// import PdfImg from "../../assest/images/pdf.png";
+// import { useLocation, useNavigate } from "react-router-dom";
+// import moment from "moment";
+// import { validateSection as validateSectionModule, validateAllSections, validateStep as validateStepModule } from "./validateSection";
+// import TextArea from "antd/es/input/TextArea";
+// import MedicineMetrics from "./MedicineMetrics";
+// import MyDesktop from "../../component/UtilComponents/MyDesktop";
+// import getRandomColor from "../../component/UtilComponents/getRandomColor";
+// import _ from "lodash";
+// import AnatomyDrawer from "../../component/AnatomyDrawer";
+// import "./index.css";
+// import "../Dashboard/index.css";
+// import PrescriptionViewStep from "./PrescriptionViewStep";
+// import TemplateDrawer from "../../component/TemplateDrawer";
+// import printPrescription from "../../utils/printPrescription";
+// import getPrescriptionBody from "./getPrescriptionBody";
+// import LimitExceedModal from "./LimitExceedModal";
+// import PaymentModal from "../../component/PaymentModal";
+// import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
+// import { getAllTranslated } from "../../utils/getTranslations";
+// import SymptomSeverityModal from "./SymptomSeverityModal/index";
+// import { followupOptions, mapPatientPrefix, getFollowUpDisplayText} from "../../utils/constants";
+// import calculateAge from "../../utils/calculateAge";
+// import SectionHeader from "./components/SectionHeader";
+// import PrescriptionStep from "./components/PrescriptionStep";
+// import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
+// import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+// import MedicineTableHeader from "./components/MedicineTableHeader";
+// import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
+
+// // Helper function to capitalize first letter
+// const capitalizeFirstLetter = (str) => {
+//   if (!str) return str;
+//   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 // };
 
 // // Helper function to get week number of the month
@@ -532,7 +550,9 @@ import ReportReader, { isOutOfRange } from "../../component/ReportReader";
 //   const [prescription, setPrescription] = useState([]);
 //   const [prescriptionIds, setPrescriptionIds] = useState([]);
 //   const [options, setOptions] = useState([]);
-//   const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState([]);
+//   const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState(
+//     []
+//   );
 //   const [value, setValue] = useState("");
 //   const [firstSuggestion, setFirstSuggestion] = useState(null);
 //   const [medicineSearching, setMedicineSearching] = useState(false);
@@ -8550,6 +8570,106 @@ import ReportReader, { isOutOfRange } from "../../component/ReportReader";
 //   );
 // }
 
+// export default PrescriptionModel;
+
+
+import {
+  CalendarOutlined,
+  CaretRightOutlined,
+  CloseCircleFilled,
+  CloseOutlined,
+  DeleteOutlined,
+  DollarCircleOutlined,
+  EditOutlined,
+  EnterOutlined,
+  FilePdfOutlined,
+  HistoryOutlined,
+  InfoCircleOutlined,
+  LeftOutlined,
+  LogoutOutlined,
+  PlusOutlined,
+  RightOutlined,
+  SearchOutlined,
+  SendOutlined,
+  YoutubeFilled,
+  PhoneOutlined,
+  MailOutlined,
+  ArrowRightOutlined,
+  RightCircleFilled,
+  DownOutlined,
+  SettingOutlined,
+  UploadOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import {
+  Input,
+  Button,
+  Select,
+  Tag,
+  Divider,
+  AutoComplete,
+  Upload,
+  message,
+  InputNumber,
+  Form,
+  Modal,
+  Table,
+  Space,
+  Image,
+  Collapse,
+  Empty,
+  Drawer,
+  Tooltip,
+  Spin,
+  Card,
+  Calendar,
+  DatePicker,
+  Popconfirm,
+  Steps,
+  Col,
+  Switch,
+  List,
+  Avatar,
+} from "antd";
+import axios from "axios";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import dayjs from "dayjs";
+import { now, add, format } from "../../utils/timeProvider";
+import { useData } from "../../../context/data-context";
+import PrescriptionPreview from "./PrescriptionPreview/index";
+
+import PdfImg from "../../assest/images/pdf.png";
+import { useLocation, useNavigate } from "react-router-dom";
+import moment from "moment";
+import { validateSection as validateSectionModule, validateAllSections, validateStep as validateStepModule } from "./validateSection";
+import TextArea from "antd/es/input/TextArea";
+import MedicineMetrics from "./MedicineMetrics";
+import MyDesktop from "../../component/UtilComponents/MyDesktop";
+import getRandomColor from "../../component/UtilComponents/getRandomColor";
+import _ from "lodash";
+import AnatomyDrawer from "../../component/AnatomyDrawer";
+import "./index.css";
+import "../Dashboard/index.css";
+import PrescriptionViewStep from "./PrescriptionViewStep";
+import TemplateDrawer from "../../component/TemplateDrawer";
+import printPrescription from "../../utils/printPrescription";
+import getPrescriptionBody from "./getPrescriptionBody";
+import LimitExceedModal from "./LimitExceedModal";
+import PaymentModal from "../../component/PaymentModal";
+import PostPrescriptionGenerationModal from "./PostPrescriptionGenerationModal";
+import { getAllTranslated } from "../../utils/getTranslations";
+import SymptomSeverityModal from "./SymptomSeverityModal/index";
+import { followupOptions, mapPatientPrefix, getFollowUpDisplayText} from "../../utils/constants";
+import calculateAge from "../../utils/calculateAge";
+import SectionHeader from "./components/SectionHeader";
+import PrescriptionStep from "./components/PrescriptionStep";
+import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import MedicineTableHeader from "./components/MedicineTableHeader";
+import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
+import AddNewQuestionModal from "../../component/MedicalHistoryModal";
+import GroupIcon from "../../assest/images/Group.png";
+
 // Helper function to capitalize first letter
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -8652,6 +8772,7 @@ const MOST_USED_HISTORY = [
   "Diabetes"
 ];
 function PrescriptionModel() {
+  const [form] = Form.useForm();
   const [addNewDrugForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
   const [vitalsForm] = Form.useForm();
@@ -8674,7 +8795,7 @@ const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes'); // Track active section for nav highlighting
-  const [activeSubSection, setActiveSubSection] = useState('');
+  const [activeSubSection, setActiveSubSection] = useState('complaints');
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -8694,47 +8815,60 @@ const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "
   const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
   const [emrSettings, setEmrSettings] = useState({});
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
-  const [, setEmrSettingsError] = useState(false);
-  const [adviceSuggestionsEnabled] = useState(true);
+  const [emrSettingsError, setEmrSettingsError] = useState(false);
 
+  const [adviceSuggestionsEnabled, setAdviceSuggestionsEnabled] = useState(true);
+
+  // Ref for scroll container
   const scrollContainerRef = useRef(null);
 
+  // Section refs
   const clinicNotesRef = useRef(null);
   const medicinesRef = useRef(null);
   const followUpRef = useRef(null);
   const diagnosticRef = useRef(null);
   const investigationsRef = useRef(null);
 
+  // Subsection refs for Clinic Notes
   const medicalHistoryRef = useRef(null);
   const complaintsRef = useRef(null);
   const summaryRef = useRef(null);
   const diagnosisRef = useRef(null);
   const findingsRef = useRef(null);
-  const observationsSubRef = useRef(null); 
+  const observationsSubRef = useRef(null); // New observations subsection ref
 
+  // Subsection refs for Medicines
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
   const medicineSearchRef = useRef(null);
 
+  // Subsection refs for Follow Up
   const followUpDateRef = useRef(null);
   const adviceRef = useRef(null);
   const instructionsRef = useRef(null);
+
+  // Subsection refs for Diagnostic
   const diagnosticTestsRef = useRef(null);
+
+  // Findings search state
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [findingsSearchOptions, setFindingsSearchOptions] = useState([]);
   const [findingsSearchLoading, setFindingsSearchLoading] = useState(false);
 
+  // Observations state
   const [observationField, setObservationField] = useState("");
   const [observations, setObservations] = useState([]);
-  const [observationFile] = useState([]);
-  const [observationTagList] = useState([]);
+  const [observationFile, setObservationFile] = useState([]);
+  const [observationTagList, setObservationTagList] = useState([]);
 
+  // Diagnostic search state
   const [diagnosticSearchField, setDiagnosticSearchField] = useState("");
   const [diagnosticSearchOptions, setDiagnosticSearchOptions] = useState([]);
   const [diagnosticSearchLoading, setDiagnosticSearchLoading] = useState(false);
   const [diagnosticSearchTimeout, setDiagnosticSearchTimeout] = useState(null);
 const [savingDiagnostic, setSavingDiagnostic] = useState(false);
 
+  // Advice and Instruction search state
   const [adviceSearchField, setAdviceSearchField] = useState("");
   const [adviceSearchOptions, setAdviceSearchOptions] = useState([]);
   const [adviceSearchLoading, setAdviceSearchLoading] = useState(false);
@@ -8745,34 +8879,44 @@ const [savingDiagnostic, setSavingDiagnostic] = useState(false);
   const [instructionSearchLoading, setInstructionSearchLoading] = useState(false);
   const [recentInstructions, setRecentInstructions] = useState([]);
 
+  // New state variables for improved search and save functionality
   const [adviceSearchTimeout, setAdviceSearchTimeout] = useState(null);
   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
   const [savingAdvice, setSavingAdvice] = useState(false);
   const [savingInstruction, setSavingInstruction] = useState(false);
 
-  const [, setMedicineSearchTerm] = useState("");
+  // Medicine search state for Add Drug drawer
+  const [medicineSearchTerm, setMedicineSearchTerm] = useState("");
   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
   const [medicineSearchLoading, setMedicineSearchLoading] = useState(false);
+
+  // Composition search state for Add Drug drawer
   const [compositionSearchField, setCompositionSearchField] = useState("");
   const [compositionSearchResults, setCompositionSearchResults] = useState([]);
   const [compositionSearchLoading, setCompositionSearchLoading] = useState(false);
 
+  // Clinic timings state for follow-up validation
   const [clinicTimings, setClinicTimings] = useState([]);
-  const [, setLoadingTimings] = useState(false);
+  const [loadingTimings, setLoadingTimings] = useState(false);
 
-  const [, setLastPrescriptionData] = useState(null);
-  const [, setDataSource] = useState(null); 
-  const [, setLoadingLastCase] = useState(false);
+  // ADD THESE NEW STATE VARIABLES:
+const [lastPrescriptionData, setLastPrescriptionData] = useState(null);
+const [dataSource, setDataSource] = useState(null); // 'draft', 'last-case', or null
+const [loadingLastCase, setLoadingLastCase] = useState(false);
 
 
+//Medical History
 const [medicalHistoryData, setMedicalHistoryData] = useState({
   mostUsed: [],
   medicalProblems: [],
-  surgicalHistory: { hasDone: null, items: [] }, 
+  surgicalHistory: { hasDone: null, items: [] }, // Yes / No / Don't Know
   familyHistory: [],
+  lifestyle: [],
   socialBehavioral: [],
   riskFactors: [],
+  otherSpecifiedDisease: [],
   allergicInfo: { food: [], drug: [], others: [], otherText: "" },
+  travelHistory: [],
   otherMedicalHistory: [],
   other: { hospitalization: "", significantHistory: "" },
   custom: []
@@ -8781,116 +8925,46 @@ const [medicalHistoryData, setMedicalHistoryData] = useState({
 const [medicalHistorySearch, setMedicalHistorySearch] = useState("");
 const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
 
-  const [showComplaintGroupModal, setShowComplaintGroupModal] = useState(false);
-  const [complaintGroupModalMode, setComplaintGroupModalMode] = useState("select");
-  const [complaintGroupName, setComplaintGroupName] = useState("");
-  const [complaintGroups, setComplaintGroups] = useState([]);
-  const [selectedComplaintGroupIds, setSelectedComplaintGroupIds] = useState([]);
-
-  const openComplaintGroupModal = useCallback((mode) => {
-    setComplaintGroupModalMode(mode);
-    setShowComplaintGroupModal(true);
-    if (mode === "create") {
-      setComplaintGroupName("");
-    }
-  }, []);
-
-  const handleSaveComplaintGroup = useCallback(() => {
-    const groupName = complaintGroupName.trim();
-    if (!groupName) {
-      message.warning("Enter a group name first.");
-      return;
-    }
-
-    if (!selectedSymptoms.length) {
-      message.info("Add at least one complaint before creating a group.");
-      return;
-    }
-
-    const items = selectedSymptoms.map((item) => ({
-      id: item?.id ?? item?.symptomes ?? item?.label ?? item?.name,
-      symptomes: item?.symptomes ?? item?.label ?? item?.name ?? "",
-      value: item?.value ?? item?.symptomes ?? item?.label ?? item?.name ?? "",
-      data: item?.data ?? item,
-    }));
-
-    const newGroup = {
-      id: `complaint-group-${Date.now()}`,
-      name: groupName,
-      items,
-    };
-
-    setComplaintGroups((prev) => [...prev, newGroup]);
-    setSelectedComplaintGroupIds((prev) => [...prev, newGroup.id]);
-    setShowComplaintGroupModal(false);
-    setComplaintGroupName("");
-    message.success("Complaint group created.");
-  }, [complaintGroupName, selectedSymptoms]);
-
-  const handleApplyComplaintGroups = useCallback(() => {
-    const groupsToApply = complaintGroups.filter((group) =>
-      selectedComplaintGroupIds.includes(group.id)
-    );
-
-    if (!groupsToApply.length) {
-      setShowComplaintGroupModal(false);
-      return;
-    }
-
-    const mergedSymptoms = [...selectedSymptoms];
-    const seenKeys = new Set(
-      mergedSymptoms.map((item) => String(item?.id ?? item?.symptomes ?? item?.label ?? item?.name ?? "").toLowerCase())
-    );
-
-    groupsToApply.forEach((group) => {
-      (group.items || []).forEach((item) => {
-        const key = String(item?.id ?? item?.symptomes ?? item?.label ?? item?.name ?? "").toLowerCase();
-        if (!key || seenKeys.has(key)) return;
-        seenKeys.add(key);
-        mergedSymptoms.push(item);
-      });
-    });
-
-    setSelectedSymptoms(mergedSymptoms);
-    setSymptoms(
-      mergedSymptoms.map((item) => item?.symptomes ?? item?.label ?? item?.name ?? "").filter(Boolean)
-    );
-    setShowComplaintGroupModal(false);
-    message.success("Complaint groups applied.");
-  }, [complaintGroups, selectedComplaintGroupIds, selectedSymptoms]);
-
   const validateSymptomInput = (input) => {
+    // Allow alphanumeric, spaces, commas, periods, and basic punctuation
     // const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
     const validRegex = /^[A-Za-z0-9 @#Ã‚Â£_&\-?/)(.,:]+$/;
 
     return validRegex.test(input);
   };
 
+  // Helper function to safely check EMR settings
   const getEmrSetting = (section, property = 'show', defaultValue = true) => {
     if (emrSettingsLoading) return defaultValue;
     return emrSettings?.[section]?.[property] ?? defaultValue;
   };
 
+  // Function to scroll to section
   const scrollToSection = (sectionId, subsectionId = null) => {
     setActiveSection(subsectionId || sectionId);
 
+    // Map section IDs to their corresponding refs
     const sectionRef = {
       'clinic-notes': clinicNotesRef,
       'medicines': medicinesRef,
       'investigations': investigationsRef,
       'follow-up': followUpRef,
       'diagnostic': diagnosticRef,
+      // Subsections under Clinic Notes
       'medical-history': medicalHistoryRef,
       'complaints': complaintsRef,
       'summary': summaryRef,
       'diagnosis': diagnosisRef,
       'findings': findingsRef,
-      'observations-sub': observationsSubRef, 
+      'observations-sub': observationsSubRef, // New observations subsection
+      // Subsections under Medicines
       'medicine-list': medicineListRef,
       'medicine-notes': medicineNotesRef,
+      // Subsections under Follow Up
       'followup-date': followUpDateRef,
       'advice': adviceRef,
       'instructions': instructionsRef,
+      // Subsections under Diagnostic
       'diagnostic-tests': diagnosticTestsRef
     }[subsectionId || sectionId];
 
@@ -8899,6 +8973,7 @@ const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
     }
   };
 
+  // Function to fetch clinic timings
   const fetchClinicTimings = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
     
@@ -8909,7 +8984,8 @@ const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
 
     setLoadingTimings(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
+      const response = await axios.get(`/apiV1/timings/`, { params: { branch: branchId } });
+      console.log('Full response:', response.data);
     
       if (response.data && response.data.length > 0) {
         const timings = response.data[0].timing_json || [];
@@ -8918,6 +8994,21 @@ const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
 
         
         
+        // Log the clinic timings for debugging
+        console.log('Clinic timings loaded:', timings);
+        
+        // Check if Sunday is closed
+         const sundayTiming = timings.find(timing => timing.day === 'Sunday');
+        if (sundayTiming) {
+        console.log('Sunday timing found:', sundayTiming);
+        if (sundayTiming.is_open === false) {
+          console.log('Clinic is closed on Sundays');
+        } else {
+          console.log('Clinic is open on Sundays');
+        }
+      } else {
+        console.log('No Sunday timing found');
+      }
     }
   
     } catch (error) {
@@ -8927,23 +9018,50 @@ const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
+  // Fetch clinic timings when component mounts or branch changes
   useEffect(() => {
     fetchClinicTimings();
   }, [fetchClinicTimings]);
+
+  // Debug clinic timings - ADD THIS RIGHT AFTER THE ABOVE useEffect
+useEffect(() => {
+  console.log('=== CLINIC TIMINGS DEBUG ===');
+  console.log('Clinic timings array:', clinicTimings);
+  if (clinicTimings && clinicTimings.length > 0) {
+    clinicTimings.forEach(timing => {
+      console.log(`Day: ${timing.day}, is_open: ${timing.is_open}, isOpen: ${timing.isOpen}`);
+    });
+    
+    const sundayTiming = clinicTimings.find(timing => timing.day === 'Sunday');
+    console.log('Sunday timing details:', sundayTiming);
+    if (sundayTiming) {
+      console.log('Is Sunday closed?', sundayTiming.is_open === false || sundayTiming.isOpen === false);
+    }
+  }
+  console.log('=== END DEBUG ===');
+}, [clinicTimings]);
+
+  // Function to check if a day is open
   const isDayOpen = useCallback((date) => {
      if (!clinicTimings || clinicTimings.length === 0) {
+    console.log('No clinic timings available, assuming open');
     return true;
   }
   
     
     const dayName = date.format('dddd');
     const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+     console.log(`Checking ${dayName}:`, dayTiming);
+  
+  // If no timing found for this day, assume clinic is open
   if (!dayTiming) {
+    console.log(`No timing found for ${dayName}, assuming open`);
     return true;
   }
   
  
 const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
+  console.log(`Clinic is ${isClosed ? 'CLOSED' : 'OPEN'} on ${dayName}`);
   
   return !isClosed;
 }, [clinicTimings]);
@@ -8952,16 +9070,19 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     setEmrSettingsLoading(true);
     setEmrSettingsError(false);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/emr-settings/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/emr-settings/${selectedDoctor}/`);
       setEmrSettings(response.data);
       return response.data;
     } catch (error) {
       console.error("Error fetching EMR settings:", error);
       setEmrSettingsError(true);
 
+      // Don't show error message for 404 (settings not found) as it's expected for new doctors
       if (error?.response?.status !== 404) {
         message.error("Failed to fetch EMR settings");
       }
+
+      // Set default EMR settings if fetch fails
       const defaultSettings = {
         symptoms: { show: true, mode: 'physician' },
         observations: { show: true },
@@ -8982,19 +9103,24 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     }
   }
 
+  // Fetch EMR settings on component mount
   useEffect(() => {
     if (selectedDoctor) {
       fetchEMRSettings()
+        .then(settings => {
+          console.log("EMR settings loaded:", settings);
+        })
         .catch(error => {
           console.error("Failed to load EMR settings:", error);
         });
     }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDoctor]);
 
+  // Intersection Observer to update active section based on scroll position
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
+        // Find the first visible section - top-most in viewport
         const visibleEntry = entries.find(entry => entry.isIntersecting);
 
         if (visibleEntry) {
@@ -9003,27 +9129,32 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       },
       {
         root: scrollContainerRef.current,
-        rootMargin: '-5px 0px -95% 0px', 
-        threshold: 0.01 
+        rootMargin: '-5px 0px -95% 0px', // Heavily biased toward the top of viewport
+        threshold: 0.01 // Trigger with minimal visibility
       }
     );
 
+    // Observe all section elements
     const sections = [
       clinicNotesRef.current,
       medicinesRef.current,
       investigationsRef.current,
       followUpRef.current,
       diagnosticRef.current,
+      // Subsections under Clinic Notes
       complaintsRef.current,
       summaryRef.current,
       diagnosisRef.current,
       findingsRef.current,
-      observationsSubRef.current, 
+      observationsSubRef.current, // New observations subsection
+      // Subsections under Medicines
       medicineListRef.current,
       medicineNotesRef.current,
+      // Subsections under Follow Up
       followUpDateRef.current,
       adviceRef.current,
       instructionsRef.current,
+      // Subsections under Diagnostic
       diagnosticTestsRef.current
     ];
 
@@ -9036,8 +9167,9 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
         if (section) observer.unobserve(section);
       });
     };
-  }, [patient]); 
+  }, [patient]); // Add dependencies as needed
 
+  // Rest of the existing state variables
   const [vitalSign, setVitalSign] = useState({
     weight: "",
     weight_unit: "kg",
@@ -9056,61 +9188,70 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     allergy: "",
     spo2: "",
   });
+  const [medicineTemplates, setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
-  const [, setNewSymptom] = useState();
+  const [newSymptom, setNewSymptom] = useState();
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [symptomLoading, setSymptomLoading] = useState(false);
   const [symptomOptions, setSymptomOptions] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
-  const [, setSymptomsTagList] = useState([]);
+  const [symptomsTagList, setSymptomsTagList] = useState([]);
   const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
   const [prefilledObservations, setPrefilledObservations] = useState([]);
 
-  const [symptomFile] = useState([]);
+  const [symptomFile, setSymptomsFile] = useState([]);
 
   const [summaryField, setSummaryField] = useState("");
   const [summaries, setSummaries] = useState([]);
   const [summaryTagList, setSummaryTagList] = useState([]);
-  const [summaryFile] = useState([]);
+  const [summaryFile, setSummaryFile] = useState([]);
 
-  const [findings, setFindings] = useState([]);
-  const [findingsTagList, setFindingsTagList] = useState([]);
-  const [findingsFile] = useState([]);
+  const [findingsField, setFindingsField] = useState(""); // Renamed from observationField
+  const [findings, setFindings] = useState([]); // Renamed from observations
+  const [findingsTagList, setFindingsTagList] = useState([]); // Renamed from observationTagList
+  const [findingsFile, setFindingsFile] = useState([]); // Renamed from observationFile
 
-  const [, setNewDiagnosis] = useState();
+  const [newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
   const [diagnosisLoading, setDiagnosisLoading] = useState(false);
-  const [diagnosis] = useState([]);
+  const [diagnosis, setDiagnosis] = useState([]);
   const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
-  const [diagnosisFile] = useState([]);
+  const [diagnosisFile, setDiagnosisFile] = useState([]);
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
   
+
 
   const [prescription, setPrescription] = useState([]);
   const [prescriptionIds, setPrescriptionIds] = useState([]);
   const [options, setOptions] = useState([]);
-  const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState([]);
+  const [preLoadedPresMedicineList, setPreLoadedPresMedicineList] = useState(
+    []
+  );
   const [value, setValue] = useState("");
   const [firstSuggestion, setFirstSuggestion] = useState(null);
   const [medicineSearching, setMedicineSearching] = useState(false);
   const [rowCount, setRowCount] = useState(0);
 
-  const [files] = useState([]);
+  const [files, setFiles] = useState([]);
 
+  const [adviceField, setAdviceField] = useState("");
   const [advice, setAdvice] = useState([]);
-  const [, setAdviceTagList] = useState([]);
-  const [adviceFile] = useState([]);
+  const [adviceTagList, setAdviceTagList] = useState([]);
+  const [adviceFile, setAdviceFile] = useState([]);
 
+  const [instructionField, setInstructionField] = useState("");
   const [instruction, setInstruction] = useState([]);
-  const [, setInstructionTagList] = useState([]);
-  const [instructionFile] = useState([]);
+  const [instructionTagList, setInstructionTagList] = useState([]);
+  const [instructionFile, setInstructionFile] = useState([]);
 
-  const [labTestFieldValue] = useState("");
-  const [, setLabTestOptions] = useState([]);
+  const [labTestRowCount, setLabTestRowCount] = useState(0);
+  const [labTestFieldValue, setLabTestFieldValue] = useState("");
+  const [labTestOptions, setLabTestOptions] = useState([]);
   const [labTest, setLabTest] = useState([]);
 
+  // Symptom severity modal state (must be declared before buildDraftPayload uses it)
   const [symptomSeverityData, setSymptomSeverityData] = useState({});
   const [symptomSeverityModalData, setSymptomSeverityModalData] = useState({
     open: false,
@@ -9119,13 +9260,16 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       label: "",
     },
   });
+  // Toggle to enable/disable symptom severity popup
   const [enableSymptomPopup, setEnableSymptomPopup] = useState(true);
 
+  // Follow-up state (must be declared before buildDraftPayload uses them)
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
   const [days, setDays] = useState(7);
   const [followupNote, setFollowupNote] = useState("");
 
+  // Investigation System State
   const [investigations, setInvestigations] = useState([{
     id: Date.now(),
     parameter: '',
@@ -9136,6 +9280,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     backendId: null
   }]);
 
+  // Keep ref in sync
   useEffect(() => {
     investigationsStateRef.current = investigations;
   }, [investigations]);
@@ -9159,12 +9304,17 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [prescriptionGeneratedModal, setPrescriptionGeneratedModal] =
     useState(false);
 
+  // Investigation validation function (ref_range is optional)
   const isInvestigationRowIncomplete = useCallback((investigation) => {
     const { parameter, result, unit } = investigation;
     const filledFields = [parameter, result, unit].filter(field => field && field.trim());
 
+    // If some fields are filled but not all required fields, it's incomplete
+    // ref_range is optional and not required for completion
     return filledFields.length > 0 && filledFields.length < 3;
   }, []);
+
+  // Medicine validation function
   const isMedicineIncomplete = useCallback((medicine) => {
     const requiredFields = [
       medicine?.drug_name,
@@ -9181,23 +9331,28 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       return stringValue.length > 0;
     });
 
+    // If some fields are filled but not all required fields, it's incomplete
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   }, []);
 
+  // Helper function to check if an investigation row is incomplete
   const isInvestigationIncomplete = useCallback((investigation) => {
     const hasAnyValue = investigation.parameter?.trim() ||
       investigation.result?.trim() ||
       investigation.unit?.trim() ||
       investigation.ref_range?.trim();
 
-    if (!hasAnyValue) return false; 
+    if (!hasAnyValue) return false; // Empty row is OK
 
+    // If any field has value, all fields must be filled
     return !(investigation.parameter?.trim() &&
       investigation.result?.trim() &&
       investigation.unit?.trim() &&
       investigation.ref_range?.trim());
   }, []);
 
+  // ---------------- Draft state & helpers ----------------
+  // Lightweight flags for draft lifecycle
   const [hasRemoteDraft, setHasRemoteDraft] = useState(false);
 
   const doctorId = dataValue?.dataState?.selectedDoctor;
@@ -9208,12 +9363,18 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     ? `prescription_draft_${doctorId}_${patientId}_${todayKey}`
     : null;
 
+  // Build payload matching backend shape
  const buildDraftPayload = useCallback(() => {
     try {
       const medicineIdsFromState = Array.isArray(prescriptionIds) && prescriptionIds.length
         ? prescriptionIds.filter(Boolean)
         : (Array.isArray(prescription) ? prescription.map(m => m?.id).filter(Boolean) : []);
 
+      const selectedFUOption = Array.isArray(followupOptions)
+        ? followupOptions.find(o => String(o?.value) === String(selectedFollowUp))
+        : null;
+      
+      // Enhanced follow-up string with day names
       const nextFollowUpStr = (selectedFollowUp === -1 && selectedDate)
         ? `On ${dayjs(selectedDate).format("DD MMM YYYY (dddd)")}`
         : getFollowUpDisplayText(selectedFollowUp, selectedDate);
@@ -9221,9 +9382,12 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       const payload = {
         doctor: doctorId,
         patient: patientId,
+        // Include appointment context for backend linkage
         appointment: patient?.appointment_id,
+        appointment_number: patient?.appointment_number,
+        // Medicines
         medicine: medicineIdsFromState,
-        prescription_ids: medicineIdsFromState, 
+        prescription_ids: medicineIdsFromState, // mirror for frontend
         // Backend-expectation: medicine_json is an array of lightweight rows
         // medicine_json: (Array.isArray(prescription)
         //   ? prescription.map(m => ({
@@ -9239,11 +9403,13 @@ medicine_json: (Array.isArray(prescription)
         name: m?.drug_name || m?.product_name || '',
         composition_name: m?.composition_name || '',
         duration: `${m?.durationNumber ?? ''} ${m?.duration ?? ''}`.trim(),
+        // Include tapering data
         isTapering: m?.isTapering || false,
         taperingSteps: m?.taperingSteps || [],
         taper_schedule: m?.taperingSteps || []
       };
       
+      // Include base frequency/Intake only if not tapering or as fallback
       if (!m?.isTapering) {
         base.frequency = m?.frequency;
         base.Intake = m?.Intake;
@@ -9253,20 +9419,26 @@ medicine_json: (Array.isArray(prescription)
       return base;
     })
   : []),
+        // Compatibility: also send full medicine rows at top level aliases some backends expect
         medicine_details: (Array.isArray(prescription) ? prescription : []),
         medicine_data: (Array.isArray(prescription) ? prescription : []),
         medical_note: medicinalNote?.note || '',
+        // Symptoms & Diagnosis
         symptoms: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
+        // Additional symptom fields for backend compatibility and draft restore
         symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
         symptom_file: (symptomFile || []),
-        
+        // Human-readable with severity (used for preview/printing)
+        // Fixed version - only add brackets when there's actual severity data
 symptom_with_severity: (selectedSymptoms || []).map(each => {
   const id = each?.id;
   const severityData = id != null ? symptomSeverityData?.[id] : undefined;
   const name = each?.symptomes || each?.label || each?.name || '';
   
+  // If no severity data at all, return just the name
   if (!severityData || Object.keys(severityData).length === 0) return name;
   
+  // Check if severity data has any meaningful values
   const hasValidSeverityData = 
     (severityData?.facing_since && severityData.facing_since.trim() !== '') ||
     (severityData?.severity && severityData.severity.trim() !== '') ||
@@ -9274,6 +9446,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   
   if (!hasValidSeverityData) return name;
   
+  // Build parts only for non-empty values
   const parts = [];
   if (severityData?.facing_since && severityData.facing_since.trim() !== '') {
     parts.push(`Suffering since ${severityData.facing_since} days`);
@@ -9287,6 +9460,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   
   return parts.length > 0 ? `${name} (${parts.join(', ')})` : name;
 }),
+        // Backend contract: send compact severity array too
         symptoms_json: (selectedSymptoms || [])
           .map(each => {
             const id = each?.id;
@@ -9300,10 +9474,12 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
             };
           })
           .filter(Boolean),
+        // Keep full map as well for internal use/hydration
         symptom_severity_data: symptomSeverityData || {},
         diagnosis: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
         diagnosis_ids: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
         diagnosis_names: (selectedDiagnosis || []).map(e => e?.symptomes || e?.value || e?.name || e?.label || '').filter(Boolean),
+        // Frontend mirrors (normalized for backend and reliable hydration)
         symptoms_data: (selectedSymptoms || []).map(each => ({
           id: each?.id,
           symptoms: each?.symptomes || each?.label || each?.name || ''
@@ -9312,23 +9488,31 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           id: each?.id,
           symptoms: each?.symptomes || each?.label || each?.name || ''
         })).filter(s => s.id),
-      observation: [], 
-      observation_str: [findings || []], 
+         // Findings section (previously called observation)
+      observation: [], // Keep empty for backward compatibility
+      observation_str: [findings || []], // Store findings here for compatibility
       
+      // Proper separate mapping for both sections
       findings: findings || [],
       findings_data: findings || [],
       observations: observations || [],
+      //observations_data: observations || [],
+      //observations_data: [observations] || [[]],
       observations_data: observations || [[]],
         summary: (summaries || []).join(" "),
+        // Lab tests (and diagnostics alias for backend compatibility)
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
         lab_test_data: (labTest || []),
         diagnostics: (labTest || []).map(e => e?.id).filter(Boolean),
         diagnostics_data: (labTest || []),
+        // Advice & Instructions
         advice: (advice || []).join(", "),
         advice_list: (advice || []),
         instruction: (instruction || []).join(", "),
         instruction_list: (instruction || []),
+        // Follow up fields
         next_follow_up: nextFollowUpStr,
+        // Structured follow-up for accurate hydration
         follow_up_selection: {
           type: selectedFollowUp === -1 ? 'date' : 'preset',
           value: selectedFollowUp,
@@ -9339,6 +9523,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           days: typeof days === 'number' ? days : null
         },
         followup_note: followupNote || '',
+        // Persist investigations (only rows with a parameter) - backend may expect 'investigation' or other alias
         investigation: (investigationsStateRef.current || [])
           .filter(inv => inv?.parameter && inv.parameter.trim())
           .map(inv => ({
@@ -9363,10 +9548,11 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
             unit: inv.unit || '',
             ref_range: inv.ref_range || ''
           })),
+        // Frontend mirror for investigations to hydrate as-is
         investigations_data: (investigationsStateRef.current || []),
         vital_sign: {
         ...vitalSign,
-        weight_unit: vitalSign.weight_unit || "kg" 
+        weight_unit: vitalSign.weight_unit || "kg" // Include unit in draft
         },
       };
       console.debug('[Draft] buildDraftPayload', payload);
@@ -9375,18 +9561,20 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       console.warn('Failed to build draft payload', e);
       return null;
     }
-  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, observations, summaries, labTest, advice, instruction, days, selectedDate, selectedFollowUp, followupNote, symptomSeverityData, symptomFile, vitalSign]);
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, getFollowUpDisplayText]); // Added getFollowUpDisplayText to dependencies
   
+  // Hydrate UI state from a draft object (best-effort)
   const hydrateFromDraft = useCallback((draft) => {
     if (!draft) return;
     try {
       console.info('[Draft] hydrateFromDraft -> incoming draft', draft);
 
+      // Hydrate vitals with unit - ADD THIS SECTION
     if (draft.vital_sign) {
       setVitalSign(prev => ({
         ...prev,
         ...draft.vital_sign,
-        weight_unit: draft.vital_sign.weight_unit || "kg" 
+        weight_unit: draft.vital_sign.weight_unit || "kg" // Default to kg if not present
       }));
     }
       // // Medicines (prefer full rows if present: medicine_json.details, medicine_details, medicine_data; then IDs)
@@ -9634,7 +9822,7 @@ if (Array.isArray(details)) {
           }
         }
       }
-      const noteStr = typeof draft.followup_note === 'string' ? draft.followup_note
+      const noteStr = typeof draft.followup_note === 'string' ? draft.followupNote
         : (typeof draft.follow_up_note === 'string' ? draft.follow_up_note : null);
       if (noteStr !== null) setFollowupNote(noteStr);
 
@@ -9768,7 +9956,22 @@ if (Array.isArray(details)) {
     setHasRemoteDraft(false);
   }, [draftStorageKey]);
 
-//   // Save advice to backend with error handling
+  // Manual save (UI) lock and handler
+  const [savingDraft, setSavingDraft] = useState(false);
+  const savingDraftRef = useRef(false);
+  const handleSaveDraftClick = useCallback(async () => {
+    if (savingDraftRef.current) return;
+    savingDraftRef.current = true;
+    setSavingDraft(true);
+    try {
+      await saveDraft();
+    } finally {
+      savingDraftRef.current = false;
+      setSavingDraft(false);
+    }
+  }, [saveDraft]);
+
+  // Save advice to backend with error handling
   const saveAdviceToBackend = useCallback(async (adviceText) => {
     try {
       // Get branch ID and doctor ID from localStorage
@@ -9787,7 +9990,7 @@ if (Array.isArray(details)) {
         doctor: parseInt(doctorId)
       };
       
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
+      await axios.post('/apiV1/advice-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving advice:", error);
@@ -9814,7 +10017,7 @@ if (Array.isArray(details)) {
         doctor: parseInt(doctorId)
       };
       
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
+      await axios.post('/apiV1/instruction-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving instruction:", error);
@@ -9835,7 +10038,7 @@ if (Array.isArray(details)) {
 
       // Check if this finding already exists in the backend
       try {
-        const existingResponse = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+        const existingResponse = await axios.get(`/apiV1/symptomes-catlog/`, {
           params: {
             branch: parseInt(branchId),
             is_observation: true,
@@ -9865,7 +10068,7 @@ if (Array.isArray(details)) {
         is_observation: true
       };
 
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+      const response = await axios.post('/apiV1/symptomes-catlog/', payload);
       console.log('Finding saved to backend successfully');
       return response.data;
     } catch (error) {
@@ -9892,7 +10095,7 @@ if (Array.isArray(details)) {
         is_observation: true
       };
 
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
+      await axios.post('/apiV1/symptomes-catlog/', payload);
       console.log('Observation saved to backend successfully');
     } catch (error) {
       console.error('Failed to save observation to backend:', error);
@@ -9928,7 +10131,7 @@ const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
       branch: parseInt(branchId)
     };
 
-    const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
+    const response = await axios.post('/apiV1/lab-test-catlog/', payload);
     
     // Add the new diagnostic to the list immediately
     if (response.data) {
@@ -10014,7 +10217,7 @@ const handleDiagnosticSearch = useCallback(async (searchText) => {
       return;
     }
 
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/`, {
+    const response = await axios.get(`/apiV1/lab-test-catlog/`, {
       params: {
         search: searchText.trim(),
         branch: parseInt(branchId)
@@ -10081,7 +10284,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         
         if (!doctorId || !branchId) return;
         
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+        const response = await axios.get(`/apiV1/advice-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -10105,7 +10308,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         
         if (!doctorId || !branchId) return;
         
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+        const response = await axios.get(`/apiV1/instruction-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -10143,7 +10346,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
       
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+      const response = await axios.get(`/apiV1/advice-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -10173,7 +10376,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     } finally {
       setAdviceSearchLoading(false);
     }
-  }, [advice, dataValue?.dataState?.selectedBranch, dataValue?.dataState?.selectedDoctor]);
+  }, [advice, dataValue?.dataState?.selectedBranch]);
 
   // Enhanced instruction search handler
   const handleInstructionSearch = useCallback(async (searchText) => {
@@ -10192,7 +10395,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
       
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+      const response = await axios.get(`/apiV1/instruction-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -10221,7 +10424,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     } finally {
       setInstructionSearchLoading(false);
     }
-  }, [instruction, dataValue?.dataState?.selectedBranch, dataValue?.dataState?.selectedDoctor]);
+  }, [instruction, dataValue?.dataState?.selectedBranch]);
 
   // Enhanced save advice function
   const saveAdvice = useCallback(async (e) => {
@@ -10369,8 +10572,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     } else {
       setPatientModal(true);
     }
-    // Intentionally run once on mount to initialize patient context.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleSubSection = (sectionName) => {
@@ -10554,7 +10755,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     if (!doctorId || !medicineId) return [];
 
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medicine-taper-schedule/`, {
+      const response = await axios.get(`/apiV1/medicine-taper-schedule/`, {
         params: {
           doctor: doctorId,
           medicine: medicineId
@@ -10572,7 +10773,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, []);
 
   function fetchVitals() {
-    axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
+    axios.get(`/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
       setVitalSign({
         weight: res.data?.weight,
         weight_unit: res.data?.weight_unit || "kg",
@@ -10602,7 +10803,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }, 300);
 
     return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const handleSearch = useCallback((searchText) => {
@@ -10775,11 +10975,11 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   const addDrugHandler = useCallback(async (values) => {
     const { selectedBranch } = dataValue?.dataState;
     const formData = new FormData();
-    Object.keys(values)?.forEach((key, index) => {
+    Object.keys(values)?.map((key, index) => {
       if (values[key] === undefined) {
         values[key] = null;
       } else {
-        if (key === "product_name" || key === "drug_form")
+        if (key == "product_name" || key == "drug_form")
           formData.append(key, values[key].toUpperCase());
         else
           formData.append(key, values[key]);
@@ -10832,7 +11032,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     } catch (error) {
       message.error(error?.response?.data?.message ?? "Something went wrong!");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataValue?.dataState, selectedDoctor, isDrugDuplicate, prescription, prescriptionIds]);
 
   const handleRemovePrescrip = useCallback((index) => {
@@ -10850,21 +11049,14 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     handleSearch();
   }, [handleSearch]);
   
-  // Task 1 Fix: Only trigger search when user is actively typing (length > 2).
-  // This prevents the dropdown from auto-opening when a field is pre-filled
-  // from a draft restore or template load.
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (symptomFieldValue?.length > 2) {
         handleSymptomSearch(symptomFieldValue);
-      } else if (!symptomFieldValue?.length) {
-        // Clear options only when field is truly empty (user cleared it)
-        setSymptomOptions([]);
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
   }, [symptomFieldValue]);
 
   useEffect(() => {
@@ -10875,27 +11067,21 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           branch: dataValue?.dataState?.selectedBranch,
           is_diagnosis: true,
         });
-      } else if (!diagnosisField?.length) {
-        setDiagnosisOptions([]);
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
   }, [diagnosisField]);
 
-  // Handle findings search — only fire when user types 3+ chars
+  // Handle findings search
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (findingsSearchField?.length > 2) {
         handleFindingsSearch(findingsSearchField);
-      } else if (!findingsSearchField?.length) {
-        setFindingsSearchOptions([]);
       }
     }, 300);
 
     return () => clearTimeout(debounceTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findingsSearchField]);
 
   const handleFindingsSearch = useCallback(async (searchText) => {
@@ -10916,7 +11102,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
 
     // Updated API endpoint with branch ID and is_observation parameter
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+    const response = await axios.get(`/apiV1/symptomes-catlog/`, {
       params: {
         branch: parseInt(branchId),
         is_observation: true,
@@ -10973,8 +11159,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
-  const fetchEMRFlowSuggestionsRef = useRef(() => {});
-
   const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
   // Check if finding already exists by ID
   const findingExistsById = findings.some(
@@ -10994,15 +11178,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }
   
   // Add the finding if it's not a duplicate
-  const newFindings = [...findings, selectedValue];
-  setFindings(newFindings);
+  setFindings([...findings, selectedValue]);
   setFindingsSearchField("");
   setFindingsSearchOptions([]);
-
-  // Task 4: Trigger EMR flow suggestions when a finding is selected
-  fetchEMRFlowSuggestionsRef.current({
-    findings: newFindings,
-  });
 }, [findings]);
 
   const handleSymptomSearch = useCallback((searchText) => {
@@ -11039,170 +11217,8 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     });
 }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
 
-  const lastFlowSelectedRef = useRef(null);
-
-  const predictionsRef = useRef({
-    mostUsedSymptoms: [],
-    preLoadedPresMedicineList: [],
-    prefilledDiagnosis: [],
-    prefilledObservations: [],
-    recentAdvice: [],
-    recentInstructions: [],
-    mostUsedLabTests: [],
-    summaryTagList: [],
-  });
-
-  useEffect(() => {
-    predictionsRef.current = {
-      mostUsedSymptoms,
-      preLoadedPresMedicineList,
-      prefilledDiagnosis,
-      prefilledObservations,
-      recentAdvice,
-      recentInstructions,
-      mostUsedLabTests,
-      summaryTagList,
-    };
-  }, [mostUsedSymptoms, preLoadedPresMedicineList, prefilledDiagnosis, prefilledObservations, recentAdvice, recentInstructions, mostUsedLabTests, summaryTagList]);
-
-  const fetchEMRFlowSuggestions = useCallback(async (contextOrSymptoms) => {
-    const doctorId = dataValue?.dataState?.selectedDoctor;
-    const branchId = dataValue?.dataState?.selectedBranch;
-
-    if (!doctorId || !branchId) return;
-
-    const isLegacyArray = Array.isArray(contextOrSymptoms);
-    const overrideSymptoms = isLegacyArray ? contextOrSymptoms : contextOrSymptoms?.symptoms;
-    const overrideFindings = isLegacyArray ? null : contextOrSymptoms?.findings;
-    const overrideDiagnosis = isLegacyArray ? null : contextOrSymptoms?.diagnosis;
-    const overrideMedicines = isLegacyArray ? null : contextOrSymptoms?.medicines;
-    const overrideLabTests = isLegacyArray ? null : contextOrSymptoms?.labTests;
-
-
-    const effectiveSymptoms = overrideSymptoms ?? selectedSymptoms;
-    const effectiveFindings = overrideFindings ?? findings;
-    const effectiveDiagnosis = overrideDiagnosis ?? selectedDiagnosis;
-    const effectiveMedicines = overrideMedicines ?? prescription;
-    const effectiveLabTests = overrideLabTests ?? labTest;
-
-    const hasSelection =
-      effectiveSymptoms?.length ||
-      effectiveFindings?.length ||
-      effectiveDiagnosis?.length ||
-      effectiveMedicines?.length ||
-      effectiveLabTests?.length;
-    if (!hasSelection) return;
-
-    const selectedKey = [
-      (effectiveSymptoms || []).map(s => s?.id || s?.symptomes).join(','),
-      (effectiveFindings || []).join(','),
-      (effectiveDiagnosis || []).map(d => d?.id || d?.symptomes).join(','),
-      (effectiveMedicines || []).map(m => m?.id || m?.drug_name).join(','),
-      (effectiveLabTests || []).map(l => l?.id || l?.name).join(','),
-    ].join('|');
-
-    if (lastFlowSelectedRef.current === selectedKey) return;
-    lastFlowSelectedRef.current = selectedKey;
-
-    try {
-      const currentPredictions = predictionsRef.current;
-
-      const payload = {
-        doctor: doctorId,
-        branch: branchId,
-        selected: {
-          symptoms: (effectiveSymptoms || [])
-            .map(s => s?.symptomes || s?.label || s?.name)
-            .filter(Boolean),
-          observation: (effectiveFindings || []).filter(Boolean),
-          diagnosis: (effectiveDiagnosis || [])
-            .map(d => d?.symptomes || d?.label)
-            .filter(Boolean),
-          medicines: (effectiveMedicines || [])
-            .map(m => m?.drug_name || m?.product_name)
-            .filter(Boolean),
-          lab_test: (effectiveLabTests || [])
-            .map(l => l?.name)
-            .filter(Boolean),
-          advice: (advice || []).map(a => a?.advice || a).filter(Boolean),
-          instructions: (instruction || []).map(i => i?.instruction || i).filter(Boolean),
-          summary: (summaries || []).filter(Boolean),
-        },
-        limit: 5,
-        base_predictions: {
-          symptoms: (currentPredictions.mostUsedSymptoms || [])
-            .map(s => s?.data?.symptomes || s?.symptomes || s?.value)
-            .filter(Boolean),
-          observation: (currentPredictions.prefilledObservations || [])
-            .map(o => o?.data?.symptomes || o?.symptomes || o?.value)
-            .filter(Boolean),
-          diagnosis: (currentPredictions.prefilledDiagnosis || [])
-            .map(d => d?.data?.symptomes || d?.symptomes || d?.value)
-            .filter(Boolean),
-          medicines: (currentPredictions.preLoadedPresMedicineList || [])
-            .map(m => m?.data?.product_name || m?.product_name || m?.value || m?.label)
-            .filter(Boolean),
-          lab_test: (currentPredictions.mostUsedLabTests || [])
-            .map(l => l?.data?.name || l?.name || l?.value)
-            .filter(Boolean),
-          advice: (currentPredictions.recentAdvice || [])
-            .map(a => a?.advice || a?.value || a)
-            .filter(Boolean),
-          instructions: (currentPredictions.recentInstructions || [])
-            .map(i => i?.instruction || i?.value || i)
-            .filter(Boolean),
-          summary: (currentPredictions.summaryTagList || []).filter(Boolean),
-        },
-      };
-
-      const res = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/emr-flow-suggestions/',
-        payload,
-        { timeout: 10000 }
-      );
-
-      const data = res?.data;
-      if (!data) return;
-
-      if (data.symptoms && Array.isArray(data.symptoms)) {
-        setMostUsedSymptoms(data.symptoms.map(s => ({ value: s.symptomes, data: s })));
-      }
-      if (data.diagnosis && Array.isArray(data.diagnosis)) {
-        setPrefilledDiagnosis(data.diagnosis.map(d => ({ value: d.symptomes, data: d })));
-      }
-      if (data.medicines && Array.isArray(data.medicines)) {
-        const medOpts = data.medicines.map(m => ({ value: m.product_name, label: m.product_name, data: m }));
-        setPreLoadedPresMedicineList(medOpts);
-        setOptions(medOpts);
-      }
-      if (data.observation && Array.isArray(data.observation)) {
-        setPrefilledObservations(data.observation.map(o => ({ value: o.symptomes, data: o })));
-      }
-      if (data.summary && Array.isArray(data.summary)) {
-        const validSummaries = data.summary.map(s => s.summary).filter(s => s?.trim());
-        if (validSummaries.length > 0) setSummaryTagList(validSummaries);
-      }
-      if (data.advice && Array.isArray(data.advice)) {
-        setRecentAdvice(data.advice.map(a => ({ ...a })));
-      }
-      if (data.instructions && Array.isArray(data.instructions)) {
-        setRecentInstructions(data.instructions.map(i => ({ ...i })));
-      }
-      if (data.lab_test && Array.isArray(data.lab_test)) {
-        setMostUsedLabTests(data.lab_test.map(l => ({ value: l.name, data: l })));
-      }
-
-      console.log('✅ EMR Flow Suggestions loaded & merged successfully.');
-    } catch (err) {
-      console.warn('⚠️ emr-flow-suggestions failed:', err?.message);
-    }
-  }, [dataValue?.dataState, setOptions, selectedSymptoms, findings, selectedDiagnosis, prescription, labTest, advice, instruction, summaries]);
-
-  useEffect(() => {
-    fetchEMRFlowSuggestionsRef.current = fetchEMRFlowSuggestions;
-  }, [fetchEMRFlowSuggestions]);
-
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
+    // If the selected option is marked as already selected, show message and return
     if (selectedObj?.isSelected) {
       message.info('This symptom is already added');
       setSymptomFieldValue("");
@@ -11210,6 +11226,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
+    // Check if symptom already exists by ID
     const symptomExists = selectedSymptoms.some(
       symptom => symptom.id === selectedObj?.data?.id
     );
@@ -11221,8 +11238,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
     
+    // Check if symptom already exists by name (case-insensitive)
     const symptomNameExists = selectedSymptoms.some(
-      symptom => (symptom?.symptomes || '').toLowerCase() === selectedValue.toLowerCase()
+      symptom => symptom.symptomes.toLowerCase() === selectedValue.toLowerCase()
     );
     
     if (symptomNameExists) {
@@ -11232,395 +11250,78 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
     
+    // Add the symptom if it's not a duplicate
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
     setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
-
-    fetchEMRFlowSuggestions([...selectedSymptoms, selectedObj?.data]);
-  }, [selectedSymptoms, symptoms, fetchEMRFlowSuggestions]);
-
-  function fetchPrefilledDiagnosis() {}
-  function fetchPrefilledObservation() {}
-
-  // ─── Task 2: handleReportParsed ────────────────────────────────────────
-  /**
-   * Receives parsed lab report parameter rows from the ReportReader component
-   * and smartly merges them into the investigation table state.
-   */
-  const handleReportParsed = useCallback((rows) => {
-    if (!rows || !rows.length) return;
     
-    setInvestigations(prev => {
-      const cleaned = prev.filter(inv => 
-        inv.parameter?.trim() || inv.result?.trim() || inv.unit?.trim() || inv.ref_range?.trim()
-      );
-    
-      const paramIndexMap = new Map();
-      cleaned.forEach((inv, index) => {
-        if (inv.parameter?.trim()) {
-          paramIndexMap.set(inv.parameter.toLowerCase().trim(), index);
-        }
-      });
-      
-      const newItems = [];
-      const updated = [...cleaned];
-      
-      rows.forEach(row => {
-        if (!row.parameter?.trim()) return;
-        const key = row.parameter.toLowerCase().trim();
-        
-        if (paramIndexMap.has(key)) {
-          const idx = paramIndexMap.get(key);
-          updated[idx] = {
-            ...updated[idx],
-            result: row.result || updated[idx].result,
-            unit: row.unit || updated[idx].unit,
-            ref_range: row.ref_range || updated[idx].ref_range
-          };
-        } else {
-          newItems.push({
-            id: Date.now() + Math.random() + newItems.length,
-            parameter: row.parameter,
-            result: row.result || '',
-            unit: row.unit || '',
-            ref_range: row.ref_range || '',
-            isNewParameter: true,
-            backendId: null
-          });
-        }
-      });
-      
-      return [...updated, ...newItems, {
-        id: Date.now() + Math.random(),
-        parameter: '',
-        result: '',
-        unit: '',
-        ref_range: '',
-        isNewParameter: true,
-        backendId: null
-      }];
+    // Fetch related diagnosis and observations
+    fetchPrefilledDiagnosis({
+      is_diagnosis: true,
+      symptomes_fk: selectedObj?.data?.id,
+      branch: dataValue?.dataState?.selectedBranch,
     });
-
-    fetchEMRFlowSuggestions({
-      labTests: rows.map(r => ({ name: r.parameter })).filter(r => r.name)
+    fetchPrefilledObservation({
+      is_observation: true,
+      symptomes_fk: selectedObj?.data?.id,
+      branch: dataValue?.dataState?.selectedBranch,
     });
-  }, [fetchEMRFlowSuggestions]);
+  }, [selectedSymptoms, symptoms, dataValue?.dataState?.selectedBranch]);
 
-  const handleDictationParsed = useCallback((result = {}) => {
-    if (!result || typeof result !== "object") return;
-
-    const toText = (value) => {
-      if (value === null || value === undefined) return "";
-      return String(value).trim();
-    };
-    const dedupeTexts = (items = []) => {
-      const seen = new Set();
-      return items
-        .map((item) => toText(item))
-        .filter((text) => {
-          if (!text) return false;
-          const key = text.toLowerCase();
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-    };
-    const extractLabelFromObject = (item) =>
-      toText(
-        item?.label ?? item?.name ?? item?.value ?? item?.symptomes ?? item?.text
-      );
-    const getDurationParts = (durationValue = "") => {
-      const normalized = toText(durationValue).toLowerCase();
-      const numberMatch = normalized.match(/(\d+)/);
-      const durationNumber = numberMatch ? numberMatch[1] : "";
-
-      let duration = "Days(s)";
-      if (normalized.includes("week")) duration = "Week(s)";
-      if (normalized.includes("month")) duration = "Month(s)";
-      return { durationNumber, duration };
-    };
-
-    const parsedSymptoms = dedupeTexts(
-      Array.isArray(result.symptoms)
-        ? result.symptoms.map((item) =>
-            typeof item === "string"
-              ? item
-              : `${extractLabelFromObject(item)} ${toText(item?.value)}`.trim()
-          )
-        : []
-    );
-    if (parsedSymptoms.length) {
-      const selectedByName = new Set(
-        (selectedSymptoms || [])
-          .map((item) => toText(item?.symptomes))
-          .filter(Boolean)
-          .map((item) => item.toLowerCase())
-      );
-      const newSelectedSymptoms = parsedSymptoms
-        .filter((name) => !selectedByName.has(name.toLowerCase()))
-        .map((name) => ({
-          id: `ai-symptom-${Date.now()}-${Math.random()}`,
-          symptomes: name,
-        }));
-
-      if (newSelectedSymptoms.length) {
-        const mergedSelectedSymptoms = [
-          ...(selectedSymptoms || []),
-          ...newSelectedSymptoms,
-        ];
-        setSelectedSymptoms(mergedSelectedSymptoms);
-        setSymptoms(mergedSelectedSymptoms.map((item) => item?.symptomes).filter(Boolean));
-        setMostUsedSymptoms((prev = []) => {
-          const existing = new Set(
-            prev
-              .map((item) => toText(item?.value || item?.data?.symptomes))
-              .filter(Boolean)
-              .map((item) => item.toLowerCase())
-          );
-          const fresh = newSelectedSymptoms
-            .filter((item) => !existing.has(item.symptomes.toLowerCase()))
-            .map((item) => ({ value: item.symptomes, data: item }));
-          return [...prev, ...fresh];
-        });
-      }
-    }
-
-    const parsedObservations = dedupeTexts(
-      Array.isArray(result.observation)
-        ? result.observation.map((item) =>
-            typeof item === "string" ? item : extractLabelFromObject(item)
-          )
-        : []
-    );
-    if (parsedObservations.length) {
-      setObservations((prev = []) => dedupeTexts([...prev, ...parsedObservations]));
-      setPrefilledObservations((prev = []) => {
-        const existing = new Set(
-          prev
-            .map((item) => toText(item?.value || item?.data?.symptomes))
-            .filter(Boolean)
-            .map((item) => item.toLowerCase())
-        );
-        const fresh = parsedObservations
-          .filter((item) => !existing.has(item.toLowerCase()))
-          .map((item) => ({ value: item, data: { symptomes: item } }));
-        return [...prev, ...fresh];
-      });
-    }
-
-    const parsedDiagnosis = dedupeTexts(
-      Array.isArray(result.diagnosis)
-        ? result.diagnosis.map((item) =>
-            typeof item === "string" ? item : extractLabelFromObject(item)
-          )
-        : []
-    );
-    if (parsedDiagnosis.length) {
-      const existingDx = new Set(
-        (selectedDiagnosis || [])
-          .map((item) => toText(item?.symptomes))
-          .filter(Boolean)
-          .map((item) => item.toLowerCase())
-      );
-      const newDiagnosis = parsedDiagnosis
-        .filter((item) => !existingDx.has(item.toLowerCase()))
-        .map((item) => ({
-          id: `ai-diagnosis-${Date.now()}-${Math.random()}`,
-          symptomes: item,
-        }));
-      if (newDiagnosis.length) {
-        setSelectedDiagnosis([...(selectedDiagnosis || []), ...newDiagnosis]);
-        setPrefilledDiagnosis((prev = []) => [
-          ...prev,
-          ...newDiagnosis.map((item) => ({ value: item.symptomes, data: item })),
-        ]);
-      }
-    }
-
-    if (Array.isArray(result.medicines) && result.medicines.length) {
-      const existingMedKeys = new Set(
-        (prescription || [])
-          .map((item) => toText(item?.drug_name))
-          .filter(Boolean)
-          .map((item) => item.toLowerCase())
-      );
-      const newMedicines = result.medicines
-        .map((item) => {
-          if (!item) return null;
-          const medicineName = toText(
-            item?.medicine_name ?? item?.product_name ?? item?.drug_name ?? item?.value
-          );
-          if (!medicineName) return null;
-          if (existingMedKeys.has(medicineName.toLowerCase())) return null;
-          existingMedKeys.add(medicineName.toLowerCase());
-
-          const { durationNumber, duration } = getDurationParts(item?.duration);
+  function fetchPrefilledDiagnosis(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .then((res) => {
+        const diagnosisOptions = res?.data?.map((each) => {
           return {
-            id: item?.id ?? `ai-medicine-${Date.now()}-${Math.random()}`,
-            drug_name: medicineName,
-            type: toText(item?.drug_form || item?.type),
-            composition_name: toText(item?.composition_name),
-            number_of_tablets: null,
-            frequency: toText(item?.timing),
-            frequency_obj: null,
-            Intake: toText(item?.dosage),
-            Intake_obj: null,
-            durationNumber,
-            duration,
-            new_dosage: "",
-            new_route: "",
-            new_route_type: "",
-            new_route_sub_type: "",
-            new_instruction: "",
-            route_of_administration: "",
-            route_obj: "",
-            isTapering: false,
-            taperingSteps: [],
+            value: each?.symptomes,
+            data: each,
           };
-        })
-        .filter(Boolean);
-
-      if (newMedicines.length) {
-        setPrescription((prev = []) => [...prev, ...newMedicines]);
-        setPreLoadedPresMedicineList((prev = []) => [
-          ...prev,
-          ...newMedicines.map((item) => ({
-            value: item.drug_name,
-            label: item.drug_name,
-            data: { product_name: item.drug_name, ...item },
-          })),
-        ]);
-        setOptions((prev = []) => [
-          ...prev,
-          ...newMedicines.map((item) => ({
-            value: item.drug_name,
-            label: item.drug_name,
-            data: { product_name: item.drug_name, ...item },
-          })),
-        ]);
-        setPrescriptionIds((prev = []) => {
-          const merged = new Set(prev);
-          newMedicines.forEach((item) => {
-            if (typeof item.id === "number") merged.add(item.id);
-          });
-          return Array.from(merged);
         });
-      }
-    }
+        setPrefilledDiagnosis([...diagnosisOptions, ...prefilledDiagnosis]);
+      })
+      .catch((err) => console.log(err))
+      .finally(() => { });
+  }
 
-    const parsedLabTests = dedupeTexts(
-      Array.isArray(result.lab_test)
-        ? result.lab_test.map((item) =>
-            typeof item === "string" ? item : extractLabelFromObject(item)
-          )
-        : []
-    );
-    if (parsedLabTests.length) {
-      const existingLab = new Set(
-        (labTest || [])
-          .map((item) => toText(item?.name))
-          .filter(Boolean)
-          .map((item) => item.toLowerCase())
-      );
-      const newLabRows = parsedLabTests
-        .filter((name) => !existingLab.has(name.toLowerCase()))
-        .map((name) => ({
-          id: `ai-lab-${Date.now()}-${Math.random()}`,
-          name,
-        }));
-      if (newLabRows.length) {
-        setLabTest([...(labTest || []), ...newLabRows]);
-        setMostUsedLabTests((prev = []) => [
-          ...prev,
-          ...newLabRows.map((item) => ({ value: item.name, data: item })),
+  function fetchPrefilledObservation(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .then((res) => {
+        const observationOptions = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setPrefilledObservations([
+          ...prefilledObservations,
+          ...observationOptions,
         ]);
-      }
-    }
+      })
+      .catch((err) => console.log(err))
+      .finally(() => { });
+  }
+    // ==========================================
+  // AI MODEL PREDICTION INTEGRATION
+  // ==========================================
 
-    const parsedAdvice = dedupeTexts(
-      Array.isArray(result.advice) ? result.advice : []
-    );
-    if (parsedAdvice.length) {
-      setAdvice((prev = []) => dedupeTexts([...prev, ...parsedAdvice]));
-      setRecentAdvice((prev = []) => {
-        const existing = new Set(
-          prev
-            .map((item) => toText(item?.advice || item))
-            .filter(Boolean)
-            .map((item) => item.toLowerCase())
-        );
-        const fresh = parsedAdvice
-          .filter((item) => !existing.has(item.toLowerCase()))
-          .map((item) => ({ advice: item, id: `ai-advice-${Date.now()}-${Math.random()}` }));
-        return [...prev, ...fresh];
-      });
-    }
-
-    const parsedInstructions = dedupeTexts(
-      Array.isArray(result.instructions) ? result.instructions : []
-    );
-    if (parsedInstructions.length) {
-      setInstruction((prev = []) => dedupeTexts([...prev, ...parsedInstructions]));
-      setRecentInstructions((prev = []) => {
-        const existing = new Set(
-          prev
-            .map((item) => toText(item?.instruction || item))
-            .filter(Boolean)
-            .map((item) => item.toLowerCase())
-        );
-        const fresh = parsedInstructions
-          .filter((item) => !existing.has(item.toLowerCase()))
-          .map((item) => ({
-            instruction: item,
-            id: `ai-instruction-${Date.now()}-${Math.random()}`,
-          }));
-        return [...prev, ...fresh];
-      });
-    }
-
-    const parsedSummary = dedupeTexts(
-      typeof result.summary === "string"
-        ? [result.summary]
-        : Array.isArray(result.summary)
-          ? result.summary
-          : []
-    );
-    if (parsedSummary.length) {
-      setSummaryTagList((prev = []) => dedupeTexts([...prev, ...parsedSummary]));
-      setSummaries((prev = []) => dedupeTexts([...prev, ...parsedSummary]));
-    }
-
-    fetchEMRFlowSuggestions({
-      symptoms: parsedSymptoms.map((name) => ({ symptomes: name })),
-      diagnosis: parsedDiagnosis.map((name) => ({ symptomes: name })),
-      medicines: (Array.isArray(result.medicines) ? result.medicines : []).map((item) => ({
-        drug_name: toText(item?.medicine_name ?? item?.product_name ?? item?.drug_name),
-      })),
-      labTests: parsedLabTests.map((name) => ({ name })),
-    });
-  }, [
-    advice,
-    fetchEMRFlowSuggestions,
-    labTest,
-    prescription,
-    selectedDiagnosis,
-    selectedSymptoms,
-  ]);
-
-
+  // 1. HELPER FUNCTION (Must be defined BEFORE fetchAIRecommendations)
   const getDoctorSpecialtyText = async (doctorDetails) => {
     if (!doctorDetails) return "";
 
+    // If we already have the string name, return it
     if (typeof doctorDetails.practice_specialty === 'string') {
       return doctorDetails.practice_specialty;
     }
 
+    // If we have an ID, fetch name from catalog
     const specialtyId = doctorDetails.practice_specialty;
     if (specialtyId && typeof specialtyId === 'number') {
       try {
-        const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
+        const res = await axios.get(`/apiV1/practice-specialty/`);
         const specialtyObj = res.data.find(s => s.id === specialtyId);
         return specialtyObj ? specialtyObj.specialty : "";
       } catch (error) {
@@ -11631,59 +11332,18 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     return "";
   };
 
+  // 2. MAIN FUNCTION
   const fetchAIRecommendations = useCallback(async () => {
     if (!patient?.id || !selectedDoctor) return;
-    const AI_PREDICTION_DISABLE_UNTIL_KEY = "emr_predictions_disabled_until";
-    const AI_PREDICTION_COOLDOWN_MS = 60 * 60 * 1000;
-
-    const loadFallbackRecommendations = () => {
-      if (patient?.id) {
-        fetchMostUsedSymptom({
-          frequent: true,
-          doctor_id: dataValue?.dataState?.selectedDoctor,
-        });
-        fetchMostUsedLabTests({
-          frequent: true,
-          doctor_id: dataValue?.dataState?.selectedDoctor,
-        });
-      }
-
-      const branchId = dataValue?.dataState?.selectedBranch;
-      const docId = dataValue?.dataState?.selectedDoctor;
-
-      if (branchId && docId) {
-        axios
-          .get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
-            params: { frequent: true, doctor_id: docId, branch: branchId },
-          })
-          .then((res) => {
-            if (res.data) setRecentAdvice(res.data);
-          })
-          .catch(() => {});
-
-        axios
-          .get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
-            params: { frequent: true, doctor_id: docId, branch: branchId },
-          })
-          .then((res) => {
-            if (res.data) setRecentInstructions(res.data);
-          })
-          .catch(() => {});
-      }
-    };
-
-    const disabledUntil = Number(
-      sessionStorage.getItem(AI_PREDICTION_DISABLE_UNTIL_KEY) || "0"
-    );
-    if (Number.isFinite(disabledUntil) && Date.now() < disabledUntil) {
-      loadFallbackRecommendations();
-      return;
-    }
 
     try {
-      const patientRes = await axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${patient.id}/`);
+      // -----------------------------------------------------
+      // 1. FETCH PATIENT DATA
+      // -----------------------------------------------------
+      const patientRes = await axios.get(`/apiV1/patient/${patient.id}/`);
       const pData = patientRes.data;
 
+      // --- FIX: patient_blood_group ---
       const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "") 
         ? pData.blood_group 
         : "o+";
@@ -11691,8 +11351,13 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
       const patientAge = parseInt(pData?.age) || 20;
       const patientCity = pData?.city || "";
+
+      // -----------------------------------------------------
+      // 2. PREPARE DOCTOR DATA
+      // -----------------------------------------------------
       const docDetails = selectedDoctorDetails || {};
       
+      // --- FIX: doctor_practice_specialty ---
       let specialtyText = await getDoctorSpecialtyText(docDetails);
       if (!specialtyText || specialtyText.trim() === "") {
         specialtyText = "General practitioner";
@@ -11702,17 +11367,25 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const doctorState = docDetails?.state || "MAHARASHTRA";
       const doctorCountry = docDetails?.country || "india";
 
+      // --- FIX: Fetch Branch ID ---
       const branchId = dataValue?.dataState?.selectedBranch;
+
+      // -----------------------------------------------------
+      // 3. PREPARE DATE DATA
+      // -----------------------------------------------------
       const today = dayjs();
       const monthStr = String(today.month() + 1);
       const yearInt = today.year();
       // Day.js day(): Sun=0, Mon=1, Tue=2, Wed=3, Thu=4, Fri=5, Sat=6
       const dayOfWeekStr = String(today.day()); 
 
+      // -----------------------------------------------------
+      // 4. CONSTRUCT PAYLOAD
+      // -----------------------------------------------------
       const payload = {
         top_n: 10,
         doctor: doctorId,
-        branch: branchId, 
+        branch: branchId, // Added Branch ID
         patient: patientId,
         patient_gender: patientGender,
         patient_age: patientAge,
@@ -11727,13 +11400,24 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         dayofweek: dayOfWeekStr
       };
 
+      console.log("🤖 Fetching AI Recommendations with payload:", payload);
+
+      // -----------------------------------------------------
+      // 5. POST REQUEST
+      // -----------------------------------------------------
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/emr-predictions/', 
+        '/apiV1/emr-predictions/', 
         payload, 
         { timeout: 15000 }
       );
 
       const data = response.data;
+
+      // -----------------------------------------------------
+      // 6. MAP RESPONSE TO STATE VARIABLES
+      // -----------------------------------------------------
+      
+      // SYMPTOMS
       if (data.symptoms && Array.isArray(data.symptoms)) {
         const symptomOptions = data.symptoms.map(s => ({
           value: s.symptomes,
@@ -11742,6 +11426,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setMostUsedSymptoms(symptomOptions);
       }
 
+      // DIAGNOSIS
       if (data.diagnosis && Array.isArray(data.diagnosis)) {
         const diagnosisOptions = data.diagnosis.map(d => ({
           value: d.symptomes,
@@ -11750,6 +11435,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setPrefilledDiagnosis(diagnosisOptions);
       }
 
+      // MEDICINES
       if (data.medicines && Array.isArray(data.medicines)) {
         const medOptions = data.medicines.map(m => ({
           value: m.product_name,
@@ -11760,6 +11446,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setOptions(medOptions);
       }
 
+      // OBSERVATIONS / FINDINGS
       if (data.observation && Array.isArray(data.observation)) {
         const obsOptions = data.observation.map(o => ({
           value: o.symptomes,
@@ -11768,6 +11455,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setPrefilledObservations(obsOptions);
       }
 
+      // SUMMARY
       if (data.summary && Array.isArray(data.summary)) {
         // Map object array to string array
         const validSummaries = data.summary.map(s => s.summary).filter(s => s && s.trim().length > 0);
@@ -11776,16 +11464,19 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         }
       }
 
+      // ADVICE
       if (data.advice && Array.isArray(data.advice)) {
         const adviceData = data.advice.map(a => ({ ...a }));
         setRecentAdvice(adviceData);
       }
 
+      // INSTRUCTIONS
       if (data.instructions && Array.isArray(data.instructions)) {
         const instructionData = data.instructions.map(i => ({ ...i }));
         setRecentInstructions(instructionData);
       }
 
+      // LAB TESTS
       if (data.lab_test && Array.isArray(data.lab_test)) {
         const labOptions = data.lab_test.map(l => ({
           value: l.name,
@@ -11794,23 +11485,41 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setMostUsedLabTests(labOptions);
       }
 
-    } catch (error) {
-      const status = error?.response?.status;
-      const isTimeout = error?.code === "ECONNABORTED";
-      const isServerFailure = typeof status === "number" && status >= 500;
-      const isNetworkFailure = !error?.response;
+      console.log("✅ AI Recommendations loaded successfully.");
 
-      if (isTimeout || isServerFailure || isNetworkFailure) {
-        sessionStorage.setItem(
-          AI_PREDICTION_DISABLE_UNTIL_KEY,
-          String(Date.now() + AI_PREDICTION_COOLDOWN_MS)
-        );
+    } catch (error) {
+      console.warn("⚠️ AI Prediction failed or timed out, falling back to Catalog APIs.");
+      
+      // -----------------------------------------------------
+      // 7. FALLBACK LOGIC
+      // -----------------------------------------------------
+      if (patient?.id) {
+        fetchMostUsedSymptom({
+          frequent: true,
+          doctor_id: dataValue?.dataState?.selectedDoctor,
+        });
+        fetchMostUsedLabTests({
+          frequent: true,
+          doctor_id: dataValue?.dataState?.selectedDoctor,
+        });
       }
 
-      loadFallbackRecommendations();
-    }
-  }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState, doctorId, patientId]);
+      const branchId = dataValue?.dataState?.selectedBranch;
+      const docId = dataValue?.dataState?.selectedDoctor;
+      
+      if (branchId && docId) {
+          axios.get(`/apiV1/advice-catlog/`, {
+             params: { frequent: true, doctor_id: docId, branch: branchId }
+          }).then(res => { if(res.data) setRecentAdvice(res.data); }).catch(() => {});
 
+          axios.get(`/apiV1/instruction-catlog/`, {
+             params: { frequent: true, doctor_id: docId, branch: branchId }
+          }).then(res => { if(res.data) setRecentInstructions(res.data); }).catch(() => {});
+      }
+    }
+  }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
+
+  // Trigger AI Prediction when Patient or Doctor data is loaded
   useEffect(() => {
     if (patient?.id && selectedDoctor) {
        fetchAIRecommendations();
@@ -11819,12 +11528,12 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, [patient?.id, selectedDoctor]);
 
   const handleRemoveSymptoms = useCallback((id) => {
-    setSelectedSymptoms(selectedSymptoms?.filter((each) => each?.id !== id));
+    setSelectedSymptoms(selectedSymptoms?.filter((each) => each?.id != id));
   }, [selectedSymptoms]);
 
   const handleRemoveDiagnosis = useCallback((index) => {
     const updatedRowStates = selectedDiagnosis;
-    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id !== index));
+    setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id != index));
   }, [selectedDiagnosis]);
 
   const handleDiagnosisSearch = useCallback((params = {}) => {
@@ -11832,10 +11541,11 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   axios
     .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
     .then((res) => {
+      // Map the response directly to options, preserving the order from the API
       const options = res?.data?.map((each, index) => ({
-        key: `diagnosis-${index}`,
+        key: `diagnosis-${index}`, // Add a key to preserve order
         value: each?.symptomes,
-        label: each?.symptomes,
+        label: each?.symptomes, // Explicitly set label
         data: each,
       }));
       setDiagnosisOptions(options);
@@ -11846,11 +11556,12 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     });
 }, []);
 const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
-
+  // Check if diagnosis already exists by ID
   const diagnosisExistsById = selectedDiagnosis.some(
     diagnosis => diagnosis.id === selectedObj?.data?.id
   );
   
+  // Check if diagnosis already exists by name (case-insensitive)
   const diagnosisExistsByName = selectedDiagnosis.some(
     diagnosis => diagnosis.symptomes?.toLowerCase() === selectedValue.toLowerCase()
   );
@@ -11862,15 +11573,11 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     return;
   }
   
-  const newDiagnosis = [...selectedDiagnosis, selectedObj?.data];
-  setSelectedDiagnosis(newDiagnosis);
+  // Add the diagnosis if it's not a duplicate
+  setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
   setDiagnosisField("");
   setDiagnosisOptions([]);
-
-  fetchEMRFlowSuggestions({
-    diagnosis: newDiagnosis,
-  });
-}, [selectedDiagnosis, fetchEMRFlowSuggestions]);
+}, [selectedDiagnosis]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -11879,8 +11586,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when labTestFieldValue changes
   }, [labTestFieldValue]);
 
   const handleLabTestSearch = useCallback((params = {}) => {
@@ -11898,11 +11604,83 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       .catch((err) => console.log(err));
   }, []);
   
+  // Updated onLabTestSelect function with duplicate check
+  const onLabTestSelect = useCallback((selectedValue, selectedOption) => {
+    // Check if selectedOption or selectedOption.data is undefined
+    if (!selectedOption?.data) {
+      console.error('Invalid lab test selection:', selectedOption);
+      return;
+    }
+
+    // Check if lab test already exists by ID
+    const labTestExists = labTest.some(
+      test => test?.id === selectedOption.data?.id
+    );
+    
+    // Check if lab test already exists by name (case-insensitive)
+    const labTestNameExists = labTest.some(
+      test => test?.name && selectedOption.value && 
+              test.name.toLowerCase() === selectedOption.value.toLowerCase()
+    );
+    
+    if (labTestExists || labTestNameExists) {
+      message.info('This diagnostic test is already added');
+      setLabTestFieldValue("");
+      return;
+    }
+    
+    // Add the lab test if it's not a duplicate
+    setLabTest(prev => [...prev, selectedOption.data].filter(Boolean));
+    setLabTestFieldValue("");
+  }, [labTest]);
+  
   const handleRemoveLabTest = useCallback((id) => {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   }, [labTest]);
 
+  const [fileLoading, setFileLoading] = useState(false);
   const [followUpDateModal, setFollowUpDateModal] = useState(false);
+  const props = {
+    name: "file",
+    customRequest: (props) => {
+      const { file, onSuccess, onError, data } = props;
+      const key = data?.key;
+      if (file.size > 2 * 1024 * 1024) {
+        message.error("Enter file with size less than 2MB");
+        return; 
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "prescription");
+      setFileLoading(true);
+      axios
+        .post("apiV1/upload-to-aws/", formData)
+        .then((response) => {
+          if (key == "symptom") {
+            setSymptomsFile([...symptomFile, response?.data]);
+          } else if (key == "summary") {
+            setSummaryFile([...summaryFile, response?.data]);
+          } else if (key == "findings") {
+            setFindingsFile([...findingsFile, response?.data]);
+          } else if (key == "diagnosis") {
+            setDiagnosisFile([...diagnosisFile, response?.data]);
+          } else if (key == "files") {
+            setFiles([...files, response?.data]);
+          } else if (key == "advice") {
+            setAdviceFile([...adviceFile, response?.data]);
+          } else if (key == "instruction") {
+            setInstructionFile([...instructionFile, response?.data]);
+          }
+          message.success(`${file.name} file uploaded successfully`);
+          onSuccess();
+        })
+        .catch((error) => {
+          message.error(`${file.name} file upload failed.`);
+          onError(error);
+        })
+        .finally(() => setFileLoading(false));
+    },
+  };
 
   useEffect(() => {
     if (symptoms?.length === 0) {
@@ -11982,12 +11760,16 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     }
   }, []);
 
+  // ==================== INVESTIGATION USEEFFECTS ====================
+
+  // Load investigation templates when branch changes
   useEffect(() => {
     if (dataValue?.dataState?.selectedBranch) {
       loadAllInvestigationTemplates();
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
+  // Ensure there's always at least one empty row available
   useEffect(() => {
     const hasEmptyRow = investigations.some(inv =>
       !inv.parameter || inv.parameter.trim() === ''
@@ -12005,12 +11787,16 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       };
 
       if (investigations.length === 0) {
+        // First row
         setInvestigations([newInvestigation]);
       } else if (!hasEmptyRow) {
+        // Add another empty row
         setInvestigations(prev => [...prev, newInvestigation]);
       }
     }
   }, [investigations.length]);
+
+  // ==================== END INVESTIGATION USEEFFECTS ====================
 
   const referDoctor = useCallback(() => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
@@ -12040,6 +11826,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       });
   }, [dataValue?.dataState?.selectedDoctorDetails, patient, referredDoctor]);
 
+  // Updated saveNewInvestigationsToCatalog function
   const saveNewInvestigationsToCatalog = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
     if (!branchId) {
@@ -12047,6 +11834,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
+    // Filter only new and complete investigations
     const newInvestigations = investigations
       .filter(inv =>
         inv.isNewParameter &&
@@ -12059,7 +11847,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         unit: inv.unit,
         ref_range: inv.ref_range,
         branch: parseInt(branchId),
-        result: inv.result || ""  
+        result: inv.result || ""  // Ensure result is always a string
       }));
 
     if (newInvestigations.length === 0) {
@@ -12071,7 +11859,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     try {
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/investigation-catalog/',
+        '/apiV1/investigation-catalog/',
         newInvestigations,
         {
           headers: {
@@ -12082,7 +11870,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       );
 
       console.log('Successfully saved new investigations:', response.data);
-      await loadAllInvestigationTemplates();
+      await loadAllInvestigationTemplates(); // Refresh the list
       return response.data;
     } catch (error) {
       console.error('Failed to save investigations:', {
@@ -12090,28 +11878,34 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         data: error.response?.data,
         message: error.message
       });
-      throw error;
+      throw error; // Re-throw to handle in the calling function
     }
   }, [investigations, dataValue?.dataState?.selectedBranch]);
 
+  // Check if prescription is valid - MOVED BEFORE handleSubmit
   const isPrescriptionValid = useCallback(() => {
     let res = true;
 
+    // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`Ã¢Å¡Â Ã¯Â¸Â Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      // Show info message but continue with preview
       message.info(
         `Some investigations are incomplete`,
         4
       );
     }
 
+    // Check if medicines are empty
     if (prescription.length === 0) {
       message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
       res = false;
     }
     else {
+      // Check if all medicines have their required fields filled
       const incompleteMedicines = prescription.filter(med => {
+        // Check if any required field is missing or empty
         return !med.drug_name || !med.frequency || !med.Intake || 
                !med.durationNumber || !med.duration;
       });
@@ -12131,6 +11925,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     return res;
   }, [investigations, isInvestigationRowIncomplete, prescription]);
 
+  // Handle submit - MOVED AFTER isPrescriptionValid
   const handleSubmit = useCallback(() => {
     if (!isPrescriptionValid()) {
       message.error("Cannot Preview prescription. Please check all fields.");
@@ -12140,12 +11935,16 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   }, [isPrescriptionValid]);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false) => {
+    // Validate investigations before submission
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      
+      // Show info message but continue with submission
       message.info(`Some investigations are incomplete`, 4);
     }
 
+    // Validate medicine fields before submission
     const incompleteMedicines = prescription.filter(med => {
       return !med.drug_name || !med.frequency || !med.Intake || 
              !med.durationNumber || !med.duration;
@@ -12157,12 +11956,12 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
+    // Save new investigations to catalog before submitting prescription
     try {
       await saveNewInvestigationsToCatalog();
     } catch (error) {
       console.error('Failed to save investigations to catalog:', error);
-      message.error("Failed to save new investigations. Please try again.");
-      setSubmitLoading(false);
+      // Continue with prescription submission even if saving investigations fails
     }
 
     const prescriptionDetails = getMinimisedPrescription();
@@ -12171,9 +11970,11 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
 
+    // Only perform translation if addTranslation is true
     if (addTranslation) {
       console.log("Translation enabled, attempting to translate content...");
 
+      // Enhanced error handling for translation with network error handling
       try {
         const translated = await getAllTranslated(
           prescriptionDetails.prescription,
@@ -12182,7 +11983,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           settings?.language ?? "en"
         );
 
+        // More robust validation of translated response
         if (translated && typeof translated === 'object') {
+          // Only update if the translated values exist and are valid
           if (translated.prescription !== undefined && translated.prescription !== null) {
             translatedPrescription = translated.prescription;
           }
@@ -12195,6 +11998,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         }
         console.log("Translation completed successfully");
       } catch (err) {
+        // Enhanced error logging and graceful fallback for network issues
         const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
         const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
 
@@ -12209,6 +12013,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           hasOriginalInstruction: !!prescriptionDetails.instruction
         });
 
+        // Show user-friendly message for network issues
         if (isNetworkError || isCorsError) {
           console.info("Translation service is temporarily unavailable, using original content");
         }
@@ -12247,23 +12052,28 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
+      // Fixed version - only add brackets when there's actual severity data
       symptom_with_severity: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
         const symptomName = each?.symptomes || "";
         
+        // If no severity data at all, return just the symptom name
         if (!severityData || Object.keys(severityData).length === 0) {
           return symptomName;
         }
-
+        
+        // Check if severity data has any meaningful (non-empty) values
         const hasValidSeverityData = 
           (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
           (severityData?.severity && severityData.severity.trim() !== '') ||
           (severityData?.note && severityData.note.trim() !== '');
         
+        // If no valid severity data, return just the symptom name
         if (!hasValidSeverityData) {
           return symptomName;
         }
         
+        // Build parts array only for non-empty values
         const severityParts = [];
         
         if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
@@ -12278,11 +12088,13 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           severityParts.push(`Note: ${severityData.note}`);
         }
         
+        // Only add parentheses if there are actual severity parts to show
         return severityParts.length > 0 
           ? `${symptomName} (${severityParts.join(", ")})`
           : symptomName;
       }),
       symptom_severity_data: symptomSeverityData,
+      // Structured params per symptom for backend consumption
       symptoms_params: (selectedSymptoms || []).map((each) => {
         const id = each?.id;
         const data = id != null ? symptomSeverityData?.[id] : undefined;
@@ -12308,11 +12120,13 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 //   // Backward compatibility - map findings to observation_str
 //   observation_str: [findings || []],
 
+     // Ã°Å¸â€Â¥ CRITICAL FIX: Properly include findings and observations
     findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
     findings_file: findingsFile,
     observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
     observation_file: observationFile || [],
-
+    
+    // Keep backward compatibility
     observation_str: [Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : []],
     
   
@@ -12330,6 +12144,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
+        // ref_range excluded from save
       })),
       vital_sign: vitalSign,
       followup_note: followupNote,
@@ -12349,14 +12164,14 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     try {
       console.log('Ã°Å¸â€œÂ¤ Submitting prescription with POST request...');
-      const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
+      const res = await axios.post(`/apiV1/prescription/`, formValue);
       console.log('Prescription POST request successful:', res.status);
       
       // Clear draft after successful submission
       clearLocalDraft();
       
       try {
-        await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
+        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         });
@@ -12372,6 +12187,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           referDoctor();
         }
         
+        // Show success message after all operations are complete
         message.success("Prescription Created Successfully!");
         
         setPreviewModal(false);
@@ -12383,6 +12199,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         );
       }
     } catch (err) {
+      // Enhanced error handling for prescription creation
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
       const isCorsError = err.message?.includes('CORS');
 
@@ -12444,17 +12261,18 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   ]);
 
   
+// Function to fetch the last prescription
 const fetchLastPrescription = useCallback(async () => {
   if (!patient?.id || !doctorId) return null;
   
   setLoadingLastCase(true);
   try {
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/prescription/`, {
+    const response = await axios.get(`/apiV1/prescription/`, {
       params: {
         patient: patient.id,
         doctor: doctorId,
-        ordering: '-created_at',
-        limit: 1
+        ordering: '-created_at', // Get most recent first
+        limit: 1 // Only get the latest one
       }
     });
     
@@ -12473,6 +12291,7 @@ const fetchLastPrescription = useCallback(async () => {
   }
 }, [patient?.id, doctorId]);
 
+// Function to hydrate UI from last prescription (separate from draft hydration)
 const hydrateFromLastPrescription = useCallback((prescription) => {
   if (!prescription) return;
   
@@ -12481,6 +12300,7 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
     
     const presData = prescription.prescription;
     
+    // Clear current state first
     setPrescription([]);
     setPrescriptionIds([]);
     setSelectedSymptoms([]);
@@ -12551,6 +12371,7 @@ if (Array.isArray(presData?.medicine_details)) {
       new_instruction: m?.new_instruction ?? '',
       route_of_administration: m?.route_of_administration ?? '',
       route_obj: m?.route_obj ?? '',
+      // Add tapering fields
       isTapering: isTapering || false,
       taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
         frequency: step.frequency,
@@ -12565,6 +12386,7 @@ if (Array.isArray(presData?.medicine_details)) {
   setPrescriptionIds(presData.medicine_details.map(m => m?.id).filter(Boolean));
 }
     
+    // Symptoms with severity
     if (Array.isArray(presData?.symptoms_data)) {
       setSelectedSymptoms(presData.symptoms_data);
     }
@@ -12572,10 +12394,12 @@ if (Array.isArray(presData?.medicine_details)) {
       setSymptomSeverityData(presData.symptom_severity_data);
     }
     
+    // Diagnosis
     if (Array.isArray(presData?.diagnosis_data)) {
       setSelectedDiagnosis(presData.diagnosis_data);
     }
     
+    // Findings and Observations
     if (Array.isArray(presData?.findings)) {
       setFindings(presData.findings);
     }
@@ -12583,14 +12407,17 @@ if (Array.isArray(presData?.medicine_details)) {
       setObservations(presData.observations);
     }
     
+    // Summary
     if (presData?.summary) {
       setSummaries([presData.summary]);
     }
     
+    // Lab Tests
     if (Array.isArray(presData?.lab_test_data)) {
       setLabTest(presData.lab_test_data);
     }
     
+    // Advice & Instructions
     if (presData?.advice) {
       setAdvice(Array.isArray(presData.advice) ? presData.advice : [presData.advice]);
     }
@@ -12598,6 +12425,7 @@ if (Array.isArray(presData?.medicine_details)) {
       setInstruction(Array.isArray(presData.instruction) ? presData.instruction : [presData.instruction]);
     }
     
+    // Investigations
     if (Array.isArray(presData?.investigations)) {
       const investigationRows = presData.investigations.map(inv => ({
         id: Date.now() + Math.random(),
@@ -12608,6 +12436,7 @@ if (Array.isArray(presData?.medicine_details)) {
         isNewParameter: false,
         backendId: null
       }));
+      // Add empty row
       investigationRows.push({
         id: Date.now() + Math.random(),
         parameter: '',
@@ -12620,7 +12449,9 @@ if (Array.isArray(presData?.medicine_details)) {
       setInvestigations(investigationRows);
     }
     
+    // Follow Up
     if (presData?.next_follow_up) {
+      // Parse follow up date if it exists
       const dateMatch = presData.next_follow_up.match(/On\s+(\d+\s+\w+\s+\d+)/);
       if (dateMatch) {
         const parsedDate = dayjs(dateMatch[1]);
@@ -12635,6 +12466,7 @@ if (Array.isArray(presData?.medicine_details)) {
       setFollowupNote(presData.followup_note);
     }
     
+    // Medicinal Note
     if (presData?.medicinalNote) {
       setMedicinalNote({
         show: true,
@@ -12650,6 +12482,7 @@ if (Array.isArray(presData?.medicine_details)) {
   }
 }, []);
 
+// Function to load last case data
 const loadLastCaseData = useCallback(async () => {
   const lastPrescription = await fetchLastPrescription();
   if (lastPrescription) {
@@ -12671,7 +12504,7 @@ const loadLastCaseData = useCallback(async () => {
       lab_test: labTest?.map((each) => each?.id),
       advice: advice?.toString(),
       instruction: instruction?.toString(),
-      observation_str: [findings],
+      observation_str: [findings], // Updated from observations
     };
     axios
       .post(`/apiV1/prescription-template/`, formData)
@@ -12693,6 +12526,7 @@ const loadLastCaseData = useCallback(async () => {
   const saveAsMedicineTemplate = useCallback(async (title) => {
     setMedicineTemplateLoading(true);
     try {
+      // First check if group name already exists
       const existingTemplates = await axios.get(`/apiV1/prescription-template/`, {
         params: {
           doctor: selectedDoctor,
@@ -12710,6 +12544,7 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
+      // Proceed with saving if no duplicates found
       const formData = {
         template_name: title,
         doctor: selectedDoctor,
@@ -12727,6 +12562,9 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [selectedDoctor, prescriptionIds]);
 
+  // ==================== INVESTIGATION SYSTEM ====================
+
+  // Load all investigation templates from backend
   const loadAllInvestigationTemplates = useCallback(async () => {
     try {
       const branchId = dataValue?.dataState?.selectedBranch;
@@ -12735,24 +12573,32 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      console.log(`Ã°Å¸â€Â Loading investigation templates from backend for branch: ${branchId}`);
+
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId  
+          branch: branchId  // Branch in query params for GET
         }
       });
 
       if (response.data && Array.isArray(response.data)) {
+        // Capitalize parameter names in templates
         const capitalizedTemplates = response.data.map(template => ({
           ...template,
           parameter: capitalizeFirstLetter(template.parameter)
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
+        console.log(`Ã¢Å“â€¦ Loaded ${capitalizedTemplates.length} investigation templates from backend`);
       } else {
         setAllInvestigationTemplates([]);
+        console.log(`Ã¢Å¡Â Ã¯Â¸Â No investigation templates found in backend response`);
       }
     } catch (error) {
+      // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
+      console.log(`Ã¢ÂÅ’ Failed to load investigation templates from backend:`, error.message);
 
+      // Silently handle the error - don't show UI message
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
@@ -12768,16 +12614,21 @@ const loadLastCaseData = useCallback(async () => {
       return [];
     }
 
+    console.log(`Ã°Å¸â€Â Searching investigations: "${searchTerm}" for branch ${branchId}`);
+
     try {
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId,
+          branch: branchId,  // Branch in query params for GET
           search: searchTerm
         }
       });
 
+      console.log('Ã°Å¸â€Â Search results:', response.data);
+
       const data = response.data || [];
       if (Array.isArray(data)) {
+        // Create dropdown options
         const options = data.map((item) => ({
           value: capitalizeFirstLetter(item.parameter),
           label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
@@ -12794,6 +12645,7 @@ const loadLastCaseData = useCallback(async () => {
         url: error.config?.url
       });
 
+      // Fallback to local search
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
       );
@@ -12806,31 +12658,36 @@ const loadLastCaseData = useCallback(async () => {
 
       setInvestigationOptions(options);
       console.log(`Ã°Å¸â€œâ€¹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
-      return [];
+      return []; // Return empty array on error
     }
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
 
+  // Find existing template by parameter name
   const findExistingTemplate = useCallback((parameterName) => {
     return allInvestigationTemplates.find(template =>
       template.parameter.toLowerCase() === parameterName.toLowerCase()
     );
   }, [allInvestigationTemplates]);
 
+  // Update investigation field with smart backend integration
   const updateInvestigation = useCallback((id, field, value) => {
+    // Capitalize parameter names
     const processedValue = field === 'parameter' ? capitalizeFirstLetter(value) : value;
 
     setInvestigations(prev => prev.map(inv =>
       inv.id === id ? { ...inv, [field]: processedValue } : inv
     ));
 
+    // Smart template detection when parameter is typed
     if (field === 'parameter' && value.trim()) {
       const existingTemplate = findExistingTemplate(value.trim());
       if (existingTemplate) {
+        // Mark as existing and populate template data (except result)
         setInvestigations(prev => prev.map(inv =>
           inv.id === id ? {
             ...inv,
             parameter: existingTemplate.parameter,
-            result: inv.result || '',
+            result: inv.result || '', // Keep current result, don't overwrite
             unit: existingTemplate.unit || '',
             ref_range: existingTemplate.ref_range || '',
             isNewParameter: false,
@@ -12838,19 +12695,23 @@ const loadLastCaseData = useCallback(async () => {
           } : inv
         ));
       } else {
+        // Mark as new parameter
         setInvestigations(prev => prev.map(inv =>
           inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
         ));
       }
     }
 
+    // Only ensure empty row when parameter field is being filled (not on every field update)
     if (field === 'parameter' && value.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
     }
   }, [findExistingTemplate]);
 
+  // Ensure there's always exactly one empty row available
   const ensureEmptyRow = useCallback(() => {
     setInvestigations(prev => {
+      // Count completely empty rows
       const emptyRows = prev.filter(inv =>
         (!inv.parameter || inv.parameter.trim() === '') &&
         (!inv.result || inv.result.trim() === '') &&
@@ -12858,6 +12719,7 @@ const loadLastCaseData = useCallback(async () => {
         (!inv.ref_range || inv.ref_range.trim() === '')
       );
 
+      // If no empty rows, add exactly one
       if (emptyRows.length === 0) {
         const newInvestigation = {
           id: Date.now() + Math.random(),
@@ -12871,6 +12733,7 @@ const loadLastCaseData = useCallback(async () => {
         return [...prev, newInvestigation];
       }
 
+      // If more than one empty row, keep only one
       if (emptyRows.length > 1) {
         const nonEmptyRows = prev.filter(inv =>
           (inv.parameter && inv.parameter.trim() !== '') ||
@@ -12878,20 +12741,25 @@ const loadLastCaseData = useCallback(async () => {
           (inv.unit && inv.unit.trim() !== '') ||
           (inv.ref_range && inv.ref_range.trim() !== '')
         );
-        return [...nonEmptyRows, emptyRows[0]];
+        return [...nonEmptyRows, emptyRows[0]]; // Keep only first empty row
       }
+
+      // Exactly one empty row exists - perfect
       return prev;
     });
   }, []);
 
+  // Handle Enter key press to add new investigation row
   const handleInvestigationEnterKey = useCallback((currentId) => {
     const currentInvestigation = investigations.find(inv => inv.id === currentId);
 
+    // Only ensure empty row if current row has some content
     if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
     }
   }, [investigations, ensureEmptyRow]);
 
+  // Handle dropdown selection
   const handleInvestigationSelect = useCallback((investigationId, selectedOption) => {
     const templateData = selectedOption.data;
 
@@ -12899,7 +12767,7 @@ const loadLastCaseData = useCallback(async () => {
       inv.id === investigationId ? {
         ...inv,
         parameter: capitalizeFirstLetter(templateData.parameter),
-        result: '',
+        result: '', // Always empty - user enters current patient's result
         unit: templateData.unit || '',
         ref_range: templateData.ref_range || '',
         isNewParameter: false,
@@ -12907,14 +12775,18 @@ const loadLastCaseData = useCallback(async () => {
       } : inv
     ));
 
+    // Ensure there's always an empty row available after template selection
     setTimeout(() => ensureEmptyRow(), 100);
 
     message.success(`Loaded template: ${templateData.parameter}`);
   }, [ensureEmptyRow]);
 
+  // Remove investigation
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
+      // Don't remove if it's the last one
       if (prev.length <= 1) {
+        // Reset the last one instead of removing
         return [{
           id: Date.now(),
           parameter: '',
@@ -12928,6 +12800,9 @@ const loadLastCaseData = useCallback(async () => {
       return prev.filter(inv => inv.id !== id);
     });
   }, []);
+
+  
+  // ==================== END INVESTIGATION SYSTEM ====================
 
   const handleSearchPatient = useCallback((params = {}) => {
     setPatientLoading(true);
@@ -12983,7 +12858,7 @@ const loadLastCaseData = useCallback(async () => {
           <Avatar>{data?.first_name?.substring(0, 1)}</Avatar>
           <span className="pl-2">
             {" "}
-            {`${data?.first_name ?? ""} ${data?.last_name ?? ""}`}
+            {data?.first_name ?? "" + " " + data?.last_name ?? ""}
           </span>
         </span>
       ),
@@ -13088,6 +12963,47 @@ const loadLastCaseData = useCallback(async () => {
     setCompositionSearchResults([]);
   }, [addNewDrugForm]);
 
+  // Validate a specific section of the form
+  const validateSection = useCallback((section) => {
+    // Get current form state
+    const formState = {
+      summaryField,
+      findingsField, // Updated from observationField
+      observationField, // Added for backwards compatibility
+      diagnosisField,
+      symptomFieldValue,
+      prescription,
+      selectedDate,
+      selectedFollowUp,
+      days,
+      adviceField,
+      instructionField
+    };
+
+    // Use imported validation module
+    return validateSectionModule(section, formState);
+  }, [summaryField, findingsField, observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
+
+  // For backwards compatibility with older code
+  const validateStep = useCallback(() => {
+    // Use imported validateAllSections function
+    const formState = {
+      summaryField,
+      findingsField, // Updated from observationField
+      observationField, // Added for backwards compatibility
+      diagnosisField,
+      symptomFieldValue,
+      prescription,
+      selectedDate,
+      selectedFollowUp,
+      days,
+      adviceField,
+      instructionField
+    };
+
+    return validateAllSections(formState);
+  }, [summaryField, findingsField,observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
+  
   const handleAddSymptom = useCallback((source, symptomText = null) => {
   let formData = new FormData();
   formData.append("status", true);
@@ -13095,6 +13011,7 @@ const loadLastCaseData = useCallback(async () => {
   formData.append("symptomes", symptomText);
   formData.append("is_diagnosis", source !== "Symptom");
   
+  // For diagnosis, check if it already exists before adding
   if (source === "Diagnosis") {
     const diagnosisExists = selectedDiagnosis.some(
       diagnosis => diagnosis.symptomes?.toLowerCase() === symptomText.toLowerCase()
@@ -13139,12 +13056,14 @@ const loadLastCaseData = useCallback(async () => {
   //   return {
   //     vital_sign: {
   //     ...vitalSign,
-  //     weight_unit: vitalSign.weight_unit || "kg"
+  //     weight_unit: vitalSign.weight_unit || "kg" // Ensure unit is included
   //   },
   //     diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
   //     summary: summaries,
   //     //prescription: prescription,
+  //     // --- UPDATED PRESCRIPTION MAPPING LOGIC ---
   //     prescription: prescription.map(med => {
+  //       // Base fields common to both tapering and non-tapering
   //       const baseMedicine = {
   //         id: med?.id,
   //         drug_name: med?.drug_name,
@@ -13160,10 +13079,12 @@ const loadLastCaseData = useCallback(async () => {
   //         route_obj: med?.route_obj
   //       };
 
+  //       // Check if Tapering is enabled
   //       if (med.isTapering) {
   //         return {
   //           ...baseMedicine,
   //           is_tapering: true,
+  //           // Map tapering steps to taper_schedule array
   //           taper_schedule: med.taperingSteps.map(step => ({
   //             frequency: step.frequency,
   //             frequency_obj: step.frequency_obj,
@@ -13172,8 +13093,11 @@ const loadLastCaseData = useCallback(async () => {
   //             durationNumber: step.durationNumber,
   //             duration: step.duration
   //           }))
+  //           // Note: frequency, Intake, durationNumber, duration are omitted at top level
+  //           // when is_tapering is true, as per requirement.
   //         };
   //       } else {
+  //         // Non-tapering: Standard fields
   //         return {
   //           ...baseMedicine,
   //           is_tapering: false,
@@ -13192,6 +13116,7 @@ const loadLastCaseData = useCallback(async () => {
   //       parameter: capitalizeFirstLetter(inv.parameter),
   //       result: inv.result,
   //       unit: inv.unit,
+  //      // ref_range: inv.ref_range,
   //     })),
   //     next_follow_up: days
   //       ? `After ${days} days`
@@ -13199,24 +13124,29 @@ const loadLastCaseData = useCallback(async () => {
   //     //advice: advice,
   //     advice: advice,
   //     findings: findings, 
-  //     observations:observations,
+  //     observations:observations, // Updated from observations
+  //     // Fixed version - only add brackets when there's actual severity data
   //     symptoms: selectedSymptoms?.map((each) => {
   //       const severityData = symptomSeverityData[each?.id];
   //       const symptomName = each?.symptomes || "";
-      
+        
+  //       // If no severity data at all, return just the symptom name
   //       if (!severityData || Object.keys(severityData).length === 0) {
   //         return symptomName;
   //       }
         
+  //       // Check if severity data has any meaningful (non-empty) values
   //       const hasValidSeverityData = 
   //         (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
   //         (severityData?.severity && severityData.severity.trim() !== '') ||
   //         (severityData?.note && severityData.note.trim() !== '');
         
+  //       // If no valid severity data, return just the symptom name
   //       if (!hasValidSeverityData) {
   //         return symptomName;
   //       }
-
+        
+  //       // Build parts array only for non-empty values
   //       const severityParts = [];
         
   //       if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
@@ -13231,6 +13161,7 @@ const loadLastCaseData = useCallback(async () => {
   //         severityParts.push(`Note: ${severityData.note}`);
   //       }
         
+  //       // Only add parentheses if there are actual severity parts to show
   //       return severityParts.length > 0 
   //         ? `${symptomName} (${severityParts.join(", ")})`
   //         : symptomName;
@@ -13243,11 +13174,12 @@ const loadLastCaseData = useCallback(async () => {
   return {
     vital_sign: {
       ...vitalSign,
-      weight_unit: vitalSign.weight_unit || "kg"
+      weight_unit: vitalSign.weight_unit || "kg" // Ensure unit is included
     },
     diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
     summary: summaries,
     prescription: prescription.map(med => {
+      // Base fields common to both tapering and non-tapering
       const baseMedicine = {
         id: med?.id,
         drug_name: med?.drug_name,
@@ -13261,6 +13193,7 @@ const loadLastCaseData = useCallback(async () => {
         new_instruction: med?.new_instruction,
         route_of_administration: med?.route_of_administration,
         route_obj: med?.route_obj,
+        // Always include base fields regardless of tapering
         frequency: med?.frequency,
         frequency_obj: med?.frequency_obj,
         Intake: med?.Intake,
@@ -13269,21 +13202,35 @@ const loadLastCaseData = useCallback(async () => {
         duration: med?.duration
       };
 
+      // Check if Tapering is enabled
       if (med.isTapering) {
         return {
           ...baseMedicine,
-          isTapering: true,
-          is_tapering: true,
+          isTapering: true, // Add camelCase version for frontend
+          is_tapering: true, // Keep snake_case for backend compatibility
+          // Map tapering steps to taper_schedule array
           taper_schedule: med.taperingSteps ? med.taperingSteps.map(step => ({
             frequency: step.frequency,
             frequency_obj: step.frequency_obj,
             Intake: step.Intake,
             Intake_obj: step.Intake_obj,
             durationNumber: step.durationNumber,
-            duration: step.duration || "Days(s)"
-          })) : []
-        };
+            duration: step.duration
+          })) : [],
+        //   // Also keep as taperingSteps for frontend
+        //   taperingSteps: med.taperingSteps || []
+        // };
+        taper_schedule: med.taperingSteps ? med.taperingSteps.map(step => ({
+        frequency: step.frequency,
+        frequency_obj: step.frequency_obj,
+        Intake: step.Intake,
+        Intake_obj: step.Intake_obj,
+        durationNumber: step.durationNumber,
+        duration: step.duration || "Days(s)"
+      })) : []
+    };
       } else {
+        // Non-tapering: Standard fields
         return {
           ...baseMedicine,
           isTapering: false,
@@ -13308,19 +13255,23 @@ const loadLastCaseData = useCallback(async () => {
       const severityData = symptomSeverityData[each?.id];
       const symptomName = each?.symptomes || "";
       
+      // If no severity data at all, return just the symptom name
       if (!severityData || Object.keys(severityData).length === 0) {
         return symptomName;
       }
       
+      // Check if severity data has any meaningful (non-empty) values
       const hasValidSeverityData = 
         (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
         (severityData?.severity && severityData.severity.trim() !== '') ||
         (severityData?.note && severityData.note.trim() !== '');
       
+      // If no valid severity data, return just the symptom name
       if (!hasValidSeverityData) {
         return symptomName;
       }
       
+      // Build parts array only for non-empty values
       const severityParts = [];
       
       if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
@@ -13335,6 +13286,7 @@ const loadLastCaseData = useCallback(async () => {
         severityParts.push(`Note: ${severityData.note}`);
       }
       
+      // Only add parentheses if there are actual severity parts to show
       return severityParts.length > 0 
         ? `${symptomName} (${severityParts.join(", ")})`
         : symptomName;
@@ -13370,7 +13322,8 @@ const loadLastCaseData = useCallback(async () => {
 
 function handleSelectFollowUp(value) {
   setSelectedFollowUp(value);
-  if (value === -1) {
+  if (value == -1) {
+    // Ensure we always have a valid date
     const currentDate = selectedDate && dayjs(selectedDate).isValid() 
       ? dayjs(selectedDate) 
       : dayjs();
@@ -13391,10 +13344,14 @@ function handleSelectFollowUp(value) {
       setObservationField("");
       return;
     }
+    // Add unique observation
     const nextObservations = [...observations, val];
     setObservations(nextObservations);
+    
+    // Save to backend
     saveObservationToBackend(val);
     
+    // Persist merged unique tag list (if taglist provided)
     const merged = [...nextObservations, ...((observationTagList || []))].map(s => (s || '').trim()).filter(Boolean);
     const uniqueMerged = Array.from(new Set(merged));
     localStorage.setItem("observation-taglist", JSON.stringify(uniqueMerged));
@@ -13411,9 +13368,10 @@ function handleSelectFollowUp(value) {
       setSummaryField("");
       return;
     }
-
+    // Add unique summary
     const nextSummaries = [...summaries, val];
     setSummaries(nextSummaries);
+    // Persist merged unique tag list (if taglist provided)
     const merged = [...nextSummaries, ...((summaryTagList || []))].map(s => (s || '').trim()).filter(Boolean);
     const uniqueMerged = Array.from(new Set(merged));
     localStorage.setItem("summary-taglist", JSON.stringify(uniqueMerged));
@@ -13440,9 +13398,11 @@ function handleSelectFollowUp(value) {
     }
   }, [navigate, patient, location?.state?.filter_date]);
 
+ // Move getSeverityText function outside so it can be used in multiple places
 const getSeverityText = useCallback((data) => {
   if (!data || Object.keys(data).length === 0) return "";
   
+  // Check if severity data has any meaningful values
   const hasValidSeverityData = 
     (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') ||
     (data?.severity && data.severity.trim() !== '') ||
@@ -13450,6 +13410,7 @@ const getSeverityText = useCallback((data) => {
   
   if (!hasValidSeverityData) return "";
   
+  // Build parts only for non-empty values
   const parts = [];
   if (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') {
     parts.push(`Suffering since ${data.facing_since} days`);
@@ -13464,7 +13425,108 @@ const getSeverityText = useCallback((data) => {
   return parts.length > 0 ? `(${parts.join(" | ")})` : "";
 }, []);
 
+// Update the renderSymptomTags function
+const renderSymptomTags = useCallback(() => {
+  const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
+
+  const handleTagClick = (symptom, isSelected, value) => {
+    if (!isSelected) {
+      onSymptomSelect(value, symptom);
+      if (enableSymptomPopup) {
+        setSymptomSeverityModalData({
+          open: true,
+          symptom: symptom.data.id,
+          symptomData: { label: value },
+        });
+      }
+    } else {
+      if (enableSymptomPopup) {
+        setSymptomSeverityModalData({
+          open: true,
+          symptom: symptom.data.id,
+          symptomData: { label: symptom.data.symptomes },
+          severityData: symptomSeverityData[symptom.data.id],
+        });
+      }
+    }
+  };
+
+  const mostUsedTags = mostUsedSymptoms.map((symptom, index) => {
+    const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
+    const severityData = symptomSeverityData[symptom.data.id];
+    const severityText = getSeverityText(severityData);
+
+    return (
+      <Tag
+        key={`most-${symptom.data.id}`}
+        className="m-1 th-pointer"
+        style={{ cursor: "pointer", fontSize: "16px" }}
+        color={!isSelected ? getRandomColor(index) : ""}
+        onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
+      >
+        {symptom.value} {severityText}
+      </Tag>
+    );
+  });
+
+  const selectedOnlyTags = selectedSymptoms
+    .filter(symptom => !idsInMostUsed.has(symptom.id))
+    .map((symptom, index) => {
+      const severityData = symptomSeverityData[symptom.id];
+      const severityText = getSeverityText(severityData);
+
+      return (
+        <Tag
+          key={`selected-${symptom.id}`}
+          color=""
+          closable
+          style={{ cursor: "pointer", fontSize: "16px" }}
+          onClick={() => {
+            if (enableSymptomPopup) {
+              setSymptomSeverityModalData({
+                open: true,
+                symptom: symptom.id,
+                symptomData: { label: symptom.symptomes },
+                severityData: symptomSeverityData[symptom.id],
+              });
+            }
+          }}
+          onClose={() => {
+            handleRemoveSymptoms(symptom.id);
+            setPrefilledObservations(
+              prefilledObservations?.filter(
+                (e) => e?.data?.symptomes_fk !== symptom.id
+              )
+            );
+            setPrefilledDiagnosis(
+              prefilledDiagnosis?.filter(
+                (e) => e?.data?.symptomes_fk !== symptom.id
+              )
+            );
+          }}
+        >
+          {symptom.symptomes} {severityText}
+        </Tag>
+      );
+    });
+
+  return [...mostUsedTags, ...selectedOnlyTags];
+}, [
+  mostUsedSymptoms,
+  selectedSymptoms,
+  symptomSeverityData,
+  onSymptomSelect,
+  handleRemoveSymptoms,
+  setPrefilledObservations,
+  setPrefilledDiagnosis,
+  setSymptomSeverityModalData,
+  getSeverityText, // Add getSeverityText to dependencies
+  enableSymptomPopup, // Add enableSymptomPopup to dependencies
+]);
+
+
   const renderFindingsTags = useCallback(() => {
+    // exclude findingsTagList and observationSuggestions
     const idsToExclude = new Set(
       findingsTagList.map(item => item)
     );
@@ -13481,6 +13543,7 @@ const getSeverityText = useCallback((data) => {
         !observationSuggestionsSet.has(finding)
     );
 
+    // Map the filtered findings to Tag components
     const result = filteredFindings
       .map((each, index) => (
         <Tag
@@ -13489,7 +13552,7 @@ const getSeverityText = useCallback((data) => {
           className="th-pointer"
           style={{ cursor: "pointer", fontSize: "16px" }}
           onClick={(e) => {
-            e.preventDefault();
+            e.preventDefault(); // prevents click bubbling to `onClose`
             const valueToRemove = each?.value || each;
             setFindings(findings.filter(
               (item) => item !== valueToRemove && item?.value !== valueToRemove
@@ -13531,10 +13594,12 @@ const getSeverityText = useCallback((data) => {
                   if (
                     findings?.some((item) => item === valueToToggle)
                   ) {
+                    // remove
                     setFindings(
                       findings.filter((item) => item !== valueToToggle)
                     );
                   } else {
+                    // add
                     setFindings([...findings, valueToToggle]);
                   }
                 }}
@@ -13551,6 +13616,7 @@ const getSeverityText = useCallback((data) => {
   }, [findings, observationSuggestions, findingsTagList]);
 
   const renderDiagnosisTags = useCallback(() => {
+    // Create a Set of IDs from the second array
     const idsToExclude = new Set(
       diagnosisTagList.map(item => item)
     );
@@ -13560,6 +13626,7 @@ const getSeverityText = useCallback((data) => {
       )
     );
 
+    // Filter out diagnosisTagList and diagnosisSuggestions
     const filteredDiagnosis = selectedDiagnosis?.filter(
       (each) =>
         !idsToExclude.has(each?.symptomes) &&
@@ -13573,7 +13640,7 @@ const getSeverityText = useCallback((data) => {
         style={{ cursor: "pointer", fontSize: "16px" }}
         color={""}
         onClick={(e) => {
-          e.preventDefault();
+          e.preventDefault(); // prevents click bubbling to `onClick`
           if (selectedDiagnosis?.some(
             (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
           )) {
@@ -13631,6 +13698,7 @@ const getSeverityText = useCallback((data) => {
                         item?.value === valueToToggle
                     )
                   ) {
+                    // remove
                     setSelectedDiagnosis(
                       selectedDiagnosis.filter(
                         (item) =>
@@ -13639,6 +13707,7 @@ const getSeverityText = useCallback((data) => {
                       )
                     );
                   } else {
+                    // add
                     setSelectedDiagnosis([
                       ...selectedDiagnosis,
                       {
@@ -13660,13 +13729,54 @@ const getSeverityText = useCallback((data) => {
     return result;
   }, [selectedDiagnosis, diagnosisSuggestions, diagnosisTagList]);
 
+  const renderLabTestTags = useCallback(() => {
+    // Filter out labTest that are already selected in mostUsedLabTests
+    const idsToExclude = new Set(
+      mostUsedLabTests.map(item => item.data.id)
+    );
+    const filteredLabTests = labTest?.filter(
+      (each) => !idsToExclude.has(each?.id)
+    );
+
+    return filteredLabTests?.map((each, index) => (
+      <Tag
+        key={index + each?.id}
+        style={{ cursor: "pointer", fontSize: "16px" }}
+        className="m-1 "
+        color={""}
+        value={each?.name}
+        onClick={() => {
+          if (labTest?.some(item => item.id === each?.id)) {
+            handleRemoveLabTest(each?.id);
+          } else {
+            setLabTest(prev => [...prev, each].filter(Boolean));
+          }
+        }}
+      >
+        {each?.name}
+      </Tag>
+    ));
+  }, [labTest, mostUsedLabTests, handleRemoveLabTest]);
+
+  const isAllStepValid = useCallback(() => {
+    // Use our section-based validation for all sections
+    return (
+      validateSection('clinic-notes') &&
+      validateSection('medicines') &&
+      validateSection('follow-up')
+    );
+  }, [validateSection]);
+
+  // Function to handle reordering
   const handleOnDragEnd = useCallback((result) => {
     if (!result.destination) return;
     const items = Array.from(prescription);
-    items.splice(result.source.index, 1);
+    const [movedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, movedItem);
     setPrescription(items);
   }, [prescription]);
 
+  // Function to highlight matched text
   function highlightMatch(text, query) {
     const regex = new RegExp(`(${query})`, "gi");
     const parts = text.split(regex);
@@ -13683,36 +13793,44 @@ const getSeverityText = useCallback((data) => {
     );
   }
 
+  // Transform options to include highlighted label
   const medicineOptions = options.map((opt) => ({
     value: opt.value,
     label: highlightMatch(opt.value, value),
     data: opt.data,
   }));
 
+  // Function to check if all EMR settings are disabled
   const areAllEmrSettingsDisabled = useCallback(() => {
     if (emrSettingsLoading || !emrSettings || Object.keys(emrSettings).length === 0) {
-      return false;
+      return false; // Don't disable during loading or if no settings
     }
 
+    // Check if every section has show: false
     return Object.keys(emrSettings).every(key => 
       emrSettings[key]?.show === false
     );
   }, [emrSettings, emrSettingsLoading]);
 
+  // Handle exit without saving - Updated to preserve patient context
   const handleExitWithoutSaving = useCallback(() => {
+    // Get patient ID from current patient or sessionStorage
     const currentPatientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
- 
+    
+    // Get filter date from sessionStorage or location state
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
-
+    
+    // Navigate back to patient profile with preserved context
     navigate(`/patient-profile`, {
       state: {
         filter_date: storedDate,
         patientId: currentPatientId,
-        selectedTab: 'Queue'
+        selectedTab: 'Queue' // Ensure we go back to the queue tab
       }
     });
   }, [navigate, patient, location?.state?.filter_date]);
 
+  // Effect for diagnostic search with debounce
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (diagnosticSearchField?.length > 2) {
@@ -13723,6 +13841,7 @@ const getSeverityText = useCallback((data) => {
     return () => clearTimeout(debounceTimer);
   }, [diagnosticSearchField, handleDiagnosticSearch]);
 
+// Medicine search handler for Add Drug drawer
 const handleMedicineSearch = async (searchTerm) => {
   if (!searchTerm || searchTerm.length < 2) {
     setMedicineSearchResults([]);
@@ -13738,6 +13857,7 @@ const handleMedicineSearch = async (searchTerm) => {
       return;
     }
 
+    // Use the same API endpoint format as the main search
     const params = {
       doctor_id: doctorId,
     };
@@ -13747,9 +13867,10 @@ const handleMedicineSearch = async (searchTerm) => {
 
     const response = await axios.get(`apiV1/medicine-catlog/`, { params });
 
+    // The API returns data directly as an array, not with a results property
     if (response.data && Array.isArray(response.data)) {
       setMedicineSearchResults(response.data);
-      console.log('Medicine search results:', response.data);
+      console.log('Medicine search results:', response.data); // Debug log
     } else {
       setMedicineSearchResults([]);
     }
@@ -13762,6 +13883,7 @@ const handleMedicineSearch = async (searchTerm) => {
   }
 };
 
+  // Composition search handler for Add Drug drawer
   const handleCompositionSearch = async (searchTerm) => {
     if (!searchTerm || searchTerm.length < 2) {
       setCompositionSearchResults([]);
@@ -13771,7 +13893,7 @@ const handleMedicineSearch = async (searchTerm) => {
     setCompositionSearchLoading(true);
     try {
       const response = await axios.get(
-        `https://apidemo.welldonehealth.in/apiV1/medicine-composition/?search=${searchTerm}`
+        `/apiV1/medicine-composition/?search=${searchTerm}`
       );
 
       if (response.data && Array.isArray(response.data)) {
@@ -13788,6 +13910,7 @@ const handleMedicineSearch = async (searchTerm) => {
     }
   };
 
+  // Save new composition to backend
   const saveNewComposition = async (compositionName) => {
     try {
       const payload = {
@@ -13795,7 +13918,7 @@ const handleMedicineSearch = async (searchTerm) => {
       };
 
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/medicine-composition/',
+        '/apiV1/medicine-composition/',
         payload
       );
 
@@ -13806,9 +13929,44 @@ const handleMedicineSearch = async (searchTerm) => {
     }
   };
 
+  // Handle selection of a medicine from search results
+  const handleSelectMedicineFromSearch = (medicine) => {
+    // Populate form fields with the selected medicine data
+    addNewDrugForm.setFieldsValue({
+      product_name: medicine.product_name || "",
+      manufacturer: medicine.manufacturer || "",
+      drug_form: medicine.drug_form || "",
+      composition_name: medicine.composition_name || "",
+      // Note: The API response doesn't include all fields, so we'll populate what we have
+      shedule: "",
+      therapeutic_class: "",
+      prescription: "",
+      route_of_administration: "",
+      intake: "",
+      storage: ""
+    });
+    
+    // Clear search results and term
+    setMedicineSearchResults([]);
+    setMedicineSearchTerm("");
+  };
+
+  // Handle selection of a composition from search results
+  const handleSelectCompositionFromSearch = (composition) => {
+    // Populate composition field with the selected composition
+    addNewDrugForm.setFieldsValue({
+      composition_name: composition.composition_name || ""
+    });
+    
+    // Clear search results and term
+    setCompositionSearchResults([]);
+    setCompositionSearchField("");
+  };
+
   return (
     <div className="">
       {previewModal ? (
+
 <PrescriptionViewStep
   appointment_number={patient?.appointment_number}
   patient={patient}
@@ -13821,8 +13979,10 @@ const handleMedicineSearch = async (searchTerm) => {
   instruction={instruction}
   tests={labTest?.map((each) => each?.name)}
   investigations={(() => {
+    // First ensure we have an array
     const invArray = Array.isArray(investigations) ? investigations : [];
 
+    // Filter to only include COMPLETE investigations (all 4 fields filled)
     const completeInvestigations = invArray.filter(inv => {
       return inv &&
         typeof inv === 'object' &&
@@ -13834,13 +13994,14 @@ const handleMedicineSearch = async (searchTerm) => {
 
     return completeInvestigations;
   })()}
-  findings={findings || []}
-  observations={observations || []}
+  findings={findings || []} // This should display as FINDINGS
+  observations={observations || []} // This should display as OBSERVATIONS
   medicinalNote={medicinalNote.show ? medicinalNote.note : null}
   symptoms={selectedSymptoms?.map((each) => {
     const severityData = symptomSeverityData[each?.id];
     const symptomName = each?.symptomes || "";
-
+    
+    // If no severity data at all, return just the symptom name
     if (!severityData || Object.keys(severityData).length === 0) {
       return symptomName;
     }
@@ -13878,7 +14039,7 @@ const handleMedicineSearch = async (searchTerm) => {
   })}
   revisit={
     selectedFollowUp ?
-      `${selectedFollowUp !== -1 ?
+      `${selectedFollowUp != -1 ?
         getFollowUpDisplayText(selectedFollowUp, selectedDate)
         : `On ${selectedDate?.format("DD MMM YYYY (dddd)")}`
       }` :
@@ -13906,64 +14067,7 @@ const handleMedicineSearch = async (searchTerm) => {
       ) : (
         <div className="position-relative">
           {/* .......Patient Info....... */}
-          <div className="th-br-8 py-2 px-3 details_card mb-2 th-bg-grey-1 position-relative">
-            <div className="emr-patient-strip">
-              <div className="emr-patient-strip-left">
-                <Popconfirm
-                  title="Save changes as draft before exiting?"
-                  okText="Yes, Save Draft"
-                  cancelText="No, Exit Without Saving"
-                  onConfirm={async () => {
-                    await saveDraft();
-                    handleExitWithoutSaving();
-                  }}
-                  onCancel={handleExitWithoutSaving}
-                >
-                  <button type="button" className="emr-strip-exit-btn">
-                    <i className="fas fa-arrow-left"></i>
-                    <span>Exit</span>
-                  </button>
-                </Popconfirm>
-                <Tag className="emr-strip-followup-badge">Follow-up</Tag>
-              </div>
-              <div className="emr-patient-strip-main">
-                <div className="emr-patient-strip-row emr-patient-strip-row-main">
-                  <Avatar
-                    size={40}
-                    src={patient?.avatar || undefined}
-                    icon={!patient?.avatar ? <UserOutlined /> : undefined}
-                    className="emr-strip-avatar"
-                  />
-                  <span className="emr-strip-name text-capitalize">
-                    {[
-                      patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
-                      patient?.first_name ?? "",
-                      patient?.last_name ?? "",
-                    ]?.join(" ")}
-                  </span>
-                  <button type="button" className="emr-strip-edit-btn" onClick={editVitals}>
-                    Edit
-                  </button>
-                  <span className="emr-strip-divider" />
-                  <span className="emr-strip-item">
-                    {patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age || "--"}Y{" "}
-                    {patient?.date_of_birth ? "0M" : ""} {patient?.gender || ""}
-                  </span>
-                  <span className="emr-strip-divider" />
-                  <span className="emr-strip-item"><i className="far fa-heart"></i> {vitalSign?.blood_group || "B+"}</span>
-                  <span className="emr-strip-divider" />
-                  <span className="emr-strip-item">Mo - {patient?.contact || "--"}</span>
-                  <span className="emr-strip-divider" />
-                  <span className="emr-strip-item">Email - {patient?.email || "--"}</span>
-                </div>
-                <div className="emr-patient-strip-row">
-                  <span className="emr-strip-item"><strong>Referred by</strong> - {selectedDoctorDetails?.first_name ? `Dr. ${selectedDoctorDetails.first_name} ${selectedDoctorDetails?.last_name || ""}` : "--"}</span>
-                  <span className="emr-strip-item"><strong>Address</strong> - {selectedBranchDetails?.city ? `${selectedBranchDetails.city}, ${selectedBranchDetails?.state || ""}` : "--"}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="emr-patient-legacy">
+          <div className="th-br-8 py-2 px-3 details_card  mb-2 th-bg-grey-1 position-relative">
             <div
               className="position-absolute details_card__edit"
               style={{ zIndex: 2 }}
@@ -14161,7 +14265,6 @@ const handleMedicineSearch = async (searchTerm) => {
                   </Space>
                 </MyDesktop>
               </div>
-            </div>
             </div>
           </div>
           {/*---- QUICK ACTIONS ----*/}
@@ -14463,30 +14566,29 @@ const handleMedicineSearch = async (searchTerm) => {
                 className="scroll-spy-container"
               >
                 {/* Clinic Notes Section */}
-                <div id="clinic-notes" ref={clinicNotesRef} className="section-container clinic-notes-section">
-                  <h4 className="section-title clinic-notes-title">Clinic Notes</h4>
+                <div id="clinic-notes" ref={clinicNotesRef} className="section-container">
+                  <h4 className="section-title">Clinic Notes</h4>
                   {getEmrSetting('history', 'show') && (
                     <div
                     ref={medicalHistoryRef}
-                    id="medical-history"
-                    className="mb-4 border th-br-10 px-2 pb-2 w-100 medical-history-card"
+                    id="complaints"
+                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
                     >
                       <div
-                        className="d-flex mb-1 justify-content-between align-items-center medical-history-header"
+                        className="d-flex mb-1 justify-content-between align-items-center"
                         onClick={() => toggleSubSection('medical-history')}
                         style={{ cursor: 'pointer' }}
                       >
-                      <div className="medical-history-header-main">
-                        <div className="medical-history-header-title-wrap">
-                          <div className="medical-history-header-icon">
-                            <i className="fas fa-file-medical"></i>
-                          </div>
-                          <h5 className="medical-history-header-title">Medical History</h5>
-                        </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <SectionHeader 
+                          title={"Mediacl History"}
+                          icon={<i className="fas fa-file-medical"></i>}
+                          iconBgColor={"#6c757d"}
+                          iconColor={"#fff"}
+                        />
                           <Button
                           size="small"
                           icon={<i className="fas fa-eraser"></i>}
-                          className="medical-history-clear-btn"
                           onClick={(e) => {
                             e.stopPropagation();
                             setMedicalHistoryData({
@@ -14500,41 +14602,36 @@ const handleMedicineSearch = async (searchTerm) => {
                               custom: []
                             })
                           }}
+                          
                           >
                             ClearAll
                           </Button>
-                      </div>
+                        </div>
                          <DownOutlined
                           className={`rotate-icon ${activeSubSection === "medical-history" ? "open" : ""}`}
                           style={{ fontSize: "16px", marginRight: "8px" }}
                         />              
                       </div>
                       {activeSubSection !== 'medical-history' && (
-                        <div className="d-flex gap-2 flex-wrap px-1 pb-1">
+                        <div className="d-flex gap-2 flex-wrap px-1">
                           {[...medicalHistoryData.mostUsed, ...medicalHistoryData.medicalProblems,
                             ...medicalHistoryData.familyHistory, ...medicalHistoryData.riskFactors]
-                            .map((tag, i) => <Tag key={i} className="mh-chip-selected">{tag}</Tag>)}
+                            .map((tag, i) => <Tag key={i}>{tag}</Tag>)}
                         </div>
                       )}
 
                       {activeSubSection === 'medical-history' && (
-                        <div className="medical-history-body">
-                          <div className="d-flex justify-content-between align-items-center mb-3 px-1 flex-wrap gap-2 medical-history-search-row">
+                        <div>
+                          <div className="d-flex justify-content-between align-items-center mb-3 px-1">
                             <Input
-                              className="medical-history-search-input"
                               prefix={<SearchOutlined />}
                               placeholder="Search Medical History"
+                              style={{ width: 260 }}
                               value={medicalHistorySearch}
                               onChange={(e) => setMedicalHistorySearch(e.target.value)}
                               allowClear
                             />
-                            <Button
-                              icon={<PlusOutlined />}
-                              className="medical-history-add-question-btn"
-                              onClick={() => setShowAddQuestionModal(true)}
-                            >
-                              Add New Question
-                            </Button>
+                            <Button icon={<PlusOutlined />} onClick={() => setShowAddQuestionModal(true)}>Add New Question</Button>
                           </div>
                           <AddNewQuestionModal
                             open={showAddQuestionModal}
@@ -14548,22 +14645,14 @@ const handleMedicineSearch = async (searchTerm) => {
                             }}
                           />
                           <div className="px-1 mb-3">
-                            <div className="mb-2 medical-history-most-used-title">
-                              <i className="fas fa-sun medical-history-most-used-icon" />
-                              <strong>Most used</strong>
-                            </div>
-                            <div className="d-flex gap-2 flex-wrap">
-                              {MOST_USED_HISTORY.filter((item) => {
-                                const searchText = (medicalHistorySearch || "").trim().toLowerCase();
-                                if (!searchText) return true;
-                                return item.toLowerCase().includes(searchText);
-                              }).map((item) => {
+                              <div className="mb-3"><img src={GroupIcon} alt="Group"  className="mb-2 "/> <strong>Most used</strong></div>                            <div className="d-flex gap-2 flex-wrap">
+                              {MOST_USED_HISTORY.map((item) => {
                                 const isSelected = medicalHistoryData.mostUsed.includes(item);
                                 return (
-                                    <button
-                                      type="button"
+                                    <Tag
                                       key={item}
-                                      className={isSelected ? "mh-chip-selected" : "mh-chip"}
+                                      style={{ cursor: "pointer" }}
+                                      color={isSelected ? "#1a3c6e" : ""}
                                       onClick={() => setMedicalHistoryData(prev => ({
                                         ...prev,
                                         mostUsed: isSelected
@@ -14572,26 +14661,19 @@ const handleMedicineSearch = async (searchTerm) => {
                                       }))}
                                     >
                                       {item}
-                                    </button>
+                                    </Tag>
                                 )
                               })}
+                            
                             </div>  
                           </div>
 
                              <Collapse
                               bordered={false}
-                              className="medical-history-collapse"
-                              items={MEDICAL_HISTORY_CATEGORIES.filter((cat) => {
-                                const searchText = (medicalHistorySearch || "").trim().toLowerCase();
-                                if (!searchText) return true;
-                                const labelMatch = (cat.label || "").toLowerCase().includes(searchText);
-                                const presetMatch = (cat.presets || []).some((preset) =>
-                                  preset.toLowerCase().includes(searchText)
-                                );
-                                return labelMatch || presetMatch;
-                              }).map(cat => ({
+                              style={{ background: "#f0f2f5", borderRadius: 8 }}
+                              items={MEDICAL_HISTORY_CATEGORIES.map(cat => ({
                               key: cat.key,
-                              label: <strong className="medical-history-category-label">{cat.label}</strong>,
+                              label: <strong>{cat.label}</strong>,
                               extra: <PlusOutlined />,
                               children: cat.type === "yesno" ? (
                                 <div>
@@ -14600,7 +14682,8 @@ const handleMedicineSearch = async (searchTerm) => {
                                     {["Yes", "No", "Don't Know"].map(opt => (
                                       <Tag
                                         key={opt}
-                                        className={medicalHistoryData.surgicalHistory.hasDone === opt ? "mh-chip-selected" : "mh-chip"}
+                                        style={{ cursor: "pointer" }}
+                                        color={medicalHistoryData.surgicalHistory.hasDone === opt ? "#1a3c6e" : ""}
                                         onClick={() => setMedicalHistoryData(prev => ({
                                           ...prev,
                                           surgicalHistory: { ...prev.surgicalHistory, hasDone: opt }
@@ -14636,7 +14719,8 @@ const handleMedicineSearch = async (searchTerm) => {
                                       return (
                                         <Tag
                                           key={preset}
-                                          className={selected ? "mh-chip-selected" : "mh-chip"}
+                                          style={{ cursor: "pointer" }}
+                                          color={selected ? "#1a3c6e" : ""}
                                           onClick={() => setMedicalHistoryData(prev => {
                                             const arr = prev[cat.key] || [];
                                             return {
@@ -14647,7 +14731,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                         >{preset}</Tag>
                                       );
                                     })}
-                                    <Tag className="mh-chip-add-more">+ Add more</Tag>
+                                    <Tag style={{ cursor: "pointer", borderStyle: "dashed" }}>+ Add more</Tag>
                                   </div>
                                 </div>
                               )
@@ -14661,58 +14745,20 @@ const handleMedicineSearch = async (searchTerm) => {
                   <div
                     ref={complaintsRef}
                     id="complaints"
-                    className="mb-4 border th-br-10 px-2 pb-2 w-100 complaints-card clinic-notes-card clinic-notes-complaints-card"
+                    className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm"
                   >
                     <div
-                      className="d-flex mb-1 justify-content-between align-items-center complaints-header"
+                      className="d-flex mb-1 justify-content-between align-items-center"
                       onClick={() => toggleSubSection('complaints')}
                       style={{ cursor: 'pointer' }}
                     >
-                      <div className="complaints-header-main">
-                        <div className="complaints-header-icon">
-                          <i className="fas fa-cog"></i>
-                        </div>
-                        <h5 className="complaints-header-title">Complaint / Symptoms</h5>
-                      </div>
-                      <div className="complaints-header-actions ms-auto d-flex align-items-center">
-                        <Button
-                          size="small"
-                          icon={<i className="fas fa-eraser"></i>}
-                          className="complaints-clear-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSymptoms([]);
-                            setSymptoms([]);
-                            setSymptomSeverityData({});
-                            setSymptomFieldValue("");
-                            setSymptomOptions([]);
-                          }}
-                        >
-                          Clear all
-                        </Button>
-                        <Button
-                          size="small"
-                          icon={<PlusOutlined />}
-                          className="complaints-group-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openComplaintGroupModal("create");
-                          }}
-                        >
-                          Create Group
-                        </Button>
-                        <Button
-                          size="small"
-                          icon={<i className="fas fa-layer-group"></i>}
-                          className="complaints-select-groups-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openComplaintGroupModal("select");
-                          }}
-                        >
-                          <span>Select Groups</span>
-                          <DownOutlined className="complaints-select-groups-icon" />
-                        </Button>
+                      <SectionHeader
+                        title={"Complaint / Symptoms"}
+                        icon={<i className="fas fa-cog"></i>}
+                        iconBgColor={"#7698D6"}
+                        iconColor={"#fff"}
+                      />
+                      <div className="ms-auto d-flex align-items-center">
                         <DownOutlined
                           className={`rotate-icon ${activeSubSection === "complaints" ? "open" : ""}`}
                           style={{
@@ -14720,29 +14766,28 @@ const handleMedicineSearch = async (searchTerm) => {
                             marginRight: "8px",
                           }}
                         />
+                        {/* Original UI - Switch with label */}
+                        <span
+                          className="d-flex align-items-center gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="th-12 text-muted">Severity popup</span>
+                          <Switch
+                            size="small"
+                            checked={enableSymptomPopup}
+                            onChange={(checked) => {
+                              setEnableSymptomPopup(checked);
+                              message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
+                            }}
+                          />
+                        </span>
                       </div>
-                    </div>
-
-                    <div className="complaints-subheader" onClick={(e) => e.stopPropagation()}>
-                      <span className="complaints-subheader-label">Severity popup</span>
-                      <Switch
-                        size="small"
-                        checked={enableSymptomPopup}
-                        onChange={(checked) => {
-                          setEnableSymptomPopup(checked);
-                          message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
-                        }}
-                      />
-                    </div>
-
-                    <div className="clinic-notes-ai-wrapper" onClick={(e) => e.stopPropagation()}>
-                      <DictationParser onParsed={handleDictationParsed} variant="clinic-notes" />
                     </div>
 
                     {activeSubSection !== 'complaints' ? (
                       <>
                         {/* Closed View: show only selected symptom chips */}
-                        <div className="d-flex flex-wrap complaints-chip-row">
+                        <div className="d-flex gap-3 flex-wrap">
                           {selectedSymptoms.map((each, index) => {
                             const severityData = symptomSeverityData[each?.id];
                             const label = each?.symptomes || each?.label || each?.name || '';
@@ -14751,8 +14796,10 @@ const handleMedicineSearch = async (searchTerm) => {
                             return (
                               <Tag
                                 key={`${each?.id || label}-${index}`}
-                                className="th-pointer complaints-chip complaints-chip-selected"
+                                color={""}
+                                className="th-pointer my-1"
                                 closable
+                                style={{ cursor: "pointer", fontSize: "16px" }}
                                 onClick={() => {
                                   if (enableSymptomPopup) {
                                     setSymptomSeverityModalData({
@@ -14799,9 +14846,9 @@ const handleMedicineSearch = async (searchTerm) => {
                     ) : (
                       <>
                         {/* Open View */}
-                          <div className="complaints-body clinic-notes-complaints-body">
+                        <div>
                           <AutoComplete
-                            className="w-100 my-2 complaints-search-input"
+                            className="w-100 my-2"
                             value={symptomFieldValue}
                             options={symptomOptions}
                             style={{ width: 200 }}
@@ -14852,7 +14899,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             }
                           />
                         </div>
-                        <div className="d-flex flex-wrap complaints-chip-row">
+                        <div className="d-flex gap-3 flex-wrap">
                           {/* Most Used Symptoms */}
                           {mostUsedSymptoms.map((symptom, index) => {
                             const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
@@ -14862,7 +14909,9 @@ const handleMedicineSearch = async (searchTerm) => {
                             return (
                               <Tag
                                 key={`most-${symptom.data.id}`}
-                                className={`th-pointer complaints-chip ${isSelected ? 'complaints-chip-selected' : ''}`}
+                                className="m-1 th-pointer"
+                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                color={!isSelected ? getRandomColor(index) : ""}
                                 onClick={() => {
                                   if (!isSelected) {
                                     onSymptomSelect(symptom.value, symptom);
@@ -14916,8 +14965,9 @@ const handleMedicineSearch = async (searchTerm) => {
                               return (
                                 <Tag
                                   key={`selected-${symptom.id}`}
+                                  color=""
                                   closable
-                                  className="th-pointer complaints-chip complaints-chip-selected"
+                                  style={{ cursor: "pointer", fontSize: "16px" }}
                                   onClick={() => {
                                     if (enableSymptomPopup) {
                                       setSymptomSeverityModalData({
@@ -14966,9 +15016,9 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
                   {/* Findings (formerly Observation) */}
                   {getEmrSetting('findings', 'show') && (
-                    <div ref={findingsRef} id="findings" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm clinic-notes-card clinic-notes-subsection-card">
+                    <div ref={findingsRef} id="findings" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
-                        className="d-flex mb-1 justify-content-between align-items-center clinic-notes-subsection-header"
+                        className="d-flex mb-1 justify-content-between align-items-center "
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('findings')}
                       >
@@ -14989,14 +15039,14 @@ const handleMedicineSearch = async (searchTerm) => {
                       {activeSubSection !== 'findings' ?
                         <>
                           {/* Closed View */}
-                          <div className="d-flex gap-3 flex-wrap clinic-notes-chip-row">
+                          <div className="d-flex gap-3 flex-wrap">
                             {findings?.map((each, index) => (
                               <Tag
                                 key={index + each}
                                 className="th-pointer my-1"
                                 style={{ cursor: "pointer", fontSize: "16px" }}
                                 closable={findings?.some(
-                                  (item) => item === each || item?.value === each
+                                  (item) => item == each || item?.value === each
                                 )}
                                 onClose={(e) => {
                                   e.preventDefault(); // prevents click bubbling to `onClose`
@@ -15008,7 +15058,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 color={
                                   !findings?.some(
                                     (item) =>
-                                      item === each?.value ||
+                                      item == each?.value ||
                                       item === each
                                   )
                                     ? getRandomColor(index)
@@ -15018,7 +15068,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   if (
                                     !findings?.some(
                                       (item) =>
-                                        item === each?.value ||
+                                        item == each?.value ||
                                         item === each
                                     )
                                   )
@@ -15033,9 +15083,9 @@ const handleMedicineSearch = async (searchTerm) => {
                         :
                         <>
                           {/* Open View - Only Search and Save */}
-                          <div className="mt-3 clinic-notes-subsection-body">
+                          <div className="mt-3">
                             <AutoComplete
-                              className="w-100 clinic-notes-inline-search"
+                              className="w-100"
                               value={findingsSearchField}
                               options={findingsSearchOptions}
                               style={{ width: '100%' }}
@@ -15073,7 +15123,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                       type="primary"
                                       size="small"
                                       onClick={saveNewFinding}
-                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center clinic-notes-enter-btn"
+                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
                                       style={{
                                         border: "none",
                                         display: "flex",
@@ -15094,7 +15144,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             />
                           </div>
                           
-                          <div className="d-flex gap-3 flex-wrap mt-3 clinic-notes-chip-row">
+                          <div className="d-flex gap-3 flex-wrap mt-3">
                             {renderFindingsTags()}
                             {findingsTagList?.map((each, index) => (
                               <Tag
@@ -15104,7 +15154,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 color={
                                   !findings?.some(
                                     (item) =>
-                                      item === each?.value || item === each
+                                      item == each?.value || item === each
                                   )
                                     ? "blue"
                                     : ""
@@ -15113,7 +15163,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   if (
                                     !findings?.some(
                                       (item) =>
-                                        item === each?.value ||
+                                        item == each?.value ||
                                         item === each
                                     )
                                   ) {
@@ -15141,9 +15191,9 @@ const handleMedicineSearch = async (searchTerm) => {
 
                   {/* Diagnosis */}
                   {getEmrSetting('diagnosis', 'show') && (
-                    <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm clinic-notes-card clinic-notes-subsection-card">
+                    <div ref={diagnosisRef} id="diagnosis" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
-                        className="d-flex mb-1 justify-content-between align-items-center clinic-notes-subsection-header"
+                        className="d-flex mb-1 justify-content-between align-items-center "
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('diagnosis')}
                       >
@@ -15164,7 +15214,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       {activeSubSection !== 'diagnosis' ?
                         <>
                           {/* Closed View */}
-                          <div className="d-flex gap-3 flex-wrap clinic-notes-chip-row">
+                          <div className="d-flex gap-3 flex-wrap">
                             {selectedDiagnosis?.map((each, index) => {
                               const label = each?.symptomes || each?.value || each?.name || each?.label || '';
                               const id = each?.id ?? label;
@@ -15193,10 +15243,10 @@ const handleMedicineSearch = async (searchTerm) => {
                         </>
                         :
                         <>
-                          <div className="clinic-notes-subsection-body">
+                          <div>
                             <AutoComplete
                           size="large"
-                          className="w-100 my-2 clinic-notes-inline-search"
+                          className="w-100 my-2"
                           value={diagnosisField}
                           options={diagnosisOptions}
                           style={{ width: 200 }}
@@ -15240,7 +15290,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                       type="primary"
                                       size="small"
                                       onClick={() => handleAddSymptom("Diagnosis", diagnosisField)}
-                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center clinic-notes-enter-btn"
+                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
                                       style={{
                                         border: "none",
                                         display: "flex",
@@ -15259,7 +15309,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
 
                             />
-                                <div className="d-flex flex-wrap gap-3 clinic-notes-chip-row">
+                                <div className="d-flex flex-wrap gap-3">
                               {renderDiagnosisTags()}
                               {renderDiagnosisSuggestionTags()}
                             </div>
@@ -15271,9 +15321,9 @@ const handleMedicineSearch = async (searchTerm) => {
 
                   {/* Summary */}
                   {getEmrSetting('summary', 'show') && (
-                    <div ref={summaryRef} id="summary" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm clinic-notes-card clinic-notes-subsection-card">
+                    <div ref={summaryRef} id="summary" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
-                        className="d-flex mb-1 justify-content-between align-items-center clinic-notes-subsection-header"
+                        className="d-flex mb-1 justify-content-between align-items-center "
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('summary')}
                       >
@@ -15294,7 +15344,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       {activeSubSection !== 'summary' ?
                         <>
                           {/* Closed View */}
-                          <div className="d-flex gap-3 flex-wrap clinic-notes-chip-row">
+                          <div className="d-flex gap-3 flex-wrap">
                             {summaries?.map((each, index) => (
                               <Tag
                                 key={index + each}
@@ -15315,7 +15365,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         </>
                         :
                         <>
-                          <div className="clinic-notes-subsection-body" style={{ position: "relative", width: "100%" }}>
+                          <div style={{ position: "relative", width: "100%" }}>
                             <Input
                               onChange={(e) => setSummaryField(e.target.value)}
                               size="large"
@@ -15326,14 +15376,12 @@ const handleMedicineSearch = async (searchTerm) => {
                               }}
                               value={summaryField}
                               placeholder="Write Summary here..."
-                              className="clinic-notes-inline-search"
                               suffix={
                                 summaryField?.trim().length > 0 ? (
                                   <Button
                                     type="primary"
                                     size="small"
                                     onClick={(e) => saveSummary(e)}
-                                    className="clinic-notes-enter-btn"
                                     style={{
                                       border: "none",
                                       padding: "0 8px",
@@ -15346,7 +15394,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                     <EnterOutlined />
                                   </Button>
                                 ) : (
-                                  <span className="clinic-notes-hint-text" style={{ fontSize: "12px", color: "#999" }}>
+                                  <span style={{ fontSize: "12px", color: "#999" }}>
                                     Press enter to save!
                                   </span>
                                 )
@@ -15395,9 +15443,9 @@ const handleMedicineSearch = async (searchTerm) => {
                   
                   {/* Observations Subsection */}
                   {getEmrSetting('observations', 'show') && (
-                    <div ref={observationsSubRef} id="observations-sub" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm clinic-notes-card clinic-notes-subsection-card">
+                    <div ref={observationsSubRef} id="observations-sub" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                       <div
-                        className="d-flex mb-1 justify-content-between align-items-center clinic-notes-subsection-header"
+                        className="d-flex mb-1 justify-content-between align-items-center"
                         onClick={() => toggleSubSection('observations-sub')}
                         style={{ cursor: 'pointer' }}
                       >
@@ -15418,14 +15466,14 @@ const handleMedicineSearch = async (searchTerm) => {
                       {activeSubSection !== 'observations-sub' ?
                         <>
                           {/* Closed View */}
-                          <div className="d-flex gap-3 flex-wrap clinic-notes-chip-row">
+                          <div className="d-flex gap-3 flex-wrap">
                             {observations?.map((each, index) => (
                               <Tag
                                 key={index + each}
                                 className="th-pointer my-1"
                                 style={{ cursor: "pointer", fontSize: "16px" }}
                                 closable={observations?.some(
-                                  (item) => item === each || item?.value === each
+                                  (item) => item == each || item?.value === each
                                 )}
                                 onClose={(e) => {
                                   e.preventDefault();
@@ -15437,7 +15485,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 color={
                                   !observations?.some(
                                     (item) =>
-                                      item === each?.value ||
+                                      item == each?.value ||
                                       item === each
                                   )
                                     ? getRandomColor(index)
@@ -15447,7 +15495,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   if (
                                     !observations?.some(
                                       (item) =>
-                                        item === each?.value ||
+                                        item == each?.value ||
                                         item === each
                                     )
                                   )
@@ -15462,10 +15510,9 @@ const handleMedicineSearch = async (searchTerm) => {
                         :
                         <>
                           {/* Open View */}
-                          <div className="clinic-notes-subsection-body">
+                          <div>
                             <Input
                               size="large"
-                              className="clinic-notes-inline-search"
                               onChange={(e) => {
                                 setObservationField(e.target.value);
                               }}
@@ -15483,20 +15530,20 @@ const handleMedicineSearch = async (searchTerm) => {
                                 <Button
                                   type="primary"
                                   icon={<EnterOutlined />}
-                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer clinic-notes-enter-btn"
+                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
                                   size="small"
                                   onClick={saveObservation}
-                                  hidden={observationField?.length === 0}
+                                  hidden={observationField?.length == 0}
                                   style={{ pointerEvents: "auto" }}
                                 >
                                 
                                 </Button>
                               }
                             />
-                            <div className="th-12 clinic-notes-hint-text">
+                            <div className="th-12">
                               Press enter to save!
                             </div>
-                            <div className="d-flex gap-3 flex-wrap clinic-notes-chip-row">
+                            <div className="d-flex gap-3 flex-wrap">
                               {observations?.map((each, index) => (
                                 <Tag
                                   key={index}
@@ -15534,12 +15581,12 @@ const handleMedicineSearch = async (searchTerm) => {
 
                 {/* Medicines Section */}
                 {getEmrSetting('medicines', 'show') && (
-                  <div id="medicines" ref={medicinesRef} className="section-container emr-next-section emr-medicines-section">
-                    <h4 className="section-title emr-next-section-title">Medicines</h4>
+                  <div id="medicines" ref={medicinesRef} className="section-container">
+                    <h4 className="section-title">Medicines</h4>
                     <div
                       ref={medicineListRef}
                       id="medicine-list"
-                      className="border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-medicines-card"
+                      className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
                       style={{
                         ...(prescription.some(med => isMedicineIncomplete(med)) ? {
                           border: '2px solid #ff4d4f',
@@ -15549,55 +15596,23 @@ const handleMedicineSearch = async (searchTerm) => {
                       }}
                     >
                       <div
-                        className="d-flex justify-content-between align-items-center emr-meds-header"
+                        className="d-flex justify-content-between "
                         onClick={() => toggleSubSection('medicine-list')}
                         style={{ cursor: 'pointer' }}
                       >
-                        <div className="d-flex align-items-center emr-meds-header-main">
-                          <div className="emr-meds-header-icon">
-                            <i className="fas fa-minus"></i>
-                          </div>
-                          <h5 className="emr-meds-header-title">Medicines</h5>
-                          <button
-                            type="button"
-                            className="emr-meds-header-link"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <i className="fas fa-history"></i>
-                            <span>Past Rx</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="emr-meds-header-action"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setMedicineNameModal(true);
-                            }}
-                          >
-                            <i className="far fa-plus-circle"></i>
-                            <span>Create Group</span>
-                          </button>
-                        </div>
-                        <div className="d-flex align-items-center emr-meds-header-right">
-                          <button
-                            type="button"
-                            className="emr-meds-header-action"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setShowMedicineGroup(true);
-                            }}
-                          >
-                            <i className="far fa-list-alt"></i>
-                            <span>Select Group</span>
-                          </button>
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "medicine-list" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
-                        </div>
+                        <SectionHeader
+                          title={"Medicines"}
+                          icon={<i className="fas fa-pills"></i>}
+                          iconBgColor={"#D43B15"}
+                          iconColor={"#fff"}
+                        />
+                        <DownOutlined
+                          className={`rotate-icon ${activeSubSection === "medicine-list" ? "open" : ""}`}
+                          style={{
+                            fontSize: "16px",
+                            marginRight: "8px",
+                          }}
+                        />
                       </div>
                       <div
                         style={{
@@ -15614,7 +15629,7 @@ const handleMedicineSearch = async (searchTerm) => {
                               {preLoadedPresMedicineList?.map((each, index) => (
                                 <Tag
                                   key={each + index}
-                                  className="my-1 emr-meds-selected-chip"
+                                  className="my-1"
                                   style={{ cursor: "pointer", fontSize: "16px" }}
                                   color={getRandomColor(index)}
                                   onClick={() => {
@@ -15626,10 +15641,37 @@ const handleMedicineSearch = async (searchTerm) => {
                               ))}
                             </div>
 
-                            <div className="d-flex justify-content-end" style={{ gap: 2 }} />
+                            <div
+                              className="d-flex justify-content-end"
+                              style={{ gap: 2 }}
+                            >
+                              {prescription.length > 0 && (
+                                <div className="">
+                                  <Tag
+                                    onClick={() => {
+                                      setMedicineNameModal(true);
+                                    }}
+                                    color="red"
+                                    className="th-14 py-1 th-br-5 th-pointer"
+                                    icon={<PlusOutlined />}
+                                  >
+                                    Group Selected Medicines
+                                  </Tag>
+                                </div>
+                              )}
+                              <Tag
+                                onClick={() => {
+                                  setShowMedicineGroup(true);
+                                }}
+                                className="py-1 th-14 th-pointer"
+                                icon={<i className="fas fa-tablets pr-2"></i>}
+                              >
+                                Select Medicine Group
+                              </Tag>
+                            </div>
                           </>
                         ) : null}
-                        {prescription?.length > 0 ? (
+                        {prescription?.length > 0 && (
                           <DragDropContext onDragEnd={handleOnDragEnd}>
                             <Droppable droppableId="prescriptionTable">
                               {(provided) => (
@@ -15680,79 +15722,80 @@ const handleMedicineSearch = async (searchTerm) => {
                               )}
                             </Droppable>
                           </DragDropContext>
-                        ) : null}
+                        )}
                         {activeSubSection === 'medicine-list' ?
                           <>
-                            <div className="d-flex justify-content-between align-items-center my-2 emr-meds-search-row">
-                              <AutoComplete
-                                ref={medicineSearchRef}
-                                className="emr-next-input emr-meds-search-input"
-                                options={medicineOptions}
-                                style={{ width: 200 }}
-                                onSelect={onMedicineSelect}
-                                placeholder="Search Drug.. (Press Tab or > to autocomplete)"
-                                backfill={true}
-                                value={medicineSerchValue}
-                                defaultActiveFirstOption={true}
-                                onChange={(newValue) => {
-                                  setMedicineSerchValue(newValue);
-                                  setValue(newValue.trim());
-                                  // Update first suggestion when search results change
-                                  if (medicineOptions && medicineOptions.length > 0) {
-                                    setFirstSuggestion(medicineOptions[0]);
-                                  } else {
-                                    setFirstSuggestion(null);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                    e.preventDefault();
-                                    const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                    if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                      setValue(suggestionText);
-                                      setMedicineSerchValue(suggestionText);
-                                      // Don't auto-select, just fill the input
-                                    }
-                                  }
-                                }}
-                                onKeyPress={(e) => {
-                                  if (
-                                    e.key === "Enter" &&
-                                    value.length > 0 &&
-                                    medicineOptions.length === 0
-                                  ) {
-                                    setOpenDrawer(true);
-                                    addNewDrugForm.setFieldValue("product_name", value);
-                                    setMedicineSerchValue("");
-                                  }
-                                }}
-                                suffixIcon={
-                                  medicineSearching ? (
-                                    <Spin />
-                                  ) : (
-                                    <Button
-                                      type="primary"
-                                      size="small"
-                                      hidden={
-                                        medicineOptions.length !== 0 || value.length === 0
-                                      }
-                                      onClick={() => {
-                                        setOpenDrawer(true);
-                                        addNewDrugForm.setFieldValue("product_name", value);
-                                        setMedicineSerchValue("");
-                                      }}
-                                      style={{ pointerEvents: "auto" }}
-                                    >
-                                      Save
-                                    </Button>
-                                  )
+                            <AutoComplete
+                              ref={medicineSearchRef}
+                              className="w-100 my-2"
+                              options={medicineOptions}
+                              style={{ width: 200 }}
+                              onSelect={onMedicineSelect}
+                              placeholder="Search Drug... (Press Tab or Ã¢â€ â€™ to autocomplete)"
+                              backfill={true}
+                              value={medicineSerchValue}
+                              defaultActiveFirstOption={true}
+                              onChange={(newValue) => {
+                                setMedicineSerchValue(newValue);
+                                setValue(newValue.trim());
+                                // Update first suggestion when search results change
+                                if (medicineOptions && medicineOptions.length > 0) {
+                                  setFirstSuggestion(medicineOptions[0]);
+                                } else {
+                                  setFirstSuggestion(null);
                                 }
-                              >
-                              </AutoComplete>
+                              }}
+                              onKeyDown={(e) => {
+                                if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                  e.preventDefault();
+                                  const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                  if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                    setValue(suggestionText);
+                                    setMedicineSerchValue(suggestionText);
+                                    // Don't auto-select, just fill the input
+                                  }
+                                }
+                              }}
+                              onKeyPress={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  value.length > 0 &&
+                                  medicineOptions.length === 0
+                                ) {
+                                  setOpenDrawer(true);
+                                  addNewDrugForm.setFieldValue("product_name", value);
+                                  setMedicineSerchValue("");
+                                }
+                              }}
+                              suffixIcon={
+                                medicineSearching ? (
+                                  <Spin />
+                                ) : (
+                                  <Button
+                                    type="primary"
+                                    size="small"
+                                    hidden={
+                                      medicineOptions.length !== 0 || value.length === 0
+                                    }
+                                    onClick={() => {
+                                      setOpenDrawer(true);
+                                      addNewDrugForm.setFieldValue("product_name", value);
+                                      setMedicineSerchValue("");
+                                    }}
+                                    style={{ pointerEvents: "auto" }}
+                                  >
+                                    Save
+                                  </Button>
+                                )
+                              }
+                            >
+                            </AutoComplete>
+
+                            {/* Quick add drug button */}
+                            <div className="d-flex justify-content-end mb-2">
                               <Button
                                 type="primary"
                                 icon={<PlusOutlined />}
-                                className="emr-next-primary-btn emr-meds-add-btn"
                                 onClick={() => {
                                   setOpenDrawer(true);
                                   addNewDrugForm.setFieldValue("product_name", medicineSerchValue || "");
@@ -15794,7 +15837,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   });
                                 }}
                                 color="purple"
-                                className="th-14 py-1 th-br-5 th-pointer emr-meds-note-btn"
+                                className="th-14 py-1 th-br-5 th-pointer"
                                 icon={<i className="far fa-file pr-2"></i>}
                               >
                                 Add Notes
@@ -15820,11 +15863,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
                 {/* Investigation Section */}
                 {getEmrSetting('diagnostics', 'show') && (
-                  <div
-                    ref={investigationsRef}
-                    id="investigations"
-                    className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-investigations-card"
-                  >
+                  <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                     <div
                       className="d-flex mb-1 justify-content-between align-items-center"
                       onClick={() => toggleSubSection('investigations')}
@@ -15887,7 +15926,6 @@ const handleMedicineSearch = async (searchTerm) => {
                       </>
                     ) : (
                       <>
-                        <ReportReader onParsed={handleReportParsed} />
                         {/* Open View */}
                         {investigations.map((investigation, index) => {
                           const isIncomplete = isInvestigationIncomplete(investigation);
@@ -15922,7 +15960,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                       }}
                                       placeholder="Enter investigation parameter..."
                                       size="large"
-                                      className="w-100 emr-next-input"
+                                      className="w-100"
                                       style={{
                                         border: '2px solid #ffb3b3',
                                         borderRadius: '6px',
@@ -15947,7 +15985,6 @@ const handleMedicineSearch = async (searchTerm) => {
                                 <div className="row align-items-center">
                                   <div className="col-md-3">
                                     <AutoComplete
-                                      className="w-100 emr-next-input"
                                       value={investigation.parameter}
                                       options={investigationOptions}
                                       onSearch={(value) => {
@@ -15969,12 +16006,12 @@ const handleMedicineSearch = async (searchTerm) => {
                                       }}
                                       placeholder="Parameter"
                                       size="large"
+                                      className="w-100"
                                       style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
                                     />
                                   </div>
                                   <div className="col-md-2">
                                     <Input
-                                      className="emr-next-input"
                                       value={investigation.result}
                                       onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
                                       onKeyPress={(e) => {
@@ -15984,16 +16021,11 @@ const handleMedicineSearch = async (searchTerm) => {
                                       }}
                                       placeholder="Result"
                                       size="large"
-                                      style={
-                                        isOutOfRange(investigation.result, investigation.ref_range)
-                                          ? { color: 'red', fontWeight: 'bold' } 
-                                          : (isIncomplete && !investigation.result?.trim() ? errorStyle : {})
-                                      }
+                                      style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
                                     />
                                   </div>
                                   <div className="col-md-2">
                                     <Input
-                                      className="emr-next-input"
                                       value={investigation.unit}
                                       onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
                                       onKeyPress={(e) => {
@@ -16008,7 +16040,6 @@ const handleMedicineSearch = async (searchTerm) => {
                                   </div>
                                   <div className="col-md-3">
                                     <Input
-                                      className="emr-next-input"
                                       value={investigation.ref_range}
                                       onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
                                       onKeyPress={(e) => {
@@ -16060,18 +16091,18 @@ const handleMedicineSearch = async (searchTerm) => {
 
                 {/* Follow Up Section */}
                 {getEmrSetting('next_follow_up', 'show') && (
-                  <div id="follow-up" ref={followUpRef} className="section-container emr-next-section emr-followup-section">
-                    <h4 className="section-title emr-next-section-title">Follow Up</h4>
-                    <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-followup-card">
+                  <div id="follow-up" ref={followUpRef} className="section-container">
+                    <h4 className="section-title">Follow Up</h4>
+                    <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                      <div className="d-flex justify-content-between "
     onClick={() => toggleSubSection('follow-up-date')}
     style={{ cursor: 'pointer' }}
   >
     <SectionHeader
       title={"Next follow up"}
-      icon={<i className="fas fa-plus"></i>}
-      iconBgColor={"#E6EEFF"}
-      iconColor={"#01549A"}
+      icon={<i className="fas fa-calendar-check"></i>}
+      iconBgColor={"#2563EB"}
+      iconColor={"#fff"}
     />
     <DownOutlined
       className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
@@ -16133,7 +16164,7 @@ const handleMedicineSearch = async (searchTerm) => {
         </Button>
       </div> */}
       
-<div
+      <div
   onClick={(e) => {
     //USING EVENT DELEGATION
     if (e?.target?.attributes["1"]?.value) {
@@ -16142,7 +16173,7 @@ const handleMedicineSearch = async (searchTerm) => {
       );
     }
   }}
-  className="date-filters d-flex flex-wrap align-items-between emr-next-chip-grid"
+  className="date-filters d-flex flex-wrap align-items-between "
 >
   {followupOptions?.map(({ label, value }) => {
     // Check if this option would fall on a Sunday or closed day
@@ -16167,10 +16198,53 @@ const handleMedicineSearch = async (searchTerm) => {
       }
     }
 
+    const DataSourceIndicator = () => {
+  if (!dataSource) return null;
+  
+  const getDataSourceInfo = () => {
+    switch (dataSource) {
+      case 'draft':
+        return {
+          text: 'Editing Draft',
+          color: 'orange',
+          icon: 'edit'
+        };
+      case 'last-case':
+        return {
+          text: 'Last Case Data',
+          color: 'blue',
+          icon: 'history'
+        };
+      default:
+        return null;
+    }
+  };
+  
+  const info = getDataSourceInfo();
+  if (!info) return null;
+  
+  return (
+    <div className="data-source-indicator" style={{
+      position: 'fixed',
+      top: '70px',
+      right: '20px',
+      zIndex: 1000
+    }}>
+      <Tag 
+        color={info.color} 
+        icon={<i className={`fas fa-${info.icon}`} />}
+        style={{ fontSize: '14px', padding: '6px 12px' }}
+      >
+        {info.text}
+      </Tag>
+    </div>
+  );
+};
+    
     return (
       <div
         className={
-          selectedFollowUp === value
+          selectedFollowUp == value
             ? "date-filters__button-selected"
             : "date-filters__button bg-white"
         }
@@ -16192,12 +16266,12 @@ const handleMedicineSearch = async (searchTerm) => {
           }}
           value={value}
         >
-          {value === -1
+          {value == -1
             ? selectedDate
               ? formatFollowUpDate(selectedDate)
               : label
             : getFollowUpDisplayText(value, selectedDate)}{" "}
-          {value === -1 && (
+          {value == -1 && (
             <i className="mx-2 fas fa-calendar-week"></i>
           )}
           {isDisabledOption && (
@@ -16212,7 +16286,6 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
       <div className="mt-2">
         <TextArea
-          className="emr-next-textarea"
           onChange={(e) => {
             setFollowupNote(e.target.value);
           }}
@@ -16228,7 +16301,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
                     {/* Advice */}
                     {getEmrSetting('advice', 'show') && (
-                    <div ref={adviceRef} id="advice" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-followup-subcard">
+                    <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                   <div className="d-flex mb-1 justify-content-between align-items-center"
                     onClick={() => toggleSubSection('advice')}
                     style={{ cursor: 'pointer' }}
@@ -16353,7 +16426,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     )}  
                     {/* Instructions */}
                     {getEmrSetting('instructions', 'show') && (
-                    <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-followup-subcard">
+                      <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
                         <div
                           className="d-flex mb-1 justify-content-between align-items-center "
                           style={{ cursor: 'pointer' }}
@@ -16480,9 +16553,9 @@ const handleMedicineSearch = async (searchTerm) => {
 
                {/* Diagnostic Section */}
 {getEmrSetting('diagnostics', 'show') && (
-  <div id="diagnostic" ref={diagnosticRef} className="section-container emr-next-section emr-diagnostic-section">
-    <h4 className="section-title emr-next-section-title">Diagnostic</h4>
-    <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm emr-next-card emr-diagnostic-card">
+  <div id="diagnostic" ref={diagnosticRef} className="section-container">
+    <h4 className="section-title">Diagnostic</h4>
+    <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
       <div
         className="d-flex mb-1 justify-content-between align-items-center"
         onClick={() => toggleSubSection('diagnostic-tests')}
@@ -16542,7 +16615,7 @@ const handleMedicineSearch = async (searchTerm) => {
           {/* Open View */}
           <div className="d-flex align-items-center gap-2 mb-2">
             <AutoComplete
-              className="flex-grow-1 emr-next-input"
+              className="flex-grow-1"
               value={diagnosticSearchField}
               options={diagnosticSearchOptions}
               style={{ width: '100%' }}
@@ -16585,7 +16658,7 @@ const handleMedicineSearch = async (searchTerm) => {
             onClick={handleSaveNewDiagnostic}
             loading={savingDiagnostic}
             disabled={!diagnosticSearchField?.trim()}
-            className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center emr-next-primary-btn"
+            className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
           >
             <EnterOutlined className="text-white" />
           </Button>
@@ -17268,7 +17341,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             let updatedMedicalHistoryList =
                               vitalSign?.medical_history
                                 ?.split(",")
-                                ?.filter((each) => each !== item);
+                                ?.filter((each) => each != item);
 
                             setVitalSign({
                               ...vitalSign,
@@ -17492,73 +17565,6 @@ const handleMedicineSearch = async (searchTerm) => {
           </Form.Item>
         </Form>
   
-      </Modal>
-      <Modal
-        open={showComplaintGroupModal}
-        onCancel={() => {
-          setShowComplaintGroupModal(false);
-          setComplaintGroupName("");
-        }}
-        title={complaintGroupModalMode === "create" ? "Create Complaint Group" : "Select Complaint Groups"}
-        okText={complaintGroupModalMode === "create" ? "Save Group" : "Apply Groups"}
-        onOk={complaintGroupModalMode === "create" ? handleSaveComplaintGroup : handleApplyComplaintGroups}
-        okButtonProps={{
-          disabled:
-            complaintGroupModalMode === "create"
-              ? !selectedSymptoms.length
-              : !selectedComplaintGroupIds.length,
-        }}
-        width={560}
-      >
-        {complaintGroupModalMode === "create" ? (
-          <div className="complaints-group-modal-body">
-            <Input
-              value={complaintGroupName}
-              onChange={(e) => setComplaintGroupName(e.target.value)}
-              placeholder="Group name"
-              className="mb-3"
-            />
-            <div className="complaints-group-modal-label">Current complaints</div>
-            <div className="d-flex flex-wrap complaints-group-modal-chip-row">
-              {selectedSymptoms.length ? (
-                selectedSymptoms.map((item, index) => (
-                  <Tag key={`${item?.id ?? item?.symptomes ?? index}`} className="complaints-chip complaints-chip-selected">
-                    {item?.symptomes ?? item?.label ?? item?.name ?? ""}
-                  </Tag>
-                ))
-              ) : (
-                <div className="complaints-group-modal-empty">Add symptoms first, then create a group.</div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="complaints-group-modal-body">
-            <div className="complaints-group-modal-label mb-2">Saved groups</div>
-            {complaintGroups.length ? (
-              <Checkbox.Group
-                className="w-100"
-                value={selectedComplaintGroupIds}
-                onChange={(values) => setSelectedComplaintGroupIds(values)}
-              >
-                <Space direction="vertical" className="w-100" size={8}>
-                  {complaintGroups.map((group) => (
-                    <label key={group.id} className="complaints-group-modal-item">
-                      <Checkbox value={group.id} />
-                      <span className="complaints-group-modal-item-content">
-                        <span className="complaints-group-modal-item-title">{group.name}</span>
-                        <span className="complaints-group-modal-item-subtitle">
-                          {(group.items || []).map((item) => item?.symptomes ?? item?.label ?? item?.name).filter(Boolean).join(", ")}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </Space>
-              </Checkbox.Group>
-            ) : (
-              <div className="complaints-group-modal-empty">No complaint groups saved yet.</div>
-            )}
-          </div>
-        )}
       </Modal>
       {showMedicineGroup && (
         <MedicineTemplateDrawer

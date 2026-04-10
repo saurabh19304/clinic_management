@@ -48,6 +48,19 @@ import './MessageComponentDrawer.css';
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 
+const getStoredValue = (key, fallback = null) => {
+  const value = localStorage.getItem(key);
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    return value;
+  }
+};
+
 const { Text } = Typography;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -195,14 +208,14 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   // Fetch doctor and branch IDs from localStorage
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('selectedDoctor') || "195";
+      return getStoredValue('selectedDoctor', "195");
     }
     return "195";
   });
   
   const [selectedBranch, setSelectedBranch] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('selectedBranch') || "212";
+      return getStoredValue('selectedBranch', "212");
     }
     return "212";
   });
@@ -484,7 +497,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         
         if (!payload) return;
         
-        const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+        const response = await axios.post('/apiV1/patient-count/', payload);
         
         if (!isMountedRef.current) return;
         
@@ -744,7 +757,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     
     setLoadingTemplateData(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/message-template/${templateId}/`);
+      const response = await axios.get(`/apiV1/message-template/${templateId}/`);
       const templateData = response.data;
       
       // Only update state if the template data has actually changed
@@ -1010,7 +1023,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         throw new Error("Invalid template type for patient count");
       }
       
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+      const response = await axios.post('/apiV1/patient-count/', payload);
       const count = response.data.patient_count || 0;
       const availableCredit = response.data.available_credit || 0;
       const creditUsing = response.data.credit_using || 0;
@@ -1071,7 +1084,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         // After sending, fetch the updated patient count
-        const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/patient-count/', payload);
+        const response = await axios.post('/apiV1/patient-count/', payload);
         
         // Properly extract data from the response
         const newCount = response.data.patient_count || 0;

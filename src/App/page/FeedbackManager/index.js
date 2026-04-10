@@ -1355,11 +1355,9 @@ const FeedbackManager = () => {
       if (apiAvailable) {
         try {
           const response = await axios.get(
-            `https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
+            `/apiV1/feedback-manager/comprehensive/`,
             {
-              headers: {
-                Authorization: `Bearer ${auth?.token}`,
-              },
+              params: { doctor: selectedDoctor },
             }
           );
           comprehensiveData = response.data.feedbacks || [];
@@ -1434,11 +1432,9 @@ const FeedbackManager = () => {
         // Try to fetch data from API
         try {
           const response = await axios.get(
-            `https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
+            `/apiV1/feedback-manager/`,
             {
-              headers: {
-                Authorization: `Bearer ${auth?.token}`,
-              },
+              params: { doctor: selectedDoctor },
             }
           )
           

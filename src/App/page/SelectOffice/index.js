@@ -10,7 +10,8 @@ import {
   notification,
   Tag,
   Badge,
-  Tooltip
+  Tooltip,
+  Modal,
 } from "antd";
 import Logo from "../../assest/images/welldone.png";
 import axios from "axios";
@@ -24,9 +25,11 @@ import {
   EllipsisOutlined,
   UserOutlined,
   LogoutOutlined,
+  QrcodeOutlined,
 } from "@ant-design/icons";
 import TabPane from "antd/es/tabs/TabPane";
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
+import QRCode from "qrcode.react";
 
 function SelectOffice() {
   const authValue = useAuth();
@@ -42,6 +45,7 @@ function SelectOffice() {
   const [createBranchModal, setCreateBranchModal] = useState(false);
   const [branchDataFetched, setBranchDataFetched] = useState(false);
   const [pendingDataFetched, setPendingDataFetched] = useState(false);
+  const [qrBranch, setQrBranch] = useState(null);
   const navigate = useNavigate();
   const currUserData = authValue?.currUser;
   
@@ -282,6 +286,113 @@ function SelectOffice() {
     </Badge>
   );
 
+  const clinicSlugOverrides = {
+    "abc|abc": "abc-abc-5",
+    "palanpur|the thekdi hospital": "palanpur",
+    "sadashiv peth|sai hospital": "sadashiv-peth",
+    "sakri|krishana clinic": "sakri",
+    "sakri|clinic": "clinic-sakri",
+    "clinic|clinic-abc123": "clinic-abc123-clinic-3",
+    "nagpur|ridhima clinic": "ridhima-clinic-nagpur",
+    "atpadi|tulshi clinic": "atpadi",
+    "kolkata|developer house": "developer-house",
+    "mumbai|ankit": "ankit-mumbai",
+    "mumbai|sunrise health clinic": "sunrise-health-clinic-mumbai",
+    "nagpur|carewell hospital": "carewell-hospital-nagpur",
+    "noida|asarfi clinic": "asarfi-clinic-noida",
+  };
+
+  const slugifyValue = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  const buildFallbackBranchSlug = (branch) => {
+    const branchSlug = slugifyValue(branch?.branch);
+    const establishmentSlug = slugifyValue(branch?.establishment_name);
+    const establishmentName = String(branch?.establishment_name || "").toLowerCase();
+
+    const establishmentFirstKeywords = [
+      "clinic",
+      "hospital",
+      "house",
+      "care",
+      "health",
+      "medical",
+      "nursing",
+      "diagnostic",
+      "labs",
+      "laboratory",
+      "centre",
+      "center",
+    ];
+
+    if (
+      establishmentSlug &&
+      establishmentFirstKeywords.some((keyword) => establishmentName.includes(keyword))
+    ) {
+      return establishmentSlug;
+    }
+
+    if (branchSlug) {
+      return branchSlug;
+    }
+
+    return establishmentSlug;
+  };
+
+  const buildClinicSearchUrl = (branch) => {
+    const overrideKey = `${String(branch?.branch || "").trim().toLowerCase()}|${String(
+      branch?.establishment_name || ""
+    )
+      .trim()
+      .toLowerCase()}`;
+
+    const branchSlug =
+      clinicSlugOverrides[overrideKey] ||
+      branch?.hospital_details_slug ||
+      branch?.hospitalDetailSlug ||
+      branch?.profile_slug ||
+      branch?.page_slug ||
+      branch?.public_slug ||
+      branch?.detail_slug ||
+      branch?.slug ||
+      branch?.branch_slug ||
+      branch?.hospital_slug ||
+      branch?.current_branch?.slug ||
+      branch?.owner_details_address?.slug ||
+      buildFallbackBranchSlug(branch);
+
+    const targetUrl = new URL(window.location.href);
+    targetUrl.pathname = branchSlug
+      ? `/hospital-details/${branchSlug}`
+      : "/search-listing";
+    targetUrl.search = "";
+
+    if (targetUrl.hostname === "localhost" || targetUrl.hostname === "127.0.0.1") {
+      targetUrl.port = "3000";
+    } else if (targetUrl.port === "3001") {
+      targetUrl.port = "3000";
+    }
+
+    if (!branchSlug) {
+      targetUrl.searchParams.set("is_hospital", "false");
+      if (branch?.id) {
+        targetUrl.searchParams.set("branch_id", branch.id);
+        targetUrl.searchParams.set("clinic_id", branch.id);
+      }
+      if (branch?.establishment_name) {
+        targetUrl.searchParams.set("clinic", branch.establishment_name);
+      }
+    }
+
+    return targetUrl.toString();
+  };
+
+  const qrTargetUrl = qrBranch ? buildClinicSearchUrl(qrBranch) : "";
+
   return (
     <React.Fragment>
       <div className="bg-white" style={{ height: "100vh" }}>
@@ -471,6 +582,16 @@ function SelectOffice() {
                               </>
                             ) : (
                               <>
+                                <Tooltip title="Show clinic QR code">
+                                  <Button
+                                    size="middle"
+                                    icon={<QrcodeOutlined />}
+                                    aria-label={`Show QR code for ${branch?.establishment_name}`}
+                                    onClick={() => setQrBranch(branch)}
+                                  >
+                                    QR Code
+                                  </Button>
+                                </Tooltip>
                                 <Button
                                   type="primary"
                                   onClick={() => {
@@ -540,6 +661,41 @@ function SelectOffice() {
           onClose={() => setMiniOnboarding(false)}
         />
       )}
+
+      <Modal
+        open={Boolean(qrBranch)}
+        title={qrBranch?.establishment_name ? `${qrBranch.establishment_name} QR Code` : "Clinic QR Code"}
+        footer={[
+          <Button key="close" onClick={() => setQrBranch(null)}>
+            Close
+          </Button>,
+          <Button
+            key="open"
+            type="primary"
+            href={qrTargetUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open page
+          </Button>,
+        ]}
+        onCancel={() => setQrBranch(null)}
+        centered
+      >
+        {qrBranch && (
+          <div className="d-flex flex-column align-items-center text-center" data-testid="clinic-qr-modal">
+            <QRCode
+              value={qrTargetUrl}
+              size={220}
+              includeMargin
+            />
+            <div className="th-14 th-fw-500 mt-3">{qrBranch?.establishment_name}</div>
+            <div className="th-12 text-muted mt-1">
+              Scan to open the clinic listing page for this office.
+            </div>
+          </div>
+        )}
+      </Modal>
     </React.Fragment>
   );
 }

@@ -233,7 +233,7 @@ export default function AppointmentForm({
     setEqueueLoading(true);
     
     axios
-      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+      .get(`/apiV1/doctor-availability/`, {
         params: {
           doctor: selectedDoctor.registration.doctor,
           branch: selectedBranch
@@ -464,7 +464,7 @@ export default function AppointmentForm({
     
     setSymptomsLoading(true);
     axios
-      .get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+      .get(`/apiV1/symptomes-catlog/`, {
         params: {
           frequent: true,
           doctor_id: selectedDoctor.registration.doctor,
@@ -495,7 +495,7 @@ export default function AppointmentForm({
       };
       
       const response = await axios.post(
-        `https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, 
+        `/apiV1/symptomes-catlog/`,
         payload
       );
       
@@ -588,7 +588,7 @@ export default function AppointmentForm({
     setEqueueLoading(true);
     
     axios
-      .get(`https://apidemo.welldonehealth.in/apiV1/doctor-availability/`, {
+      .get(`/apiV1/doctor-availability/`, {
         params: {
           doctor: selectedDoctor.registration.doctor,
           branch: selectedBranch
@@ -691,7 +691,13 @@ export default function AppointmentForm({
         }
         
         const response = await axios.get(
-          `https://apidemo.welldonehealth.in/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}`
+          `/apiV1/appointment-received/`,
+          {
+            params: {
+              date_gte: today,
+              date_lte: today,
+            },
+          }
         );
         
         const allAppointments = response.data;
@@ -765,7 +771,7 @@ export default function AppointmentForm({
         };
         
         axios
-          .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+          .post(`/apiV1/book-slot-appointment/`, slotPayload)
           .then(async (res) => {
             // Set appointment data for print preview
             setAppointmentData({
@@ -899,7 +905,7 @@ export default function AppointmentForm({
       };
       
       axios
-        .post(`https://apidemo.welldonehealth.in/apiV1/book-slot-appointment/`, slotPayload)
+        .post(`/apiV1/book-slot-appointment/`, slotPayload)
         .then(() => {
           message.success("Slot Appointment Booked Successfully!");
           form.resetFields();
