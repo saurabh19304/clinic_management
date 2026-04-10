@@ -21,6 +21,8 @@ import { YoutubeFilled } from "@ant-design/icons";
 import Logo from "../../assest/images/welldone.png"
 import { BASE_URL } from "../../utils/apiConfig";
 
+const MOBILE_LOGIN_VERIFIED_CONTACT_KEY = "mobileLoginVerifiedContact";
+
 /**
  * Calculates the timestamp for the upcoming 01:00 AM.
  * If the current time is before 01:00 AM, it returns today's 01:00 AM.
@@ -832,6 +834,10 @@ const LoginPage = () => {
           .then((response) => {
             const token = response?.data?.token?.toString();
             const userData = response?.data?.user;
+            localStorage.setItem(
+              MOBILE_LOGIN_VERIFIED_CONTACT_KEY,
+              values.contact?.toString()?.replace(/\D/g, "").slice(0, 10)
+            );
             localStorage.setItem("token", token);
             otpHandler(token);
             

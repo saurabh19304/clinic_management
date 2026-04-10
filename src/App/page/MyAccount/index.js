@@ -27,6 +27,7 @@ import BackButton from "../../component/BackButton/BackButton";
 
 const OTP_LENGTH = 6;
 const OTP_RESEND_SECONDS = 30;
+const MOBILE_LOGIN_VERIFIED_CONTACT_KEY = "mobileLoginVerifiedContact";
 
 const sanitizeEmail = (value) => (value ?? "").trim().toLowerCase();
 const sanitizePhone = (value) => (value ?? "").toString().replace(/\D/g, "").slice(0, 10);
@@ -114,6 +115,13 @@ const maskPhone = (phone) => {
     return sanitized;
   }
   return `+91-XXXXXX${sanitized.slice(-4)}`;
+};
+
+const getLoginVerifiedContact = () => {
+  if (typeof window === "undefined") {
+    return "";
+  }
+  return sanitizePhone(window.localStorage.getItem(MOBILE_LOGIN_VERIFIED_CONTACT_KEY));
 };
 
 function MyAccount() {
@@ -207,14 +215,21 @@ function MyAccount() {
       };
     }
 
+    const loginVerified =
+      field === "phone" &&
+      sourceValue &&
+      getLoginVerifiedContact() === sourceValue;
+
     return {
       value: sourceValue,
-      verified: sourceVerified,
+      verified: sourceVerified || loginVerified,
     };
   };
 
   const emailVerification = resolveContactVerification("email");
   const phoneVerification = resolveContactVerification("phone");
+  const canEditEmail = !emailVerification.verified;
+  const canEditPhone = !phoneVerification.verified;
 
   const updateVerificationOverride = (field, value, verified) => {
     setVerificationOverrides((current) => ({
@@ -238,6 +253,11 @@ function MyAccount() {
           ? "Please add an email address first."
           : "Please add a mobile number first."
       );
+      return;
+    }
+
+    if (field === "email") {
+      sendEmailVerificationMail(currentValue);
       return;
     }
 
@@ -315,6 +335,22 @@ function MyAccount() {
       .catch((err) => {
         setOtpError(err?.response?.data?.message ?? "Unable to send OTP right now.");
         message.error(err?.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setOtpSending(false);
+      });
+  };
+
+  const sendEmailVerificationMail = (value) => {
+    setOtpSending(true);
+
+    axios
+      .post("/apiV1/generate-otp/", getOtpPayload("email", value))
+      .then(() => {
+        message.success(`Verification mail sent to ${maskEmail(value)}`);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Unable to send verification mail right now.");
       })
       .finally(() => {
         setOtpSending(false);
@@ -404,6 +440,10 @@ function MyAccount() {
   };
 
   const openEmailModal = () => {
+    if (!canEditEmail) {
+      message.info("Verified email address cannot be edited.");
+      return;
+    }
     emailForm.setFieldsValue({
       email: emailVerification.value ?? "",
     });
@@ -411,6 +451,10 @@ function MyAccount() {
   };
 
   const openPhoneModal = () => {
+    if (!canEditPhone) {
+      message.info("Verified mobile number cannot be edited.");
+      return;
+    }
     phoneForm.setFieldsValue({
       contact: phoneVerification.value ?? "",
     });
@@ -439,7 +483,7 @@ function MyAccount() {
         message.success("Email address updated. Verification required.");
         setEmailModalOpen(false);
         fetchUserDetails();
-        openOtpVerificationModal("email", nextEmail);
+        sendEmailVerificationMail(nextEmail);
       })
       .catch((err) => {
         message.error(extractErrorMessage(err));
@@ -468,6 +512,7 @@ function MyAccount() {
     updateUserContactField(id, "contact", nextPhone)
       .then(() => {
         updateVerificationOverride("phone", nextPhone, false);
+        window.localStorage.removeItem(MOBILE_LOGIN_VERIFIED_CONTACT_KEY);
         message.success("Phone number updated. Verification required.");
         setPhoneModalOpen(false);
         fetchUserDetails();
@@ -656,29 +701,33 @@ function MyAccount() {
                           <p className="m-0">{emailVerification.value || "No email added yet"}</p>
                           <p className="m-0 th-12 th-grey">
                             {emailVerification.verified
-                              ? "Verified email address"
-                              : "Verification required before it is treated as valid"}
+                              ? "Verified email address. Editing is disabled."
+                              : "Unverified email address can be edited until mail verification is completed."}
                           </p>
                         </div>
                       </div>
                       <div className="mt-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
                         <div
-                          className="th-primary"
-                          role="button"
-                          tabIndex={0}
-                          onClick={openEmailModal}
+                          className={canEditEmail ? "th-primary" : "th-grey"}
+                          role={canEditEmail ? "button" : undefined}
+                          tabIndex={canEditEmail ? 0 : -1}
+                          onClick={canEditEmail ? openEmailModal : undefined}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
+                            if (canEditEmail && (e.key === "Enter" || e.key === " ")) {
                               openEmailModal();
                             }
                           }}
-                          style={{ cursor: "pointer" }}
+                          style={{ cursor: canEditEmail ? "pointer" : "not-allowed" }}
                         >
-                          {emailVerification.value ? "Edit Email Address" : "+ Add Email Address"}
+                          {emailVerification.value
+                            ? canEditEmail
+                              ? "Edit Email Address"
+                              : "Verified Email Address"
+                            : "+ Add Email Address"}
                         </div>
                         {!emailVerification.verified && emailVerification.value ? (
-                          <Button type="primary" onClick={() => openOtpVerificationModal("email")}>
-                            Verify
+                          <Button type="primary" onClick={() => openOtpVerificationModal("email")} loading={otpSending}>
+                            Send Verification Mail
                           </Button>
                         ) : null}
                       </div>
@@ -712,25 +761,29 @@ function MyAccount() {
                           </p>
                           <p className="m-0 th-12 th-grey">
                             {phoneVerification.verified
-                              ? "Verified mobile number"
-                              : "Verification required before it is treated as valid"}
+                              ? "Verified mobile number. Editing is disabled."
+                              : "Unverified mobile number can be edited until verification is completed."}
                           </p>
                         </div>
                       </div>
                       <div className="mt-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
                         <div
-                          className="th-primary"
-                          role="button"
-                          tabIndex={0}
-                          onClick={openPhoneModal}
+                          className={canEditPhone ? "th-primary" : "th-grey"}
+                          role={canEditPhone ? "button" : undefined}
+                          tabIndex={canEditPhone ? 0 : -1}
+                          onClick={canEditPhone ? openPhoneModal : undefined}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
+                            if (canEditPhone && (e.key === "Enter" || e.key === " ")) {
                               openPhoneModal();
                             }
                           }}
-                          style={{ cursor: "pointer" }}
+                          style={{ cursor: canEditPhone ? "pointer" : "not-allowed" }}
                         >
-                          {phoneVerification.value ? "Edit Phone Number" : "+ Add Phone Number"}
+                          {phoneVerification.value
+                            ? canEditPhone
+                              ? "Edit Phone Number"
+                              : "Verified Phone Number"
+                            : "+ Add Phone Number"}
                         </div>
                         {!phoneVerification.verified && phoneVerification.value ? (
                           <Button type="primary" onClick={() => openOtpVerificationModal("phone")}>
@@ -794,7 +847,7 @@ function MyAccount() {
             <Input placeholder="Enter email address" />
           </Form.Item>
           <Typography.Text type="secondary" className="d-block mb-3">
-            Saving a new email will mark it as Not Verified until OTP confirmation is completed.
+            Saving a new email will mark it as Not Verified until verification is completed from the verification email.
           </Typography.Text>
           <div className="d-flex justify-content-end">
             <Button
@@ -842,7 +895,7 @@ function MyAccount() {
             />
           </Form.Item>
           <Typography.Text type="secondary" className="d-block mb-3">
-            Saving a new mobile number will mark it as Not Verified until OTP confirmation is completed.
+            Saving a new mobile number will mark it as Not Verified until mobile verification is completed.
           </Typography.Text>
           <div className="d-flex justify-content-end">
             <Button
