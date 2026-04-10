@@ -31,12 +31,20 @@ const LoginModal = ({ open, onClose, onOpenRegister, onLoginSuccess }) => {
 
   const validateFields = () => {
     const nextErrors = {
-      identifier: identifier.trim()
-        ? ""
-        : `${identifierLabel} is required.`,
-      registeredMobile: /^\d{10}$/.test(registeredMobile)
-        ? ""
-        : "Registered mobile number must be 10 digits.",
+      identifier:
+        loginMode === "mobile"
+          ? /^\d{10}$/.test(identifier)
+            ? ""
+            : "Mobile number must be 10 digits."
+          : identifier.trim()
+            ? ""
+            : `${identifierLabel} is required.`,
+      registeredMobile:
+        loginMode === "username"
+          ? /^\d{10}$/.test(registeredMobile)
+            ? ""
+            : "Registered mobile number must be 10 digits."
+          : "",
       captchaInput:
         captchaInput.trim().toUpperCase() === captchaCode
           ? ""
@@ -58,7 +66,9 @@ const LoginModal = ({ open, onClose, onOpenRegister, onLoginSuccess }) => {
     setLoading(true);
 
     try {
-      const hpid = loginMode === "username" ? identifier.trim() : identifier.trim();
+      const hpid = identifier.trim();
+      const mobileNumber =
+        loginMode === "mobile" ? identifier.trim() : registeredMobile.trim();
       const response = await nhprGetUser(hpid);
       const data = response.data || response;
 
@@ -82,7 +92,7 @@ const LoginModal = ({ open, onClose, onOpenRegister, onLoginSuccess }) => {
             id: data.id || `hp-${Date.now()}`,
             name: session.name,
             hpid: session.hpid,
-            mobile: registeredMobile,
+            mobile: mobileNumber,
             roleType: session.roleType,
           });
         } catch {}
@@ -131,31 +141,37 @@ const LoginModal = ({ open, onClose, onOpenRegister, onLoginSuccess }) => {
             value={identifier}
             status={fieldErrors.identifier ? "error" : ""}
             onChange={(event) => {
-              setIdentifier(event.target.value);
+              const nextValue =
+                loginMode === "mobile"
+                  ? event.target.value.replace(/\D/g, "").slice(0, 10)
+                  : event.target.value;
+              setIdentifier(nextValue);
               setFieldErrors((prev) => ({ ...prev, identifier: "" }));
             }}
           />
           {fieldErrors.identifier ? <Text type="danger">{fieldErrors.identifier}</Text> : null}
         </div>
 
-        <div>
-          <Text strong>Registered Mobile Number</Text>
-          <Input
-            size="large"
-            addonBefore="+91"
-            maxLength={10}
-            placeholder="Enter registered mobile number"
-            value={registeredMobile}
-            status={fieldErrors.registeredMobile ? "error" : ""}
-            onChange={(event) => {
-              setRegisteredMobile(event.target.value.replace(/\D/g, ""));
-              setFieldErrors((prev) => ({ ...prev, registeredMobile: "" }));
-            }}
-          />
-          {fieldErrors.registeredMobile ? (
-            <Text type="danger">{fieldErrors.registeredMobile}</Text>
-          ) : null}
-        </div>
+        {loginMode === "username" ? (
+          <div>
+            <Text strong>Registered Mobile Number</Text>
+            <Input
+              size="large"
+              addonBefore="+91"
+              maxLength={10}
+              placeholder="Enter registered mobile number"
+              value={registeredMobile}
+              status={fieldErrors.registeredMobile ? "error" : ""}
+              onChange={(event) => {
+                setRegisteredMobile(event.target.value.replace(/\D/g, "").slice(0, 10));
+                setFieldErrors((prev) => ({ ...prev, registeredMobile: "" }));
+              }}
+            />
+            {fieldErrors.registeredMobile ? (
+              <Text type="danger">{fieldErrors.registeredMobile}</Text>
+            ) : null}
+          </div>
+        ) : null}
 
         <div>
           <Text strong>CAPTCHA</Text>
