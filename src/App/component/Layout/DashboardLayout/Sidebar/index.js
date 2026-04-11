@@ -229,7 +229,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           className="th-mobile-sidebar"
           onClose={() => setCollapsed(!collapsed)}
           closeIcon={null}
-          contentWrapperStyle={{ width: "256px" }}
+          styles={{ wrapper: { width: "256px" } }}
           title={
             <Space
               className="demo-logo-vertical p-2 text-center d-flex justify-content-center"

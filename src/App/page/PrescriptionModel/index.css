@@ -989,7 +989,7 @@
   font-size: 14px !important;
   line-height: 16px !important;
   letter-spacing: -0.02em;
-  text-align: center;
+  text-align: left;
 }
 
 .clinic-notes-accordion .rotate-icon {
@@ -1017,10 +1017,28 @@
   gap: 10px;
 }
 
-/* Card + accent — Figma export (764×372) */
+/*
+ * Figma: Property 1=Variant4 (List Card)
+ * flex column, 10px padding, 20px gap, #FFF / #BFDBFE / 10px radius — no absolute/fixed size
+ */
 .medical-history-accordion.clinic-notes-accordion {
-  border-color: #bfdbfe;
-  border-radius: 9.5px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px;
+  gap: 20px;
+  width: 100%;
+  max-width: 100%;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.medical-history-accordion.clinic-notes-accordion > * {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .medical-history-accordion.clinic-notes-accordion:hover {
@@ -1033,6 +1051,21 @@
   border-color: #bfdbfe;
   background: #ffffff;
   box-shadow: none;
+  padding: 10px;
+  padding-bottom: 10px;
+  gap: 20px;
+}
+
+/* Collapsed: same Variant4 padding/gap as open */
+.medical-history-accordion.clinic-notes-accordion:not(.is-open) {
+  padding: 10px;
+  gap: 20px;
+}
+
+.medical-history-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 0;
+  padding: 6px 0;
+  width: 100%;
 }
 
 .medical-history-accordion .clinic-notes-accordion-header:hover .px-2::before {
@@ -1046,6 +1079,7 @@
   font-weight: 600 !important;
   letter-spacing: 0 !important;
   color: #0f172a !important;
+  text-align: left !important;
 }
 
 /* Vertical accent: 3×24, rx 1.5, #407BFF */
@@ -1054,43 +1088,20 @@
   height: 24px;
   border-radius: 1.5px;
   background: #407bff;
+  align-self: center;
 }
 
-/* Vital Signs — same card + accent as Medical History (Figma / SVG reference) */
-.vital-signs-accordion.clinic-notes-accordion {
-  border-color: #bfdbfe;
-  border-radius: 9.5px;
+.medical-history-accordion:not(.is-open) .clinic-notes-accordion-header-right {
+  flex-shrink: 0;
+  padding-left: 8px;
 }
 
-.vital-signs-accordion.clinic-notes-accordion:hover {
-  border-color: #bfdbfe;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(64, 123, 255, 0.1);
-}
-
-.vital-signs-accordion.clinic-notes-accordion.is-open {
-  border-color: #bfdbfe;
-  background: #ffffff;
-  box-shadow: none;
-}
-
-.vital-signs-accordion .clinic-notes-accordion-header:hover .px-2::before {
-  background: #407bff;
-}
-
-.vital-signs-accordion .clinic-notes-accordion-header .px-2 h5 {
-  font-size: 16px !important;
-  line-height: 1.2 !important;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
-  color: #0f172a !important;
-}
-
-.vital-signs-accordion .clinic-notes-accordion-header .px-2::before {
-  width: 3px;
-  height: 24px;
-  border-radius: 1.5px;
-  background: #407bff;
+.medical-history-accordion:not(.is-open) .clinic-notes-arrow-icon {
+  display: block;
+  width: 10px;
+  height: 8px;
+  object-fit: contain;
+  opacity: 0.85;
 }
 
 .vital-signs-open-panel .vital-signs-notes-wrap {
@@ -1304,18 +1315,20 @@
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
-/* “Most used” — stroke #BFDBFE, rx 9.5 */
+/* “Most used” — Figma list chip: #BFDBFE stroke, 10px radius, 34×min height, 10px padding */
 .medical-history-chip-btn.medical-history-chip-most {
   border: 1px solid #bfdbfe;
   background: #ffffff;
   color: #0f172a;
-  border-radius: 9.5px;
-  min-height: 33px;
-  padding: 6px 12px;
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 10px;
+  gap: 10px;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.3;
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
 }
@@ -1325,11 +1338,18 @@
   background: #f8fbff;
 }
 
-.medical-history-chip-btn.medical-history-chip-most.selected {
-  border-color: #407bff;
-  background: #dbebff;
-  color: #0f172a;
+/* Selected = solid accent #407BFF + white label (same 1px border + padding as default — no layout jump) */
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:hover,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:focus,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:focus-visible,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:active {
+  border: 1px solid #407bff !important;
+  background: #407bff !important;
+  color: #ffffff !important;
   box-shadow: none;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Footer strip #DBEBFF + white quick-add pills */
@@ -1337,8 +1357,14 @@
   margin: 18px -12px 0;
   padding: 18px 12px 12px;
   background: #dbebff;
-  border-radius: 0 0 9.5px 9.5px;
+  border-radius: 0 0 10px 10px;
   border-top: none;
+}
+
+.medical-history-accordion .medical-history-quick-add-footer {
+  margin: 18px -10px 0;
+  padding: 18px 10px 12px;
+  border-radius: 0 0 10px 10px;
 }
 
 .medical-history-group-grid {
@@ -1349,12 +1375,13 @@
   border: 1px solid #bfdbfe;
   background: #ffffff;
   color: #0f172a;
-  border-radius: 9.5px;
-  min-height: 39px;
-  padding: 8px 12px 8px 14px;
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 10px;
   font-size: 14px;
   font-weight: 400;
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1377,15 +1404,21 @@
   background: #ffffff;
 }
 
-.medical-history-chip-btn.medical-history-chip-quick.with-plus.selected {
-  border-color: #407bff;
-  background: #ffffff;
-  color: #407bff;
-  box-shadow: 0 0 0 1px rgba(64, 123, 255, 0.35);
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:hover,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus-visible,
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:active {
+  border: 1px solid #407bff !important;
+  background: #407bff !important;
+  color: #ffffff !important;
+  box-shadow: none;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.medical-history-chip-btn.medical-history-chip-quick.with-plus.selected .medical-history-chip-quick-plus.anticon {
-  color: #407bff !important;
+.medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected .medical-history-chip-quick-plus.anticon {
+  color: #ffffff !important;
 }
 
 @media (max-width: 992px) {
@@ -1401,48 +1434,127 @@
     margin-left: -12px;
     margin-right: -12px;
   }
+
+  .medical-history-accordion .medical-history-quick-add-footer {
+    margin-left: -10px;
+    margin-right: -10px;
+  }
 }
 
-.medical-history-pill.ant-tag {
-  border: 1px solid #bfdbfe;
-  border-radius: 9.5px;
-  background: #ffffff;
-  color: #64748b;
-  font-size: 13px;
-  line-height: 20px;
-  min-height: 34px;
+/* Collapsed accordion summary uses ant Tag — must beat antd .ant-tag + ant-tag-has-color */
+.medical-history-accordion .medical-history-pill.ant-tag {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  padding: 0 14px;
   margin: 0;
+  border-radius: 10px !important;
+  min-height: 34px;
+  padding: 10px 14px !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  border: 1px solid #407bff !important;
+  background: #407bff !important;
+  color: #ffffff !important;
+  box-shadow: none;
 }
 
-/* Vital Signs — directly under Medical History; teal accent + card (header mock) */
+.medical-history-accordion .medical-history-pill.ant-tag,
+.medical-history-accordion .medical-history-pill.ant-tag a,
+.medical-history-accordion .medical-history-pill.ant-tag a:hover {
+  color: #ffffff !important;
+}
+
+.vital-signs-accordion .medical-history-pill.ant-tag {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  border-radius: 10px !important;
+  min-height: 34px;
+  padding: 10px 14px !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  border: 1px solid #10b981 !important;
+  background: #10b981 !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.35);
+}
+
+.vital-signs-accordion .medical-history-pill.ant-tag,
+.vital-signs-accordion .medical-history-pill.ant-tag a,
+.vital-signs-accordion .medical-history-pill.ant-tag a:hover {
+  color: #ffffff !important;
+}
+
+/* Vital Signs — Property 1=Variant4 list card + teal header accent */
 .vital-signs-accordion.clinic-notes-accordion {
-  border: 1px solid #e2e8f0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px;
+  gap: 20px;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #bfdbfe;
   border-radius: 10px;
   background: #ffffff;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+}
+
+.vital-signs-accordion.clinic-notes-accordion > * {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .vital-signs-accordion.clinic-notes-accordion:hover {
-  border-color: #e2e8f0;
+  border-color: #bfdbfe;
   background: #ffffff;
-  box-shadow: 0 6px 12px -2px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 6px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
 }
 
 .vital-signs-accordion.clinic-notes-accordion.is-open {
-  border-color: #e2e8f0;
+  border-color: #bfdbfe;
   background: #ffffff;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  padding: 10px;
+  gap: 20px;
+}
+
+.vital-signs-accordion.clinic-notes-accordion:not(.is-open) {
+  padding: 10px;
+  gap: 20px;
+}
+
+.vital-signs-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 0;
+  padding: 6px 0;
+  width: 100%;
+}
+
+.vital-signs-accordion:not(.is-open) .clinic-notes-accordion-header-right {
+  flex-shrink: 0;
+  padding-left: 8px;
+}
+
+.vital-signs-accordion:not(.is-open) .clinic-notes-arrow-icon {
+  display: block;
+  width: 10px;
+  height: 8px;
+  object-fit: contain;
+  opacity: 0.85;
 }
 
 .vital-signs-accordion .clinic-notes-accordion-header .px-2::before {
-  width: 4px;
-  height: 28px;
-  border-radius: 2px;
+  width: 3px;
+  height: 24px;
+  border-radius: 1.5px;
   background: #10b981;
-  flex: 0 0 4px;
+  flex: 0 0 3px;
+  align-self: center;
 }
 
 .vital-signs-accordion .clinic-notes-accordion-header:hover .px-2::before {
@@ -1454,6 +1566,7 @@
   font-weight: 600 !important;
   font-size: 16px !important;
   letter-spacing: 0 !important;
+  text-align: left !important;
 }
 
 .vital-signs-accordion .medical-history-action-btn.ant-btn {
@@ -1475,12 +1588,12 @@
 }
 
 .vital-signs-accordion .medical-history-close-btn.ant-btn {
-  background: #10b981;
+  background: #407bff;
 }
 
 .vital-signs-accordion .medical-history-close-btn.ant-btn:hover,
 .vital-signs-accordion .medical-history-close-btn.ant-btn:focus {
-  background: #059669 !important;
+  background: #3566d9 !important;
 }
 
 .vital-signs-accordion .medical-history-open-search.ant-input-affix-wrapper {
@@ -1523,14 +1636,19 @@
   border-color: #6ee7b7;
 }
 
-.vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected {
+.vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected,
+.vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:hover,
+.vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus,
+.vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus-visible {
   border-color: #10b981;
-  color: #059669;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+  background: #10b981;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.35);
+  outline: none;
 }
 
 .vital-signs-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected .medical-history-chip-quick-plus.anticon {
-  color: #10b981 !important;
+  color: #ffffff !important;
 }
 
 .vital-signs-accordion .medical-history-most-used-bulb {
@@ -1541,12 +1659,297 @@
   border-color: #a7f3d0 !important;
 }
 
-.vital-signs-accordion .medical-history-pill.ant-tag {
-  border-color: #a7f3d0;
-  color: #047857;
+/* Inline Vitals Signs form — split value | unit (Figma) */
+.vs-form-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* T2DM detail modal (Medical History quick-add) */
+/* Frame 1707479850 — vitals field rows (Figma auto-layout → flex) */
+.vs-form-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  padding: 0;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+.vs-form-grid > .vs-split-field {
+  flex: 0 1 calc((100% - 40px) / 5);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* BP block ≈ 2 columns + gap */
+.vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
+  flex: 0 1 calc(2 * ((100% - 40px) / 5) + 10px);
+  min-width: min(100%, 220px);
+}
+
+@media (max-width: 1200px) {
+  .vs-form-grid > .vs-split-field {
+    flex: 0 1 calc((100% - 20px) / 3);
+  }
+
+  .vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
+    flex: 0 1 calc((100% - 10px) / 2);
+  }
+}
+
+@media (max-width: 768px) {
+  .vs-form-grid > .vs-split-field {
+    flex: 0 1 calc((100% - 10px) / 2);
+  }
+
+  .vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
+    flex: 0 1 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .vs-form-grid > .vs-split-field {
+    flex: 0 1 100%;
+  }
+}
+
+.vs-split-field__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+/* Frame — split value | unit (List Card border #BFDBFE) */
+.vs-value-unit {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  height: 34px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  flex: none;
+  flex-grow: 0;
+}
+
+.vs-value-unit--wide {
+  height: auto;
+  min-height: 38px;
+  padding: 4px 10px;
+}
+
+.vs-value-unit__value.ant-input-number {
+  flex: 1 1 0;
+  min-width: 0;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.vs-value-unit__value.ant-input-number-input {
+  height: 22px !important;
+  padding: 0 4px !important;
+  font-size: 14px;
+  color: #0f172a;
+  text-align: left;
+  line-height: 22px !important;
+}
+
+/* Separator replaced by unit pill border-left (Frame 1707479852) */
+.vs-value-unit__divider {
+  display: none;
+}
+
+/* Frame 1707479852 — unit segment (static + select) */
+.vs-value-unit__unit.ant-select {
+  box-sizing: border-box;
+  flex: none;
+  flex-grow: 0;
+  min-width: 55px;
+  width: auto;
+  max-width: 160px;
+}
+
+.vs-value-unit__unit.ant-select .ant-select-selector {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 4px 10px !important;
+  gap: 10px;
+  height: 22px !important;
+  min-height: 22px !important;
+  border: none !important;
+  border-left: 2px solid #bfdbfe !important;
+  border-radius: 2px !important;
+  background: #f2f4f9 !important;
+  box-shadow: none !important;
+}
+
+.vs-value-unit__unit.ant-select .ant-select-selection-item {
+  font-size: 13px;
+  color: #64748b !important;
+  line-height: 18px !important;
+  padding-inline-end: 18px !important;
+}
+
+.vs-value-unit__unit--text {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 10px;
+  gap: 10px;
+  width: auto;
+  min-width: 55px;
+  height: 22px;
+  flex: none;
+  flex-grow: 0;
+  font-size: 13px;
+  color: #64748b;
+  background: #f2f4f9;
+  border-left: 2px solid #bfdbfe;
+  border-radius: 2px;
+}
+
+.vs-bp-row {
+  width: 100%;
+}
+
+.vs-bp-slash {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.vs-value-unit--wide .vs-value-unit__value {
+  flex: 1 1 80px;
+}
+
+.vs-value-unit--wide .vs-value-unit__value.ant-input-number-input {
+  height: 24px !important;
+  line-height: 24px !important;
+}
+
+.vs-value-unit--wide .vs-value-unit__unit.ant-select .ant-select-selector {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 4px 10px !important;
+}
+
+.vs-value-unit--wide .vs-value-unit__unit.ant-select .ant-select-selection-item {
+  line-height: 22px !important;
+}
+
+.vs-value-unit--wide .vs-value-unit__unit--text {
+  height: 28px;
+  min-height: 28px;
+}
+
+.vs-calc-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid #e8f0fe;
+}
+
+.vs-calc-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.vs-form-grid.vs-form-grid--r3 > .vs-split-field {
+  flex: 0 1 calc((100% - 30px) / 4);
+  min-width: 140px;
+}
+
+@media (max-width: 992px) {
+  .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
+    flex: 0 1 calc((100% - 10px) / 2);
+  }
+}
+
+@media (max-width: 480px) {
+  .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
+    flex: 0 1 100%;
+  }
+}
+
+.vs-date-picker.ant-picker {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe !important;
+  background: #fff;
+}
+
+.vs-date-picker .ant-picker-input > input {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.vs-date-picker .ant-picker-suffix .vs-date-icon {
+  color: #64748b;
+}
+
+.vital-signs-settings-btn.ant-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #bfdbfe !important;
+  background: #ffffff !important;
+  color: #64748b !important;
+  box-shadow: none;
+}
+
+.vital-signs-settings-btn.ant-btn:hover,
+.vital-signs-settings-btn.ant-btn:focus {
+  border-color: #93c5fd !important;
+  color: #407bff !important;
+  background: #f8fbff !important;
+}
+
+.vs-collapsed-summary {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+  padding: 4px 0 0;
+}
+
+/* T2DM detail modal (Medical History quick-add)
+   Primary blue for selected chips — exact Figma / design token #407BFF */
+.mh-t2dm-modal {
+  --t2dm-selected-blue: #407bff;
+  --t2dm-selected-blue-rgb: 64, 123, 255;
+}
+
 .mh-t2dm-modal .ant-modal-content {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
@@ -1577,13 +1980,14 @@
 
 .mh-t2dm-modal__close-btn.ant-btn {
   border: none;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: var(--t2dm-selected-blue) !important;
   box-shadow: none;
 }
 
 .mh-t2dm-modal__close-btn.ant-btn:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  background: var(--t2dm-selected-blue) !important;
   color: #fff !important;
+  filter: brightness(0.92);
 }
 
 .mh-t2dm-modal__section {
@@ -1617,25 +2021,33 @@
   cursor: pointer;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: #334155;
-  padding: 8px 6px;
-  min-height: 36px;
+  padding: 10px;
+  min-height: 34px;
   border: 1px solid #bfdbfe;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.mh-t2dm-modal__duration-chip:hover {
+.mh-t2dm-modal__duration-chip:hover:not(.selected) {
   border-color: #93c5fd;
   background: #f8fbff;
 }
 
-.mh-t2dm-modal__duration-chip.selected {
-  border-color: #3b82f6;
-  background: #eff6ff;
-  color: #1d4ed8;
+.mh-t2dm-modal .mh-t2dm-modal__duration-chip.selected,
+.mh-t2dm-modal .mh-t2dm-modal__duration-chip.selected:hover,
+.mh-t2dm-modal .mh-t2dm-modal__duration-chip.selected:focus,
+.mh-t2dm-modal .mh-t2dm-modal__duration-chip.selected:focus-visible,
+.mh-t2dm-modal .mh-t2dm-modal__duration-chip.selected:active {
+  border-color: var(--t2dm-selected-blue) !important;
+  background: var(--t2dm-selected-blue) !important;
+  color: #ffffff !important;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 1px 2px rgba(var(--t2dm-selected-blue-rgb), 0.4);
+  outline: none !important;
 }
 
 .mh-t2dm-modal__segmented.ant-segmented {
@@ -1648,10 +2060,23 @@
 .mh-t2dm-modal__segmented .ant-segmented-item {
   border-radius: 8px;
   font-weight: 600;
+  color: #334155 !important;
 }
 
 .mh-t2dm-modal__segmented .ant-segmented-item-selected {
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  background: transparent !important;
+  color: var(--t2dm-selected-blue) !important;
+  box-shadow: none !important;
+}
+
+.mh-t2dm-modal__segmented .ant-segmented-thumb {
+  background: #ffffff !important;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--t2dm-selected-blue);
+}
+
+.mh-t2dm-modal__segmented .ant-segmented-item:not(.ant-segmented-item-selected) {
+  color: #334155 !important;
 }
 
 .mh-t2dm-modal__textarea.ant-input {

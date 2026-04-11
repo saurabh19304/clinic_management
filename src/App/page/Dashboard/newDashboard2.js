@@ -709,7 +709,7 @@ const NewDashboard2 = () => {
         footer={null}
         width={640}
         centered
-        destroyOnClose
+        destroyOnHidden
         closable={false}
       >
         <AddHealthcareProfessionalsCard
@@ -726,7 +726,7 @@ const NewDashboard2 = () => {
         footer={null}
         width={640}
         centered
-        destroyOnClose
+        destroyOnHidden
         closable={false}
       >
         <SoftwareLinkageCard

@@ -75,7 +75,6 @@ export default function AppointmentForm({
   const [tokenData, setTokenData] = useState(null);
   const [form] = Form.useForm();
   
-  // New state variables for slots
   const [slotsData, setSlotsData] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState();
@@ -84,46 +83,37 @@ export default function AppointmentForm({
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [availableDates, setAvailableDates] = useState([]);
   const [tempSelectedDate, setTempSelectedDate] = useState(null);
-  // New state for time warning
   const [timeWarning, setTimeWarning] = useState(null);
-  // New state for clinic closed warning
   const [clinicClosedWarning, setClinicClosedWarning] = useState(null);
 
-  // Default options that should always appear at top
   const defaultOptions = [
     { id: 'default-1', symptomes: 'General Consultation' },
     { id: 'default-2', symptomes: 'Follow-up' }
   ];
 
-  // Function to check if expected time is after doctor closing time
   const checkTimeWarning = (equeueItem) => {
     if (!equeueItem || !equeueItem.expected_time || !equeueItem.doctor_closing_time || !equeueItem.date) {
       return null;
     }
-    
-    // Create proper datetime objects with date context
+
     const appointmentDate = dayjs(equeueItem.date);
     const expectedTime = dayjs(equeueItem.expected_time, "HH:mm:ss");
     const closingTime = dayjs(equeueItem.doctor_closing_time, "HH:mm:ss");
     
-    // Create full datetime objects by combining date and time
     let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
     let closingDateTime = appointmentDate.hour(closingTime.hour()).minute(closingTime.minute()).second(closingTime.second());
-    
-    // Handle cross-midnight scenario: if expected time is before 8 AM, it's likely the next day
+
     if (expectedTime.hour() < 8) {
-      expectedDateTime = expectedDateTime.add(1, 'day');
+      expectedDateTime = expectedDateTime.add(1, "day");
     }
-    
-    // Check if expected time is after closing time
+
     if (expectedDateTime.isAfter(closingDateTime)) {
       return {
         type: 'error',
         message: `Warning: Expected time (${expectedDateTime.format("hh:mm A")}) is after doctor's closing time (${closingDateTime.format("hh:mm A")})`,
       };
     }
-    
-    // Check if expected time is very close to closing time (within 30 minutes)
+
     const thirtyMinutesBeforeClosing = closingDateTime.subtract(30, 'minutes');
     if (expectedDateTime.isAfter(thirtyMinutesBeforeClosing)) {
       return {
@@ -135,25 +125,21 @@ export default function AppointmentForm({
     return null;
   };
 
-  // Function to check if clinic is closed (after 11 PM)
   const checkClinicClosed = (equeueItem) => {
     if (!equeueItem || !equeueItem.expected_time || !equeueItem.date) {
       return null;
     }
-    
-    // Create proper datetime objects with date context
+
     const appointmentDate = dayjs(equeueItem.date);
     const expectedTime = dayjs(equeueItem.expected_time, "HH:mm:ss");
     
-    // Create full datetime object by combining date and time
+
     let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
-    
-    // Handle cross-midnight scenario: if expected time is before 8 AM, it's likely the next day
+
     if (expectedTime.hour() < 8) {
       expectedDateTime = expectedDateTime.add(1, 'day');
     }
-    
-    // Check if expected time is after 11 PM (23:00)
+
     if (expectedTime.hour() >= 23 || (expectedTime.hour() === 22 && expectedTime.minute() >= 45)) {
       return {
         type: 'error',
@@ -164,20 +150,17 @@ export default function AppointmentForm({
     return null;
   };
 
-  // Function to find and select the next available slot
   const selectNextAvailableSlot = (slots, date) => {
     if (!slots || slots.length === 0) return null;
     
     const now = dayjs();
     const today = dayjs().format('YYYY-MM-DD');
     const isToday = date === today;
-    
-    // Filter out booked and expired slots (regardless of allow_online_booking)
+
     const availableSlots = slots.filter(slot => !slot.is_booked && !slot.is_expired);
     
     if (availableSlots.length === 0) return null;
-    
-    // If it's today, find the next slot after current time
+
     if (isToday) {
       const futureSlots = availableSlots.filter(slot => {
         const [hours, minutes] = slot.start_time.split(':');
@@ -186,7 +169,6 @@ export default function AppointmentForm({
       });
       
       if (futureSlots.length > 0) {
-        // Sort by time and select the earliest one
         futureSlots.sort((a, b) => {
           const timeA = dayjs(a.start_time, 'HH:mm:ss');
           const timeB = dayjs(b.start_time, 'HH:mm:ss');
@@ -197,7 +179,6 @@ export default function AppointmentForm({
       }
     }
     
-    // If it's not today or there are no future slots today, select the earliest available slot
     const sortedSlots = [...availableSlots].sort((a, b) => {
       const timeA = dayjs(a.start_time, 'HH:mm:ss');
       const timeB = dayjs(b.start_time, 'HH:mm:ss');
@@ -217,7 +198,6 @@ export default function AppointmentForm({
         setReturningExpired(isExpired);
       }
       
-      // Fetch both slots and equeue data using the new unified API
       fetchDoctorAvailability();
       
       // Fetch symptoms when doctor is selected
@@ -1660,7 +1640,7 @@ export default function AppointmentForm({
           </Button>,
         ]}
         centered
-        destroyOnClose
+        destroyOnHidden
         width={320}
       >
         <DatePicker

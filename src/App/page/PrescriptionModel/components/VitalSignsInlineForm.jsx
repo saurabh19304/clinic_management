@@ -1,0 +1,268 @@
+import React from "react";
+import { InputNumber, Select, DatePicker } from "antd";
+import { CalendarOutlined } from "@ant-design/icons";
+import dayjs from "dayjs";
+
+/** Demo values from design mock — used when field is empty */
+export const VITAL_SIGNS_MOCK_DEFAULTS = {
+  weight: 105,
+  weight_unit: "kg",
+  height: 5.6,
+  height_unit: "feet",
+  temperature: 120,
+  temperature_unit: "f",
+  pulse: 105,
+  spo2: 105,
+  low_bp: 105,
+  high_bp: 120,
+  bp_unit: "MMHG",
+  bp_position: "Standing",
+  respiratory_rate: 105,
+  head_circumference: 105,
+  waist: 105,
+  hip: 105,
+  bmi: 5.6,
+  bmi_unit: "KG./2",
+  bsa: 105,
+  bsa_unit: "M2",
+};
+
+function SplitField({ label, children, className = "" }) {
+  return (
+    <div className={`vs-split-field ${className}`}>
+      {label ? <div className="vs-split-field__label">{label}</div> : null}
+      {children}
+    </div>
+  );
+}
+
+function ValueUnitSplit({
+  value,
+  onChange,
+  unitValue,
+  onUnitChange,
+  unitOptions,
+  min,
+  max,
+  step,
+  inputClassName = "",
+}) {
+  return (
+    <div className={`vs-value-unit ${inputClassName}`}>
+      <InputNumber
+        className="vs-value-unit__value"
+        variant="borderless"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={onChange}
+        controls={false}
+      />
+      <span className="vs-value-unit__divider" aria-hidden />
+      <Select
+        className="vs-value-unit__unit"
+        value={unitValue}
+        onChange={onUnitChange}
+        dropdownMatchSelectWidth={false}
+      >
+        {unitOptions.map((o) =>
+          typeof o === "string" ? (
+            <Select.Option key={o} value={o}>
+              {o}
+            </Select.Option>
+          ) : (
+            <Select.Option key={o.value} value={o.value}>
+              {o.label}
+            </Select.Option>
+          )
+        )}
+      </Select>
+    </div>
+  );
+}
+
+function ValueUnitText({ value, onChange, unitLabel }) {
+  return (
+    <div className="vs-value-unit">
+      <InputNumber
+        className="vs-value-unit__value"
+        variant="borderless"
+        value={value}
+        onChange={onChange}
+        controls={false}
+      />
+      <span className="vs-value-unit__divider" aria-hidden />
+      <div className="vs-value-unit__unit vs-value-unit__unit--text">{unitLabel}</div>
+    </div>
+  );
+}
+
+/**
+ * Inline vitals grid — matches clinic Vitals Signs mock (split value | unit).
+ */
+export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
+  const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+
+  const d = (key) => {
+    const v = vitalSign?.[key];
+    if (v === "" || v === null || v === undefined) return VITAL_SIGNS_MOCK_DEFAULTS[key];
+    return v;
+  };
+
+  return (
+    <div className="vs-form-card">
+      <div className="vs-form-grid vs-form-grid--r1">
+        <SplitField label="Weight">
+          <ValueUnitSplit
+            value={d("weight")}
+            onChange={(v) => patch({ weight: v })}
+            unitValue={d("weight_unit")}
+            onUnitChange={(v) => patch({ weight_unit: v })}
+            unitOptions={["kg", "lbs", "g"]}
+            min={0}
+            max={700}
+          />
+        </SplitField>
+        <SplitField label="Height">
+          <ValueUnitSplit
+            value={d("height")}
+            onChange={(v) => patch({ height: v })}
+            unitValue={d("height_unit")}
+            onUnitChange={(v) => patch({ height_unit: v })}
+            unitOptions={["feet", "cm", "m"]}
+            min={0}
+          />
+        </SplitField>
+        <SplitField label="Temperature">
+          <ValueUnitSplit
+            value={d("temperature")}
+            onChange={(v) => patch({ temperature: v })}
+            unitValue={d("temperature_unit")}
+            onUnitChange={(v) => patch({ temperature_unit: v })}
+            unitOptions={[
+              { value: "f", label: "°F" },
+              { value: "c", label: "°C" },
+            ]}
+          />
+        </SplitField>
+        <SplitField label="Pulse">
+          <ValueUnitText value={d("pulse")} onChange={(v) => patch({ pulse: v })} unitLabel="Min" />
+        </SplitField>
+        <SplitField label="SpO2">
+          <ValueUnitText value={d("spo2")} onChange={(v) => patch({ spo2: v })} unitLabel="%" />
+        </SplitField>
+      </div>
+
+      <div className="vs-form-grid vs-form-grid--r2">
+        <SplitField label="Blood Pressure (BP)" className="vs-split-field--bp">
+          <div className="vs-bp-row">
+            <div className="vs-value-unit vs-value-unit--wide">
+              <InputNumber
+                className="vs-value-unit__value"
+                variant="borderless"
+                value={d("low_bp")}
+                onChange={(v) => patch({ low_bp: v })}
+                controls={false}
+              />
+              <span className="vs-bp-slash">/</span>
+              <InputNumber
+                className="vs-value-unit__value"
+                variant="borderless"
+                value={d("high_bp")}
+                onChange={(v) => patch({ high_bp: v })}
+                controls={false}
+              />
+              <span className="vs-value-unit__divider" aria-hidden />
+              <Select
+                className="vs-value-unit__unit"
+                value={d("bp_unit")}
+                onChange={(v) => patch({ bp_unit: v })}
+              >
+                <Select.Option value="MMHG">MMHG</Select.Option>
+                <Select.Option value="kPa">kPa</Select.Option>
+              </Select>
+              <span className="vs-value-unit__divider" aria-hidden />
+              <Select
+                className="vs-value-unit__unit"
+                value={d("bp_position")}
+                onChange={(v) => patch({ bp_position: v })}
+              >
+                <Select.Option value="Standing">Standing</Select.Option>
+                <Select.Option value="Sitting">Sitting</Select.Option>
+                <Select.Option value="Lying">Lying</Select.Option>
+              </Select>
+            </div>
+          </div>
+        </SplitField>
+        <SplitField label="Respiratory Rate">
+          <ValueUnitText
+            value={d("respiratory_rate")}
+            onChange={(v) => patch({ respiratory_rate: v })}
+            unitLabel="bpm"
+          />
+        </SplitField>
+        <SplitField label="Head Circumference">
+          <ValueUnitText
+            value={d("head_circumference")}
+            onChange={(v) => patch({ head_circumference: v })}
+            unitLabel="cm"
+          />
+        </SplitField>
+        <SplitField label="Waist">
+          <ValueUnitText value={d("waist")} onChange={(v) => patch({ waist: v })} unitLabel="cm" />
+        </SplitField>
+        <SplitField label="Hip">
+          <ValueUnitText value={d("hip")} onChange={(v) => patch({ hip: v })} unitLabel="cm" />
+        </SplitField>
+      </div>
+
+      <div className="vs-calc-section">
+        <div className="vs-calc-title">Calculate (Auto)</div>
+        <div className="vs-form-grid vs-form-grid--r3">
+          <SplitField label="BMII">
+            <ValueUnitSplit
+              value={d("bmi")}
+              onChange={(v) => patch({ bmi: v })}
+              unitValue={d("bmi_unit")}
+              onUnitChange={(v) => patch({ bmi_unit: v })}
+              unitOptions={["KG./2", "kg/m²"]}
+              min={0}
+            />
+          </SplitField>
+          <SplitField label="BSA">
+            <ValueUnitSplit
+              value={d("bsa")}
+              onChange={(v) => patch({ bsa: v })}
+              unitValue={d("bsa_unit")}
+              onUnitChange={(v) => patch({ bsa_unit: v })}
+              unitOptions={["M2", "m²"]}
+              min={0}
+            />
+          </SplitField>
+          <SplitField label="LMP">
+            <DatePicker
+              className="vs-date-picker"
+              value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
+              onChange={(date) => patch({ lmp: date ? date.format("YYYY-MM-DD") : null })}
+              format="DD/MM/YYYY"
+              placeholder="DD/MM/YYYY"
+              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+            />
+          </SplitField>
+          <SplitField label="EDO">
+            <DatePicker
+              className="vs-date-picker"
+              value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
+              onChange={(date) => patch({ edo: date ? date.format("YYYY-MM-DD") : null })}
+              format="DD/MM/YYYY"
+              placeholder="DD/MM/YYYY"
+              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+            />
+          </SplitField>
+        </div>
+      </div>
+
+    </div>
+  );
+}

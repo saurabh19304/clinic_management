@@ -19,7 +19,7 @@ const CodeVerifierModal = ({
   width = 480,
   closable = true,
   maskClosable = false,
-  destroyOnClose = true
+  destroyOnHidden = true
 }) => {
   const wsRef = useRef(null);
   const [code, setCode] = useState("");
@@ -164,7 +164,7 @@ const CodeVerifierModal = ({
       width={width}
       closable={closable && !isVerifying}
       maskClosable={maskClosable && !isVerifying}
-      destroyOnClose={destroyOnClose}
+      destroyOnHidden={destroyOnHidden}
       footer={null}
       centered
       className="code-verifier-modal"

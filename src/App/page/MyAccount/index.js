@@ -828,7 +828,7 @@ function MyAccount() {
         open={emailModalOpen}
         onCancel={() => setEmailModalOpen(false)}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={emailForm}
@@ -866,7 +866,7 @@ function MyAccount() {
         open={phoneModalOpen}
         onCancel={() => setPhoneModalOpen(false)}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={phoneForm}
@@ -918,7 +918,7 @@ function MyAccount() {
         open={otpModalState.open}
         onCancel={closeOtpModal}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Space direction="vertical" size={16} className="w-100">
