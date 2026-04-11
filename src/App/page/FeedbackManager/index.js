@@ -1204,6 +1204,7 @@ import {
 } from "@ant-design/icons"
 import axios from "axios"
 import { useAuth } from "../../../context/auth-context"
+import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg"
 
 const { Header, Content } = Layout
 const { Title, Text } = Typography
@@ -2157,7 +2158,22 @@ const FeedbackManager = () => {
   // Mobile statistics view with collapsible sections
   const renderMobileStats = () => {
     return (
-      <Collapse accordion className="mb-4">
+      <Collapse
+        accordion
+        className="mb-4"
+        expandIcon={({ isActive }) => (
+          <img
+            src={AccordionTriangleArrow}
+            alt="toggle"
+            style={{
+              width: 20,
+              height: 20,
+              transform: `rotate(${isActive ? 180 : 0}deg)`,
+              transition: "transform 0.2s ease",
+            }}
+          />
+        )}
+      >
         {feedbackStatsTableData.map(item => (
           <Panel 
             header={

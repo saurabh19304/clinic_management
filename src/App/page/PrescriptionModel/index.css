@@ -310,8 +310,34 @@
   padding: var(--spacing-4xl) 0;
 }
 
+.section-container.section-container-compact {
+  padding: 0;
+}
+
+.section-container.section-container-compact.section-container-with-title {
+  padding: var(--spacing-xl) 0 var(--spacing-sm);
+}
+
+.section-container.section-container-compact.section-container-with-title + .section-container.section-container-compact.section-container-with-title {
+  margin-top: var(--spacing-md);
+}
+
 .section-title {
-  margin-bottom: var(--spacing-3xl);
+  margin: 0 0 var(--spacing-3xl);
+  font-family: "Roboto", sans-serif;
+  font-size: clamp(26px, 1.9vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1f2937;
+}
+
+.section-title.section-title-sub {
+  margin: 0 0 var(--spacing-xl);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #111827;
 }
 
 .scrollable-content-container {
@@ -1059,12 +1085,16 @@
 /* Collapsed: same Variant4 padding/gap as open */
 .medical-history-accordion.clinic-notes-accordion:not(.is-open) {
   padding: 10px;
-  gap: 20px;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
 }
 
 .medical-history-accordion:not(.is-open) .clinic-notes-accordion-header {
-  min-height: 0;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 10px 0;
+  gap: 49px;
   width: 100%;
 }
 
@@ -1074,20 +1104,23 @@
 
 /* Title */
 .medical-history-accordion .clinic-notes-accordion-header .px-2 h5 {
-  font-size: 16px !important;
-  line-height: 1.2 !important;
+  font-size: 14px !important;
+  line-height: 16px !important;
   font-weight: 600 !important;
-  letter-spacing: 0 !important;
+  letter-spacing: -0.02em !important;
   color: #0f172a !important;
-  text-align: left !important;
+  text-align: center !important;
 }
 
-/* Vertical accent: 3×24, rx 1.5, #407BFF */
+/* Vertical accent: Rectangle 4707 */
 .medical-history-accordion .clinic-notes-accordion-header .px-2::before {
   width: 3px;
   height: 24px;
-  border-radius: 1.5px;
+  border-radius: 50px;
   background: #407bff;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
   align-self: center;
 }
 
@@ -1098,10 +1131,10 @@
 
 .medical-history-accordion:not(.is-open) .clinic-notes-arrow-icon {
   display: block;
-  width: 10px;
-  height: 8px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 .vital-signs-open-panel .vital-signs-notes-wrap {
@@ -1542,10 +1575,10 @@
 
 .vital-signs-accordion:not(.is-open) .clinic-notes-arrow-icon {
   display: block;
-  width: 10px;
-  height: 8px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 .vital-signs-accordion .clinic-notes-accordion-header .px-2::before {
@@ -1564,8 +1597,9 @@
 .vital-signs-accordion .clinic-notes-accordion-header .px-2 h5 {
   color: #0f172a !important;
   font-weight: 600 !important;
-  font-size: 16px !important;
-  letter-spacing: 0 !important;
+  font-size: 14px !important;
+  line-height: 16px !important;
+  letter-spacing: -0.02em !important;
   text-align: left !important;
 }
 
@@ -2848,6 +2882,350 @@
 
 .emr-med-drug-cell .truncate-lines {
   color: #667085;
+}
+
+/* Collapsed clinic notes list style (match compact reference UI) */
+.clinic-notes-section .clinic-notes-accordion:not(.is-open) {
+  padding: 0 14px;
+  margin-bottom: 12px;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open),
+#investigations.clinic-notes-accordion:not(.is-open),
+#followup-date.clinic-notes-accordion:not(.is-open),
+#advice.clinic-notes-accordion:not(.is-open),
+#instructions.clinic-notes-accordion:not(.is-open),
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) {
+  padding: 0 14px;
+  margin-bottom: 12px !important;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.clinic-notes-section .clinic-notes-accordion:not(.is-open):hover {
+  border: 1px solid #BFDBFE;
+  background: #F2F4F9;
+  box-shadow: none;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open):hover,
+#investigations.clinic-notes-accordion:not(.is-open):hover,
+#followup-date.clinic-notes-accordion:not(.is-open):hover,
+#advice.clinic-notes-accordion:not(.is-open):hover,
+#instructions.clinic-notes-accordion:not(.is-open):hover,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open):hover {
+  border: 1px solid #BFDBFE;
+  background: #F2F4F9;
+  box-shadow: none;
+}
+
+.clinic-notes-section .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 58px;
+  padding: 12px 0;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 44px;
+  padding: 10px 0;
+  margin-bottom: 0 !important;
+}
+
+.clinic-notes-section .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  width: 3px;
+  height: 30px;
+  border-radius: 2px;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  width: 3px;
+  height: 24px;
+  border-radius: 1.5px;
+}
+
+.clinic-notes-section .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5 {
+  font-family: "Roboto", sans-serif !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  color: #111827 !important;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 h5 {
+  font-family: "Roboto", sans-serif !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  color: #111827 !important;
+}
+
+.clinic-notes-section .clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon {
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+}
+
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-arrow-icon {
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+}
+
+.clinic-notes-section #complaints:not(.is-open) .clinic-notes-accordion-header-right > span {
+  display: none !important;
+}
+
+.clinic-notes-section #vital-signs:not(.is-open) .vs-collapsed-summary {
+  display: none;
+}
+
+.clinic-notes-section #medical-history:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #407bff;
+}
+
+.clinic-notes-section #vital-signs:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #10b981;
+}
+
+.clinic-notes-section #complaints:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #c3b800;
+}
+
+.clinic-notes-section #findings:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #005ca8;
+}
+
+.clinic-notes-section #diagnosis:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #9ca3af;
+}
+
+.clinic-notes-section #summary:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #0891b2;
+}
+
+.clinic-notes-section #observations-sub:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #8b5cf6;
+}
+
+#medicine-list:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #d43b15;
+}
+
+#investigations:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #7c3aed;
+}
+
+#followup-date:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #2563eb;
+}
+
+#advice:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #15803d;
+}
+
+#instructions:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #8b5cf6;
+}
+
+#diagnostic-tests:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  background: #0369a1;
+}
+
+/* Final consistency overrides for accordion accents and arrows */
+#medical-history .clinic-notes-accordion-header .px-2::before { background: #407bff !important; }
+#vital-signs .clinic-notes-accordion-header .px-2::before { background: #10b981 !important; }
+#complaints .clinic-notes-accordion-header .px-2::before { background: #c3b800 !important; }
+#findings .clinic-notes-accordion-header .px-2::before { background: #005ca8 !important; }
+#diagnosis .clinic-notes-accordion-header .px-2::before { background: #9ca3af !important; }
+#summary .clinic-notes-accordion-header .px-2::before { background: #0891b2 !important; }
+#observations-sub .clinic-notes-accordion-header .px-2::before { background: #8b5cf6 !important; }
+#medicine-list .clinic-notes-accordion-header .px-2::before { background: #c026d3 !important; }
+#investigations .clinic-notes-accordion-header .px-2::before { background: #7c3aed !important; }
+#followup-date .clinic-notes-accordion-header .px-2::before { background: #334155 !important; }
+#advice .clinic-notes-accordion-header .px-2::before { background: #f97316 !important; }
+#instructions .clinic-notes-accordion-header .px-2::before { background: #8b5cf6 !important; }
+#diagnostic-tests .clinic-notes-accordion-header .px-2::before { background: #ef4444 !important; }
+
+#medical-history .clinic-notes-arrow-icon,
+#vital-signs .clinic-notes-arrow-icon,
+#complaints .clinic-notes-arrow-icon,
+#findings .clinic-notes-arrow-icon,
+#diagnosis .clinic-notes-arrow-icon,
+#summary .clinic-notes-arrow-icon,
+#observations-sub .clinic-notes-arrow-icon,
+#medicine-list .clinic-notes-arrow-icon,
+#investigations .clinic-notes-arrow-icon,
+#followup-date .clinic-notes-arrow-icon,
+#advice .clinic-notes-arrow-icon,
+#instructions .clinic-notes-arrow-icon,
+#diagnostic-tests .clinic-notes-arrow-icon {
+  width: 20px !important;
+  height: 20px !important;
+  opacity: 1 !important;
+  object-fit: contain;
+  display: block;
+  flex: 0 0 20px;
+}
+
+/* Uniform collapsed rows: stacked cards with equal proportion */
+#medical-history.clinic-notes-accordion:not(.is-open),
+#vital-signs.clinic-notes-accordion:not(.is-open),
+#complaints.clinic-notes-accordion:not(.is-open),
+#findings.clinic-notes-accordion:not(.is-open),
+#diagnosis.clinic-notes-accordion:not(.is-open),
+#summary.clinic-notes-accordion:not(.is-open),
+#observations-sub.clinic-notes-accordion:not(.is-open),
+#medicine-list.clinic-notes-accordion:not(.is-open),
+#investigations.clinic-notes-accordion:not(.is-open),
+#followup-date.clinic-notes-accordion:not(.is-open),
+#advice.clinic-notes-accordion:not(.is-open),
+#instructions.clinic-notes-accordion:not(.is-open),
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) {
+  padding: 10px;
+  gap: 10px;
+  margin-bottom: 12px;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  background: #FFFFFF;
+  opacity: 1;
+  box-shadow: none;
+}
+
+#medical-history.clinic-notes-accordion:not(.is-open):hover,
+#vital-signs.clinic-notes-accordion:not(.is-open):hover,
+#complaints.clinic-notes-accordion:not(.is-open):hover,
+#findings.clinic-notes-accordion:not(.is-open):hover,
+#diagnosis.clinic-notes-accordion:not(.is-open):hover,
+#summary.clinic-notes-accordion:not(.is-open):hover,
+#observations-sub.clinic-notes-accordion:not(.is-open):hover,
+#medicine-list.clinic-notes-accordion:not(.is-open):hover,
+#investigations.clinic-notes-accordion:not(.is-open):hover,
+#followup-date.clinic-notes-accordion:not(.is-open):hover,
+#advice.clinic-notes-accordion:not(.is-open):hover,
+#instructions.clinic-notes-accordion:not(.is-open):hover,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open):hover {
+  border: 1px solid #BFDBFE;
+  background: #F2F4F9;
+  box-shadow: none;
+}
+
+#medical-history.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#vital-signs.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#complaints.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#findings.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#diagnosis.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#summary.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#observations-sub.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 34px;
+  padding: 0;
+  gap: 10px;
+  opacity: 1;
+  transform: rotate(0deg);
+}
+
+#medical-history.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#vital-signs.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#complaints.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#findings.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#diagnosis.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#summary.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#observations-sub.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#medicine-list.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#investigations.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#followup-date.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#advice.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#instructions.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 {
+  width: min(100%, 646px);
+  min-height: 34px;
+  gap: 10px !important;
+  opacity: 1;
+  transform: rotate(0deg);
+}
+
+/* Hide collapsed body content so every row keeps identical height */
+#medical-history.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#vital-signs.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#complaints.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#findings.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#diagnosis.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#summary.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#observations-sub.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#medicine-list.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#investigations.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#followup-date.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#advice.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#instructions.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header),
+#diagnostic-tests.clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header) {
+  display: none !important;
+}
+
+/* Investigation is wrapped by #investigations section container; align collapsed height with peers */
+#investigations > .clinic-notes-accordion:not(.is-open) {
+  padding: 10px !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+  border: 1px solid #BFDBFE !important;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none !important;
+}
+
+#investigations > .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header {
+  min-height: 34px !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  margin-bottom: 0 !important;
+}
+
+#investigations > .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2 {
+  min-height: 34px !important;
+  gap: 10px !important;
+}
+
+#investigations > .clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2::before {
+  height: 24px !important;
+}
+
+#investigations > .clinic-notes-accordion:not(.is-open) > :not(.clinic-notes-accordion-header) {
+  display: none !important;
 }
 
 .emr-med-dose-btn {

@@ -608,7 +608,6 @@ import dayjs from "dayjs";
 import { format, subtract } from "../../utils/timeProvider";
 import axios from "axios";
 import {
-  CaretRightOutlined,
   HistoryOutlined,
   PlusOutlined,
   PrinterFilled,
@@ -616,6 +615,7 @@ import {
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
 import { useNavigate } from "react-router-dom";
 import ReactDOMServer from "react-dom/server";
+import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 function PatientProfile() {
   const dataValue = useData();
   // const authDate = useAuth();
@@ -1170,7 +1170,16 @@ function PatientProfile() {
               bordered={false}
               defaultActiveKey={[]}
               expandIcon={({ isActive }) => (
-                <CaretRightOutlined rotate={isActive ? 90 : 0} />
+                <img
+                  src={AccordionTriangleArrow}
+                  alt="toggle"
+                  style={{
+                    width: 20,
+                    height: 20,
+                    transform: `rotate(${isActive ? 180 : 0}deg)`,
+                    transition: "transform 0.2s ease",
+                  }}
+                />
               )}
               items={getHistoryItems(history)}
             />

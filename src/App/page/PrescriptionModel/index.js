@@ -1,5 +1,4 @@
 import {
-  CaretRightOutlined,
   CloseCircleFilled,
   CloseOutlined,
   DeleteOutlined,
@@ -16,7 +15,6 @@ import {
   SendOutlined,
   PhoneOutlined,
   MailOutlined,
-  DownOutlined,
   SettingOutlined,
   BulbOutlined,
   UserOutlined,
@@ -156,7 +154,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes');
-  const [activeSubSection, setActiveSubSection] = useState('medical-history');
+  const [activeSubSection, setActiveSubSection] = useState(null);
   const [_sidebarOpen, setSidebarOpen] = useState(false);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
@@ -1784,7 +1782,41 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, []);
 
   const toggleSubSection = (sectionName) => {
-    setActiveSubSection(prev => prev === sectionName ? null : sectionName);
+    setActiveSubSection((prev) => {
+      if (prev && prev !== sectionName) {
+        return prev;
+      }
+      return sectionName;
+    });
+  };
+
+  const closeSubSection = (e) => {
+    if (e) {
+      e.stopPropagation();
+    }
+    setActiveSubSection(null);
+  };
+
+  const renderAccordionToggle = (sectionName, ariaLabel) => {
+    if (activeSubSection === sectionName) {
+      return (
+        <Button
+          className="medical-history-close-btn"
+          shape="circle"
+          icon={<CloseOutlined />}
+          onClick={closeSubSection}
+          aria-label={ariaLabel}
+        />
+      );
+    }
+
+    return (
+      <img
+        src={AccordionTriangleArrow}
+        alt="toggle"
+        className={`clinic-notes-arrow-icon ${activeSubSection === sectionName ? "open" : ""}`}
+      />
+    );
   };
 
   const toggleMedicalHistoryMostUsed = (item) => {
@@ -5607,7 +5639,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       onClick={() => scrollToSection('clinic-notes', 'complaints')}
                     >
                       <p><i className="fas fa-file-medical sidebar-nav-child-icon"></i></p>
-                      <p>Complaint / Symptoms</p>
+                      <p>Complaints</p>
                     </div>
                   }
                   {getEmrSetting('observations', 'show') && (
@@ -5828,7 +5860,7 @@ const handleMedicineSearch = async (searchTerm) => {
               className="medical-history-close-btn"
               shape="circle"
               icon={<CloseOutlined />}
-              onClick={() => toggleSubSection('medical-history')}
+              onClick={closeSubSection}
             />
           </>
         ) : (
@@ -5959,7 +5991,7 @@ const handleMedicineSearch = async (searchTerm) => {
               className="medical-history-close-btn"
               shape="circle"
               icon={<CloseOutlined />}
-              onClick={() => toggleSubSection("vital-signs")}
+              onClick={closeSubSection}
               aria-label="Close vitals section"
             />
           </>
@@ -5974,8 +6006,8 @@ const handleMedicineSearch = async (searchTerm) => {
     </div>
 
     {activeSubSection !== "vital-signs" ? (
-      <div className="vs-collapsed-summary">
-        {[
+      (() => {
+        const vitalSummary = [
           vitalSign.weight !== "" && vitalSign.weight != null && `Weight ${vitalSign.weight} ${vitalSign.weight_unit || "kg"}`,
           vitalSign.pulse !== "" && vitalSign.pulse != null && `Pulse ${vitalSign.pulse}`,
           vitalSign.low_bp !== "" &&
@@ -5985,8 +6017,10 @@ const handleMedicineSearch = async (searchTerm) => {
             `BP ${vitalSign.low_bp}/${vitalSign.high_bp}`,
         ]
           .filter(Boolean)
-          .join(" · ") || "Tap to enter vitals"}
-      </div>
+          .join(" · ");
+
+        return vitalSummary ? <div className="vs-collapsed-summary">{vitalSummary}</div> : null;
+      })()
     ) : (
       <VitalSignsInlineForm vitalSign={vitalSign} setVitalSign={setVitalSign} />
     )}
@@ -6005,31 +6039,29 @@ const handleMedicineSearch = async (searchTerm) => {
       style={{ cursor: 'pointer' }}
     >
       <SectionHeader
-        title={"Complaint / Symptoms"}
+        title={"Complaints"}
         icon={<i className="fas fa-cog"></i>}
         iconBgColor={"#7698D6"}
         iconColor={"#fff"}
       />
       <div className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center">
-        <img
-          src={AccordionTriangleArrow}
-          alt="toggle"
-          className={`clinic-notes-arrow-icon ${activeSubSection === "complaints" ? "open" : ""}`}
-        />
-        <span
-          className="d-flex align-items-center gap-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="th-12 text-muted">Severity popup</span>
-          <Switch
-            size="small"
-            checked={enableSymptomPopup}
-            onChange={(checked) => {
-              setEnableSymptomPopup(checked);
-              message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
-            }}
-          />
-        </span>
+        {renderAccordionToggle("complaints", "Close complaints section")}
+        {activeSubSection === "complaints" && (
+          <span
+            className="d-flex align-items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="th-12 text-muted">Severity popup</span>
+            <Switch
+              size="small"
+              checked={enableSymptomPopup}
+              onChange={(checked) => {
+                setEnableSymptomPopup(checked);
+                message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
+              }}
+            />
+          </span>
+        )}
       </div>
     </div>
 
@@ -6272,11 +6304,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           iconBgColor={"#F0B400"}
                           iconColor={"#fff"}
                         />
-                        <img
-                          src={AccordionTriangleArrow}
-                          alt="toggle"
-                          className={`clinic-notes-arrow-icon ${activeSubSection === "findings" ? "open" : ""}`}
-                        />
+                        {renderAccordionToggle("findings", "Close findings section")}
                       </div>
                       {activeSubSection !== 'findings' ?
                         <>
@@ -6442,11 +6470,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           iconBgColor={"#908BD2"}
                           iconColor={"#fff"}
                         />
-                        <img
-                          src={AccordionTriangleArrow}
-                          alt="toggle"
-                          className={`clinic-notes-arrow-icon ${activeSubSection === "diagnosis" ? "open" : ""}`}
-                        />
+                        {renderAccordionToggle("diagnosis", "Close diagnosis section")}
                       </div>
                       {activeSubSection !== 'diagnosis' ?
                         <>
@@ -6568,11 +6592,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           iconBgColor={"#CBB268"}
                           iconColor={"#fff"}
                         />
-                        <img
-                          src={AccordionTriangleArrow}
-                          alt="toggle"
-                          className={`clinic-notes-arrow-icon ${activeSubSection === "summary" ? "open" : ""}`}
-                        />
+                        {renderAccordionToggle("summary", "Close summary section")}
                       </div>
                       {activeSubSection !== 'summary' ?
                         <>
@@ -6686,11 +6706,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           iconBgColor={"#6366F1"}
                           iconColor={"#fff"}
                         />
-                        <img
-                          src={AccordionTriangleArrow}
-                          alt="toggle"
-                          className={`clinic-notes-arrow-icon ${activeSubSection === "observations-sub" ? "open" : ""}`}
-                        />
+                        {renderAccordionToggle("observations-sub", "Close observations section")}
                       </div>
                       {activeSubSection !== 'observations-sub' ?
                         <>
@@ -6807,12 +6823,12 @@ const handleMedicineSearch = async (searchTerm) => {
                 </div>
 
                 {getEmrSetting('medicines', 'show') && (
-                  <div id="medicines" ref={medicinesRef} className="section-container">
-                    <h4 className="section-title">Medicines</h4>
+                  <div id="medicines" ref={medicinesRef} className="section-container section-container-compact section-container-with-title">
+                    <h4 className="section-title section-title-sub">Medicines</h4>
                     <div
                       ref={medicineListRef}
                       id="medicine-list"
-                      className="border th-br-10  px-2 pb-2 w-100 shadow-sm"
+                      className={`clinic-notes-accordion w-100 ${activeSubSection === "medicine-list" ? "is-open" : ""}`}
                       style={{
                         ...(prescription.some(med => isMedicineIncomplete(med)) ? {
                           border: '2px solid #ff4d4f',
@@ -6822,7 +6838,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       }}
                     >
                       <div
-                        className="d-flex justify-content-between "
+                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         onClick={() => toggleSubSection('medicine-list')}
                         style={{ cursor: 'pointer' }}
                       >
@@ -6832,13 +6848,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           iconBgColor={"#D43B15"}
                           iconColor={"#fff"}
                         />
-                        <DownOutlined
-                          className={`rotate-icon ${activeSubSection === "medicine-list" ? "open" : ""}`}
-                          style={{
-                            fontSize: "16px",
-                            marginRight: "8px",
-                          }}
-                        />
+                        {renderAccordionToggle("medicine-list", "Close medicines section")}
                       </div>
                       <div
                         style={{
@@ -6896,7 +6906,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             </div>
                           </>
                         ) : null}
-                        {prescription?.length > 0 && (
+                        {activeSubSection === 'medicine-list' && prescription?.length > 0 && (
                           <DragDropContext onDragEnd={handleOnDragEnd}>
                             <Droppable droppableId="prescriptionTable">
                               {(provided) => (
@@ -7069,16 +7079,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             )}
                           </>
                           :
-                          <>
-                            <p>Medical Note: {medicinalNote.note === "" ? "NA" : medicinalNote.note}</p>
-                            <div
-                              className="d-flex justify-content-center align-items-center py-5"
-                              onClick={() => toggleSubSection('medicine-list')}
-                              style={{ cursor: 'pointer' }}
-                            >
-                              <h5 className="text-muted">Click to add medicines</h5>
-                            </div>
-                          </>
+                          null
                         }
                       </div>
                     </div>
@@ -7086,9 +7087,11 @@ const handleMedicineSearch = async (searchTerm) => {
                 )}
 
                 {getEmrSetting('diagnostics', 'show') && (
-                  <div ref={investigationsRef} id="investigations" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                  <div id="investigations" ref={investigationsRef} className="section-container section-container-compact section-container-with-title">
+                    <h4 className="section-title section-title-sub">Investigation</h4>
+                    <div className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "investigations" ? "is-open" : ""}`}>
                     <div
-                      className="d-flex mb-1 justify-content-between align-items-center"
+                      className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
                       onClick={() => toggleSubSection('investigations')}
                       style={{ cursor: 'pointer' }}
                     >
@@ -7098,13 +7101,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         iconBgColor={"#7C3AED"}
                         iconColor={"#fff"}
                       />
-                      <DownOutlined
-                        className={`rotate-icon ${activeSubSection === "investigations" ? "open" : ""}`}
-                        style={{
-                          fontSize: "16px",
-                          marginRight: "8px",
-                        }}
-                      />
+                      {renderAccordionToggle("investigations", "Close investigations section")}
                     </div>
 
                     {activeSubSection !== 'investigations' ? (
@@ -7307,13 +7304,14 @@ const handleMedicineSearch = async (searchTerm) => {
                       </>
                     )}
                   </div>
+                  </div>
                 )}
 
                 {getEmrSetting('next_follow_up', 'show') && (
-                  <div id="follow-up" ref={followUpRef} className="section-container">
-                    <h4 className="section-title">Follow Up</h4>
-                    <div ref={followUpDateRef} id="followup-date" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-                     <div className="d-flex justify-content-between "
+                  <div id="follow-up" ref={followUpRef} className="section-container section-container-compact section-container-with-title">
+                    <h4 className="section-title section-title-sub">Follow Up</h4>
+                    <div ref={followUpDateRef} id="followup-date" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "follow-up-date" ? "is-open" : ""}`}>
+                     <div className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
     onClick={() => toggleSubSection('follow-up-date')}
     style={{ cursor: 'pointer' }}
   >
@@ -7323,43 +7321,23 @@ const handleMedicineSearch = async (searchTerm) => {
       iconBgColor={"#2563EB"}
       iconColor={"#fff"}
     />
-    <DownOutlined
-      className={`rotate-icon ${activeSubSection === "follow-up-date" ? "open" : ""}`}
-      style={{
-        fontSize: "16px",
-        marginRight: "8px",
-      }}
-    />
+    {renderAccordionToggle("follow-up-date", "Close follow up section")}
   </div>
   {activeSubSection !== 'follow-up-date' ?
+  ((selectedFollowUp !== null && selectedFollowUp !== undefined) || Boolean((followupNote || "").trim())) ?
   <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
-    <p>Follow Up After: {selectedFollowUp === null || selectedFollowUp === undefined ? "Not set" : 
-      (selectedFollowUp === -1 ? 
-        //(selectedDate ? formatFollowUpDate(selectedDate) : "Select Date") : 
-        (selectedDate && dayjs(selectedDate).isValid() ? formatFollowUpDate(selectedDate) : "Select Date") :
-        getFollowUpDisplayText(selectedFollowUp, selectedDate)
-      )
-    }</p>
-
-    <p>Follow Up Note: {followupNote === "" ? "NA" : followupNote}</p>
-    
     {(selectedFollowUp !== null && selectedFollowUp !== undefined) && (
-      <Button 
-        size="small" 
-        type="link" 
-        danger 
-        onClick={(e) => {
-          e.stopPropagation();
-          setSelectedFollowUp(null);
-          setSelectedDate(dayjs());
-          setDays(7);
-          setFollowupNote("");
-        }}
-      >
-        Clear Selection
-      </Button>
+      <p>Follow Up After: {selectedFollowUp === -1
+        ? (selectedDate && dayjs(selectedDate).isValid() ? formatFollowUpDate(selectedDate) : "Select Date")
+        : getFollowUpDisplayText(selectedFollowUp, selectedDate)
+      }</p>
+    )}
+
+    {Boolean((followupNote || "").trim()) && (
+      <p>Follow Up Note: {followupNote}</p>
     )}
   </div>
+  : null
     :
     <>
       <p className="mb-2 mt-2 th-12"> 
@@ -7517,8 +7495,8 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
 
                     {getEmrSetting('advice', 'show') && (
-                    <div ref={adviceRef} id="advice" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
-  <div className="d-flex mb-1 justify-content-between align-items-center"
+                    <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "advice" ? "is-open" : ""}`}>
+  <div className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
     onClick={() => toggleSubSection('advice')}
     style={{ cursor: 'pointer' }}
   >
@@ -7528,14 +7506,8 @@ const handleMedicineSearch = async (searchTerm) => {
       iconBgColor={"#15803D"}
       iconColor={"#fff"}
     />
-    <div className="ms-auto d-flex align-items-center">
-      <DownOutlined
-        className={`rotate-icon ${activeSubSection === "advice" ? "open" : ""}`}
-        style={{
-          fontSize: "16px",
-          marginRight: "8px",
-        }}
-      />
+    <div className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center">
+      {renderAccordionToggle("advice", "Close advice section")}
     </div>
   </div>
   <div>
@@ -7640,9 +7612,9 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
                     )}  
                     {getEmrSetting('instructions', 'show') && (
-                      <div ref={instructionsRef} id="instructions" className="mb-4 border th-br-10  px-2 pb-2 w-100 shadow-sm">
+                      <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "instructions" ? "is-open" : ""}`}>
                         <div
-                          className="d-flex mb-1 justify-content-between align-items-center "
+                          className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
                           style={{ cursor: 'pointer' }}
                           onClick={() => toggleSubSection('instructions')}
                         >
@@ -7652,13 +7624,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             iconBgColor={"#8B5CF6"}
                             iconColor={"#fff"}
                           />
-                          <DownOutlined
-                            className={`rotate-icon ${activeSubSection === "instructions" ? "open" : ""}`}
-                            style={{
-                              fontSize: "16px",
-                              marginRight: "8px",
-                            }}
-                          />
+                          {renderAccordionToggle("instructions", "Close instructions section")}
                         </div>
                         <div>
                           <div
@@ -7765,11 +7731,11 @@ const handleMedicineSearch = async (searchTerm) => {
                 )}
 
 {getEmrSetting('diagnostics', 'show') && (
-  <div id="diagnostic" ref={diagnosticRef} className="section-container">
-    <h4 className="section-title">Diagnostic</h4>
-    <div ref={diagnosticTestsRef} id="diagnostic-tests" className="mb-4 border th-br-10 px-2 pb-2 w-100 shadow-sm">
+  <div id="diagnostic" ref={diagnosticRef} className="section-container section-container-compact section-container-with-title">
+    <h4 className="section-title section-title-sub">Diagnostic</h4>
+    <div ref={diagnosticTestsRef} id="diagnostic-tests" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "diagnostic-tests" ? "is-open" : ""}`}>
       <div
-        className="d-flex mb-1 justify-content-between align-items-center"
+        className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
         onClick={() => toggleSubSection('diagnostic-tests')}
         style={{ cursor: 'pointer' }}
       >
@@ -7779,13 +7745,7 @@ const handleMedicineSearch = async (searchTerm) => {
           iconBgColor={"#0369A1"}
           iconColor={"#fff"}
         />
-        <DownOutlined
-          className={`rotate-icon ${activeSubSection === "diagnostic-tests" ? "open" : ""}`}
-          style={{
-            fontSize: "16px",
-            marginRight: "8px",
-          }}
-        />
+        {renderAccordionToggle("diagnostic-tests", "Close diagnostics section")}
       </div>
 
       {activeSubSection !== 'diagnostic-tests' ? (
@@ -7811,15 +7771,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   </Tag>
                 ))}
             </div>
-          ) : (
-            <div
-              className="d-flex justify-content-center align-items-center py-5"
-              onClick={() => toggleSubSection('diagnostic-tests')}
-              style={{ cursor: 'pointer' }}
-            >
-              <h5 className="text-muted">Click to add diagnostics</h5>
-            </div>
-          )}
+          ) : null}
         </>
       ) : (
         <>
@@ -8018,7 +7970,11 @@ const handleMedicineSearch = async (searchTerm) => {
             bordered={false}
             defaultActiveKey={[]}
             expandIcon={({ isActive }) => (
-              <CaretRightOutlined rotate={isActive ? 90 : 0} />
+              <img
+                src={AccordionTriangleArrow}
+                alt="toggle"
+                className={`clinic-notes-arrow-icon ${isActive ? "open" : ""}`}
+              />
             )}
             items={getHistoryItems(history)}
           />

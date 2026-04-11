@@ -630,6 +630,7 @@ import {
 } from '@ant-design/icons';
 import axios from 'axios';
 import { useData } from '../../../../context/data-context';
+import AccordionTriangleArrow from '../../../assest/images/dashboard/accordion_triangle_arrow.svg';
 
 const { Title, Text } = Typography;
 const { Panel } = Collapse;
@@ -1176,6 +1177,18 @@ const EMRSettings = () => {
         <Collapse 
           defaultActiveKey={emrItemsConfig.flat().map(item => item.key)}
           expandIconPosition="end"
+          expandIcon={({ isActive }) => (
+            <img
+              src={AccordionTriangleArrow}
+              alt="toggle"
+              style={{
+                width: 20,
+                height: 20,
+                transform: `rotate(${isActive ? 180 : 0}deg)`,
+                transition: 'transform 0.2s ease',
+              }}
+            />
+          )}
           style={{ background: 'transparent' }}
           bordered={false}
         >

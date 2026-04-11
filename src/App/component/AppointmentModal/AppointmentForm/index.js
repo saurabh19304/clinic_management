@@ -102,7 +102,7 @@ export default function AppointmentForm({
     
     let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
     let closingDateTime = appointmentDate.hour(closingTime.hour()).minute(closingTime.minute()).second(closingTime.second());
-
+   
     if (expectedTime.hour() < 8) {
       expectedDateTime = expectedDateTime.add(1, "day");
     }
@@ -137,7 +137,7 @@ export default function AppointmentForm({
     let expectedDateTime = appointmentDate.hour(expectedTime.hour()).minute(expectedTime.minute()).second(expectedTime.second());
 
     if (expectedTime.hour() < 8) {
-      expectedDateTime = expectedDateTime.add(1, 'day');
+      expectedDateTime = expectedDateTime.add(1, "day");
     }
 
     if (expectedTime.hour() >= 23 || (expectedTime.hour() === 22 && expectedTime.minute() >= 45)) {
@@ -200,12 +200,10 @@ export default function AppointmentForm({
       
       fetchDoctorAvailability();
       
-      // Fetch symptoms when doctor is selected
       fetchSymptoms();
     }
   }, [selectedDoctor]);
 
-  // Fetch both slots and equeue data from the new unified API
   const fetchDoctorAvailability = () => {
     if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
     
@@ -640,7 +638,7 @@ export default function AppointmentForm({
     if (time.hour() < 8 || time.hour() >= 20) {
       // If it's before 8 AM, it's likely the next day
       if (time.hour() < 8) {
-        expectedDateTime = expectedDateTime.add(1, 'day');
+        expectedDateTime = expectedDateTime.add(1, "day");
       }
       
       // Return the formatted time with proper AM/PM
