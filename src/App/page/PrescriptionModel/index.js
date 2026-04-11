@@ -17,6 +17,7 @@ import {
   MailOutlined,
   SettingOutlined,
   BulbOutlined,
+  HolderOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 
@@ -24,6 +25,7 @@ import {
   Input,
   Button,
   Select,
+  Switch,
   Tag,
   AutoComplete,
   message,
@@ -79,6 +81,10 @@ import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
+import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
+import MedicalHistoryDrinkingWaterModal from "./components/MedicalHistoryDrinkingWaterModal";
+import MedicalHistoryDiabetesMellitusModal from "./components/MedicalHistoryDiabetesMellitusModal";
+import MedicalHistoryStomachPainModal from "./components/MedicalHistoryStomachPainModal";
 import VitalSignsInlineForm from "./components/VitalSignsInlineForm";
 
 const capitalizeFirstLetter = (str) => {
@@ -106,6 +112,16 @@ const formatFollowUpDate = (date) => {
   return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
 };
 
+const formatComplaintChipLabel = (label) => {
+  if (!label || typeof label !== "string") return "";
+  const trimmed = label.trim().replace(/\s+/g, " ");
+  if (!trimmed) return "";
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+};
+
+const getComplaintChipKey = (label) =>
+  formatComplaintChipLabel(label).toLowerCase();
+
 const MEDICAL_HISTORY_MOST_USED = [
   "No Personal Medical History",
   "Heart Disease",
@@ -116,7 +132,7 @@ const MEDICAL_HISTORY_MOST_USED = [
   "Risk factor",
   "Travel History",
   "Other",
-  "Custome",
+  "Custom",
 ];
 
 const MEDICAL_HISTORY_GROUPS = [
@@ -129,7 +145,82 @@ const MEDICAL_HISTORY_GROUPS = [
   "Risk factor",
   "Travel History",
   "Other",
-  "Custome",
+  "Custom",
+];
+
+const COMPLAINT_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
+
+const DEFAULT_VITAL_SETTING_ROWS = [
+  {
+    id: "weight",
+    label: "Weight",
+    type: "Number",
+    unit: "kg",
+    unitOptions: ["kg", "lb"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "height",
+    label: "Height",
+    type: "Number",
+    unit: "Feet",
+    unitOptions: ["Feet", "cm", "m"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "temperature",
+    label: "Temperature",
+    type: "Number",
+    unit: "*F",
+    unitOptions: ["*F", "*C"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "bp",
+    label: "Blood Pressure",
+    type: "Number",
+    unit: "BMI",
+    unitOptions: ["BMI", "MMHG", "kPa"],
+    mode: "Standing",
+    modeOptions: ["Standing", "BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "pulse",
+    label: "Pulse",
+    type: "Number",
+    unit: "BMI",
+    unitOptions: ["BMI", "Min", "bpm"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "spo2",
+    label: "SPO2",
+    type: "Number",
+    unit: "BMI",
+    unitOptions: ["BMI", "%"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "waist",
+    label: "Waist",
+    type: "Number",
+    unit: "BMI",
+    unitOptions: ["BMI", "cm", "inch"],
+    mode: "BMI",
+    modeOptions: ["BMI", "Manual", "Auto"],
+    visible: true,
+  },
 ];
 
 function PrescriptionModel() {
@@ -153,7 +244,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes');
-  const [activeSubSection, setActiveSubSection] = useState(null);
+  const [openSubSections, setOpenSubSections] = useState(new Set());
   const [_sidebarOpen, setSidebarOpen] = useState(false);
   const [patientModal, setPatientModal] = useState(false);
   const [search, setSearch] = useState();
@@ -187,6 +278,7 @@ function PrescriptionModel() {
   const investigationsRef = useRef(null);
 
   const complaintsRef = useRef(null);
+  const complaintsGroupsRef = useRef(null);
   const medicalHistoryRef = useRef(null);
   const vitalSignsRef = useRef(null);
   const summaryRef = useRef(null);
@@ -218,6 +310,35 @@ function PrescriptionModel() {
   const [medicalHistoryT2dmDetail, setMedicalHistoryT2dmDetail] = useState({
     durationSince: null,
     secondaryYesNo: null,
+    notes: "",
+  });
+  const [hypertensionModalOpen, setHypertensionModalOpen] = useState(false);
+  const [medicalHistoryHypertensionDetail, setMedicalHistoryHypertensionDetail] = useState({
+    familyMembers: [],
+    customMembers: [],
+    notes: "",
+  });
+  const [drinkingWaterModalOpen, setDrinkingWaterModalOpen] = useState(false);
+  const [medicalHistoryDrinkingWaterDetail, setMedicalHistoryDrinkingWaterDetail] = useState({
+    since: "",
+    sinceUnit: "Years",
+    frequencyOption: "Days",
+    frequencyValue: "",
+    status: "Yes",
+    quantity: "",
+    notes: "",
+  });
+  const [diabetesMellitusModalOpen, setDiabetesMellitusModalOpen] = useState(false);
+  const [medicalHistoryDiabetesMellitusDetail, setMedicalHistoryDiabetesMellitusDetail] = useState({
+    location: "",
+    state: "To rule out",
+    notes: "",
+    moreOptions: [],
+  });
+  const [stomachPainModalOpen, setStomachPainModalOpen] = useState(false);
+  const [medicalHistoryStomachPainDetail, setMedicalHistoryStomachPainDetail] = useState({
+    sufferingSince: "",
+    severity: "Mild",
     notes: "",
   });
 
@@ -265,7 +386,7 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
 
   const validateSymptomInput = (input) => {
     // const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
-    const validRegex = /^[A-Za-z0-9 @#£_&\-?/)(.,:]+$/;
+    const validRegex = /^[A-Za-z0-9 @#Â£_&\-?/)(.,:]+$/;
 
     return validRegex.test(input);
   };
@@ -529,6 +650,17 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [summaryTagList, setSummaryTagList] = useState([]);
   const [summaryFile, setSummaryFile] = useState([]);
 
+  useEffect(() => {
+    if (location?.state?.extracted_text) {
+      setSummaries((prev) => {
+        if (!prev.includes(location.state.extracted_text)) {
+          return [...prev, location.state.extracted_text];
+        }
+        return prev;
+      });
+    }
+  }, [location?.state?.extracted_text]);
+
   const [findingsField, _setFindingsField] = useState("");
   const [findings, setFindings] = useState([]);
   const [findingsTagList, setFindingsTagList] = useState([]);
@@ -607,6 +739,8 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [openDrawer, setOpenDrawer] = useState(false);
 
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
+  const [complaintsGroupsMenuOpen, setComplaintsGroupsMenuOpen] = useState(false);
+  const [selectedComplaintGroups, setSelectedComplaintGroups] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
   // Smart AI suggestions returned by the backend ML engine
   const [_smartSuggestions, _setSmartSuggestions] = useState(null);
@@ -614,6 +748,12 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [medicineSerchValue, setMedicineSerchValue] = useState("");
 
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
+  const [vitalSettingsModalOpen, setVitalSettingsModalOpen] = useState(false);
+  const [vitalSettingsActiveTab, setVitalSettingsActiveTab] = useState("configure");
+  const [vitalSettingRows, setVitalSettingRows] = useState(() =>
+    DEFAULT_VITAL_SETTING_ROWS.map((row) => ({ ...row }))
+  );
+  const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
   const [nameModal, setNameModal] = useState(false);
   const [medicineNameModal, setMedicineNameModal] = useState(false);
   const [templateLoading, setTemplateLoading] = useState(false);
@@ -667,7 +807,70 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const doctorId = dataValue?.dataState?.selectedDoctor;
   const patientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
 
-  // ── Predictive EMR Autosuggestion Engine ──────────────────────────────────
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!complaintsGroupsRef.current?.contains(event.target)) {
+        setComplaintsGroupsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (!openSubSections.has("complaints")) {
+      setComplaintsGroupsMenuOpen(false);
+    }
+  }, [openSubSections]);
+
+  const toggleComplaintGroupSelection = useCallback((group) => {
+    setSelectedComplaintGroups((prev) =>
+      prev[0] === group ? [] : [group]
+    );
+    setComplaintsGroupsMenuOpen(false);
+  }, []);
+
+  const openVitalSettingsModal = useCallback(() => {
+    setVitalSettingsDraftRows(vitalSettingRows.map((row) => ({ ...row })));
+    setVitalSettingsActiveTab("vitals");
+    setVitalSettingsModalOpen(true);
+  }, [vitalSettingRows]);
+
+  const closeVitalSettingsModal = useCallback(() => {
+    setVitalSettingsModalOpen(false);
+  }, []);
+
+  const updateVitalDraftRow = useCallback((rowId, patch) => {
+    setVitalSettingsDraftRows((prev) =>
+      prev.map((row) => (row.id === rowId ? { ...row, ...patch } : row))
+    );
+  }, []);
+
+  const addNewVitalSettingRow = useCallback(() => {
+    setVitalSettingsDraftRows((prev) => [
+      ...prev,
+      {
+        id: `custom-${Date.now()}`,
+        label: `New vital ${prev.length + 1}`,
+        type: "Number",
+        unit: "Unit",
+        unitOptions: ["Unit"],
+        mode: "Manual",
+        modeOptions: ["Manual", "Auto"],
+        visible: true,
+      },
+    ]);
+  }, []);
+
+  const saveVitalSettingsDraft = useCallback(() => {
+    if (vitalSettingsDraftRows.length) {
+      setVitalSettingRows(vitalSettingsDraftRows.map((row) => ({ ...row })));
+    }
+    setVitalSettingsModalOpen(false);
+  }, [vitalSettingsDraftRows]);
+
+  // â”€â”€ Predictive EMR Autosuggestion Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Called whenever the doctor adds/removes any item across all 7 EMR fields.
   // Debounced at 400ms so rapid chip clicks don't spam the server.
   const fetchSmartSuggestions = useCallback(() => {
@@ -707,7 +910,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
         if (response?.data) {
           _setSmartSuggestions(response.data);
 
-          // Override symptom chips: convert suggested_symptoms strings → mostUsedSymptoms format
+          // Override symptom chips: convert suggested_symptoms strings â†’ mostUsedSymptoms format
           if (Array.isArray(response.data.suggested_symptoms) && response.data.suggested_symptoms.length > 0) {
             const newSymptomChips = response.data.suggested_symptoms.map((name, idx) => ({
               value: name,
@@ -717,7 +920,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setMostUsedSymptoms(newSymptomChips);
           }
 
-          // Override lab test chips: convert suggested_lab_test strings → mostUsedLabTests format
+          // Override lab test chips: convert suggested_lab_test strings â†’ mostUsedLabTests format
           if (Array.isArray(response.data.suggested_lab_test) && response.data.suggested_lab_test.length > 0) {
             const newLabChips = response.data.suggested_lab_test.map((name, idx) => ({
               value: name,
@@ -727,7 +930,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setMostUsedLabTests(newLabChips);
           }
 
-          // Override advice chips: convert suggested_advice strings → recentAdvice format
+          // Override advice chips: convert suggested_advice strings â†’ recentAdvice format
           if (Array.isArray(response.data.suggested_advice) && response.data.suggested_advice.length > 0) {
             const newAdviceChips = response.data.suggested_advice.map((text, idx) => ({
               id: `smart-adv-${idx}`,
@@ -736,7 +939,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setRecentAdvice(newAdviceChips);
           }
 
-          // Override instruction chips: convert suggested_instructions strings → recentInstructions format
+          // Override instruction chips: convert suggested_instructions strings â†’ recentInstructions format
           if (Array.isArray(response.data.suggested_instructions) && response.data.suggested_instructions.length > 0) {
             const newInstrChips = response.data.suggested_instructions.map((text, idx) => ({
               id: `smart-instr-${idx}`,
@@ -771,9 +974,24 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
               return [...newDiagOptions, ...nonSmart];
             });
           }
+
+          // Override medicine chips: convert suggested_medicines strings â†’ preLoadedPresMedicineList format
+          if (Array.isArray(response.data.suggested_medicines) && response.data.suggested_medicines.length > 0) {
+            const newMedicineChips = response.data.suggested_medicines.map((name, idx) => ({
+              value: name,
+              label: name,
+              data: { 
+                id: `smart-med-${idx}`, 
+                product_name: name, 
+                drug_name: name, 
+                _isSmart: true 
+              },
+            }));
+            setPreLoadedPresMedicineList(newMedicineChips);
+          }
         }
       } catch (err) {
-        // Silently fail — suggestions are non-critical; don't disrupt the doctor's workflow
+        // Silently fail â€” suggestions are non-critical; don't disrupt the doctor's workflow
         console.warn('[SmartSuggestions] Failed to fetch:', err?.response?.status, err?.message);
       }
     }, 400);
@@ -806,7 +1024,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     fetchSmartSuggestions,
     patient?.appointment_id,
   ]);
-  // ─────────────────────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   const todayKey = dayjs().format('YYYY-MM-DD');
   const draftStorageKey = doctorId && patientId
@@ -1926,29 +2144,35 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, []);
 
   const toggleSubSection = (sectionName) => {
-    setActiveSubSection((prev) => {
-      if (prev === sectionName) {
-        return prev;
+    setOpenSubSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(sectionName)) {
+        next.delete(sectionName);
+      } else {
+        next.add(sectionName);
       }
-      return sectionName;
+      return next;
     });
   };
 
-  const closeSubSection = (e) => {
-    if (e) {
-      e.stopPropagation();
-    }
-    setActiveSubSection(null);
+  const closeSubSection = (e, sectionName) => {
+    if (e) e.stopPropagation();
+    setOpenSubSections((prev) => {
+      const next = new Set(prev);
+      next.delete(sectionName);
+      return next;
+    });
   };
 
   const renderAccordionToggle = (sectionName, ariaLabel) => {
-    if (activeSubSection === sectionName) {
+    const isOpen = openSubSections.has(sectionName);
+    if (isOpen) {
       return (
         <Button
           className="medical-history-close-btn"
           shape="circle"
           icon={<CloseOutlined />}
-          onClick={closeSubSection}
+          onClick={(e) => closeSubSection(e, sectionName)}
           aria-label={ariaLabel}
         />
       );
@@ -1958,7 +2182,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       <img
         src={AccordionTriangleArrow}
         alt="toggle"
-        className={`clinic-notes-arrow-icon ${activeSubSection === sectionName ? "open" : ""}`}
+        className={`clinic-notes-arrow-icon ${isOpen ? "open" : ""}`}
       />
     );
   };
@@ -1980,6 +2204,22 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       setT2dmModalOpen(true);
       return;
     }
+    if (item === "Hypertension") {
+      setHypertensionModalOpen(true);
+      return;
+    }
+    if (item === "Drinking water") {
+      setDrinkingWaterModalOpen(true);
+      return;
+    }
+    if (item === "Diabetes mellitus" || item === "Diabetes Mellitus") {
+      setDiabetesMellitusModalOpen(true);
+      return;
+    }
+    if (item === "Stomach pain" || item === "Stomach Pain") {
+      setStomachPainModalOpen(true);
+      return;
+    }
     toggleMedicalHistoryGroup(item);
   };
 
@@ -1997,6 +2237,66 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       notes: "",
     });
     setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "T2DM"));
+  };
+
+  const handleHypertensionModalSave = (detail) => {
+    setMedicalHistoryHypertensionDetail(detail);
+    setSelectedMedicalHistoryGroups((prev) =>
+      prev.includes("Hypertension") ? prev : [...prev, "Hypertension"]
+    );
+  };
+
+  const handleHypertensionModalDelete = () => {
+    setMedicalHistoryHypertensionDetail({
+      familyMembers: [],
+      customMembers: [],
+      notes: "",
+    });
+    setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Hypertension"));
+  };
+
+  const handleDrinkingWaterModalSave = (detail) => {
+    setMedicalHistoryDrinkingWaterDetail(detail);
+    setSelectedMedicalHistoryGroups((prev) =>
+      prev.includes("Drinking water") ? prev : [...prev, "Drinking water"]
+    );
+  };
+
+  const handleDrinkingWaterModalDelete = () => {
+    setMedicalHistoryDrinkingWaterDetail({
+      since: "",
+      sinceUnit: "Years",
+      frequencyOption: "Days",
+      frequencyValue: "",
+      status: "Yes",
+      quantity: "",
+      notes: "",
+    });
+    setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Drinking water"));
+  };
+
+  const handleDiabetesMellitusModalSave = (detail) => {
+    setMedicalHistoryDiabetesMellitusDetail(detail);
+    setSelectedMedicalHistoryGroups((prev) =>
+      prev.some((v) => v === "Diabetes mellitus" || v === "Diabetes Mellitus") ? prev : [...prev, "Diabetes mellitus"]
+    );
+  };
+
+  const handleDiabetesMellitusModalDelete = () => {
+    setMedicalHistoryDiabetesMellitusDetail({ location: "", state: "To rule out", notes: "", moreOptions: [] });
+    setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Diabetes mellitus" && v !== "Diabetes Mellitus"));
+  };
+
+  const handleStomachPainModalSave = (detail) => {
+    setMedicalHistoryStomachPainDetail(detail);
+    setSelectedMedicalHistoryGroups((prev) =>
+      prev.some((v) => v === "Stomach pain" || v === "Stomach Pain") ? prev : [...prev, "Stomach pain"]
+    );
+  };
+
+  const handleStomachPainModalDelete = () => {
+    setMedicalHistoryStomachPainDetail({ sufferingSince: "", severity: "Mild", notes: "" });
+    setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Stomach pain" && v !== "Stomach Pain"));
   };
 
   function handleSelectTemplate(template) {
@@ -2756,7 +3056,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   //       dayofweek: dayOfWeekStr
   //     };
 
-  //     console.log("🤖 Fetching AI Recommendations with payload:", payload);
+  //     console.log("ðŸ¤– Fetching AI Recommendations with payload:", payload);
 
   //     // -----------------------------------------------------
   //     // 5. POST REQUEST
@@ -2840,10 +3140,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   //       setMostUsedLabTests(labOptions);
   //     }
 
-  //     console.log("✅ AI Recommendations loaded successfully.");
+  //     console.log("âœ… AI Recommendations loaded successfully.");
 
   //   } catch (error) {
-  //     console.warn("⚠️ AI Prediction failed or timed out, falling back to Catalog APIs.");
+  //     console.warn("âš ï¸ AI Prediction failed or timed out, falling back to Catalog APIs.");
       
   //     // -----------------------------------------------------
   //     // 7. FALLBACK LOGIC
@@ -3453,7 +3753,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   const saveNewInvestigationsToCatalog = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
     if (!branchId) {
-      console.error('❌ No branch ID found for saving investigations');
+      console.error('âŒ No branch ID found for saving investigations');
       return;
     }
 
@@ -3478,7 +3778,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
-    console.log('📤 Attempting to save new investigations:', newInvestigations);
+    console.log('ðŸ“¤ Attempting to save new investigations:', newInvestigations);
 
     try {
       const response = await axios.post(
@@ -3512,7 +3812,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
-      console.log(`⚠️ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      console.log(`âš ï¸ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
       // Show info message but continue with preview
       message.info(
         `Some investigations are incomplete`,
@@ -3743,7 +4043,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 //   // Backward compatibility - map findings to observation_str
 //   observation_str: [findings || []],
 
-     // 🔥 CRITICAL FIX: Properly include findings and observations
+     // ðŸ”¥ CRITICAL FIX: Properly include findings and observations
     findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
     findings_file: findingsFile,
     observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
@@ -3786,7 +4086,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     formValue.prescription = prescriptionData;
 
     try {
-      console.log('📤 Submitting prescription with POST request...');
+      console.log('ðŸ“¤ Submitting prescription with POST request...');
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
       console.log('Prescription POST request successful:', res.status);
       
@@ -4157,7 +4457,7 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
-      console.log(`🔍 Loading investigation templates from backend for branch: ${branchId}`);
+      console.log(`ðŸ” Loading investigation templates from backend for branch: ${branchId}`);
 
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
@@ -4172,15 +4472,15 @@ const loadLastCaseData = useCallback(async () => {
           parameter: capitalizeFirstLetter(template.parameter)
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
-        console.log(`✅ Loaded ${capitalizedTemplates.length} investigation templates from backend`);
+        console.log(`âœ… Loaded ${capitalizedTemplates.length} investigation templates from backend`);
       } else {
         setAllInvestigationTemplates([]);
-        console.log(`⚠️ No investigation templates found in backend response`);
+        console.log(`âš ï¸ No investigation templates found in backend response`);
       }
     } catch (error) {
       // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
-      console.log(`❌ Failed to load investigation templates from backend:`, error.message);
+      console.log(`âŒ Failed to load investigation templates from backend:`, error.message);
 
       // Silently handle the error - don't show UI message
     }
@@ -4194,11 +4494,11 @@ const loadLastCaseData = useCallback(async () => {
 
     const branchId = dataValue?.dataState?.selectedBranch;
     if (!branchId) {
-      console.error('❌ No branch ID for investigation search');
+      console.error('âŒ No branch ID for investigation search');
       return [];
     }
 
-    console.log(`🔍 Searching investigations: "${searchTerm}" for branch ${branchId}`);
+    console.log(`ðŸ” Searching investigations: "${searchTerm}" for branch ${branchId}`);
 
     try {
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
@@ -4208,7 +4508,7 @@ const loadLastCaseData = useCallback(async () => {
         }
       });
 
-      console.log('🔍 Search results:', response.data);
+      console.log('ðŸ” Search results:', response.data);
 
       const data = response.data || [];
       if (Array.isArray(data)) {
@@ -4219,11 +4519,11 @@ const loadLastCaseData = useCallback(async () => {
           data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
         setInvestigationOptions(options);
-        console.log(`✅ Found ${options.length} investigations from backend for "${searchTerm}"`);
+        console.log(`âœ… Found ${options.length} investigations from backend for "${searchTerm}"`);
       }
       return data;
     } catch (error) {
-      console.error('❌ Search failed:', {
+      console.error('âŒ Search failed:', {
         status: error.response?.status,
         data: error.response?.data,
         url: error.config?.url
@@ -4241,7 +4541,7 @@ const loadLastCaseData = useCallback(async () => {
       }));
 
       setInvestigationOptions(options);
-      console.log(`📋 Found ${options.length} investigations from local cache for "${searchTerm}"`);
+      console.log(`ðŸ“‹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
       return []; // Return empty array on error
     }
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
@@ -4959,8 +5259,8 @@ const _renderSymptomTags = useCallback(() => {
         <Tag
           key={index + each}
           color={""}
-          className="th-pointer"
-          style={{ cursor: "pointer", fontSize: "16px" }}
+          className="th-pointer accordion-shared-chip findings-open-chip-tag is-selected"
+          style={{ cursor: "pointer" }}
           onClick={(e) => {
             e.preventDefault(); // prevents click bubbling to `onClose`
             const valueToRemove = each?.value || each;
@@ -4987,38 +5287,31 @@ const _renderSymptomTags = useCallback(() => {
       );
 
       if (filteredSuggestions.length > 0) {
-        result.push(
-          <div key={key} className="mb-3">
-            {filteredSuggestions.map((each) => (
-              <Tag
-                key={each?.value}
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={
-                  !findings?.some((item) => item === each?.value)
-                    ? "blue"
-                    : ""
+        filteredSuggestions.forEach((each) => {
+          const valueToToggle = each?.value;
+          const isSelected = findings?.some((item) => item === valueToToggle);
+          result.push(
+            <Tag
+              key={`${key}-${valueToToggle}`}
+              style={{ cursor: "pointer" }}
+              color={""}
+              className={`th-pointer accordion-shared-chip findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
+              onClick={() => {
+                if (isSelected) {
+                  // remove
+                  setFindings(
+                    findings.filter((item) => item !== valueToToggle)
+                  );
+                } else {
+                  // add
+                  setFindings([...findings, valueToToggle]);
                 }
-                className="mt-1 th-pointer"
-                onClick={() => {
-                  const valueToToggle = each?.value;
-                  if (
-                    findings?.some((item) => item === valueToToggle)
-                  ) {
-                    // remove
-                    setFindings(
-                      findings.filter((item) => item !== valueToToggle)
-                    );
-                  } else {
-                    // add
-                    setFindings([...findings, valueToToggle]);
-                  }
-                }}
-              >
-                {each?.value}
-              </Tag>
-            ))}
-          </div>
-        );
+              }}
+            >
+              {each?.value}
+            </Tag>
+          );
+        });
       }
     });
 
@@ -5046,8 +5339,8 @@ const _renderSymptomTags = useCallback(() => {
     const result = filteredDiagnosis?.map((each, index) => (
       <Tag
         key={index + each}
-        className="th-pointer"
-        style={{ cursor: "pointer", fontSize: "16px" }}
+        className="th-pointer accordion-shared-chip diagnosis-open-chip is-selected"
+        style={{ cursor: "pointer" }}
         color={""}
         onClick={(e) => {
           e.preventDefault(); // prevents click bubbling to `onClick`
@@ -5085,53 +5378,53 @@ const _renderSymptomTags = useCallback(() => {
       if (filteredSuggestions.length > 0) {
         result.push(
           <div key={key} className="mb-3">
-            {filteredSuggestions.map((each) => (
-              <Tag
-                key={each?.value}
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={
-                  !selectedDiagnosis?.some(
-                    (item) =>
-                      item?.symptomes === each?.value ||
-                      item?.value === each?.value
-                  )
-                    ? "blue"
-                    : ""
-                }
-                className="mt-1 th-pointer"
-                onClick={() => {
-                  const valueToToggle = each?.value;
-                  if (
-                    selectedDiagnosis?.some(
-                      (item) =>
-                        item?.symptomes === valueToToggle ||
-                        item?.value === valueToToggle
-                    )
-                  ) {
-                    // remove
-                    setSelectedDiagnosis(
-                      selectedDiagnosis.filter(
+            {filteredSuggestions.map((each) => {
+              const isSelected = selectedDiagnosis?.some(
+                (item) =>
+                  item?.symptomes === each?.value ||
+                  item?.value === each?.value
+              );
+
+              return (
+                <Tag
+                  key={each?.value}
+                  style={{ cursor: "pointer" }}
+                  color={""}
+                  className={`th-pointer accordion-shared-chip diagnosis-open-chip ${isSelected ? "is-selected" : ""}`}
+                  onClick={() => {
+                    const valueToToggle = each?.value;
+                    if (
+                      selectedDiagnosis?.some(
                         (item) =>
-                          item?.symptomes !== valueToToggle &&
-                          item?.value !== valueToToggle
+                          item?.symptomes === valueToToggle ||
+                          item?.value === valueToToggle
                       )
-                    );
-                  } else {
-                    // add
-                    setSelectedDiagnosis([
-                      ...selectedDiagnosis,
-                      {
-                        symptomes: valueToToggle,
-                        id: each?.id,
-                        value: each?.value,
-                      },
-                    ]);
-                  }
-                }}
-              >
-                {each?.value}
-              </Tag>
-            ))}
+                    ) {
+                      // remove
+                      setSelectedDiagnosis(
+                        selectedDiagnosis.filter(
+                          (item) =>
+                            item?.symptomes !== valueToToggle &&
+                            item?.value !== valueToToggle
+                        )
+                      );
+                    } else {
+                      // add
+                      setSelectedDiagnosis([
+                        ...selectedDiagnosis,
+                        {
+                          symptomes: valueToToggle,
+                          id: each?.id,
+                          value: each?.value,
+                        },
+                      ]);
+                    }
+                  }}
+                >
+                  {each?.value}
+                </Tag>
+              );
+            })}
           </div>
         );
       }
@@ -5578,7 +5871,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       >
                         <span>
                           <i className="th-grey fas fa-temperature-high mx-2"></i>
-                          {vitalSign?.temperature}° F
+                          {vitalSign?.temperature}Â° F
                         </span>
                       </Tag>
                     )}
@@ -5970,7 +6263,7 @@ const handleMedicineSearch = async (searchTerm) => {
   <div
     ref={medicalHistoryRef}
     id="medical-history"
-    className={`clinic-notes-accordion medical-history-accordion ${activeSubSection === "medical-history" ? "is-open" : ""}`}
+    className={`clinic-notes-accordion medical-history-accordion ${openSubSections.has("medical-history") ? "is-open" : ""}`}
   >
     <div
       className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
@@ -5984,7 +6277,7 @@ const handleMedicineSearch = async (searchTerm) => {
         iconColor={"#fff"}
       />
       <div className="clinic-notes-accordion-header-right medical-history-header-actions ms-auto d-flex align-items-center" onClick={(e) => e.stopPropagation()}>
-        {activeSubSection === "medical-history" ? (
+        {openSubSections.has("medical-history") ? (
           <>
             <Button className="medical-history-action-btn" icon={<i className="fas fa-eraser"></i>} onClick={() => {
               setSelectedMedicalHistoryMostUsed([]);
@@ -6004,20 +6297,20 @@ const handleMedicineSearch = async (searchTerm) => {
               className="medical-history-close-btn"
               shape="circle"
               icon={<CloseOutlined />}
-              onClick={closeSubSection}
+              onClick={(e) => closeSubSection(e, 'medical-history')}
             />
           </>
         ) : (
           <img
             src={AccordionTriangleArrow}
             alt="toggle"
-            className={`clinic-notes-arrow-icon ${activeSubSection === "medical-history" ? "open" : ""}`}
+            className={`clinic-notes-arrow-icon ${openSubSections.has("medical-history") ? "open" : ""}`}
           />
         )}
       </div>
     </div>
 
-    {activeSubSection !== "medical-history" ? (
+    {!openSubSections.has("medical-history") ? (
       <div className="d-flex gap-2 flex-wrap">
         {[...selectedMedicalHistoryMostUsed, ...selectedMedicalHistoryGroups].map((item, index) => (
           <Tag key={`${item}-${index}`} className="medical-history-pill">
@@ -6095,6 +6388,38 @@ const handleMedicineSearch = async (searchTerm) => {
           onSave={handleT2dmModalSave}
           onDelete={handleT2dmModalDelete}
         />
+
+        <MedicalHistoryHypertensionModal
+          open={hypertensionModalOpen}
+          onClose={() => setHypertensionModalOpen(false)}
+          initialValues={medicalHistoryHypertensionDetail}
+          onSave={handleHypertensionModalSave}
+          onDelete={handleHypertensionModalDelete}
+        />
+
+        <MedicalHistoryDrinkingWaterModal
+          open={drinkingWaterModalOpen}
+          onClose={() => setDrinkingWaterModalOpen(false)}
+          initialValues={medicalHistoryDrinkingWaterDetail}
+          onSave={handleDrinkingWaterModalSave}
+          onDelete={handleDrinkingWaterModalDelete}
+        />
+
+        <MedicalHistoryDiabetesMellitusModal
+          open={diabetesMellitusModalOpen}
+          onClose={() => setDiabetesMellitusModalOpen(false)}
+          initialValues={medicalHistoryDiabetesMellitusDetail}
+          onSave={handleDiabetesMellitusModalSave}
+          onDelete={handleDiabetesMellitusModalDelete}
+        />
+
+        <MedicalHistoryStomachPainModal
+          open={stomachPainModalOpen}
+          onClose={() => setStomachPainModalOpen(false)}
+          initialValues={medicalHistoryStomachPainDetail}
+          onSave={handleStomachPainModalSave}
+          onDelete={handleStomachPainModalDelete}
+        />
       </div>
     )}
   </div>
@@ -6104,7 +6429,7 @@ const handleMedicineSearch = async (searchTerm) => {
   <div
     ref={vitalSignsRef}
     id="vital-signs"
-    className={`clinic-notes-accordion vital-signs-accordion ${activeSubSection === "vital-signs" ? "is-open" : ""}`}
+    className={`clinic-notes-accordion vital-signs-accordion ${openSubSections.has("vital-signs") ? "is-open" : ""}`}
   >
     <div
       className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
@@ -6121,21 +6446,21 @@ const handleMedicineSearch = async (searchTerm) => {
         className="clinic-notes-accordion-header-right medical-history-header-actions ms-auto d-flex align-items-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {activeSubSection === "vital-signs" ? (
+        {openSubSections.has("vital-signs") ? (
           <>
             <Button
               type="default"
               className="vital-signs-settings-btn"
               shape="circle"
               icon={<SettingOutlined />}
-              onClick={() => editVitals()}
+              onClick={openVitalSettingsModal}
               aria-label="Vitals settings"
             />
             <Button
               className="medical-history-close-btn"
               shape="circle"
               icon={<CloseOutlined />}
-              onClick={closeSubSection}
+              onClick={(e) => closeSubSection(e, 'vital-signs')}
               aria-label="Close vitals section"
             />
           </>
@@ -6143,13 +6468,13 @@ const handleMedicineSearch = async (searchTerm) => {
           <img
             src={AccordionTriangleArrow}
             alt="toggle"
-            className={`clinic-notes-arrow-icon ${activeSubSection === "vital-signs" ? "open" : ""}`}
+            className={`clinic-notes-arrow-icon ${openSubSections.has("vital-signs") ? "open" : ""}`}
           />
         )}
       </div>
     </div>
 
-    {activeSubSection !== "vital-signs" ? (
+    {!openSubSections.has("vital-signs") ? (
       (() => {
         const vitalSummary = [
           vitalSign.weight !== "" && vitalSign.weight != null && `Weight ${vitalSign.weight} ${vitalSign.weight_unit || "kg"}`,
@@ -6161,7 +6486,7 @@ const handleMedicineSearch = async (searchTerm) => {
             `BP ${vitalSign.low_bp}/${vitalSign.high_bp}`,
         ]
           .filter(Boolean)
-          .join(" · ");
+          .join(" Â· ");
 
         return vitalSummary ? <div className="vs-collapsed-summary">{vitalSummary}</div> : null;
       })()
@@ -6175,7 +6500,7 @@ const handleMedicineSearch = async (searchTerm) => {
   <div
     ref={complaintsRef}
     id="complaints"
-    className={`clinic-notes-accordion ${activeSubSection === "complaints" ? "is-open" : ""}`}
+    className={`clinic-notes-accordion ${openSubSections.has("complaints") ? "is-open" : ""}`}
   >
     <div
       className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
@@ -6192,7 +6517,7 @@ const handleMedicineSearch = async (searchTerm) => {
         className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {activeSubSection === "complaints" && (
+        {openSubSections.has("complaints") && (
           <>
             <Button
               className="complaints-open-action-btn"
@@ -6234,7 +6559,7 @@ const handleMedicineSearch = async (searchTerm) => {
       </div>
     </div>
 
-    {activeSubSection !== 'complaints' ? (
+    {!openSubSections.has('complaints') ? (
       <>
         <div className="d-flex gap-3 flex-wrap">
           {selectedSymptoms.map((each, index) => {
@@ -6345,21 +6670,94 @@ const handleMedicineSearch = async (searchTerm) => {
             }
           />
 
-          <Button
-            className="complaints-open-select-groups-btn"
-            onClick={() => {
-              message.info("Complaint groups will be available soon");
-            }}
-          >
-            <span>Select Groups</span>
-            <RightOutlined className="complaints-open-select-caret" />
-          </Button>
+          <div className="complaints-open-groups-flow" ref={complaintsGroupsRef}>
+            {selectedComplaintGroups.length === 0 ? (
+              <Button
+                className="complaints-open-select-groups-btn"
+                onClick={() => setComplaintsGroupsMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={complaintsGroupsMenuOpen}
+              >
+                <span>Select Groups</span>
+                <img
+                  src={AccordionTriangleArrow}
+                  alt=""
+                  aria-hidden="true"
+                  className={`complaints-open-select-caret ${complaintsGroupsMenuOpen ? "open" : ""}`}
+                />
+              </Button>
+            ) : (
+              <div className="complaints-open-groups-selected-wrap">
+                {selectedComplaintGroups.map((group) => (
+                  <button
+                    key={group}
+                    type="button"
+                    className="complaints-open-selected-group-pill"
+                    onClick={() => setComplaintsGroupsMenuOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={complaintsGroupsMenuOpen}
+                  >
+                    <span>{group}</span>
+                    <img
+                      src={AccordionTriangleArrow}
+                      alt=""
+                      aria-hidden="true"
+                      className={`complaints-open-selected-group-caret ${complaintsGroupsMenuOpen ? "open" : ""}`}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {complaintsGroupsMenuOpen && (
+              <div className="complaints-open-groups-menu" role="menu">
+                {COMPLAINT_GROUP_OPTIONS.map((group) => (
+                  <button
+                    key={group}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={selectedComplaintGroups.includes(group)}
+                    className={`complaints-open-groups-menu-item ${selectedComplaintGroups.includes(group) ? "selected" : ""}`}
+                    onClick={() => toggleComplaintGroupSelection(group)}
+                  >
+                    {group}
+                  </button>
+                ))}
+              </div>
+            )}
+
+          </div>
         </div>
 
         <div className="complaints-open-chip-grid">
-          {mostUsedSymptoms.map((symptom) => {
+          {(() => {
+            const seenComplaintChipKeys = new Set();
+
+            const dedupedMostUsedSymptoms = mostUsedSymptoms.filter((symptom) => {
+              const key = getComplaintChipKey(symptom?.value || symptom?.data?.symptomes);
+              if (!key || seenComplaintChipKeys.has(key)) {
+                return false;
+              }
+              seenComplaintChipKeys.add(key);
+              return true;
+            });
+
+            const dedupedSelectedSymptoms = selectedSymptoms
+              .filter((symptom) => !mostUsedSymptoms.some((item) => item.data.id === symptom.id))
+              .filter((symptom) => {
+                const key = getComplaintChipKey(symptom?.symptomes || symptom?.label || symptom?.name);
+                if (!key || seenComplaintChipKeys.has(key)) {
+                  return false;
+                }
+                seenComplaintChipKeys.add(key);
+                return true;
+              });
+
+            return (
+              <>
+          {dedupedMostUsedSymptoms.map((symptom) => {
             const isSelected = selectedSymptoms.some((item) => item.id === symptom.data.id);
-            const label = symptom.value;
+            const label = formatComplaintChipLabel(symptom.value);
             const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
 
             return (
@@ -6410,10 +6808,8 @@ const handleMedicineSearch = async (searchTerm) => {
             );
           })}
 
-          {selectedSymptoms
-            .filter((symptom) => !mostUsedSymptoms.some((item) => item.data.id === symptom.id))
-            .map((symptom) => {
-              const label = symptom.symptomes;
+          {dedupedSelectedSymptoms.map((symptom) => {
+              const label = formatComplaintChipLabel(symptom.symptomes);
               const severityText = getSeverityText(symptomSeverityData[symptom.id]);
 
               return (
@@ -6449,27 +6845,72 @@ const handleMedicineSearch = async (searchTerm) => {
                 </button>
               );
             })}
+              </>
+            );
+          })()}
         </div>
       </div>
     )}
   </div>
 )}
                   {getEmrSetting('findings', 'show') && (
-                    <div ref={findingsRef} id="findings" className={`clinic-notes-accordion ${activeSubSection === "findings" ? "is-open" : ""}`}>
+                    <div ref={findingsRef} id="findings" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("findings") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('findings')}
                       >
-                        <SectionHeader
-                          title={"Findings"}  
-                          icon={<i className="fas fa-binoculars"></i>}
-                          iconBgColor={"#F0B400"}
-                          iconColor={"#fff"}
-                        />
-                        {renderAccordionToggle("findings", "Close findings section")}
+                        <div className="findings-open-heading d-flex align-items-center">
+                          <span className="findings-open-heading-accent" aria-hidden />
+                          <h5 className="findings-open-heading-title">Findings</h5>
+                        </div>
+                        <div
+                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openSubSections.has("findings") ? (
+                            <>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<HistoryOutlined />}
+                                onClick={() => {
+                                  setHistoryModal(true);
+                                  fetchPrescriptionHistory({
+                                    patient: patient?.id,
+                                    doctor: dataValue?.dataState?.selectedDoctor,
+                                  });
+                                }}
+                              >
+                                Past Complaints
+                              </Button>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={() => {
+                                  message.info("Finding groups will be available soon");
+                                }}
+                              >
+                                Create Group
+                              </Button>
+                              <Button
+                                className="findings-open-close-btn"
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                onClick={closeSubSection}
+                                aria-label="Close findings section"
+                              />
+                            </>
+                          ) : (
+                            <img
+                              src={AccordionTriangleArrow}
+                              alt="toggle"
+                              className={`clinic-notes-arrow-icon ${openSubSections.has("findings") ? "open" : ""}`}
+                            />
+                          )}
+                        </div>
                       </div>
-                      {activeSubSection !== 'findings' ?
+
+                      {!openSubSections.has('findings') ? (
                         <>
                           <div className="d-flex gap-3 flex-wrap">
                             {findings?.map((each, index) => (
@@ -6481,7 +6922,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   (item) => item === each || item?.value === each
                                 )}
                                 onClose={(e) => {
-                                  e.preventDefault(); // prevents click bubbling to `onClose`
+                                  e.preventDefault();
                                   const valueToRemove = each?.value || each;
                                   setFindings(findings.filter(
                                     (item) => item !== valueToRemove && item?.value !== valueToRemove
@@ -6503,125 +6944,94 @@ const handleMedicineSearch = async (searchTerm) => {
                                         item === each?.value ||
                                         item === each
                                     )
-                                  )
-                                    setFindings([...findings, each]);
-                                }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                        </>
-                        :
-                        <>
-                          <div className="mt-3">
-                            <AutoComplete
-                              className="w-100"
-                              value={findingsSearchField}
-                              options={findingsSearchOptions}
-                              style={{ width: '100%' }}
-                              onSelect={onFindingsSearchSelect}
-                              placeholder={
-                                <div>
-                                  <SearchOutlined /> Search Findings...
-                                </div>
-                              }
-                              onChange={(newValue) => {
-                                setFindingsSearchField(newValue);
-                              }}
-                              size="large"
-                              onPressEnter={(e) => {
-                                // Prevent form submission if inside a form
-                                e.preventDefault();
-                                if (findingsSearchField && findingsSearchField.trim()) {
-                                  saveNewFinding();
-                                }
-                              }}
-  
-                              suffixIcon={
-                                findingsSearchLoading ? (
-                                  <Spin />
-                                ) : findingsSearchField ? (
-                                  <div
-                                    style={{
-                                      pointerEvents: "auto", // enables click events
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                    }}
-                                  >
-                                    <Button
-                                      type="primary"
-                                      size="small"
-                                      onClick={saveNewFinding}
-                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
-                                      style={{
-                                        border: "none",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        padding: "0 8px",
-                                      }}
-                                    >
-                                      <EnterOutlined />
-                                    </Button>
-                                  </div>
-                                ) : (
-                                  ""
-                                )
-                              }
-
-
-                            />
-                          </div>
-                          
-                          <div className="d-flex gap-3 flex-wrap mt-3">
-                            {renderFindingsTags()}
-                            {findingsTagList?.map((each, index) => (
-                              <Tag
-                                key={index + each}
-                                className="mt-1 th-pointer"
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                color={
-                                  !findings?.some(
-                                    (item) =>
-                                      item === each?.value || item === each
-                                  )
-                                    ? "blue"
-                                    : ""
-                                }
-                                onClick={() => {
-                                  if (
-                                    !findings?.some(
-                                      (item) =>
-                                        item === each?.value ||
-                                        item === each
-                                    )
                                   ) {
-                                    setFindings([
-                                      ...findings,
-                                      each,
-                                    ]);
-                                  } else {
-                                    const valueToRemove = each?.value || each;
-                                    setFindings(findings.filter(
-                                      (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                    ));
+                                    setFindings([...findings, each]);
                                   }
                                 }}
                               >
                                 {each}
                               </Tag>
                             ))}
-                            {renderFindingsSuggestionTags()}
                           </div>
                         </>
-                      }
+                      ) : (
+                        <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
+                          <div className="findings-open-search-row">
+                            <AutoComplete
+                              className="findings-open-search"
+                              value={findingsSearchField}
+                              options={findingsSearchOptions}
+                              style={{ width: '100%' }}
+                              onSelect={onFindingsSearchSelect}
+                              placeholder={
+                                <div>
+                                  <SearchOutlined /> Findings
+                                </div>
+                              }
+                              onChange={(newValue) => {
+                                setFindingsSearchField(newValue);
+                              }}
+                              size="large"
+                              notFoundContent={findingsSearchLoading ? "Searching..." : "No findings found"}
+                              onPressEnter={(e) => {
+                                e.preventDefault();
+                                if (findingsSearchField && findingsSearchField.trim()) {
+                                  saveNewFinding();
+                                }
+                              }}
+                            />
+
+                            <Button
+                              className="findings-open-select-groups-btn"
+                              onClick={() => {
+                                message.info("Finding groups will be available soon");
+                              }}
+                            >
+                              <span>Select Groups</span>
+                              <RightOutlined className="findings-open-select-caret" />
+                            </Button>
+                          </div>
+
+                          <div className="findings-open-chip-grid">
+                            {renderFindingsTags()}
+                            {findingsTagList?.map((each, index) => {
+                              const valueToToggle = each?.value || each;
+                              const isSelected = findings?.some(
+                                (item) => item === valueToToggle || item?.value === valueToToggle
+                              );
+
+                              return (
+                                <Tag
+                                  key={index + valueToToggle}
+                                  className={`mt-1 th-pointer findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
+                                  style={{ cursor: "pointer" }}
+                                  color={""}
+                                  onClick={() => {
+                                    if (!isSelected) {
+                                      setFindings([
+                                        ...(findings || []),
+                                        valueToToggle,
+                                      ]);
+                                    } else {
+                                      setFindings((findings || []).filter(
+                                        (item) => item !== valueToToggle && item?.value !== valueToToggle
+                                      ));
+                                    }
+                                  }}
+                                >
+                                  {valueToToggle}
+                                </Tag>
+                              );
+                            })}
+                            {renderFindingsSuggestionTags()}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {getEmrSetting('diagnosis', 'show') && (
-                    <div ref={diagnosisRef} id="diagnosis" className={`clinic-notes-accordion ${activeSubSection === "diagnosis" ? "is-open" : ""}`}>
+                    <div ref={diagnosisRef} id="diagnosis" className={`clinic-notes-accordion ${openSubSections.has("diagnosis") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         style={{ cursor: 'pointer' }}
@@ -6635,7 +7045,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         />
                         {renderAccordionToggle("diagnosis", "Close diagnosis section")}
                       </div>
-                      {activeSubSection !== 'diagnosis' ?
+                      {!openSubSections.has('diagnosis') ?
                         <>
                           <div className="d-flex gap-3 flex-wrap">
                             {selectedDiagnosis?.map((each, index) => {
@@ -6732,7 +7142,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
 
                             />
-                                <div className="d-flex flex-wrap gap-3">
+                                <div className="diagnosis-open-chip-grid d-flex flex-wrap">
                               {renderDiagnosisTags()}
                               {renderDiagnosisSuggestionTags()}
                             </div>
@@ -6743,7 +7153,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
 
                   {getEmrSetting('summary', 'show') && (
-                    <div ref={summaryRef} id="summary" className={`clinic-notes-accordion ${activeSubSection === "summary" ? "is-open" : ""}`}>
+                    <div ref={summaryRef} id="summary" className={`clinic-notes-accordion ${openSubSections.has("summary") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         style={{ cursor: 'pointer' }}
@@ -6757,7 +7167,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         />
                         {renderAccordionToggle("summary", "Close summary section")}
                       </div>
-                      {activeSubSection !== 'summary' ?
+                      {!openSubSections.has('summary') ?
                         <>
                           <div className="d-flex gap-3 flex-wrap">
                             {summaries?.map((each, index) => (
@@ -6857,7 +7267,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
                   
                   {getEmrSetting('observations', 'show') && (
-                    <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion ${activeSubSection === "observations-sub" ? "is-open" : ""}`}>
+                    <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion ${openSubSections.has("observations-sub") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         onClick={() => toggleSubSection('observations-sub')}
@@ -6871,7 +7281,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         />
                         {renderAccordionToggle("observations-sub", "Close observations section")}
                       </div>
-                      {activeSubSection !== 'observations-sub' ?
+                      {!openSubSections.has('observations-sub') ?
                         <>
                           <div className="d-flex gap-3 flex-wrap">
                             {observations?.map((each, index) => (
@@ -6991,7 +7401,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     <div
                       ref={medicineListRef}
                       id="medicine-list"
-                      className={`clinic-notes-accordion w-100 ${activeSubSection === "medicine-list" ? "is-open" : ""}`}
+                      className={`clinic-notes-accordion w-100 ${openSubSections.has("medicine-list") ? "is-open" : ""}`}
                       style={{
                         ...(prescription.some(med => isMedicineIncomplete(med)) ? {
                           border: '2px solid #ff4d4f',
@@ -7018,7 +7428,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           overflowX: "auto",
                         }}
                       >
-                        {activeSubSection === 'medicine-list' ? (
+                        {openSubSections.has('medicine-list') ? (
                           <>
                             <div
                               className={`my-2 rounded`}
@@ -7069,7 +7479,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             </div>
                           </>
                         ) : null}
-                        {activeSubSection === 'medicine-list' && prescription?.length > 0 && (
+                        {openSubSections.has('medicine-list') && prescription?.length > 0 && (
                           <DragDropContext onDragEnd={handleOnDragEnd}>
                             <Droppable droppableId="prescriptionTable">
                               {(provided) => (
@@ -7121,7 +7531,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             </Droppable>
                           </DragDropContext>
                         )}
-                        {activeSubSection === 'medicine-list' ?
+                        {openSubSections.has('medicine-list') ?
                           <>
                             <AutoComplete
                               ref={medicineSearchRef}
@@ -7129,7 +7539,7 @@ const handleMedicineSearch = async (searchTerm) => {
                               options={medicineOptions}
                               style={{ width: 200 }}
                               onSelect={onMedicineSelect}
-                              placeholder="Search Drug... (Press Tab or → to autocomplete)"
+                              placeholder="Search Drug... (Press Tab or â†’ to autocomplete)"
                               backfill={true}
                               value={medicineSerchValue}
                               defaultActiveFirstOption={true}
@@ -7252,7 +7662,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 {getEmrSetting('diagnostics', 'show') && (
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact section-container-with-title">
                     <h4 className="section-title section-title-sub">Investigation</h4>
-                    <div className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "investigations" ? "is-open" : ""}`}>
+                    <div className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("investigations") ? "is-open" : ""}`}>
                     <div
                       className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
                       onClick={() => toggleSubSection('investigations')}
@@ -7267,7 +7677,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       {renderAccordionToggle("investigations", "Close investigations section")}
                     </div>
 
-                    {activeSubSection !== 'investigations' ? (
+                    {!openSubSections.has('investigations') ? (
                       <>
                         <div className="mt-2 d-flex gap-3 flex-wrap">
                           {investigations
@@ -7473,7 +7883,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 {getEmrSetting('next_follow_up', 'show') && (
                   <div id="follow-up" ref={followUpRef} className="section-container section-container-compact section-container-with-title">
                     <h4 className="section-title section-title-sub">Follow Up</h4>
-                    <div ref={followUpDateRef} id="followup-date" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "follow-up-date" ? "is-open" : ""}`}>
+                    <div ref={followUpDateRef} id="followup-date" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("follow-up-date") ? "is-open" : ""}`}>
                      <div className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
     onClick={() => toggleSubSection('follow-up-date')}
     style={{ cursor: 'pointer' }}
@@ -7486,7 +7896,7 @@ const handleMedicineSearch = async (searchTerm) => {
     />
     {renderAccordionToggle("follow-up-date", "Close follow up section")}
   </div>
-  {activeSubSection !== 'follow-up-date' ?
+  {!openSubSections.has('follow-up-date') ?
   ((selectedFollowUp !== null && selectedFollowUp !== undefined) || Boolean((followupNote || "").trim())) ?
   <div onClick={() => toggleSubSection('follow-up-date')} style={{ cursor: "pointer" }}>
     {(selectedFollowUp !== null && selectedFollowUp !== undefined) && (
@@ -7658,7 +8068,7 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
 
                     {getEmrSetting('advice', 'show') && (
-                    <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "advice" ? "is-open" : ""}`}>
+                    <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("advice") ? "is-open" : ""}`}>
   <div className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
     onClick={() => toggleSubSection('advice')}
     style={{ cursor: 'pointer' }}
@@ -7694,7 +8104,7 @@ const handleMedicineSearch = async (searchTerm) => {
         </Tag>
       ))}
     </div>
-    {activeSubSection === 'advice' &&
+    {openSubSections.has('advice') &&
       <>
         <div className="d-flex align-items-center gap-2 mb-2">
             <AutoComplete
@@ -7775,7 +8185,7 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
                     )}  
                     {getEmrSetting('instructions', 'show') && (
-                      <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "instructions" ? "is-open" : ""}`}>
+                      <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("instructions") ? "is-open" : ""}`}>
                         <div
                           className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
                           style={{ cursor: 'pointer' }}
@@ -7810,7 +8220,7 @@ const handleMedicineSearch = async (searchTerm) => {
                               </Tag>
                             ))}
                           </div>
-                          {activeSubSection === 'instructions' &&
+                          {openSubSections.has('instructions') &&
                             <>
                               <div className="d-flex align-items-center gap-2 mb-2">
                                 <AutoComplete
@@ -7896,7 +8306,7 @@ const handleMedicineSearch = async (searchTerm) => {
 {getEmrSetting('diagnostics', 'show') && (
   <div id="diagnostic" ref={diagnosticRef} className="section-container section-container-compact section-container-with-title">
     <h4 className="section-title section-title-sub">Diagnostic</h4>
-    <div ref={diagnosticTestsRef} id="diagnostic-tests" className={`mb-4 clinic-notes-accordion w-100 ${activeSubSection === "diagnostic-tests" ? "is-open" : ""}`}>
+    <div ref={diagnosticTestsRef} id="diagnostic-tests" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("diagnostic-tests") ? "is-open" : ""}`}>
       <div
         className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
         onClick={() => toggleSubSection('diagnostic-tests')}
@@ -7911,7 +8321,7 @@ const handleMedicineSearch = async (searchTerm) => {
         {renderAccordionToggle("diagnostic-tests", "Close diagnostics section")}
       </div>
 
-      {activeSubSection !== 'diagnostic-tests' ? (
+      {!openSubSections.has('diagnostic-tests') ? (
         <>
           {labTest && labTest.length > 0 && labTest.some(test => test?.name?.trim()) ? (
             <div className="mt-2 d-flex gap-3 flex-wrap">
@@ -8339,6 +8749,156 @@ const handleMedicineSearch = async (searchTerm) => {
         </Form>
       </Drawer>
       <Modal
+        open={vitalSettingsModalOpen}
+        footer={null}
+        closable={false}
+        onCancel={closeVitalSettingsModal}
+        width={481}
+        className="vital-config-modal"
+      >
+        <div className="vital-config-modal__top">
+          <div className="vital-config-modal__header">
+            <div>
+              <h3 className="vital-config-modal__title">Configure Vitals</h3>
+              <p className="vital-config-modal__subtitle">
+                Record, show/ hide and edit units for vitals. Drag the handle to change
+                sequence.
+              </p>
+            </div>
+            <Button
+              className="vital-config-modal__close-btn"
+              shape="circle"
+              icon={<CloseOutlined />}
+              onClick={closeVitalSettingsModal}
+              aria-label="Close configure vitals"
+            />
+          </div>
+
+          <div className="vital-config-modal__tabs" role="tablist" aria-label="Vital settings tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vitalSettingsActiveTab === "vitals"}
+              className={`vital-config-modal__tab ${vitalSettingsActiveTab === "vitals" ? "active" : ""}`}
+              onClick={() => setVitalSettingsActiveTab("vitals")}
+            >
+              Vitals
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vitalSettingsActiveTab === "configure"}
+              className={`vital-config-modal__tab ${vitalSettingsActiveTab === "configure" ? "active" : ""}`}
+              onClick={() => setVitalSettingsActiveTab("configure")}
+            >
+              Calculators
+            </button>
+          </div>
+        </div>
+
+        {vitalSettingsActiveTab === "vitals" ? (
+          <>
+            <div className="vital-config-modal__table-head">
+              <span>Parameters</span>
+              <span>Visibility</span>
+              <span>Type</span>
+              <span>Unite</span>
+              <span>Mode</span>
+            </div>
+
+            <div className="vital-config-modal__table-body">
+              {(vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows).map((row) => (
+                <div key={row.id} className="vital-config-modal__row">
+                  <div className="vital-config-modal__param-cell">
+                    <HolderOutlined className="vital-config-modal__drag" />
+                    <span>{row.label}</span>
+                  </div>
+
+                  <div className="vital-config-modal__switch-cell">
+                    <Switch
+                      checked={row.visible}
+                      onChange={(checked) => updateVitalDraftRow(row.id, { visible: checked })}
+                    />
+                  </div>
+
+                  <div className="vital-config-modal__type-cell">Number</div>
+
+                  <div className="vital-config-modal__unit-cell">
+                    {row.unitOptions?.length > 1 ? (
+                      <Select
+                        size="small"
+                        value={row.unit}
+                        className="vital-config-modal__select"
+                        onChange={(value) => updateVitalDraftRow(row.id, { unit: value })}
+                        options={row.unitOptions.map((option) => ({ value: option, label: option }))}
+                        getPopupContainer={(node) => node.parentElement}
+                      />
+                    ) : (
+                      <span>{row.unit}</span>
+                    )}
+                  </div>
+
+                  <div className="vital-config-modal__mode-cell">
+                    {row.modeOptions?.length > 1 ? (
+                      <Select
+                        size="small"
+                        value={row.mode}
+                        className="vital-config-modal__select"
+                        onChange={(value) => updateVitalDraftRow(row.id, { mode: value })}
+                        options={row.modeOptions.map((option) => ({ value: option, label: option }))}
+                        getPopupContainer={(node) => node.parentElement}
+                      />
+                    ) : (
+                      <span>{row.mode}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="vital-config-modal__table-body">
+              {[
+                { id: "bmi", label: "BMI", visible: true },
+                { id: "bsa", label: "BSA", visible: true },
+                { id: "edo", label: "EDO", visible: true },
+                { id: "waist_hip", label: "Waist-hip-ratio", visible: true },
+                { id: "quicki", label: "Quicki", visible: true },
+                { id: "child", label: "Child", visible: true },
+                { id: "meld", label: "Meld", visible: true },
+                { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: true },
+              ].map((calc) => (
+                <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
+                  <div className="vital-config-modal__param-cell">
+                    <HolderOutlined className="vital-config-modal__drag" />
+                    <span>{calc.label}</span>
+                  </div>
+                  <div className="vital-config-modal__switch-cell">
+                    <Switch defaultChecked={calc.visible} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="vital-config-modal__footer">
+          <Button className="vital-config-modal__add-btn" onClick={addNewVitalSettingRow}>
+            <PlusOutlined /> Add new vital
+          </Button>
+
+          <div className="vital-config-modal__actions">
+            <Button className="vital-config-modal__cancel-btn" onClick={closeVitalSettingsModal}>
+              Cancel
+            </Button>
+            <Button type="primary" className="vital-config-modal__save-btn" onClick={saveVitalSettingsDraft}>
+              Save Configuration
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal
         open={showDetails}
         title={null}
         closeIcon={null}
@@ -8524,7 +9084,7 @@ const handleMedicineSearch = async (searchTerm) => {
             </div>
 
             <div className="col-md-6">
-              <Form.Item name={"temperature"} label="Body Temperature(°F)">
+              <Form.Item name={"temperature"} label="Body Temperature(Â°F)">
                 <InputNumber className="w-100" />
               </Form.Item>
             </div>
@@ -8765,9 +9325,9 @@ const handleMedicineSearch = async (searchTerm) => {
   format="DD MMM YYYY - dddd"
   renderExtraFooter={() => (
     <div style={{ padding: '10px', fontSize: '12px', color: '#666' }}>
-      <div>• Sundays are automatically disabled</div>
-      <div>• Clinic closed days are disabled</div>
-      <div>• Past dates are disabled</div>
+      <div>â€¢ Sundays are automatically disabled</div>
+      <div>â€¢ Clinic closed days are disabled</div>
+      <div>â€¢ Past dates are disabled</div>
     </div>
   )}
 />
@@ -8895,3 +9455,4 @@ const handleMedicineSearch = async (searchTerm) => {
 }
 
 export default PrescriptionModel;
+

@@ -232,7 +232,7 @@ export default function AadhaarForm() {
               <input
                 type="checkbox"
                 id="agree"
-                checked={true}
+                checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="checkbox"
                 disabled={sendingOtp}

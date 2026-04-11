@@ -28,6 +28,7 @@ import {
   CloseCircleOutlined,
   CheckOutlined,
   RetweetOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
@@ -111,6 +112,39 @@ const ImageCanvas = () => {
   const [pinchCenter, setPinchCenter] = useState({ x: 0, y: 0 });
   const [canvasOffset, setCanvasOffset] = useState({ x: 0, y: 0 });
   const lastTouchRef = useRef({ count: 0, points: [] });
+
+  const [isDigitizing, setIsDigitizing] = useState(false);
+
+  const digitizeCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      message.error("Canvas not found.");
+      return;
+    }
+
+    setIsDigitizing(true);
+    const base64Image = canvas.toDataURL("image/png");
+
+    axios
+      .post("/apiV1/canvas-to-text/", { image_base64: base64Image })
+      .then((res) => {
+        message.success(res.data?.message || "Text extracted successfully");
+        const extractedText = res.data?.extracted_text;
+        
+        navigate("/prescription", {
+          state: {
+             ...location.state,
+             extracted_text: extractedText
+          }
+        });
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message || "Failed to convert text");
+      })
+      .finally(() => {
+        setIsDigitizing(false);
+      });
+  };
 
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
@@ -947,6 +981,18 @@ const ImageCanvas = () => {
           <Button type="default" size="large" icon={<CameraOutlined />} onClick={openCameraModal} />
 
           <Button type="default" size="large" icon={<PrinterOutlined />} onClick={printCanvas} disabled={!imageUrl} />
+
+          <Tooltip title="Convert Handwriting to Text">
+            <Button
+              type="primary"
+              size="large"
+              icon={<FileTextOutlined />}
+              onClick={digitizeCanvas}
+              loading={isDigitizing}
+              disabled={!imageUrl || isDigitizing}
+              style={{ backgroundColor: "#28a745", borderColor: "#28a745" }}
+            />
+          </Tooltip>
           
           <Button 
             type="primary" 
@@ -1135,6 +1181,17 @@ const ImageCanvas = () => {
           {/* Camera & Print */}
           <Button size="large" icon={<CameraOutlined />} onClick={openCameraModal} style={{ flexShrink: 0 }} />
           <Button size="large" icon={<PrinterOutlined />} onClick={printCanvas} disabled={!imageUrl} style={{ flexShrink: 0 }} />
+          
+          {/* Digitize Handwriting to Text */}
+          <Button
+            type="primary"
+            size="large"
+            icon={<FileTextOutlined />}
+            onClick={digitizeCanvas}
+            loading={isDigitizing}
+            disabled={!imageUrl || isDigitizing}
+            style={{ flexShrink: 0, backgroundColor: "#28a745", borderColor: "#28a745" }}
+          />
           
           {/* Patient List Toggle (Unified in toolbar) */}
           <Button 

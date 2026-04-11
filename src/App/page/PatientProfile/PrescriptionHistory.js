@@ -128,7 +128,7 @@ const getResponsiveStyles = () => {
 function PrescriptionHistory({
   history,
   patient,
-  templateModal,
+  _templateModal,
   setTemplateModal,
   setTemplateDetails,
 }) {
@@ -159,9 +159,12 @@ function PrescriptionHistory({
 
   useEffect(() => {
     let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
-    if (!prescriptions[selectedIndex]?.analog_prescription) {
+    if (prescriptionInitial && !prescriptions[selectedIndex]?.analog_prescription) {
       getPrescriptionDetails(prescriptionInitial);
+    } else {
+      setTranslating(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIndex, prescriptions]);
 
   const getPrescriptionDetails = async (prescriptionInitial) => {

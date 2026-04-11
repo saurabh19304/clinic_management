@@ -10,7 +10,7 @@ import {
 } from "@ant-design/icons";
 import { Badge, Button, DatePicker, Segmented, Space, message, Input } from "antd";
 import dayjs from "dayjs";
-import { now, createDayjs, diff } from "../../utils/timeProvider";
+import { now, diff } from "../../utils/timeProvider";
 import React, { useEffect, useState, useMemo } from "react";
 import ClickBell from "../../assest/images/click_bell.svg";
 import EqueueVector from "../../assest/images/queue_vector.png";
@@ -161,6 +161,7 @@ function PatientProfile() {
         doctor: selectedDoctor,
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
   useEffect(() => {
@@ -168,6 +169,7 @@ function PatientProfile() {
     if (!!selectedTab && !!patientId) {
       updateURLParams({ selectedTab, patientId });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   useEffect(() => {
@@ -177,6 +179,7 @@ function PatientProfile() {
         date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, appointmentCounter]);
 
   // FETCH EQUEUE DATA
@@ -268,7 +271,6 @@ function PatientProfile() {
         console.log("Response from apiV1/patient-trends/", res);
         let data = res.data;
         let files = [];
-        let vitals = {};
         for (let i = 0; i < data.length; i++) {
           if (data[i]?.files?.length > 0) {
             let fileList = data[i]?.files;
@@ -302,7 +304,7 @@ function PatientProfile() {
       .get(`apiV1/electronics-health-record/`, { params: { ...params } })
       .then((res) => {
         setExtraFileId(res?.data[0]?.id);
-        setExtraFileList((prev) => res?.data[0]?.files ?? []);
+        setExtraFileList(() => res?.data[0]?.files ?? []);
       })
       .catch((err) => {
         console.error(err);
@@ -350,7 +352,6 @@ function PatientProfile() {
       height_unit: data?.patient__height_unit,
       menstrual: data?.patient__menstrual,
       glucose_level: data?.patient__glucose_level,
-      blood_group: data?.patient__blood_group,
       allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
       referred_by: data?.patient__referred_by,
@@ -570,9 +571,11 @@ function PatientProfile() {
                 allowClear
                 value={searchQuery}
                 size="middle"
-                onSearch={handleSearch}
-                onChange={handleSearchChange}
-                onClear={handleClearSearch}
+                onPressEnter={(e) => handleSearch(e.target.value)}
+                onChange={(e) => {
+                  handleSearchChange(e);
+                  if (!e.target.value) handleClearSearch();
+                }}
                 style={{
                   marginBottom: 8
                 }}
@@ -716,7 +719,7 @@ function PatientProfile() {
                     >
                       Create eQueue
                     </Button>
-                    <img className="mx-3" width={80} src={ArrowVector} />
+                    <img className="mx-3" width={80} src={ArrowVector} alt="arrow" />
                   </>
                 )}
                 {queueData?.accepted_count == 0 &&

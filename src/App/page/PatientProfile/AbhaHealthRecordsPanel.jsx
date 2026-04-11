@@ -178,23 +178,29 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     setLinkLoading(true);
     setLinkError("");
     try {
-      const { data } = await axios.get("/api/abha/link", {
-        params: { patientId },
-      });
+      const { data } = await axios.get(`/apiV1/patient/${patientId}/`);
 
-      const linkedFlag =
-        readBooleanFlag(data, LINKED_STATUS_KEYS) ??
-        derivedPatientAbha.linked;
+      const linkedFlag = readBooleanFlag(data, LINKED_STATUS_KEYS);
       const abhaNumber =
         readStringValue(data, ABHA_NUMBER_KEYS) || derivedPatientAbha.abhaNumber;
+      const isLinked =
+        typeof linkedFlag === "boolean"
+          ? linkedFlag
+          : Boolean(abhaNumber || derivedPatientAbha.linked);
 
       setAbhaInfo({
-        linked: Boolean(linkedFlag),
+        linked: isLinked,
         abhaNumber,
-        statusLabel: linkedFlag ? "Linked" : "Not Linked",
+        statusLabel: isLinked ? "Linked" : "Not Linked",
       });
     } catch (error) {
-      setLinkError(extractErrorMessage(error, "Unable to load ABHA link status."));
+      const hasFallback =
+        Boolean(derivedPatientAbha.abhaNumber) || Boolean(derivedPatientAbha.linked);
+      setLinkError(
+        hasFallback
+          ? ""
+          : extractErrorMessage(error, "Unable to load ABHA link status.")
+      );
       setAbhaInfo(derivedPatientAbha);
     } finally {
       setLinkLoading(false);
@@ -329,7 +335,8 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     return () => {
       clearPolling();
     };
-  }, [clearPolling, fetchLinkStatus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patientId]);
 
   const consentAlert = useMemo(() => {
     if (consentState.status === "pending") {
@@ -369,7 +376,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
   }, [consentState]);
 
   return (
-    <Card className="mt-3" bodyStyle={{ padding: 16 }}>
+    <Card className="mt-3" styles={{ body: { padding: 16 } }}>
       <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
           <Title level={5} style={{ marginBottom: 4 }}>
