@@ -113,7 +113,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
   return (
     <div className="vs-form-card">
       <div className="vs-form-grid vs-form-grid--r1">
-        <SplitField label="Weight">
+        <SplitField label="Weight" className="vs-split-field--metric">
           <ValueUnitSplit
             value={d("weight")}
             onChange={(v) => patch({ weight: v })}
@@ -124,7 +124,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
             max={700}
           />
         </SplitField>
-        <SplitField label="Height">
+        <SplitField label="Height" className="vs-split-field--metric">
           <ValueUnitSplit
             value={d("height")}
             onChange={(v) => patch({ height: v })}
@@ -220,7 +220,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
       <div className="vs-calc-section">
         <div className="vs-calc-title">Calculate (Auto)</div>
         <div className="vs-form-grid vs-form-grid--r3">
-          <SplitField label="BMII">
+          <SplitField label="BMI" className="vs-split-field--metric">
             <ValueUnitSplit
               value={d("bmi")}
               onChange={(v) => patch({ bmi: v })}
@@ -230,7 +230,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
               min={0}
             />
           </SplitField>
-          <SplitField label="BSA">
+          <SplitField label="BSA" className="vs-split-field--metric">
             <ValueUnitSplit
               value={d("bsa")}
               onChange={(v) => patch({ bsa: v })}

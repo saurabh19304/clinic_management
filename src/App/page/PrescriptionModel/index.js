@@ -39,7 +39,6 @@ import {
   Spin,
   DatePicker,
   Popconfirm,
-  Switch,
   Avatar,
 } from "antd";
 
@@ -205,6 +204,8 @@ function PrescriptionModel() {
 
  
   const diagnosticTestsRef = useRef(null);
+  // Debounce timer ref for EMR smart suggestions
+  const smartSuggestDebounceRef = useRef(null);
 
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [findingsSearchOptions, setFindingsSearchOptions] = useState([]);
@@ -607,6 +608,8 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
 
   const [mostUsedSymptoms, setMostUsedSymptoms] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
+  // Smart AI suggestions returned by the backend ML engine
+  const [_smartSuggestions, _setSmartSuggestions] = useState(null);
 
   const [medicineSerchValue, setMedicineSerchValue] = useState("");
 
@@ -663,6 +666,147 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
 
   const doctorId = dataValue?.dataState?.selectedDoctor;
   const patientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
+
+  // ── Predictive EMR Autosuggestion Engine ──────────────────────────────────
+  // Called whenever the doctor adds/removes any item across all 7 EMR fields.
+  // Debounced at 400ms so rapid chip clicks don't spam the server.
+  const fetchSmartSuggestions = useCallback(() => {
+    if (smartSuggestDebounceRef.current) {
+      clearTimeout(smartSuggestDebounceRef.current);
+    }
+
+    smartSuggestDebounceRef.current = setTimeout(async () => {
+      try {
+        const cookieToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        );
+        const authToken = cookieToken || localStorage.getItem('authToken');
+        if (!authToken) return;
+
+        const payload = {
+          appointment_id: patient?.appointment_id,
+          top_n: 6,
+          current_state: {
+            symptoms:     (selectedSymptoms  || []).map(s => s?.symptomes || s?.label || s?.name || '').filter(Boolean),
+            observation:  (findings         || []),
+            diagnosis:    (selectedDiagnosis || []).map(d => d?.symptomes || d?.label || d?.name || '').filter(Boolean),
+            medicines:    (prescription      || []).map(m => m?.drug_name || m?.product_name || '').filter(Boolean),
+            lab_test:     (labTest           || []).map(l => l?.name || '').filter(Boolean),
+            advice:       (advice            || []),
+            instructions: (instruction       || []),
+          },
+        };
+
+        const response = await axios.post(
+          '/apiV1/appointments/emr-smart-suggestions/',
+          payload,
+          { headers: { Authorization: `JWT ${authToken}` } }
+        );
+
+        if (response?.data) {
+          _setSmartSuggestions(response.data);
+
+          // Override symptom chips: convert suggested_symptoms strings → mostUsedSymptoms format
+          if (Array.isArray(response.data.suggested_symptoms) && response.data.suggested_symptoms.length > 0) {
+            const newSymptomChips = response.data.suggested_symptoms.map((name, idx) => ({
+              value: name,
+              label: name,
+              data: { id: `smart-sym-${idx}`, symptomes: name, _isSmart: true },
+            }));
+            setMostUsedSymptoms(newSymptomChips);
+          }
+
+          // Override lab test chips: convert suggested_lab_test strings → mostUsedLabTests format
+          if (Array.isArray(response.data.suggested_lab_test) && response.data.suggested_lab_test.length > 0) {
+            const newLabChips = response.data.suggested_lab_test.map((name, idx) => ({
+              value: name,
+              label: name,
+              data: { id: `smart-lab-${idx}`, name, _isSmart: true },
+            }));
+            setMostUsedLabTests(newLabChips);
+          }
+
+          // Override advice chips: convert suggested_advice strings → recentAdvice format
+          if (Array.isArray(response.data.suggested_advice) && response.data.suggested_advice.length > 0) {
+            const newAdviceChips = response.data.suggested_advice.map((text, idx) => ({
+              id: `smart-adv-${idx}`,
+              advice: text,
+            }));
+            setRecentAdvice(newAdviceChips);
+          }
+
+          // Override instruction chips: convert suggested_instructions strings → recentInstructions format
+          if (Array.isArray(response.data.suggested_instructions) && response.data.suggested_instructions.length > 0) {
+            const newInstrChips = response.data.suggested_instructions.map((text, idx) => ({
+              id: `smart-instr-${idx}`,
+              instruction: text,
+            }));
+            setRecentInstructions(newInstrChips);
+          }
+
+          // Inject suggested_observation strings into prefilledObservations so
+          // the existing renderObservationSuggestionTags picks them up automatically.
+          if (Array.isArray(response.data.suggested_observation) && response.data.suggested_observation.length > 0) {
+            const newObsOptions = response.data.suggested_observation.map((name, idx) => ({
+              value: name,
+              data: { id: `smart-obs-${idx}`, symptomes: name, _isSmart: true },
+            }));
+            setPrefilledObservations(prev => {
+              // Remove previous smart entries, then prepend fresh ones
+              const nonSmart = (prev || []).filter(o => !o?.data?._isSmart);
+              return [...newObsOptions, ...nonSmart];
+            });
+          }
+
+          // Inject suggested_diagnosis strings into prefilledDiagnosis so
+          // the existing renderDiagnosisSuggestionTags picks them up automatically.
+          if (Array.isArray(response.data.suggested_diagnosis) && response.data.suggested_diagnosis.length > 0) {
+            const newDiagOptions = response.data.suggested_diagnosis.map((name, idx) => ({
+              value: name,
+              data: { id: `smart-diag-${idx}`, symptomes: name, _isSmart: true },
+            }));
+            setPrefilledDiagnosis(prev => {
+              const nonSmart = (prev || []).filter(d => !d?.data?._isSmart);
+              return [...newDiagOptions, ...nonSmart];
+            });
+          }
+        }
+      } catch (err) {
+        // Silently fail — suggestions are non-critical; don't disrupt the doctor's workflow
+        console.warn('[SmartSuggestions] Failed to fetch:', err?.response?.status, err?.message);
+      }
+    }, 400);
+  }, [
+    patient?.appointment_id,
+    selectedSymptoms,
+    findings,
+    selectedDiagnosis,
+    prescription,
+    labTest,
+    advice,
+    instruction,
+  ]);
+
+  // Trigger smart suggestions whenever any EMR field changes
+  useEffect(() => {
+    if (!patient?.appointment_id) return;
+    fetchSmartSuggestions();
+    return () => {
+      if (smartSuggestDebounceRef.current) clearTimeout(smartSuggestDebounceRef.current);
+    };
+  }, [
+    selectedSymptoms,
+    findings,
+    selectedDiagnosis,
+    prescription,
+    labTest,
+    advice,
+    instruction,
+    fetchSmartSuggestions,
+    patient?.appointment_id,
+  ]);
+  // ─────────────────────────────────────────────────────────────────────────
 
   const todayKey = dayjs().format('YYYY-MM-DD');
   const draftStorageKey = doctorId && patientId
@@ -1783,7 +1927,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
   const toggleSubSection = (sectionName) => {
     setActiveSubSection((prev) => {
-      if (prev && prev !== sectionName) {
+      if (prev === sectionName) {
         return prev;
       }
       return sectionName;
@@ -6044,24 +6188,49 @@ const handleMedicineSearch = async (searchTerm) => {
         iconBgColor={"#7698D6"}
         iconColor={"#fff"}
       />
-      <div className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center">
-        {renderAccordionToggle("complaints", "Close complaints section")}
+      <div
+        className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
+        onClick={(e) => e.stopPropagation()}
+      >
         {activeSubSection === "complaints" && (
-          <span
-            className="d-flex align-items-center gap-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="th-12 text-muted">Severity popup</span>
-            <Switch
-              size="small"
-              checked={enableSymptomPopup}
-              onChange={(checked) => {
-                setEnableSymptomPopup(checked);
-                message.info(`Severity popup ${checked ? 'enabled' : 'disabled'}`);
+          <>
+            <Button
+              className="complaints-open-action-btn"
+              icon={<HistoryOutlined />}
+              onClick={() => {
+                setHistoryModal(true);
+                fetchPrescriptionHistory({
+                  patient: patient?.id,
+                  doctor: dataValue?.dataState?.selectedDoctor,
+                });
               }}
+            >
+              Past Complaints
+            </Button>
+            <Button
+              className="complaints-open-action-btn"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                message.info("Complaint groups will be available soon");
+              }}
+            >
+              Create Group
+            </Button>
+            <Button
+              type="default"
+              className={`complaints-open-settings-btn ${enableSymptomPopup ? "active" : ""}`}
+              shape="circle"
+              icon={<SettingOutlined />}
+              onClick={() => {
+                const checked = !enableSymptomPopup;
+                setEnableSymptomPopup(checked);
+                message.info(`Severity popup ${checked ? "enabled" : "disabled"}`);
+              }}
+              aria-label="Toggle severity popup"
             />
-          </span>
+          </>
         )}
+        {renderAccordionToggle("complaints", "Close complaints section")}
       </div>
     </div>
 
@@ -6124,17 +6293,16 @@ const handleMedicineSearch = async (searchTerm) => {
         </div>
       </>
     ) : (
-      <>
-        <div>
+      <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+        <div className="complaints-open-search-row">
           <AutoComplete
-            className="w-100 my-2"
+            className="complaints-open-search"
             value={symptomFieldValue}
             options={symptomOptions}
-            style={{ width: 200 }}
             onSelect={onSymptomSelect}
             placeholder={
               <div>
-                <SearchOutlined /> Search Symptoms...
+                <SearchOutlined /> Search Complaints or enter new one
               </div>
             }
             onChange={(newValue) => {
@@ -6161,14 +6329,13 @@ const handleMedicineSearch = async (searchTerm) => {
             suffixIcon={
               symptomLoading ? (
                 <Spin />
-              ) : symptomFieldValue &&
-                symptomFieldValue?.length > 3 ? (
+              ) : symptomFieldValue && symptomFieldValue?.length > 3 ? (
                 <div
                   onClick={() => {
                     handleAddSymptom("Symptom", symptomFieldValue);
                   }}
                   style={{ pointerEvents: "auto" }}
-                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
+                  className="complaints-open-enter-btn"
                 >
                   <EnterOutlined />
                 </div>
@@ -6177,23 +6344,33 @@ const handleMedicineSearch = async (searchTerm) => {
               )
             }
           />
+
+          <Button
+            className="complaints-open-select-groups-btn"
+            onClick={() => {
+              message.info("Complaint groups will be available soon");
+            }}
+          >
+            <span>Select Groups</span>
+            <RightOutlined className="complaints-open-select-caret" />
+          </Button>
         </div>
-        <div className="d-flex gap-3 flex-wrap">
-          {mostUsedSymptoms.map((symptom, index) => {
-            const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
-            const severityData = symptomSeverityData[symptom.data.id];
-            const severityText = getSeverityText(severityData);
+
+        <div className="complaints-open-chip-grid">
+          {mostUsedSymptoms.map((symptom) => {
+            const isSelected = selectedSymptoms.some((item) => item.id === symptom.data.id);
+            const label = symptom.value;
+            const severityText = getSeverityText(symptomSeverityData[symptom.data.id]);
 
             return (
-              <Tag
+              <button
+                type="button"
                 key={`most-${symptom.data.id}`}
-                className="m-1 th-pointer"
-                style={{ cursor: "pointer", fontSize: "16px" }}
-                color={!isSelected ? getRandomColor(index) : ""}
+                className={`complaints-open-chip ${isSelected ? "selected" : ""}`}
+                title={severityText ? `${label} ${severityText}` : label}
                 onClick={() => {
                   if (!isSelected) {
                     onSymptomSelect(symptom.value, symptom);
-                    // Auto-open popup if enabled
                     if (enableSymptomPopup) {
                       setTimeout(() => {
                         setSymptomSeverityModalData({
@@ -6203,48 +6380,48 @@ const handleMedicineSearch = async (searchTerm) => {
                         });
                       }, 100);
                     }
+                    return;
+                  }
+
+                  if (enableSymptomPopup) {
+                    setSymptomSeverityModalData({
+                      open: true,
+                      symptom: symptom.data.id,
+                      symptomData: { label: symptom.data.symptomes },
+                      severityData: symptomSeverityData[symptom.data.id],
+                    });
                   } else {
-                    if (enableSymptomPopup) {
-                      setSymptomSeverityModalData({
-                        open: true,
-                        symptom: symptom.data.id,
-                        symptomData: { label: symptom.data.symptomes },
-                        severityData: symptomSeverityData[symptom.data.id],
-                      });
-                    } else {
-                      // Remove if popup disabled
-                      handleRemoveSymptoms(symptom.data.id);
-                      setPrefilledObservations(
-                        prefilledObservations?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.data.id
-                        )
-                      );
-                      setPrefilledDiagnosis(
-                        prefilledDiagnosis?.filter(
-                          (e) => e?.data?.symptomes_fk !== symptom.data.id
-                        )
-                      );
-                    }
+                    handleRemoveSymptoms(symptom.data.id);
+                    setPrefilledObservations(
+                      prefilledObservations?.filter(
+                        (e) => e?.data?.symptomes_fk !== symptom.data.id
+                      )
+                    );
+                    setPrefilledDiagnosis(
+                      prefilledDiagnosis?.filter(
+                        (e) => e?.data?.symptomes_fk !== symptom.data.id
+                      )
+                    );
                   }
                 }}
               >
-                {symptom.value} {severityText}
-              </Tag>
+                {label}
+              </button>
             );
           })}
 
           {selectedSymptoms
-            .filter(symptom => !mostUsedSymptoms.some(item => item.data.id === symptom.id))
-            .map((symptom, _index) => {
-              const severityData = symptomSeverityData[symptom.id];
-              const severityText = getSeverityText(severityData);
+            .filter((symptom) => !mostUsedSymptoms.some((item) => item.data.id === symptom.id))
+            .map((symptom) => {
+              const label = symptom.symptomes;
+              const severityText = getSeverityText(symptomSeverityData[symptom.id]);
 
               return (
-                <Tag
+                <button
+                  type="button"
                   key={`selected-${symptom.id}`}
-                  color=""
-                  closable
-                  style={{ cursor: "pointer", fontSize: "16px" }}
+                  className="complaints-open-chip selected"
+                  title={severityText ? `${label} ${severityText}` : label}
                   onClick={() => {
                     if (enableSymptomPopup) {
                       setSymptomSeverityModalData({
@@ -6254,7 +6431,6 @@ const handleMedicineSearch = async (searchTerm) => {
                         severityData: symptomSeverityData[symptom.id],
                       });
                     } else {
-                      // Remove if popup disabled
                       handleRemoveSymptoms(symptom.id);
                       setPrefilledObservations(
                         prefilledObservations?.filter(
@@ -6268,26 +6444,13 @@ const handleMedicineSearch = async (searchTerm) => {
                       );
                     }
                   }}
-                  onClose={() => {
-                    handleRemoveSymptoms(symptom.id);
-                    setPrefilledObservations(
-                      prefilledObservations?.filter(
-                        (e) => e?.data?.symptomes_fk !== symptom.id
-                      )
-                    );
-                    setPrefilledDiagnosis(
-                      prefilledDiagnosis?.filter(
-                        (e) => e?.data?.symptomes_fk !== symptom.id
-                      )
-                    );
-                  }}
                 >
-                  {symptom.symptomes} {severityText}
-                </Tag>
+                  {label}
+                </button>
               );
             })}
         </div>
-      </>
+      </div>
     )}
   </div>
 )}

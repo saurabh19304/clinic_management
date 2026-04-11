@@ -3,11 +3,19 @@ import axios from "axios";
 // ── NHPR Registration API calls (ABDM backend) ──
 
 export const nhprIdentityInitiate = async ({ mode, identityNumber, consentAccepted }) => {
-  const response = await axios.post("/apiV1/abdm/nhpr/identity/initiate/", {
-    mode,
-    identityNumber,
-    consentAccepted,
-  });
+  const cookieToken = document.cookie.replace(
+    /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+    "$1"
+  );
+  const authToken = cookieToken || localStorage.getItem("authToken");
+
+  const headers = authToken ? { Authorization: `JWT ${authToken}` } : {};
+
+  const response = await axios.post(
+    "/apiV1/abdm/nhpr/identity/initiate/",
+    { mode, identityNumber, consentAccepted },
+    { headers }
+  );
   return response.data;
 };
 

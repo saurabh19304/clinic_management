@@ -51,7 +51,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "GENERATE_SOURCEMAP=false react-scripts build",
+    "build": "cross-env GENERATE_SOURCEMAP=false react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
@@ -72,7 +72,9 @@
     },
     "overrides": [
       {
-        "files": ["src/App/page/PrescriptionModel/index.js"],
+        "files": [
+          "src/App/page/PrescriptionModel/index.js"
+        ],
         "rules": {
           "react-hooks/exhaustive-deps": "off"
         }
@@ -94,6 +96,7 @@
   "devDependencies": {
     "@babel/plugin-proposal-private-methods": "^7.18.6",
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
+    "cross-env": "^10.1.0",
     "prettier": "^3.5.3"
   },
   "browser": {
