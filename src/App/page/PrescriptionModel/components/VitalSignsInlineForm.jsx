@@ -46,6 +46,7 @@ function ValueUnitSplit({
   max,
   step,
   inputClassName = "",
+  placeholder,
 }) {
   return (
     <div className={`vs-value-unit ${inputClassName}`}>
@@ -58,6 +59,13 @@ function ValueUnitSplit({
         value={value}
         onChange={onChange}
         controls={false}
+        placeholder={placeholder}
+        type="number"
+        onKeyPress={(event) => {
+          if (!/[0-9.]/.test(event.key)) {
+            event.preventDefault();
+          }
+        }}
       />
       <span className="vs-value-unit__divider" aria-hidden />
       <Select
@@ -82,7 +90,7 @@ function ValueUnitSplit({
   );
 }
 
-function ValueUnitText({ value, onChange, unitLabel }) {
+function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
   return (
     <div className="vs-value-unit">
       <InputNumber
@@ -91,6 +99,13 @@ function ValueUnitText({ value, onChange, unitLabel }) {
         value={value}
         onChange={onChange}
         controls={false}
+        placeholder={placeholder}
+        type="number"
+        onKeyPress={(event) => {
+          if (!/[0-9.]/.test(event.key)) {
+            event.preventDefault();
+          }
+        }}
       />
       <span className="vs-value-unit__divider" aria-hidden />
       <div className="vs-value-unit__unit vs-value-unit__unit--text">{unitLabel}</div>
@@ -106,9 +121,12 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
 
   const d = (key) => {
     const v = vitalSign?.[key];
-    if (v === "" || v === null || v === undefined) return VITAL_SIGNS_MOCK_DEFAULTS[key];
+    // Allow empty string or null to be passed to InputNumber so it can be cleared
+    if (v === "" || v === null || v === undefined) return null;
     return v;
   };
+
+  const p = (key) => VITAL_SIGNS_MOCK_DEFAULTS?.[key]?.toString() || "";
 
   return (
     <div className="vs-form-card">
@@ -116,8 +134,9 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
         <SplitField label="Weight" className="vs-split-field--metric">
           <ValueUnitSplit
             value={d("weight")}
+            placeholder={p("weight")}
             onChange={(v) => patch({ weight: v })}
-            unitValue={d("weight_unit")}
+            unitValue={d("weight_unit") || VITAL_SIGNS_MOCK_DEFAULTS.weight_unit}
             onUnitChange={(v) => patch({ weight_unit: v })}
             unitOptions={["kg", "lbs", "g"]}
             min={0}
@@ -127,8 +146,9 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
         <SplitField label="Height" className="vs-split-field--metric">
           <ValueUnitSplit
             value={d("height")}
+            placeholder={p("height")}
             onChange={(v) => patch({ height: v })}
-            unitValue={d("height_unit")}
+            unitValue={d("height_unit") || VITAL_SIGNS_MOCK_DEFAULTS.height_unit}
             onUnitChange={(v) => patch({ height_unit: v })}
             unitOptions={["feet", "cm", "m"]}
             min={0}
@@ -137,8 +157,9 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
         <SplitField label="Temperature">
           <ValueUnitSplit
             value={d("temperature")}
+            placeholder={p("temperature")}
             onChange={(v) => patch({ temperature: v })}
-            unitValue={d("temperature_unit")}
+            unitValue={d("temperature_unit") || VITAL_SIGNS_MOCK_DEFAULTS.temperature_unit}
             onUnitChange={(v) => patch({ temperature_unit: v })}
             unitOptions={[
               { value: "f", label: "°F" },
@@ -147,10 +168,10 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
           />
         </SplitField>
         <SplitField label="Pulse">
-          <ValueUnitText value={d("pulse")} onChange={(v) => patch({ pulse: v })} unitLabel="Min" />
+          <ValueUnitText value={d("pulse")} placeholder={p("pulse")} onChange={(v) => patch({ pulse: v })} unitLabel="Min" />
         </SplitField>
         <SplitField label="SpO2">
-          <ValueUnitText value={d("spo2")} onChange={(v) => patch({ spo2: v })} unitLabel="%" />
+          <ValueUnitText value={d("spo2")} placeholder={p("spo2")} onChange={(v) => patch({ spo2: v })} unitLabel="%" />
         </SplitField>
       </div>
 
@@ -162,21 +183,35 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
                 className="vs-value-unit__value"
                 variant="borderless"
                 value={d("low_bp")}
+                placeholder={p("low_bp")}
                 onChange={(v) => patch({ low_bp: v })}
                 controls={false}
+                type="number"
+                onKeyPress={(event) => {
+                  if (!/[0-9.]/.test(event.key)) {
+                    event.preventDefault();
+                  }
+                }}
               />
               <span className="vs-bp-slash">/</span>
               <InputNumber
                 className="vs-value-unit__value"
                 variant="borderless"
                 value={d("high_bp")}
+                placeholder={p("high_bp")}
                 onChange={(v) => patch({ high_bp: v })}
                 controls={false}
+                type="number"
+                onKeyPress={(event) => {
+                  if (!/[0-9.]/.test(event.key)) {
+                    event.preventDefault();
+                  }
+                }}
               />
               <span className="vs-value-unit__divider" aria-hidden />
               <Select
                 className="vs-value-unit__unit"
-                value={d("bp_unit")}
+                value={d("bp_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bp_unit}
                 onChange={(v) => patch({ bp_unit: v })}
               >
                 <Select.Option value="MMHG">MMHG</Select.Option>
@@ -185,7 +220,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
               <span className="vs-value-unit__divider" aria-hidden />
               <Select
                 className="vs-value-unit__unit"
-                value={d("bp_position")}
+                value={d("bp_position") || VITAL_SIGNS_MOCK_DEFAULTS.bp_position}
                 onChange={(v) => patch({ bp_position: v })}
               >
                 <Select.Option value="Standing">Standing</Select.Option>
@@ -198,6 +233,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
         <SplitField label="Respiratory Rate">
           <ValueUnitText
             value={d("respiratory_rate")}
+            placeholder={p("respiratory_rate")}
             onChange={(v) => patch({ respiratory_rate: v })}
             unitLabel="bpm"
           />
@@ -205,15 +241,16 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
         <SplitField label="Head Circumference">
           <ValueUnitText
             value={d("head_circumference")}
+            placeholder={p("head_circumference")}
             onChange={(v) => patch({ head_circumference: v })}
             unitLabel="cm"
           />
         </SplitField>
         <SplitField label="Waist">
-          <ValueUnitText value={d("waist")} onChange={(v) => patch({ waist: v })} unitLabel="cm" />
+          <ValueUnitText value={d("waist")} placeholder={p("waist")} onChange={(v) => patch({ waist: v })} unitLabel="cm" />
         </SplitField>
         <SplitField label="Hip">
-          <ValueUnitText value={d("hip")} onChange={(v) => patch({ hip: v })} unitLabel="cm" />
+          <ValueUnitText value={d("hip")} placeholder={p("hip")} onChange={(v) => patch({ hip: v })} unitLabel="cm" />
         </SplitField>
       </div>
 
@@ -223,8 +260,9 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
           <SplitField label="BMI" className="vs-split-field--metric">
             <ValueUnitSplit
               value={d("bmi")}
+              placeholder={p("bmi")}
               onChange={(v) => patch({ bmi: v })}
-              unitValue={d("bmi_unit")}
+              unitValue={d("bmi_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bmi_unit}
               onUnitChange={(v) => patch({ bmi_unit: v })}
               unitOptions={["KG./2", "kg/m²"]}
               min={0}
@@ -233,8 +271,9 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
           <SplitField label="BSA" className="vs-split-field--metric">
             <ValueUnitSplit
               value={d("bsa")}
+              placeholder={p("bsa")}
               onChange={(v) => patch({ bsa: v })}
-              unitValue={d("bsa_unit")}
+              unitValue={d("bsa_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bsa_unit}
               onUnitChange={(v) => patch({ bsa_unit: v })}
               unitOptions={["M2", "m²"]}
               min={0}

@@ -1,4 +1,4 @@
-import {
+﻿import {
   CloseCircleFilled,
   CloseOutlined,
   DeleteOutlined,
@@ -19,6 +19,9 @@ import {
   BulbOutlined,
   HolderOutlined,
   UserOutlined,
+  CopyOutlined,
+  FileTextOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -85,6 +88,7 @@ import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHyperten
 import MedicalHistoryDrinkingWaterModal from "./components/MedicalHistoryDrinkingWaterModal";
 import MedicalHistoryDiabetesMellitusModal from "./components/MedicalHistoryDiabetesMellitusModal";
 import MedicalHistoryStomachPainModal from "./components/MedicalHistoryStomachPainModal";
+import MedicalHistoryAllergicInformationModal from "./components/MedicalHistoryAllergicInformationModal";
 import VitalSignsInlineForm from "./components/VitalSignsInlineForm";
 
 const capitalizeFirstLetter = (str) => {
@@ -255,6 +259,9 @@ function PrescriptionModel() {
   const [showDetails, setShowDetails] = useState(false);
   const [historyModal, setHistoryModal] = useState(false);
   const [history, setHistory] = useState([]);
+  const [pastMedsModal, setPastMedsModal] = useState(false);
+  const [pastMedsHistory, setPastMedsHistory] = useState([]);
+  const [pastMedsLoading, setPastMedsLoading] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState();
   const [medicinalNote, setMedicinalNote] = useState({
@@ -313,6 +320,11 @@ function PrescriptionModel() {
     notes: "",
   });
   const [hypertensionModalOpen, setHypertensionModalOpen] = useState(false);
+  const [allergicInformationModalOpen, setAllergicInformationModalOpen] = useState(false);
+  const [medicalHistoryAllergicInformationDetail, setMedicalHistoryAllergicInformationDetail] = useState({
+    severity: null,
+    notes: "",
+  });
   const [medicalHistoryHypertensionDetail, setMedicalHistoryHypertensionDetail] = useState({
     familyMembers: [],
     customMembers: [],
@@ -386,7 +398,7 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
 
   const validateSymptomInput = (input) => {
     // const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
-    const validRegex = /^[A-Za-z0-9 @#Â£_&\-?/)(.,:]+$/;
+    const validRegex = /^[A-Za-z0-9 @#Ã‚Â£_&\-?/)(.,:]+$/;
 
     return validRegex.test(input);
   };
@@ -870,7 +882,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     setVitalSettingsModalOpen(false);
   }, [vitalSettingsDraftRows]);
 
-  // â”€â”€ Predictive EMR Autosuggestion Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬ Predictive EMR Autosuggestion Engine Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   // Called whenever the doctor adds/removes any item across all 7 EMR fields.
   // Debounced at 400ms so rapid chip clicks don't spam the server.
   const fetchSmartSuggestions = useCallback(() => {
@@ -910,7 +922,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
         if (response?.data) {
           _setSmartSuggestions(response.data);
 
-          // Override symptom chips: convert suggested_symptoms strings â†’ mostUsedSymptoms format
+          // Override symptom chips: convert suggested_symptoms strings Ã¢â€ â€™ mostUsedSymptoms format
           if (Array.isArray(response.data.suggested_symptoms) && response.data.suggested_symptoms.length > 0) {
             const newSymptomChips = response.data.suggested_symptoms.map((name, idx) => ({
               value: name,
@@ -920,7 +932,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setMostUsedSymptoms(newSymptomChips);
           }
 
-          // Override lab test chips: convert suggested_lab_test strings â†’ mostUsedLabTests format
+          // Override lab test chips: convert suggested_lab_test strings Ã¢â€ â€™ mostUsedLabTests format
           if (Array.isArray(response.data.suggested_lab_test) && response.data.suggested_lab_test.length > 0) {
             const newLabChips = response.data.suggested_lab_test.map((name, idx) => ({
               value: name,
@@ -930,7 +942,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setMostUsedLabTests(newLabChips);
           }
 
-          // Override advice chips: convert suggested_advice strings â†’ recentAdvice format
+          // Override advice chips: convert suggested_advice strings Ã¢â€ â€™ recentAdvice format
           if (Array.isArray(response.data.suggested_advice) && response.data.suggested_advice.length > 0) {
             const newAdviceChips = response.data.suggested_advice.map((text, idx) => ({
               id: `smart-adv-${idx}`,
@@ -939,7 +951,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             setRecentAdvice(newAdviceChips);
           }
 
-          // Override instruction chips: convert suggested_instructions strings â†’ recentInstructions format
+          // Override instruction chips: convert suggested_instructions strings Ã¢â€ â€™ recentInstructions format
           if (Array.isArray(response.data.suggested_instructions) && response.data.suggested_instructions.length > 0) {
             const newInstrChips = response.data.suggested_instructions.map((text, idx) => ({
               id: `smart-instr-${idx}`,
@@ -975,7 +987,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             });
           }
 
-          // Override medicine chips: convert suggested_medicines strings â†’ preLoadedPresMedicineList format
+          // Override medicine chips: convert suggested_medicines strings Ã¢â€ â€™ preLoadedPresMedicineList format
           if (Array.isArray(response.data.suggested_medicines) && response.data.suggested_medicines.length > 0) {
             const newMedicineChips = response.data.suggested_medicines.map((name, idx) => ({
               value: name,
@@ -991,7 +1003,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
           }
         }
       } catch (err) {
-        // Silently fail â€” suggestions are non-critical; don't disrupt the doctor's workflow
+        // Silently fail Ã¢â‚¬â€ suggestions are non-critical; don't disrupt the doctor's workflow
         console.warn('[SmartSuggestions] Failed to fetch:', err?.response?.status, err?.message);
       }
     }, 400);
@@ -1024,7 +1036,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     fetchSmartSuggestions,
     patient?.appointment_id,
   ]);
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
   const todayKey = dayjs().format('YYYY-MM-DD');
   const draftStorageKey = doctorId && patientId
@@ -2220,7 +2232,26 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       setStomachPainModalOpen(true);
       return;
     }
+    if (item === "Allergic Information" || item === "Allergic information") {
+      setAllergicInformationModalOpen(true);
+      return;
+    }
     toggleMedicalHistoryGroup(item);
+  };
+
+  const handleAllergicInformationModalSave = (detail) => {
+    setMedicalHistoryAllergicInformationDetail(detail);
+    setSelectedMedicalHistoryGroups((prev) =>
+      prev.includes("Allergic Information") ? prev : [...prev, "Allergic Information"]
+    );
+  };
+
+  const handleAllergicInformationModalDelete = () => {
+    setMedicalHistoryAllergicInformationDetail({
+      severity: null,
+      notes: "",
+    });
+    setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Allergic Information"));
   };
 
   const handleT2dmModalSave = (detail) => {
@@ -2624,6 +2655,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setPrescriptionIds(Array.from(nextIds));
     setValue("");
     setOptions([]);
+
+    // Auto-advance: open Investigations accordion as next step
+    setOpenSubSections(prev => new Set([...prev, 'investigations']));
   }, [isDrugDuplicate, prescription, prescriptionIds]);
 
   // Update the addDrugHandler function
@@ -2911,7 +2945,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
-    
+
+    // Auto-advance: open Findings accordion as next step
+    setOpenSubSections(prev => new Set([...prev, 'findings']));
+
     // Fetch related diagnosis and observations
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
@@ -3056,7 +3093,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   //       dayofweek: dayOfWeekStr
   //     };
 
-  //     console.log("ðŸ¤– Fetching AI Recommendations with payload:", payload);
+  //     console.log("Ã°Å¸Â¤â€“ Fetching AI Recommendations with payload:", payload);
 
   //     // -----------------------------------------------------
   //     // 5. POST REQUEST
@@ -3140,10 +3177,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   //       setMostUsedLabTests(labOptions);
   //     }
 
-  //     console.log("âœ… AI Recommendations loaded successfully.");
+  //     console.log("Ã¢Å“â€¦ AI Recommendations loaded successfully.");
 
   //   } catch (error) {
-  //     console.warn("âš ï¸ AI Prediction failed or timed out, falling back to Catalog APIs.");
+  //     console.warn("Ã¢Å¡Â Ã¯Â¸Â AI Prediction failed or timed out, falling back to Catalog APIs.");
       
   //     // -----------------------------------------------------
   //     // 7. FALLBACK LOGIC
@@ -3500,6 +3537,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
   setDiagnosisField("");
   setDiagnosisOptions([]);
+
+  // Auto-advance: open Medicine List accordion as next step
+  setOpenSubSections(prev => new Set([...prev, 'medicine-list']));
 }, [selectedDiagnosis]);
 
   useEffect(() => {
@@ -3555,6 +3595,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     // Add the lab test if it's not a duplicate
     setLabTest(prev => [...prev, selectedOption.data].filter(Boolean));
     setLabTestFieldValue("");
+
+    // Auto-advance: open Advice accordion as next step
+    setOpenSubSections(prev => new Set([...prev, 'advice']));
   }, [labTest]);
   
   const handleRemoveLabTest = useCallback((id) => {
@@ -3753,7 +3796,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   const saveNewInvestigationsToCatalog = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
     if (!branchId) {
-      console.error('âŒ No branch ID found for saving investigations');
+      console.error('Ã¢ÂÅ’ No branch ID found for saving investigations');
       return;
     }
 
@@ -3778,7 +3821,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
-    console.log('ðŸ“¤ Attempting to save new investigations:', newInvestigations);
+    console.log('Ã°Å¸â€œÂ¤ Attempting to save new investigations:', newInvestigations);
 
     try {
       const response = await axios.post(
@@ -3812,7 +3855,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
-      console.log(`âš ï¸ Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
+      console.log(`Ã¢Å¡Â Ã¯Â¸Â Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
       // Show info message but continue with preview
       message.info(
         `Some investigations are incomplete`,
@@ -4043,7 +4086,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 //   // Backward compatibility - map findings to observation_str
 //   observation_str: [findings || []],
 
-     // ðŸ”¥ CRITICAL FIX: Properly include findings and observations
+     // Ã°Å¸â€Â¥ CRITICAL FIX: Properly include findings and observations
     findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
     findings_file: findingsFile,
     observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
@@ -4086,7 +4129,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     formValue.prescription = prescriptionData;
 
     try {
-      console.log('ðŸ“¤ Submitting prescription with POST request...');
+      console.log('Ã°Å¸â€œÂ¤ Submitting prescription with POST request...');
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
       console.log('Prescription POST request successful:', res.status);
       
@@ -4457,7 +4500,7 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
-      console.log(`ðŸ” Loading investigation templates from backend for branch: ${branchId}`);
+      console.log(`Ã°Å¸â€Â Loading investigation templates from backend for branch: ${branchId}`);
 
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
@@ -4472,15 +4515,15 @@ const loadLastCaseData = useCallback(async () => {
           parameter: capitalizeFirstLetter(template.parameter)
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
-        console.log(`âœ… Loaded ${capitalizedTemplates.length} investigation templates from backend`);
+        console.log(`Ã¢Å“â€¦ Loaded ${capitalizedTemplates.length} investigation templates from backend`);
       } else {
         setAllInvestigationTemplates([]);
-        console.log(`âš ï¸ No investigation templates found in backend response`);
+        console.log(`Ã¢Å¡Â Ã¯Â¸Â No investigation templates found in backend response`);
       }
     } catch (error) {
       // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
-      console.log(`âŒ Failed to load investigation templates from backend:`, error.message);
+      console.log(`Ã¢ÂÅ’ Failed to load investigation templates from backend:`, error.message);
 
       // Silently handle the error - don't show UI message
     }
@@ -4494,11 +4537,11 @@ const loadLastCaseData = useCallback(async () => {
 
     const branchId = dataValue?.dataState?.selectedBranch;
     if (!branchId) {
-      console.error('âŒ No branch ID for investigation search');
+      console.error('Ã¢ÂÅ’ No branch ID for investigation search');
       return [];
     }
 
-    console.log(`ðŸ” Searching investigations: "${searchTerm}" for branch ${branchId}`);
+    console.log(`Ã°Å¸â€Â Searching investigations: "${searchTerm}" for branch ${branchId}`);
 
     try {
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
@@ -4508,7 +4551,7 @@ const loadLastCaseData = useCallback(async () => {
         }
       });
 
-      console.log('ðŸ” Search results:', response.data);
+      console.log('Ã°Å¸â€Â Search results:', response.data);
 
       const data = response.data || [];
       if (Array.isArray(data)) {
@@ -4519,11 +4562,11 @@ const loadLastCaseData = useCallback(async () => {
           data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
         setInvestigationOptions(options);
-        console.log(`âœ… Found ${options.length} investigations from backend for "${searchTerm}"`);
+        console.log(`Ã¢Å“â€¦ Found ${options.length} investigations from backend for "${searchTerm}"`);
       }
       return data;
     } catch (error) {
-      console.error('âŒ Search failed:', {
+      console.error('Ã¢ÂÅ’ Search failed:', {
         status: error.response?.status,
         data: error.response?.data,
         url: error.config?.url
@@ -4541,7 +4584,7 @@ const loadLastCaseData = useCallback(async () => {
       }));
 
       setInvestigationOptions(options);
-      console.log(`ðŸ“‹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
+      console.log(`Ã°Å¸â€œâ€¹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
       return []; // Return empty array on error
     }
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
@@ -4838,6 +4881,31 @@ const loadLastCaseData = useCallback(async () => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
       });
   }, []);
+
+  const fetchPastMedicines = useCallback(async () => {
+    if (!patient?.id) return;
+    setPastMedsLoading(true);
+    try {
+      const res = await axios.get('apiV1/prescription/', {
+        params: { patient: patient.id, ordering: '-created_at' },
+      });
+      const records = (res?.data || []).map((record) => {
+        const meds = record?.prescription?.prescription ?? [];
+        return {
+          date: moment(record?.created_at).format('D MMMM YYYY'),
+          rawDate: record?.created_at,
+          medicines: meds,
+          prescriptionId: record?.id,
+          prescriptionData: record?.prescription,
+        };
+      }).filter(r => r.medicines.length > 0);
+      setPastMedsHistory(records);
+    } catch (err) {
+      message.error('Could not load past medicines');
+    } finally {
+      setPastMedsLoading(false);
+    }
+  }, [patient?.id]);
 
   const onAddNewDrugDrawerClose = useCallback(() => {
     setOpenDrawer(false);
@@ -5165,15 +5233,17 @@ const _renderSymptomTags = useCallback(() => {
     const isSelected = selectedSymptoms.some(item => item.id === symptom.data.id);
     const severityData = symptomSeverityData[symptom.data.id];
     const severityText = getSeverityText(severityData);
+    const isSmart = !!symptom.data?._isSmart;
 
     return (
       <Tag
         key={`most-${symptom.data.id}`}
-        className="m-1 th-pointer"
+        className={`m-1 th-pointer${isSmart ? ' emr-smart-chip' : ''}`}
         style={{ cursor: "pointer", fontSize: "16px" }}
         color={!isSelected ? getRandomColor(index) : ""}
         onClick={() => handleTagClick(symptom, isSelected, symptom.value)}
       >
+        {isSmart && <span className="emr-smart-badge">âœ¦</span>}
         {symptom.value} {severityText}
       </Tag>
     );
@@ -5260,9 +5330,10 @@ const _renderSymptomTags = useCallback(() => {
           key={index + each}
           color={""}
           className="th-pointer accordion-shared-chip findings-open-chip-tag is-selected"
-          style={{ cursor: "pointer" }}
-          onClick={(e) => {
-            e.preventDefault(); // prevents click bubbling to `onClose`
+          style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+          closable
+          onClose={(e) => {
+            e.preventDefault();
             const valueToRemove = each?.value || each;
             setFindings(findings.filter(
               (item) => item !== valueToRemove && item?.value !== valueToRemove
@@ -5293,16 +5364,20 @@ const _renderSymptomTags = useCallback(() => {
           result.push(
             <Tag
               key={`${key}-${valueToToggle}`}
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
               color={""}
               className={`th-pointer accordion-shared-chip findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
-              onClick={() => {
+              closable={isSelected}
+              onClose={(e) => {
+                e.preventDefault();
                 if (isSelected) {
-                  // remove
                   setFindings(
                     findings.filter((item) => item !== valueToToggle)
                   );
-                } else {
+                }
+              }}
+              onClick={() => {
+                if (!isSelected) {
                   // add
                   setFindings([...findings, valueToToggle]);
                 }
@@ -5339,11 +5414,12 @@ const _renderSymptomTags = useCallback(() => {
     const result = filteredDiagnosis?.map((each, index) => (
       <Tag
         key={index + each}
-        className="th-pointer accordion-shared-chip diagnosis-open-chip is-selected"
-        style={{ cursor: "pointer" }}
         color={""}
-        onClick={(e) => {
-          e.preventDefault(); // prevents click bubbling to `onClick`
+        className="th-pointer accordion-shared-chip findings-open-chip-tag is-selected"
+        style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+        closable
+        onClose={(e) => {
+          e.preventDefault();
           if (selectedDiagnosis?.some(
             (item) => item?.symptomes === each?.symptomes || item?.value === each?.value
           )) {
@@ -5388,9 +5464,10 @@ const _renderSymptomTags = useCallback(() => {
               return (
                 <Tag
                   key={each?.value}
-                  style={{ cursor: "pointer" }}
+                  title={each?.value}
                   color={""}
-                  className={`th-pointer accordion-shared-chip diagnosis-open-chip ${isSelected ? "is-selected" : ""}`}
+                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                  className={`th-pointer accordion-shared-chip findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
                   onClick={() => {
                     const valueToToggle = each?.value;
                     if (
@@ -5871,7 +5948,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       >
                         <span>
                           <i className="th-grey fas fa-temperature-high mx-2"></i>
-                          {vitalSign?.temperature}Â° F
+                          {vitalSign?.temperature}Ã‚Â° F
                         </span>
                       </Tag>
                     )}
@@ -6289,10 +6366,23 @@ const handleMedicineSearch = async (searchTerm) => {
                 secondaryYesNo: null,
                 notes: "",
               });
+              setAllergicInformationModalOpen(false);
+              setMedicalHistoryAllergicInformationDetail({
+                severity: null,
+                notes: "",
+              });
             }}>
               Clear all
             </Button>
-            <Button className="medical-history-past-btn">Past</Button>
+            <Button
+              className="medical-history-past-btn"
+              onClick={() => {
+                setPastMedsModal(true);
+                fetchPastMedicines();
+              }}
+            >
+              Past
+            </Button>
             <Button
               className="medical-history-close-btn"
               shape="circle"
@@ -6387,6 +6477,14 @@ const handleMedicineSearch = async (searchTerm) => {
           initialValues={medicalHistoryT2dmDetail}
           onSave={handleT2dmModalSave}
           onDelete={handleT2dmModalDelete}
+        />
+
+        <MedicalHistoryAllergicInformationModal
+          open={allergicInformationModalOpen}
+          onClose={() => setAllergicInformationModalOpen(false)}
+          initialValues={medicalHistoryAllergicInformationDetail}
+          onSave={handleAllergicInformationModalSave}
+          onDelete={handleAllergicInformationModalDelete}
         />
 
         <MedicalHistoryHypertensionModal
@@ -6486,7 +6584,7 @@ const handleMedicineSearch = async (searchTerm) => {
             `BP ${vitalSign.low_bp}/${vitalSign.high_bp}`,
         ]
           .filter(Boolean)
-          .join(" Â· ");
+          .join(" Ã‚Â· ");
 
         return vitalSummary ? <div className="vs-collapsed-summary">{vitalSummary}</div> : null;
       })()
@@ -6860,10 +6958,19 @@ const handleMedicineSearch = async (searchTerm) => {
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('findings')}
                       >
-                        <div className="findings-open-heading d-flex align-items-center">
-                          <span className="findings-open-heading-accent" aria-hidden />
-                          <h5 className="findings-open-heading-title">Findings</h5>
-                        </div>
+                        {!openSubSections.has("findings") ? (
+                          <SectionHeader
+                            title={"Findings"}
+                            icon={<i className="fas fa-search" />}
+                            iconBgColor={"#01549a"}
+                            iconColor={"#fff"}
+                          />
+                        ) : (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" aria-hidden />
+                            <h5 className="findings-open-heading-title">Findings</h5>
+                          </div>
+                        )}
                         <div
                           className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
                           onClick={(e) => e.stopPropagation()}
@@ -6872,7 +6979,7 @@ const handleMedicineSearch = async (searchTerm) => {
                             <>
                               <Button
                                 className="findings-open-action-btn"
-                                icon={<HistoryOutlined />}
+                                icon={<FileTextOutlined />}
                                 onClick={() => {
                                   setHistoryModal(true);
                                   fetchPrescriptionHistory({
@@ -6896,16 +7003,12 @@ const handleMedicineSearch = async (searchTerm) => {
                                 className="findings-open-close-btn"
                                 shape="circle"
                                 icon={<CloseOutlined />}
-                                onClick={closeSubSection}
+                                onClick={(e) => closeSubSection(e, 'findings')}
                                 aria-label="Close findings section"
                               />
                             </>
                           ) : (
-                            <img
-                              src={AccordionTriangleArrow}
-                              alt="toggle"
-                              className={`clinic-notes-arrow-icon ${openSubSections.has("findings") ? "open" : ""}`}
-                            />
+                            renderAccordionToggle("findings", "Close findings section")
                           )}
                         </div>
                       </div>
@@ -6916,8 +7019,8 @@ const handleMedicineSearch = async (searchTerm) => {
                             {findings?.map((each, index) => (
                               <Tag
                                 key={index + each}
-                                className="th-pointer my-1"
-                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                className="th-pointer my-1 findings-open-chip-tag is-selected"
+                                style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
                                 closable={findings?.some(
                                   (item) => item === each || item?.value === each
                                 )}
@@ -6928,15 +7031,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                     (item) => item !== valueToRemove && item?.value !== valueToRemove
                                   ));
                                 }}
-                                color={
-                                  !findings?.some(
-                                    (item) =>
-                                      item === each?.value ||
-                                      item === each
-                                  )
-                                    ? getRandomColor(index)
-                                    : ""
-                                }
+                                color={""}
                                 onClick={() => {
                                   if (
                                     !findings?.some(
@@ -6988,7 +7083,7 @@ const handleMedicineSearch = async (searchTerm) => {
                               }}
                             >
                               <span>Select Groups</span>
-                              <RightOutlined className="findings-open-select-caret" />
+                              <DownOutlined className="findings-open-select-caret" />
                             </Button>
                           </div>
 
@@ -7004,18 +7099,23 @@ const handleMedicineSearch = async (searchTerm) => {
                                 <Tag
                                   key={index + valueToToggle}
                                   className={`mt-1 th-pointer findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
-                                  style={{ cursor: "pointer" }}
+                                  style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                                   color={""}
+                                  closable={isSelected}
+                                  onClose={(e) => {
+                                    e.preventDefault();
+                                    if (isSelected) {
+                                      setFindings((findings || []).filter(
+                                        (item) => item !== valueToToggle && item?.value !== valueToToggle
+                                      ));
+                                    }
+                                  }}
                                   onClick={() => {
                                     if (!isSelected) {
                                       setFindings([
                                         ...(findings || []),
                                         valueToToggle,
                                       ]);
-                                    } else {
-                                      setFindings((findings || []).filter(
-                                        (item) => item !== valueToToggle && item?.value !== valueToToggle
-                                      ));
                                     }
                                   }}
                                 >
@@ -7023,7 +7123,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 </Tag>
                               );
                             })}
-                            {renderFindingsSuggestionTags()}
+                             {renderFindingsSuggestionTags()}
                           </div>
                         </div>
                       )}
@@ -7031,19 +7131,65 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
 
                   {getEmrSetting('diagnosis', 'show') && (
-                    <div ref={diagnosisRef} id="diagnosis" className={`clinic-notes-accordion ${openSubSections.has("diagnosis") ? "is-open" : ""}`}>
+                    <div ref={diagnosisRef} id="diagnosis" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("diagnosis") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('diagnosis')}
                       >
-                        <SectionHeader
-                          title={"Diagnosis"}
-                          icon={<i className="fas fa-stethoscope"></i>}
-                          iconBgColor={"#908BD2"}
-                          iconColor={"#fff"}
-                        />
-                        {renderAccordionToggle("diagnosis", "Close diagnosis section")}
+                        {!openSubSections.has("diagnosis") ? (
+                          <SectionHeader
+                            title={"Diagnosis"}
+                            icon={<i className="fas fa-stethoscope" />}
+                            iconBgColor={"#908BD2"}
+                            iconColor={"#fff"}
+                          />
+                        ) : (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" aria-hidden />
+                            <h5 className="findings-open-heading-title">Diagnosis</h5>
+                          </div>
+                        )}
+                        <div
+                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openSubSections.has("diagnosis") ? (
+                            <>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<FileTextOutlined />}
+                                onClick={() => {
+                                  setHistoryModal(true);
+                                  fetchPrescriptionHistory({
+                                    patient: patient?.id,
+                                    doctor: dataValue?.dataState?.selectedDoctor,
+                                  });
+                                }}
+                              >
+                                Past Complaints
+                              </Button>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={() => {
+                                  message.info("Diagnosis groups will be available soon");
+                                }}
+                              >
+                                Create Group
+                              </Button>
+                              <Button
+                                className="findings-open-close-btn"
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                onClick={(e) => closeSubSection(e, 'diagnosis')}
+                                aria-label="Close diagnosis section"
+                              />
+                            </>
+                          ) : (
+                            renderAccordionToggle("diagnosis", "Close diagnosis section")
+                          )}
+                        </div>
                       </div>
                       {!openSubSections.has('diagnosis') ?
                         <>
@@ -7054,8 +7200,8 @@ const handleMedicineSearch = async (searchTerm) => {
                               return (
                                 <Tag
                                   key={`${id}-${index}`}
-                                  className="th-pointer my-1"
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  className="th-pointer my-1 findings-open-chip-tag is-selected"
+                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
                                   closable
                                   onClose={(e) => {
                                     e.preventDefault();
@@ -7065,7 +7211,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                       return itemId !== id;
                                     }));
                                   }}
-                                  color={getRandomColor(index)}
+                                  color={""}
                                 >
                                   {label || 'Unknown'}
                                 </Tag>
@@ -7076,73 +7222,75 @@ const handleMedicineSearch = async (searchTerm) => {
                         </>
                         :
                         <>
-                          <div>
-                            <AutoComplete
-                          size="large"
-                          className="w-100 my-2"
-                          value={diagnosisField}
-                          options={diagnosisOptions}
-                          style={{ width: 200 }}
-                          onSelect={(value, option) => {
-                            onDiagnosisSelect(value, option);
-                          }}
-                          placeholder={
-                            <div>
-                              <SearchOutlined /> Search Diagnosis...
-                            </div>
-                          }
-                          onChange={(newValue) => {
-                            setDiagnosisField(newValue);
-                          }}
-                          onKeyPress={(e) => {
-                            if (
-                              e.key === "Enter" &&
-                              !diagnosisLoading &&
-                              diagnosisField &&
-                              diagnosisField?.length > 3
-                            ) {
-                              handleAddSymptom(
-                                "Diagnosis",
-                                diagnosisField
-                              );
-                            }
-                          }}
-                         suffixIcon={
-                                diagnosisLoading ? (
-                                  <Spin />
-                                ) : diagnosisField && diagnosisField?.length ? (
-                                  <div
-                                    style={{
-                                      pointerEvents: "auto", // ensures suffix icon accepts clicks
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                    }}
-                                  >
-                                    <Button
-                                      type="primary"
-                                      size="small"
-                                      onClick={() => handleAddSymptom("Diagnosis", diagnosisField)}
-                                      className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
+                          <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="complaints-open-search-row">
+                              <AutoComplete
+                                size="large"
+                                className="complaints-open-search"
+                                value={diagnosisField}
+                                options={diagnosisOptions}
+                                onSelect={(value, option) => {
+                                  onDiagnosisSelect(value, option);
+                                }}
+                                placeholder={
+                                  <div>
+                                    <SearchOutlined /> Search by name/number
+                                  </div>
+                                }
+                                onChange={(newValue) => {
+                                  setDiagnosisField(newValue);
+                                }}
+                                onKeyPress={(e) => {
+                                  if (
+                                    e.key === "Enter" &&
+                                    !diagnosisLoading &&
+                                    diagnosisField &&
+                                    diagnosisField?.length > 3
+                                  ) {
+                                    handleAddSymptom(
+                                      "Diagnosis",
+                                      diagnosisField
+                                    );
+                                  }
+                                }}
+                                suffixIcon={
+                                  diagnosisLoading ? (
+                                    <Spin />
+                                  ) : diagnosisField && diagnosisField?.length ? (
+                                    <div
                                       style={{
-                                        border: "none",
+                                        pointerEvents: "auto",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        padding: "0 8px",
                                       }}
                                     >
-                                      <EnterOutlined />
-                                    </Button>
-                                  </div>
-                                ) : (
-                                  ""
-                                )
-                              }
-
-
-                            />
-                                <div className="diagnosis-open-chip-grid d-flex flex-wrap">
+                                      <Button
+                                        type="primary"
+                                        size="small"
+                                        onClick={() => handleAddSymptom("Diagnosis", diagnosisField)}
+                                        style={{
+                                          border: "none",
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          padding: "0 8px",
+                                        }}
+                                      >
+                                        <EnterOutlined />
+                                      </Button>
+                                    </div>
+                                  ) : (
+                                    ""
+                                  )
+                                }
+                              />
+                              <Button className="complaints-open-select-groups-btn">
+                                <span>Select Groups</span>
+                                <DownOutlined className="findings-open-select-caret" />
+                              </Button>
+                            </div>
+                            <div className="complaints-open-groups-flow d-flex flex-wrap mt-3 gap-2">
                               {renderDiagnosisTags()}
                               {renderDiagnosisSuggestionTags()}
                             </div>
@@ -7153,19 +7301,63 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
 
                   {getEmrSetting('summary', 'show') && (
-                    <div ref={summaryRef} id="summary" className={`clinic-notes-accordion ${openSubSections.has("summary") ? "is-open" : ""}`}>
+                    <div ref={summaryRef} id="summary" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("summary") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         style={{ cursor: 'pointer' }}
                         onClick={() => toggleSubSection('summary')}
                       >
-                        <SectionHeader
-                          title={"Summary"}
-                          icon={<i className="fas fa-notes-medical"></i>}
-                          iconBgColor={"#CBB268"}
-                          iconColor={"#fff"}
-                        />
-                        {renderAccordionToggle("summary", "Close summary section")}
+                        {!openSubSections.has("summary") ? (
+                          <SectionHeader
+                            title={"Summary"}
+                            icon={<i className="fas fa-notes-medical" />}
+                            iconBgColor={"#CBB268"}
+                            iconColor={"#fff"}
+                          />
+                        ) : (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" style={{ backgroundColor: '#CBB268' }} aria-hidden />
+                            <h5 className="findings-open-heading-title">Summary</h5>
+                          </div>
+                        )}
+                        <div
+                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openSubSections.has("summary") ? (
+                            <>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<FileTextOutlined />}
+                                onClick={() => {
+                                  setHistoryModal(true);
+                                  fetchPrescriptionHistory({
+                                    patient: patient?.id,
+                                    doctor: dataValue?.dataState?.selectedDoctor,
+                                  });
+                                }}
+                              >
+                                Past Complaints
+                              </Button>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={() => message.info("Summary groups will be available soon")}
+                              >
+                                Create Group
+                              </Button>
+                              <Button
+                                className="findings-open-close-btn"
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                onClick={(e) => closeSubSection(e, 'summary')}
+                                aria-label="Close summary section"
+                              />
+                            </>
+                          ) : (
+                            renderAccordionToggle("summary", "Close summary section")
+                          )}
+                        </div>
                       </div>
                       {!openSubSections.has('summary') ?
                         <>
@@ -7174,8 +7366,8 @@ const handleMedicineSearch = async (searchTerm) => {
                               <Tag
                                 key={index + each}
                                 color={""}
-                                className="my-1"
-                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                className="my-1 findings-open-chip-tag is-selected"
+                                style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
                                 closable
                                 onClose={() => {
                                   let arr = summaries;
@@ -7190,76 +7382,77 @@ const handleMedicineSearch = async (searchTerm) => {
                         </>
                         :
                         <>
-                          <div style={{ position: "relative", width: "100%" }}>
-                            <Input
-                              onChange={(e) => setSummaryField(e.target.value)}
-                              size="large"
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && summaryField?.trim().length > 0) {
-                                  saveSummary(e);
-                                }
-                              }}
-                              value={summaryField}
-                              placeholder="Write Summary here..."
-                              suffix={
-                                summaryField?.trim().length > 0 ? (
-                                  <Button
-                                    type="primary"
-                                    size="small"
-                                    onClick={(e) => saveSummary(e)}
-                                    style={{
-                                      border: "none",
-                                      padding: "0 8px",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                      marginRight: "-8px", // Adjust positioning within suffix
-                                    }}
-                                  >
-                                    <EnterOutlined />
-                                  </Button>
-                                ) : (
-                                  <span style={{ fontSize: "12px", color: "#999" }}>
-                                    Press enter to save!
-                                  </span>
-                                )
-                              }
-                              style={{ width: "100%" }}
-                            />
-
-                            {summaries?.map((each, index) => (
-                              <Tag
-                                key={index}
-                                color={getRandomColor(index)}
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                closable
-                                onClose={() => {
-                                  let arr = summaries;
-                                  arr.splice(index, 1);
-                                  setSummaries([...arr]);
-                                }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                            {summaryTagList?.map((each) => (
-                              <Tag
-                                color="blue"
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                className="mt-1"
-                                onClick={() => {
-                                  const val = (each || '').trim();
-                                  const exists = (summaries || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
-                                  if (exists) {
-                                    message.info('Summary already added');
-                                    return;
+                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="findings-open-search-row">
+                              <Input
+                                className="findings-open-search"
+                                onChange={(e) => setSummaryField(e.target.value)}
+                                size="large"
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && summaryField?.trim().length > 0) {
+                                    saveSummary(e);
                                   }
-                                  setSummaries([...(summaries || []), each]);
                                 }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
+                                value={summaryField}
+                                placeholder="Write Summary here..."
+                                suffix={
+                                  summaryField?.trim().length > 0 ? (
+                                    <Button
+                                      type="primary"
+                                      size="small"
+                                      onClick={(e) => saveSummary(e)}
+                                      style={{
+                                        border: "none",
+                                        padding: "0 8px",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                      }}
+                                    >
+                                      <EnterOutlined />
+                                    </Button>
+                                  ) : (
+                                    <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                                      Press Enter
+                                    </span>
+                                  )
+                                }
+                              />
+                            </div>
+                            <div className="findings-open-chip-grid">
+                              {summaries?.map((each, index) => (
+                                <Tag
+                                  key={index}
+                                  color={""}
+                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                                  className="findings-open-chip-tag is-selected"
+                                  closable
+                                  onClose={() => {
+                                    let arr = [...summaries];
+                                    arr.splice(index, 1);
+                                    setSummaries(arr);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                              {summaryTagList?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="mt-1 th-pointer findings-open-chip-tag"
+                                  style={{ cursor: "pointer" }}
+                                  color={""}
+                                  onClick={() => {
+                                    const val = (each || '').trim();
+                                    const exists = (summaries || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
+                                    if (exists) { message.info('Summary already added'); return; }
+                                    setSummaries([...(summaries || []), each]);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
                           </div>
                         </>
                       }
@@ -7267,19 +7460,63 @@ const handleMedicineSearch = async (searchTerm) => {
                   )}
                   
                   {getEmrSetting('observations', 'show') && (
-                    <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion ${openSubSections.has("observations-sub") ? "is-open" : ""}`}>
+                    <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("observations-sub") ? "is-open" : ""}`}>
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
                         onClick={() => toggleSubSection('observations-sub')}
                         style={{ cursor: 'pointer' }}
                       >
-                        <SectionHeader
-                          title={"Observations"}
-                          icon={<i className="fas fa-eye"></i>}
-                          iconBgColor={"#6366F1"}
-                          iconColor={"#fff"}
-                        />
-                        {renderAccordionToggle("observations-sub", "Close observations section")}
+                        {!openSubSections.has("observations-sub") ? (
+                          <SectionHeader
+                            title={"Observations"}
+                            icon={<i className="fas fa-eye" />}
+                            iconBgColor={"#6366F1"}
+                            iconColor={"#fff"}
+                          />
+                        ) : (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" style={{ backgroundColor: '#6366F1' }} aria-hidden />
+                            <h5 className="findings-open-heading-title">Observations</h5>
+                          </div>
+                        )}
+                        <div
+                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openSubSections.has("observations-sub") ? (
+                            <>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<FileTextOutlined />}
+                                onClick={() => {
+                                  setHistoryModal(true);
+                                  fetchPrescriptionHistory({
+                                    patient: patient?.id,
+                                    doctor: dataValue?.dataState?.selectedDoctor,
+                                  });
+                                }}
+                              >
+                                Past Complaints
+                              </Button>
+                              <Button
+                                className="findings-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={() => message.info("Observation groups will be available soon")}
+                              >
+                                Create Group
+                              </Button>
+                              <Button
+                                className="findings-open-close-btn"
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                onClick={(e) => closeSubSection(e, 'observations-sub')}
+                                aria-label="Close observations section"
+                              />
+                            </>
+                          ) : (
+                            renderAccordionToggle("observations-sub", "Close observations section")
+                          )}
+                        </div>
                       </div>
                       {!openSubSections.has('observations-sub') ?
                         <>
@@ -7287,8 +7524,8 @@ const handleMedicineSearch = async (searchTerm) => {
                             {observations?.map((each, index) => (
                               <Tag
                                 key={index + each}
-                                className="th-pointer my-1"
-                                style={{ cursor: "pointer", fontSize: "16px" }}
+                                className="th-pointer my-1 findings-open-chip-tag is-selected"
+                                style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
                                 closable={observations?.some(
                                   (item) => item === each || item?.value === each
                                 )}
@@ -7299,15 +7536,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                     (item) => item !== valueToRemove && item?.value !== valueToRemove
                                   ));
                                 }}
-                                color={
-                                  !observations?.some(
-                                    (item) =>
-                                      item === each?.value ||
-                                      item === each
-                                  )
-                                    ? getRandomColor(index)
-                                    : ""
-                                }
+                                color={""}
                                 onClick={() => {
                                   if (
                                     !observations?.some(
@@ -7326,63 +7555,67 @@ const handleMedicineSearch = async (searchTerm) => {
                         </>
                         :
                         <>
-                          <div>
-                            <Input
-                              size="large"
-                              onChange={(e) => {
-                                setObservationField(e.target.value);
-                              }}
-                              onKeyDown={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  observationField?.length > 0
-                                ) {
-                                  saveObservation(e);
+                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="findings-open-search-row">
+                              <Input
+                                className="findings-open-search"
+                                size="large"
+                                onChange={(e) => setObservationField(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && observationField?.length > 0) {
+                                    saveObservation(e);
+                                  }
+                                }}
+                                value={observationField}
+                                placeholder="Write Observation here..."
+                                suffix={
+                                  observationField?.length > 0 ? (
+                                    <Button
+                                      type="primary"
+                                      size="small"
+                                      icon={<EnterOutlined />}
+                                      onClick={saveObservation}
+                                      style={{
+                                        border: "none",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        padding: "0 8px",
+                                        pointerEvents: "auto",
+                                      }}
+                                    />
+                                  ) : (
+                                    <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                                      Press Enter
+                                    </span>
+                                  )
                                 }
-                              }}
-                              value={observationField}
-                              placeholder="Write Observation here..."
-                              suffix={
-                                <Button
-                                  type="primary"
-                                  icon={<EnterOutlined />}
-                                  className="th-12 th-bg-primary text-white px-3 py-2 th-br-4 th-pointer"
-                                  size="small"
-                                  onClick={saveObservation}
-                                  hidden={observationField?.length === 0}
-                                  style={{ pointerEvents: "auto" }}
-                                >
-                                
-                                </Button>
-                              }
-                            />
-                            <div className="th-12">
-                              Press enter to save!
+                              />
                             </div>
-                            <div className="d-flex gap-3 flex-wrap">
+                            <div className="findings-open-chip-grid">
                               {observations?.map((each, index) => (
                                 <Tag
                                   key={index}
-                                  color={getRandomColor(index)}
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
+                                  color={""}
+                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                                  className="findings-open-chip-tag is-selected"
                                   closable
                                   onClose={() => {
-                                    let arr = observations;
+                                    let arr = [...observations];
                                     arr.splice(index, 1);
-                                    setObservations([...arr]);
+                                    setObservations(arr);
                                   }}
                                 >
                                   {each}
                                 </Tag>
                               ))}
-                              {observationTagList?.map((each) => (
+                              {observationTagList?.map((each, index) => (
                                 <Tag
-                                  color="blue"
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
-                                  className="mt-1"
-                                  onClick={() => {
-                                    setObservations([...observations, each]);
-                                  }}
+                                  key={index + each}
+                                  color=""
+                                  className="mt-1 th-pointer findings-open-chip-tag"
+                                  style={{ cursor: "pointer" }}
+                                  onClick={() => setObservations([...observations, each])}
                                 >
                                   {each}
                                 </Tag>
@@ -7412,16 +7645,74 @@ const handleMedicineSearch = async (searchTerm) => {
                     >
                       <div
                         className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                        onClick={() => toggleSubSection('medicine-list')}
                         style={{ cursor: 'pointer' }}
+                        onClick={() => toggleSubSection('medicine-list')}
                       >
-                        <SectionHeader
-                          title={"Medicines"}
-                          icon={<i className="fas fa-pills"></i>}
-                          iconBgColor={"#D43B15"}
-                          iconColor={"#fff"}
-                        />
-                        {renderAccordionToggle("medicine-list", "Close medicines section")}
+                        {!openSubSections.has("medicine-list") ? (
+                          <SectionHeader
+                            title={"Medicines"}
+                            icon={<i className="fas fa-pills"></i>}
+                            iconBgColor={"#D43B15"}
+                            iconColor={"#fff"}
+                          />
+                        ) : (
+                          <div className="complaints-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" style={{ backgroundColor: "#ca2a84" }} aria-hidden />
+                            <h5 className="complaints-open-heading-title" style={{ margin: 0, fontSize: "18px", fontWeight: "600", color: "#1e293b" }}>Medicines</h5>
+                          </div>
+                        )}
+                        <div
+                          className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openSubSections.has("medicine-list") ? (
+                            <>
+                              <Button
+                                className="complaints-open-action-btn"
+                                icon={<i className="fas fa-link" style={{ transform: "rotate(-45deg)", marginRight: 4 }} />}
+                                onClick={() => setOpenDrawer(true)}
+                              >
+                                Add Drug
+                              </Button>
+                              <Button
+                                className="complaints-open-action-btn"
+                                icon={<FileTextOutlined />}
+                                onClick={() => {
+                                  setPastMedsModal(true);
+                                  fetchPrescriptionHistory({
+                                    patient: patient?.id,
+                                    doctor: dataValue?.dataState?.selectedDoctor,
+                                  });
+                                }}
+                              >
+                                Past RX
+                              </Button>
+                              <Button
+                                className="complaints-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={() => setMedicineNameModal(true)}
+                              >
+                                Create Group
+                              </Button>
+                              <Button
+                                className="complaints-open-settings-btn"
+                                shape="circle"
+                                icon={<SettingOutlined />}
+                                onClick={() => message.info("Medicine settings will be available soon")}
+                              />
+                              <Button
+                                className="complaints-open-close-btn"
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                onClick={(e) => closeSubSection(e, 'medicine-list')}
+                                aria-label="Close medicines section"
+                                style={{ backgroundColor: "#4285f4", color: "white", border: "none" }}
+                              />
+                            </>
+                          ) : (
+                            renderAccordionToggle("medicine-list", "Close medicines section")
+                          )}
+                        </div>
                       </div>
                       <div
                         style={{
@@ -7429,55 +7720,72 @@ const handleMedicineSearch = async (searchTerm) => {
                         }}
                       >
                         {openSubSections.has('medicine-list') ? (
-                          <>
-                            <div
-                              className={`my-2 rounded`}
-                              style={{ flexWrap: "wrap" }}
-                            >
-                              {preLoadedPresMedicineList?.map((each, index) => (
-                                <Tag
-                                  key={each + index}
-                                  className="my-1"
-                                  style={{ cursor: "pointer", fontSize: "16px" }}
-                                  color={getRandomColor(index)}
-                                  onClick={() => {
-                                    onMedicineSelect(each?.value, each);
-                                  }}
-                                >
-                                  {each?.data?.product_name}
-                                </Tag>
-                              ))}
-                            </div>
-
-                            <div
-                              className="d-flex justify-content-end"
-                              style={{ gap: 2 }}
-                            >
-                              {prescription.length > 0 && (
-                                <div className="">
-                                  <Tag
-                                    onClick={() => {
-                                      setMedicineNameModal(true);
-                                    }}
-                                    color="red"
-                                    className="th-14 py-1 th-br-5 th-pointer"
-                                    icon={<PlusOutlined />}
-                                  >
-                                    Group Selected Medicines
-                                  </Tag>
-                                </div>
-                              )}
-                              <Tag
-                                onClick={() => {
-                                  setShowMedicineGroup(true);
+                          <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="complaints-open-search-row">
+                              <AutoComplete
+                                ref={medicineSearchRef}
+                                className="complaints-open-search"
+                                options={medicineOptions}
+                                onSelect={onMedicineSelect}
+                                placeholder={<div><SearchOutlined style={{ color: "#3b82f6" }} /> Add Medicines</div>}
+                                backfill={true}
+                                value={medicineSerchValue}
+                                defaultActiveFirstOption={true}
+                                onChange={(newValue) => {
+                                  setMedicineSerchValue(newValue);
+                                  setValue(newValue.trim());
+                                  if (medicineOptions && medicineOptions.length > 0) {
+                                    setFirstSuggestion(medicineOptions[0]);
+                                  } else {
+                                    setFirstSuggestion(null);
+                                  }
                                 }}
-                                className="py-1 th-14 th-pointer"
-                                icon={<i className="fas fa-tablets pr-2"></i>}
+                                onKeyDown={(e) => {
+                                  if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                    e.preventDefault();
+                                    const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                    if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                      setValue(suggestionText);
+                                      setMedicineSerchValue(suggestionText);
+                                    }
+                                  }
+                                }}
+                                onKeyPress={(e) => {
+                                  if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+                                    setOpenDrawer(true);
+                                    addNewDrugForm.setFieldValue("product_name", value);
+                                    setMedicineSerchValue("");
+                                  }
+                                }}
+                              />
+                              <Button 
+                                className="complaints-open-select-groups-btn"
+                                onClick={() => setShowMedicineGroup(true)}
                               >
-                                Select Medicine Group
-                              </Tag>
+                                <span>Select Groups</span>
+                                <DownOutlined className="findings-open-select-caret" />
+                              </Button>
                             </div>
-                          </>
+                            
+                            {preLoadedPresMedicineList?.length > 0 && (
+                              <div className="complaints-open-groups-flow d-flex flex-wrap mt-3 gap-2">
+                                {preLoadedPresMedicineList.map((each, index) => {
+                                  const isSmart = !!each?.data?._isSmart;
+                                  return (
+                                    <button
+                                      type="button"
+                                      key={each + index}
+                                      className={`complaints-open-chip${isSmart ? ' emr-smart-chip' : ''}`}
+                                      onClick={() => onMedicineSelect(each?.value, each)}
+                                    >
+                                      {isSmart && <span className="emr-smart-badge">âœ¦</span>}
+                                      {each?.data?.product_name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
                         ) : null}
                         {openSubSections.has('medicine-list') && prescription?.length > 0 && (
                           <DragDropContext onDragEnd={handleOnDragEnd}>
@@ -7532,125 +7840,29 @@ const handleMedicineSearch = async (searchTerm) => {
                           </DragDropContext>
                         )}
                         {openSubSections.has('medicine-list') ?
-                          <>
-                            <AutoComplete
-                              ref={medicineSearchRef}
-                              className="w-100 my-2"
-                              options={medicineOptions}
-                              style={{ width: 200 }}
-                              onSelect={onMedicineSelect}
-                              placeholder="Search Drug... (Press Tab or â†’ to autocomplete)"
-                              backfill={true}
-                              value={medicineSerchValue}
-                              defaultActiveFirstOption={true}
-                              onChange={(newValue) => {
-                                setMedicineSerchValue(newValue);
-                                setValue(newValue.trim());
-                                // Update first suggestion when search results change
-                                if (medicineOptions && medicineOptions.length > 0) {
-                                  setFirstSuggestion(medicineOptions[0]);
-                                } else {
-                                  setFirstSuggestion(null);
-                                }
-                              }}
-                              onKeyDown={(e) => {
-                                if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                  e.preventDefault();
-                                  const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                  if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                    setValue(suggestionText);
-                                    setMedicineSerchValue(suggestionText);
-                                    // Don't auto-select, just fill the input
-                                  }
-                                }
-                              }}
-                              onKeyPress={(e) => {
-                                if (
-                                  e.key === "Enter" &&
-                                  value.length > 0 &&
-                                  medicineOptions.length === 0
-                                ) {
-                                  setOpenDrawer(true);
-                                  addNewDrugForm.setFieldValue("product_name", value);
-                                  setMedicineSerchValue("");
-                                }
-                              }}
-                              suffixIcon={
-                                medicineSearching ? (
-                                  <Spin />
-                                ) : (
-                                  <Button
-                                    type="primary"
-                                    size="small"
-                                    hidden={
-                                      medicineOptions.length !== 0 || value.length === 0
-                                    }
-                                    onClick={() => {
-                                      setOpenDrawer(true);
-                                      addNewDrugForm.setFieldValue("product_name", value);
-                                      setMedicineSerchValue("");
-                                    }}
-                                    style={{ pointerEvents: "auto" }}
-                                  >
-                                    Save
-                                  </Button>
-                                )
-                              }
-                            >
-                            </AutoComplete>
-
-                            <div className="d-flex justify-content-end mb-2">
-                              <Button
-                                type="primary"
-                                icon={<PlusOutlined />}
-                                onClick={() => {
-                                  setOpenDrawer(true);
-                                  addNewDrugForm.setFieldValue("product_name", medicineSerchValue || "");
-                                }}
-                              >
-                                Add Drug
-                              </Button>
-                            </div>
-
+                          <div className="d-flex justify-content-end mt-2 mb-2">
                             {medicinalNote.show ? (
-                              <TextArea
-                                allowClear={{
-                                  clearIcon: (
-                                    <CloseCircleFilled
-                                      onClick={() => {
-                                        setMedicinalNote({
-                                          show: false,
-                                          note: "",
-                                        });
-                                      }}
-                                    />
-                                  ),
-                                }}
-                                value={medicinalNote.note}
-                                onChange={(e) =>
-                                  setMedicinalNote((prev) => ({
-                                    ...prev,
-                                    note: e.target.value,
-                                  }))
-                                }
-                                placeholder="Medicinal Note"
-                              />
-                            ) : (
-                              <Tag
-                                onClick={() => {
-                                  setMedicinalNote({
-                                    show: true,
-                                    note: medicinalNote.note || "",
-                                  });
-                                }}
-                                color="purple"
-                                className="th-14 py-1 th-br-5 th-pointer"
-                                icon={<i className="far fa-file pr-2"></i>}
-                              >
-                                Add Notes
-                              </Tag>
-                            )}
-                          </>
+                                <TextArea
+                                  allowClear={{
+                                    clearIcon: (
+                                      <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
+                                    ),
+                                  }}
+                                  value={medicinalNote.note}
+                                  onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
+                                  placeholder="Medicinal Note"
+                                />
+                              ) : (
+                                <Tag
+                                  onClick={() => setMedicinalNote({ show: true, note: medicinalNote.note || "" })}
+                                  color="purple"
+                                  className="th-14 py-1 th-br-5 th-pointer"
+                                  icon={<i className="far fa-file pr-2"></i>}
+                                >
+                                  Add Notes
+                                </Tag>
+                              )}
+                          </div>
                           :
                           null
                         }
@@ -8553,6 +8765,113 @@ const handleMedicineSearch = async (searchTerm) => {
           />
         )}
       </Modal>
+
+      {/* â”€â”€ Past Medicines Records Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      <Modal
+        open={pastMedsModal}
+        onCancel={() => setPastMedsModal(false)}
+        title={null}
+        footer={null}
+        width={720}
+        closable={false}
+        className="past-meds-modal"
+      >
+        {/* Header */}
+        <div className="past-meds-modal__header">
+          <div className="past-meds-modal__title-row">
+            <span className="past-meds-modal__accent" />
+            <h3 className="past-meds-modal__title">Past Medicines Records</h3>
+          </div>
+          <div className="past-meds-modal__header-actions">
+            <Button
+              shape="circle"
+              className="past-meds-modal__calendar-btn"
+              icon={<span style={{ fontSize: 18 }}>ðŸ“…</span>}
+            />
+            <Button
+              shape="circle"
+              type="primary"
+              danger
+              className="past-meds-modal__close-btn"
+              icon={<CloseOutlined />}
+              onClick={() => setPastMedsModal(false)}
+            />
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="past-meds-modal__body">
+          {pastMedsLoading ? (
+            <div className="past-meds-modal__loading">
+              <Spin size="large" />
+            </div>
+          ) : pastMedsHistory.length === 0 ? (
+            <Empty description="No past medicine records found" />
+          ) : (
+            pastMedsHistory.map((record, rIdx) => (
+              <div key={rIdx} className="past-meds-modal__record">
+                {/* Date row */}
+                <div className="past-meds-modal__date-row">
+                  <span className="past-meds-modal__date">
+                    Date : {record.date}
+                  </span>
+                  <Button
+                    className="past-meds-modal__copy-btn"
+                    icon={<CopyOutlined className="past-meds-modal__copy-icon" />}
+                    onClick={() => {
+                      const medsToAdd = record.medicines.filter(
+                        (med) => !prescription.some(
+                          (p) => p.drug_name === (med.drug_name || med.product_name)
+                        )
+                      );
+                      if (medsToAdd.length === 0) {
+                        message.info('All medicines from this visit are already added.');
+                        return;
+                      }
+                      setPrescription(prev => [...prev, ...medsToAdd]);
+                      message.success(`Copied ${medsToAdd.length} medicine(s)`);
+                    }}
+                  >
+                    Copy
+                  </Button>
+                </div>
+
+                {/* Medicine Table */}
+                <div className="past-meds-modal__table-wrap">
+                  <table className="past-meds-modal__table">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Drug &amp; Composition</th>
+                        <th>Dosage Frequency</th>
+                        <th>Instruction</th>
+                        <th>Duration</th>
+                        <th>Type</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {record.medicines.map((med, mIdx) => (
+                        <tr key={mIdx}>
+                          <td>{med.type || 'â€”'}</td>
+                          <td className="past-meds-modal__drug-name">
+                            {med.drug_name || med.product_name || 'â€”'}
+                          </td>
+                          <td>{med.frequency || 'â€”'}</td>
+                          <td>{med.Intake || med.instruction || 'â€”'}</td>
+                          <td>{med.durationNumber || med.duration_number || 'â€”'}</td>
+                          <td>{med.duration || 'â€”'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+
       <Drawer
         title={"Add Drug"}
         closable={false}
@@ -9084,7 +9403,7 @@ const handleMedicineSearch = async (searchTerm) => {
             </div>
 
             <div className="col-md-6">
-              <Form.Item name={"temperature"} label="Body Temperature(Â°F)">
+              <Form.Item name={"temperature"} label="Body Temperature(Ã‚Â°F)">
                 <InputNumber className="w-100" />
               </Form.Item>
             </div>
@@ -9325,9 +9644,9 @@ const handleMedicineSearch = async (searchTerm) => {
   format="DD MMM YYYY - dddd"
   renderExtraFooter={() => (
     <div style={{ padding: '10px', fontSize: '12px', color: '#666' }}>
-      <div>â€¢ Sundays are automatically disabled</div>
-      <div>â€¢ Clinic closed days are disabled</div>
-      <div>â€¢ Past dates are disabled</div>
+      <div>Ã¢â‚¬Â¢ Sundays are automatically disabled</div>
+      <div>Ã¢â‚¬Â¢ Clinic closed days are disabled</div>
+      <div>Ã¢â‚¬Â¢ Past dates are disabled</div>
     </div>
   )}
 />

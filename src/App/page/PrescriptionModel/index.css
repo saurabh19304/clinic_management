@@ -1401,6 +1401,27 @@
   min-width: 0;
 }
 
+/* For plain Input inside findings-open-search-row (Summary, Observations) */
+.findings-open-search.ant-input-affix-wrapper,
+.findings-open-search-row .ant-input-affix-wrapper {
+  height: 34px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  padding: 0 10px !important;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.findings-open-search.ant-input-affix-wrapper:focus,
+.findings-open-search.ant-input-affix-wrapper:hover,
+.findings-open-search-row .ant-input-affix-wrapper:focus,
+.findings-open-search-row .ant-input-affix-wrapper:hover {
+  border-color: #93c5fd !important;
+  box-shadow: none !important;
+}
+
 .findings-open-search.ant-select .ant-select-selector {
   height: 34px !important;
   border: 1px solid #bfdbfe !important;
@@ -4617,4 +4638,217 @@
     padding-top: var(--spacing-md);
     padding-bottom: var(--spacing-md);
   }
+}
+
+/* ── EMR Smart / AI Suggestion Chips ─────────────────────────────────── */
+.emr-smart-chip.ant-tag {
+  border: 1.5px solid #7c3aed !important;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%) !important;
+  color: #4c1d95 !important;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.emr-smart-chip.ant-tag:hover {
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+  transform: translateY(-1px);
+}
+
+.emr-smart-badge {
+  display: inline-block;
+  margin-right: 4px;
+  font-size: 10px;
+  color: #7c3aed;
+  vertical-align: middle;
+  animation: emr-smart-pulse 2s ease-in-out infinite;
+}
+
+@keyframes emr-smart-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.6; transform: scale(0.85); }
+}
+
+/* Medicine preloaded chips – smart variant */
+.emr-smart-medicine-chip.ant-tag {
+  border: 1.5px solid #0ea5e9 !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+  color: #0369a1 !important;
+}
+
+/* ── Past Medicines Records Modal ──────────────────────────────────────── */
+.past-meds-modal .ant-modal-content {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+
+.past-meds-modal .ant-modal-body {
+  padding: 0;
+}
+
+/* Header */
+.past-meds-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fff;
+}
+
+.past-meds-modal__title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.past-meds-modal__accent {
+  display: block;
+  width: 4px;
+  height: 24px;
+  background: #2563eb;
+  border-radius: 2px;
+}
+
+.past-meds-modal__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.02em;
+}
+
+.past-meds-modal__header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.past-meds-modal__calendar-btn.ant-btn {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.past-meds-modal__close-btn.ant-btn {
+  width: 40px;
+  height: 40px;
+}
+
+/* Body */
+.past-meds-modal__body {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0 24px 24px;
+  background: #f8fafc;
+}
+
+.past-meds-modal__loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 48px;
+}
+
+/* Record block */
+.past-meds-modal__record {
+  margin-top: 20px;
+}
+
+/* Date row */
+.past-meds-modal__date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.past-meds-modal__date {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.past-meds-modal__copy-btn.ant-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  transition: all 0.15s ease;
+}
+
+.past-meds-modal__copy-btn.ant-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+
+.past-meds-modal__copy-icon {
+  font-size: 15px;
+}
+
+/* Table */
+.past-meds-modal__table-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.past-meds-modal__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.past-meds-modal__table thead tr {
+  background: #3b82f6;
+}
+
+.past-meds-modal__table thead th {
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+
+.past-meds-modal__table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s;
+}
+
+.past-meds-modal__table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.past-meds-modal__table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.past-meds-modal__table tbody td {
+  padding: 14px 14px;
+  font-size: 13.5px;
+  color: #475569;
+  vertical-align: middle;
+}
+
+.past-meds-modal__drug-name {
+  font-weight: 600;
+  color: #dc2626 !important;
+  text-transform: uppercase;
 }
