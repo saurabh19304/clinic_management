@@ -5598,7 +5598,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       onClick={() => scrollToSection('clinic-notes', 'vital-signs')}
                     >
                       <i className="fas fa-heartbeat sidebar-nav-child-icon"></i>
-                      Vitals Signs
+                      Vital Signs
                     </div>
                   )}
                   {getEmrSetting('symptoms', 'show') &&
@@ -5936,7 +5936,7 @@ const handleMedicineSearch = async (searchTerm) => {
       style={{ cursor: "pointer" }}
     >
       <SectionHeader
-        title="Vitals Signs"
+        title="Vital Signs"
         icon={<i className="fas fa-heartbeat"></i>}
         iconBgColor={"#6c757d"}
         iconColor={"#fff"}
