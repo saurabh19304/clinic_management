@@ -1,14 +1,32 @@
+/** @format */
+/**
+ * DictationParser — Task 1: Text-to-Prescription
+ *
+ * Sends a free-form doctor dictation block to the AI parse endpoint
+ * and returns a structured payload mapped to the Canvas fields.
+ *
+ * Props:
+ *   onParsed(result)  — called with the API response object so the parent
+ *                       (PrescriptionModel) can merge it into its state.
+ */
+
 import React, { useState, useCallback } from "react";
 import { Button, Input, message, Spin, Tooltip } from "antd";
 import axios from "axios";
 
 const { TextArea } = Input;
+
+// ── helpers
+
+/** Count how many fields have non-empty arrays. */
 const countParsedFields = (result = {}) =>
   Object.values(result).filter(
     (v) => Array.isArray(v) && v.length > 0
   ).length;
 
-const DictationParser = ({ onParsed, variant = "default" }) => {
+// ── component
+
+const DictationParser = ({ onParsed }) => {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState(null);
@@ -24,48 +42,16 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
     setLastResult(null);
 
     try {
-      const accessToken =
-        localStorage.getItem("access") ||
-        localStorage.getItem("access_token") ||
-        localStorage.getItem("token");
-
-      const requestConfig = accessToken
-        ? {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-          }
-        : undefined;
-
-      const payload = { text: trimmed };
-      const parserEndpoints = [
-        "/apiV1/parse-text-prescription/",
-        "/apiV1/opco-text-prescription/",
-        "/api/v1/opco-text-prescription/",
-      ];
-
-      let res = null;
-      let lastError = null;
-      for (const endpoint of parserEndpoints) {
-        try {
-          res = await axios.post(endpoint, payload, requestConfig);
-          break;
-        } catch (error) {
-          lastError = error;
-          const status = error?.response?.status;
-          // Try next endpoint only when route is missing.
-          if (status !== 404) {
-            throw error;
-          }
-        }
-      }
-      if (!res && lastError) throw lastError;
+      const res = await axios.post("/apiV1/parse-text-prescription/", {
+        text: trimmed,
+      });
 
       if (!res?.data) throw new Error("Empty response from API.");
 
       const result = res.data;
       setLastResult(result);
 
+      // Hand the result back to parent so it can merge into Canvas state
       if (typeof onParsed === "function") {
         onParsed(result);
       }
@@ -76,9 +62,12 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
       );
     } catch (err) {
       console.error("DictationParser error:", err);
-      message.error(
-        "Failed to parse text. Please try again or enter details manually."
-      );
+      const errMsg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.message ||
+        err?.message ||
+        "AI parsing failed. Please try again.";
+      message.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -90,6 +79,7 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
   }, []);
 
   const handleKeyDown = useCallback((e) => {
+    // Ctrl+Enter to submit
     if (e.ctrlKey && e.key === 'Enter') {
       e.preventDefault();
       handleParse();
@@ -97,44 +87,13 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
   }, [handleParse]);
 
   return (
-    <div
-      className={`dictation-parser-wrapper ${
-        variant === "clinic-notes" ? "dictation-parser-wrapper-clinic" : ""
-      }`}
-      style={variant === "clinic-notes" ? undefined : styles.wrapper}
-    >
+    <div style={styles.wrapper}>
       {/* ── Header ── */}
-      <div
-        className={`dictation-parser-header ${
-          variant === "clinic-notes" ? "dictation-parser-header-clinic" : ""
-        }`}
-        style={variant === "clinic-notes" ? undefined : styles.header}
-      >
-        <span
-          className={`dictation-parser-header-icon ${
-            variant === "clinic-notes" ? "dictation-parser-header-icon-clinic" : ""
-          }`}
-          style={variant === "clinic-notes" ? undefined : styles.headerIcon}
-        >
-          AI
-        </span>
-        <span
-          className={`dictation-parser-header-title ${
-            variant === "clinic-notes" ? "dictation-parser-header-title-clinic" : ""
-          }`}
-          style={variant === "clinic-notes" ? undefined : styles.headerTitle}
-        >
-          AI Dictation Parser
-        </span>
+      <div style={styles.header}>
+        <span style={styles.headerIcon}>AI</span>
+        <span style={styles.headerTitle}>AI Dictation Parser</span>
         <Tooltip title="Type or paste a free-form clinical note. The AI will extract symptoms, observations, medicines, diagnosis, lab tests, advice, and instructions.">
-          <span
-            className={`dictation-parser-info-icon ${
-              variant === "clinic-notes" ? "dictation-parser-info-icon-clinic" : ""
-            }`}
-            style={variant === "clinic-notes" ? undefined : styles.infoIcon}
-          >
-            i
-          </span>
+          <span style={styles.infoIcon}>i</span>
         </Tooltip>
       </div>
 
@@ -145,38 +104,19 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
         placeholder={`e.g. "Patient has 102 fever and needs Dolo 650mg twice daily for 5 days. Advise rest and fluids."`}
         autoSize={{ minRows: 3, maxRows: 6 }}
         disabled={loading}
-        className={variant === "clinic-notes" ? "dictation-parser-textarea-clinic" : ""}
-        style={variant === "clinic-notes" ? undefined : styles.textArea}
+        style={styles.textArea}
         onKeyDown={handleKeyDown}
       />
 
       {/* ── Footer controls ── */}
-      <div
-        className={`dictation-parser-footer ${
-          variant === "clinic-notes" ? "dictation-parser-footer-clinic" : ""
-        }`}
-        style={variant === "clinic-notes" ? undefined : styles.footer}
-      >
-        <span
-          className={`dictation-parser-hint ${
-            variant === "clinic-notes" ? "dictation-parser-hint-clinic" : ""
-          }`}
-          style={variant === "clinic-notes" ? undefined : styles.hint}
-        >
-          Press Ctrl + Enter to parse
-        </span>
-        <div
-          className={`dictation-parser-btn-group ${
-            variant === "clinic-notes" ? "dictation-parser-btn-group-clinic" : ""
-          }`}
-          style={variant === "clinic-notes" ? undefined : styles.btnGroup}
-        >
+      <div style={styles.footer}>
+        <span style={styles.hint}>Press Ctrl + Enter to parse</span>
+        <div style={styles.btnGroup}>
           {text && !loading && (
             <Button
               size="small"
               onClick={handleClear}
-              className={variant === "clinic-notes" ? "dictation-parser-clear-btn-clinic" : ""}
-              style={variant === "clinic-notes" ? undefined : styles.clearBtn}
+              style={styles.clearBtn}
             >
               Clear
             </Button>
@@ -186,31 +126,20 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
             icon={loading ? <Spin size="small" /> : null}
             onClick={handleParse}
             disabled={!text.trim() || loading}
-            className={variant === "clinic-notes" ? "dictation-parser-parse-btn-clinic" : ""}
-            style={variant === "clinic-notes" ? undefined : styles.parseBtn}
+            style={styles.parseBtn}
           >
-            {loading ? "Parsing..." : "Parse with AI"}
+            {loading ? "Parsing..." : "Parse to Canvas"}
           </Button>
         </div>
       </div>
 
+      {/* ── Preview badge (optional quick summary) ── */}
       {lastResult && (
-        <div
-          className={
-            variant === "clinic-notes"
-              ? "dictation-parser-result-preview-clinic"
-              : ""
-          }
-          style={variant === "clinic-notes" ? undefined : styles.resultPreview}
-        >
+        <div style={styles.resultPreview}>
           {Object.entries(lastResult)
             .filter(([, v]) => Array.isArray(v) && v.length > 0)
             .map(([key, arr]) => (
-              <span
-                key={key}
-                className={variant === "clinic-notes" ? "dictation-parser-badge-clinic" : ""}
-                style={variant === "clinic-notes" ? undefined : styles.badge}
-              >
+              <span key={key} style={styles.badge}>
                 {key}: {arr.length}
               </span>
             ))}
@@ -219,6 +148,8 @@ const DictationParser = ({ onParsed, variant = "default" }) => {
     </div>
   );
 };
+
+// ── styles (inline, no external deps)
 
 const styles = {
   wrapper: {

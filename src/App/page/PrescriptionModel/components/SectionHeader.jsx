@@ -1,6 +1,6 @@
 import React from "react";
 
-const SectionHeader = ({ icon, title, iconBgColor, iconColor }) => {
+const SectionHeader = ({ icon, title, iconBgColor: _iconBgColor, iconColor: _iconColor }) => {
   return (
     <div className="d-flex px-2 align-items-center" style={{ gap: "10px" }}>
       <div

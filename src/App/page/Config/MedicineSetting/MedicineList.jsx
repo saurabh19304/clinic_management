@@ -135,6 +135,8 @@ const MedicineList = () => {
       page: pagination.current,
       search: searchTerm,
     });
+    // Intentional: refetch when page index or search changes; avoid unstable function/object deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, searchTerm]);
 
   const fetchMedicineList = (params = {}) => {
@@ -361,7 +363,7 @@ const MedicineList = () => {
           "Content-Type": "multipart/form-data",
         },
       })
-      .then((response) => {
+      .then(() => {
         message.success("Medicines uploaded successfully!");
         closeUploadModal();
         // Refresh the medicine list
