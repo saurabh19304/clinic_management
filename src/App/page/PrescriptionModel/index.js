@@ -1,4 +1,4 @@
-﻿import {
+import {
   CloseCircleFilled,
   CloseOutlined,
   DeleteOutlined,
@@ -377,8 +377,8 @@ function PrescriptionModel() {
 
   const [adviceSearchTimeout, setAdviceSearchTimeout] = useState(null);
   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
-  const [savingAdvice, setSavingAdvice] = useState(false);
-  const [savingInstruction, setSavingInstruction] = useState(false);
+  // const [savingAdvice, setSavingAdvice] = useState(false);
+  // const [savingInstruction, setSavingInstruction] = useState(false);
 
   const [_medicineSearchTerm, _setMedicineSearchTerm] = useState("");
   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
@@ -697,7 +697,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   );
   const [value, setValue] = useState("");
   const [firstSuggestion, setFirstSuggestion] = useState(null);
-  const [medicineSearching, setMedicineSearching] = useState(false);
+  // const [medicineSearching, setMedicineSearching] = useState(false);
   const [rowCount, setRowCount] = useState(0);
 
   const [files, setFiles] = useState([]);
@@ -2024,7 +2024,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    setSavingAdvice(true);
+    // setSavingAdvice(true);
     try {
       const success = await saveAdviceToBackend(adviceText);
       if (success) {
@@ -2038,7 +2038,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       console.error('Error saving advice:', error);
       message.error('Failed to save advice');
     } finally {
-      setSavingAdvice(false);
+      // setSavingAdvice(false);
     }
   }, [adviceSearchField, advice, saveAdviceToBackend]);
 
@@ -2059,7 +2059,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    setSavingInstruction(true);
+    // setSavingInstruction(true);
     try {
       const success = await saveInstructionToBackend(instructionText);
       if (success) {
@@ -2073,7 +2073,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       console.error('Error saving instruction:', error);
       message.error('Failed to save instruction');
     } finally {
-      setSavingInstruction(false);
+      // setSavingInstruction(false);
     }
   }, [instructionSearchField, instruction, saveInstructionToBackend]);
 
@@ -2514,7 +2514,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, [value]);
 
   const handleSearch = useCallback((searchText) => {
-    setMedicineSearching(true);
+    // setMedicineSearching(true);
     const params = {
       doctor_id: dataValue?.dataState?.selectedDoctor,
     };
@@ -2537,7 +2537,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       })
       .catch((err) => console.log(err))
       .finally(() => {
-        setMedicineSearching(false);
+        // setMedicineSearching(false);
       });
   }, [dataValue?.dataState?.selectedDoctor]);
 
@@ -8280,236 +8280,365 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
 
                     {getEmrSetting('advice', 'show') && (
-                    <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("advice") ? "is-open" : ""}`}>
-  <div className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
-    onClick={() => toggleSubSection('advice')}
-    style={{ cursor: 'pointer' }}
-  >
-    <SectionHeader
-      title={"Advice"}
-      icon={<i className="fas fa-comment-medical"></i>}
-      iconBgColor={"#15803D"}
-      iconColor={"#fff"}
-    />
-    <div className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center">
-      {renderAccordionToggle("advice", "Close advice section")}
-    </div>
-  </div>
-  <div>
-    <div
-      className={`my-2 rounded`}
-      style={{ flexWrap: "wrap" }}
-    >
-      {advice?.map((each, index) => (
-        <Tag
-          key={each + index}
-          color={""}
-          style={{ cursor: "pointer", fontSize: "16px" }}
-          closable
-          onClose={() => {
-            let arr = advice;
-            arr.splice(index, 1);
-            setAdvice([...arr]);
-          }}
-        >
-          {each}
-        </Tag>
-      ))}
-    </div>
-    {openSubSections.has('advice') &&
-      <>
-        <div className="d-flex align-items-center gap-2 mb-2">
-            <AutoComplete
-              className="flex-grow-1"
-              value={adviceSearchField}
-              options={adviceSearchOptions}
-              style={{ width: '100%' }}
-              onSelect={(value, _option) => {
-                if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
-                  setAdvice([...advice, value]);
-                  setAdviceSearchField("");
-                  setAdviceSearchOptions([]);
-                  message.success('Advice added!');
-                } else {
-                  message.info('This advice is already added');
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && adviceSearchField?.trim()) {
-                  e.preventDefault();
-                  saveAdvice();
-                }
-              }}
-              placeholder={
-                <div>
-                  <SearchOutlined /> Search or type new advice...
-                </div>
-              }
-              onChange={handleAdviceSearchChange}
-              size="large"
-              notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
-            />
-            <Button
-              type="primary"
-              size="large"
-              onClick={saveAdvice}
-              loading={savingAdvice}
-              disabled={!adviceSearchField?.trim()}
-              className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
-            >
-              <EnterOutlined className="text-white" />
-            </Button>
-          </div>
-          <div className="th-12 text-muted mb-2">
-            Type to search existing advice or enter new advice and click Save
-          </div>
-
-        {adviceSuggestionsEnabled && recentAdvice.length > 0 && (
-          <div className="mt-2">
-            <p className="th-12 text-muted mb-1">Recently used advice:</p>
-            <div className="d-flex flex-wrap gap-2">
-              {recentAdvice
-                .filter(item => item.advice && !advice.some(a => a.toLowerCase() === item.advice.toLowerCase()))
-                .slice(0, 10) // Limit to 10 recent items
-                .map((item, index) => (
-                  <Tag
-                    key={item.id || index}
-                    color={getRandomColor(index)}
-                    style={{ cursor: "pointer", fontSize: "14px" }}
-                    onClick={() => {
-                      if (!advice.some(a => a.toLowerCase() === item.advice.toLowerCase())) {
-                        setAdvice([...advice, item.advice]);
-                        message.success('Advice added!');
-                      } else {
-                        message.info('Advice already added');
-                      }
-                    }}
-                  >
-                    {item.advice}
-                  </Tag>
-                ))}
-            </div>
-          </div>
-        )}
-      </>
-    }
-  </div>
-</div>
-                    )}  
-                    {getEmrSetting('instructions', 'show') && (
-                      <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("instructions") ? "is-open" : ""}`}>
+                      <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion findings-accordion ${openSubSections.has("advice") ? "is-open" : ""}`}>
                         <div
-                          className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
+                          className="clinic-notes-accordion-header d-flex justify-content-between align-items-center mb-1"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => toggleSubSection('advice')}
+                        >
+                          {!openSubSections.has("advice") ? (
+                            <SectionHeader
+                              title={"Advice"}
+                              icon={<i className="fas fa-comment-medical" />}
+                              iconBgColor={"#15803D"}
+                              iconColor={"#fff"}
+                            />
+                          ) : (
+                            <div className="findings-open-heading d-flex align-items-center">
+                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#15803D" }} aria-hidden />
+                              <h5 className="findings-open-heading-title">Advice</h5>
+                            </div>
+                          )}
+                          <div
+                            className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {openSubSections.has("advice") ? (
+                              <>
+                                <Button
+                                  className="findings-open-action-btn"
+                                  icon={<FileTextOutlined />}
+                                  onClick={() => {
+                                    setHistoryModal(true);
+                                    fetchPrescriptionHistory({
+                                      patient: patient?.id,
+                                      doctor: dataValue?.dataState?.selectedDoctor,
+                                    });
+                                  }}
+                                >
+                                  Past Advice
+                                </Button>
+                                <Button
+                                  className="findings-open-action-btn"
+                                  icon={<PlusOutlined />}
+                                  onClick={() => {
+                                    message.info("Advice groups will be available soon");
+                                  }}
+                                >
+                                  Create Group
+                                </Button>
+                                <Button
+                                  className="findings-open-close-btn"
+                                  shape="circle"
+                                  icon={<CloseOutlined />}
+                                  onClick={(e) => closeSubSection(e, 'advice')}
+                                  aria-label="Close advice section"
+                                />
+                              </>
+                            ) : (
+                              renderAccordionToggle("advice", "Close advice section")
+                            )}
+                          </div>
+                        </div>
+
+                        {!openSubSections.has('advice') ? (
+                          <>
+                            <div className="d-flex gap-3 flex-wrap my-2 rounded">
+                              {advice?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="th-pointer my-1 findings-open-chip-tag is-selected"
+                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                                  closable
+                                  onClose={(e) => {
+                                    e.preventDefault();
+                                    let arr = [...advice];
+                                    arr.splice(index, 1);
+                                    setAdvice(arr);
+                                  }}
+                                  color={""}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="findings-open-search-row">
+                              <AutoComplete
+                                className="findings-open-search"
+                                value={adviceSearchField}
+                                options={adviceSearchOptions}
+                                style={{ width: '100%' }}
+                                onSelect={(value, _option) => {
+                                  if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
+                                    setAdvice([...advice, value]);
+                                    setAdviceSearchField("");
+                                    setAdviceSearchOptions([]);
+                                    message.success('Advice added!');
+                                  } else {
+                                    message.info('This advice is already added');
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && adviceSearchField?.trim()) {
+                                    e.preventDefault();
+                                    saveAdvice();
+                                  }
+                                }}
+                                placeholder={
+                                  <div>
+                                    <SearchOutlined /> Search or type new advice...
+                                  </div>
+                                }
+                                onChange={handleAdviceSearchChange}
+                                size="large"
+                                notFoundContent={adviceSearchLoading ? "Searching..." : "No advice found"}
+                              />
+
+                              <Button
+                                className="findings-open-select-groups-btn"
+                                onClick={() => {
+                                  message.info("Advice groups will be available soon");
+                                }}
+                              >
+                                <span>Select Groups</span>
+                                <DownOutlined className="findings-open-select-caret" />
+                              </Button>
+                            </div>
+
+                            <div className="findings-open-chip-grid">
+                              {advice?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="mt-1 th-pointer findings-open-chip-tag is-selected"
+                                  style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                  color={""}
+                                  closable
+                                  onClose={(e) => {
+                                    e.preventDefault();
+                                    let arr = [...advice];
+                                    arr.splice(index, 1);
+                                    setAdvice(arr);
+                                  }}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+
+                              {adviceSuggestionsEnabled && recentAdvice.length > 0 && (
+                                <>
+                                  <div style={{ width: "100%", marginTop: "10px", fontSize: "12px", color: "#64748b" }}>
+                                    Recently used:
+                                  </div>
+                                  {recentAdvice
+                                    .filter(item => item.advice && !advice.some(a => a.toLowerCase() === item.advice.toLowerCase()))
+                                    .slice(0, 10)
+                                    .map((item, index) => (
+                                      <Tag
+                                        key={item.id || index}
+                                        className="mt-1 th-pointer findings-open-chip-tag"
+                                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                        color={""}
+                                        onClick={() => {
+                                          if (!advice.some(a => a.toLowerCase() === item.advice.toLowerCase())) {
+                                            setAdvice([...advice, item.advice]);
+                                            message.success('Advice added!');
+                                          } else {
+                                            message.info('Advice already added');
+                                          }
+                                        }}
+                                      >
+                                        {item.advice}
+                                      </Tag>
+                                    ))}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {getEmrSetting('instructions', 'show') && (
+                      <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion findings-accordion ${openSubSections.has("instructions") ? "is-open" : ""}`}>
+                        <div
+                          className="clinic-notes-accordion-header d-flex justify-content-between align-items-center mb-1"
                           style={{ cursor: 'pointer' }}
                           onClick={() => toggleSubSection('instructions')}
                         >
-                          <SectionHeader
-                            title={"Instructions"}
-                            icon={<i className="far fa-clipboard"></i>}
-                            iconBgColor={"#8B5CF6"}
-                            iconColor={"#fff"}
-                          />
-                          {renderAccordionToggle("instructions", "Close instructions section")}
-                        </div>
-                        <div>
+                          {!openSubSections.has("instructions") ? (
+                            <SectionHeader
+                              title={"Instructions"}
+                              icon={<i className="far fa-clipboard" />}
+                              iconBgColor={"#8B5CF6"}
+                              iconColor={"#fff"}
+                            />
+                          ) : (
+                            <div className="findings-open-heading d-flex align-items-center">
+                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#8B5CF6" }} aria-hidden />
+                              <h5 className="findings-open-heading-title">Instructions</h5>
+                            </div>
+                          )}
                           <div
-                            className={`  my-2 rounded`}
-                            style={{ flexWrap: "wrap" }}
+                            className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            {instruction?.map((each, index) => (
-                              <Tag
-                                key={each + index}
-                                color={""}
-                                style={{ cursor: "pointer", fontSize: "16px" }}
-                                closable
-                                onClose={() => {
-                                  let arr = instruction;
-                                  arr.splice(index, 1);
-                                  setInstruction([...arr]);
+                            {openSubSections.has("instructions") ? (
+                              <>
+                                <Button
+                                  className="findings-open-action-btn"
+                                  icon={<FileTextOutlined />}
+                                  onClick={() => {
+                                    setHistoryModal(true);
+                                    fetchPrescriptionHistory({
+                                      patient: patient?.id,
+                                      doctor: dataValue?.dataState?.selectedDoctor,
+                                    });
+                                  }}
+                                >
+                                  Past Instructions
+                                </Button>
+                                <Button
+                                  className="findings-open-action-btn"
+                                  icon={<PlusOutlined />}
+                                  onClick={() => {
+                                    message.info("Instruction groups will be available soon");
+                                  }}
+                                >
+                                  Create Group
+                                </Button>
+                                <Button
+                                  className="findings-open-close-btn"
+                                  shape="circle"
+                                  icon={<CloseOutlined />}
+                                  onClick={(e) => closeSubSection(e, 'instructions')}
+                                  aria-label="Close instructions section"
+                                />
+                              </>
+                            ) : (
+                              renderAccordionToggle("instructions", "Close instructions section")
+                            )}
+                          </div>
+                        </div>
+
+                        {!openSubSections.has('instructions') ? (
+                          <>
+                            <div className="d-flex gap-3 flex-wrap my-2 rounded">
+                              {instruction?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="th-pointer my-1 findings-open-chip-tag is-selected"
+                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                                  closable
+                                  onClose={(e) => {
+                                    e.preventDefault();
+                                    let arr = [...instruction];
+                                    arr.splice(index, 1);
+                                    setInstruction(arr);
+                                  }}
+                                  color={""}
+                                >
+                                  {each}
+                                </Tag>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
+                            <div className="findings-open-search-row">
+                              <AutoComplete
+                                className="findings-open-search"
+                                value={instructionSearchField}
+                                options={instructionSearchOptions}
+                                style={{ width: '100%' }}
+                                onSelect={(value, _option) => {
+                                  if (!instruction.some(item => item.toLowerCase() === value.toLowerCase())) {
+                                    setInstruction([...instruction, value]);
+                                    setInstructionSearchField("");
+                                    setInstructionSearchOptions([]);
+                                    message.success('Instruction added!');
+                                  } else {
+                                    message.info('This instruction is already added');
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && instructionSearchField?.trim()) {
+                                    e.preventDefault();
+                                    saveInstruction();
+                                  }
+                                }}
+                                placeholder={
+                                  <div>
+                                    <SearchOutlined /> Search or type new instruction...
+                                  </div>
+                                }
+                                onChange={handleInstructionSearchChange}
+                                size="large"
+                                notFoundContent={instructionSearchLoading ? "Searching..." : "No instructions found"}
+                              />
+
+                              <Button
+                                className="findings-open-select-groups-btn"
+                                onClick={() => {
+                                  message.info("Instruction groups will be available soon");
                                 }}
                               >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                          {openSubSections.has('instructions') &&
-                            <>
-                              <div className="d-flex align-items-center gap-2 mb-2">
-                                <AutoComplete
-                                  className="flex-grow-1"
-                                  value={instructionSearchField}
-                                  options={instructionSearchOptions}
-                                  style={{ width: '100%' }}
-                                  onSelect={(value, _option) => {
-                                    if (!instruction.some(item => item.toLowerCase() === value.toLowerCase())) {
-                                      setInstruction([...instruction, value]);
-                                      setInstructionSearchField("");
-                                      setInstructionSearchOptions([]);
-                                      message.success('Instruction added!');
-                                    } else {
-                                      message.info('This instruction is already added');
-                                    }
+                                <span>Select Groups</span>
+                                <DownOutlined className="findings-open-select-caret" />
+                              </Button>
+                            </div>
+
+                            <div className="findings-open-chip-grid">
+                              {instruction?.map((each, index) => (
+                                <Tag
+                                  key={index + each}
+                                  className="mt-1 th-pointer findings-open-chip-tag is-selected"
+                                  style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                  color={""}
+                                  closable
+                                  onClose={(e) => {
+                                    e.preventDefault();
+                                    let arr = [...instruction];
+                                    arr.splice(index, 1);
+                                    setInstruction(arr);
                                   }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && instructionSearchField?.trim()) {
-                                      e.preventDefault();
-                                      saveInstruction();
-                                    }
-                                  }}
-                                  placeholder={
-                                    <div>
-                                      <SearchOutlined /> Search or type new instruction...
-                                    </div>
-                                  }
-                                  onChange={handleInstructionSearchChange}
-                                  size="large"
-                                  notFoundContent={instructionSearchLoading ? "Searching..." : "No instructions found"}
-                                />
-                                <Button
-                                  type="primary"
-                                  size="large"
-                                  onClick={saveInstruction}
-                                  loading={savingInstruction}
-                                  disabled={!instructionSearchField?.trim()}
-                                  className="th-12 px-3 py-2 th-br-4 th-pointer flex items-center justify-center"
                                 >
-                                  <EnterOutlined className="text-white" />
-                                </Button>
-                              </div>
-                              <div className="th-12 text-muted mb-2">
-                                Type to search existing instructions or enter new instruction and click Save
-                              </div>
+                                  {each}
+                                </Tag>
+                              ))}
 
                               {recentInstructions.length > 0 && (
-                                <div className="mt-2">
-                                  <p className="th-12 text-muted mb-1">Recently used instructions:</p>
-                                  <div className="d-flex flex-wrap gap-2">
-                                    {recentInstructions
-                                      .filter(item => item.instruction && !instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase()))
-                                      .slice(0, 10) // Limit to 10 recent items
-                                      .map((item, index) => (
-                                        <Tag
-                                          key={item.id || index}
-                                          color={getRandomColor(index)}
-                                          style={{ cursor: "pointer", fontSize: "14px" }}
-                                          onClick={() => {
-                                            if (!instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase())) {
-                                              setInstruction([...instruction, item.instruction]);
-                                              message.success('Instruction added!');
-                                            } else {
-                                              message.info('Instruction already added');
-                                            }
-                                          }}
-                                        >
-                                          {item.instruction}
-                                        </Tag>
-                                      ))}
+                                <>
+                                  <div style={{ width: "100%", marginTop: "10px", fontSize: "12px", color: "#64748b" }}>
+                                    Recently used:
                                   </div>
-                                </div>
+                                  {recentInstructions
+                                    .filter(item => item.instruction && !instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase()))
+                                    .slice(0, 10)
+                                    .map((item, index) => (
+                                      <Tag
+                                        key={item.id || index}
+                                        className="mt-1 th-pointer findings-open-chip-tag"
+                                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                        color={""}
+                                        onClick={() => {
+                                          if (!instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase())) {
+                                            setInstruction([...instruction, item.instruction]);
+                                            message.success('Instruction added!');
+                                          } else {
+                                            message.info('Instruction already added');
+                                          }
+                                        }}
+                                      >
+                                        {item.instruction}
+                                      </Tag>
+                                    ))}
+                                </>
                               )}
-                            </>
-                          }
-                        </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -8518,19 +8647,65 @@ const handleMedicineSearch = async (searchTerm) => {
 {getEmrSetting('diagnostics', 'show') && (
   <div id="diagnostic" ref={diagnosticRef} className="section-container section-container-compact section-container-with-title">
     <h4 className="section-title section-title-sub">Diagnostic</h4>
-    <div ref={diagnosticTestsRef} id="diagnostic-tests" className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("diagnostic-tests") ? "is-open" : ""}`}>
+    <div ref={diagnosticTestsRef} id="diagnostic-tests" className={`mb-4 clinic-notes-accordion findings-accordion w-100 ${openSubSections.has("diagnostic-tests") ? "is-open" : ""}`}>
       <div
-        className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
-        onClick={() => toggleSubSection('diagnostic-tests')}
+        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center mb-1"
         style={{ cursor: 'pointer' }}
+        onClick={() => toggleSubSection('diagnostic-tests')}
       >
-        <SectionHeader
-          title={"Diagnostics"}
-          icon={<i className="fas fa-vial"></i>}
-          iconBgColor={"#0369A1"}
-          iconColor={"#fff"}
-        />
-        {renderAccordionToggle("diagnostic-tests", "Close diagnostics section")}
+        {!openSubSections.has("diagnostic-tests") ? (
+          <SectionHeader
+            title={"Diagnostics"}
+            icon={<i className="fas fa-vial"></i>}
+            iconBgColor={"#0369A1"}
+            iconColor={"#fff"}
+          />
+        ) : (
+          <div className="findings-open-heading d-flex align-items-center">
+            <span className="findings-open-heading-accent" style={{ backgroundColor: "#0369A1" }} aria-hidden />
+            <h5 className="findings-open-heading-title">Diagnostics</h5>
+          </div>
+        )}
+        <div
+          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {openSubSections.has("diagnostic-tests") ? (
+            <>
+              <Button
+                className="findings-open-action-btn"
+                icon={<FileTextOutlined />}
+                onClick={() => {
+                  setHistoryModal(true);
+                  fetchPrescriptionHistory({
+                    patient: patient?.id,
+                    doctor: dataValue?.dataState?.selectedDoctor,
+                  });
+                }}
+              >
+                Past Diagnostics
+              </Button>
+              <Button
+                className="findings-open-action-btn"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  message.info("Diagnostic groups will be available soon");
+                }}
+              >
+                Create Group
+              </Button>
+              <Button
+                className="findings-open-close-btn"
+                shape="circle"
+                icon={<CloseOutlined />}
+                onClick={(e) => closeSubSection(e, 'diagnostic-tests')}
+                aria-label="Close diagnostics section"
+              />
+            </>
+          ) : (
+            renderAccordionToggle("diagnostic-tests", "Close diagnostics section")
+          )}
+        </div>
       </div>
 
       {!openSubSections.has('diagnostic-tests') ? (
