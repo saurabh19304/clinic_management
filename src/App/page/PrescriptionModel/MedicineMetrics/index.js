@@ -347,7 +347,7 @@
 //       {...providedProps.dragHandleProps}
 //     >
 //       <td className="th-12 " style={{ width: "10%"}}>
-//         <UnorderedListOutlined className="pr-2" />
+//         <HolderOutlined className="pr-2" />
 //         <Select
 //           id={`type-select-row-${index}`}
 //           data-row={index}
@@ -380,7 +380,7 @@
 //             </Option>
 //           ))}
 //         </Select>
-//       </td>
+//       </div>
 //       <td className="th-12" style={{ width: "20%" }}>
 //         <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
 //         <div
@@ -394,7 +394,7 @@
 //             <span style={{fontSize: '1.2em'}}>{medicine?.composition_name}</span>
 //           </Tooltip>
 //         </div>
-//       </td>
+//       </div>
 //       <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
 //         <Select
 //           id={`dosage-select-row-${index}`}
@@ -505,7 +505,7 @@
 //             </Option>
 //           ))}
 //         </Select>
-//       </td>
+//       </div>
 //       <td
 //         className="th-12"
 //         style={{
@@ -621,7 +621,7 @@
 //           ))}
 //         </Select>
 
-//       </td>
+//       </div>
 //       <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
 //         <Select
 //           id={`duration-select-row-${index}`}
@@ -658,7 +658,7 @@
 //             </Select.Option>
 //           ))}
 //         </Select>
-//       </td>
+//       </div>
 //       <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
 //         <Select
 //           id={`duration-type-select-row-${index}`}
@@ -688,7 +688,7 @@
 //           <Option value="Week(s)">Week(s)</Option>
 //           <Option value="Month(s)">Month(s)</Option>
 //         </Select>
-//       </td>
+//       </div>
 //       <td>
 //         <Tooltip title="Delete">
 //           <Button
@@ -698,8 +698,8 @@
 //             icon={<DeleteOutlined />}
 //           />
 //         </Tooltip>
-//       </td>
-//     </tr>
+//       </div>
+//     </div>
 //   );
 // }
 
@@ -727,10 +727,13 @@ import {
   UnorderedListOutlined,
   PlusCircleOutlined,
   MinusCircleOutlined,
+  CalendarOutlined,
+  HolderOutlined,
 } from "@ant-design/icons";
 import { Draggable } from "react-beautiful-dnd";
 import { getTimestamp } from "../../../utils/timeProvider";
 import { Cross, X } from "lucide-react";
+import DateRangePopup from '../components/DateRangePopup';
 const { Option } = Select;
 
 function MedicineMetrics({
@@ -750,8 +753,8 @@ function MedicineMetrics({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
+  const [dateRangeModal, setDateRangeModal] = useState({ open: false, stepIndex: null, initialDate: null });
 
-  // Medicine type options
   const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "POWDER", "CREAM", "GEL"];
 
   const dosageRef = useRef(null);
@@ -760,7 +763,6 @@ function MedicineMetrics({
   const durationTypeRef = useRef(null);
   const typeRef = useRef(null);
 
-  // Medicine validation function
   const isMedicineIncomplete = (medicine) => {
     const requiredFields = [
       medicine?.drug_name,
@@ -811,7 +813,6 @@ function MedicineMetrics({
     borderColor: '#ff4d4f'
   };
 
-  // Updated State: Instead of boolean, we store 'stepIndex' or 'base' to know WHICH dropdown is open
   const [dropdownVisibility, setDropdownVisibility] = useState({
     type: false,
     dosage: false,
@@ -834,7 +835,6 @@ function MedicineMetrics({
     }
   }, [refreshMedicineCounter]);
 
-  // Logic to fetch from Model API with Fallback/Timeout
   useEffect(() => {
     const fetchDrugPredictions = async () => {
       if (!medicine?.drug_name) return;
@@ -901,17 +901,13 @@ function MedicineMetrics({
     fetchDrugPredictions();
   }, [medicine?.drug_name]); 
   
-  // Updated handlePropertyChange to store Titles instead of IDs
   const handlePropertyChange = (index, property, value, object, stepIndex = null) => {
     const updatedPrescription = [...prescription];
-    
-    // Extract the actual display value (Title) and the full object (with ID) from the onChange event
     let actualValue = value;
     let actualObject = null;
 
     if (typeof object === 'object' && object !== null) {
-        // object is the third argument of onChange: (value, option, object)
-        // It can be {id, title} (from API) or {id, title, obj} (from temp entry)
+        
         if (object.obj) {
             actualObject = object.obj;
         } else {
@@ -919,17 +915,13 @@ function MedicineMetrics({
         }
     }
 
-    // Determine what to store in the state
     let valueToStore = actualValue;
     
-    // If we have an object with a title, use the title as the stored value (not the ID)
     if (actualObject && actualObject.title) {
         valueToStore = actualObject.title;
-    } 
-    // For new entries (string), use the string directly
+    }
 
     if (stepIndex !== null) {
-      // Updating a tapering step
       const step = updatedPrescription[index].taperingSteps[stepIndex];
       if (step) {
         step[property] = valueToStore;
@@ -939,7 +931,6 @@ function MedicineMetrics({
         }
       }
     } else {
-      // Updating the base medicine
       updatedPrescription[index][property] = valueToStore;
       if (actualObject) {
         if (property === "route_of_administration") {
@@ -1093,21 +1084,18 @@ function MedicineMetrics({
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
     
-    // Fetch dosage_frequency settings
     axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=dosage_frequency`)
       .then((response) => {
         setDosageChoices(response.data.results || []);
       })
       .catch((err) => console.log(err));
       
-    // Fetch instruction settings
     axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=instruction`)
       .then((response) => {
         setInstructionChoices(response.data.results || []);
       })
       .catch((err) => console.log(err));
       
-    // Fetch route_of_administration settings
     axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration`)
       .then((response) => {
         setRouteChoices(response.data.results || []);
@@ -1115,17 +1103,14 @@ function MedicineMetrics({
       .catch((err) => console.log(err));
   };
 
-  // Updated to handle stepIndex to find the correct input in the vertical stack
   const focusNextSelectInRow = (rowIndex, nextSelectType, currentStepIndex = null) => {
     setTimeout(() => {
-      // Construct selector: specific row + specific select type + specific step
       const stepAttr = currentStepIndex !== null ? currentStepIndex : 'base';
       const selector = `[data-row="${rowIndex}"][data-select="${nextSelectType}"][data-step="${stepAttr}"] .ant-select-selector .ant-select-selection-search input`;
       
       const nextInput = document.querySelector(selector);
       if (nextInput) {
         nextInput.focus();
-        // Also open the dropdown for the next step automatically
         if (nextSelectType === 'dosage') setDropdownVisibility(prev => ({...prev, dosage: stepAttr}));
         if (nextSelectType === 'instruction') setDropdownVisibility(prev => ({...prev, instruction: stepAttr}));
         if (nextSelectType === 'duration') setDropdownVisibility(prev => ({...prev, duration: stepAttr}));
@@ -1134,10 +1119,8 @@ function MedicineMetrics({
     }, 150);
   };
 
-  // Helper to get unique key for state comparison
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;
 
-  // Prepare steps for rendering
   const stepsToRender = [
     { data: medicine, isTaperingStep: false, stepIndex: null }, 
     ...(medicine.isTapering && medicine.taperingSteps 
@@ -1147,15 +1130,18 @@ function MedicineMetrics({
   ];
 
   return (
-    <tr
-      className="emr-med-table-row"
-      style={{fontSize: "2rem"}}
+    <div
+      className="med-row"
       ref={providedProps.innerRef}
       {...providedProps.draggableProps}
-      {...providedProps.dragHandleProps}
     >
-      <td className="th-12" style={{ width: "10%"}}>
-        <UnorderedListOutlined className="pr-2" />
+      {/* 1. Handle */}
+      <span className="drag-handle" {...providedProps.dragHandleProps}>
+        <HolderOutlined style={{ color: "#9CA3AF", fontSize: 16 }} />
+      </span>
+
+      {/* 2. Type */}
+      <div className="cell cell-type">
         <Select
           id={`type-select-row-${index}`}
           data-row={index}
@@ -1175,9 +1161,11 @@ function MedicineMetrics({
               type: open ? 'base' : false,
             }));
           }}
-          className={shouldShowFieldError(medicine, medicine?.type) ? 'medicine-field-error' : ''}
-          style={{ width: "calc(100%-20px)" }}
+          className=""
+          style={{ width: "100%"}}
           placeholder="Type"
+          listHeight={400}
+          popupMatchSelectWidth={false}
         >
           {medicineTypeOptions.map((type) => (
             <Option value={type} key={type}>
@@ -1185,178 +1173,79 @@ function MedicineMetrics({
             </Option>
           ))}
         </Select>
-      </td>
-      <td className="th-12 emr-med-drug-cell" style={{ width: "20%", position: "relative" }}>
-        <div style={{fontWeight: "bold", fontSize: "1.3em"}}>{medicine?.drug_name}</div>
-        <div
-          className="th-10 truncate-lines"
-          style={{
-            maxWidth: "200px",
-            whiteSpace: "normal",
-          }}
-        >
-          <Tooltip title={medicine?.composition_name}>
-            <span style={{fontSize: '1.2em'}}>{medicine?.composition_name}</span>
-          </Tooltip>
-        </div>
-          <div style={{ position: "absolute", bottom: 0, right: 0 }}>
-            <button
-              size="small"
-              className="emr-med-dose-btn"
-              style={{
-                fontSize: "0.75em",
-                padding: "2px 8px",
-                border: "1px solid #ccc",
-                borderRadius: "4px 0 0 0",
-                background: "#f5f5f5",
-                cursor: "pointer",
-                color: "#333",
-                margin: 0,
-                display: "block",
-              }}
-              onClick={() => {
-                if (!medicine.isTapering) {
-                  handleToggleTapering(index)
-                }else{
-                  handleAddTaperStep(index);
-                }
-              }}
-            >
-              + Dose
-            </button>
+      </div>
+
+      {/* 3. Drug & Composition */}
+      <div className="cell cell-drug">
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="med-drug-box" style={{ ...(shouldShowFieldError(medicine, medicine?.drug_name) ? { borderColor: '#fca5a5', boxShadow: '0 0 0 1px #fee2e2' } : {}) }}>
+            <span className="med-drug-name">{medicine?.drug_name}</span>
+            <Tooltip title={medicine?.composition_name}>
+              <span className="med-drug-composition">{medicine?.composition_name}</span>
+            </Tooltip>
           </div>
-      </td>
+          {shouldShowFieldError(medicine, medicine?.drug_name) && (
+            <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', marginLeft: '4px' }}>These fields are required</span>
+          )}
+        </div>
+      </div>
       
-      {/* Dosage Frequency Column */}
-      <td className="th-12 emr-med-action-cell" style={{ color: "#0997FF", width: "10%" }}>
+      {/* 4. Dosage Frequency */}
+      <div className="cell cell-dosage">
+        <Space direction="vertical" style={{ width: '100%' }} size={4}>
+            {stepsToRender.map((step, i) => {
+                let freqString = step.data?.frequency || "1-1-1-1";
+                if (dosageChoices && dosageChoices.length > 0) {
+                    const dosageObj = dosageChoices.find(d => d.id === step.data?.frequency);
+                    if (dosageObj) freqString = dosageObj.title;
+                }
+                const parts = freqString.includes('-') ? freqString.split('-') : [freqString, "1", "1", "1"];
+                return (
+                    <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {[0, 1, 2, 3].map((idx) => (
+                            <Input
+                                key={idx}
+                                className="dosage-input"
+                                style={{ width: '38px', height: '38px', textAlign: 'center', borderRadius: '10px', borderColor: '#E5E7EB', color: '#374151', fontSize: '14px', padding: '0' }}
+                                value={parts[idx] || ""}
+                                onChange={(e) => {
+                                    const newParts = [...parts];
+                                    newParts[idx] = e.target.value.replace(/[^0-9]/g, '') || "0";
+                                    const newTitle = newParts.join('-');
+                                    const existing = dosageChoices?.find(d => d.title === newTitle);
+                                    if (existing) {
+                                        handlePropertyChange(index, "frequency", existing.id, null, step.stepIndex);
+                                    } else {
+                                        const newId = `temp-${Date.now()}`;
+                                        setDosageChoices(prev => [...(prev || []), { id: newId, title: newTitle }]);
+                                        handlePropertyChange(index, "frequency", newId, null, step.stepIndex);
+                                    }
+                                }}
+                            />
+                        ))}
+                    </div>
+                );
+            })}
+        </Space>
+      </div>
+
+      {/* 5. Unit */}
+      <div className="cell cell-unit">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Select
-                        data-row={index}
-                        data-select="dosage"
-                        data-step={getStepKey(step.stepIndex)}
-                        style={{ width: 210 }}
-                        showSearch
-                        onSearch={(value) => {
-                            setDosageFreqSearchInput(value); 
-                            handlePropertyChange(index, "new_dosage", value, null, step.stepIndex);
-                        }}
-                        // Only open if this specific step's ID matches the state
-                        open={dropdownVisibility.dosage === getStepKey(step.stepIndex)}
-                        filterOption={(input, option) => {
-                            const dosage = dosageChoices.find(d => d.id === option.value);
-                            if (!dosage) return false;
-                            return dosage.title.toLowerCase().includes(input.toLowerCase());
-                        }}
-                        onDropdownVisibleChange={(open) => {
-                            setDropdownVisibility((prev) => ({
-                            ...prev,
-                            dosage: open ? getStepKey(step.stepIndex) : false,
-                            }));
-                        }}
-                        value={step.data?.frequency}
-                        onChange={(e, obj) => {
-                            handlePropertyChange(index, "frequency", e, obj, step.stepIndex);
-                            // Close current, open next instruction for THIS step
-                            setDropdownVisibility((prev) => ({
-                            ...prev,
-                            dosage: false,
-                            instruction: getStepKey(step.stepIndex),
-                            }));
-                            focusNextSelectInRow(index, "instruction", step.stepIndex);
-                        }}
-                        className={shouldShowFieldError(step.data, step.data?.frequency) ? 'medicine-field-error' : ''}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" && dosageFreqSearchInput) {
-                            const exists = dosageChoices.some(
-                                (item) => item.title.toLowerCase() === dosageFreqSearchInput.toLowerCase()
-                            );
-                            if (!exists) {
-                                const newId = `temp-${getTimestamp()}`;
-                                const newOption = { id: newId, title: dosageFreqSearchInput };
-                                const newOptionForSelect = {
-                                key: newId,
-                                value: newId,
-                                obj: newOption,
-                                };
-                                setDosageChoices((prev) => [...prev, newOption]);
-                                handlePropertyChange(index, "frequency", newId, newOptionForSelect, step.stepIndex);
-                                handleAddNewSetting( index, "dosage_frequency", "new_dosage", "frequency")
-                                setDosageFreqSearchInput("");
-                                setDropdownVisibility(prev => ({...prev, dosage: false, instruction: getStepKey(step.stepIndex)}));
-                                focusNextSelectInRow(index, "instruction", step.stepIndex);
-                            }
-                            }
-                        }}
-                        popupRender={(menu) => (
-                            <>
-                            {menu}
-                            <Divider style={{ margin: "8px 0" }} />
-                            <Space className="w-100" direction="vertical">
-                                <Input
-                                    placeholder="Please enter dosage"
-                                    value={step.data?.new_dosage}
-                                    onChange={(e) =>
-                                        handlePropertyChange(index, "new_dosage", e.target.value, null, step.stepIndex)
-                                    }
-                                />
-                                <Button
-                                    className="w-100"
-                                    icon={<PlusOutlined />}
-                                    onClick={(e) =>
-                                        handleAddNewSetting(
-                                            index,
-                                            "dosage_frequency",
-                                            "new_dosage",
-                                            "frequency"
-                                            )
-                                    }
-                                    loading={loading.dosage}
-                                >
-                                    Add item
-                                </Button>
-                            </Space>
-                            </>
-                        )}
-                    >
-                        {dosageChoices?.map((dosage) => (
-                            <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
-                                {dosage?.title.split('-').map((part, index, array) => (
-                                    <React.Fragment key={index}>
-                                        {part}
-                                        {index < array.length - 1 && (
-                                            <span style={{ 
-                                                display: 'inline-block', 
-                                                margin: '0 4px', 
-                                                fontSize: '1.2em',
-                                                fontWeight: 'bold'
-                                            }}>—</span>
-                                        )}
-                                    </React.Fragment>
-                                ))}
-                            </Option>
-                        ))}
-                    </Select>
-                    {step.isTaperingStep && (
-                        <MinusCircleOutlined 
-                            style={{ color: '#ff4d4f', cursor: 'pointer' }} 
-                            onClick={() => handleRemoveTaperStep(index, step.stepIndex)}
-                        />
-                    )}
-                </div>
+                <Input 
+                   key={step.stepIndex ?? 'base'}
+                   style={{ width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', textAlign: 'center' }} 
+                   value={step.data?.unit} 
+                   onChange={(e) => handlePropertyChange(index, "unit", e.target.value, null, step.stepIndex)} 
+                   placeholder="0"
+                />
             ))}
         </Space>
-      </td>
+      </div>
 
-      {/* Instruction Column */}
-      <td
-        className="th-12"
-        style={{
-          color: "#0997FF",
-          width: "25%",
-        }}
-      >
+      {/* 6. Instruction */}
+      <div className="cell cell-instruction">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
                 <div key={step.stepIndex ?? 'base'}>
@@ -1364,8 +1253,8 @@ function MedicineMetrics({
                         data-row={index}
                         data-select="instruction"
                         data-step={getStepKey(step.stepIndex)}
-                        className="w-100"
                         showSearch
+                        placeholder="Select"
                         onSearch={(value) => {
                             setInstructionSearchInput(value);
                             handlePropertyChange(index, "new_instruction", value, null, step.stepIndex);
@@ -1392,65 +1281,9 @@ function MedicineMetrics({
                             instruction: open ? getStepKey(step.stepIndex) : false,
                             }));
                         }}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" && instructionSearchInput) {
-                            const exists = instructionChoices.some(
-                                (item) =>
-                                item.title.toLowerCase() === instructionSearchInput.toLowerCase()
-                            );
-                            if (!exists) {
-                                const newId = `temp-${getTimestamp()}`;
-                                const newOption = { id: newId, title: instructionSearchInput };
-                                const newOptionForSelect = {
-                                key: newId,
-                                value: newId,
-                                obj: newOption,
-                                };
-                                setInstructionChoices((prev) => [...prev, newOption]);
-                                handlePropertyChange(index, "Intake", newId, newOptionForSelect, step.stepIndex);
-                                handleAddNewSetting(index, "instruction", "new_instruction", "Intake")
-                                setInstructionSearchInput("");
-                                setDropdownVisibility(prev => ({...prev, instruction: false, duration: getStepKey(step.stepIndex)}));
-                                focusNextSelectInRow(index, "duration", step.stepIndex);
-                            }
-                            }
-                        }}
-                        popupRender={(menu) => (
-                            <>
-                            {menu}
-                            <div
-                                className="my-2 w-100"
-                                style={{
-                                height: "4px",
-                                background: "#f4f4f4",
-                                }}
-                            ></div>
-                            <Space className="w-100" direction="vertical">
-                                <Input
-                                    placeholder="Add Instruction"
-                                    value={step.data?.new_instruction}
-                                    onChange={(e) =>
-                                        handlePropertyChange(index, "new_instruction", e.target.value, null, step.stepIndex)
-                                    }
-                                />
-                                <Button
-                                    className="w-100"
-                                    icon={<PlusOutlined />}
-                                    onClick={() =>
-                                        handleAddNewSetting(
-                                            index,
-                                            "instruction",
-                                            "new_instruction",
-                                            "Intake"
-                                            )
-                                    }
-                                    loading={loading.instruction}
-                                >
-                                    Add
-                                </Button>
-                            </Space>
-                            </>
-                        )}
+                        className="w-100"
+                        listHeight={800}
+                        popupMatchSelectWidth={false}
                     >
                         {instructionChoices?.map((instruction) => (
                             <Option obj={instruction} value={instruction?.id} key={instruction?.id}>
@@ -1461,119 +1294,131 @@ function MedicineMetrics({
                 </div>
             ))}
         </Space>
-      </td>
+      </div>
 
-      {/* Duration Column */}
-      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+      {/* 7. Date Range */}
+      <div className="cell cell-daterange">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <Select
-                    key={step.stepIndex ?? 'base'}
-                    data-row={index}
-                    data-select="duration"
-                    data-step={getStepKey(step.stepIndex)}
-                    className="w-100"
-                    value={step.data?.durationNumber}
-                    open={dropdownVisibility.duration === getStepKey(step.stepIndex)}
-                    onChange={(e) => {
-                        handlePropertyChange(index, "durationNumber", e, null, step.stepIndex);
-                        setDropdownVisibility((prev) => ({
-                        ...prev,
-                        duration: false,
-                        durationType: getStepKey(step.stepIndex),
-                        }));
-                        focusNextSelectInRow(index, "durationType", step.stepIndex);
-                    }}
-                    onDropdownVisibleChange={(open) => {
-                        setDropdownVisibility((prev) => ({
-                        ...prev,
-                        duration: open ? getStepKey(step.stepIndex) : false,
-                        }));
-                    }}
-                    showSearch
-                    optionFilterProp="children"
-                    filterOption={(input, option) => {
-                        return option?.value?.toString()?.includes(input?.toString());
-                    }}
-                >
-                    {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
-                    <Select.Option key={each} value={each}>
-                        {each}
-                    </Select.Option>
-                    ))}
-                </Select>
+                <Input
+                   key={step.stepIndex ?? 'base'}
+                   style={{ width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', cursor: 'pointer' }} 
+                   value={step.data?.dateRange}
+                   placeholder="Set Dates"
+                   suffix={<CalendarOutlined style={{ color: "#9ca3af" }} />}
+                   readOnly
+                   onClick={() => setDateRangeModal({ open: true, stepIndex: step.stepIndex, initialDate: step.data?.dateRange })}
+                />
             ))}
         </Space>
-      </td>
+      </div>
 
-      {/* Duration Type Column (Controls for Tapering) */}
-      <td className="th-12" style={{ color: "#0997FF", width: "10%" }}>
+      {/* 8. Duration */}
+      <div className="cell cell-duration">
+        <Space direction="vertical" style={{ width: '100%' }} size={4}>
+            {stepsToRender.map((step, i) => {
+                const isDurationError = shouldShowFieldError(medicine, step.data?.durationNumber);
+                return (
+                 <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', gap: "4px", ...(isDurationError ? { border: '1px solid #fca5a5', borderRadius: '10px', boxShadow: '0 0 0 1px #fee2e2' } : {}) }}>
+                      <Select
+                          data-row={index}
+                          data-select="duration"
+                          data-step={getStepKey(step.stepIndex)}
+                          style={{ width: "50%" }}
+                          value={step.data?.durationNumber}
+                          onChange={(e) => {
+                              handlePropertyChange(index, "durationNumber", e, null, step.stepIndex);
+                              focusNextSelectInRow(index, "durationType", step.stepIndex);
+                          }}
+                          bordered={!isDurationError}
+                          listHeight={800}
+                          popupMatchSelectWidth={false}
+                      >
+                          {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
+                              <Option key={each} value={each}>{each}</Option>
+                          ))}
+                      </Select>
+                      <Select
+                          data-row={index}
+                          data-select="durationType"
+                          data-step={getStepKey(step.stepIndex)}
+                          style={{ width: "50%", minWidth: '60px' }}
+                          value={step.data?.duration || "Days"}
+                          onChange={(e) => {
+                              handlePropertyChange(index, "duration", e, null, step.stepIndex);
+                          }}
+                          bordered={!isDurationError}
+                          listHeight={800}
+                          popupMatchSelectWidth={false}
+                      >
+                          <Option value="Days(s)">Days</Option>
+                          <Option value="Week(s)">Wks</Option>
+                          <Option value="Month(s)">Mos</Option>
+                      </Select>
+                  </div>
+                  {isDurationError && (
+                      <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', marginLeft: '4px', whiteSpace: 'nowrap' }}>This field is required</span>
+                  )}
+                 </div>
+                );
+            })}
+        </Space>
+      </div>
+
+      {/* 9. Quantity */}
+      <div className="cell cell-quantity">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Select
-                        data-row={index}
-                        data-select="durationType"
-                        data-step={getStepKey(step.stepIndex)}
-                        className="w-100"
-                        value={step.data?.duration}
-                        open={dropdownVisibility.durationType === getStepKey(step.stepIndex)}
-                        onChange={(e) => {
-                            handlePropertyChange(index, "duration", e, null, step.stepIndex);
-                            setDropdownVisibility((prev) => ({
-                            ...prev,
-                            durationType: false,
-                            }));
-                            focusOnMedicineSearch()
-                        }}
-                        onDropdownVisibleChange={(open) => {
-                            setDropdownVisibility((prev) => ({
-                            ...prev,
-                            durationType: open ? getStepKey(step.stepIndex) : false,
-                            }));
-                        }}
-                    >
-                        <Option value="Days(s)">Days(s)</Option>
-                        <Option value="Week(s)">Week(s)</Option>
-                        <Option value="Month(s)">Month(s)</Option>
-                    </Select>
-                    {/* Show Add button for the last step */}
-                    {i === stepsToRender.length - 1 && medicine.isTapering && (
-                        <Tooltip title="Add next taper step">
-                            <PlusCircleOutlined 
-                                style={{ color: '#52c41a', cursor: 'pointer', fontSize: '16px' }} 
-                                onClick={() => handleAddTaperStep(index)}
-                            />
-                        </Tooltip>
-                    )}
-                </div>
+                <Input 
+                   key={step.stepIndex ?? 'base'}
+                   style={{  width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', textAlign: 'center' }} 
+                   value={step.data?.quantity} 
+                   onChange={(e) => handlePropertyChange(index, "quantity", e.target.value, null, step.stepIndex)} 
+                   placeholder="1"
+                />
             ))}
         </Space>
-      </td>
+      </div>
 
-      {/* Actions Column */}
-      <td className="emr-med-action-cell">
-        <Space direction="vertical" size="small">
-            <Tooltip title="Delete">
-                <Button
-                    shape="square"
-                    onClick={() => handleRemovePrescrip(index)}
-                    danger
-                    icon={<DeleteOutlined />}
+      {/* 10. Actions */}
+      <div className="cell cell-actions">
+        <Space direction="horizontal" size={8} style={{ display: 'flex', justifyContent: 'center', height: '38px', alignItems: 'center' }}>
+            <Button
+                type="text"
+                danger
+                onClick={() => handleRemovePrescrip(index)}
+                icon={<DeleteOutlined style={{ fontSize: '18px', color: '#ef4444' }} />}
+                style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
+            />
+            {medicine.isTapering ? (
+                <Button 
+                    type="text" 
+                    onClick={() => handleAddTaperStep(index)} 
+                    icon={<PlusOutlined style={{ color: '#3b82f6', fontSize: '18px' }} />} 
+                    style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
                 />
-            </Tooltip>
-            <Tooltip title="Tapering Dose">
-                <Switch
-                    checked={medicine.isTapering || false}
-                    onChange={() => handleToggleTapering(index)}
-                    checkedChildren="On"
-                    unCheckedChildren="Off"
-                    size="small"
+            ) : (
+                <Button 
+                    type="text" 
+                    onClick={() => handleToggleTapering(index)} 
+                    icon={<PlusOutlined style={{ color: '#3b82f6', fontSize: '18px' }} />} 
+                    style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
                 />
-            </Tooltip>
+            )}
         </Space>
-      </td>
-    </tr>
+      </div>
+      
+      <DateRangePopup
+        open={dateRangeModal.open}
+        initialDate={dateRangeModal.initialDate}
+        onCancel={() => setDateRangeModal({ open: false, stepIndex: null, initialDate: null })}
+        onSave={(dateString) => {
+          handlePropertyChange(index, "dateRange", dateString, null, dateRangeModal.stepIndex);
+          setDateRangeModal({ open: false, stepIndex: null, initialDate: null });
+        }}
+      />
+    </div>
   );
 }
 

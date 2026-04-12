@@ -56,7 +56,6 @@ import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
 import AbhaHealthRecordsPanel from "./AbhaHealthRecordsPanel";
 
-// Function to calculate age from DOB in years and months
 const calculateAge = (dob) => {
   if (!dob) return null;
   
@@ -71,8 +70,6 @@ const calculateAge = (dob) => {
       years--;
       months += 12;
     }
-    
-    // Adjust for day difference
     if (today.getDate() < birthDate.getDate()) {
       months--;
       if (months < 0) {
@@ -88,7 +85,6 @@ const calculateAge = (dob) => {
   }
 };
 
-// Function to format age for display
 const formatAgeDisplay = (age) => {
   if (!age || (age.years === undefined && age.months === undefined)) return "N/A";
   
@@ -144,17 +140,13 @@ function PatientDetails({
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
   
-  // New state to track viewed files
   const [viewedFiles, setViewedFiles] = useState(new Set());
-  
-  // New state for last case loading
   const [loadingLastCase, setLoadingLastCase] = useState(false);
   
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
 
-  // Check if there's a draft
   const hasDraft = (details?.has_prescription_draft) || (details?.has_draft);
 
   useEffect(() => {
@@ -164,24 +156,16 @@ function PatientDetails({
     };
   }, [details]);
 
-  // Helper function to extract file URL from various possible structures
   const extractFileUrl = (file) => {
-    // Check for direct file_url property
     if (file.file_url) {
       return file.file_url;
     }
-    
-    // Check for file.file_url (wrapped structure)
     if (file.file && file.file.file_url) {
       return file.file.file_url;
     }
-    
-    // Check for file property as string
     if (typeof file?.file === 'string') {
       return file.file;
     }
-    
-    // Check for file property as object with various URL properties
     if (file?.file && typeof file.file === 'object') {
       return file.file.url || file.file.src || file.file.path || file.file.href;
     }
@@ -189,7 +173,6 @@ function PatientDetails({
     return null;
   };
 
-  // Helper function to generate unique file identifier
   const getFileIdentifier = (file, index) => {
     const fileUrl = extractFileUrl(file);
     if (fileUrl) {
@@ -198,58 +181,40 @@ function PatientDetails({
     return `file_${index}`;
   };
 
-  // Helper function to mark file as viewed
   const markFileAsViewed = (fileIdentifier) => {
     setViewedFiles(prev => new Set([...prev, fileIdentifier]));
   };
 
-  // Helper function to check if file has been viewed
   const isFileViewed = (fileIdentifier) => {
     return viewedFiles.has(fileIdentifier);
   };
 
-  // Helper function to format symptom display text
   const formatSymptomDisplay = (symptom) => {
     if (!symptom) return '';
-    
-    // If symptom is a string, return as is
     if (typeof symptom === 'string') {
       return symptom;
     }
-    
-    // If symptom is an object with label and value properties
     if (symptom.label) {
       const label = symptom.label.trim();
       const value = symptom.value?.trim();
-      
-      // Only show parentheses if there's a meaningful value
       if (value && value.length > 0) {
         return `${label} (${value})`;
       }
       return label; // No parentheses if no value
     }
-    
-    // Fallback for other formats
     return String(symptom);
   };
 
-  // Function to handle marking files as opened
   const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
     try {
-      // Find the file in either fileHistory or extraFileList
       let allFiles = [...fileHistory, ...extraFileList];
       const fileToUpdate = allFiles[fileIndex];
       
       if (!fileToUpdate) return;
-      
-      // Determine which list the file belongs to and prepare the data for PUT request
       const fileHistoryCount = fileHistory.length;
       const isFromExtraFileList = fileIndex >= fileHistoryCount;
-      
-      // Prepare the data for the PUT request
       let putData;
       if (isFromExtraFileList) {
-        // File is from extraFileList
         const extraFileIndex = fileIndex - fileHistoryCount;
         const updatedExtraFiles = extraFileList.map((file, index) => {
           if (index === extraFileIndex) {
@@ -265,11 +230,8 @@ function PatientDetails({
         putData = {
           files: updatedExtraFiles
         };
-        
-        // Send PUT request
         await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, putData);
       } else {
-        // File is from fileHistory
         const updatedFileHistory = fileHistory.map((file, index) => {
           if (index === fileIndex) {
             return {
@@ -284,13 +246,8 @@ function PatientDetails({
         putData = {
           files: updatedFileHistory
         };
-        
-        // Send PUT request - assuming there's an endpoint for fileHistory
-        // You might need to adjust this based on your actual API
         await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, putData);
       }
-      
-      // Refresh the file list
       fetchExtraFiles({
         patient: details?.patient,
       });
@@ -348,13 +305,11 @@ function PatientDetails({
       });
   }
 
-  // Helper function to capitalize first letter
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   };
 
-  // Format investigations data for the trends table
   const formatInvestigationsData = (prescriptions) => {
     const formattedData = {};
 
@@ -375,7 +330,6 @@ function PatientDetails({
     return formattedData;
   };
 
-  // Get formatted investigations data
   const investigationsTrends = formatInvestigationsData(prescriptionHistory);
 
   function saveTemplate(value) {
@@ -433,12 +387,9 @@ function PatientDetails({
     }
 
     console.log('Last prescription data:', lastPrescription);
-
-    // STRUCTURING MEDICINE DATA - with better error handling
     let medicineList = [];
     if (Array.isArray(lastPrescription?.prescription)) {
       medicineList = lastPrescription.prescription.map((each) => {
-        // Check if medicine has tapering
         const isTapering = each?.isTapering || each?.is_tapering;
         const taperingSteps = each?.taperingSteps || each?.taper_schedule;
         
@@ -468,9 +419,7 @@ function PatientDetails({
         };
       });
     } else if (Array.isArray(lastPrescription?.medicine_details)) {
-      // Alternative structure if medicine_details is used
       medicineList = lastPrescription.medicine_details.map((each) => {
-        // Check if medicine has tapering
         const isTapering = each?.isTapering || each?.is_tapering;
         const taperingSteps = each?.taperingSteps || each?.taper_schedule;
         
@@ -501,9 +450,7 @@ function PatientDetails({
       });
     }
 
-    // STRUCTURING SYMPTOM DATA with proper formatting
     let symptom_data = [];
-    // Try multiple possible data structures for symptoms
     if (Array.isArray(lastPrescription?.symptoms_data)) {
       symptom_data = lastPrescription.symptoms_data.map(symptom => ({
         id: symptom?.id,
@@ -511,7 +458,6 @@ function PatientDetails({
         formattedDisplay: formatSymptomDisplay(symptom?.symptoms || symptom?.symptomes || symptom?.label)
       }));
     } else if (Array.isArray(lastPrescription?.symptom_ids)) {
-      // Fallback to symptom_ids array
       for (let i = 0; i < lastPrescription.symptom_ids?.length; i++) {
         const symptomText = lastPrescription.symptoms?.[i] || 'Unknown Symptom';
         symptom_data.push({
@@ -522,12 +468,10 @@ function PatientDetails({
       }
     }
 
-    // STRUCTURING DIAGNOSIS DATA
     let diagnosis_data = [];
     if (Array.isArray(lastPrescription?.diagnosis_data)) {
       diagnosis_data = lastPrescription.diagnosis_data;
     } else if (Array.isArray(lastPrescription?.diagnosis_ids)) {
-      // Fallback to diagnosis_ids array
       for (let i = 0; i < lastPrescription.diagnosis_ids?.length; i++) {
         diagnosis_data.push({
           id: lastPrescription.diagnosis_ids[i],
@@ -536,7 +480,6 @@ function PatientDetails({
       }
     }
 
-    // STRUCTURING LAB DATA
     let lab_test_data = [];
     if (Array.isArray(lastPrescription?.lab_test_data)) {
       lab_test_data = lastPrescription.lab_test_data;
@@ -550,11 +493,8 @@ function PatientDetails({
       });
     }
 
-    // STRUCTURING FINDINGS/OBSERVATIONS DATA
     let findings_data = [];
     let observations_data = [];
-    
-    // Handle findings (previously called observation)
     if (Array.isArray(lastPrescription?.findings)) {
       findings_data = lastPrescription.findings;
     } else if (Array.isArray(lastPrescription?.observation_str)) {
@@ -564,13 +504,10 @@ function PatientDetails({
         ? lastPrescription.observation 
         : [lastPrescription.observation];
     }
-    
-    // Handle observations (separate section)
     if (Array.isArray(lastPrescription?.observations)) {
       observations_data = lastPrescription.observations;
     }
 
-    // STRUCTURING SUMMARY
     let summary_data = '';
     if (lastPrescription?.summary) {
       summary_data = Array.isArray(lastPrescription.summary) 
@@ -578,7 +515,6 @@ function PatientDetails({
         : lastPrescription.summary;
     }
 
-    // STRUCTURING ADVICE & INSTRUCTIONS
     let advice_data = '';
     let instruction_data = '';
     
@@ -594,7 +530,6 @@ function PatientDetails({
         : lastPrescription.instruction;
     }
 
-    // STRUCTURING INVESTIGATIONS
     let investigations_data = [];
     if (Array.isArray(lastPrescription?.investigations)) {
       investigations_data = lastPrescription.investigations;
@@ -619,8 +554,6 @@ function PatientDetails({
     };
 
     console.log('Processed template for last case:', template);
-    
-    // Show confirmation message
     message.success('Last case data loaded successfully!');
     
     handleSelectTemplate(template);
@@ -715,7 +648,6 @@ function PatientDetails({
     lastVisitedText = `${diffDays} day${diffDays > 1 ? "s" : ''}`;
   }
 
-  // Function to handle case study actions (both Open Draft and New Case Study)
   const handleCaseStudyAction = (e) => {
     e.preventDefault();
     if (!details?.is_paid) {

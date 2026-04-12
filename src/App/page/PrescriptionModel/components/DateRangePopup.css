@@ -1,0 +1,181 @@
+.custom-date-range-modal .ant-modal-content {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.date-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+}
+
+.date-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.date-modal-tabs {
+  display: flex;
+  margin: 0 24px 16px;
+  background-color: #f3f4f6;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.date-modal-tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.date-modal-tab.active {
+  background-color: #fff;
+  color: #3b82f6;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.date-modal-body {
+  display: flex;
+  padding: 0 24px;
+  gap: 24px;
+}
+
+.date-modal-sidebar {
+  min-width: 180px;
+  border-right: 1px solid #e5e7eb;
+  padding-right: 16px;
+}
+
+.quick-select-title {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.quick-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-select-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.qs-label {
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.qs-date {
+  font-size: 14px;
+  color: #3b82f6;
+}
+
+.quick-select-item.active-item .qs-label,
+.quick-select-item.active-item .qs-date {
+  color: #1d4ed8;
+  font-weight: 500;
+}
+
+.date-modal-calendar-container {
+  flex: 1;
+}
+
+.custom-calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.calendar-nav-buttons Button {
+  margin-left: 4px;
+  color: #3b82f6;
+}
+
+.custom-ant-calendar .ant-picker-calendar-header {
+  display: none !important;
+}
+
+.custom-ant-calendar {
+  border: none !important;
+  background: transparent !important;
+}
+
+.custom-ant-calendar .ant-picker-panel {
+  border: none !important;
+  background: transparent !important;
+}
+
+.custom-ant-calendar .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
+  background-color: #3b82f6 !important;
+}
+
+.custom-ant-calendar .ant-picker-cell-today .ant-picker-cell-inner::before {
+  border-color: #3b82f6 !important;
+}
+
+.date-modal-presets-section {
+  padding: 16px 24px;
+  background-color: #f9fafb;
+  margin: 16px 24px 0;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.presets-wrapper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preset-pill {
+  display: inline-flex;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background-color: #fff;
+  cursor: pointer;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s;
+}
+
+.preset-pill:hover {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.preset-val {
+  font-weight: 600;
+  color: #111827;
+}
+
+.preset-unit {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.date-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 24px;
+}

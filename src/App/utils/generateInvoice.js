@@ -434,10 +434,8 @@ const generateInvoice = (
   qrCodeDataUrl,
   subscriptionInvoice = false
 ) => {
-  // THIS JS PDF IS CREATED BY HELP OF JSPDF VISUALIZER (https://jspdf-playground.netlify.app/)
   const doc = new jsPDF();
 
-  // Helper function to add text with word wrap
   function addWrappedText(text, x, y, maxWidth, lineHeight) {
     const lines = doc.splitTextToSize(text, maxWidth);
     for (let i = 0; i < lines.length; i++) {
@@ -445,9 +443,7 @@ const generateInvoice = (
     }
     return lines.length;
   }
-  // Function to add header
   async function addHeader() {
-    // Title
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
     doc.text("Tax invoice/Bill of Supply/Cash memo", 10, 15);
@@ -455,7 +451,6 @@ const generateInvoice = (
     if (qrCodeDataUrl) {
       doc.addImage(qrCodeDataUrl, "PNG", 132, 5, 17.5, 17.5);
     }
-    // Invoice details
 
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
@@ -470,17 +465,14 @@ const generateInvoice = (
       );
     }
 
-    // Horizontal line
     doc.setDrawColor(0);
     doc.setLineWidth(0.1);
     doc.line(10, 25, doc.internal.pageSize.width - 10, 25);
   }
 
-  // Function to add footer
   function addFooter() {
     let footerY = doc.internal.pageSize.height - 15;
 
-    // Left side text
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(100); // Set to a dark gray color
@@ -490,34 +482,26 @@ const generateInvoice = (
       footerY
     );
 
-    // Right side text
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.setTextColor(100); // Set to black
+    doc.setTextColor(100);
     doc.text("Powered by Welldone", doc.internal.pageSize.width - 10, footerY, {
       align: "right",
     });
 
-    // Logo
-    // Assuming the logo is 14x14 pixels, adjust these values as needed
     let logoWidth = 40;
     let logoHeight = 20;
     let logoX = doc.internal.pageSize.width - 32 - logoWidth / 2;
     let logoY = footerY - 25;
     const image = logo;
-    // Add the image
-    // Replace 'logo_url' with the actual URL or data URI of your logo
     doc.addImage(image, "PNG", logoX, logoY, logoWidth, logoHeight);
 
-    // Reset text color to black for the rest of the document
     doc.setTextColor(0);
   }
 
-  // Add header to first page
   addHeader();
 
   let topY = 35;
-  // Clinic Details (Left side)
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
   doc.text("Doctor & Clinic/Hospital Details:", 10, topY);
@@ -535,7 +519,6 @@ const generateInvoice = (
 
   let rightYPos = topY;
   if (!subscriptionInvoice) {
-    // Patient & Billing Details (Right side)
     doc.setFont("helvetica", "bold");
     doc.text("Patient & Billing Details:", 110, 35);
     doc.setFont("helvetica", "normal");
@@ -547,7 +530,6 @@ const generateInvoice = (
         90,
         5
       ) * 5;
-    // Appointment Details (below both sections)
     yPos = Math.max(yPos, rightYPos) + 5;
     doc.setFont("helvetica", "bold");
     doc.text("Appointment Details:", 10, yPos);
@@ -569,8 +551,6 @@ const generateInvoice = (
       ) * 5;
   }
 
-  // Table
-  // Table
   const tableData = [
     [
       "S.\nNo",
@@ -646,7 +626,6 @@ const generateInvoice = (
     },
   });
 
-  // Total row
   let finalY = doc.autoTable.previous.finalY;
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
@@ -660,7 +639,6 @@ const generateInvoice = (
     .reduce((sum, service) => sum + parseFloat(service.totalAmount), 0)
     .toFixed(2);
 
-  // Add Total row as part of the table
   doc.autoTable({
     startY: finalY + 0.2,
     body: [["Total:", totalTaxAmount, totalAmount]],
@@ -682,7 +660,6 @@ const generateInvoice = (
       }
     },
     didDrawCell: (data) => {
-      // Remove top border of the Total row
       if (data.section === "body") {
         doc.setDrawColor(255);
         doc.line(
@@ -719,36 +696,32 @@ const generateInvoice = (
 
   finalY = doc.autoTable.previous.finalY;
 
-  // Amount in words
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
   doc.setDrawColor(220, 220, 220);
   doc.setLineWidth(0.2);
-  // Draw the left, bottom, and right sides of the rectangle
-  doc.line(10, finalY + 0.2, 10, finalY + 10.2); // Left side
-  doc.line(10, finalY + 10.2, doc.internal.pageSize.width - 10, finalY + 10.2); // Bottom side
+  doc.line(10, finalY + 0.2, 10, finalY + 10.2);
+  doc.line(10, finalY + 10.2, doc.internal.pageSize.width - 10, finalY + 10.2);
   doc.line(
     doc.internal.pageSize.width - 10,
     finalY + 0.2,
     doc.internal.pageSize.width - 10,
     finalY + 10.2
-  ); // Right side
+  );
   doc.text(
     `Amount in Words : ${numberToWords(Math.floor(Number(totalAmount)))} only`,
     12,
     finalY + 6
   );
 
-  // Hospital name and Authorized Signatory
-  // Draw the left, bottom, and right sides of the rectangle
-  doc.line(10, finalY + 0.2, 10, finalY + 40); // Left side
-  doc.line(10, finalY + 40, doc.internal.pageSize.width - 10, finalY + 40); // Bottom side
+  doc.line(10, finalY + 0.2, 10, finalY + 40);
+  doc.line(10, finalY + 40, doc.internal.pageSize.width - 10, finalY + 40);
   doc.line(
     doc.internal.pageSize.width - 10,
     finalY + 0.2,
     doc.internal.pageSize.width - 10,
     finalY + 40
-  ); // Right side
+  );
   let signatureY = finalY + 2;
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
@@ -760,13 +733,11 @@ const generateInvoice = (
     align: "right",
   });
 
-  // Add footer to first page
   addFooter();
 
   return doc.output("blob");
 };
 
-// Helper function to convert number to words
 function numberToWords(number) {
   const ones = [
     "",

@@ -41,28 +41,19 @@ function renderMessage(msg) {
   );
 }
 
-// Helper function to extract file URL from various possible structures
 const extractFileUrl = (file) => {
-  // Check for direct file_url property
   if (file.file_url) {
     return file.file_url;
   }
-  
-  // Check for file.file_url (wrapped structure)
   if (file.file && file.file.file_url) {
     return file.file.file_url;
   }
-  
-  // Check for file property as string
   if (typeof file?.file === 'string') {
     return file.file;
   }
-  
-  // Check for file property as object with various URL properties
   if (file?.file && typeof file.file === 'object') {
     return file.file.url || file.file.src || file.file.path || file.file.href;
   }
-  
   return null;
 };
 
@@ -96,7 +87,6 @@ const NotificationBell = () => {
           body: "You will now receive alerts here.",
         });
       } else {
-        // Open browser settings page to help the user enable notifications/sound
         openBrowserNotificationSettings();
       }
     } catch (_) {}
@@ -107,7 +97,6 @@ const NotificationBell = () => {
     const isEdge = ua.includes("Edg/");
     const isChrome = ua.includes("Chrome/") && !isEdge;
     const isFirefox = ua.includes("Firefox/");
-    // Safari cannot be auto-opened; guide with a help page
     const targets = [];
     if (isEdge) {
       targets.push("edge://settings/content/notifications");
@@ -125,7 +114,6 @@ const NotificationBell = () => {
     }
   };
 
-  // Try to extract a useful filename from a string/URL
   const extractFilenameFromString = (s) => {
     if (!s || typeof s !== "string") return null;
     const clean = decodeURIComponent(String(s)).trim();
@@ -197,20 +185,15 @@ const NotificationBell = () => {
   };
 
   const openEhrOrPrescription = (n) => {
-    // Try to get the file URL using the extractFileUrl helper function
     let fileUrl = null;
     
     if (Array.isArray(n?.files) && n.files.length) {
-      // Use the extractFileUrl helper to get the correct URL
       fileUrl = extractFileUrl(n.files[0]);
-      
-      // If that doesn't work, try other possible structures
       if (!fileUrl) {
         fileUrl = n.files[0]?.file || n.files[0]?.url || n.files[0]?.file_url;
       }
     }
     
-    // If we have a valid URL, open it
     if (fileUrl && typeof fileUrl === 'string') {
       try { 
         window.open(fileUrl, "_blank", "noopener,noreferrer"); 
@@ -218,20 +201,17 @@ const NotificationBell = () => {
       } catch (_) {}
     }
     
-    // If no valid URL, try to navigate to the prescription page
     const filename = resolvePrescriptionFilename(n);
     if (filename) {
       navigate(`/prescription/${filename}`);
       return;
     }
     
-    // If no filename, try to navigate to the EHR page
     if (n?.ehr_id) {
       navigate("/patient-electronic-health-record", { state: { ehrId: n.ehr_id } });
       return;
     }
     
-    // Fallback to the general EHR page
     navigate("/patient-electronic-health-record");
   };
 
@@ -248,19 +228,15 @@ const NotificationBell = () => {
   const load = async () => {
     if (!branch) return;
     
-    // Skip if already loading
     if (loading) return;
     
     setLoading(true);
     try {
       const list = await fetchNotifications({ branch });
-      // If API provides is_read, split; otherwise treat all as unread
       const unreadItems = Array.isArray(list) ? list.filter((n) => n?.is_read === false || n?.is_read === undefined) : [];
       setUnread(unreadItems);
 
-      // Only detect new arrivals after the initial load
       if (!isInitialLoadRef.current) {
-        // Detect new arrivals to trigger sound only on fresh EHR uploads
         const ids = unreadItems.map((n) => String(n?.id)).filter(Boolean);
         const incomingIds = new Set(ids);
         const latestTs = unreadItems.reduce((m, n) => {
@@ -283,13 +259,11 @@ const NotificationBell = () => {
         lastIdsRef.current = incomingIds;
         lastSignatureRef.current = signature;
       } else {
-        // Initialize the IDs set on first load
         const ids = unreadItems.map((n) => String(n?.id)).filter(Boolean);
         lastIdsRef.current = new Set(ids);
         isInitialLoadRef.current = false;
       }
     } catch (e) {
-      // eslint-disable-next-line no-console
       console.warn("notifications fetch error", e);
     } finally {
       setLoading(false);
@@ -297,16 +271,9 @@ const NotificationBell = () => {
   };
 
   useEffect(() => {
-    // Clear any existing interval
     if (pollRef.current) clearInterval(pollRef.current);
-    
-    // Load initial data
     load();
-    
-    // Set up polling with 60+ second interval (changed from 10 seconds to 60 seconds)
     pollRef.current = setInterval(load, 60000);
-    
-    // Prime audio on first user interaction to allow WebAudio playback
     const prime = () => {
       audioPrimedRef.current = true;
       try {
@@ -332,7 +299,6 @@ const NotificationBell = () => {
       document.removeEventListener('keydown', prime);
       document.removeEventListener('touchstart', prime);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branch]);
 
   const playBeep = () => {
@@ -346,8 +312,6 @@ const NotificationBell = () => {
       g.gain.cancelScheduledValues(now);
       g.gain.setValueAtTime(0.001, now);
       g.gain.exponentialRampToValueAtTime(0.5, now + 0.02);
-
-      // Pleasant triad-like chime
       const freqs = [880, 1320, 1760];
       const oscs = freqs.map((f, i) => {
         const o = ctx.createOscillator();

@@ -7,12 +7,10 @@ const InvestigationsTable = ({ investigationsData }) => {
     return <Empty className="mt-1" description="No Investigation Records" />;
   }
 
-  // Filter and get unique dates with complete investigation data
   const validDatesWithData = {};
   Object.keys(investigationsData).forEach(date => {
     const dateData = investigationsData[date];
     if (Array.isArray(dateData)) {
-      // Only include dates that have investigations with complete data
       const completeInvestigations = dateData.filter(inv => 
         inv.parameter && inv.parameter.trim() && 
         inv.result && inv.result.trim()
@@ -24,7 +22,6 @@ const InvestigationsTable = ({ investigationsData }) => {
     }
   });
 
-  // Remove duplicate dates by keeping only unique dates
   const uniqueDates = [...new Set(Object.keys(validDatesWithData))];
   const uniqueValidData = {};
   uniqueDates.forEach(date => {
@@ -35,13 +32,11 @@ const InvestigationsTable = ({ investigationsData }) => {
     return <Empty className="mt-1" description="No Investigation Records" />;
   }
 
-  // Helper function to capitalize first letter
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   };
 
-  // Get all unique parameters across all valid dates
   const allParameters = new Set();
   Object.values(uniqueValidData).forEach(dateData => {
     dateData.forEach(inv => {
@@ -55,7 +50,6 @@ const InvestigationsTable = ({ investigationsData }) => {
     return <Empty className="mt-1" description="No Investigation Records" />;
   }
 
-  // Create columns for the table (only for unique dates)
   const columns = [
     {
       title: "Parameter",
@@ -77,7 +71,6 @@ const InvestigationsTable = ({ investigationsData }) => {
           inv => inv.parameter && capitalizeFirstLetter(inv.parameter.trim()) === record.parameter
         );
         
-        // Only render if investigation exists and has data
         if (!investigation || !investigation.result?.trim()) return null;
         
         return (
@@ -101,12 +94,11 @@ const InvestigationsTable = ({ investigationsData }) => {
     }))
   ];
 
-  // Create data rows
   const data = Array.from(allParameters).map(parameter => ({
     key: parameter.toLowerCase().replace(/\s+/g, '_'),
     parameter,
     ...Object.keys(uniqueValidData).reduce((acc, date) => {
-      acc[date] = { parameter }; // Store parameter for render function
+      acc[date] = { parameter }
       return acc;
     }, {})
   }));

@@ -56,7 +56,6 @@ function PatientProfile() {
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
 
-  // URL helper: update query parameters while keeping others intact
   const updateURLParams = (params) => {
     const searchParams = new URLSearchParams(location.search);
     Object.keys(params).forEach((key) => {
@@ -71,7 +70,6 @@ function PatientProfile() {
     });
   };
 
-  // Filter patients based on search query
   const getFilteredPatientList = useMemo(() => {
     const currentList = selectedTab === "Queue" 
       ? inQueue 
@@ -86,13 +84,11 @@ function PatientProfile() {
     const query = searchQuery.toLowerCase().trim();
     
     return currentList.filter((patient) => {
-      // Combine first name, middle name, and last name for comprehensive search
       const fullName = [
         patient?.patient__first_name || "",
         patient?.patient__middle_name || "",
         patient?.patient__last_name || ""
       ].join(" ").toLowerCase();
-
       const firstName = (patient?.patient__first_name || "").toLowerCase();
       const middleName = (patient?.patient__middle_name || "").toLowerCase();
       const lastName = (patient?.patient__last_name || "").toLowerCase();
@@ -112,15 +108,11 @@ function PatientProfile() {
     });
   }, [inQueue, recent, delay, selectedTab, searchQuery]);
 
-  // Handle search input change
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
-    
-    // Clear selected patient when searching to avoid confusion
     if (value.trim()) {
       setSelectedPatient(null);
-      // Clear patient ID from URL when searching
       const searchParams = new URLSearchParams(location.search);
       searchParams.delete("patientId");
       navigate(`${location.pathname}?${searchParams.toString()}`, {
@@ -129,11 +121,8 @@ function PatientProfile() {
     }
   };
 
-  // Handle search submit (when user presses Enter or clicks search)
   const handleSearch = (value) => {
     setSearchQuery(value);
-    
-    // Auto-select first result if available
     const filteredResults = getFilteredPatientList;
     if (filteredResults.length > 0 && !selectedPatient) {
       const firstResult = filteredResults[0];
@@ -144,12 +133,10 @@ function PatientProfile() {
     }
   };
 
-  // Clear search
   const handleClearSearch = () => {
     setSearchQuery("");
   };
 
-  // Read initial values from URL if available
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const urlTab = searchParams.get("selectedTab");
@@ -161,7 +148,6 @@ function PatientProfile() {
         doctor: selectedDoctor,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
   useEffect(() => {
@@ -169,7 +155,6 @@ function PatientProfile() {
     if (!!selectedTab && !!patientId) {
       updateURLParams({ selectedTab, patientId });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   useEffect(() => {
@@ -179,10 +164,8 @@ function PatientProfile() {
         date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
         doctor: selectedDoctor,
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, appointmentCounter]);
 
-  // FETCH EQUEUE DATA
   const fetchQueue = (params = {}) => {
     setQueueLoading(true);
     axios
@@ -207,7 +190,6 @@ function PatientProfile() {
               (patient) => String(patient.patient) === urlPatientId
             );
           }
-          // If no valid patient found in URL or no patientId provided, select the first one if available and not cancelled
           if (
             !selectedDetail &&
             in_queue?.length > 0 &&
@@ -231,7 +213,6 @@ function PatientProfile() {
               (patient) => String(patient.patient) === urlPatientId
             );
           }
-          // If no valid patient found in URL or no patientId provided, select the first one if available and not cancelled
           if (
             !selectedDetail &&
             in_queue?.length > 0 &&
@@ -268,7 +249,6 @@ function PatientProfile() {
     axios
       .get(`apiV1/patient-trends/`, { params: { ...params } })
       .then((res) => {
-        console.log("Response from apiV1/patient-trends/", res);
         let data = res.data;
         let files = [];
         for (let i = 0; i < data.length; i++) {
@@ -363,7 +343,6 @@ function PatientProfile() {
       obj.template = templateDetails;
     }
 
-    // Store in session storage before navigating
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem(
       "appointmentDetails",
@@ -551,7 +530,7 @@ function PatientProfile() {
               onChange={(value) => {
                 setSelectedTab(value);
                 setSelectedPatient(null);
-                setSearchQuery(""); // Clear search when changing tabs
+                setSearchQuery(""); 
                 const searchParams = new URLSearchParams(location.search);
                 searchParams.delete("patientId");
                 searchParams.set("selectedTab", value);
@@ -580,7 +559,6 @@ function PatientProfile() {
                   marginBottom: 8
                 }}
               />
-              {/* Show search results count */}
               {searchQuery.trim() && (
                 <div className="px-1 pb-2">
                   <small className="text-muted">
@@ -600,7 +578,6 @@ function PatientProfile() {
                 )}
               </>
             ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
-              // No search results
               <div className="mt-4 text-center">
                 <div className="th-16 text-muted">
                   No patients found matching "{searchQuery}"

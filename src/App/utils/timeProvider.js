@@ -4,25 +4,18 @@ import timezone from 'dayjs/plugin/timezone';
 import axios from 'axios';
 import { BASE_URL } from './apiConfig';
 
-// Extend dayjs with timezone support
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 class TimeProvider {
   constructor() {
     this.lastSyncTime = null;
-    this.serverOffset = 0; // Offset between server time and local time in milliseconds
-    this.syncInterval = 5 * 60 * 1000; // Sync every 5 minutes
+    this.serverOffset = 0;
+    this.syncInterval = 5 * 60 * 1000;
     this.isOnline = navigator.onLine;
-    this.timezone = 'Asia/Kolkata'; // Indian timezone
-    
-    // Initialize time sync
+    this.timezone = 'Asia/Kolkata';
     this.syncWithServer();
-    
-    // Set up periodic sync
     this.setupPeriodicSync();
-    
-    // Listen for online/offline events
     this.setupNetworkListeners();
   }
 
@@ -47,7 +40,6 @@ class TimeProvider {
 
   async syncWithServer() {
     try {
-      // Try multiple time servers for reliability
       const timeServers = [
         `${BASE_URL}apiV1/current-time`,
         'https://timeapi.io/api/time/current/zone?timeZone=Asia%2FKolkata',
@@ -82,12 +74,10 @@ class TimeProvider {
         console.log('Time synced with server. Offset:', this.serverOffset, 'ms');
       } else {
         console.warn('Failed to sync with any time server, using local time');
-        // Mark as "synced" with local time to avoid blocking the app
         this.lastSyncTime = dayjs();
       }
     } catch (error) {
       console.error('Time sync failed:', error);
-      // Mark as "synced" with local time to avoid blocking the app
       this.lastSyncTime = dayjs();
     }
   }
@@ -291,13 +281,10 @@ class TimeProvider {
   }
 }
 
-// Create singleton instance
 const timeProvider = new TimeProvider();
 
-// Export the instance and individual methods for convenience
 export default timeProvider;
 
-// Named exports for common operations (wrapped to preserve 'this' context)
 export const now = () => timeProvider.now();
 export const today = () => timeProvider.today();
 export const yesterday = () => timeProvider.yesterday();
@@ -319,7 +306,6 @@ export const forceSync = () => timeProvider.forceSync();
 export const isSynced = () => timeProvider.isSynced();
 export const waitForSync = (timeout) => timeProvider.waitForSync(timeout);
 
-// Backward compatibility exports
 export const getCurrentTime = () => timeProvider.now();
 export const getCurrentDate = () => timeProvider.today();
 export const getTimestamp = () => timeProvider.timestamp();

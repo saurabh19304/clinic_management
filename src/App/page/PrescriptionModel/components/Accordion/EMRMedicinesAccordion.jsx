@@ -1,0 +1,314 @@
+import React from "react";
+import PropTypes from "prop-types";
+import { Button, Input, Select, AutoComplete } from "antd";
+import {
+  LinkOutlined,
+  FileTextOutlined,
+  PlusOutlined,
+  SettingOutlined,
+  CloseOutlined,
+  SearchOutlined,
+  DownOutlined,
+  HolderOutlined,
+  CalendarOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
+import EMRAccordion from "./EMRAccordion";
+import EMRAccordionHeader from "./EMRAccordionHeader";
+
+/**
+ * EMRMedicinesAccordion - Medicines accordion matching Figma design
+ * 
+ * Purple accent variant with medicines table layout
+ */
+const EMRMedicinesAccordion = ({
+  isOpen,
+  onToggle,
+  onClose,
+  searchValue,
+  onSearchChange,
+  searchOptions,
+  onSearchSelect,
+  selectedGroups,
+  onGroupsChange,
+  groupOptions,
+  medicines,
+  onMedicineChange,
+  onAddMedicine,
+  onDeleteMedicine,
+  onDragEnd,
+  onAddDrug,
+  onPastRx,
+  onCreateGroup,
+  onSettings,
+  ref,
+}) => {
+  const headerActions = (
+    <>
+      <Button
+        className="medicines-action-btn"
+        icon={<LinkOutlined />}
+        onClick={onAddDrug}
+      >
+        Add Drug
+      </Button>
+      <Button
+        className="medicines-action-btn"
+        icon={<FileTextOutlined />}
+        onClick={onPastRx}
+      >
+        Past RX
+      </Button>
+      <Button
+        className="medicines-action-btn"
+        icon={<PlusOutlined />}
+        onClick={onCreateGroup}
+      >
+        Create Group
+      </Button>
+      <Button
+        className="medicines-settings-btn"
+        shape="circle"
+        icon={<SettingOutlined />}
+        onClick={onSettings}
+      />
+    </>
+  );
+
+  return (
+    <EMRAccordion
+      ref={ref}
+      sectionId="medicines"
+      variant="medicines"
+      isOpen={isOpen}
+      onToggle={onToggle}
+      header={
+        <EMRAccordionHeader
+          title="Medicines"
+          icon={<span className="medicines-accent-bar" />}
+          isOpen={isOpen}
+          onClose={onClose}
+          actions={headerActions}
+          customTitleClass="medicines-title"
+          showCloseButton={true}
+          closeButtonClass="medicines-close-btn"
+        />
+      }
+      collapsedContent={
+        medicines?.length > 0 && (
+          <div className="medicines-collapsed-summary">
+            {medicines.slice(0, 3).map((med, i) => (
+              <span key={i} className="medicine-summary-pill">
+                {med.name}
+              </span>
+            ))}
+            {medicines.length > 3 && (
+              <span className="medicine-summary-more">
+                +{medicines.length - 3} more
+              </span>
+            )}
+          </div>
+        )
+      }
+    >
+      <div className="medicines-open-panel">
+        {/* Search Row */}
+        <div className="medicines-search-row">
+          <AutoComplete
+            className="medicines-search"
+            value={searchValue}
+            options={searchOptions}
+            onSelect={onSearchSelect}
+            onChange={onSearchChange}
+            placeholder="Add Medicines"
+            prefix={<SearchOutlined className="medicines-search-icon" />}
+          />
+          
+          <Select
+            className="medicines-groups-select"
+            value={selectedGroups}
+            onChange={onGroupsChange}
+            placeholder="Select Groups"
+            suffixIcon={<DownOutlined />}
+            mode="multiple"
+            maxTagCount={0}
+            maxTagPlaceholder={() => `Select Groups`}
+          >
+            {groupOptions?.map((opt) => (
+              <Select.Option key={opt.value} value={opt.value}>
+                {opt.label}
+              </Select.Option>
+            ))}
+          </Select>
+        </div>
+
+        {/* Table Header */}
+        <div className="medicines-table-header">
+          <div className="medicines-th medicines-th-drag" />
+          <div className="medicines-th medicines-th-type">Type</div>
+          <div className="medicines-th medicines-th-drug">Drug & Composition</div>
+          <div className="medicines-th medicines-th-dosage">Dosage Frequency</div>
+          <div className="medicines-th medicines-th-unit">Unit</div>
+          <div className="medicines-th medicines-th-instruction">Instruction</div>
+          <div className="medicines-th medicines-th-dates">Date Range</div>
+          <div className="medicines-th medicines-th-duration">Duration</div>
+          <div className="medicines-th medicines-th-quantity">Quantity</div>
+          <div className="medicines-th medicines-th-actions" />
+        </div>
+
+        {/* Medicine Rows */}
+        <div className="medicines-table-body">
+          {medicines?.map((medicine, index) => (
+            <div key={medicine.id || index} className="medicines-row">
+              <div className="medicines-td medicines-td-drag">
+                <HolderOutlined className="medicines-drag-handle" />
+              </div>
+              
+              <div className="medicines-td medicines-td-type">
+                <Select
+                  className="medicines-type-select"
+                  value={medicine.type}
+                  onChange={(val) => onMedicineChange(index, 'type', val)}
+                  options={[
+                    { value: 'TAB', label: 'TAB' },
+                    { value: 'Tab', label: 'Tab' },
+                    { value: 'CAP', label: 'CAP' },
+                    { value: 'INJ', label: 'INJ' },
+                    { value: 'SYR', label: 'SYR' },
+                    { value: 'DROP', label: 'DROP' },
+                    { value: 'CREAM', label: 'CREAM' },
+                    { value: 'GEL', label: 'GEL' },
+                  ]}
+                />
+              </div>
+
+              <div className="medicines-td medicines-td-drug">
+                <Input
+                  className="medicines-drug-input"
+                  value={medicine.name}
+                  onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
+                  placeholder="Enter drug name"
+                />
+              </div>
+
+              <div className="medicines-td medicines-td-dosage">
+                <div className="medicines-dosage-circles">
+                  {[0, 1, 2, 3].map((doseIdx) => (
+                    <button
+                      key={doseIdx}
+                      className={`medicines-dose-circle ${
+                        medicine.dosage?.[doseIdx] ? 'active' : ''
+                      }`}
+                      onClick={() => {
+                        const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
+                        newDosage[doseIdx] = newDosage[doseIdx] ? 0 : 1;
+                        onMedicineChange(index, 'dosage', newDosage);
+                      }}
+                    >
+                      {medicine.dosage?.[doseIdx] || 0}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="medicines-td medicines-td-unit">
+                <Input
+                  className="medicines-unit-input"
+                  value={medicine.unit}
+                  onChange={(e) => onMedicineChange(index, 'unit', e.target.value)}
+                />
+              </div>
+
+              <div className="medicines-td medicines-td-instruction">
+                <Select
+                  className="medicines-instruction-select"
+                  value={medicine.instruction}
+                  onChange={(val) => onMedicineChange(index, 'instruction', val)}
+                  placeholder="Select"
+                >
+                  <Select.Option value="before-food">Before Food</Select.Option>
+                  <Select.Option value="after-food">After Food</Select.Option>
+                  <Select.Option value="with-water">With Water</Select.Option>
+                  <Select.Option value="as-directed">As Directed</Select.Option>
+                </Select>
+              </div>
+
+              <div className="medicines-td medicines-td-dates">
+                <button className="medicines-date-btn">
+                  <span className="medicines-date-label">
+                    {medicine.dateRange ? medicine.dateRange : 'Set Dates'}
+                  </span>
+                  <CalendarOutlined className="medicines-date-icon" />
+                </button>
+              </div>
+
+              <div className="medicines-td medicines-td-duration">
+                <span className="medicines-duration-text">
+                  {medicine.duration || '5 Days'}
+                </span>
+              </div>
+
+              <div className="medicines-td medicines-td-quantity">
+                <Input
+                  className="medicines-quantity-input"
+                  value={medicine.quantity}
+                  onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
+                  min={1}
+                />
+              </div>
+
+              <div className="medicines-td medicines-td-actions">
+                <button
+                  type="button"
+                  className="medicines-delete-btn"
+                  onClick={() => onDeleteMedicine(index)}
+                >
+                  <DeleteOutlined />
+                </button>
+                <button
+                  type="button"
+                  className="medicines-add-row-btn"
+                  onClick={() => onAddMedicine(index)}
+                >
+                  <PlusOutlined />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </EMRAccordion>
+  );
+};
+
+EMRMedicinesAccordion.propTypes = {
+  isOpen: PropTypes.bool.isRequired,
+  onToggle: PropTypes.func.isRequired,
+  onClose: PropTypes.func,
+  searchValue: PropTypes.string,
+  onSearchChange: PropTypes.func,
+  searchOptions: PropTypes.array,
+  onSearchSelect: PropTypes.func,
+  selectedGroups: PropTypes.array,
+  onGroupsChange: PropTypes.func,
+  groupOptions: PropTypes.array,
+  medicines: PropTypes.array,
+  onMedicineChange: PropTypes.func,
+  onAddMedicine: PropTypes.func,
+  onDeleteMedicine: PropTypes.func,
+  onDragEnd: PropTypes.func,
+  onAddDrug: PropTypes.func,
+  onPastRx: PropTypes.func,
+  onCreateGroup: PropTypes.func,
+  onSettings: PropTypes.func,
+  ref: PropTypes.object,
+};
+
+EMRMedicinesAccordion.defaultProps = {
+  medicines: [],
+  searchOptions: [],
+  groupOptions: [],
+  selectedGroups: [],
+};
+
+export default EMRMedicinesAccordion;

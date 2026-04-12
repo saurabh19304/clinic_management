@@ -12,7 +12,6 @@ import { useData } from "../../../context/data-context";
 import printPrescription from "../../utils/printPrescription";
 import { getAllTranslated } from "../../utils/getTranslations";
 
-// Inline styles
 const styles = {
   container: {
     width: "100%",
@@ -83,7 +82,6 @@ const styles = {
   },
 };
 
-// Media query styles
 const getResponsiveStyles = () => {
   if (typeof window === 'undefined') return {};
   
@@ -340,8 +338,6 @@ function PrescriptionHistory({
                   summary={prescriptionDetails?.summary}
                   prescription={prescriptionDetails?.prescription ?? []}
                   clinicDetails={selectedBranchDetails}
-                  // --- OPTIMAL FIX 1 ---
-                  // Safely filter instructions, ensuring it's an array first.
                   instruction={
                     Array.isArray(prescriptionDetails?.instruction)
                       ? prescriptionDetails.instruction.filter((e) => e?.length > 0)
@@ -350,8 +346,6 @@ function PrescriptionHistory({
                   tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
                   investigations={prescriptionDetails?.investigations || []}
                   revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
-                  // --- OPTIMAL FIX 2 ---
-                  // Safely filter advice, ensuring it's an array first.
                   advice={
                     Array.isArray(prescriptionDetails?.advice)
                       ? prescriptionDetails.advice.filter((e) => e?.length > 0)

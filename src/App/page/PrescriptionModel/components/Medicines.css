@@ -1,0 +1,409 @@
+.med-search-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.med-search-autocomplete {
+  flex: 1;
+}
+
+.med-search-autocomplete .ant-select-selector,
+.med-search-autocomplete .ant-input-affix-wrapper {
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  height: 42px !important;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  box-shadow: none !important;
+}
+
+.med-search-autocomplete .ant-input-affix-wrapper:focus,
+.med-search-autocomplete .ant-input-affix-wrapper:hover {
+  border-color: #93C5FD !important;
+}
+
+.med-search-autocomplete .ant-input {
+  font-size: 14px;
+  color: #374151;
+}
+
+.med-search-autocomplete .ant-select-selection-placeholder,
+.med-search-autocomplete input::placeholder {
+  color: #9CA3AF;
+  font-size: 14px;
+}
+
+.med-group-btn {
+  min-width: 180px;
+  height: 42px !important;
+  border-radius: 10px !important;
+  border: 1px solid #e5e7eb !important;
+  background: #fff !important;
+  color: #374151 !important;
+  font-size: 14px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px !important;
+  gap: 8px;
+}
+
+.med-group-btn:hover {
+  border-color: #E5E7EB !important;
+}
+
+.med-table-header {
+  display: grid;
+  grid-template-columns: 28px 76px 1fr 184px 64px 140px 176px 120px 72px 64px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px 10px;
+  border-bottom: 1px solid #F3F4F6;
+  margin-bottom: 6px;
+}
+
+.drag-placeholder {
+  display: block;
+  width: 28px;
+}
+
+.col-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6B7280;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.med-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.med-row {
+  display: grid;
+  grid-template-columns: 28px 76px 1fr 184px 64px 140px 176px 120px 72px 64px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+}
+
+.drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: #9CA3AF;
+  font-size: 16px;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cell-type .ant-select-selector {
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+  font-size: 13px !important;
+}
+
+.cell-type .ant-select-selector:hover,
+.cell-type .ant-select-focused .ant-select-selector {
+  border-color: #93C5FD !important;
+}
+
+.med-drug-box {
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  background: #fff;
+  line-height: 1.3;
+}
+
+.med-drug-name {
+  font-weight: 500;
+  font-size: 13px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.med-drug-composition {
+  font-size: 11px;
+  color: #9CA3AF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.cell-dosage {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.dosage-input.ant-input {
+  width: 36px !important;
+  height: 38px !important;
+  text-align: center;
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  padding: 0 !important;
+}
+
+.dosage-input.ant-input:hover,
+.dosage-input.ant-input:focus {
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
+}
+
+.cell-unit .ant-input {
+  height: 38px;
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.cell-unit .ant-input:hover,
+.cell-unit .ant-input:focus {
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
+}
+
+.cell-instruction {
+  width: 100%;
+}
+
+.cell-instruction .ant-select {
+  width: 100%;
+}
+
+.cell-instruction .ant-select-selector {
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+  font-size: 13px !important;
+}
+
+.cell-instruction .ant-select-selector:hover,
+.cell-instruction.ant-select-focused .ant-select-selector {
+  border-color: #93C5FD !important;
+}
+
+.cell-daterange {
+  width: 100%;
+}
+
+.cell-daterange .ant-input-affix-wrapper {
+  height: 38px;
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  font-size: 13px;
+}
+
+.cell-daterange .ant-input-affix-wrapper:hover,
+.cell-daterange .ant-input-affix-wrapper:focus-within {
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
+}
+
+.cell-daterange .ant-input {
+  font-size: 13px;
+  color: #374151;
+}
+
+.cell-duration {
+  width: 100%;
+}
+
+.cell-duration .ant-select-selector {
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  font-size: 13px !important;
+}
+
+.duration-wrap {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.duration-wrap .ant-select-selector {
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.cell-quantity .ant-input {
+  height: 38px;
+  border-radius: 10px !important;
+  border-color: #E5E7EB !important;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.cell-quantity .ant-input:hover,
+.cell-quantity .ant-input:focus {
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
+}
+
+.cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.med-delete-btn {
+  padding: 0 !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ef4444 !important;
+}
+
+.med-add-btn {
+  padding: 0 !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #3b82f6 !important;
+  font-size: 18px !important;
+}
+
+.med-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.med-chip {
+  border: 1px solid #E5E7EB !important;
+  background: #ffffff !important;
+  color: #374151 !important;
+  border-radius: 10px !important;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: flex;
+  align-items: center;
+}
+
+.med-chip:hover {
+  background: #EFF6FF !important;
+  border-color: #93C5FD !important;
+  color: #1d4ed8 !important;
+}
+
+.search-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search-input {
+  flex: 1;
+}
+
+.search-input .ant-input-affix-wrapper {
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  height: 42px !important;
+  box-shadow: none !important;
+}
+
+.search-input .ant-input-affix-wrapper:hover,
+.search-input .ant-input-affix-wrapper:focus-within {
+  border-color: #93C5FD !important;
+}
+
+.search-input .ant-select-selector {
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  height: 42px !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.group-select {
+  min-width: 180px;
+  height: 42px !important;
+  border-radius: 10px !important;
+  border: 1px solid #e5e7eb !important;
+  background: #fff !important;
+  color: #374151 !important;
+  font-size: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.group-select:hover {
+  border-color: #E5E7EB !important;
+}
+
+.medical-history-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.medical-history-chip-most {
+  border: 1px solid #E5E7EB !important;
+  background: #ffffff !important;
+  color: #374151 !important;
+  border-radius: 10px !important;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: flex;
+  align-items: center;
+}
+
+.medical-history-chip-most:hover {
+  background: #EFF6FF !important;
+  border-color: #93C5FD !important;
+}

@@ -2678,9 +2678,7 @@ function VitalModal({
   fileHistory = []
 }) {
   const [form] = useForm();
-  // Create a ref for the form instance
   const formRef = useRef(form);
-  // Update the ref whenever form changes
   useEffect(() => {
     formRef.current = form;
   }, [form]);
@@ -2704,18 +2702,13 @@ function VitalModal({
   // Add a ref to track if we've already fetched vitals
   const hasFetchedVitals = useRef(false);
   
-  // Add a new state to track all uploaded files (both historical and newly uploaded)
   const [allUploadedFiles, setAllUploadedFiles] = useState([...fileHistory]);
-  
-  // New state to track viewed files
   const [viewedFiles, setViewedFiles] = useState(new Set());
   
-  // Update allUploadedFiles when fileHistory changes
   useEffect(() => {
     setAllUploadedFiles([...fileHistory]);
   }, [fileHistory]);
 
-  // Helper function to generate unique file identifier
   const getFileIdentifier = (file, index) => {
     if (typeof file?.file === 'string') {
       return `${file.file}_${file.date || index}`;
@@ -2726,25 +2719,18 @@ function VitalModal({
     return `file_${index}`;
   };
 
-  // Helper function to mark file as viewed
   const markFileAsViewed = (fileIdentifier) => {
     setViewedFiles(prev => new Set([...prev, fileIdentifier]));
   };
 
-  // Helper function to check if file has been viewed
   const isFileViewed = (fileIdentifier) => {
     return viewedFiles.has(fileIdentifier);
   };
 
-  // Function to handle marking files as opened
   const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
     try {
-      // Find the file in allUploadedFiles
       const fileToUpdate = allUploadedFiles[fileIndex];
-      
       if (!fileToUpdate) return;
-      
-      // Create a copy of the files array with the updated file
       const updatedFiles = allUploadedFiles.map((file, index) => {
         if (index === fileIndex) {
           return {
@@ -2756,15 +2742,9 @@ function VitalModal({
         return file;
       });
       
-      // Prepare the data for the PUT request
-      const putData = {
-        files: updatedFiles
-      };
-      
-      // Send PUT request
+      const putData = { files: updatedFiles };
       await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, putData);
       
-      // Refresh the file list
       if (fetchExtraFiles) {
         fetchExtraFiles();
       }
@@ -2866,10 +2846,8 @@ function VitalModal({
     }
   }, [open]); // Only depends on open
 
-  // Add keyboard event listener for scrolling
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Only handle keys if the vital tab is active and modal is open
       if (activeTab !== "1" || !open) return;
       
       const scrollContainer = scrollContainerRef.current;
@@ -2969,10 +2947,7 @@ function VitalModal({
               }
             });
             
-            // Set form errors and focus on first error field
             form.setFields(formErrors);
-            
-            // Find and focus on the first field with error
             const firstErrorField = Object.keys(errorData)[0];
             if (firstErrorField && firstErrorField !== 'non_field_errors') {
               const errorElement = document.querySelector(`[data-field="${firstErrorField}"]`);
@@ -2984,7 +2959,6 @@ function VitalModal({
             
             message.error("Please fix the validation errors");
           } else {
-            // Handle non-field errors
             message.error(
               errorData.message || errorData.non_field_errors?.[0] || "Something Went Wrong!"
             );
@@ -3002,7 +2976,6 @@ function VitalModal({
     setFileUploadLoading(true);
     
     try {
-      // First upload files to AWS
       const uploadPromises = files.map((file) => {
         const formData = new FormData();
         formData.append("file", file);
