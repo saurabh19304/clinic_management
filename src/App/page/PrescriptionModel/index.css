@@ -89,9 +89,7 @@
   width: 100%;
 }
 
-/* ================================================
-   PATIENT STRIP
-   ================================================ */
+/* PATIENT STRIP */
 
 .emr-patient-strip {
   display: flex;
@@ -204,9 +202,7 @@
   display: none;
 }
 
-/* ================================================
-   SIDEBAR NAVIGATION
-   ================================================ */
+/* SIDEBAR NAVIGATION */
 
 .sidebar-nav-container {
   width: var(--sidebar-width);
@@ -288,9 +284,7 @@
   transform: translateX(4px);
 }
 
-/* ================================================
-   SCROLLABLE CONTENT
-   ================================================ */
+/* SCROLLABLE CONTENT */
 
 .section-container {
   scroll-margin-top: var(--spacing-4xl);
@@ -391,9 +385,7 @@
   max-height: 1000px;
 }
 
-/* ================================================
-   MEDICINE HEADER TABLE
-   ================================================ */
+/* MEDICINE HEADER TABLE */
 
 .medicine-header {
   border-collapse: separate;
@@ -417,9 +409,7 @@
   border: none;
 }
 
-/* ================================================
-   MEDICINE FIELD ERROR
-   ================================================ */
+/* MEDICINE FIELD ERROR */
 
 .medicine-field-error {
   border: 2px solid var(--color-danger-light);
@@ -433,9 +423,7 @@
   box-shadow: 0 0 0 2px var(--color-danger-soft);
 }
 
-/* ================================================
-   MEDICAL HISTORY
-   ================================================ */
+/* MEDICAL HISTORY */
 
 .medical-history-card {
   background: var(--color-bg);
@@ -673,9 +661,7 @@
   border-top: 1px solid #eef2f7;
 }
 
-/* ================================================
-   COMPLAINTS
-   ================================================ */
+/* COMPLAINTS */
 
 .complaints-card {
   background: var(--color-bg-soft);
@@ -1043,27 +1029,40 @@
   max-width: calc(100% - 184px);
 }
 
+.complaints-open-search.ant-select {
+  border: none !important;
+  box-shadow: none !important;
+}
+
 .complaints-open-search.ant-select:has(.ant-input-affix-wrapper) .ant-select-selector,
 .complaints-open-search.ant-select:has(input) .ant-select-selector {
-  height: 33px !important;
+  height: 44px !important;
   border: none !important;
-  border-radius: 9.5px !important;
+  border-radius: 10px !important;
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
 }
 
-.complaints-open-search.ant-select:not(:has(.ant-input-affix-wrapper)):not(:has(input)) .ant-select-selector {
-  height: 33px !important;
+.complaints-open-search.ant-select:has(.ant-input-affix-wrapper) .ant-input-affix-wrapper,
+.complaints-open-search.ant-select:has(input) .ant-input {
+  height: 44px !important;
   border: 1px solid #bfdbfe !important;
-  border-radius: 9.5px !important;
+  border-radius: 10px !important;
+  padding: 0 14px !important;
+}
+
+.complaints-open-search.ant-select:not(:has(.ant-input-affix-wrapper)):not(:has(input)) .ant-select-selector {
+  height: 44px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
   background: #ffffff !important;
   box-shadow: none !important;
   padding: 0 12px !important;
 }
 
 .complaints-open-search .ant-select-selection-search-input {
-  height: 31px !important;
+  height: 42px !important;
   font-size: 14px;
   color: #0f172a;
 }
@@ -1666,8 +1665,8 @@
   }
 
   .complaints-open-search.ant-select .ant-select-selector {
-    height: 33px !important;
-    border-radius: 14px !important;
+    height: 44px !important;
+    border-radius: 10px !important;
   }
 
   .complaints-open-search .ant-select-selection-search-input {
@@ -1773,9 +1772,7 @@
   line-height: 1.4;
 }
 
-/* ================================================
-   CLINIC NOTES
-   ================================================ */
+/* CLINIC NOTES */
 
 .clinic-notes-section {
   background: var(--color-bg-soft);
@@ -1909,10 +1906,6 @@
   gap: 10px;
 }
 
-/*
- * Figma: Property 1=Variant4 (List Card)
- * flex column, 10px padding, 20px gap, #FFF / #BFDBFE / 10px radius — no absolute/fixed size
- */
 .medical-history-accordion.clinic-notes-accordion {
   box-sizing: border-box;
   display: flex;
@@ -2905,8 +2898,8 @@
 }
 
 .vital-config-modal .ant-modal-content {
-  width: 481px;
-  height: 653px;
+  width: 560px;
+  height: 720px;
   border: 1px solid #b8d2ff;
   border-radius: 10px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
@@ -3008,14 +3001,28 @@
 
 .vital-config-modal__table-head {
   display: grid;
-  grid-template-columns: 1.9fr 1.05fr 1fr 1fr 1fr;
+  grid-template-columns: 140px 80px 70px 90px 90px;
   gap: 8px;
-  padding: 10px 20px 10px 20px;
-  border-bottom: 1px solid #e2eaf6;
+  padding: 8px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-top: 8px;
   color: #1e293b;
   font-size: 13px;
   font-weight: 600;
-  margin-top: 8px;
+}
+
+.vital-config-modal__table-head span:nth-child(1) {
+  text-align: left;
+}
+
+.vital-config-modal__table-head span:nth-child(2) {
+  text-align: center;
+}
+
+.vital-config-modal__table-head span:nth-child(3),
+.vital-config-modal__table-head span:nth-child(4),
+.vital-config-modal__table-head span:nth-child(5) {
+  text-align: left;
 }
 
 .vital-config-modal__table-body {
@@ -3035,7 +3042,7 @@
 
 .vital-config-modal__row {
   display: grid;
-  grid-template-columns: 1.9fr 1.05fr 1fr 1fr 1fr;
+  grid-template-columns: 140px 80px 70px 90px 90px;
   gap: 8px;
   align-items: center;
   min-height: 64px;
@@ -3065,8 +3072,22 @@
 
 .vital-config-modal__drag {
   color: #94a3b8;
-  font-size: 16px;
-  cursor: grab;
+  width: 8px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: default;
+  pointer-events: none;
+}
+
+.vital-config-modal__switch-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vital-config-modal__unit-cell .ant-select,
+.vital-config-modal__mode-cell .ant-select {
+  width: 100%;
 }
 
 .vital-config-modal__switch-cell .ant-switch {
@@ -3105,6 +3126,9 @@
   color: #475569;
   font-size: 13px;
   font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .vital-config-modal__select.ant-select {
@@ -3130,6 +3154,20 @@
 
 .vital-config-modal__select .ant-select-arrow {
   color: #94a3b8;
+  font-size: 8px;
+  width: 8px;
+  height: 8px;
+  right: 4px !important;
+}
+
+.vital-config-modal__select .ant-select-arrow .anticon {
+  font-size: 8px;
+}
+
+/* Custom small dropdown chevron icon */
+.vital-config-modal__select .ant-select-arrow .anticon svg {
+  width: 8px;
+  height: 8px;
 }
 
 .vital-config-modal__footer {
@@ -3137,9 +3175,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 20px 18px;
+  padding: 20px 24px 24px;
   border-top: 1px solid #f1f5fb;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .vital-config-modal__add-btn.ant-btn {
@@ -3422,7 +3460,6 @@
   background: #f0f6ff !important;
 }
 
-/* ===== Stomach Pain modal ===== */
 .mh-stomach-modal .ant-modal-content {
   box-shadow: 0 8px 32px rgba(100, 80, 220, 0.14);
 }
@@ -3833,10 +3870,7 @@
   font-size: var(--font-md);
 }
 
-/* ================================================
-   DICTATION PARSER
-   ================================================ */
-
+/* DICTATION PARSER */
 .dictation-parser-wrapper-clinic {
   border: 1px solid #b6c2e2;
   border-radius: 5px;
@@ -3935,10 +3969,7 @@
   text-transform: capitalize;
 }
 
-/* ================================================
-   NEXT SECTIONS: MEDICINES, FOLLOWUP, DIAGNOSTIC
-   ================================================ */
-
+/* MEDICINES, FOLLOWUP, DIAGNOSTIC */
 .emr-next-section {
   background: var(--color-bg-soft);
   border: 1px solid var(--color-gray-600);
@@ -4022,10 +4053,7 @@
   padding: 0 9px;
 }
 
-/* ================================================
-   MEDICINES CARD
-   ================================================ */
-
+/* MEDICINES CARD */
 .emr-medicines-card {
   background: var(--color-bg);
   border-color: var(--color-gray-400);
@@ -4198,10 +4226,7 @@
   padding-bottom: var(--spacing-xs);
 }
 
-/* ================================================
-   TABLE REDESIGN
-   ================================================ */
-
+/* TABLE REDESIGN */
 .medicine-header {
   border-collapse: separate;
   border-spacing: 0 var(--spacing-md);
@@ -4572,10 +4597,7 @@
   padding-right: var(--spacing-sm);
 }
 
-/* ================================================
-   ANIMATIONS
-   ================================================ */
-
+/* ANIMATIONS */
 @keyframes pulse {
   0% {
     opacity: 1;
@@ -4680,7 +4702,6 @@
   }
 }
 
-/* ── EMR Smart / AI Suggestion Chips ─────────────────────────────────── */
 .emr-smart-chip.ant-tag {
   border: 1.5px solid #7c3aed !important;
   background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%) !important;
@@ -4714,7 +4735,6 @@
   color: #0369a1 !important;
 }
 
-/* ── Past Medicines Records Modal ──────────────────────────────────────── */
 .past-meds-modal .ant-modal-content {
   border-radius: 16px;
   padding: 0;
@@ -4952,7 +4972,7 @@
   width: 3px;
   height: 24px;
   border-radius: 50px;
-  background: #c026d3; /* Purple/magenta accent from Figma */
+  background: #c026d3;
   flex: none;
   order: 0;
   flex-grow: 0;
@@ -5373,7 +5393,7 @@
   width: 3px;
   height: 24px;
   border-radius: 50px;
-  background: #407bff; /* Blue accent matching other accordions */
+  background: #407bff;
   flex: none;
   order: 0;
   flex-grow: 0;
@@ -5595,10 +5615,7 @@
   background: #eef5ff;
 }
 
-/* ================================================
-   UNIFIED ACCORDION SEARCH COMPONENTS
-   ================================================ */
-
+/* UNIFIED ACCORDION SEARCH COMPONENTS */
 .emr-accordion-search-row {
   display: flex;
   align-items: center;
@@ -5763,4 +5780,154 @@
 .diagnostic-suggested-tests .emr-accordion-chip-plus {
   font-size: 12px;
   color: #407bff;
+}
+
+/* COMPLAINTS ACCORDION - Additional styles for accent bar and close button */
+.complaints-accent-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 50px;
+  background: #c3b800;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
+  align-self: center;
+}
+
+.complaints-close-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  background: #407bff;
+  color: #fff;
+  box-shadow: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.complaints-close-btn:hover,
+.complaints-close-btn:focus {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.complaints-open-panel {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.complaints-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.complaints-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 10px 14px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: #0f172a;
+}
+
+.complaints-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.complaints-search-icon {
+  color: #407bff;
+  font-size: 16px;
+}
+
+.complaints-search-input input::placeholder {
+  color: #94a3b8;
+}
+
+.complaints-group-select {
+  flex: 0 0 auto;
+  width: 140px;
+  height: 44px;
+}
+
+.complaints-group-select .ant-select-selector {
+  height: 44px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  padding: 0 14px !important;
+  display: flex;
+  align-items: center;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.complaints-group-select .ant-select-selection-placeholder {
+  color: #0f172a;
+}
+
+.complaints-select-caret {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.complaints-chips-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.complaints-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.complaints-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  gap: 10px;
+  height: 44px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.complaints-chip:hover {
+  border-color: #407bff;
+  color: #407bff;
+  background: #ffffff;
+}
+
+.complaints-chip.is-selected {
+  border-color: #407bff;
+  background: #407bff;
+  color: #ffffff;
 }

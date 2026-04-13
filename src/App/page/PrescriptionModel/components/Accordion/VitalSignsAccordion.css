@@ -420,3 +420,34 @@
   order: 0;
   flex-grow: 0;
 }
+
+.vs-value-unit__unit.bp-position-select {
+  min-width: 80px;
+}
+
+.vs-value-unit__unit.bp-position-select .ant-select-selector {
+  padding-right: 28px;
+}
+
+.vs-value-unit__unit .ant-select-arrow {
+  color: #64748B;
+  font-size: 12px;
+  width: 12px;
+  height: 12px;
+  right: 8px;
+}
+
+.vs-value-unit__unit .ant-select-arrow .anticon {
+  font-size: 12px;
+}
+
+.vs-value-unit__unit.ant-select .ant-select-selector {
+  padding-right: 24px;
+  background: #F2F4F9;
+  border-left: 2px solid #BFDBFE;
+  border-radius: 2px;
+}
+
+.vital-calc-group .vital-input-label {
+  text-transform: none;
+}

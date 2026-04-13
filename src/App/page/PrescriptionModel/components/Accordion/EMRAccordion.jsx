@@ -1,19 +1,6 @@
 import React from "react";
 import PropTypes from "prop-types";
 
-/**
- * EMRAccordion - A reusable accordion wrapper component for EMR sections
- * 
- * @param {string} sectionId - Unique identifier for the accordion section
- * @param {boolean} isOpen - Whether the accordion is expanded
- * @param {function} onToggle - Callback when accordion header is clicked
- * @param {React.ReactNode} header - Header component (use EMRAccordionHeader)
- * @param {React.ReactNode} collapsedContent - Content shown when accordion is collapsed
- * @param {React.ReactNode} children - Content shown when accordion is expanded
- * @param {string} className - Additional CSS classes
- * @param {React.RefObject} ref - Ref for scrolling to section
- * @param {string} variant - Visual variant ('default' | 'medical-history' | 'vital-signs')
- */
 const EMRAccordion = ({
   sectionId,
   isOpen,
@@ -38,6 +25,8 @@ const EMRAccordion = ({
         return "medicines-accordion";
       case "diagnostic-tests":
         return "diagnostic-tests-accordion";
+      case "advice":
+        return "advice-accordion";
       default:
         return "";
     }
@@ -85,7 +74,7 @@ EMRAccordion.propTypes = {
   collapsedContent: PropTypes.node,
   children: PropTypes.node,
   className: PropTypes.string,
-  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "medicines", "diagnostic-tests"]),
+  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "medicines", "diagnostic-tests", "advice"]),
   ref: PropTypes.object,
 };
 

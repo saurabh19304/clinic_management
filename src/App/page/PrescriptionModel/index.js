@@ -104,7 +104,8 @@ import {
   EMRAccordionChipGroup,
   EMRAccordionSearchRow,
   SearchRowPresets,
-  EMRDiagnosticTestsAccordion
+  EMRDiagnosticTestsAccordion,
+  EMRAdviceAccordion
 } from "./components/Accordion";
 
 const capitalizeFirstLetter = (str) => {
@@ -659,7 +660,7 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     waist: "",
     hip: "",
     bmi: "",
-    bmi_unit: "KG./2",
+    bmi_unit: "KG/2",
     bsa: "",
     bsa_unit: "M2",
     lmp: null,
@@ -2462,12 +2463,12 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         allergy: d?.allergy ?? prev.allergy ?? null,
         spo2: d?.spo2 ?? prev.spo2,
         bp_unit: d?.bp_unit || prev.bp_unit || "MMHG",
-        bp_position: d?.bp_position || prev.bp_position || "Standing",
+        bp_position: (d?.bp_position === "Sitting" ? "Seating" : d?.bp_position) || prev.bp_position || "Standing",
         head_circumference: d?.head_circumference ?? prev.head_circumference,
         waist: d?.waist ?? prev.waist,
         hip: d?.hip ?? prev.hip,
         bmi: d?.bmi ?? prev.bmi,
-        bmi_unit: d?.bmi_unit || prev.bmi_unit || "KG./2",
+        bmi_unit: (d?.bmi_unit === "KG./2" ? "KG/2" : d?.bmi_unit) || prev.bmi_unit || "KG/2",
         bsa: d?.bsa ?? prev.bsa,
         bsa_unit: d?.bsa_unit || prev.bsa_unit || "M2",
         lmp: d?.lmp ?? prev.lmp,
@@ -6241,7 +6242,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       onClick={() => scrollToSection('clinic-notes', 'vital-signs')}
                     >
                       <i className="fas fa-heartbeat sidebar-nav-child-icon"></i>
-                      Vital Signs
+                      Vitals Signs
                     </div>
                   )}
                   {getEmrSetting('symptoms', 'show') &&
@@ -6603,7 +6604,7 @@ const handleMedicineSearch = async (searchTerm) => {
     onToggle={() => toggleSubSection("vital-signs")}
     header={
       <EMRAccordionHeader
-        title="Vital Signs"
+        title="Vitals Signs"
         icon={<i className="fas fa-heartbeat"></i>}
         isOpen={openSubSections.has("vital-signs")}
         onClose={(e) => closeSubSection(e, 'vital-signs')}
@@ -6651,7 +6652,7 @@ const handleMedicineSearch = async (searchTerm) => {
     header={
       <EMRAccordionHeader
         title="Complaints"
-        icon={<i className="fas fa-cog"></i>}
+        icon={<span className="complaints-accent-bar" />}
         isOpen={openSubSections.has("complaints")}
         onClose={(e) => closeSubSection(e, 'complaints')}
         actions={
@@ -6689,6 +6690,12 @@ const handleMedicineSearch = async (searchTerm) => {
                 message.info(`Severity popup ${checked ? "enabled" : "disabled"}`);
               }}
               aria-label="Toggle severity popup"
+            />
+            <Button
+              className="complaints-close-btn"
+              shape="circle"
+              icon={<CloseOutlined />}
+              onClick={(e) => closeSubSection(e, 'complaints')}
             />
           </>
         }
@@ -6779,7 +6786,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 aria-haspopup="menu"
                 aria-expanded={complaintsGroupsMenuOpen}
               >
-                <span>Select Groups</span>
+                <span>Select Group</span>
                 <img
                   src={AccordionTriangleArrow}
                   alt=""
@@ -8170,171 +8177,40 @@ const handleMedicineSearch = async (searchTerm) => {
 </div>
 
                     {getEmrSetting('advice', 'show') && (
-                      <div ref={adviceRef} id="advice" className={`mb-4 clinic-notes-accordion findings-accordion ${openSubSections.has("advice") ? "is-open" : ""}`}>
-                        <div
-                          className="clinic-notes-accordion-header d-flex justify-content-between align-items-center mb-1"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => toggleSubSection('advice')}
-                        >
-                          {!openSubSections.has("advice") ? (
-                            <SectionHeader
-                              title={"Advice"}
-                              icon={<i className="fas fa-comment-medical" />}
-                              iconBgColor={"#15803D"}
-                              iconColor={"#fff"}
-                            />
-                          ) : (
-                            <div className="findings-open-heading d-flex align-items-center">
-                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#15803D" }} aria-hidden />
-                              <h5 className="findings-open-heading-title">Advice</h5>
-                            </div>
-                          )}
-                          <div
-                            className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {openSubSections.has("advice") ? (
-                              <>
-                                <Button
-                                  className="findings-open-action-btn"
-                                  icon={<FileTextOutlined />}
-                                  onClick={() => {
-                                    setHistoryModal(true);
-                                    fetchPrescriptionHistory({
-                                      patient: patient?.id,
-                                      doctor: dataValue?.dataState?.selectedDoctor,
-                                    });
-                                  }}
-                                >
-                                  Past Advice
-                                </Button>
-                                <Button
-                                  className="findings-open-action-btn"
-                                  icon={<PlusOutlined />}
-                                  onClick={() => {
-                                    message.info("Advice groups will be available soon");
-                                  }}
-                                >
-                                  Create Group
-                                </Button>
-                                <Button
-                                  className="findings-open-close-btn"
-                                  shape="circle"
-                                  icon={<CloseOutlined />}
-                                  onClick={(e) => closeSubSection(e, 'advice')}
-                                  aria-label="Close advice section"
-                                />
-                              </>
-                            ) : (
-                              renderAccordionToggle("advice", "Close advice section")
-                            )}
-                          </div>
-                        </div>
-
-                        {!openSubSections.has('advice') ? (
-                          <>
-                            <div className="d-flex gap-3 flex-wrap my-2 rounded">
-                              {advice?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  className="th-pointer my-1 findings-open-chip-tag is-selected"
-                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                  closable
-                                  onClose={(e) => {
-                                    e.preventDefault();
-                                    let arr = [...advice];
-                                    arr.splice(index, 1);
-                                    setAdvice(arr);
-                                  }}
-                                  color={""}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
-                            <EMRAccordionSearchRow
-                              value={adviceSearchField}
-                              onChange={handleAdviceSearchChange}
-                              onSearch={saveAdvice}
-                              options={adviceSearchOptions}
-                              onSelect={(value, _option) => {
-                                if (!advice.some(item => item.toLowerCase() === value.toLowerCase())) {
-                                  setAdvice([...advice, value]);
-                                  setAdviceSearchField("");
-                                  setAdviceSearchOptions([]);
-                                  message.success('Advice added!');
-                                } else {
-                                  message.info('This advice is already added');
-                                }
-                              }}
-                              placeholder="Search or type new advice..."
-                              loading={adviceSearchLoading}
-                              extraButtons={[
-                                <Button
-                                  key="groups"
-                                  className="findings-open-select-groups-btn"
-                                  onClick={() => message.info("Advice groups will be available soon")}
-                                >
-                                  <span>Select Groups</span>
-                                  <DownOutlined className="findings-open-select-caret" />
-                                </Button>
-                              ]}
-                            />
-
-                            <div className="findings-open-chip-grid">
-                              {advice?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  className="mt-1 th-pointer findings-open-chip-tag is-selected"
-                                  style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                                  color={""}
-                                  closable
-                                  onClose={(e) => {
-                                    e.preventDefault();
-                                    let arr = [...advice];
-                                    arr.splice(index, 1);
-                                    setAdvice(arr);
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-
-                              {adviceSuggestionsEnabled && recentAdvice.length > 0 && (
-                                <>
-                                  <div style={{ width: "100%", marginTop: "10px", fontSize: "12px", color: "#64748b" }}>
-                                    Recently used:
-                                  </div>
-                                  {recentAdvice
-                                    .filter(item => item.advice && !advice.some(a => a.toLowerCase() === item.advice.toLowerCase()))
-                                    .slice(0, 10)
-                                    .map((item, index) => (
-                                      <Tag
-                                        key={item.id || index}
-                                        className="mt-1 th-pointer findings-open-chip-tag"
-                                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                                        color={""}
-                                        onClick={() => {
-                                          if (!advice.some(a => a.toLowerCase() === item.advice.toLowerCase())) {
-                                            setAdvice([...advice, item.advice]);
-                                            message.success('Advice added!');
-                                          } else {
-                                            message.info('Advice already added');
-                                          }
-                                        }}
-                                      >
-                                        {item.advice}
-                                      </Tag>
-                                    ))}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <EMRAdviceAccordion
+                        ref={adviceRef}
+                        isOpen={openSubSections.has("advice")}
+                        onToggle={() => toggleSubSection('advice')}
+                        onClose={(e) => closeSubSection(e, 'advice')}
+                        inputValue={adviceSearchField}
+                        onInputChange={setAdviceSearchField}
+                        onInputSave={() => saveAdvice(adviceSearchField)}
+                        selectedAdvice={advice}
+                        onAdviceSelect={(selectedValue) => {
+                          // Toggle selection - if already selected, remove it; otherwise add it
+                          if (advice.includes(selectedValue)) {
+                            setAdvice(advice.filter(item => item !== selectedValue));
+                          } else {
+                            setAdvice([...advice, selectedValue]);
+                          }
+                        }}
+                        adviceOptions={[
+                          "Avoid cold water or cool drink",
+                          "Avoid exposure to dust and pollen",
+                          "Have only homemade food",
+                          "Avoid heavy, oily and spicy food",
+                          ...(recentAdvice?.map(item => item.advice).filter(Boolean) || [])
+                        ]}
+                        onPastInvestigate={() => {
+                          setHistoryModal(true);
+                          fetchPrescriptionHistory({
+                            patient: patient?.id,
+                            doctor: dataValue?.dataState?.selectedDoctor,
+                          });
+                        }}
+                        onCreateGroup={() => message.info("Advice groups will be available soon")}
+                        onCalendarClick={() => message.info("Calendar feature coming soon")}
+                      />
                     )}
                     {getEmrSetting('instructions', 'show') && (
                       <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion findings-accordion ${openSubSections.has("instructions") ? "is-open" : ""}`}>
@@ -8960,7 +8836,7 @@ const handleMedicineSearch = async (searchTerm) => {
         footer={null}
         closable={false}
         onCancel={closeVitalSettingsModal}
-        width={481}
+        width={560}
         className="vital-config-modal"
       >
         <div className="vital-config-modal__top">
@@ -9009,7 +8885,7 @@ const handleMedicineSearch = async (searchTerm) => {
               <span>Parameters</span>
               <span>Visibility</span>
               <span>Type</span>
-              <span>Unite</span>
+              <span>Unit</span>
               <span>Mode</span>
             </div>
 
@@ -9017,7 +8893,14 @@ const handleMedicineSearch = async (searchTerm) => {
               {(vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows).map((row) => (
                 <div key={row.id} className="vital-config-modal__row">
                   <div className="vital-config-modal__param-cell">
-                    <HolderOutlined className="vital-config-modal__drag" />
+                    <svg className="vital-config-modal__drag" width="8" height="16" viewBox="0 0 8 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="2" cy="2" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="2" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="6" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="6" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="10" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="10" r="1.5" fill="#94a3b8"/>
+                    </svg>
                     <span>{row.label}</span>
                   </div>
 
@@ -9039,6 +8922,11 @@ const handleMedicineSearch = async (searchTerm) => {
                         onChange={(value) => updateVitalDraftRow(row.id, { unit: value })}
                         options={row.unitOptions.map((option) => ({ value: option, label: option }))}
                         getPopupContainer={(node) => node.parentElement}
+                        suffixIcon={
+                          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1 1L5 5L9 1" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        }
                       />
                     ) : (
                       <span>{row.unit}</span>
@@ -9054,6 +8942,11 @@ const handleMedicineSearch = async (searchTerm) => {
                         onChange={(value) => updateVitalDraftRow(row.id, { mode: value })}
                         options={row.modeOptions.map((option) => ({ value: option, label: option }))}
                         getPopupContainer={(node) => node.parentElement}
+                        suffixIcon={
+                          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1 1L5 5L9 1" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        }
                       />
                     ) : (
                       <span>{row.mode}</span>
@@ -9078,7 +8971,14 @@ const handleMedicineSearch = async (searchTerm) => {
               ].map((calc) => (
                 <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                   <div className="vital-config-modal__param-cell">
-                    <HolderOutlined className="vital-config-modal__drag" />
+                    <svg className="vital-config-modal__drag" width="8" height="16" viewBox="0 0 8 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="2" cy="2" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="2" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="6" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="6" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="10" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="10" r="1.5" fill="#94a3b8"/>
+                    </svg>
                     <span>{calc.label}</span>
                   </div>
                   <div className="vital-config-modal__switch-cell">

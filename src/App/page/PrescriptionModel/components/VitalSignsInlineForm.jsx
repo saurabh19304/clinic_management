@@ -1,6 +1,6 @@
 import React from "react";
 import { InputNumber, Select, DatePicker } from "antd";
-import { CalendarOutlined } from "@ant-design/icons";
+import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 
 /** Demo values from design mock — used when field is empty */
@@ -22,7 +22,7 @@ export const VITAL_SIGNS_MOCK_DEFAULTS = {
   waist: 105,
   hip: 105,
   bmi: 5.6,
-  bmi_unit: "KG./2",
+  bmi_unit: "KG/2",
   bsa: 105,
   bsa_unit: "M2",
 };
@@ -73,6 +73,7 @@ function ValueUnitSplit({
         value={unitValue}
         onChange={onUnitChange}
         dropdownMatchSelectWidth={false}
+        suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
       >
         {unitOptions.map((o) =>
           typeof o === "string" ? (
@@ -113,9 +114,6 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
   );
 }
 
-/**
- * Inline vitals grid — matches clinic Vitals Signs mock (split value | unit).
- */
 export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
 
@@ -150,7 +148,11 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
             onChange={(v) => patch({ height: v })}
             unitValue={d("height_unit") || VITAL_SIGNS_MOCK_DEFAULTS.height_unit}
             onUnitChange={(v) => patch({ height_unit: v })}
-            unitOptions={["feet", "cm", "m"]}
+            unitOptions={[
+              { value: "feet", label: "Feet" },
+              { value: "cm", label: "CM" },
+              { value: "m", label: "Meter" },
+            ]}
             min={0}
           />
         </SplitField>
@@ -162,8 +164,8 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
             unitValue={d("temperature_unit") || VITAL_SIGNS_MOCK_DEFAULTS.temperature_unit}
             onUnitChange={(v) => patch({ temperature_unit: v })}
             unitOptions={[
-              { value: "f", label: "°F" },
-              { value: "c", label: "°C" },
+              { value: "f", label: "Fahrenheit" },
+              { value: "c", label: "Celsius" },
             ]}
           />
         </SplitField>
@@ -213,19 +215,20 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
                 className="vs-value-unit__unit"
                 value={d("bp_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bp_unit}
                 onChange={(v) => patch({ bp_unit: v })}
+                suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
               >
                 <Select.Option value="MMHG">MMHG</Select.Option>
                 <Select.Option value="kPa">kPa</Select.Option>
               </Select>
               <span className="vs-value-unit__divider" aria-hidden />
               <Select
-                className="vs-value-unit__unit"
+                className="vs-value-unit__unit bp-position-select"
                 value={d("bp_position") || VITAL_SIGNS_MOCK_DEFAULTS.bp_position}
                 onChange={(v) => patch({ bp_position: v })}
+                suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
               >
                 <Select.Option value="Standing">Standing</Select.Option>
-                <Select.Option value="Sitting">Sitting</Select.Option>
-                <Select.Option value="Lying">Lying</Select.Option>
+                <Select.Option value="Seating">Seating</Select.Option>
               </Select>
             </div>
           </div>
@@ -264,7 +267,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
               onChange={(v) => patch({ bmi: v })}
               unitValue={d("bmi_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bmi_unit}
               onUnitChange={(v) => patch({ bmi_unit: v })}
-              unitOptions={["KG./2", "kg/m²"]}
+              unitOptions={["KG/2"]}
               min={0}
             />
           </SplitField>
@@ -275,7 +278,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
               onChange={(v) => patch({ bsa: v })}
               unitValue={d("bsa_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bsa_unit}
               onUnitChange={(v) => patch({ bsa_unit: v })}
-              unitOptions={["M2", "m²"]}
+              unitOptions={["M2"]}
               min={0}
             />
           </SplitField>
