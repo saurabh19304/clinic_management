@@ -21,6 +21,8 @@ const EMRAccordion = ({
         return "vital-signs-accordion";
       case "findings":
         return "findings-accordion";
+      case "complaints":
+        return "complaints-accordion";
       case "medicines":
         return "medicines-accordion";
       case "diagnostic-tests":
@@ -50,18 +52,18 @@ const EMRAccordion = ({
         {header}
       </div>
 
-      {!isOpen ? (
-        <div className="accordion-collapsed-content">
-          {collapsedContent}
-        </div>
-      ) : (
+      {isOpen ? (
         <div
           id={`${sectionId}-content`}
           className="accordion-expanded-content"
         >
           {children}
         </div>
-      )}
+      ) : collapsedContent ? (
+        <div className="accordion-collapsed-content">
+          {collapsedContent}
+        </div>
+      ) : null}
     </div>
   );
 };
@@ -74,7 +76,7 @@ EMRAccordion.propTypes = {
   collapsedContent: PropTypes.node,
   children: PropTypes.node,
   className: PropTypes.string,
-  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "medicines", "diagnostic-tests", "advice"]),
+  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "complaints", "medicines", "diagnostic-tests", "advice"]),
   ref: PropTypes.object,
 };
 

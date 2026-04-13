@@ -262,6 +262,7 @@ function EqueueModal() {
                 className="w-100"
                 disabledDate={disableDates}
                 disabled={!doctorInputValue}
+                allowEmpty={[true, true]}
               />
             </Form.Item>
           </Col>

@@ -27,6 +27,8 @@ import Profile from "./page/ABHA/Profile";
 import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 import DoctorProfile from "./page/Profile";
+import { DoctorPublicProfile, ClinicPublicProfile } from "./page/PublicProfile";
+import "./page/PublicProfile/PublicProfile.css";
 
 import { LoginProvider } from "../context/LoginContext";
 import { ProgressProvider } from "../context/ProgressContext";
@@ -582,6 +584,29 @@ function App() {
           <Route element={<PublicRoutes />}>
             <Route exact path="login" element={<LoginPage />} />
             <Route exact path="code" element={<ScanRedirect />} />
+
+            {/* Public Profile Routes - for Google Rich Results / SEO */}
+            <Route
+              exact
+              path="doctor/:slug"
+              element={<DoctorPublicProfile />}
+            />
+            <Route
+              exact
+              path="clinic/:slug"
+              element={<ClinicPublicProfile />}
+            />
+            {/* Booking routes referenced in schema ReserveAction */}
+            <Route
+              exact
+              path="doctor/:slug/book"
+              element={<div>Doctor Booking Page (To Be Implemented)</div>}
+            />
+            <Route
+              exact
+              path="clinic/:slug/book"
+              element={<div>Clinic Booking Page (To Be Implemented)</div>}
+            />
 
             {/* <Route exact path="register" element={<RegisterPage />} /> */}
           </Route>

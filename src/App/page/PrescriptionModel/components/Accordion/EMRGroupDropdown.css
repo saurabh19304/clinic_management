@@ -1,0 +1,207 @@
+/* EMR Group Dropdown - Reusable component matching Figma design */
+
+.emr-group-dropdown {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.emr-group-dropdown-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emr-group-dropdown-selected {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+.emr-group-dropdown-placeholder {
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.emr-group-dropdown-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.emr-group-dropdown-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #407bff;
+  color: #ffffff;
+  border-radius: 6px;
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.emr-group-dropdown-chip-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.emr-group-dropdown-chip-remove:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Dropdown Trigger Button */
+.emr-group-dropdown-trigger {
+  height: 34px;
+  width: 118px;
+  padding: 0 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.emr-group-dropdown-trigger:hover,
+.emr-group-dropdown-trigger:focus {
+  border-color: #93c5fd;
+  background: #f8fbff;
+  color: #0f172a;
+}
+
+.emr-group-dropdown-trigger.is-active {
+  border-color: #407bff;
+  background: #ffffff;
+}
+
+.emr-group-dropdown-arrow {
+  font-size: 10px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.emr-group-dropdown-arrow.is-open {
+  transform: rotate(180deg);
+}
+
+/* Blue pill style when group is selected - entire button becomes blue */
+.emr-group-dropdown-trigger.has-selection {
+  background: #407bff !important;
+  border-color: #407bff !important;
+  color: #ffffff !important;
+}
+
+.emr-group-dropdown-trigger.has-selection:hover,
+.emr-group-dropdown-trigger.has-selection:focus {
+  background: #3566d9 !important;
+  border-color: #3566d9 !important;
+}
+
+.emr-group-dropdown-selected-text {
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.emr-group-dropdown-trigger.has-selection .emr-group-dropdown-arrow {
+  color: #ffffff;
+}
+
+/* Dropdown Menu - Exact Figma dimensions: 118px x 189px */
+.emr-group-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  width: 118px;
+  height: 189px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  padding: 4px 0;
+  /* Hide scrollbar */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.emr-group-dropdown-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.emr-group-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.emr-group-dropdown-item:hover {
+  background: #f1f5f9;
+}
+
+.emr-group-dropdown-item.is-selected {
+  background: #eff6ff;
+  color: #407bff;
+}
+
+.emr-group-dropdown-check {
+  width: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+/* States for different variants */
+.emr-group-dropdown.is-open .emr-group-dropdown-trigger {
+  border-color: #407bff;
+}
+
+/* Size variants */
+.emr-group-dropdown-small .emr-group-dropdown-trigger {
+  height: 28px;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.emr-group-dropdown-large .emr-group-dropdown-trigger {
+  height: 44px;
+  font-size: 16px;
+  padding: 0 16px;
+}

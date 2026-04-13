@@ -1044,6 +1044,14 @@
   padding: 0 !important;
 }
 
+.complaints-open-search.ant-select:has(.ant-input-affix-wrapper) .ant-select-selector .ant-input-affix-wrapper,
+.complaints-open-search.ant-select:has(input) .ant-select-selector .ant-input {
+  height: 44px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  padding: 0 14px !important;
+}
+
 .complaints-open-search.ant-select:has(.ant-input-affix-wrapper) .ant-input-affix-wrapper,
 .complaints-open-search.ant-select:has(input) .ant-input {
   height: 44px !important;
@@ -3129,6 +3137,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .vital-config-modal__select.ant-select {
@@ -3154,6 +3165,20 @@
 
 .vital-config-modal__select .ant-select-arrow {
   color: #94a3b8;
+  font-size: 8px;
+  width: 8px;
+  height: 8px;
+  right: 4px !important;
+}
+
+.vital-config-modal__select .ant-select-arrow .anticon {
+  font-size: 8px;
+}
+
+/* Custom small dropdown chevron icon */
+.vital-config-modal__select .ant-select-arrow .anticon svg {
+  width: 8px;
+  height: 8px;
   font-size: 8px;
   width: 8px;
   height: 8px;
@@ -5780,6 +5805,156 @@
 .diagnostic-suggested-tests .emr-accordion-chip-plus {
   font-size: 12px;
   color: #407bff;
+}
+
+/* COMPLAINTS ACCORDION - Additional styles for accent bar and close button */
+.complaints-accent-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 50px;
+  background: #c3b800;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
+  align-self: center;
+}
+
+.complaints-close-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  background: #407bff;
+  color: #fff;
+  box-shadow: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.complaints-close-btn:hover,
+.complaints-close-btn:focus {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.complaints-open-panel {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.complaints-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.complaints-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 10px 14px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: #0f172a;
+}
+
+.complaints-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.complaints-search-icon {
+  color: #407bff;
+  font-size: 16px;
+}
+
+.complaints-search-input input::placeholder {
+  color: #94a3b8;
+}
+
+.complaints-group-select {
+  flex: 0 0 auto;
+  width: 140px;
+  height: 44px;
+}
+
+.complaints-group-select .ant-select-selector {
+  height: 44px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  padding: 0 14px !important;
+  display: flex;
+  align-items: center;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.complaints-group-select .ant-select-selection-placeholder {
+  color: #0f172a;
+}
+
+.complaints-select-caret {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.complaints-chips-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.complaints-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.complaints-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  gap: 10px;
+  height: 44px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.complaints-chip:hover {
+  border-color: #407bff;
+  color: #407bff;
+  background: #ffffff;
+}
+
+.complaints-chip.is-selected {
+  border-color: #407bff;
+  background: #407bff;
+  color: #ffffff;
 }
 
 /* COMPLAINTS ACCORDION - Additional styles for accent bar and close button */

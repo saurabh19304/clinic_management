@@ -5,16 +5,6 @@ import { CloseOutlined } from "@ant-design/icons";
 import SectionHeader from "../SectionHeader";
 import AccordionTriangleArrow from "../../../../assest/images/dashboard/accordion_triangle_arrow.svg";
 
-/**
- * EMRAccordionHeader - Header component for EMR accordions
- * 
- * @param {string} title - Section title
- * @param {React.ReactNode} icon - Icon component
- * @param {boolean} isOpen - Whether accordion is expanded
- * @param {function} onClose - Callback when close button is clicked
- * @param {React.ReactNode} actions - Additional action buttons (shown when open)
- * @param {React.ReactNode} collapsedSummary - Summary shown in header when collapsed
- */
 const EMRAccordionHeader = ({
   title,
   icon,
@@ -22,6 +12,7 @@ const EMRAccordionHeader = ({
   onClose,
   actions,
   collapsedSummary,
+  collapsedActions,
   showCloseButton = true,
   ariaLabel = "Toggle section",
   closeButtonClass = "medical-history-close-btn",
@@ -34,15 +25,10 @@ const EMRAccordionHeader = ({
 
   return (
     <>
-      {!isOpen ? (
-        <SectionHeader title={title} icon={icon} />
-      ) : (
-        collapsedSummary || <SectionHeader title={title} icon={icon} />
-      )}
+      <SectionHeader title={title} icon={icon} />
 
       <div
         className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center"
-        onClick={(e) => e.stopPropagation()}
       >
         {isOpen ? (
           <>
@@ -51,18 +37,22 @@ const EMRAccordionHeader = ({
               <Button
                 className={closeButtonClass}
                 shape="circle"
-                icon={<CloseOutlined />}
                 onClick={handleClose}
                 aria-label={ariaLabel}
-              />
+              >
+                <CloseOutlined />
+              </Button>
             )}
           </>
         ) : (
-          <img
-            src={AccordionTriangleArrow}
-            alt="toggle"
-            className="clinic-notes-arrow-icon"
-          />
+          <>
+            {collapsedActions}
+            <img
+              src={AccordionTriangleArrow}
+              alt="toggle"
+              className="clinic-notes-arrow-icon"
+            />
+          </>
         )}
       </div>
     </>
@@ -76,6 +66,7 @@ EMRAccordionHeader.propTypes = {
   onClose: PropTypes.func,
   actions: PropTypes.node,
   collapsedSummary: PropTypes.node,
+  collapsedActions: PropTypes.node,
   showCloseButton: PropTypes.bool,
   ariaLabel: PropTypes.string,
   closeButtonClass: PropTypes.string,
