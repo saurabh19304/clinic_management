@@ -11,12 +11,12 @@ const EMRAccordionHeader = ({
   isOpen,
   onClose,
   actions,
-  collapsedSummary,
+  _collapsedSummary,
   collapsedActions,
   showCloseButton = true,
   ariaLabel = "Toggle section",
   closeButtonClass = "medical-history-close-btn",
-  customTitleClass,
+  _customTitleClass,
 }) => {
   const handleClose = (e) => {
     if (e) e.stopPropagation();
@@ -65,12 +65,12 @@ EMRAccordionHeader.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func,
   actions: PropTypes.node,
-  collapsedSummary: PropTypes.node,
+  _collapsedSummary: PropTypes.node,
   collapsedActions: PropTypes.node,
   showCloseButton: PropTypes.bool,
   ariaLabel: PropTypes.string,
   closeButtonClass: PropTypes.string,
-  customTitleClass: PropTypes.string,
+  _customTitleClass: PropTypes.string,
 };
 
 export default EMRAccordionHeader;

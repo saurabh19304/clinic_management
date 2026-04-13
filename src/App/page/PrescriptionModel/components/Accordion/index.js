@@ -14,5 +14,6 @@ export { default as EMRDiagnosticTestsAccordion } from "./EMRDiagnosticTestsAcco
 export { default as EMRAdviceAccordion } from "./EMRAdviceAccordion";
 export { default as EMRFindingsAccordion } from "./EMRFindingsAccordion";
 export { default as EMRComplaintsAccordion } from "./EMRComplaintsAccordion";
+export { default as EMRDiagnosisAccordion } from "./EMRDiagnosisAccordion";
 
 export { default as EMRCreateGroupModal } from "./EMRCreateGroupModal";

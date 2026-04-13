@@ -23,6 +23,8 @@ const EMRAccordion = ({
         return "findings-accordion";
       case "complaints":
         return "complaints-accordion";
+      case "diagnosis":
+        return "diagnosis-accordion";
       case "medicines":
         return "medicines-accordion";
       case "diagnostic-tests":
@@ -76,7 +78,7 @@ EMRAccordion.propTypes = {
   collapsedContent: PropTypes.node,
   children: PropTypes.node,
   className: PropTypes.string,
-  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "complaints", "medicines", "diagnostic-tests", "advice"]),
+  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "complaints", "diagnosis", "medicines", "diagnostic-tests", "advice"]),
   ref: PropTypes.object,
 };
 

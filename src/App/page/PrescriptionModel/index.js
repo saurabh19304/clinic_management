@@ -108,6 +108,7 @@ import {
   EMRAdviceAccordion,
   EMRComplaintsAccordion,
   EMRFindingsAccordion,
+  EMRDiagnosisAccordion,
   EMRCreateGroupModal
 } from "./components/Accordion";
 
@@ -175,6 +176,7 @@ const MEDICAL_HISTORY_GROUPS = [
 
 const COMPLAINT_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 const FINDING_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
+const DIAGNOSIS_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 
 const DEFAULT_VITAL_SETTING_ROWS = [
   {
@@ -803,8 +805,10 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [complaintsGroupsMenuOpen, setComplaintsGroupsMenuOpen] = useState(false);
   const [selectedComplaintGroups, setSelectedComplaintGroups] = useState([]);
   const [selectedFindingGroups, setSelectedFindingGroups] = useState([]);
+  const [selectedDiagnosisGroups, setSelectedDiagnosisGroups] = useState([]);
   const [customComplaintGroups, setCustomComplaintGroups] = useState([]);
   const [customFindingGroups, setCustomFindingGroups] = useState([]);
+  const [customDiagnosisGroups, setCustomDiagnosisGroups] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
   const [_smartSuggestions, _setSmartSuggestions] = useState(null);
 
@@ -902,6 +906,12 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     );
   }, []);
 
+  const toggleDiagnosisGroupSelection = useCallback((group) => {
+    setSelectedDiagnosisGroups((prev) =>
+      prev[0] === group ? [] : [group]
+    );
+  }, []);
+
   const openVitalSettingsModal = useCallback(() => {
     setVitalSettingsDraftRows(vitalSettingRows.map((row) => ({ ...row })));
     setVitalSettingsActiveTab("vitals");
@@ -926,6 +936,8 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       setCustomComplaintGroups((prev) => [...prev, groupName]);
     } else if (section === "Findings") {
       setCustomFindingGroups((prev) => [...prev, groupName]);
+    } else if (section === "Diagnosis") {
+      setCustomDiagnosisGroups((prev) => [...prev, groupName]);
     }
     message.success(`${groupName} group created successfully`);
     closeCreateGroupModal();
@@ -6757,125 +6769,43 @@ const handleMedicineSearch = async (searchTerm) => {
                 )}
 
                   {getEmrSetting('diagnosis', 'show') && (
-                    <div ref={diagnosisRef} id="diagnosis" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("diagnosis") ? "is-open" : ""}`}>
-                      <div
-                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => toggleSubSection('diagnosis')}
-                      >
-                        {!openSubSections.has("diagnosis") ? (
-                          <SectionHeader
-                            title={"Diagnosis"}
-                            icon={<i className="fas fa-stethoscope" />}
-                            iconBgColor={"#908BD2"}
-                            iconColor={"#fff"}
-                          />
-                        ) : (
-                          <div className="findings-open-heading d-flex align-items-center">
-                            <span className="findings-open-heading-accent" aria-hidden />
-                            <h5 className="findings-open-heading-title">Diagnosis</h5>
-                          </div>
-                        )}
-                        <div
-                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {openSubSections.has("diagnosis") ? (
-                            <>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<FileTextOutlined />}
-                                onClick={() => {
-                                  setHistoryModal(true);
-                                  fetchPrescriptionHistory({
-                                    patient: patient?.id,
-                                    doctor: dataValue?.dataState?.selectedDoctor,
-                                  });
-                                }}
-                              >
-                                Past Complaints
-                              </Button>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<PlusOutlined />}
-                                onClick={() => {
-                                  message.info("Diagnosis groups will be available soon");
-                                }}
-                              >
-                                Create Group
-                              </Button>
-                              <Button
-                                className="findings-open-close-btn"
-                                shape="circle"
-                                icon={<CloseOutlined />}
-                                onClick={(e) => closeSubSection(e, 'diagnosis')}
-                                aria-label="Close diagnosis section"
-                              />
-                            </>
-                          ) : (
-                            renderAccordionToggle("diagnosis", "Close diagnosis section")
-                          )}
-                        </div>
-                      </div>
-                      {!openSubSections.has('diagnosis') ?
-                        <>
-                          <div className="d-flex gap-3 flex-wrap">
-                            {selectedDiagnosis?.map((each, index) => {
-                              const label = each?.symptomes || each?.value || each?.name || each?.label || '';
-                              const id = each?.id ?? label;
-                              return (
-                                <Tag
-                                  key={`${id}-${index}`}
-                                  className="th-pointer my-1 findings-open-chip-tag is-selected"
-                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                  closable
-                                  onClose={(e) => {
-                                    e.preventDefault();
-                                    setSelectedDiagnosis(selectedDiagnosis.filter((item) => {
-                                      const itemLabel = item?.symptomes || item?.value || item?.name || item?.label || '';
-                                      const itemId = item?.id ?? itemLabel;
-                                      return itemId !== id;
-                                    }));
-                                  }}
-                                  color={""}
-                                >
-                                  {label || 'Unknown'}
-                                </Tag>
-                              );
-                            })}
-
-                          </div>
-                        </>
-                        :
-                        <>
-                          <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                            <EMRAccordionSearchRow
-                              value={diagnosisField}
-                              onChange={setDiagnosisField}
-                              onSearch={(value) => handleAddSymptom("Diagnosis", value)}
-                              options={diagnosisOptions}
-                              onSelect={(value, option) => onDiagnosisSelect(value, option)}
-                              placeholder="Search by name/number"
-                              loading={diagnosisLoading}
-                              minSearchLength={3}
-                              extraButtons={[
-                                <Button
-                                  key="groups"
-                                  className="complaints-open-select-groups-btn"
-                                >
-                                  <span>Select Groups</span>
-                                  <DownOutlined className="findings-open-select-caret" />
-                                </Button>
-                              ]}
-                            />
-                            <div className="complaints-open-groups-flow d-flex flex-wrap mt-3 gap-2">
-                              {renderDiagnosisTags()}
-                              {renderDiagnosisSuggestionTags()}
-                            </div>
-                          </div>
-                        </>
-                      }
-                    </div>
+                    <EMRDiagnosisAccordion
+                      ref={diagnosisRef}
+                      isOpen={openSubSections.has("diagnosis")}
+                      onToggle={() => toggleSubSection('diagnosis')}
+                      onClose={(e) => closeSubSection(e, 'diagnosis')}
+                      selectedDiagnosis={selectedDiagnosis}
+                      onDiagnosisToggle={(diagnosis) => {
+                        const id = diagnosis?.id ?? (diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');
+                        setSelectedDiagnosis(selectedDiagnosis.filter((item) => {
+                          const itemId = item?.id ?? (item?.symptomes || item?.value || item?.name || item?.label || '');
+                          return itemId !== id;
+                        }));
+                      }}
+                      onClearAll={() => {
+                        setSelectedDiagnosis([]);
+                        message.success("All diagnosis cleared");
+                      }}
+                      searchValue={diagnosisField}
+                      onSearchChange={setDiagnosisField}
+                      onSearchSubmit={(value) => handleAddSymptom("Diagnosis", value)}
+                      searchOptions={diagnosisOptions}
+                      onSearchSelect={onDiagnosisSelect}
+                      onPastDiagnosis={() => {
+                        setHistoryModal(true);
+                        fetchPrescriptionHistory({
+                          patient: patient?.id,
+                          doctor: dataValue?.dataState?.selectedDoctor,
+                        });
+                      }}
+                      onCreateGroup={() => openCreateGroupModal("Diagnosis")}
+                      selectedGroup={selectedDiagnosisGroups[0] || null}
+                      onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
+                      groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => ({ value: g, label: g }))}
+                      diagnosisLoading={diagnosisLoading}
+                      renderDiagnosisTags={renderDiagnosisTags}
+                      renderDiagnosisSuggestionTags={renderDiagnosisSuggestionTags}
+                    />
                   )}
 
                   {getEmrSetting('summary', 'show') && (

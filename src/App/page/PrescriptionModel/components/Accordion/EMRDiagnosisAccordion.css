@@ -1,0 +1,233 @@
+/* Diagnosis Accordion Styles */
+.diagnosis-accordion {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0px 2px 2px rgba(191, 219, 254, 0.25);
+  border-radius: 10px;
+}
+
+/* Purple accent bar */
+.diagnosis-accent-bar {
+  display: block;
+  width: 3px;
+  height: 20px;
+  background: #908BD2;
+  border-radius: 2px;
+  margin-right: 10px;
+}
+
+/* Header Styles */
+.diagnosis-accordion .clinic-notes-accordion-header {
+  padding: 10px;
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+
+.diagnosis-accordion.is-open .clinic-notes-accordion-header {
+  padding: 10px 10px 0;
+}
+
+/* Action Buttons - Match Findings sizing */
+.diagnosis-action-btn {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+
+.diagnosis-action-btn:hover,
+.diagnosis-action-btn:focus {
+  border-color: #c4b5fd !important;
+  background: #f5f3ff !important;
+  color: #0f172a !important;
+}
+
+/* Clear All Button */
+.diagnosis-clear-all-btn.ant-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 10px;
+  gap: 10px;
+  width: 88px;
+  height: 22px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 5px;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+  letter-spacing: -0.02em;
+  box-shadow: none;
+  margin-right: 8px;
+}
+
+.diagnosis-clear-all-btn.ant-btn:hover,
+.diagnosis-clear-all-btn.ant-btn:focus {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #908BD2;
+}
+
+.diagnosis-clear-all-btn .fas {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.diagnosis-clear-all-btn.ant-btn:hover .fas {
+  color: #908BD2;
+}
+
+/* Collapsed State - Selected Chips Display */
+.diagnosis-collapsed-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 10px 10px;
+  gap: 10px;
+  width: 100%;
+}
+
+.diagnosis-collapsed-chips {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+  gap: 10px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.diagnosis-collapsed-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 12px;
+  gap: 8px;
+  height: 34px;
+  background: #ffffff;
+  border: 1px solid #908BD2;
+  border-radius: 10px;
+  color: #908BD2;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 14px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.diagnosis-collapsed-chip .ant-tag-close-icon {
+  color: #908BD2;
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.diagnosis-collapsed-chip .ant-tag-close-icon:hover {
+  color: #ef4444;
+}
+
+/* Override global CSS that hides collapsed content - MUST use !important to override index.css */
+#diagnosis.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content,
+.diagnosis-accordion.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+  display: flex !important;
+}
+
+/* Open Panel Layout */
+.diagnosis-open-panel {
+  padding: 10px;
+}
+
+/* Search Row */
+.diagnosis-search-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Search Input */
+.diagnosis-search-input {
+  flex: 1;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.diagnosis-search-input:hover,
+.diagnosis-search-input:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.diagnosis-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.diagnosis-search-icon {
+  color: #64748b;
+  font-size: 16px;
+}
+
+/* Group Dropdown */
+.diagnosis-group-dropdown {
+  width: 130px;
+}
+
+.diagnosis-group-dropdown .ant-select-selector {
+  height: 40px !important;
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  display: flex;
+  align-items: center;
+  padding: 0 12px !important;
+}
+
+.diagnosis-group-dropdown .ant-select-selection-placeholder {
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+.diagnosis-group-dropdown .ant-select-selection-item {
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+/* Chips Container */
+.diagnosis-chips-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

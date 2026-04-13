@@ -97,7 +97,7 @@ const EMRComplaintsAccordion = ({
           collapsedSummary={collapsedSummary}
           collapsedActions={collapsedActions}
           showCloseButton={true}
-          closeButtonClass="complaints-close-btn"
+          closeButtonClass="medical-history-close-btn"
           customTitleClass="complaints-title"
         />
       }

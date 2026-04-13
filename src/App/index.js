@@ -618,7 +618,7 @@ function App() {
                 ></DashboardLayout>
               }
             >
-              {routes?.map(({ path, Component, exact, roles }, index) => {
+              {routes?.map(({ path, Component, exact, roles }, _index) => {
                 return (
                   <Route
                     path={path}

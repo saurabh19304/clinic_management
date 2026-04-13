@@ -2,8 +2,7 @@ import React from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
-  CloseOutlined,
-  CopyOutlined,
+  HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
@@ -33,7 +32,7 @@ const EMRFindingsAccordion = ({
   const headerActions = (
     <>
       <Button className="findings-action-btn" onClick={onPastFindings}>
-        <CopyOutlined />
+        <HistoryOutlined />
         <span>Past Complaints</span>
       </Button>
       <Button className="findings-action-btn" onClick={onCreateGroup}>
@@ -85,7 +84,7 @@ const EMRFindingsAccordion = ({
           collapsedSummary={collapsedSummary}
           collapsedActions={collapsedActions}
           showCloseButton={true}
-          closeButtonClass="findings-close-btn"
+          closeButtonClass="medical-history-close-btn"
           customTitleClass="findings-title"
         />
       }
